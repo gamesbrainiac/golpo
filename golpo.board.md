@@ -23,7 +23,7 @@ agents:
   fnd-403: { model: sonnet, role: builder, tokens: 59617 }
   fnd-107: { model: sonnet, role: builder, tokens: 53255 }
   fnd-201: { model: sonnet, role: builder, tokens: 60000 }
-  fnd-202: { model: sonnet, role: builder }
+  fnd-202: { model: sonnet, role: builder, tokens: 60000 }
   fnd-203: { model: sonnet, role: builder }
   fnd-205: { model: sonnet, role: builder }
 ---
@@ -221,23 +221,25 @@ Log:
 - 2026-12-09T17:58:33Z fnd-202: done
 
 ### FND-203 Wire `bdd_widget_test` and `build_runner` for `@widget` features, with `tools/bdd/sync-features.sh` copying `features/**` tagged `@widget` into `app/test/bdd/features/` (build_runner cannot read outside the package) and a check that generated files are up to date, generating into `app/test/bdd/` with shared steps in `app/test/steps/`
-status: doing
+status: done
 agent: fnd-203
-lease: 2026-12-09T18:41:51Z
 depends: FND-201
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
-updated: 2026-12-09T17:56:51Z
+updated: 2026-12-09T17:58:50Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] a sample `@widget` feature generates a test that passes under `flutter test app/test/bdd` and `bash tools/bdd/sync-features.sh --check` exits 0
+- [x] a sample `@widget` feature generates a test that passes under `flutter test app/test/bdd` and `bash tools/bdd/sync-features.sh --check` exits 0
 
 Log:
 - 2026-12-09T17:55:36Z lead: moved to ready
 - 2026-12-09T17:56:51Z fnd-203: claimed
+- 2026-12-09T17:58:50Z fnd-203: checked acceptance item 1
+- 2026-12-09T17:58:50Z fnd-203: bdd_widget_test 3.1.0 + build_runner 2.17.1 wired; sync-features.sh with --check; sample widget feature passes
+- 2026-12-09T17:58:50Z fnd-203: done
 
 ### FND-204 Add `make bdd` running the domain, widget and tooling suites and writing a combined result file and summary
 status: backlog

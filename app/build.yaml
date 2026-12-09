@@ -1,0 +1,9 @@
+targets:
+  $default:
+    builders:
+      bdd_widget_test|featureBuilder:
+        options:
+          # Shared steps live in app/test/steps/, one step per file.
+          stepFolderName: steps
+          # Lets features say: I see "text" text (plain Gherkin, no {} syntax).
+          literalParameters: true
