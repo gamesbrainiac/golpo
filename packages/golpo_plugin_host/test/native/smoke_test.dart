@@ -1,65 +1,44 @@
-// Smoke test for the vendored quickjs-ng build (PLG-202). Needs a C compiler on
-// the host: `dart test` runs hook/build.dart, which compiles native/quickjs.
-import 'dart:ffi';
-
+// Smoke test for the native build (vendored quickjs-ng + the sandbox shim).
+// Needs a C compiler on the host: `dart test` runs hook/build.dart first.
+// The security properties of the shim are covered by shim_test.dart.
 import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
 import 'package:test/test.dart';
 
+import '../support/shim.dart';
+
 void main() {
-  late Pointer<JSRuntime> rt;
-  late Pointer<JSContext> ctx;
-
-  setUp(() {
-    rt = jsNewRuntime();
-    ctx = jsNewContext(rt);
-  });
-
-  tearDown(() {
-    jsFreeContext(ctx);
-    jsFreeRuntime(rt);
+  test('the library reports the API version of the header', () {
+    expect(golpo_qjs_api_version(), GOLPO_QJS_API_VERSION);
   });
 
   test('evaluates 1 + 1 to 2', () {
-    final r = evalToString(ctx, '1 + 1');
-    expect(r.isError, isFalse);
-    expect(r.text, '2');
+    final sb = Sandbox();
+    addTearDown(sb.free);
+    final r = sb.eval('1 + 1');
+    expect(r.code, GOLPO_QJS_OK);
+    expect(r.json, '2');
   });
 
   test('evaluates a string expression', () {
-    final r = evalToString(ctx, '"gol" + "po".toUpperCase()');
-    expect(r, (text: 'golPO', isError: false));
+    final sb = Sandbox();
+    addTearDown(sb.free);
+    expect(sb.eval('"gol" + "po".toUpperCase()').value, 'golPO');
   });
 
-  test('a syntax error returns an exception value without crashing', () {
-    final r = evalToString(ctx, 'let = = ;');
-    expect(r.isError, isTrue);
-    expect(r.text, contains('SyntaxError'));
-    // The context stays usable afterwards.
-    expect(evalToString(ctx, '40 + 2').text, '42');
+  test('a syntax error is reported and the sandbox stays usable', () {
+    final sb = Sandbox();
+    addTearDown(sb.free);
+    final r = sb.eval('let = = ;');
+    expect(r.code, GOLPO_QJS_E_EXCEPTION);
+    expect(r.name, 'SyntaxError');
+    expect(sb.eval('40 + 2').json, '42');
   });
 
-  test('a thrown value is reported as an error', () {
-    final r = evalToString(ctx, 'throw new Error("boom")');
-    expect(r.isError, isTrue);
-    expect(r.text, contains('boom'));
-  });
-
-  test('has no ambient modules (std, os, require)', () {
-    final r = evalToString(
-      ctx,
-      "typeof std === 'undefined' && typeof os === 'undefined' "
-      "&& typeof require === 'undefined'",
-    );
-    expect(r, (text: 'true', isError: false));
-  });
-
-  test('creating and freeing 100 runtimes does not crash', () {
+  test('creating and freeing 100 sandboxes does not crash', () {
     for (var i = 0; i < 100; i++) {
-      final r = jsNewRuntime();
-      final c = jsNewContext(r);
-      expect(evalToString(c, '$i + 1').text, '${i + 1}');
-      jsFreeContext(c);
-      jsFreeRuntime(r);
+      final sb = Sandbox();
+      expect(sb.eval('$i + 1').json, '${i + 1}');
+      expect(sb.free(), GOLPO_QJS_OK);
     }
   });
 }
