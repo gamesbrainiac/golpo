@@ -21,7 +21,7 @@ agents:
   fnd-105: { model: haiku, role: builder, tokens: 45000 }
   fnd-106: { model: haiku, role: builder, tokens: 45000 }
   fnd-403: { model: sonnet, role: builder, tokens: 59617 }
-  fnd-107: { model: sonnet, role: builder }
+  fnd-107: { model: sonnet, role: builder, tokens: 53255 }
   fnd-201: { model: sonnet, role: builder, tokens: 60000 }
   fnd-202: { model: sonnet, role: builder }
   fnd-203: { model: sonnet, role: builder }
@@ -200,28 +200,35 @@ Log:
 - 2026-12-09T17:55:14Z fnd-201: done
 
 ### FND-202 Implement the pure-Dart Gherkin runner for `@domain` features in `packages/golpo_core/test/bdd/` with a shared step registry that fails on undefined and ambiguous steps
-status: ready
+status: done
+agent: fnd-202
 depends: FND-201
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
-updated: 2026-12-09T17:55:36Z
+updated: 2026-12-09T17:58:33Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] runner unit tests pass for passing, undefined and ambiguous fixtures
+- [x] runner unit tests pass for passing, undefined and ambiguous fixtures
 
 Log:
 - 2026-12-09T17:55:36Z lead: moved to ready
+- 2026-12-09T17:56:51Z fnd-202: claimed
+- 2026-12-09T17:58:33Z fnd-202: checked acceptance item 1
+- 2026-12-09T17:58:33Z fnd-202: pure-Dart Gherkin parser, step registry, runner, JSON results; 11 unit tests; probe verified
+- 2026-12-09T17:58:33Z fnd-202: done
 
 ### FND-203 Wire `bdd_widget_test` and `build_runner` for `@widget` features, with `tools/bdd/sync-features.sh` copying `features/**` tagged `@widget` into `app/test/bdd/features/` (build_runner cannot read outside the package) and a check that generated files are up to date, generating into `app/test/bdd/` with shared steps in `app/test/steps/`
-status: ready
+status: doing
+agent: fnd-203
+lease: 2026-12-09T18:41:51Z
 depends: FND-201
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
-updated: 2026-12-09T17:55:36Z
+updated: 2026-12-09T17:56:51Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.3. Model tier: sonnet.
 
@@ -230,6 +237,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T17:55:36Z lead: moved to ready
+- 2026-12-09T17:56:51Z fnd-203: claimed
 
 ### FND-204 Add `make bdd` running the domain, widget and tooling suites and writing a combined result file and summary
 status: backlog
@@ -244,12 +252,14 @@ Acceptance:
 - [ ] `make bdd` prints a per-feature summary and writes `build/bdd/results.json`; the "Report after a failure" scenario passes
 
 ### FND-205 Implement the spec and feature parsers and name normalisation in `tools/trace/`
-status: ready
+status: doing
+agent: fnd-205
+lease: 2026-12-09T18:41:51Z
 depends: FND-201
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
-updated: 2026-12-09T17:55:36Z
+updated: 2026-12-09T17:56:51Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.5. Model tier: sonnet.
 
@@ -258,6 +268,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T17:55:36Z lead: moved to ready
+- 2026-12-09T17:56:51Z fnd-205: claimed
 
 ### FND-206 Implement the traceability comparison, `in-progress.txt` handling, orphan warnings and exit codes, exposed as `make trace`
 status: backlog

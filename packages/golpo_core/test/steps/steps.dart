@@ -1,0 +1,13 @@
+/// Entry point for all shared domain step definitions.
+///
+/// Add a function `void registerXxxSteps(StepRegistry registry)` in a file
+/// next to this one and call it from [buildDomainRegistry].
+library;
+
+import 'registry.dart';
+
+/// Builds the registry used to run `@domain` features.
+StepRegistry buildDomainRegistry() {
+  final registry = StepRegistry();
+  return registry;
+}
