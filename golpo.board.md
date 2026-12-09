@@ -42,7 +42,8 @@ agents:
   plg-103: { model: sonnet, role: builder, tokens: 90000 }
   plg-105: { model: opus, role: builder }
   lib-104: { model: sonnet, role: builder }
-  fnd-406: { model: sonnet, role: builder }
+  fnd-406: { model: sonnet, role: builder, tokens: 85000 }
+  plg-106: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -631,24 +632,27 @@ Log:
 - 2026-12-09T18:34:36Z fnd-405: done
 
 ### FND-406 Preserve per-tab state and implement Android back behaviour
-status: doing
+status: done
 agent: fnd-406
-lease: 2026-12-09T19:21:29Z
 depends: FND-405
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T18:36:29Z
+updated: 2026-12-09T18:39:04Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Tab state is kept" and "Android back from a non-default tab" scenarios pass
-- [ ] `make check` passes
+- [x] "Tab state is kept" and "Android back from a non-default tab" scenarios pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:35:15Z lead: moved to ready
 - 2026-12-09T18:36:29Z fnd-406: claimed
+- 2026-12-09T18:39:03Z fnd-406: checked acceptance item 1
+- 2026-12-09T18:39:03Z fnd-406: checked acceptance item 2
+- 2026-12-09T18:39:04Z fnd-406: Per-tab state kept and Android back via PopScope; both scenarios pass, make check green
+- 2026-12-09T18:39:04Z fnd-406: done
 
 ### FND-407 Add a reusable empty-state widget and apply it to all four destinations
 status: ready
@@ -656,7 +660,7 @@ depends: FND-404
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, app shell
-updated: 2026-12-09T18:35:15Z
+updated: 2026-12-09T18:39:40Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.7. Model tier: haiku.
 
@@ -666,13 +670,15 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:35:15Z lead: moved to ready
+- 2026-12-09T18:39:40Z lead: moved to ready
 
 ### FND-408 Implement the theme mode setting (System, Dark, Light) with persistence and live system switching
-status: backlog
+status: ready
 depends: FND-404
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
+updated: 2026-12-09T18:39:40Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.8. Model tier: sonnet.
 
@@ -680,12 +686,16 @@ Acceptance:
 - [ ] "Following the system" and "Explicit choice persists" scenarios pass
 - [ ] `make check` passes
 
+Log:
+- 2026-12-09T18:39:40Z lead: moved to ready
+
 ### FND-409 Handle safe areas, 200% text scale, rotation without losing state, and the landscape navigation rail with multi-column lists
-status: backlog
+status: ready
 depends: FND-406, FND-407
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
+updated: 2026-12-09T18:39:40Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.9. Model tier: sonnet.
 
@@ -693,18 +703,25 @@ Acceptance:
 - [ ] "Large text", "Device with a notch", "Rotating to landscape", "Navigation rail in landscape" and "Rail accessibility" scenarios pass on portrait and landscape phone fixtures and a tablet fixture
 - [ ] `make check` passes
 
+Log:
+- 2026-12-09T18:39:40Z lead: moved to ready
+
 ### FND-410 Add version, build number and open-source licences to Settings
-status: backlog
+status: ready
 depends: FND-404
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, app shell
+updated: 2026-12-09T18:39:40Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.10. Model tier: haiku.
 
 Acceptance:
 - [ ] "Viewing version" scenario passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:39:40Z lead: moved to ready
 
 ### FND-411 Add a cold-start benchmark `tools/bench/cold-start.sh` and a startup test asserting nothing awaits network or database before the first frame, and document the benchmark in `docs/performance.md`
 status: backlog
@@ -1250,24 +1267,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-104 Implement `LibraryRepository` interface and Drift implementation for books, folders and ordering with transactional writes
-status: doing
+status: done
 agent: lib-104
-lease: 2026-12-09T19:19:59Z
 depends: LIB-102
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T18:34:59Z
+updated: 2026-12-09T18:39:28Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (repository tests pass including simulated crash mid-transaction)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (repository tests pass including simulated crash mid-transaction)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:34:05Z lead: moved to ready
 - 2026-12-09T18:34:59Z lib-104: claimed
+- 2026-12-09T18:39:28Z lib-104: checked acceptance item 1
+- 2026-12-09T18:39:28Z lib-104: checked acceptance item 2
+- 2026-12-09T18:39:28Z lib-104: LibraryRepository + Drift impl, 38 library tests, 3 scenarios green
+- 2026-12-09T18:39:28Z lib-104: done
 
 ### LIB-105 Implement progress storage with debounced writes, clamping, last-played time, pause time, per-book speed, the position before finish and the `lastPlayedBook` query
 status: backlog
@@ -3182,12 +3202,12 @@ Acceptance:
 ### PLG-105 Implement the strict manifest reader (UTF-8 only, duplicate-key rejection) and RFC 8785 canonical JSON encoder with the JCS reference test vectors
 status: doing
 agent: plg-105
-lease: 2026-12-09T19:16:54Z
+lease: 2026-12-09T19:24:33Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-09T18:31:54Z
+updated: 2026-12-09T18:39:33Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.5. Model tier: opus.
 
@@ -3198,19 +3218,27 @@ Acceptance:
 Log:
 - 2026-12-09T18:30:55Z lead: moved to ready
 - 2026-12-09T18:31:54Z plg-105: claimed
+- 2026-12-09T18:39:33Z plg-105: heartbeat
 
 ### PLG-106 Implement API version negotiation (`api-too-new`, `api-unsupported`) with the host's supported version set as a single constant
-status: backlog
+status: doing
+agent: plg-106
+lease: 2026-12-09T19:24:24Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:haiku, m1, plugin package format and verification
+updated: 2026-12-09T18:39:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.6. Model tier: haiku.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/plugins/api_version_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:38:03Z lead: moved to ready
+- 2026-12-09T18:39:24Z plg-106: claimed
 
 ### PLG-107 Implement the archive reader in `packages/golpo_plugin_host/lib/src/install/archive_reader.dart` with entry allowlist, unsafe-path and symlink rejection, and a streaming 5 MB byte budget into a staging directory
 status: backlog
