@@ -5,6 +5,9 @@
 /// the scenario's `@LIB-1xx` tag implements it.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
 import 'library_migration_steps.dart';
 import 'library_path_steps.dart';
 import 'library_progress_steps.dart';
@@ -194,11 +197,21 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
       );
     },
   );
-  registry.define('the user changes the theme and relaunches', (ctx, args) {
-    throw UnimplementedError('the user changes the theme and relaunches');
+  registry.define('the user changes the theme and relaunches', (
+    ctx,
+    args,
+  ) async {
+    final w = LibraryWorld.of(ctx);
+    await DriftSettingsStore(w.db).setString('theme_mode', 'dark');
+    await w.relaunch();
   });
-  registry.define('the theme is retained', (ctx, args) {
-    throw UnimplementedError('the theme is retained');
+  registry.define('the theme is retained', (ctx, args) async {
+    final w = LibraryWorld.of(ctx);
+    try {
+      expect(await DriftSettingsStore(w.db).getString('theme_mode'), 'dark');
+    } finally {
+      await w.dispose();
+    }
   });
   registry.define(
     'the user chose the theme mode with the app shell setting before the settings store existed',
@@ -222,13 +235,24 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   registry.define('the store contains a setting key the app does not know', (
     ctx,
     args,
-  ) {
-    throw UnimplementedError(
-      'the store contains a setting key the app does not know',
-    );
+  ) async {
+    final w = LibraryWorld.of(ctx);
+    await w.db
+        .into(w.db.settings)
+        .insert(
+          SettingsCompanion.insert(key: 'future.layout', value: '{"v":2}'),
+        );
   });
-  registry.define('it is ignored and kept intact', (ctx, args) {
-    throw UnimplementedError('it is ignored and kept intact');
+  registry.define('it is ignored and kept intact', (ctx, args) async {
+    final w = LibraryWorld.of(ctx);
+    try {
+      final store = DriftSettingsStore(w.db);
+      await store.setString('theme_mode', 'light');
+      await store.remove('theme_mode');
+      expect(await store.readAll(), {'future.layout': '{"v":2}'});
+    } finally {
+      await w.dispose();
+    }
   });
   registry.define('a backup is restored', (ctx, args) {
     throw UnimplementedError('a backup is restored');
