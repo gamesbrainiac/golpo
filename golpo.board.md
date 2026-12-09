@@ -19,8 +19,10 @@ agents:
   fnd-402: { model: haiku, role: builder, tokens: 44210 }
   fnd-104: { model: haiku, role: builder, tokens: 46249 }
   fnd-105: { model: haiku, role: builder, tokens: 45000 }
-  fnd-106: { model: haiku, role: builder }
+  fnd-106: { model: haiku, role: builder, tokens: 45000 }
   fnd-403: { model: sonnet, role: builder }
+  fnd-107: { model: sonnet, role: builder }
+  fnd-201: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -152,28 +154,36 @@ Log:
 - 2026-12-09T17:53:08Z fnd-106: done
 
 ### FND-107 Add `make run-android` and `make install-android` for the host toolchain (pinned Flutter installed locally, existing Android SDK, `adb` from platform-tools on PATH via `make setup`), which build a debug APK and install and launch it on a USB-connected device, and document enabling developer mode and USB debugging on the Samsung Galaxy Tab S8 (SM-X700) in `docs/first-device-test.md`
-status: backlog
+status: ready
 depends: FND-106
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, repository skeleton
+updated: 2026-12-09T17:53:23Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make install-android` exits 0 with the tablet connected and `adb shell pidof` finds the app; owner-run when no device is attached, otherwise `make build-android-host` produces `app/build/app/outputs/flutter-apk/app-debug.apk`
 
+Log:
+- 2026-12-09T17:53:23Z lead: moved to ready
+
 ### FND-201 Add the cucumber-js tooling suite in `tools/test/` with fixture-repo helpers and write `features/bdd-traceability/*.feature` covering every bdd-traceability scenario with pending steps
-status: backlog
+status: ready
 depends: FND-106
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
+updated: 2026-12-09T17:53:24Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `npm --prefix tools test` reports all bdd-traceability scenarios as pending, none undefined
+
+Log:
+- 2026-12-09T17:53:24Z lead: moved to ready
 
 ### FND-202 Implement the pure-Dart Gherkin runner for `@domain` features in `packages/golpo_core/test/bdd/` with a shared step registry that fails on undefined and ambiguous steps
 status: backlog
@@ -448,23 +458,25 @@ Log:
 - 2026-12-09T17:50:05Z fnd-402: done
 
 ### FND-403 Bundle Sora and Inter font assets with licences and build dark and light `ThemeData` in `app/lib/theme/`
-status: doing
+status: done
 agent: fnd-403
-lease: 2026-12-09T18:37:21Z
 depends: FND-402, FND-104
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T17:52:21Z
+updated: 2026-12-09T17:53:51Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] golden tests for a sample screen in both themes pass and a contrast unit test asserts 4.5:1 for text pairs
+- [x] golden tests for a sample screen in both themes pass and a contrast unit test asserts 4.5:1 for text pairs
 
 Log:
 - 2026-12-09T17:51:24Z lead: moved to ready
 - 2026-12-09T17:52:21Z fnd-403: claimed
+- 2026-12-09T17:53:51Z fnd-403: checked acceptance item 1
+- 2026-12-09T17:53:51Z fnd-403: Built dark/light themes with palette extension; bundled variable Sora+Inter (988KB); all 10 contrast pairs >=4.5 in both themes; goldens verified
+- 2026-12-09T17:53:51Z fnd-403: done
 
 ### FND-404 Add `go_router` shell with four stateful branches and placeholder screens for Library, Search, Downloads, Settings
 status: backlog
