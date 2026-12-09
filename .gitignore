@@ -78,3 +78,4 @@ venv/
 .AppleDouble
 .LSOverride
 ._*
+.claude/worktrees/
