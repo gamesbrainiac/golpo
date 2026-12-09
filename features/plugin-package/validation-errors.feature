@@ -3,7 +3,6 @@ Feature: Validation error reporting and offline validation
   Rejections carry stable codes and readable messages, all field errors are
   reported in one pass, and validation never needs the network.
 
-  @wip @PLG-103
   Scenario: Multiple field errors reported together
     Given a valid manifest
     And the manifest sets "id" to "LibriVox Catalog"

@@ -386,7 +386,10 @@ class _Reader {
       if (type == null) {
         _invalid(
           '$path.type',
-          'unknown setting type',
+          typeText == 'password'
+              ? 'secret settings are not allowed; credentials must use '
+                    'sign-in'
+              : 'unknown setting type',
           code: PackageErrorCode.manifestInvalidSetting,
           value: typeText,
         );

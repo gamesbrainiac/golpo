@@ -10,6 +10,7 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../support/plugin_package_fixture.dart';
 import 'registry.dart';
 
 /// Every step phrase used by `features/plugin-package/`, `{string}` marking
@@ -18,13 +19,11 @@ const _pluginPackageSteps = <String>[
   'App Store-safe mode is on',
   'a manifest at {string} that names the bundle {string}',
   'a manifest text containing the key {string} twice with different values',
-  'a manifest with fields:',
   'a package signed by a publisher key the host knows',
   'a package whose bundle has one byte changed after {string} was computed',
   'a package whose bundle hashes to the manifest\'s {string}',
   'a plugin declares apiVersion {string}',
   'a plugin package file signed by a key already on device',
-  'a valid manifest',
   'a well-formed archive',
   'a well-formed archive whose entries would expand beyond 5 MB',
   'an archive with entries:',
@@ -73,48 +72,27 @@ const _pluginPackageSteps = <String>[
   'the host validates the package',
   'the host verifies the signature',
   'the install fails with error {string}',
-  'the manifest declares a setting {string} of type {string} with default {string}',
-  'the manifest declares a setting {string} of type {string} with default {string} and options {string}',
-  'the manifest declares capabilities {string}',
-  'the manifest declares network permissions {string}',
-  'the manifest declares no sign-in domains',
-  'the manifest declares secure storage {string}',
-  'the manifest declares sign-in domains {string}',
   'the manifest is altered after signing',
-  'the manifest is validated',
-  'the manifest omits {string}',
-  'the manifest sets {string} to {string}',
   'the manifest\'s keys are reordered without changing values',
   'the package is attributed to that publisher',
   'the package is not shown as unverified',
   'the package is treated as unsigned',
   'the package proceeds to manifest validation',
-  'the permission summary lists no secure storage access',
   'the plugin is compatible and receives API {string} behaviour',
   'the plugin is marked as {string}',
-  'the plugin is never asked for audiobook search results or downloads',
-  'the plugin is never asked for search results',
   'the plugin is next loaded',
-  'the plugin is recorded as able to search for and provide ebook files as well as audiobooks',
-  'the plugin is recorded with capabilities {string}',
   'the plugin\'s allowlist records {string}',
   'the plugin\'s sign-in domains record {string}',
   'the request for {string} answers HTTP 503',
   'the request for {string} answers not found',
   'the request for {string} times out',
-  'the setting {string} is available to the settings screen',
-  'the validation result lists error {string} for field {string}',
   'validation completes and reports the package as valid with its publisher',
-  'validation fails with error {string}',
-  'validation fails with error {string} explaining that credentials must use sign-in',
-  'validation fails with error {string} for field {string}',
-  'validation fails with error {string} naming {string}',
-  'validation passes',
 ];
 
 /// Registers the plugin-package steps: real ones first, then the failing
 /// stubs of scenarios still tagged `@wip`.
 void registerPluginPackageSteps(StepRegistry registry) {
+  _registerManifestSteps(registry);
   registry
     ..define('a package rejected with error {string}', (ctx, args) {
       final code = PackageErrorCode.fromCode(args[0]! as String);
@@ -155,4 +133,286 @@ void registerPluginPackageSteps(StepRegistry registry) {
       throw UnimplementedError(step);
     });
   }
+}
+
+// ---- Manifest steps (real) -------------------------------------------------
+
+PluginPackageFixture _fixture(ScenarioContext ctx) {
+  final f = ctx['fixture'];
+  if (f is! PluginPackageFixture) {
+    throw StateError('No manifest yet: start with "a valid manifest"');
+  }
+  return f;
+}
+
+void _setManifest(ScenarioContext ctx, Map<String, Object?> fields) =>
+    ctx['fixture'] = _fixture(ctx).withManifest(fields);
+
+/// Replaces keys inside the `permissions` object of the scenario's manifest.
+void _setPermissions(ScenarioContext ctx, Map<String, Object?> changes) {
+  final permissions = {
+    ..._fixture(ctx).manifestJson()['permissions']! as Map<String, Object?>,
+  };
+  for (final e in changes.entries) {
+    if (e.value == null) {
+      permissions.remove(e.key);
+    } else {
+      permissions[e.key] = e.value;
+    }
+  }
+  _setManifest(ctx, {'permissions': permissions});
+}
+
+List<String> _csv(String text) => [
+  for (final part in text.split(','))
+    if (part.trim().isNotEmpty) part.trim(),
+];
+
+/// A table or quoted value as the manifest would hold it: `author` is an
+/// object with a name, everything else stays text.
+Object? _fieldValue(String field, String value) =>
+    field == 'author' ? {'name': value} : value;
+
+/// A setting default as the author would write it for [type]: whole numbers
+/// and `true`/`false` become numbers and booleans, anything else stays text.
+Object? _settingDefault(String type, String text) => switch (type) {
+  'integer' => int.tryParse(text) ?? text,
+  'boolean' => switch (text) {
+    'true' => true,
+    'false' => false,
+    _ => text,
+  },
+  _ => text,
+};
+
+void _addSetting(
+  ScenarioContext ctx,
+  String key,
+  String type,
+  String defaultText, {
+  List<String>? options,
+}) {
+  final existing = _fixture(ctx).manifestJson()['settings'];
+  _setManifest(ctx, {
+    'settings': [
+      if (existing is List<Object?>) ...existing,
+      {
+        'key': key,
+        'label': key,
+        'type': type,
+        'default': _settingDefault(type, defaultText),
+        if (options != null)
+          'options': [
+            for (final o in options) {'value': o, 'label': o},
+          ],
+      },
+    ],
+  });
+}
+
+ManifestParseResult _result(ScenarioContext ctx) {
+  final r = ctx['result'];
+  if (r is! ManifestParseResult) {
+    throw StateError('The manifest has not been validated yet');
+  }
+  return r;
+}
+
+PluginManifest _validManifest(ScenarioContext ctx) {
+  final result = _result(ctx);
+  final manifest = result.manifest;
+  if (manifest == null) {
+    throw StateError('Manifest is not valid: ${result.errors}');
+  }
+  return manifest;
+}
+
+String _describe(List<PackageError> errors) =>
+    errors.isEmpty ? 'no errors' : errors.join('; ');
+
+void _expectError(
+  ScenarioContext ctx,
+  String code, {
+  String? field,
+  String? naming,
+  String? detailContains,
+}) {
+  final errors = _result(ctx).errors;
+  final found = errors.any(
+    (e) =>
+        e.codeName == code &&
+        (field == null || e.field == field) &&
+        (naming == null || e.value == naming || e.field == naming) &&
+        (detailContains == null || e.detail.contains(detailContains)),
+  );
+  if (!found) {
+    throw StateError(
+      'Expected error $code'
+      '${field == null ? '' : ' for field $field'}'
+      '${naming == null ? '' : ' naming $naming'}'
+      '${detailContains == null ? '' : ' mentioning "$detailContains"'}'
+      ' but got ${_describe(errors)}',
+    );
+  }
+}
+
+void _expect(bool ok, String message) {
+  if (!ok) throw StateError(message);
+}
+
+void _registerManifestSteps(StepRegistry registry) {
+  registry
+    ..define('a valid manifest', (ctx, args) {
+      ctx['fixture'] = PluginPackageFixture.valid();
+    })
+    ..define('a manifest with fields:', (ctx, args) {
+      var fixture = PluginPackageFixture.valid();
+      final rows = ctx.table ?? const <List<String>>[];
+      for (final row in rows.skip(1)) {
+        fixture = fixture.withManifest({row[0]: _fieldValue(row[0], row[1])});
+      }
+      ctx['fixture'] = fixture;
+    })
+    ..define('the manifest sets {string} to {string}', (ctx, args) {
+      final field = args[0]! as String;
+      _setManifest(ctx, {field: _fieldValue(field, args[1]! as String)});
+    })
+    ..define('the manifest omits {string}', (ctx, args) {
+      _setManifest(ctx, {args[0]! as String: null});
+    })
+    ..define('the manifest declares capabilities {string}', (ctx, args) {
+      _setManifest(ctx, {'capabilities': _csv(args[0]! as String)});
+    })
+    ..define('the manifest declares secure storage {string}', (ctx, args) {
+      _setPermissions(ctx, {'secureStorage': args[0] == 'true'});
+    })
+    ..define('the manifest declares network permissions {string}', (ctx, args) {
+      _setPermissions(ctx, {'network': _csv(args[0]! as String)});
+    })
+    ..define('the manifest declares sign-in domains {string}', (ctx, args) {
+      _setPermissions(ctx, {'signIn': _csv(args[0]! as String)});
+    })
+    ..define('the manifest declares no sign-in domains', (ctx, args) {
+      _setPermissions(ctx, {'signIn': null});
+    })
+    ..define(
+      'the manifest declares a setting {string} of type {string} with '
+      'default {string}',
+      (ctx, args) => _addSetting(
+        ctx,
+        args[0]! as String,
+        args[1]! as String,
+        args[2]! as String,
+      ),
+    )
+    ..define(
+      'the manifest declares a setting {string} of type {string} with '
+      'default {string} and options {string}',
+      (ctx, args) => _addSetting(
+        ctx,
+        args[0]! as String,
+        args[1]! as String,
+        args[2]! as String,
+        options: _csv(args[3]! as String),
+      ),
+    )
+    ..define('the manifest is validated', (ctx, args) {
+      ctx['result'] = validateManifest(_fixture(ctx).manifestJson());
+    })
+    ..define('validation passes', (ctx, args) {
+      final result = _result(ctx);
+      _expect(
+        result.manifest != null && result.errors.isEmpty,
+        'Expected a valid manifest but got ${_describe(result.errors)}',
+      );
+    })
+    ..define('validation fails with error {string}', (ctx, args) {
+      _expectError(ctx, args[0]! as String);
+    })
+    ..define('validation fails with error {string} for field {string}', (
+      ctx,
+      args,
+    ) {
+      _expectError(ctx, args[0]! as String, field: args[1]! as String);
+    })
+    ..define('validation fails with error {string} naming {string}', (
+      ctx,
+      args,
+    ) {
+      _expectError(ctx, args[0]! as String, naming: args[1]! as String);
+    })
+    ..define('validation fails with error {string} explaining that credentials '
+        'must use sign-in', (ctx, args) {
+      _expectError(
+        ctx,
+        args[0]! as String,
+        detailContains: 'credentials must use sign-in',
+      );
+    })
+    ..define('the validation result lists error {string} for field {string}', (
+      ctx,
+      args,
+    ) {
+      _expectError(ctx, args[0]! as String, field: args[1]! as String);
+    })
+    ..define('the setting {string} is available to the settings screen', (
+      ctx,
+      args,
+    ) {
+      final key = args[0]! as String;
+      _expect(
+        _validManifest(ctx).settings.any((s) => s.key == key),
+        'Setting $key is not in the settings schema',
+      );
+    })
+    ..define('the plugin is recorded with capabilities {string}', (ctx, args) {
+      final recorded = [
+        for (final c in _validManifest(ctx).capabilities) c.wireName,
+      ];
+      final expected = _csv(args[0]! as String);
+      _expect(
+        recorded.length == expected.length &&
+            recorded.toSet().containsAll(expected),
+        'Recorded $recorded, expected $expected',
+      );
+    })
+    ..define(
+      'the plugin is recorded as able to search for and provide ebook files '
+      'as well as audiobooks',
+      (ctx, args) {
+        final caps = _validManifest(ctx).capabilities;
+        _expect(
+          caps.contains(PluginCapability.texts) &&
+              caps.contains(PluginCapability.search),
+          'Capabilities $caps lack texts and search',
+        );
+      },
+    )
+    ..define(
+      'the plugin is never asked for audiobook search results or downloads',
+      (ctx, args) {
+        final caps = _validManifest(ctx).capabilities;
+        _expect(
+          !caps.contains(PluginCapability.search) &&
+              !caps.contains(PluginCapability.source),
+          'Capabilities $caps include search or source',
+        );
+      },
+    )
+    ..define('the plugin is never asked for search results', (ctx, args) {
+      final caps = _validManifest(ctx).capabilities;
+      _expect(
+        !caps.contains(PluginCapability.search),
+        'Capabilities $caps include search',
+      );
+    })
+    ..define('the permission summary lists no secure storage access', (
+      ctx,
+      args,
+    ) {
+      _expect(
+        !_validManifest(ctx).permissions.secureStorage,
+        'The manifest declares secure storage access',
+      );
+    });
 }

@@ -9,6 +9,7 @@ export 'manifest_parser.dart'
         ManifestValidator,
         parseManifest,
         parseManifestJson;
+export 'manifest_validators.dart';
 export 'package_error.dart';
 export 'plugin_manifest.dart';
 export 'versions.dart';

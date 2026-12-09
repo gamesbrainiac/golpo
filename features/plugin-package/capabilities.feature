@@ -3,7 +3,6 @@ Feature: Declared capabilities
   The manifest declares a non-empty list of capabilities drawn from a fixed
   set, and a plugin is only offered host calls for what it declares.
 
-  @wip @PLG-103
   Scenario: Known capabilities accepted
     Given a valid manifest
     And the manifest declares capabilities "search, source, account"
@@ -11,14 +10,12 @@ Feature: Declared capabilities
     Then validation passes
     And the plugin is recorded with capabilities "search, source, account"
 
-  @wip @PLG-103
   Scenario: Unknown capability rejected
     Given a valid manifest
     And the manifest declares capabilities "filesystem"
     When the manifest is validated
     Then validation fails with error "manifest.unknown-capability" naming "filesystem"
 
-  @wip @PLG-103
   Scenario: Empty capability list rejected
     Given a valid manifest
     And the manifest declares capabilities ""
@@ -42,7 +39,6 @@ Feature: Declared capabilities
     Then validation passes
     And the plugin is never asked for audiobook search results or downloads
 
-  @wip @PLG-103
   Scenario: Source without search is allowed
     Given a valid manifest
     And the manifest declares capabilities "metadata"
