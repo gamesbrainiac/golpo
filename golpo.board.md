@@ -29,7 +29,7 @@ agents:
   fnd-204: { model: sonnet, role: builder, tokens: 65000 }
   fnd-206: { model: sonnet, role: builder, tokens: 70000 }
   fnd-207: { model: sonnet, role: builder, tokens: 90000 }
-  fnd-208: { model: haiku, role: builder }
+  fnd-208: { model: haiku, role: builder, tokens: 60000 }
 ---
 
 # Golpo
