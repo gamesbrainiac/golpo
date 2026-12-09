@@ -11,6 +11,7 @@ import 'db/tables.dart';
 import 'library_repository.dart';
 import 'models.dart';
 import 'normalize.dart';
+import 'relative_path.dart';
 
 /// Produces a new unique identifier.
 typedef IdGenerator = String Function();
@@ -71,6 +72,12 @@ class DriftLibraryRepository implements LibraryRepository {
   @override
   Future<LibraryBook> createBook(NewBook book) => _db.transaction(() async {
     final title = _validTitle(book.title);
+    final coverPath = book.coverPath == null
+        ? null
+        : RelativePath.parse(book.coverPath!).value;
+    final filePaths = [
+      for (final f in book.files) RelativePath.parse(f.relativePath).value,
+    ];
     final id = book.id ?? _newId();
     if (await _row(id) != null) {
       throw LibraryException(
@@ -93,7 +100,7 @@ class DriftLibraryRepository implements LibraryRepository {
             sortOrder: Value(position),
             titleNormalized: Value(normalizeTitle(title)),
             author: Value(book.author),
-            coverPath: Value(book.coverPath),
+            coverPath: Value(coverPath),
             sourceId: Value(book.sourceId),
             sourceUrl: Value(book.sourceUrl),
             contentHash: Value(book.contentHash),
@@ -109,7 +116,7 @@ class DriftLibraryRepository implements LibraryRepository {
               id: _newId(),
               bookId: id,
               partIndex: i,
-              relativePath: file.relativePath,
+              relativePath: filePaths[i],
               durationMs: Value(file.durationMs),
               sizeBytes: Value(file.sizeBytes),
             ),

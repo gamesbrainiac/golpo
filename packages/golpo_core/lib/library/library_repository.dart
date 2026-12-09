@@ -26,6 +26,9 @@ enum LibraryErrorKind {
 
   /// A per-book speed is outside the supported range.
   invalidSpeed,
+
+  /// A file path is absolute, climbs out with `..` or is otherwise unsafe.
+  invalidPath,
 }
 
 /// Thrown when a repository call is refused. The library is left unchanged.

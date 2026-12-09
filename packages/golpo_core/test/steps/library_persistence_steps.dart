@@ -5,6 +5,7 @@
 /// the scenario's `@LIB-1xx` tag implements it.
 library;
 
+import 'library_path_steps.dart';
 import 'library_progress_steps.dart';
 import 'library_repository_world.dart';
 import 'registry.dart';
@@ -13,6 +14,7 @@ import 'registry.dart';
 void registerLibraryPersistenceSteps(StepRegistry registry) {
   registerLibraryRepositorySteps(registry);
   registerLibraryProgressSteps(registry);
+  registerLibraryPathSteps(registry);
   registry.define('the bookmarks feature registered a backup section', (
     ctx,
     args,
@@ -150,31 +152,6 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   });
   registry.define('those rows no longer exist', (ctx, args) {
     throw UnimplementedError('those rows no longer exist');
-  });
-  registry.define(
-    'books were imported when the app container had one absolute path',
-    (ctx, args) {
-      throw UnimplementedError(
-        'books were imported when the app container had one absolute path',
-      );
-    },
-  );
-  registry.define('the app launches after an update that changes that path', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError(
-      'the app launches after an update that changes that path',
-    );
-  });
-  registry.define('all books still resolve to their files', (ctx, args) {
-    throw UnimplementedError('all books still resolve to their files');
-  });
-  registry.define('a stored relative path contains {string}', (ctx, args) {
-    throw UnimplementedError('a stored relative path contains {string}');
-  });
-  registry.define('it is rejected and treated as a missing file', (ctx, args) {
-    throw UnimplementedError('it is rejected and treated as a missing file');
   });
   registry.define('a library of {int} books', (ctx, args) {
     throw UnimplementedError('a library of {int} books');

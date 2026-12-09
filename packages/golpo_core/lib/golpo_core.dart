@@ -10,4 +10,6 @@ export 'library/library_repository.dart';
 export 'library/models.dart';
 export 'library/normalize.dart';
 export 'library/progress_store.dart';
+export 'library/relative_path.dart';
+export 'library/storage_root.dart';
 export 'src/plugins/plugins.dart';
