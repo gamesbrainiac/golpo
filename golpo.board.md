@@ -26,7 +26,7 @@ agents:
   fnd-202: { model: sonnet, role: builder, tokens: 60000 }
   fnd-203: { model: sonnet, role: builder, tokens: 60000 }
   fnd-205: { model: sonnet, role: builder, tokens: 60000 }
-  fnd-204: { model: sonnet, role: builder }
+  fnd-204: { model: sonnet, role: builder, tokens: 65000 }
   fnd-206: { model: sonnet, role: builder }
 ---
 
