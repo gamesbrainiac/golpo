@@ -54,6 +54,7 @@ agents:
   ply-115: { model: sonnet, role: builder }
   ply-102: { model: sonnet, role: builder }
   fnd-408: { model: sonnet, role: builder }
+  lib-204: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -1600,17 +1601,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-204 Implement import pipeline core: validate, content hash, chunked copy in an isolate, persist, with cancel token and progress stream
-status: backlog
+status: doing
+agent: lib-204
+lease: 2026-12-09T20:32:02Z
 depends: LIB-104, LIB-202
 group: add-library
 priority: urgent
 tags: model:opus, m1, library import
+updated: 2026-12-09T19:47:02Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.4. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (pipeline tests for cancel cleanup and memory-bounded copy pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T19:47:02Z lib-204: claimed
 
 ### LIB-205 Implement unsupported and corrupt file rejection with per-file reasons and batch summary model
 status: backlog
@@ -2077,20 +2084,19 @@ Log:
 - 2026-12-09T18:51:23Z ply-101: done
 
 ### PLY-102 Define core interfaces `AudioBackend`, `PlaybackStore`, `BookSource`, `Clock` in `packages/golpo_core/lib/playback/` and a fake backend and fake clock for tests
-status: doing
+status: done
 agent: ply-102
-lease: 2026-12-09T20:27:09Z
 depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T19:42:09Z
+updated: 2026-12-09T19:46:23Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `dart test packages/golpo_core` passes interface contract tests
-- [ ] `make check` passes
+- [x] `dart test packages/golpo_core` passes interface contract tests
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:52:03Z lead: moved to ready
@@ -2098,19 +2104,27 @@ Log:
 - 2026-12-09T18:58:04Z ply-102: Paused by lead on 2026-12-09 to save tokens; partial work, if any, is uncommitted in the agent worktree under .claude/worktrees
 - 2026-12-09T18:58:04Z ply-102: released
 - 2026-12-09T19:42:09Z ply-102: claimed
+- 2026-12-09T19:46:22Z ply-102: checked acceptance item 1
+- 2026-12-09T19:46:23Z ply-102: checked acceptance item 2
+- 2026-12-09T19:46:23Z ply-102: Core playback interfaces, fakes and contract suites added
+- 2026-12-09T19:46:23Z ply-102: done
 
 ### PLY-103 Implement `BookTimeline` mapping files and chapters to one position, with duration correction and chapter-less fallback
-status: backlog
+status: ready
 depends: PLY-102
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
+updated: 2026-12-09T19:47:16Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/playback` passes (unit tests for multi-file seek, chapter lookup and fallback pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T19:47:16Z lead: moved to ready
 
 ### PLY-104 Implement the `PlaybackEngine` state machine for play, pause, resume and seek with clamping
 status: backlog
@@ -3276,20 +3290,19 @@ Log:
 - 2026-12-09T18:37:24Z plg-103: done
 
 ### PLG-104 Implement network-permission validation and `DomainAllowlist` matching with a pinned Public Suffix List snapshot, IDNA normalisation and rejection of IP literals, localhost and public-suffix wildcards
-status: doing
+status: done
 agent: plg-104
-lease: 2026-12-09T20:27:09Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-09T19:42:09Z
+updated: 2026-12-09T19:46:26Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.4. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/domain_allowlist_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/domain_allowlist_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:44:47Z lead: moved to ready
@@ -3298,6 +3311,10 @@ Log:
 - 2026-12-09T18:58:03Z plg-104: Paused by lead on 2026-12-09 to save tokens; partial work, if any, is uncommitted in the agent worktree under .claude/worktrees
 - 2026-12-09T18:58:03Z plg-104: released
 - 2026-12-09T19:42:09Z plg-104: claimed
+- 2026-12-09T19:46:26Z plg-104: checked acceptance item 1
+- 2026-12-09T19:46:26Z plg-104: checked acceptance item 2
+- 2026-12-09T19:46:26Z plg-104: DomainAllowlist + pinned PSL 2026-12-09 + Punycode/IDNA normaliser + NetworkPermissionValidator; 3 scenarios green; commit 44683c1
+- 2026-12-09T19:46:26Z plg-104: done
 
 ### PLG-105 Implement the strict manifest reader (UTF-8 only, duplicate-key rejection) and RFC 8785 canonical JSON encoder with the JCS reference test vectors
 status: done
