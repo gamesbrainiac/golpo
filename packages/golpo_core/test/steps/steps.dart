@@ -4,9 +4,9 @@
 /// next to this one and call it from [buildDomainRegistry].
 library;
 
+import 'library_import_steps.dart';
 import 'library_persistence_steps.dart';
 import 'plugin_package_steps.dart';
-import 'library_import_steps.dart';
 import 'registry.dart';
 
 /// Builds the registry used to run `@domain` features.

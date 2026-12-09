@@ -5,18 +5,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import './../../../steps/the_app_is_running.dart';
-import '../../../steps/i_tap_the_button.dart';
-import '../../../steps/i_pick_the_file_in_the_file_picker.dart';
-import '../../../steps/a_book_titled_appears_in_the_library.dart';
-import '../../../steps/i_pick_files_in_one_selection.dart';
-import '../../../steps/books_appear_in_the_library.dart';
-import '../../../steps/i_dismiss_the_file_picker_without_choosing_a_file.dart';
-import '../../../steps/the_library_is_unchanged.dart';
-import '../../../steps/i_see_no_error_message.dart';
-import '../../../steps/a_screen_reader_focuses_the_button.dart';
-import '../../../steps/the_screen_reader_announces.dart';
-import '../../../steps/the_button_tap_target_is_at_least_points.dart';
+import '../../../steps/the_app_is_running.dart';
+import './../../../steps/i_tap_the_button.dart';
+import './../../../steps/i_pick_the_file_in_the_file_picker.dart';
+import './../../../steps/a_book_titled_appears_in_the_library.dart';
+import './../../../steps/i_pick_files_in_one_selection.dart';
+import './../../../steps/books_appear_in_the_library.dart';
+import './../../../steps/i_dismiss_the_file_picker_without_choosing_a_file.dart';
+import './../../../steps/the_library_is_unchanged.dart';
+import './../../../steps/i_see_no_error_message.dart';
+import './../../../steps/a_screen_reader_focuses_the_button.dart';
+import './../../../steps/the_screen_reader_announces.dart';
+import './../../../steps/the_button_tap_target_is_at_least_points.dart';
 
 void main() {
   group('''Import audio files with the system file picker''', () {

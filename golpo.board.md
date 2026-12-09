@@ -30,10 +30,10 @@ agents:
   fnd-206: { model: sonnet, role: builder, tokens: 70000 }
   fnd-207: { model: sonnet, role: builder, tokens: 90000 }
   fnd-208: { model: haiku, role: builder, tokens: 60000 }
-  fnd-401: { model: sonnet, role: builder }
-  lib-101: { model: sonnet, role: builder }
-  lib-201: { model: sonnet, role: builder }
-  plg-101: { model: sonnet, role: builder, tokens: 80000 }
+  fnd-401: { model: sonnet, role: builder, tokens: 68042 }
+  lib-101: { model: sonnet, role: builder, tokens: 82246 }
+  lib-201: { model: sonnet, role: builder, tokens: 84701 }
+  plg-101: { model: sonnet, role: builder, tokens: 93080 }
 ---
 
 # Golpo
