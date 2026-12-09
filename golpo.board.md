@@ -85,8 +85,8 @@ agents:
   plg-201: { model: sonnet, role: builder, tokens: 100000 }
   plg-202: { model: sonnet, role: builder, tokens: 93042 }
   lib-117: { model: sonnet, role: builder, tokens: 149882 }
-  ply-105: { model: sonnet, role: builder }
-  ply-111: { model: sonnet, role: builder }
+  ply-105: { model: sonnet, role: builder, tokens: 152276 }
+  ply-111: { model: sonnet, role: builder, tokens: 159543 }
 ---
 
 # Golpo
@@ -2031,17 +2031,21 @@ Log:
 - 2026-12-09T21:11:54Z lib-303: done
 
 ### LIB-304 Implement folder create, name-conflict check, move, cycle prevention and manual reorder in core
-status: backlog
+status: ready
 depends: LIB-104, LIB-301
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
+updated: 2026-12-09T22:09:01Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (unit tests pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T22:09:01Z lead: moved to ready
 
 ### LIB-305 Add move and reorder UI with drag and non-drag accessible actions
 status: backlog
@@ -3959,17 +3963,21 @@ Log:
 - 2026-12-09T22:04:49Z plg-202: done
 
 ### PLG-203 Write the C shim `native/golpo_qjs.c` (runtime/context creation without std/os modules or module loader, removal of WebAssembly, SharedArrayBuffer, Atomics, WeakRef and FinalizationRegistry, memory and stack limits, interrupt handler reading a shared atomic cancel flag and CPU budget) and generate ffigen bindings
-status: backlog
+status: ready
 depends: PLG-202
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
+updated: 2026-12-09T22:09:00Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.3. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/native/shim_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T22:09:00Z lead: moved to ready
 
 ### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
 status: backlog
