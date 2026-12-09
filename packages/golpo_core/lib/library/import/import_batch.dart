@@ -1,0 +1,178 @@
+/// Imports many books in a row and summarises the result.
+library;
+
+import 'import_cancel_token.dart';
+import 'import_models.dart';
+import 'import_pipeline.dart';
+import 'import_rejection.dart';
+import 'import_summary.dart';
+
+/// Progress of the whole batch.
+final class ImportBatchProgress {
+  const ImportBatchProgress({
+    required this.requestIndex,
+    required this.requestCount,
+    required this.completedBooks,
+    required this.current,
+  });
+
+  /// Zero-based index of the book being imported.
+  final int requestIndex;
+
+  /// Number of books in the batch.
+  final int requestCount;
+
+  /// Books finished so far (imported, rejected or skipped).
+  final int completedBooks;
+
+  /// The running book's own progress, or null once it has finished.
+  final ImportProgress? current;
+
+  /// Fraction of the batch done, from 0 to 1: finished books plus the byte
+  /// fraction of the running one.
+  double get fraction {
+    if (requestCount == 0) return 1;
+    final c = current;
+    final inner = c == null || c.bytesTotal == 0
+        ? 0.0
+        : c.bytesCopied / c.bytesTotal;
+    return ((completedBooks + inner) / requestCount).clamp(0.0, 1.0);
+  }
+}
+
+/// Runs [ImportPipeline] over a selection, one book at a time, continuing
+/// past rejected books. Cancelling stops the batch; the summary then lists
+/// what was imported, rejected and not attempted.
+///
+/// Build the pipeline with `ImportHooks(validateFile:
+/// ImportPreflight(...).check)` so unsupported and corrupt files are
+/// rejected before anything is copied.
+final class ImportBatch {
+  ImportBatch(this._pipeline);
+
+  final ImportPipeline _pipeline;
+
+  /// Imports [requests] in order. A multi-file request is one book: if any
+  /// part is rejected the whole book is (the spec forbids a partial book),
+  /// with one rejected entry per failing part.
+  Future<ImportSummary> run(
+    List<ImportRequest> requests, {
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  }) async {
+    final token = cancelToken ?? ImportCancelToken();
+    final imported = <ImportedBookEntry>[];
+    final rejected = <RejectedFile>[];
+    final skipped = <SkippedItem>[];
+    final notAttempted = <String>[];
+    var cancelled = false;
+
+    for (var i = 0; i < requests.length; i++) {
+      final request = requests[i];
+      if (cancelled || token.isCancelled) {
+        cancelled = true;
+        notAttempted.add(_firstName(request));
+        continue;
+      }
+      final task = _pipeline.start(request, cancelToken: token);
+      final sub = task.events.listen((event) {
+        if (event is ImportProgress) {
+          onProgress?.call(
+            ImportBatchProgress(
+              requestIndex: i,
+              requestCount: requests.length,
+              completedBooks: i,
+              current: event,
+            ),
+          );
+        }
+      });
+      final ImportOutcome outcome;
+      try {
+        outcome = await task.outcome;
+      } on Object {
+        // An unexpected error is one rejected book, not a dead batch.
+        rejected.add(
+          RejectedFile(
+            fileName: _firstName(request),
+            reason: RejectionReason.otherError,
+            requestIndex: i,
+          ),
+        );
+        continue;
+      } finally {
+        await sub.cancel();
+      }
+      switch (outcome) {
+        case ImportSucceeded(:final book):
+          imported.add(
+            ImportedBookEntry(
+              bookId: book.id,
+              title: book.title,
+              requestIndex: i,
+            ),
+          );
+        case ImportFailed(:final failures):
+          rejected.addAll(_rejections(request, failures, i));
+        case ImportSkipped(:final reason):
+          skipped.add(
+            SkippedItem(
+              fileName: _firstName(request),
+              reason: reason,
+              requestIndex: i,
+            ),
+          );
+        case ImportCancelled():
+          cancelled = true;
+          notAttempted.add(_firstName(request));
+      }
+      onProgress?.call(
+        ImportBatchProgress(
+          requestIndex: i,
+          requestCount: requests.length,
+          completedBooks: i + 1,
+          current: null,
+        ),
+      );
+    }
+    return ImportSummary(
+      imported: imported,
+      rejected: rejected,
+      skipped: skipped,
+      notAttempted: notAttempted,
+      cancelled: cancelled,
+    );
+  }
+
+  List<RejectedFile> _rejections(
+    ImportRequest request,
+    List<ImportFailure> failures,
+    int index,
+  ) {
+    final seen = <String>{};
+    final result = <RejectedFile>[];
+    for (final failure in failures) {
+      final name = failure.sourcePath == null
+          ? _firstName(request)
+          : _baseName(failure.sourcePath!);
+      // One entry per file; the first failure of a file is its reason.
+      if (!seen.add(name)) continue;
+      result.add(
+        RejectedFile(
+          fileName: name,
+          reason: RejectionReason.fromFailure(failure),
+          requestIndex: index,
+        ),
+      );
+    }
+    return result;
+  }
+
+  String _firstName(ImportRequest r) =>
+      r.sourcePaths.isEmpty ? '' : _baseName(r.sourcePaths.first);
+}
+
+String _baseName(String path) {
+  final i = path.lastIndexOf(RegExp(r'[/\\]'));
+  return i < 0 ? path : path.substring(i + 1);
+}

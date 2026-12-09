@@ -72,6 +72,12 @@ enum ImportFailureKind {
   /// The source does not exist or vanished during the import.
   sourceMissing,
 
+  /// The source file has no bytes.
+  emptyFile,
+
+  /// The extension is supported but the bytes are not that format.
+  contentMismatch,
+
   /// The source exists but is not a readable regular file.
   sourceUnreadable,
 

@@ -78,17 +78,45 @@ final class ImportWorld {
   int? rssGrowth;
   Future<void>? batch;
 
-  ImportPipeline pipeline() => ImportPipeline(
-    repository: library.repo,
-    metadataReader: realReader
+  /// The summary of the last [importBatch].
+  ImportSummary? summary;
+
+  ImportPipeline pipeline({bool preflight = false}) {
+    final MetadataReader reader = realReader
         ? const TagMetadataReader()
-        : FakeMetadataReader(metadata, true),
-    storageRoot: FixedStorageRoot(rootPath),
-    fileSystem: fileSystem,
-    copyEngine: InProcessCopyEngine(fileSystem),
-    chunkSize: chunkSize,
-    progressInterval: Duration.zero,
-  );
+        : FakeMetadataReader(metadata, true);
+    return _pipeline(
+      reader,
+      preflight
+          ? ImportHooks(
+              validateFile: ImportPreflight(
+                fileSystem: fileSystem,
+                metadataReader: reader,
+              ).check,
+            )
+          : const ImportHooks(),
+    );
+  }
+
+  /// Imports every source as its own book with the rejection checks on.
+  Future<ImportSummary> importBatch() async {
+    final batch = ImportBatch(pipeline(preflight: true));
+    return summary = await batch.run([
+      for (final s in sources) ImportRequest(sourcePaths: [s]),
+    ], cancelToken: token);
+  }
+
+  ImportPipeline _pipeline(MetadataReader reader, ImportHooks hooks) =>
+      ImportPipeline(
+        repository: library.repo,
+        metadataReader: reader,
+        storageRoot: FixedStorageRoot(rootPath),
+        fileSystem: fileSystem,
+        copyEngine: InProcessCopyEngine(fileSystem),
+        chunkSize: chunkSize,
+        progressInterval: Duration.zero,
+        hooks: hooks,
+      );
 
   /// Imports [paths] as one book, recording events and the outcome.
   Future<ImportOutcome> importBook(List<String> paths) async {

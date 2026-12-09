@@ -182,7 +182,6 @@ void registerLibraryImportSteps(StepRegistry registry) {
     'a zip archive that cannot be read',
     'a zip archive that cannot be read',
   );
-  _pending(registry, 'no book is added', 'no book is added');
   _pending(
     registry,
     'no partial extracted files remain',
@@ -326,43 +325,75 @@ void registerLibraryImportSteps(StepRegistry registry) {
   );
 
   // Unsupported and corrupt files.
-  _pending(registry, 'the import runs', 'the import runs');
-  _pending(
-    registry,
-    'the file {string} is part of an import',
-    'the file {string} is part of an import',
-  );
-  _pending(
-    registry,
-    'the file {string} is skipped',
-    'the file {string} is skipped',
-  );
-  _pending(
-    registry,
-    'the summary lists {string} as unsupported',
-    'the summary lists {string} as unsupported',
-  );
-  _pending(
-    registry,
-    'the mp3 file {string} with an unreadable header is part of an import',
-    'the mp3 file {string} with an unreadable header is part of an import',
-  );
-  _pending(
-    registry,
-    'the summary names {string} with the reason {string}',
-    'the summary names {string} with the reason {string}',
-  );
-  _pending(
-    registry,
-    'a batch with {int} good files and {int} corrupt file',
-    'a batch with {int} good files and {int} corrupt file',
-  );
-  _pending(registry, '{int} books are added', '{int} books are added');
-  _pending(
-    registry,
-    'the summary lists {int} failure',
-    'the summary lists {int} failure',
-  );
+  registry
+    ..define('the import runs', (ctx, args) async {
+      await ImportWorld.of(ctx).importBatch();
+    })
+    ..define('the file {string} is part of an import', (ctx, args) {
+      final w = ImportWorld.of(ctx);
+      final name = args[0]! as String;
+      w.realReader = true;
+      w.sources.add(
+        (File(
+          '${w.diskSources}/$name',
+        )..writeAsStringSync('plain text, not audio')).path,
+      );
+    })
+    ..define('the file {string} is skipped', (ctx, args) async {
+      final w = ImportWorld.of(ctx);
+      final name = args[0]! as String;
+      expect(w.summary!.rejected.map((r) => r.fileName), contains(name));
+      expect(w.summary!.imported, isEmpty);
+    })
+    ..define('the summary lists {string} as unsupported', (ctx, args) {
+      final rejected = ImportWorld.of(ctx).summary!.rejected
+          .singleWhere((r) => r.fileName == args[0]);
+      expect(rejected.reason, RejectionReason.unsupportedFormat);
+      expect(rejected.reason.label, 'unsupported');
+    })
+    ..define(
+      'the mp3 file {string} with an unreadable header is part of an import',
+      (ctx, args) {
+        _stageFile(ctx, args[0]! as String, 'corrupt.mp3');
+      },
+    )
+    ..define('the summary names {string} with the reason {string}', (
+      ctx,
+      args,
+    ) {
+      final rejected = ImportWorld.of(ctx).summary!.rejected
+          .singleWhere((r) => r.fileName == args[0]);
+      expect(rejected.reason.label, args[1]);
+    })
+    ..define('a batch with {int} good files and {int} corrupt file', (
+      ctx,
+      args,
+    ) {
+      final good = args[0]! as int;
+      for (var i = 1; i <= good; i++) {
+        _stageFile(ctx, 'good $i.mp3', 'tagged.mp3');
+      }
+      for (var i = 1; i <= (args[1]! as int); i++) {
+        _stageFile(ctx, 'corrupt $i.mp3', 'corrupt.mp3');
+      }
+    })
+    ..define('{int} books are added', (ctx, args) async {
+      final w = ImportWorld.of(ctx);
+      expect(w.summary!.imported, hasLength(args[0]! as int));
+      expect(
+        await w.library.repo.listChildren(null),
+        hasLength(args[0]! as int),
+      );
+    })
+    ..define('the summary lists {int} failure', (ctx, args) {
+      expect(ImportWorld.of(ctx).summary!.rejected, hasLength(args[0]! as int));
+    })
+    ..define('no book is added', (ctx, args) async {
+      final w = ImportWorld.of(ctx);
+      expect(w.outcomes.whereType<ImportSucceeded>(), isEmpty);
+      expect(w.summary?.imported ?? const [], isEmpty);
+      expect(await w.library.repo.listChildren(null), isEmpty);
+    });
 
   // Cancel, large files and storage: real steps in
   // library_import_pipeline_steps.dart.
