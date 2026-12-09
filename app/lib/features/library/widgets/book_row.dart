@@ -1,0 +1,145 @@
+import 'dart:typed_data';
+
+import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Reading progress of a book, as shown in its trailing status.
+sealed class BookProgress {
+  const BookProgress();
+}
+
+/// Not started: shown as "New".
+final class BookNotStarted extends BookProgress {
+  const BookNotStarted();
+}
+
+/// In progress at [fraction] (0 to 1): shown as a percentage.
+final class BookInProgress extends BookProgress {
+  const BookInProgress(this.fraction);
+
+  final double fraction;
+}
+
+/// Finished: shown as "Done".
+final class BookFinished extends BookProgress {
+  const BookFinished();
+}
+
+/// One book in the Library list: cover, title, `author · source` subtitle and
+/// a trailing progress status. A single tappable semantic node.
+class BookRow extends StatelessWidget {
+  const BookRow({
+    super.key,
+    required this.title,
+    this.author,
+    this.sourceLabel,
+    this.imageBytes,
+    required this.progress,
+    required this.onTap,
+  });
+
+  final String title;
+  final String? author;
+  final String? sourceLabel;
+  final Uint8List? imageBytes;
+  final BookProgress progress;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final author = _present(this.author);
+    final source = _present(sourceLabel);
+    final subtitle = [?author, ?source].join(' · ');
+    final status = _statusText(progress);
+
+    return Semantics(
+      container: true,
+      button: true,
+      label: [title, ?author, ?source, _statusSpoken(progress)].join(', '),
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: GolpoSizes.listRowHeight,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: GolpoSpacing.screenPadding,
+                    vertical: GolpoSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      BookCover(title: title, imageBytes: imageBytes),
+                      const SizedBox(width: GolpoSpacing.xl),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            if (subtitle.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: GolpoSpacing.xl),
+                      Text(
+                        status,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Container(height: 1, color: palette.divider),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Trims [value]; null when it is absent or blank, so the part is omitted.
+String? _present(String? value) {
+  final trimmed = value?.trim();
+  return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+}
+
+String _statusText(BookProgress progress) => switch (progress) {
+  BookNotStarted() => 'New',
+  BookInProgress(:final fraction) => '${_percent(fraction)}%',
+  BookFinished() => 'Done',
+};
+
+String _statusSpoken(BookProgress progress) => switch (progress) {
+  BookNotStarted() => 'not started',
+  BookInProgress(:final fraction) => '${_percent(fraction)} percent played',
+  BookFinished() => 'finished',
+};
+
+int _percent(double fraction) => (fraction.clamp(0.0, 1.0) * 100).round();
