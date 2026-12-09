@@ -1,0 +1,73 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+
+@Tags(['library-organization', 'widget'])
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import './../../../steps/the_library_has_the_book_by_from_the_source_at_progress.dart';
+import './../../../steps/the_library_is_shown.dart';
+import './../../../steps/the_row_of_shows_the_cover.dart';
+import './../../../steps/the_row_of_shows_the_text.dart';
+import './../../../steps/the_library_has_a_book_without_a_cover_image.dart';
+import './../../../steps/the_row_of_shows_a_typographic_cover_with_the_initials_in_the_theme_colours.dart';
+import './../../../steps/the_library_has_a_folder_containing_books.dart';
+import './../../../steps/the_row_of_the_folder_shows_the_folder_name.dart';
+import './../../../steps/the_row_of_the_folder_shows_the_item_count.dart';
+import './../../../steps/the_system_text_scale_is.dart';
+import './../../../steps/a_screen_reader_focuses_the_row_of.dart';
+import './../../../steps/the_screen_reader_reads_the_title_author_progress_and_source_of.dart';
+import './../../../steps/the_row_of_is_at_least_points_high.dart';
+import './../../../steps/the_library_list_lays_out_without_clipping_or_overlap.dart';
+
+void main() {
+  group('''Library list of books and folders''', () {
+    testWidgets('''Book row content''', (tester) async {
+      await theLibraryHasTheBookByFromTheSourceAtProgress(
+        tester,
+        'Dune',
+        'Frank Herbert',
+        'local',
+        42,
+      );
+      await theLibraryIsShown(tester);
+      await theRowOfShowsTheCover(tester, 'Dune');
+      await theRowOfShowsTheText(tester, 'Dune', 'Dune');
+      await theRowOfShowsTheText(tester, 'Dune', 'Frank Herbert');
+      await theRowOfShowsTheText(tester, 'Dune', 'local');
+      await theRowOfShowsTheText(tester, 'Dune', '42%');
+    }, tags: ['wip']);
+    testWidgets('''Fallback cover''', (tester) async {
+      await theLibraryHasABookWithoutACoverImage(tester, 'Dune');
+      await theLibraryIsShown(tester);
+      await theRowOfShowsATypographicCoverWithTheInitialsInTheThemeColours(
+        tester,
+        'Dune',
+        'D',
+      );
+    }, tags: ['wip']);
+    testWidgets('''Folder row''', (tester) async {
+      await theLibraryHasAFolderContainingBooks(tester, 'Sci-fi', 4);
+      await theLibraryIsShown(tester);
+      await theRowOfTheFolderShowsTheFolderName(tester, 'Sci-fi');
+      await theRowOfTheFolderShowsTheItemCount(tester, 'Sci-fi', 4);
+    }, tags: ['wip']);
+    testWidgets('''Row accessibility''', (tester) async {
+      await theLibraryHasTheBookByFromTheSourceAtProgress(
+        tester,
+        'Dune',
+        'Frank Herbert',
+        'local',
+        42,
+      );
+      await theSystemTextScaleIs(tester, 200);
+      await aScreenReaderFocusesTheRowOf(tester, 'Dune');
+      await theScreenReaderReadsTheTitleAuthorProgressAndSourceOf(
+        tester,
+        'Dune',
+      );
+      await theRowOfIsAtLeastPointsHigh(tester, 'Dune', 44);
+      await theLibraryListLaysOutWithoutClippingOrOverlap(tester);
+    }, tags: ['wip']);
+  });
+}

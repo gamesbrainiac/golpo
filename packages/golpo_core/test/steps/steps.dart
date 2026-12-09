@@ -8,6 +8,7 @@
 library;
 
 import 'library_import_steps.dart';
+import 'library_organization_steps.dart';
 import 'library_persistence_steps.dart';
 import 'playback_engine_steps.dart';
 import 'registry.dart';
@@ -18,5 +19,6 @@ StepRegistry buildDomainRegistry() {
   registerPlaybackEngineSteps(registry);
   registerLibraryPersistenceSteps(registry);
   registerLibraryImportSteps(registry);
+  registerLibraryOrganizationSteps(registry);
   return registry;
 }
