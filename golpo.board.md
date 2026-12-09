@@ -46,9 +46,11 @@ agents:
   plg-106: { model: haiku, role: builder, tokens: 78663 }
   fnd-409: { model: sonnet, role: builder }
   lib-105: { model: sonnet, role: builder, tokens: 100460 }
-  lib-103: { model: sonnet, role: builder }
+  lib-103: { model: sonnet, role: builder, tokens: 72824 }
   plg-104: { model: opus, role: builder }
   fnd-407: { model: haiku, role: builder, tokens: 80864 }
+  ply-101: { model: sonnet, role: builder }
+  lib-202: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -1268,24 +1270,27 @@ Log:
 - 2026-12-09T18:31:54Z lib-102: done
 
 ### LIB-103 Implement the storage root resolver and relative path guard rejecting absolute and `..` paths
-status: doing
+status: done
 agent: lib-103
-lease: 2026-12-09T19:28:17Z
 depends: LIB-102, LIB-101
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T18:43:17Z
+updated: 2026-12-09T18:47:47Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (unit tests for traversal and root-swap pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (unit tests for traversal and root-swap pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:40:15Z lead: moved to ready
 - 2026-12-09T18:43:17Z lib-103: claimed
+- 2026-12-09T18:47:46Z lib-103: checked acceptance item 1
+- 2026-12-09T18:47:47Z lib-103: checked acceptance item 2
+- 2026-12-09T18:47:47Z lib-103: Added RelativePath guard, StorageResolver, repository enforcement; 2 scenarios green
+- 2026-12-09T18:47:47Z lib-103: done
 
 ### LIB-104 Implement `LibraryRepository` interface and Drift implementation for books, folders and ordering with transactional writes
 status: done
@@ -1549,17 +1554,21 @@ Log:
 - 2026-12-09T18:22:36Z lib-201: done
 
 ### LIB-202 Define `MetadataReader` interface, fake, and format fixtures for mp3, m4a, m4b, opus, flac, wav, aac in `packages/golpo_core/test/fixtures/`
-status: backlog
+status: ready
 depends: LIB-201
 group: add-library
 priority: urgent
 tags: model:haiku, m1, library import
+updated: 2026-12-09T18:48:48Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.2. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (fixture manifest test passes)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:48:48Z lead: moved to ready
 
 ### LIB-203 Implement the platform metadata reader for title, author, cover and duration with bounded cover re-encode
 status: backlog
@@ -2029,17 +2038,24 @@ Acceptance:
 ## add-playback
 
 ### PLY-101 Write `features/playback-engine/*.feature` for the requirements from "Play, pause and resume" to "Playback speed" (tag @playback-engine, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: backlog
+status: doing
+agent: ply-101
+lease: 2026-12-09T19:33:14Z
 depends: FND-208, LIB-104, LIB-105
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
+updated: 2026-12-09T18:48:14Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:47:40Z lead: moved to ready
+- 2026-12-09T18:48:14Z ply-101: claimed
 
 ### PLY-102 Define core interfaces `AudioBackend`, `PlaybackStore`, `BookSource`, `Clock` in `packages/golpo_core/lib/playback/` and a fake backend and fake clock for tests
 status: backlog
