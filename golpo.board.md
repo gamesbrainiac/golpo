@@ -61,6 +61,7 @@ agents:
   ply-104: { model: opus, role: builder }
   lib-301: { model: sonnet, role: builder }
   lib-203: { model: sonnet, role: builder }
+  fnd-411: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -766,17 +767,23 @@ Log:
 - 2026-12-09T19:56:07Z fnd-410: done
 
 ### FND-411 Add a cold-start benchmark `tools/bench/cold-start.sh` and a startup test asserting nothing awaits network or database before the first frame, and document the benchmark in `docs/performance.md`
-status: backlog
+status: doing
+agent: fnd-411
+lease: 2026-12-09T20:54:40Z
 depends: FND-409
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, app shell
+updated: 2026-12-09T20:09:40Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/startup_test.dart` passes; owner-run: `tools/bench/cold-start.sh` reports under 2000 ms in profile mode on the owner's Android phone
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:09:40Z fnd-411: claimed
 
 ### FND-501 Write `features/quality-gates/*.feature` for every quality-gates scenario with `@tooling` steps; mark CI-only scenarios `@wip` with their group 7 task ids and register `bootstrap-foundation:quality-gates` in `in-progress.txt`
 status: backlog
@@ -1603,17 +1610,26 @@ Log:
 - 2026-12-09T18:53:01Z lib-202: done
 
 ### LIB-203 Implement the platform metadata reader for title, author, cover and duration with bounded cover re-encode
-status: backlog
+status: done
+agent: lib-203
 depends: LIB-202, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
+updated: 2026-12-09T20:12:25Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (golden metadata tests per format pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (golden metadata tests per format pass)
+- [x] `make check` passes
+
+Log:
+- 2026-12-09T20:09:02Z lib-203: claimed
+- 2026-12-09T20:12:25Z lib-203: checked acceptance item 1
+- 2026-12-09T20:12:25Z lib-203: checked acceptance item 2
+- 2026-12-09T20:12:25Z lib-203: TagMetadataReader in core (audio_metadata_reader + image), own MP3/ADTS duration, bounded cover re-encode, golden tests
+- 2026-12-09T20:12:25Z lib-203: done
 
 ### LIB-204 Implement import pipeline core: validate, content hash, chunked copy in an isolate, persist, with cancel token and progress stream
 status: done
@@ -1832,23 +1848,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-301 Write `features/library-organization/*.feature` for the requirements from "Library list of books and folders" to "Filter by listening status" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: doing
+status: done
 agent: lib-301
-lease: 2026-12-09T20:49:36Z
 depends: FND-208, FND-409
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
-updated: 2026-12-09T20:04:36Z
+updated: 2026-12-09T20:11:39Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
-- [ ] `make check` passes
+- [x] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:04:36Z lib-301: claimed
+- 2026-12-09T20:11:38Z lib-301: checked acceptance item 1
+- 2026-12-09T20:11:39Z lib-301: checked acceptance item 2
+- 2026-12-09T20:11:39Z lib-301: 23 library-organization scenarios deferred; sibling LIB-317 writes the rest
+- 2026-12-09T20:11:39Z lib-301: done
 
 ### LIB-302 Build book and folder row widgets with cover, typographic fallback cover, source label and progress
 status: backlog
@@ -2159,20 +2178,19 @@ Log:
 - 2026-12-09T19:53:46Z ply-103: done
 
 ### PLY-104 Implement the `PlaybackEngine` state machine for play, pause, resume and seek with clamping
-status: doing
+status: done
 agent: ply-104
-lease: 2026-12-09T20:53:46Z
 depends: PLY-103
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T20:08:46Z
+updated: 2026-12-09T20:11:51Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.4. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (play/pause/seek scenarios go green)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (play/pause/seek scenarios go green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T19:54:34Z lead: moved to ready
@@ -2180,6 +2198,11 @@ Log:
 - 2026-12-09T20:03:27Z ply-104: heartbeat
 - 2026-12-09T20:05:49Z ply-104: heartbeat
 - 2026-12-09T20:08:46Z ply-104: heartbeat
+- 2026-12-09T20:10:18Z ply-104: heartbeat
+- 2026-12-09T20:11:51Z ply-104: checked acceptance item 1
+- 2026-12-09T20:11:51Z ply-104: checked acceptance item 2
+- 2026-12-09T20:11:51Z ply-104: PlaybackEngine: serialised commands, generation tokens, timeline-derived position, 5s saves; commit 0ca3ab3 on worktree-agent-a81ef4d437ba7ebc7; 9 scenarios green
+- 2026-12-09T20:11:51Z ply-104: done
 
 ### PLY-105 Add skip back and forward with configurable intervals and persisted playback settings in a `playback_settings` table registered through the library's registration API
 status: backlog
