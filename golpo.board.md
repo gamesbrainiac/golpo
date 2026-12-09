@@ -87,6 +87,7 @@ agents:
   lib-117: { model: sonnet, role: builder, tokens: 149882 }
   ply-105: { model: sonnet, role: builder, tokens: 152276 }
   ply-111: { model: sonnet, role: builder, tokens: 159543 }
+  plg-203: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -1843,34 +1844,42 @@ Log:
 - 2026-12-09T21:50:13Z lib-210: done
 
 ### LIB-211 Add import progress sheet with cancel, background resume and accessible announcements
-status: ready
+status: done
 depends: LIB-210, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T21:53:43Z
+updated: 2026-12-09T22:15:23Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget tests for progress, cancel and semantics pass)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget tests for progress, cancel and semantics pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:53:43Z lead: moved to ready
+- 2026-12-09T22:15:16Z lib-211: checked acceptance item 1
+- 2026-12-09T22:15:19Z lib-211: checked acceptance item 2
+- 2026-12-09T22:15:20Z lib-211: progress sheet, cancel, lifecycle seam, announcements, isolate tag reads
+- 2026-12-09T22:15:23Z lib-211: done
 
 ### LIB-212 Add import summary and duplicate-choice dialogs
-status: backlog
+status: ready
 depends: LIB-205, LIB-206, LIB-211, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
+updated: 2026-12-09T22:17:47Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget tests pass at 200% text scale)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T22:17:47Z lead: moved to ready
 
 ### LIB-213 Add iOS document types and Android intent filters with `app/lib/platform/incoming_files/` share and open-in handling
 status: backlog
@@ -3963,12 +3972,14 @@ Log:
 - 2026-12-09T22:04:49Z plg-202: done
 
 ### PLG-203 Write the C shim `native/golpo_qjs.c` (runtime/context creation without std/os modules or module loader, removal of WebAssembly, SharedArrayBuffer, Atomics, WeakRef and FinalizationRegistry, memory and stack limits, interrupt handler reading a shared atomic cancel flag and CPU budget) and generate ffigen bindings
-status: ready
+status: doing
+agent: plg-203
+lease: 2026-12-09T22:55:11Z
 depends: PLG-202
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-09T22:09:00Z
+updated: 2026-12-09T22:10:11Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.3. Model tier: opus.
 
@@ -3978,6 +3989,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T22:09:00Z lead: moved to ready
+- 2026-12-09T22:10:11Z plg-203: claimed
 
 ### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
 status: backlog
