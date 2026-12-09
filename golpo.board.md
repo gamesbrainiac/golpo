@@ -43,7 +43,7 @@ agents:
   plg-105: { model: opus, role: builder, tokens: 120233 }
   lib-104: { model: sonnet, role: builder, tokens: 101641 }
   fnd-406: { model: sonnet, role: builder, tokens: 85000 }
-  plg-106: { model: haiku, role: builder }
+  plg-106: { model: haiku, role: builder, tokens: 78663 }
   fnd-409: { model: sonnet, role: builder }
   lib-105: { model: sonnet, role: builder }
   lib-103: { model: sonnet, role: builder }
@@ -1257,12 +1257,14 @@ Log:
 - 2026-12-09T18:31:54Z lib-102: done
 
 ### LIB-103 Implement the storage root resolver and relative path guard rejecting absolute and `..` paths
-status: ready
+status: doing
+agent: lib-103
+lease: 2026-12-09T19:28:17Z
 depends: LIB-102, LIB-101
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T18:40:15Z
+updated: 2026-12-09T18:43:17Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.3. Model tier: sonnet.
 
@@ -1272,6 +1274,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:40:15Z lead: moved to ready
+- 2026-12-09T18:43:17Z lib-103: claimed
 
 ### LIB-104 Implement `LibraryRepository` interface and Drift implementation for books, folders and ordering with transactional writes
 status: done
