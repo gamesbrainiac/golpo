@@ -77,7 +77,10 @@ agents:
   lib-207: { model: sonnet, role: builder, tokens: 199855 }
   lib-106: { model: haiku, role: builder, tokens: 89471 }
   plg-111: { model: sonnet, role: builder, tokens: 80906 }
-  ply-108: { model: sonnet, role: builder }
+  ply-108: { model: sonnet, role: builder, tokens: 161729 }
+  ply-202: { model: sonnet, role: builder }
+  lib-210: { model: sonnet, role: builder }
+  lib-111: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1476,12 +1479,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-111 Implement backup export (versioned JSON zip, no audio) with a `BackupSection` registry so other features add optional sections with empty-library and no-space handling
-status: ready
+status: doing
+agent: lib-111
+lease: 2026-12-09T22:11:20Z
 depends: LIB-104, LIB-106, LIB-116
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T21:21:02Z
+updated: 2026-12-09T21:26:20Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.11. Model tier: sonnet.
 
@@ -1492,6 +1497,7 @@ Acceptance:
 Log:
 - 2026-12-09T21:02:33Z lead: moved to ready
 - 2026-12-09T21:21:02Z lead: moved to ready
+- 2026-12-09T21:26:20Z lib-111: claimed
 
 ### LIB-112 Implement backup import with merge or replace, reconnect by hash then path, skipping unknown optional sections with a notice, and invalid or newer-format-version refusal
 status: backlog
@@ -1795,12 +1801,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-210 Add file picker flow and add button in `app/lib/features/library/` with cancel handling and accessibility labels
-status: ready
+status: doing
+agent: lib-210
+lease: 2026-12-09T22:10:25Z
 depends: LIB-204
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T21:21:02Z
+updated: 2026-12-09T21:25:25Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.10. Model tier: sonnet.
 
@@ -1810,6 +1818,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T21:21:02Z lead: moved to ready
+- 2026-12-09T21:25:25Z lib-210: claimed
 
 ### LIB-211 Add import progress sheet with cancel, background resume and accessible announcements
 status: backlog
@@ -2379,36 +2388,43 @@ Log:
 - 2026-12-09T20:37:45Z ply-107: done
 
 ### PLY-108 Add the Android-only volume boost setting (hidden on iOS) and `SmartRewindPolicy` with configurable step table
-status: doing
+status: done
 agent: ply-108
-lease: 2026-12-09T21:56:17Z
 depends: PLY-104, PLY-115
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T21:11:17Z
+updated: 2026-12-09T21:26:28Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (boost and smart rewind scenarios green)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (boost and smart rewind scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:11:17Z ply-108: claimed
+- 2026-12-09T21:26:28Z ply-108: checked acceptance item 1
+- 2026-12-09T21:26:28Z ply-108: checked acceptance item 2
+- 2026-12-09T21:26:28Z ply-108: volume boost and smart rewind in engine; 7 scenarios green
+- 2026-12-09T21:26:28Z ply-108: done
 
 ### PLY-109 Implement `PositionSaver` with 5 second cadence and event-triggered saves
-status: backlog
+status: ready
 depends: PLY-104, PLY-115
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
+updated: 2026-12-09T21:28:17Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.9. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (persistence scenarios green with the fake clock)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T21:28:17Z lead: moved to ready
 
 ### PLY-110 Implement queue, auto-play next in the folder's display order and end-of-book marking as finished
 status: backlog
@@ -2424,17 +2440,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-111 Handle missing and corrupt files with error states, retry and skip
-status: backlog
+status: ready
 depends: PLY-104, PLY-115
 group: add-playback
 priority: low
 tags: model:sonnet, playback engine
+updated: 2026-12-09T21:28:17Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (error scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T21:28:17Z lead: moved to ready
 
 ### PLY-112 Implement play-while-downloading with the waiting state driven by `BookSource`
 status: backlog
@@ -2525,12 +2545,14 @@ Log:
 - 2026-12-09T20:32:07Z ply-201: done
 
 ### PLY-202 Add iOS audio session and background mode config and Android foreground service and permissions in `app/ios/` and `app/android/`
-status: ready
+status: doing
+agent: ply-202
+lease: 2026-12-09T22:10:14Z
 depends: PLY-201
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
-updated: 2026-12-09T21:21:03Z
+updated: 2026-12-09T21:25:14Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.2. Model tier: sonnet.
 
@@ -2541,6 +2563,7 @@ Acceptance:
 Log:
 - 2026-12-09T21:10:31Z lead: moved to ready
 - 2026-12-09T21:21:03Z lead: moved to ready
+- 2026-12-09T21:25:14Z ply-202: claimed
 
 ### PLY-203 Implement the audio_service handler with media session metadata, cover art and skip actions
 status: backlog
