@@ -1,0 +1,14 @@
+/// Plugin manifest, versions and package errors (pure Dart).
+library;
+
+export 'manifest_parser.dart'
+    show
+        ManifestParseResult,
+        ManifestParsed,
+        ManifestRejected,
+        ManifestValidator,
+        parseManifest,
+        parseManifestJson;
+export 'package_error.dart';
+export 'plugin_manifest.dart';
+export 'versions.dart';

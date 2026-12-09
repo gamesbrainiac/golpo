@@ -8,6 +8,8 @@
 /// and 1.21 of add-plugin-runtime turn them green).
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+
 import 'registry.dart';
 
 /// Every step phrase used by `features/plugin-package/`, `{string}` marking
@@ -17,7 +19,6 @@ const _pluginPackageSteps = <String>[
   'a manifest at {string} that names the bundle {string}',
   'a manifest text containing the key {string} twice with different values',
   'a manifest with fields:',
-  'a package rejected with error {string}',
   'a package signed by a publisher key the host knows',
   'a package whose bundle has one byte changed after {string} was computed',
   'a package whose bundle hashes to the manifest\'s {string}',
@@ -51,7 +52,6 @@ const _pluginPackageSteps = <String>[
   'the check fails with error {string} stating that a plugin update is required',
   'the check fails with error {string} stating that an app update is required',
   'the device is offline',
-  'the error message is read',
   'the files are staged as an archive would be',
   'the host aborts with error {string}',
   'the host checks the bundle hash',
@@ -85,7 +85,6 @@ const _pluginPackageSteps = <String>[
   'the manifest omits {string}',
   'the manifest sets {string} to {string}',
   'the manifest\'s keys are reordered without changing values',
-  'the message explains in plain language that the plugin could not be verified and should not be trusted',
   'the package is attributed to that publisher',
   'the package is not shown as unverified',
   'the package is treated as unsigned',
@@ -113,8 +112,44 @@ const _pluginPackageSteps = <String>[
   'validation passes',
 ];
 
-/// Registers the failing plugin-package steps.
+/// Registers the plugin-package steps: real ones first, then the failing
+/// stubs of scenarios still tagged `@wip`.
 void registerPluginPackageSteps(StepRegistry registry) {
+  registry
+    ..define('a package rejected with error {string}', (ctx, args) {
+      final code = PackageErrorCode.fromCode(args[0]! as String);
+      if (code == null) {
+        throw StateError('Unknown package error code ${args[0]}');
+      }
+      ctx['error'] = PackageError(code);
+    })
+    ..define('the error message is read', (ctx, args) {
+      final error = ctx['error'];
+      if (error is! PackageError) {
+        throw StateError('No package error to read a message from');
+      }
+      ctx['message'] = error.message;
+    })
+    ..define(
+      'the message explains in plain language that the plugin could not be '
+      'verified and should not be trusted',
+      (ctx, args) {
+        final message = '${ctx['message']}'.toLowerCase();
+        for (final phrase in [
+          'could not be verified',
+          'should not be trusted',
+        ]) {
+          if (!message.contains(phrase)) {
+            throw StateError('Message lacks "$phrase": $message');
+          }
+        }
+        for (final leak in ['exception', 'stack', '#0', 'package:']) {
+          if (message.contains(leak)) {
+            throw StateError('Message leaks technical text "$leak": $message');
+          }
+        }
+      },
+    );
   for (final step in _pluginPackageSteps) {
     registry.define(step, (ctx, args) {
       throw UnimplementedError(step);

@@ -12,7 +12,6 @@ Feature: Validation error reporting and offline validation
     Then the validation result lists error "manifest.invalid-field" for field "id"
     And the validation result lists error "manifest.missing-field" for field "version"
 
-  @wip @PLG-102
   Scenario: Error message is user-presentable
     Given a package rejected with error "package.bad-signature"
     When the error message is read
