@@ -60,17 +60,16 @@ void main() {
     expect(result.manifest, isNotNull);
   });
 
-  test(
-    'default validators cover identity, capabilities, storage, settings',
-    () {
-      expect(defaultManifestValidators.map((v) => v.runtimeType).toSet(), {
-        IdentityValidator,
-        CapabilityValidator,
-        StoragePermissionValidator,
-        SettingsSchemaValidator,
-      });
-    },
-  );
+  test('default validators cover identity, capabilities, storage, settings, '
+      'network', () {
+    expect(defaultManifestValidators.map((v) => v.runtimeType).toSet(), {
+      IdentityValidator,
+      CapabilityValidator,
+      StoragePermissionValidator,
+      SettingsSchemaValidator,
+      NetworkPermissionValidator,
+    });
+  });
 
   group('identity', () {
     final idCases = <String, bool>{

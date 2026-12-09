@@ -73,7 +73,6 @@ const _pluginPackageSteps = <String>[
   'the package proceeds to manifest validation',
   'the plugin is marked as {string}',
   'the plugin is next loaded',
-  'the plugin\'s allowlist records {string}',
   'the plugin\'s sign-in domains record {string}',
   'the request for {string} answers HTTP 503',
   'the request for {string} answers not found',
@@ -440,6 +439,15 @@ void _registerManifestSteps(StepRegistry registry) {
       _expect(
         result.manifest != null && result.errors.isEmpty,
         'Expected a valid manifest but got ${_describe(result.errors)}',
+      );
+    })
+    ..define('the plugin\'s allowlist records {string}', (ctx, args) {
+      final expected = _csv(args[0]! as String);
+      final recorded = DomainAllowlist.fromManifest(_validManifest(ctx))
+          .patterns;
+      _expect(
+        recorded.join(',') == expected.join(','),
+        'Expected allowlist $expected but recorded $recorded',
       );
     })
     ..define('validation fails with error {string}', (ctx, args) {

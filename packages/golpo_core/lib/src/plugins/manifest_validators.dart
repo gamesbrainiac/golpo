@@ -2,11 +2,12 @@
 /// consistency and the settings schema.
 ///
 /// Every validator reports all the errors it finds, never throws, and names
-/// the manifest field path of each. Network and sign-in domain rules belong to
-/// tasks 1.4 and 1.18, which append their validators to
-/// [defaultManifestValidators].
+/// the manifest field path of each. Network rules live in
+/// `domain_allowlist.dart` (task 1.4); sign-in domain rules belong to task
+/// 1.18. Each appends its validator to [defaultManifestValidators].
 library;
 
+import 'domain_allowlist.dart';
 import 'manifest_parser.dart';
 import 'package_error.dart';
 import 'plugin_manifest.dart';
@@ -36,6 +37,7 @@ final List<ManifestValidator> defaultManifestValidators = List.unmodifiable([
   const CapabilityValidator(),
   const StoragePermissionValidator(),
   const SettingsSchemaValidator(),
+  const NetworkPermissionValidator(),
 ]);
 
 /// Parses [json] and runs [validators] (by default
