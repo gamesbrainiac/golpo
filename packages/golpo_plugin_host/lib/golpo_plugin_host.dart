@@ -3,4 +3,9 @@
 library;
 
 export 'src/install/archive_reader.dart';
+export 'src/install/ed25519_strict.dart';
+export 'src/install/package_integrity.dart';
+export 'src/install/package_verifier.dart';
+export 'src/install/publisher_keys.dart';
+export 'src/install/signature_file.dart';
 export 'src/policy.dart';

@@ -2,13 +2,11 @@
 Feature: Bundle integrity hash
   The manifest pins the bundle's SHA-256, checked at install and on every load.
 
-  @wip @PLG-108
   Scenario: Matching hash
     Given a package whose bundle hashes to the manifest's "bundle.sha256"
     When the host checks the bundle hash
     Then integrity validation passes
 
-  @wip @PLG-108
   Scenario: Tampered bundle at install
     Given a package whose bundle has one byte changed after "bundle.sha256" was computed
     When the host checks the bundle hash
