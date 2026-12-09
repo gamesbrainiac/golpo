@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Node tooling for Golpo: cucumber-js suite for tooling capabilities",
   "scripts": {
-    "test": "cucumber-js"
+    "test": "node test/run.mjs",
+    "test:unit": "node test/run.mjs --unit"
   },
   "devDependencies": {
     "@cucumber/cucumber": "13.3.0"

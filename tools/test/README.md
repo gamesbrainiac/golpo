@@ -24,3 +24,11 @@ Extra arguments after `--` go to cucumber-js. Config: `tools/cucumber.cjs`.
 - `assertExitCode(n)`, `assertFailed()`, `assertOutputContains(s)`, `assertOutputLacks(s)`.
 
 A pending step is `() => 'pending'`. Replace it with a real body to implement it.
+
+## Unit suites
+
+`npm --prefix tools test` goes through `test/run.mjs`. A first argument naming a
+unit suite runs it with `node --test`; anything else is passed to cucumber-js.
+
+    npm --prefix tools test -- trace-parse   # tools/trace/test/*.test.mjs
+    npm --prefix tools run test:unit         # every tools/*/test/*.test.mjs

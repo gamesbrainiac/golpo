@@ -24,8 +24,9 @@ agents:
   fnd-107: { model: sonnet, role: builder, tokens: 53255 }
   fnd-201: { model: sonnet, role: builder, tokens: 60000 }
   fnd-202: { model: sonnet, role: builder, tokens: 60000 }
-  fnd-203: { model: sonnet, role: builder }
+  fnd-203: { model: sonnet, role: builder, tokens: 60000 }
   fnd-205: { model: sonnet, role: builder }
+  fnd-204: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -242,35 +243,44 @@ Log:
 - 2026-12-09T17:58:50Z fnd-203: done
 
 ### FND-204 Add `make bdd` running the domain, widget and tooling suites and writing a combined result file and summary
-status: backlog
+status: doing
+agent: fnd-204
+lease: 2026-12-09T18:44:43Z
 depends: FND-202, FND-203
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
+updated: 2026-12-09T17:59:43Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make bdd` prints a per-feature summary and writes `build/bdd/results.json`; the "Report after a failure" scenario passes
 
+Log:
+- 2026-12-09T17:59:09Z lead: moved to ready
+- 2026-12-09T17:59:43Z fnd-204: claimed
+
 ### FND-205 Implement the spec and feature parsers and name normalisation in `tools/trace/`
-status: doing
+status: done
 agent: fnd-205
-lease: 2026-12-09T18:41:51Z
 depends: FND-201
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
-updated: 2026-12-09T17:56:51Z
+updated: 2026-12-09T17:59:52Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `npm --prefix tools test -- trace-parse` passes cases for headings, outlines, tags and punctuation
+- [x] `npm --prefix tools test -- trace-parse` passes cases for headings, outlines, tags and punctuation
 
 Log:
 - 2026-12-09T17:55:36Z lead: moved to ready
 - 2026-12-09T17:56:51Z fnd-205: claimed
+- 2026-12-09T17:59:52Z fnd-205: checked acceptance item 1
+- 2026-12-09T17:59:52Z fnd-205: Added trace parsers, normalisation, in-progress parser, unit tests and test dispatcher
+- 2026-12-09T17:59:52Z fnd-205: done
 
 ### FND-206 Implement the traceability comparison, `in-progress.txt` handling, orphan warnings and exit codes, exposed as `make trace`
 status: backlog
