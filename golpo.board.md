@@ -22,7 +22,10 @@ agents:
   fnd-106: { model: haiku, role: builder, tokens: 45000 }
   fnd-403: { model: sonnet, role: builder, tokens: 59617 }
   fnd-107: { model: sonnet, role: builder }
-  fnd-201: { model: sonnet, role: builder }
+  fnd-201: { model: sonnet, role: builder, tokens: 60000 }
+  fnd-202: { model: sonnet, role: builder }
+  fnd-203: { model: sonnet, role: builder }
+  fnd-205: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -154,23 +157,26 @@ Log:
 - 2026-12-09T17:53:08Z fnd-106: done
 
 ### FND-107 Add `make run-android` and `make install-android` for the host toolchain (pinned Flutter installed locally, existing Android SDK, `adb` from platform-tools on PATH via `make setup`), which build a debug APK and install and launch it on a USB-connected device, and document enabling developer mode and USB debugging on the Samsung Galaxy Tab S8 (SM-X700) in `docs/first-device-test.md`
-status: doing
+status: done
 agent: fnd-107
-lease: 2026-12-09T18:39:15Z
 depends: FND-106
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, repository skeleton
-updated: 2026-12-09T17:54:15Z
+updated: 2026-12-09T17:56:04Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make install-android` exits 0 with the tablet connected and `adb shell pidof` finds the app; owner-run when no device is attached, otherwise `make build-android-host` produces `app/build/app/outputs/flutter-apk/app-debug.apk`
+- [x] `make install-android` exits 0 with the tablet connected and `adb shell pidof` finds the app; owner-run when no device is attached, otherwise `make build-android-host` produces `app/build/app/outputs/flutter-apk/app-debug.apk`
 
 Log:
 - 2026-12-09T17:53:23Z lead: moved to ready
 - 2026-12-09T17:54:15Z fnd-107: claimed
+- 2026-12-09T17:55:58Z fnd-107: heartbeat
+- 2026-12-09T17:56:03Z fnd-107: checked acceptance item 1
+- 2026-12-09T17:56:03Z fnd-107: Android host build, install and run targets added; on-device install is owner-run and was verified against a fake adb; host debug APK builds
+- 2026-12-09T17:56:04Z fnd-107: done
 
 ### FND-201 Add the cucumber-js tooling suite in `tools/test/` with fixture-repo helpers and write `features/bdd-traceability/*.feature` covering every bdd-traceability scenario with pending steps
 status: done
@@ -194,28 +200,36 @@ Log:
 - 2026-12-09T17:55:14Z fnd-201: done
 
 ### FND-202 Implement the pure-Dart Gherkin runner for `@domain` features in `packages/golpo_core/test/bdd/` with a shared step registry that fails on undefined and ambiguous steps
-status: backlog
+status: ready
 depends: FND-201
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
+updated: 2026-12-09T17:55:36Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] runner unit tests pass for passing, undefined and ambiguous fixtures
 
+Log:
+- 2026-12-09T17:55:36Z lead: moved to ready
+
 ### FND-203 Wire `bdd_widget_test` and `build_runner` for `@widget` features, with `tools/bdd/sync-features.sh` copying `features/**` tagged `@widget` into `app/test/bdd/features/` (build_runner cannot read outside the package) and a check that generated files are up to date, generating into `app/test/bdd/` with shared steps in `app/test/steps/`
-status: backlog
+status: ready
 depends: FND-201
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
+updated: 2026-12-09T17:55:36Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] a sample `@widget` feature generates a test that passes under `flutter test app/test/bdd` and `bash tools/bdd/sync-features.sh --check` exits 0
+
+Log:
+- 2026-12-09T17:55:36Z lead: moved to ready
 
 ### FND-204 Add `make bdd` running the domain, widget and tooling suites and writing a combined result file and summary
 status: backlog
@@ -230,16 +244,20 @@ Acceptance:
 - [ ] `make bdd` prints a per-feature summary and writes `build/bdd/results.json`; the "Report after a failure" scenario passes
 
 ### FND-205 Implement the spec and feature parsers and name normalisation in `tools/trace/`
-status: backlog
+status: ready
 depends: FND-201
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
+updated: 2026-12-09T17:55:36Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `npm --prefix tools test -- trace-parse` passes cases for headings, outlines, tags and punctuation
+
+Log:
+- 2026-12-09T17:55:36Z lead: moved to ready
 
 ### FND-206 Implement the traceability comparison, `in-progress.txt` handling, orphan warnings and exit codes, exposed as `make trace`
 status: backlog

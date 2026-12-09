@@ -9,3 +9,11 @@ cd "$REPO_ROOT"
 # Toolchain doctor (later task) runs here, before dependencies are resolved.
 echo "Using $(toolchain_label)"
 flutter_cmd pub get
+
+# Android SDK (warn only: the container path has its own SDK).
+# shellcheck disable=SC1091 # resolved at runtime
+if (source "$SCRIPT_DIR/android/env.sh") 2>/dev/null; then
+  echo "Android SDK: $(source "$SCRIPT_DIR/android/env.sh" && echo "$ANDROID_HOME") (adb found)"
+else
+  echo "warning: $(bash -c 'source "$1"' _ "$SCRIPT_DIR/android/env.sh" 2>&1 | head -1)" >&2
+fi

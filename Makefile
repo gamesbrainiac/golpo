@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: help setup format format-fix analyze test run
+.PHONY: help setup format format-fix analyze test run build-android-host install-android run-android test-tools-android
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -24,3 +24,15 @@ test: ## Run golpo_core and app test suites
 
 run: ## Run the app (extra flags via ARGS=...)
 	tools/run.sh $(ARGS)
+
+build-android-host: ## Build the debug APK on this machine and print its path
+	tools/android/build.sh
+
+install-android: ## Build, install and launch on the one attached Android device
+	tools/android/install.sh
+
+run-android: ## flutter run (hot reload) on the one attached Android device
+	tools/android/run.sh $(ARGS)
+
+test-tools-android: ## Test the Android install script against a fake adb
+	tools/android/test/install_android_test.sh
