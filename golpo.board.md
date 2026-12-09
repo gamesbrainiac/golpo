@@ -79,10 +79,11 @@ agents:
   plg-111: { model: sonnet, role: builder, tokens: 80906 }
   ply-108: { model: sonnet, role: builder, tokens: 161729 }
   ply-202: { model: sonnet, role: builder, tokens: 65593 }
-  lib-210: { model: sonnet, role: builder }
+  lib-210: { model: sonnet, role: builder, tokens: 207058 }
   lib-111: { model: sonnet, role: builder, tokens: 147021 }
   ply-109: { model: opus, role: builder, tokens: 217114 }
   plg-201: { model: sonnet, role: builder, tokens: 100000 }
+  plg-202: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1810,37 +1811,44 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-210 Add file picker flow and add button in `app/lib/features/library/` with cancel handling and accessibility labels
-status: doing
+status: done
 agent: lib-210
-lease: 2026-12-09T22:10:25Z
 depends: LIB-204
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T21:25:25Z
+updated: 2026-12-09T21:50:13Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget tests pass)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget tests pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:21:02Z lead: moved to ready
 - 2026-12-09T21:25:25Z lib-210: claimed
+- 2026-12-09T21:50:12Z lib-210: checked acceptance item 1
+- 2026-12-09T21:50:12Z lib-210: checked acceptance item 2
+- 2026-12-09T21:50:13Z lib-210: file picker flow and add button done, commit 779438b
+- 2026-12-09T21:50:13Z lib-210: done
 
 ### LIB-211 Add import progress sheet with cancel, background resume and accessible announcements
-status: backlog
+status: ready
 depends: LIB-210, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
+updated: 2026-12-09T21:53:43Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget tests for progress, cancel and semantics pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T21:53:43Z lead: moved to ready
 
 ### LIB-212 Add import summary and duplicate-choice dialogs
 status: backlog
@@ -3907,17 +3915,23 @@ Log:
 - 2026-12-09T21:43:58Z plg-201: done
 
 ### PLG-202 Scaffold `packages/golpo_plugin_host/`, vendor a pinned quickjs-ng release under `native/quickjs/` with its licence, and add `hook/build.dart` compiling it for Android, iOS and the CI host
-status: backlog
+status: doing
+agent: plg-202
+lease: 2026-12-09T22:37:18Z
 depends: PLG-201
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-09T21:52:18Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/native/smoke_test.dart evaluates `1 + 1`
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T21:52:18Z plg-202: claimed
 
 ### PLG-203 Write the C shim `native/golpo_qjs.c` (runtime/context creation without std/os modules or module loader, removal of WebAssembly, SharedArrayBuffer, Atomics, WeakRef and FinalizationRegistry, memory and stack limits, interrupt handler reading a shared atomic cancel flag and CPU budget) and generate ffigen bindings
 status: backlog
