@@ -72,7 +72,8 @@ agents:
   plg-108: { model: opus, role: builder, tokens: 150000 }
   lib-303: { model: sonnet, role: builder }
   lib-107: { model: opus, role: builder }
-  lib-206: { model: sonnet, role: builder }
+  lib-206: { model: sonnet, role: builder, tokens: 110000 }
+  plg-109: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1700,37 +1701,44 @@ Log:
 - 2026-12-09T20:36:26Z lib-205: done
 
 ### LIB-206 Implement duplicate detection and skip, keep both and replace policies, including apply-to-all
-status: doing
+status: done
 agent: lib-206
-lease: 2026-12-09T21:25:07Z
 depends: LIB-204, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T20:40:07Z
+updated: 2026-12-09T20:51:13Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (duplicate tests incl. replace keeps progress pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (duplicate tests incl. replace keeps progress pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:37:54Z lead: moved to ready
 - 2026-12-09T20:40:07Z lib-206: claimed
+- 2026-12-09T20:51:13Z lib-206: checked acceptance item 1
+- 2026-12-09T20:51:13Z lib-206: checked acceptance item 2
+- 2026-12-09T20:51:13Z lib-206: duplicate detection, skip/keep-both/replace, apply-to-all, 4 scenarios green
+- 2026-12-09T20:51:13Z lib-206: done
 
 ### LIB-207 Implement folder import with natural sort, cover file pickup, nested subfolders to folder of books
-status: backlog
+status: ready
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
+updated: 2026-12-09T20:52:32Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (natural-sort and subfolder tests pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:52:32Z lead: moved to ready
 
 ### LIB-208 Implement zip import with streaming extraction, traversal rejection, free-space check and partial cleanup
 status: backlog
@@ -3587,12 +3595,14 @@ Log:
 - 2026-12-09T20:46:52Z plg-108: done
 
 ### PLG-109 Add `tools/plugin-fixtures/` generator for test keys and good/bad packages, and a hostile package corpus (zip slip, decompression bomb, symlink, nested archive, duplicate keys, signature swap, manifest edited after signing, tampered bundle) with a security test that every corpus item is rejected with its expected code
-status: ready
+status: doing
+agent: plg-109
+lease: 2026-12-09T21:35:21Z
 depends: PLG-108
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-09T20:48:08Z
+updated: 2026-12-09T20:50:21Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.9. Model tier: sonnet.
 
@@ -3602,6 +3612,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T20:48:08Z lead: moved to ready
+- 2026-12-09T20:50:21Z plg-109: claimed
 
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
 status: backlog
