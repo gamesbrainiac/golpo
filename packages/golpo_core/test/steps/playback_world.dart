@@ -27,6 +27,9 @@ final class PlaybackWorld {
   /// The scenario's book source.
   final source = FakeBookSource();
 
+  /// The scenario's persisted playback settings.
+  final settings = InMemoryPlaybackSettingsStore();
+
   FakeAudioBackend? _backend;
   FakePlaybackStore? _store;
   PlaybackEngine? _engine;
@@ -40,6 +43,12 @@ final class PlaybackWorld {
 
   /// A file index remembered between steps.
   int? rememberedFile;
+
+  /// The state speed and the backend speed seen while a book played.
+  final Map<String, (double, double)> playedAt = {};
+
+  /// The engine, or null before a book was defined.
+  PlaybackEngine? get maybeEngine => _engine;
 
   /// The fake backend.
   FakeAudioBackend get backend => _need(_backend);
@@ -60,41 +69,41 @@ final class PlaybackWorld {
 
   /// Sets up the book with [stored] file durations (the library's
   /// metadata). [decoded] overrides what the backend decodes per file.
+  /// [ids] names more books of the same shape (the speed scenarios use two).
   void defineBook(
     List<Duration> stored, {
     Map<int, Duration> decoded = const {},
     List<PlayableChapter> chapters = const [],
+    List<String> ids = const [bookId],
   }) {
-    final files = [
-      for (var i = 0; i < stored.length; i++)
-        PlayableFile(
-          index: i,
-          location: '/books/$bookId/${i + 1}.mp3',
-          duration: stored[i],
-        ),
-    ];
-    source.add(
-      PlayableBook(
-        id: bookId,
-        title: 'A book',
-        files: files,
-        chapters: chapters,
-      ),
-    );
-    final backend = _backend = FakeAudioBackend(
-      clock,
-      durations: {
-        for (final f in files) f.location: decoded[f.index] ?? f.duration,
-      },
-    );
+    final durations = <String, Duration>{};
+    for (final id in ids) {
+      final files = [
+        for (var i = 0; i < stored.length; i++)
+          PlayableFile(
+            index: i,
+            location: '/books/$id/${i + 1}.mp3',
+            duration: stored[i],
+          ),
+      ];
+      source.add(
+        PlayableBook(id: id, title: 'A book', files: files, chapters: chapters),
+      );
+      for (final f in files) {
+        durations[f.location] = decoded[f.index] ?? f.duration;
+      }
+    }
+    final backend = _backend = FakeAudioBackend(clock, durations: durations);
+    final total = stored.fold(Duration.zero, (a, b) => a + b).inMilliseconds;
     final store = _store = FakePlaybackStore(clock, {
-      bookId: stored.fold(Duration.zero, (a, b) => a + b).inMilliseconds,
+      for (final id in ids) id: total,
     });
     _engine = PlaybackEngine(
       backend: backend,
       store: store,
       source: source,
       clock: clock,
+      settings: settings,
     );
   }
 
@@ -129,6 +138,14 @@ final class PlaybackWorld {
   Future<void> seek(Duration to) async {
     await ensureLoaded();
     await engine.seek(to);
+    await pumpEventQueue();
+  }
+
+  /// Loads [id] (replacing the current book) and plays it.
+  Future<void> playBook(String id) async {
+    await engine.load(id);
+    expect(state.status, PlaybackStatus.ready, reason: '$state');
+    await engine.play();
     await pumpEventQueue();
   }
 
@@ -462,4 +479,125 @@ void registerPlaybackChapterSteps(StepRegistry registry) {
         expect(single.chapters.single.end, const Duration(minutes: 30));
       },
     );
+}
+
+/// Formats [d] as `m:ss` (minutes are not wrapped into hours, so an hour is
+/// `60:00`), rounded to the nearest second.
+String formatClock(Duration d) {
+  final seconds = (d.inMicroseconds / Duration.microsecondsPerSecond).round();
+  final s = (seconds % 60).toString().padLeft(2, '0');
+  return '${seconds ~/ 60}:$s';
+}
+
+const _speedBooks = ['A', 'B'];
+
+void _defineSpeedBooks(PlaybackWorld w) {
+  if (w.maybeEngine == null) {
+    w.defineBook(const [Duration(hours: 1)], ids: _speedBooks);
+  }
+}
+
+/// Speed and remaining time.
+void registerPlaybackSpeedSteps(StepRegistry registry) {
+  void expectSpeed(PlaybackWorld w, String text) {
+    final speed = double.parse(text);
+    expect(w.state.speed, speed);
+    expect(w.backend.speed, speed);
+  }
+
+  Future<void> setSpeed(PlaybackWorld w, String text) async {
+    await w.ensureLoaded();
+    await w.engine.setSpeed(double.parse(text));
+    await pumpEventQueue();
+  }
+
+  Future<void> bookAt(
+    PlaybackWorld w,
+    List<Duration> files,
+    Duration at,
+  ) async {
+    w.defineBook(files);
+    await w.ensureLoaded();
+    await w.seek(at);
+  }
+
+  registry
+    ..given('{string} remain in the book', (ctx, args) async {
+      final w = _w(ctx);
+      await bookAt(w, [
+        const Duration(minutes: 90),
+      ], const Duration(minutes: 30));
+      expect(w.state.remainingInBook, _clockArg(args));
+    })
+    ..given('{string} remain in the chapter', (ctx, args) async {
+      // Two files, so the second is a chapter of its own, 10 minutes in.
+      final w = _w(ctx);
+      await bookAt(w, [
+        const Duration(minutes: 20),
+        const Duration(minutes: 40),
+      ], const Duration(minutes: 30));
+      expect(w.state.remainingInChapter, _clockArg(args));
+    })
+    ..given('the speed is {string}', (ctx, args) async {
+      await setSpeed(_w(ctx), args[0]! as String);
+    })
+    ..when('the remaining time is shown', (ctx, args) async {
+      await pumpEventQueue();
+    })
+    ..then('the remaining time reads {string}', (ctx, args) {
+      expect(formatClock(_w(ctx).state.remainingInBook), args[0]);
+    })
+    ..then('the remaining chapter time reads {string}', (ctx, args) {
+      expect(formatClock(_w(ctx).state.remainingInChapter), args[0]);
+    })
+    ..when('the user sets speed to {string}', (ctx, args) async {
+      await setSpeed(_w(ctx), args[0]! as String);
+    })
+    ..when('a speed of {string} is requested', (ctx, args) async {
+      await setSpeed(_w(ctx), args[0]! as String);
+    })
+    ..then('playback runs at speed {string}', (ctx, args) {
+      expectSpeed(_w(ctx), args[0]! as String);
+    })
+    ..then('speed becomes {string}', (ctx, args) {
+      expectSpeed(_w(ctx), args[0]! as String);
+    })
+    ..given('the global default speed is {string}', (ctx, args) async {
+      final w = _w(ctx);
+      _defineSpeedBooks(w);
+      await w.engine.setDefaultSpeed(double.parse(args[0]! as String));
+    })
+    ..given('book {string} is set to speed {string}', (ctx, args) async {
+      final w = _w(ctx);
+      _defineSpeedBooks(w);
+      await w.engine.load(args[0]! as String);
+      await w.engine.setSpeed(double.parse(args[1]! as String));
+      await pumpEventQueue();
+    })
+    ..given('book {string} has no own speed', (ctx, args) async {
+      final w = _w(ctx);
+      _defineSpeedBooks(w);
+      expect((await w.store.load(args[0]! as String))!.speed, isNull);
+    })
+    ..when('book {string} is played and then book {string}', (ctx, args) async {
+      final w = _w(ctx);
+      for (final id in [args[0]! as String, args[1]! as String]) {
+        await w.playBook(id);
+        w.playedAt[id] = (w.state.speed, w.backend.speed);
+      }
+    })
+    ..when('the user sets the global default to {string}', (ctx, args) async {
+      await _w(ctx).engine.setDefaultSpeed(double.parse(args[0]! as String));
+      await pumpEventQueue();
+    })
+    ..then('book {string} plays at speed {string}', (ctx, args) async {
+      final w = _w(ctx);
+      final id = args[0]! as String;
+      if (!w.playedAt.containsKey(id)) {
+        await w.playBook(id);
+        w.playedAt[id] = (w.state.speed, w.backend.speed);
+      }
+      final speed = double.parse(args[1]! as String);
+      expect(w.playedAt[id], (speed, speed));
+    });
 }

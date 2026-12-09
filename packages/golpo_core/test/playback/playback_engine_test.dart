@@ -81,7 +81,14 @@ final class Holds {
 
 /// An engine on fakes with three books.
 final class Rig {
-  Rig({Map<String, Duration> decoded = const {}, double defaultSpeed = 1.0}) {
+  Rig({
+    Map<String, Duration> decoded = const {},
+    double defaultSpeed = 1.0,
+    PlaybackSettingsStore? settings,
+  }) {
+    this.settings =
+        settings ??
+        InMemoryPlaybackSettingsStore(PlaybackSpeed.of(defaultSpeed));
     source
       ..add(_chapterBook())
       ..add(_book(_one, [_m(60)]))
@@ -109,12 +116,14 @@ final class Rig {
       source: source,
       clock: clock,
       defaultSpeed: defaultSpeed,
+      settings: this.settings,
     );
     engine.states.listen(states.add);
   }
 
   final clock = FakeClock();
   final source = FakeBookSource();
+  late final PlaybackSettingsStore settings;
   late final FakeAudioBackend backend;
   late final FakePlaybackStore store;
   late final PlaybackEngine engine;
@@ -988,6 +997,293 @@ void main() {
     });
   });
 
+  group('speed', () {
+    test('set speed while playing reaches backend, state and store', () async {
+      final rig = Rig();
+      await rig.loadAndPlay(_one);
+      await rig.advance(_s(10));
+      final before = rig.state.position;
+      await rig.engine.setSpeed(1.35);
+      await pumpEventQueue();
+      expect(rig.state.speed, 1.35);
+      expect(rig.backend.speed, 1.35);
+      expect(rig.state.position, before);
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect((await rig.store.load(_one))!.speed, 1.35);
+      await rig.advance(_s(10));
+      expect(rig.state.position, before + const Duration(milliseconds: 13500));
+    });
+
+    test('set speed while paused keeps position and stays paused', () async {
+      final rig = Rig();
+      await rig.loadAndPlay(_one);
+      await rig.advance(_s(10));
+      await rig.engine.pause();
+      final before = rig.state.position;
+      await rig.engine.setSpeed(2.0);
+      expect(rig.state.speed, 2.0);
+      expect(rig.backend.speed, 2.0);
+      expect(rig.state.position, before);
+      expect(rig.state.status, PlaybackStatus.paused);
+      expect((await rig.store.load(_one))!.speed, 2.0);
+    });
+
+    test('set speed while ready (before the first play)', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.setSpeed(0.75);
+      expect(rig.state.status, PlaybackStatus.ready);
+      expect(rig.state.speed, 0.75);
+      expect(rig.backend.speed, 0.75);
+    });
+
+    test('snaps to 0.05 and clamps to 0.5..4.0', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      for (final (asked, expected) in [
+        (5.0, 4.0),
+        (0.1, 0.5),
+        (-3.0, 0.5),
+        (1.37, 1.35),
+        (1.375, 1.4),
+        (double.nan, 1.0),
+        (double.infinity, 1.0),
+        (1.05 + 0.05, 1.1),
+      ]) {
+        await rig.engine.setSpeed(asked);
+        expect(rig.state.speed, expected, reason: '$asked');
+        expect(rig.backend.speed, expected, reason: '$asked');
+      }
+    });
+
+    test('without a book it does nothing', () async {
+      final rig = Rig();
+      await rig.engine.setSpeed(2.0);
+      expect(rig.state.speed, 1.0);
+      expect(rig.backend.callsNamed('setSpeed'), isEmpty);
+    });
+
+    test('a speed set while loading applies to the new book', () async {
+      final rig = Rig();
+      unawaited(rig.engine.load(_one));
+      final set = rig.engine.setSpeed(1.5);
+      await set;
+      expect(rig.state.bookId, _one);
+      expect(rig.state.speed, 1.5);
+      expect(rig.backend.speed, 1.5);
+    });
+
+    test('is saved per book and restored on load', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.setSpeed(1.5);
+      await rig.engine.load(_two);
+      expect(rig.state.speed, 1.0);
+      expect(rig.backend.speed, 1.0);
+      await rig.engine.load(_one);
+      expect(rig.state.speed, 1.5);
+      expect(rig.backend.speed, 1.5);
+      expect((await rig.store.load(_two))!.speed, isNull);
+    });
+
+    test('a per-book speed does not change the global default', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.setSpeed(1.5);
+      expect(rig.engine.defaultSpeed, 1.0);
+      expect(await rig.settings.defaultSpeed(), PlaybackSpeed.normal);
+    });
+
+    test('the global default applies to books without a speed', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.setDefaultSpeed(1.25);
+      expect(rig.state.speed, 1.25);
+      expect(rig.backend.speed, 1.25);
+      expect(rig.engine.defaultSpeed, 1.25);
+      expect(await rig.settings.defaultSpeed(), PlaybackSpeed.of(1.25));
+      // The loaded book did not get its own speed.
+      expect((await rig.store.load(_one))!.speed, isNull);
+      await rig.engine.load(_two);
+      expect(rig.state.speed, 1.25);
+      await rig.engine.setDefaultSpeed(1.5);
+      expect(rig.state.speed, 1.5);
+    });
+
+    test('the global default leaves a book with its own speed alone', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.setSpeed(1.5);
+      await rig.engine.setDefaultSpeed(2.0);
+      expect(rig.state.speed, 1.5);
+      expect(rig.backend.speed, 1.5);
+      await rig.engine.load(_two);
+      expect(rig.state.speed, 2.0);
+    });
+
+    test('the default is clamped and works without a book', () async {
+      final rig = Rig();
+      await rig.engine.setDefaultSpeed(9.0);
+      expect(rig.engine.defaultSpeed, 4.0);
+      await rig.engine.load(_one);
+      expect(rig.state.speed, 4.0);
+      expect(rig.backend.speed, 4.0);
+    });
+
+    test('the default is read from the settings at the first load', () async {
+      final settings = InMemoryPlaybackSettingsStore(PlaybackSpeed.of(1.75));
+      final rig = Rig(settings: settings);
+      await rig.engine.load(_one);
+      expect(rig.state.speed, 1.75);
+      expect(rig.engine.defaultSpeed, 1.75);
+    });
+
+    test('a failing settings store does not stop playback', () async {
+      final rig = Rig(settings: _FailingSettings());
+      await rig.engine.load(_one);
+      expect(rig.state.speed, 1.0);
+      await rig.engine.setDefaultSpeed(1.5);
+      expect(rig.state.speed, 1.5);
+      await rig.engine.play();
+      expect(rig.state.status, PlaybackStatus.playing);
+    });
+
+    test('a failing store write keeps the speed for the session', () async {
+      final rig = Rig();
+      final failing = _FailingStore(rig.store)..failing = true;
+      final engine = PlaybackEngine(
+        backend: rig.backend,
+        store: failing,
+        source: rig.source,
+        clock: rig.clock,
+      );
+      await engine.load(_one);
+      await engine.setSpeed(1.5);
+      await pumpEventQueue();
+      expect(engine.state.speed, 1.5);
+      expect(failing.failures, greaterThan(0));
+      await engine.dispose();
+    });
+
+    test(
+      'the save timer counts audio seconds and restarts on change',
+      () async {
+        final rig = Rig();
+        await rig.loadAndPlay(_one);
+        // 3 s of wall time at 1x, then 2x: the period becomes 2.5 s wall.
+        await rig.advance(_s(3));
+        await rig.engine.setSpeed(2.0);
+        await pumpEventQueue();
+        expect(rig.writes, isEmpty);
+        await rig.advance(const Duration(milliseconds: 2400));
+        expect(rig.writes, isEmpty);
+        await rig.advance(const Duration(milliseconds: 100));
+        // 3 s at 1x + 2.5 s at 2x = 8 s of audio.
+        expect(rig.writes, [(_one, 8000)]);
+        await rig.advance(const Duration(milliseconds: 2500));
+        expect(rig.writes.last, (_one, 13000));
+        // Back to 1x: the period grows to 5 s wall again.
+        await rig.engine.setSpeed(1.0);
+        await pumpEventQueue();
+        final count = rig.writes.length;
+        await rig.advance(const Duration(milliseconds: 4900));
+        expect(rig.writes, hasLength(count));
+        await rig.advance(const Duration(milliseconds: 100));
+        expect(rig.writes, hasLength(count + 1));
+      },
+    );
+
+    test(
+      'below 1x the save timer stays at the interval of wall time',
+      () async {
+        final rig = Rig();
+        await rig.loadAndPlay(_one);
+        await rig.engine.setSpeed(0.5);
+        await pumpEventQueue();
+        await rig.advance(const Duration(milliseconds: 4900));
+        expect(rig.writes, isEmpty);
+        await rig.advance(const Duration(milliseconds: 100));
+        // 5 s wall at 0.5x is 2.5 s of audio: saved more often than needed.
+        expect(rig.writes, [(_one, 2500)]);
+      },
+    );
+
+    test('a speed change while paused starts no timer', () async {
+      final rig = Rig();
+      await rig.loadAndPlay(_one);
+      await rig.engine.pause();
+      final count = rig.writes.length;
+      await rig.engine.setSpeed(2.0);
+      await rig.advance(_m(1));
+      expect(rig.writes, hasLength(count));
+    });
+  });
+
+  group('remaining time', () {
+    test('divides by the speed and follows speed changes', () async {
+      final rig = Rig();
+      await rig.engine.load(_chap);
+      expect(rig.state.remainingInBook, _m(20));
+      expect(rig.state.remainingInChapter, _m(4));
+      await rig.engine.setSpeed(2.0);
+      expect(rig.state.remainingInBook, _m(10));
+      expect(rig.state.remainingInChapter, _m(2));
+      await rig.engine.setSpeed(1.5);
+      expect(rig.state.remainingInChapter, _s(160));
+      expect(rig.state.remainingInBook, const Duration(seconds: 800));
+      expect(rig.state.audioRemainingInBook, _m(20));
+      expect(rig.state.audioRemainingInChapter, _m(4));
+    });
+
+    test('rounds as the timeline does at awkward speeds', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.setSpeed(1.35);
+      final raw = _m(60).inMicroseconds;
+      expect(
+        rig.state.remainingInBook,
+        Duration(microseconds: (raw / 1.35).round()),
+      );
+    });
+
+    test('follows seeks, chapter jumps and playback', () async {
+      final rig = Rig();
+      await rig.engine.load(_chap);
+      await rig.engine.setSpeed(2.0);
+      await rig.engine.seek(_m(10));
+      expect(rig.state.remainingInBook, _m(5));
+      await rig.engine.nextChapter();
+      final chapter = rig.state.chapter!;
+      expect(rig.state.remainingInChapter, (chapter.end - chapter.start) ~/ 2);
+      expect(rig.state.remainingInBook, (_m(20) - chapter.start) ~/ 2);
+      await rig.engine.play();
+      await rig.advance(_s(30));
+      // 30 s of wall time at 2x is 60 s of audio.
+      expect(rig.state.remainingInBook, (_m(20) - chapter.start - _m(1)) ~/ 2);
+    });
+
+    test('follows duration corrections', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.setSpeed(2.0);
+      expect(rig.state.remainingInBook, _m(30));
+      rig.backend.reportDuration(0, _m(40));
+      await pumpEventQueue();
+      expect(rig.state.remainingInBook, _m(20));
+      expect(rig.state.audioRemainingInBook, _m(40));
+    });
+
+    test('is zero without a book and at the end', () async {
+      final rig = Rig();
+      expect(rig.state.remainingInBook, Duration.zero);
+      expect(rig.state.remainingInChapter, Duration.zero);
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(60));
+      expect(rig.state.remainingInBook, Duration.zero);
+      expect(rig.state.remainingInChapter, Duration.zero);
+    });
+  });
+
   test('random command sequences keep the invariants', () async {
     final random = Random(20261209);
     final rig = Rig();
@@ -1006,6 +1302,15 @@ void main() {
       expect(rig.backend.maxCallsInFlight, lessThanOrEqualTo(1));
       expect(s.position, greaterThanOrEqualTo(Duration.zero));
       expect(s.position, lessThanOrEqualTo(s.total));
+      expect(s.speed, inInclusiveRange(0.5, 4.0));
+      expect(PlaybackSpeed.of(s.speed).value, s.speed, reason: '${s.speed}');
+      if (s.timeline != null) {
+        expect(
+          s.remainingInBook,
+          s.timeline!.remainingInBook(s.position, speed: s.speed),
+        );
+        expect(s.remainingInChapter, lessThanOrEqualTo(s.remainingInBook));
+      }
       if (!moved && s.bookId == lastBook && s.bookId != null) {
         expect(s.position, greaterThanOrEqualTo(lastPosition), reason: '$s');
       }
@@ -1036,6 +1341,12 @@ void main() {
         case 6:
           last = 'chapter';
           pending.add(rig.engine.seekToChapter(random.nextInt(6) - 1));
+        case 8:
+          last = 'speed';
+          pending.add(rig.engine.setSpeed(random.nextDouble() * 5));
+        case 9:
+          last = 'default';
+          pending.add(rig.engine.setDefaultSpeed(random.nextDouble() * 5));
         default:
           last = 'seek';
           lastSeek = Duration(seconds: random.nextInt(8000) - 600);
@@ -1053,8 +1364,8 @@ void main() {
             const ['load', 'play', 'pause', 'seek'][random.nextInt(4)],
           );
         }
-        final kind = random.nextInt(8);
-        moved = kind == 0 || kind >= 3;
+        final kind = random.nextInt(10);
+        moved = kind == 0 || (kind >= 3 && kind < 8);
         await issue(kind);
       } else if (roll < 7) {
         rig.clock.advance(Duration(milliseconds: random.nextInt(4000)));
@@ -1083,7 +1394,14 @@ void main() {
     for (final name in ['load', 'play', 'pause', 'seek']) {
       expect(rig.backend.callsNamed(name).length, greaterThan(10));
     }
-    expect(commands, containsAll(['next', 'previous', 'chapter']));
+    expect(
+      commands,
+      containsAll(['next', 'previous', 'chapter', 'speed', 'default']),
+    );
+    // The backend always runs at the state's speed once settled.
+    if (s.status != PlaybackStatus.idle && s.status != PlaybackStatus.error) {
+      expect(rig.backend.speed, s.speed);
+    }
     switch (last.split(':').first) {
       case 'load':
         expect(s.bookId, last.substring(5));
@@ -1103,6 +1421,16 @@ void main() {
         }
     }
   });
+}
+
+/// A settings store whose every call throws.
+final class _FailingSettings implements PlaybackSettingsStore {
+  @override
+  Future<PlaybackSpeed> defaultSpeed() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setDefaultSpeed(PlaybackSpeed speed) =>
+      Future.error(StateError('gone'));
 }
 
 /// Delegates to a fake store, throwing from every write while [failing].

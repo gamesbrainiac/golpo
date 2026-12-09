@@ -186,6 +186,27 @@ final class PlaybackState {
   Duration get positionInChapter =>
       timeline?.positionInChapter(position) ?? Duration.zero;
 
+  /// Wall-clock time left in the current chapter at the current [speed]
+  /// (the raw remaining audio divided by [speed], rounded to the nearest
+  /// microsecond by the timeline); zero without a timeline. Derived from
+  /// [timeline], [position] and [speed], so it follows every change of them.
+  Duration get remainingInChapter =>
+      timeline?.remainingInChapter(position, speed: speed) ?? Duration.zero;
+
+  /// Wall-clock time left in the book at the current [speed]; see
+  /// [remainingInChapter].
+  Duration get remainingInBook =>
+      timeline?.remainingInBook(position, speed: speed) ?? Duration.zero;
+
+  /// Audio left in the current chapter, independent of [speed] (as at
+  /// 1.0x).
+  Duration get audioRemainingInChapter =>
+      timeline?.remainingInChapter(position) ?? Duration.zero;
+
+  /// Audio left in the book, independent of [speed] (as at 1.0x).
+  Duration get audioRemainingInBook =>
+      timeline?.remainingInBook(position) ?? Duration.zero;
+
   /// Whether sound is wanted (playing or buffering).
   bool get isPlaying =>
       status == PlaybackStatus.playing || status == PlaybackStatus.buffering;

@@ -17,6 +17,7 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
   registerPlaybackTransportSteps(registry);
   registerPlaybackMultiFileSteps(registry);
   registerPlaybackChapterSteps(registry);
+  registerPlaybackSpeedSteps(registry);
   for (final text in [
     // Skip intervals.
     'default playback settings',
@@ -24,24 +25,6 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
     'the position is {string}',
     'the user taps skip back',
     'the user taps skip forward',
-    // Remaining time.
-    '{string} remain in the book',
-    '{string} remain in the chapter',
-    'the speed is {string}',
-    'the remaining time is shown',
-    'the remaining time reads {string}',
-    'the remaining chapter time reads {string}',
-    // Playback speed.
-    'the user sets speed to {string}',
-    'playback runs at speed {string}',
-    'a speed of {string} is requested',
-    'speed becomes {string}',
-    'the global default speed is {string}',
-    'book {string} is set to speed {string}',
-    'book {string} is played and then book {string}',
-    'book {string} plays at speed {string}',
-    'book {string} has no own speed',
-    'the user sets the global default to {string}',
     // Volume boost.
     'boost is off',
     'boost is on',

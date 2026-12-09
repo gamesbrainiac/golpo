@@ -8,6 +8,8 @@ import 'audio_backend.dart';
 import 'book_source.dart';
 import 'book_timeline.dart';
 import 'clock.dart';
+import 'playback_settings_store.dart';
+import 'playback_speed.dart';
 import 'playback_state.dart';
 import 'playback_store.dart';
 
@@ -52,22 +54,32 @@ import 'playback_store.dart';
 /// book are coalesced. Store failures are swallowed: losing a position write
 /// must not stop playback.
 ///
+/// **Speed**: [setSpeed] and [setDefaultSpeed] are commands on the same
+/// queue (see their docs for the per-book and global rules). The effective
+/// speed of a loaded book is its saved speed, else the global default.
+///
 /// Extension points for later tasks: add a command as a method that enqueues
 /// a body with [PlaybackState] fields to extend; skip, chapter navigation and
 /// smart rewind can be expressed as seeks.
 final class PlaybackEngine {
   /// Creates an engine. Nothing happens until [load].
   ///
-  /// [defaultSpeed] applies to books without their own speed (the global
-  /// default, which task 1.7 moves into the playback settings).
+  /// The global default speed (used by books without their own speed) is
+  /// read from [settings] at the first [load]. Without [settings] it lives in
+  /// memory and starts at [defaultSpeed].
   PlaybackEngine({
     required this._backend,
     required this._store,
     required this._source,
     required this._clock,
+    PlaybackSettingsStore? settings,
     double defaultSpeed = 1.0,
     this.saveInterval = const Duration(seconds: 5),
-  }) : defaultSpeed = _clampSpeed(defaultSpeed),
+  }) : _defaultSpeed = PlaybackSpeed.of(defaultSpeed),
+       _defaultKnown = settings == null,
+       _settings =
+           settings ??
+           InMemoryPlaybackSettingsStore(PlaybackSpeed.of(defaultSpeed)),
        _writer = _StoreWriter(_store) {
     _subscriptions = [
       _backend.statuses.listen((_) => _onBackendChange()),
@@ -78,18 +90,14 @@ final class PlaybackEngine {
     ];
   }
 
-  /// Slowest supported speed.
-  static const double minSpeed = 0.5;
-
-  /// Fastest supported speed.
-  static const double maxSpeed = 4.0;
-
   /// "Previous chapter" restarts the current chapter only when more than this
   /// far into it; at or below it goes to the preceding chapter.
   static const Duration previousChapterThreshold = Duration(seconds: 3);
 
-  /// Speed used for books without their own.
-  final double defaultSpeed;
+  /// Speed used for books without their own: the global default as last
+  /// read or set. Before the first [load] with a settings store it is the
+  /// constructor's value.
+  double get defaultSpeed => _defaultSpeed.value;
 
   /// At most this much audio is played between periodic position saves.
   final Duration saveInterval;
@@ -98,6 +106,15 @@ final class PlaybackEngine {
   final PlaybackStore _store;
   final BookSource _source;
   final Clock _clock;
+  final PlaybackSettingsStore _settings;
+  PlaybackSpeed _defaultSpeed;
+
+  /// Whether [_defaultSpeed] is the settings' value (read or set) and not
+  /// just the constructor's placeholder.
+  bool _defaultKnown;
+
+  /// Serialises settings writes; failures are swallowed like store writes.
+  Future<void> _settingsWrites = Future.value();
   final _StoreWriter _writer;
   late final List<StreamSubscription<Object?>> _subscriptions;
   final _states = StreamController<PlaybackState>.broadcast();
@@ -187,6 +204,46 @@ final class PlaybackEngine {
   /// ignored. The play state is kept.
   Future<void> seekToChapter(int index) =>
       _chapterCommand(_ChapterJump.toIndex, index);
+
+  /// Sets the speed of the current book (and, once loaded, of a book being
+  /// loaded) to [speed], snapped to 0.05 and clamped to 0.5..4.0 (see
+  /// [PlaybackSpeed.of]).
+  ///
+  /// The speed is the book's own: it is saved in the [PlaybackStore], takes
+  /// precedence over the global default from then on, and does not change
+  /// the global default. Works playing and paused and never moves the
+  /// position. The periodic save timer is restarted, since its period
+  /// depends on the speed. A no-op without a book; a later [load]
+  /// supersedes a queued one like any command.
+  Future<void> setSpeed(double speed) {
+    final next = PlaybackSpeed.of(speed);
+    return _command(_Kind.speed, (gen) => _runSetSpeed(next, gen));
+  }
+
+  /// Sets the global default speed to [speed] (snapped and clamped like
+  /// [setSpeed]) and saves it in the settings store.
+  ///
+  /// Books without their own speed use it, the loaded one at once. A book
+  /// speed set with [setSpeed] is not changed. Works without a book. The
+  /// value is taken at once (also by a [load] queued later) and is not
+  /// dropped by a later [load]; only applying it to the current book is
+  /// queued.
+  Future<void> setDefaultSpeed(double speed) {
+    if (_disposed) return Future.value();
+    final next = PlaybackSpeed.of(speed);
+    _defaultSpeed = next;
+    _defaultKnown = true;
+    final write = _settingsWrites.then((_) async {
+      try {
+        await _settings.setDefaultSpeed(next);
+      } on Object {
+        // The value stays in effect for this session; a later set retries.
+      }
+    });
+    _settingsWrites = write;
+    final applied = _command(_Kind.speed, _runDefaultSpeed);
+    return Future.wait([write, applied]).then((_) {});
+  }
 
   /// Pauses the backend, saves and flushes the position and closes [states].
   /// Queued commands are dropped and a running one stops at its next step.
@@ -302,7 +359,12 @@ final class PlaybackEngine {
     }
 
     var timeline = BookTimeline.fromBook(book);
-    final speed = _clampSpeed(saved.speed ?? defaultSpeed);
+    await _readDefaultSpeed();
+    if (gen != _generation) return;
+    final ownSpeed = saved.speed == null
+        ? null
+        : PlaybackSpeed.of(saved.speed!);
+    final speed = (ownSpeed ?? _defaultSpeed).value;
     final start = timeline.clampPosition(
       Duration(milliseconds: saved.positionMs),
     );
@@ -321,7 +383,7 @@ final class PlaybackEngine {
       timeline = timeline.withCorrectedDuration(d.index, d.duration);
     }
     _pendingDurations.clear();
-    _active = _ActiveBook(bookId, book, timeline, gen);
+    _active = _ActiveBook(bookId, book, timeline, gen)..ownSpeed = ownSpeed;
     _setState(
       PlaybackState(
         status: PlaybackStatus.loading,
@@ -334,6 +396,47 @@ final class PlaybackEngine {
       ),
     );
     _reconcile(allowBackwards: true);
+  }
+
+  /// Reads the global default from the settings once; a failed read keeps
+  /// the placeholder and is retried by the next load.
+  Future<void> _readDefaultSpeed() async {
+    if (_defaultKnown) return;
+    try {
+      final read = await _settings.defaultSpeed();
+      // A set during the read wins.
+      if (_defaultKnown) return;
+      _defaultSpeed = read;
+      _defaultKnown = true;
+    } on Object {
+      // Keep the placeholder.
+    }
+  }
+
+  Future<void> _runSetSpeed(PlaybackSpeed speed, int gen) async {
+    final a = _activeFor(gen);
+    if (a == null) return;
+    a.ownSpeed = speed;
+    _writer.setSpeed(a.bookId, speed.value);
+    await _applySpeed(a, speed, gen);
+  }
+
+  Future<void> _runDefaultSpeed(int gen) async {
+    final a = _activeFor(gen);
+    if (a == null || a.ownSpeed != null) return;
+    await _applySpeed(a, _defaultSpeed, gen);
+  }
+
+  /// Hands [speed] to the backend and the state, then restarts the save
+  /// timer for the new period.
+  Future<void> _applySpeed(_ActiveBook a, PlaybackSpeed speed, int gen) async {
+    if (_backend.status.phase != BackendPhase.idle) {
+      await _backend.setSpeed(speed.value);
+      if (_activeFor(gen) == null) return;
+    }
+    _reconcile();
+    _setState(_state.copyWith(speed: speed.value, error: _state.error));
+    if (_state.isPlaying) _restartSaveTimer();
   }
 
   Future<void> _runPlay(int gen) async {
@@ -423,6 +526,7 @@ final class PlaybackEngine {
     final running = _current;
     if (running != null) await running.done.future;
     _cancelSaveTimer();
+    await _settingsWrites;
     try {
       await _leaveActive();
     } on Object {
@@ -624,8 +728,11 @@ final class PlaybackEngine {
     _writer.savePosition(a.bookId, _state.position);
   }
 
-  /// Saves at least every [saveInterval] of audio: at speeds above 1 the
-  /// wall-clock period shrinks accordingly.
+  /// Saves at least every [saveInterval] of audio, not of wall time: at
+  /// speeds above 1 the wall-clock period shrinks accordingly (2x saves
+  /// every 2.5 s with the default interval). Below 1x the period stays at
+  /// [saveInterval] of wall time, which is less audio, so saves are only
+  /// more frequent. A speed change restarts the timer ([_restartSaveTimer]).
   void _startSaveTimer() {
     if (_saveTimer != null) return;
     final speed = _state.speed < 1 ? 1.0 : _state.speed;
@@ -642,18 +749,18 @@ final class PlaybackEngine {
     });
   }
 
+  void _restartSaveTimer() {
+    _cancelSaveTimer();
+    _startSaveTimer();
+  }
+
   void _cancelSaveTimer() {
     _saveTimer?.cancel();
     _saveTimer = null;
   }
-
-  static double _clampSpeed(double speed) {
-    if (!speed.isFinite) return 1.0;
-    return speed.clamp(minSpeed, maxSpeed).toDouble();
-  }
 }
 
-enum _Kind { load, play, pause, seek, chapter }
+enum _Kind { load, play, pause, seek, chapter, speed }
 
 enum _ChapterJump { next, previous, toIndex }
 
@@ -674,6 +781,9 @@ final class _ActiveBook {
   final PlayableBook book;
   BookTimeline timeline;
   final int generation;
+
+  /// The book's own speed; null while it follows the global default.
+  PlaybackSpeed? ownSpeed;
 }
 
 /// Runs store writes one at a time, in order, coalescing consecutive
@@ -694,6 +804,11 @@ final class _StoreWriter {
     } else {
       _queue.add(_SavePosition(bookId, ms));
     }
+    _kick();
+  }
+
+  void setSpeed(String bookId, double speed) {
+    _queue.add(_Other((s) => s.setSpeed(bookId, speed)));
     _kick();
   }
 
