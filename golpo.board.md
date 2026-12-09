@@ -34,10 +34,11 @@ agents:
   lib-101: { model: sonnet, role: builder, tokens: 82246 }
   lib-201: { model: sonnet, role: builder, tokens: 84701 }
   plg-101: { model: sonnet, role: builder, tokens: 93080 }
-  fnd-404: { model: sonnet, role: builder }
+  fnd-404: { model: sonnet, role: builder, tokens: 71635 }
   lib-102: { model: sonnet, role: builder }
   lib-216: { model: sonnet, role: builder }
   plg-102: { model: sonnet, role: builder }
+  fnd-405: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -580,34 +581,44 @@ Log:
 - 2026-12-09T17:53:51Z fnd-403: done
 
 ### FND-404 Add `go_router` shell with four stateful branches and placeholder screens for Library, Search, Downloads, Settings
-status: ready
+status: done
+agent: fnd-404
 depends: FND-401, FND-403
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T18:23:00Z
+updated: 2026-12-09T18:28:47Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] "First launch" and "Switching tabs" scenarios pass
-- [ ] `make check` passes
+- [x] "First launch" and "Switching tabs" scenarios pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:23:00Z lead: moved to ready
+- 2026-12-09T18:25:10Z fnd-404: claimed
+- 2026-12-09T18:28:47Z fnd-404: checked acceptance item 1
+- 2026-12-09T18:28:47Z fnd-404: checked acceptance item 2
+- 2026-12-09T18:28:47Z fnd-404: go_router shell with four tabs; First launch and Switching tabs pass
+- 2026-12-09T18:28:47Z fnd-404: done
 
 ### FND-405 Implement the bottom navigation bar with icons, labels, selected indicator beyond colour, 44pt targets and semantics
-status: backlog
+status: ready
 depends: FND-404
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
+updated: 2026-12-09T18:29:40Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] "Screen reader navigation" scenario passes and a tap-target size test passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:29:40Z lead: moved to ready
 
 ### FND-406 Preserve per-tab state and implement Android back behaviour
 status: backlog
@@ -1181,12 +1192,14 @@ Log:
 - 2026-12-09T18:22:35Z lib-101: done
 
 ### LIB-102 Add Drift schema v1 in `packages/golpo_core/lib/library/db/` for items, book_parts, chapters, progress (position, finished, position before finish, last pause time, optional book speed, last played time) and settings with UUID identity
-status: ready
+status: doing
+agent: lib-102
+lease: 2026-12-09T19:09:26Z
 depends: LIB-101
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T18:23:00Z
+updated: 2026-12-09T18:24:26Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.2. Model tier: sonnet.
 
@@ -1196,6 +1209,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:23:00Z lead: moved to ready
+- 2026-12-09T18:24:26Z lib-102: claimed
 
 ### LIB-103 Implement the storage root resolver and relative path guard rejecting absolute and `..` paths
 status: backlog
@@ -1634,12 +1648,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-216 Write `features/library-import/*.feature` for the requirements from "Read embedded metadata" to "Imports work offline" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: ready
+status: doing
+agent: lib-216
+lease: 2026-12-09T19:09:27Z
 depends: LIB-201
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T18:23:00Z
+updated: 2026-12-09T18:24:27Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.16. Model tier: sonnet.
 
@@ -1649,6 +1665,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:23:00Z lead: moved to ready
+- 2026-12-09T18:24:27Z lib-216: claimed
 
 ### LIB-217 Implement chapter reading for m4b chapter tracks, ID3 CHAP frames and Opus or FLAC chapter tags, native where no Dart package reads them
 status: backlog
@@ -3069,12 +3086,14 @@ Log:
 - 2026-12-09T18:20:14Z plg-101: done
 
 ### PLG-102 Add `PluginManifest` model, JSON parsing and the structured `PackageError` type with stable codes in `packages/golpo_core/lib/src/plugins/`
-status: ready
+status: doing
+agent: plg-102
+lease: 2026-12-09T19:09:27Z
 depends: PLG-101
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-09T18:23:00Z
+updated: 2026-12-09T18:24:27Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.2. Model tier: sonnet.
 
@@ -3084,6 +3103,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:23:00Z lead: moved to ready
+- 2026-12-09T18:24:27Z plg-102: claimed
 
 ### PLG-103 Implement identity, capability, secure-storage consistency and settings-schema validation that reports all field errors in one pass
 status: backlog
