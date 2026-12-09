@@ -55,7 +55,10 @@ agents:
   ply-102: { model: sonnet, role: builder, tokens: 139093 }
   fnd-408: { model: sonnet, role: builder, tokens: 79701 }
   lib-204: { model: opus, role: builder }
-  ply-103: { model: sonnet, role: builder }
+  ply-103: { model: sonnet, role: builder, tokens: 90000 }
+  fnd-410: { model: haiku, role: builder }
+  plg-107: { model: opus, role: builder }
+  ply-104: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -738,12 +741,14 @@ Log:
 - 2026-12-09T18:56:52Z fnd-409: done
 
 ### FND-410 Add version, build number and open-source licences to Settings
-status: ready
+status: doing
+agent: fnd-410
+lease: 2026-12-09T20:36:40Z
 depends: FND-404
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, app shell
-updated: 2026-12-09T18:39:40Z
+updated: 2026-12-09T19:51:40Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.10. Model tier: haiku.
 
@@ -753,6 +758,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:39:40Z lead: moved to ready
+- 2026-12-09T19:51:40Z fnd-410: claimed
 
 ### FND-411 Add a cold-start benchmark `tools/bench/cold-start.sh` and a startup test asserting nothing awaits network or database before the first frame, and document the benchmark in `docs/performance.md`
 status: backlog
@@ -2114,37 +2120,44 @@ Log:
 - 2026-12-09T19:46:23Z ply-102: done
 
 ### PLY-103 Implement `BookTimeline` mapping files and chapters to one position, with duration correction and chapter-less fallback
-status: doing
+status: done
 agent: ply-103
-lease: 2026-12-09T20:34:12Z
 depends: PLY-102
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T19:49:12Z
+updated: 2026-12-09T19:53:46Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/playback` passes (unit tests for multi-file seek, chapter lookup and fallback pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/playback` passes (unit tests for multi-file seek, chapter lookup and fallback pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T19:47:16Z lead: moved to ready
 - 2026-12-09T19:49:12Z ply-103: claimed
+- 2026-12-09T19:53:46Z ply-103: checked acceptance item 1
+- 2026-12-09T19:53:46Z ply-103: checked acceptance item 2
+- 2026-12-09T19:53:46Z ply-103: BookTimeline: file/chapter mapping, duration correction, fallbacks, 238 tests
+- 2026-12-09T19:53:46Z ply-103: done
 
 ### PLY-104 Implement the `PlaybackEngine` state machine for play, pause, resume and seek with clamping
-status: backlog
+status: ready
 depends: PLY-103
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
+updated: 2026-12-09T19:54:34Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.4. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (play/pause/seek scenarios go green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T19:54:34Z lead: moved to ready
 
 ### PLY-105 Add skip back and forward with configurable intervals and persisted playback settings in a `playback_settings` table registered through the library's registration API
 status: backlog
@@ -3371,17 +3384,23 @@ Log:
 - 2026-12-09T18:42:44Z plg-106: done
 
 ### PLG-107 Implement the archive reader in `packages/golpo_plugin_host/lib/src/install/archive_reader.dart` with entry allowlist, unsafe-path and symlink rejection, and a streaming 5 MB byte budget into a staging directory
-status: backlog
+status: doing
+agent: plg-107
+lease: 2026-12-09T20:37:18Z
 depends: PLG-103
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
+updated: 2026-12-09T19:52:18Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.7. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/archive_reader_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T19:52:18Z plg-107: claimed
 
 ### PLG-108 Implement SHA-256 bundle/icon hashing and ed25519 signature verification over the canonical manifest against an injected keyring
 status: backlog
