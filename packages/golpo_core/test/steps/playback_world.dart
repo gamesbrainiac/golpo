@@ -63,6 +63,7 @@ final class PlaybackWorld {
   void defineBook(
     List<Duration> stored, {
     Map<int, Duration> decoded = const {},
+    List<PlayableChapter> chapters = const [],
   }) {
     final files = [
       for (var i = 0; i < stored.length; i++)
@@ -72,7 +73,14 @@ final class PlaybackWorld {
           duration: stored[i],
         ),
     ];
-    source.add(PlayableBook(id: bookId, title: 'A book', files: files));
+    source.add(
+      PlayableBook(
+        id: bookId,
+        title: 'A book',
+        files: files,
+        chapters: chapters,
+      ),
+    );
     final backend = _backend = FakeAudioBackend(
       clock,
       durations: {
@@ -344,4 +352,114 @@ void registerPlaybackMultiFileSteps(StepRegistry registry) {
       expect(world.state.total, decoded + tenMinutes * 2);
       expect(world.state.position, decoded + tail);
     });
+}
+
+/// Chapter navigation.
+void registerPlaybackChapterSteps(StepRegistry registry) {
+  const chapterLength = Duration(minutes: 10);
+
+  /// A single 100-minute file with [count] chapters of ten minutes, playing
+  /// [into] after the start of chapter [number] (1-based).
+  Future<void> playInChapter(
+    PlaybackWorld world,
+    int number,
+    int count,
+    Duration into,
+  ) async {
+    world.defineBook(
+      [chapterLength * count],
+      chapters: [
+        for (var i = 0; i < count; i++)
+          PlayableChapter(
+            index: i,
+            title: 'Chapter ${i + 1}',
+            start: chapterLength * i,
+            end: chapterLength * (i + 1),
+          ),
+      ],
+    );
+    await world.ensureLoaded();
+    await world.seek(chapterLength * (number - 1) + into);
+    await world.play();
+    expect(world.state.chapterIndex, number - 1);
+    expect(world.state.positionInChapter, into);
+    _expectPlaying(world);
+  }
+
+  void expectAtChapterStart(PlaybackWorld world, int number) {
+    _expectPlaying(world);
+    expect(world.state.chapterIndex, number - 1);
+    expect(world.state.position, chapterLength * (number - 1));
+    expect(world.state.positionInChapter, Duration.zero);
+  }
+
+  registry
+    ..given(
+      'playback is in chapter {int} of {int}',
+      (ctx, args) => playInChapter(
+        _w(ctx),
+        args[0]! as int,
+        args[1]! as int,
+        const Duration(seconds: 30),
+      ),
+    )
+    ..given(
+      'playback is {int} seconds into chapter {int}',
+      (ctx, args) => playInChapter(
+        _w(ctx),
+        args[1]! as int,
+        10,
+        Duration(seconds: args[0]! as int),
+      ),
+    )
+    ..when('the user taps next chapter', (ctx, args) async {
+      final world = _w(ctx);
+      await world.engine.nextChapter();
+      await pumpEventQueue();
+    })
+    ..when('the user taps previous chapter', (ctx, args) async {
+      final world = _w(ctx);
+      await world.engine.previousChapter();
+      await pumpEventQueue();
+    })
+    ..then(
+      'playback starts at the beginning of chapter {int}',
+      (ctx, args) => expectAtChapterStart(_w(ctx), args[0]! as int),
+    )
+    ..then(
+      'playback restarts at the beginning of chapter {int}',
+      (ctx, args) => expectAtChapterStart(_w(ctx), args[0]! as int),
+    )
+    ..given('a book with no chapter metadata', (ctx, args) {
+      _w(ctx).defineBook(List.filled(3, chapterLength));
+    })
+    ..when('the book is opened', (ctx, args) => _w(ctx).ensureLoaded())
+    ..then(
+      'each file is treated as a chapter named after the file, or the whole '
+      'book is one chapter when it has a single file',
+      (ctx, args) {
+        final timeline = _w(ctx).state.timeline!;
+        expect(timeline.usesFallbackChapters, isTrue);
+        expect([for (final c in timeline.chapters) c.title], ['1', '2', '3']);
+        expect(_w(ctx).state.chapterCount, 3);
+        // The single-file case.
+        final single = BookTimeline.fromBook(
+          const PlayableBook(
+            id: 'single',
+            title: 'Only file',
+            files: [
+              PlayableFile(
+                index: 0,
+                location: '/books/single/1.mp3',
+                duration: Duration(minutes: 30),
+              ),
+            ],
+          ),
+        );
+        expect(single.usesFallbackChapters, isTrue);
+        expect(single.chapters, hasLength(1));
+        expect(single.chapters.single.start, Duration.zero);
+        expect(single.chapters.single.end, const Duration(minutes: 30));
+      },
+    );
 }

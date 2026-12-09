@@ -11,9 +11,32 @@ import 'package:test/test.dart';
 Duration _s(int s) => Duration(seconds: s);
 Duration _m(int m) => Duration(minutes: m);
 
+const _chap = 'chap'; // two files of 10:00, chapters at 0, 4:00, 10:00, 15:00
 const _one = 'one'; // one file of 1:00:00
 const _three = 'three'; // three files of 10:00, chapters per file
 const _two = 'two'; // two files of 1:00:00
+
+PlayableBook _chapterBook() => PlayableBook(
+  id: _chap,
+  title: 'Book $_chap',
+  files: [
+    for (var i = 0; i < 2; i++)
+      PlayableFile(
+        index: i,
+        location: '/books/$_chap/${i + 1}.mp3',
+        duration: _m(10),
+      ),
+  ],
+  chapters: [
+    for (final (i, start) in [0, 4, 10, 15].indexed)
+      PlayableChapter(
+        index: i,
+        title: 'Chapter ${i + 1}',
+        start: _m(start),
+        end: _m(const [4, 10, 15, 20][i]),
+      ),
+  ],
+);
 
 PlayableBook _book(String id, List<Duration> durations) => PlayableBook(
   id: id,
@@ -60,12 +83,14 @@ final class Holds {
 final class Rig {
   Rig({Map<String, Duration> decoded = const {}, double defaultSpeed = 1.0}) {
     source
+      ..add(_chapterBook())
       ..add(_book(_one, [_m(60)]))
       ..add(_book(_three, [_m(10), _m(10), _m(10)]))
       ..add(_book(_two, [_m(60), _m(60)]));
     backend = FakeAudioBackend(
       clock,
       durations: {
+        for (var i = 1; i <= 2; i++) '/books/chap/$i.mp3': _m(10),
         '/books/one/1.mp3': _m(60),
         for (var i = 1; i <= 3; i++) '/books/three/$i.mp3': _m(10),
         for (var i = 1; i <= 2; i++) '/books/two/$i.mp3': _m(60),
@@ -73,6 +98,7 @@ final class Rig {
       },
     );
     store = FakePlaybackStore(clock, {
+      _chap: 0,
       _one: _m(60).inMilliseconds,
       _three: _m(30).inMilliseconds,
       _two: _m(120).inMilliseconds,
@@ -706,14 +732,271 @@ void main() {
     });
   });
 
+  group('chapters', () {
+    Future<Rig> rigAt(String id, Duration at, {bool play = false}) async {
+      final rig = Rig();
+      await rig.engine.load(id);
+      await rig.engine.seek(at);
+      if (play) await rig.engine.play();
+      await pumpEventQueue();
+      return rig;
+    }
+
+    test('next goes to the start of the next chapter', () async {
+      final rig = await rigAt(_chap, _m(5));
+      await rig.engine.nextChapter();
+      expect(rig.state.position, _m(10));
+      expect(rig.state.chapterIndex, 2);
+      expect(rig.backend.callsNamed('seek').last.args, [1, Duration.zero]);
+      expect(rig.state.status, PlaybackStatus.ready);
+      await pumpEventQueue();
+      // Saved like a seek: written at once, flushed on pause or leaving.
+      expect(rig.writes.last, (_chap, _m(10).inMilliseconds));
+    });
+
+    test('next in the last chapter does nothing', () async {
+      final rig = await rigAt(_chap, _m(17), play: true);
+      final seeks = rig.backend.callsNamed('seek').length;
+      await rig.engine.nextChapter();
+      expect(rig.backend.callsNamed('seek').length, seeks);
+      expect(rig.state.position, _m(17));
+      expect(rig.state.status, PlaybackStatus.playing);
+    });
+
+    test('previous restarts the chapter when past 3 seconds', () async {
+      final rig = await rigAt(_chap, _m(4) + _s(20));
+      await rig.engine.previousChapter();
+      expect(rig.state.position, _m(4));
+      expect(rig.state.chapterIndex, 1);
+    });
+
+    test('previous within 3 seconds goes to the previous chapter', () async {
+      final rig = await rigAt(_chap, _m(4) + _s(2));
+      await rig.engine.previousChapter();
+      expect(rig.state.position, Duration.zero);
+      expect(rig.state.chapterIndex, 0);
+    });
+
+    test('the threshold: below and at 3 s go back, above restarts', () async {
+      for (final (offset, expected) in [
+        (const Duration(milliseconds: 2999), 0),
+        (const Duration(milliseconds: 3000), 0),
+        (const Duration(milliseconds: 3001), 4),
+        (Duration.zero, 0),
+      ]) {
+        final rig = await rigAt(_chap, _m(4) + offset);
+        await rig.engine.previousChapter();
+        expect(rig.state.position, _m(expected), reason: '$offset');
+      }
+    });
+
+    test('the threshold counts audio position', () async {
+      final rig = await rigAt(_chap, _m(4) + _s(1), play: true);
+      await rig.advance(_s(2));
+      expect(rig.state.positionInChapter, _s(3));
+      await rig.engine.previousChapter();
+      expect(rig.state.position, Duration.zero);
+      expect(rig.state.status, PlaybackStatus.playing);
+    });
+
+    test('previous in the first chapter restarts it', () async {
+      final rig = await rigAt(_chap, _s(10));
+      await rig.engine.previousChapter();
+      expect(rig.state.position, Duration.zero);
+      await rig.engine.previousChapter();
+      expect(rig.state.position, Duration.zero);
+    });
+
+    test('keeps playing while playing and paused while paused', () async {
+      final rig = await rigAt(_chap, _m(5), play: true);
+      await rig.engine.nextChapter();
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.state.position, _m(10));
+      await rig.advance(_s(2));
+      expect(rig.state.position, _m(10) + _s(2));
+      await rig.engine.pause();
+      await rig.engine.previousChapter();
+      expect(rig.state.status, PlaybackStatus.paused);
+      expect(rig.state.position, _m(4));
+      await rig.advance(_s(5));
+      expect(rig.state.position, _m(4));
+      await rig.engine.seekToChapter(3);
+      expect(rig.state.status, PlaybackStatus.paused);
+      expect(rig.state.position, _m(15));
+    });
+
+    test('seekToChapter jumps across files and ignores bad indexes', () async {
+      final rig = await rigAt(_chap, _m(1), play: true);
+      await rig.engine.seekToChapter(3);
+      expect(rig.backend.callsNamed('seek').last.args, [1, _m(5)]);
+      expect(rig.state.fileIndex, 1);
+      expect(rig.state.chapterTitle, 'Chapter 4');
+      await rig.engine.seekToChapter(0);
+      expect(rig.state.fileIndex, 0);
+      expect(rig.state.position, Duration.zero);
+      final seeks = rig.backend.callsNamed('seek').length;
+      await rig.engine.seekToChapter(4);
+      await rig.engine.seekToChapter(-1);
+      expect(rig.backend.callsNamed('seek').length, seeks);
+      expect(rig.state.position, Duration.zero);
+    });
+
+    test('a single-file book without chapters is one chapter', () async {
+      final rig = await rigAt(_one, _m(10));
+      expect(rig.state.chapterCount, 1);
+      expect(rig.state.chapterTitle, 'Book one');
+      final seeks = rig.backend.callsNamed('seek').length;
+      await rig.engine.nextChapter();
+      expect(rig.backend.callsNamed('seek').length, seeks);
+      await rig.engine.previousChapter();
+      expect(rig.state.position, Duration.zero);
+    });
+
+    test('fallback chapters are the files', () async {
+      final rig = await rigAt(_three, _m(15));
+      expect(rig.state.chapterCount, 3);
+      await rig.engine.nextChapter();
+      expect(rig.state.position, _m(20));
+      expect(rig.state.fileIndex, 2);
+      await rig.engine.previousChapter();
+      expect(rig.state.position, _m(10));
+      await rig.engine.seekToChapter(0);
+      expect(rig.state.position, Duration.zero);
+    });
+
+    test('without a book the commands do nothing', () async {
+      final rig = Rig();
+      await rig.engine.nextChapter();
+      await rig.engine.previousChapter();
+      await rig.engine.seekToChapter(0);
+      expect(rig.backend.calls, isEmpty);
+      expect(rig.state.status, PlaybackStatus.idle);
+    });
+
+    test('rapid presses all count', () async {
+      final rig = await rigAt(_chap, Duration.zero, play: true);
+      final holds = Holds(rig.backend)..holdNext('seek');
+      final presses = [
+        rig.engine.nextChapter(),
+        rig.engine.nextChapter(),
+        rig.engine.nextChapter(),
+      ];
+      await pumpEventQueue();
+      await holds.release('seek');
+      await Future.wait(presses);
+      expect(rig.state.position, _m(15));
+      expect(rig.state.chapterIndex, 3);
+      await Future.wait([
+        rig.engine.previousChapter(),
+        rig.engine.previousChapter(),
+      ]);
+      // From the start of chapter 4: back to 3, then back to 2.
+      expect(rig.state.position, _m(4));
+      expect(rig.backend.maxCallsInFlight, 1);
+    });
+
+    test('a seek then a chapter jump both run', () async {
+      final rig = await rigAt(_chap, Duration.zero);
+      await Future.wait([rig.engine.seek(_m(5)), rig.engine.nextChapter()]);
+      expect(rig.state.position, _m(10));
+    });
+
+    test('a chapter jump superseded by a load is dropped', () async {
+      final rig = await rigAt(_chap, _m(1));
+      final holds = Holds(rig.backend)..holdNext('seek');
+      final jump = rig.engine.nextChapter();
+      await pumpEventQueue();
+      final queued = rig.engine.nextChapter();
+      final load = rig.engine.load(_one);
+      await pumpEventQueue();
+      await holds.release('seek');
+      await Future.wait([jump, queued, load]);
+      expect(rig.state.bookId, _one);
+      expect(rig.state.position, Duration.zero);
+      // The second jump never reached the backend.
+      expect(rig.backend.callsNamed('seek').length, 2);
+    });
+
+    test(
+      'a chapter jump issued after a load applies to the new book',
+      () async {
+        final rig = await rigAt(_chap, _m(1));
+        final load = rig.engine.load(_three);
+        final jump = rig.engine.nextChapter();
+        await Future.wait([load, jump]);
+        expect(rig.state.bookId, _three);
+        expect(rig.state.position, _m(10));
+      },
+    );
+
+    test('per-chapter progress follows playback across a boundary', () async {
+      final rig = await rigAt(_chap, _m(4) - _s(2), play: true);
+      var s = rig.state;
+      expect(s.chapterIndex, 0);
+      expect(s.chapterTitle, 'Chapter 1');
+      expect(s.chapterStart, Duration.zero);
+      expect(s.chapterDuration, _m(4));
+      expect(s.positionInChapter, _m(4) - _s(2));
+      expect(s.chapterCount, 4);
+      await rig.advance(_s(2));
+      s = rig.state;
+      expect(s.chapterIndex, 1);
+      expect(s.chapterTitle, 'Chapter 2');
+      expect(s.chapterStart, _m(4));
+      expect(s.chapterDuration, _m(6));
+      expect(s.positionInChapter, Duration.zero);
+      await rig.advance(_s(30));
+      expect(rig.state.positionInChapter, _s(30));
+      expect(rig.state, isNot(equals(s)));
+    });
+
+    test('per-chapter progress survives a duration correction', () async {
+      final rig = await rigAt(_chap, _m(11), play: true);
+      expect(rig.state.chapterIndex, 2);
+      expect(rig.state.positionInChapter, _m(1));
+      rig.backend.reportDuration(0, _m(12));
+      await pumpEventQueue();
+      final s = rig.state;
+      expect(s.position, _m(13));
+      expect(s.chapterIndex, 2);
+      expect(s.chapterStart, _m(12));
+      expect(s.positionInChapter, _m(1));
+      expect(s.chapterDuration, _m(5));
+      expect(s.chapterCount, 4);
+    });
+
+    test('fallback chapters follow a duration correction', () async {
+      final rig = await rigAt(_three, _m(15), play: true);
+      rig.backend.reportDuration(0, _m(12));
+      await pumpEventQueue();
+      final s = rig.state;
+      expect(s.chapterIndex, 1);
+      expect(s.chapterStart, _m(12));
+      expect(s.chapterDuration, _m(10));
+      expect(s.positionInChapter, _m(5));
+      await rig.engine.previousChapter();
+      expect(rig.state.position, _m(12));
+    });
+
+    test('the idle state has no chapter progress', () {
+      const s = PlaybackState.initial;
+      expect(s.chapterIndex, isNull);
+      expect(s.chapterTitle, isNull);
+      expect(s.chapterCount, 0);
+      expect(s.chapterDuration, Duration.zero);
+      expect(s.positionInChapter, Duration.zero);
+    });
+  });
+
   test('random command sequences keep the invariants', () async {
     final random = Random(20261209);
     final rig = Rig();
     final holds = Holds(rig.backend);
-    const books = [_one, _three, _two];
-    final totals = {_one: _m(60), _three: _m(30), _two: _m(120)};
+    const books = [_one, _three, _two, _chap];
+    final totals = {_chap: _m(20), _one: _m(60), _three: _m(30), _two: _m(120)};
     final pending = <Future<void>>[];
     var last = '';
+    final commands = <String>{};
     Duration? lastSeek;
     var lastPosition = Duration.zero;
     String? lastBook;
@@ -736,7 +1019,7 @@ void main() {
     Future<void> issue(int kind) async {
       switch (kind) {
         case 0:
-          last = 'load:${books[random.nextInt(3)]}';
+          last = 'load:${books[random.nextInt(4)]}';
           pending.add(rig.engine.load(last.substring(5)));
         case 1:
           last = 'play';
@@ -744,14 +1027,24 @@ void main() {
         case 2:
           last = 'pause';
           pending.add(rig.engine.pause());
+        case 4:
+          last = 'next';
+          pending.add(rig.engine.nextChapter());
+        case 5:
+          last = 'previous';
+          pending.add(rig.engine.previousChapter());
+        case 6:
+          last = 'chapter';
+          pending.add(rig.engine.seekToChapter(random.nextInt(6) - 1));
         default:
           last = 'seek';
           lastSeek = Duration(seconds: random.nextInt(8000) - 600);
           pending.add(rig.engine.seek(lastSeek!));
       }
+      commands.add(last.split(':').first);
     }
 
-    for (var step = 0; step < 600; step++) {
+    for (var step = 0; step < 900; step++) {
       final roll = random.nextInt(10);
       var moved = false;
       if (roll < 4) {
@@ -760,9 +1053,9 @@ void main() {
             const ['load', 'play', 'pause', 'seek'][random.nextInt(4)],
           );
         }
-        final kind = random.nextInt(5);
+        final kind = random.nextInt(8);
         moved = kind == 0 || kind >= 3;
-        await issue(kind.clamp(0, 3));
+        await issue(kind);
       } else if (roll < 7) {
         rig.clock.advance(Duration(milliseconds: random.nextInt(4000)));
       } else if (holds.pending.isNotEmpty) {
@@ -790,6 +1083,7 @@ void main() {
     for (final name in ['load', 'play', 'pause', 'seek']) {
       expect(rig.backend.callsNamed(name).length, greaterThan(10));
     }
+    expect(commands, containsAll(['next', 'previous', 'chapter']));
     switch (last.split(':').first) {
       case 'load':
         expect(s.bookId, last.substring(5));

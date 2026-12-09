@@ -16,6 +16,7 @@ void _pending(StepRegistry registry, String text) {
 void registerPlaybackEngineSteps(StepRegistry registry) {
   registerPlaybackTransportSteps(registry);
   registerPlaybackMultiFileSteps(registry);
+  registerPlaybackChapterSteps(registry);
   for (final text in [
     // Skip intervals.
     'default playback settings',
@@ -23,17 +24,6 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
     'the position is {string}',
     'the user taps skip back',
     'the user taps skip forward',
-    // Chapter navigation.
-    'playback is in chapter {int} of {int}',
-    'playback is {int} seconds into chapter {int}',
-    'the user taps next chapter',
-    'the user taps previous chapter',
-    'playback starts at the beginning of chapter {int}',
-    'playback restarts at the beginning of chapter {int}',
-    'a book with no chapter metadata',
-    'the book is opened',
-    'each file is treated as a chapter named after the file, or the whole '
-        'book is one chapter when it has a single file',
     // Remaining time.
     '{string} remain in the book',
     '{string} remain in the chapter',

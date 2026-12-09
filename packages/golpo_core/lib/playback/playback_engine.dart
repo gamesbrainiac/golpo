@@ -26,6 +26,12 @@ import 'playback_store.dart';
 /// - A queued [seek] directly followed by another [seek] is skipped; the
 ///   reported position jumps to the newest target at once.
 /// - [pause] and [play] queued behind a seek run after it, from its target.
+/// - [nextChapter], [previousChapter] and [seekToChapter] are queued like
+///   [seek] but resolve their target when they run, from the position the
+///   earlier commands left. So every press counts (three quick
+///   [nextChapter] calls move three chapters on) and, unlike back-to-back
+///   seeks, none of them is skipped. They keep the play state and save the
+///   position like a seek does.
 ///
 /// **Position** is always derived from the backend's file index and offset
 /// through the book's [BookTimeline]; backend events are only triggers and
@@ -77,6 +83,10 @@ final class PlaybackEngine {
 
   /// Fastest supported speed.
   static const double maxSpeed = 4.0;
+
+  /// "Previous chapter" restarts the current chapter only when more than this
+  /// far into it; at or below it goes to the preceding chapter.
+  static const Duration previousChapterThreshold = Duration(seconds: 3);
 
   /// Speed used for books without their own.
   final double defaultSpeed;
@@ -155,6 +165,29 @@ final class PlaybackEngine {
     return _enqueue(_Kind.seek, gen, () => _runSeek(position, gen));
   }
 
+  /// Moves to the start of the next chapter. A no-op in the last chapter and
+  /// in a book without chapters. The play state is kept.
+  Future<void> nextChapter() => _chapterCommand(_ChapterJump.next);
+
+  /// Moves to the previous chapter, or restarts the current one.
+  ///
+  /// When the position is at most [previousChapterThreshold] (3 seconds,
+  /// inclusive: exactly 3.000 s still goes back) into the current chapter,
+  /// the target is the start of the preceding chapter; further in, it is the
+  /// start of the current chapter. The spec words the restart case as "more
+  /// than 3 seconds", so the boundary itself belongs to the previous-chapter
+  /// case. The distance is measured in audio position (not wall time, so
+  /// speed does not matter). In the first chapter the target is always the
+  /// start of the book. A no-op in a book without chapters. The play state
+  /// is kept.
+  Future<void> previousChapter() => _chapterCommand(_ChapterJump.previous);
+
+  /// Moves to the start of chapter [index] (zero-based, as in
+  /// `PlaybackState.timeline.chapters`). An index outside the chapters is
+  /// ignored. The play state is kept.
+  Future<void> seekToChapter(int index) =>
+      _chapterCommand(_ChapterJump.toIndex, index);
+
   /// Pauses the backend, saves and flushes the position and closes [states].
   /// Queued commands are dropped and a running one stops at its next step.
   /// Idempotent; afterwards commands are no-ops and nothing is emitted. The
@@ -167,6 +200,12 @@ final class PlaybackEngine {
     if (_disposed) return Future.value();
     final gen = _generation;
     return _enqueue(kind, gen, () => body(gen));
+  }
+
+  Future<void> _chapterCommand(_ChapterJump jump, [int index = 0]) {
+    if (_disposed) return Future.value();
+    final gen = _generation;
+    return _enqueue(_Kind.chapter, gen, () => _runChapter(jump, index, gen));
   }
 
   Future<void> _enqueue(_Kind kind, int gen, Future<void> Function() body) {
@@ -323,9 +362,42 @@ final class PlaybackEngine {
     unawaited(_writer.flush());
   }
 
+  Future<void> _runChapter(_ChapterJump jump, int index, int gen) async {
+    final a = _activeFor(gen);
+    if (a == null) return;
+    final timeline = a.timeline;
+    final chapters = timeline.chapters;
+    if (chapters.isEmpty) return;
+    // Where the audio is now: earlier commands have finished, so the backend
+    // is the truth (the displayed position may already show a later seek).
+    final position = _backend.status.phase == BackendPhase.idle
+        ? _state.position
+        : timeline.fromFilePosition(_backend.currentIndex, _backend.position);
+    final current = timeline.chapterIndexAt(position)!;
+    final int target;
+    switch (jump) {
+      case _ChapterJump.next:
+        if (current + 1 >= chapters.length) return;
+        target = current + 1;
+      case _ChapterJump.previous:
+        final inChapter = timeline.positionInChapter(position);
+        target = inChapter <= previousChapterThreshold && current > 0
+            ? current - 1
+            : current;
+      case _ChapterJump.toIndex:
+        if (index < 0 || index >= chapters.length) return;
+        target = index;
+    }
+    await _moveTo(a, chapters[target].start, gen);
+  }
+
   Future<void> _runSeek(Duration requested, int gen) async {
     final a = _activeFor(gen);
     if (a == null) return;
+    await _moveTo(a, requested, gen);
+  }
+
+  Future<void> _moveTo(_ActiveBook a, Duration requested, int gen) async {
     final target = a.timeline.clampPosition(requested);
     final at = a.timeline.toFilePosition(target);
     _showSeekTarget(a, target);
@@ -581,7 +653,9 @@ final class PlaybackEngine {
   }
 }
 
-enum _Kind { load, play, pause, seek }
+enum _Kind { load, play, pause, seek, chapter }
+
+enum _ChapterJump { next, previous, toIndex }
 
 final class _Command {
   _Command(this.kind, this.generation, this.body);

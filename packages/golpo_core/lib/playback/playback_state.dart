@@ -111,6 +111,11 @@ final class PlaybackError {
 
 /// An immutable snapshot of the engine.
 ///
+/// The per-chapter getters ([chapterIndex], [chapterTitle], [chapterStart],
+/// [chapterDuration], [positionInChapter], [chapterCount]) are derived from
+/// [timeline] and [position], so they always agree with them (also after a
+/// duration correction).
+///
 /// [position] is on the book timeline (all files), always within
 /// `[0, total]`. While a seek is in flight it is the seek target.
 final class PlaybackState {
@@ -159,6 +164,27 @@ final class PlaybackState {
 
   /// The chapter holding [position], or null without a timeline.
   PlayableChapter? get chapter => timeline?.chapterAt(position);
+
+  /// Number of chapters (the fallback chapters for a book without
+  /// metadata); zero without a timeline or audio.
+  int get chapterCount => timeline?.chapters.length ?? 0;
+
+  /// Index of the chapter holding [position], or null when there is none.
+  int? get chapterIndex => timeline?.chapterIndexAt(position);
+
+  /// Title of the chapter holding [position].
+  String? get chapterTitle => chapter?.title;
+
+  /// Book position at which the current chapter starts.
+  Duration get chapterStart => chapter?.start ?? Duration.zero;
+
+  /// Length of the current chapter.
+  Duration get chapterDuration =>
+      timeline?.chapterDurationAt(position) ?? Duration.zero;
+
+  /// Elapsed time inside the current chapter.
+  Duration get positionInChapter =>
+      timeline?.positionInChapter(position) ?? Duration.zero;
 
   /// Whether sound is wanted (playing or buffering).
   bool get isPlaying =>
