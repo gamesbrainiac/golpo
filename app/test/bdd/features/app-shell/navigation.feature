@@ -2,7 +2,6 @@
 @app-shell @widget
 Feature: Primary navigation
 
-  @wip
   Scenario: Switching tabs
     Given the app is running on the "Library" tab
     When I tap the "Search" destination

@@ -22,7 +22,7 @@ void main() {
       await iTapTheDestination(tester, 'Search');
       await theScreenIsShown(tester, 'Search');
       await theDestinationIsMarkedSelected(tester, 'Search');
-    }, tags: ['wip']);
+    });
     testWidgets('''Tab state is kept''', (tester) async {
       await theAppIsRunningOnTheTab(tester, 'Library');
       await iScrollTheLibraryList(tester);

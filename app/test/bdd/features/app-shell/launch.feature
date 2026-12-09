@@ -2,7 +2,6 @@
 @app-shell @widget
 Feature: Launch to the library
 
-  @wip
   Scenario: First launch
     Given the app is launched for the first time
     Then the "Library" tab is shown

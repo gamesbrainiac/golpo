@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/main.dart';
 
-Future<void> theAppIsRunning(WidgetTester tester) async {
-  await tester.pumpWidget(const MyApp());
-}
+import '../support/shell_harness.dart';
+
+Future<void> theAppIsRunning(WidgetTester tester) => pumpGolpoApp(tester);

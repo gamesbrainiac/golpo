@@ -17,7 +17,7 @@ void main() {
       await theAppIsLaunchedForTheFirstTime(tester);
       await theTabIsShown(tester, 'Library');
       await theEmptyStateIsShown(tester, 'Library');
-    }, tags: ['wip']);
+    });
     testWidgets('''Cold start budget''', (tester) async {
       await theAppIsColdStartedInProfileModeOnTheReferenceDevice(tester);
       await theFirstInteractiveFrameIsRenderedInUnderSeconds(tester, 2);

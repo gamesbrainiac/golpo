@@ -1,0 +1,47 @@
+import 'package:go_router/go_router.dart';
+import 'package:golpo/features/downloads/downloads_screen.dart';
+import 'package:golpo/features/library/library_screen.dart';
+import 'package:golpo/features/search/search_screen.dart';
+import 'package:golpo/features/settings/settings_screen.dart';
+import 'package:golpo/shell/app_shell.dart';
+import 'package:golpo/shell/destinations.dart';
+import 'package:material_ui/material_ui.dart';
+
+export 'package:golpo/shell/destinations.dart' show AppRoutes;
+
+/// Builds the app router: a stateful shell with one branch per destination.
+///
+/// Branch order matches [primaryDestinations]. Each branch has its own
+/// navigator key (debug label `<name>Branch`) so later tasks can push routes
+/// inside it; route names are `library`, `search`, `downloads`, `settings`.
+GoRouter buildRouter({String initialLocation = AppRoutes.library}) {
+  return GoRouter(
+    initialLocation: initialLocation,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          _branch('library', AppRoutes.library, const LibraryScreen()),
+          _branch('search', AppRoutes.search, const SearchScreen()),
+          _branch('downloads', AppRoutes.downloads, const DownloadsScreen()),
+          _branch('settings', AppRoutes.settings, const SettingsScreen()),
+        ],
+      ),
+    ],
+  );
+}
+
+StatefulShellBranch _branch(String name, String path, Widget screen) {
+  return StatefulShellBranch(
+    navigatorKey: GlobalKey<NavigatorState>(debugLabel: '${name}Branch'),
+    routes: [
+      GoRoute(
+        path: path,
+        name: name,
+        pageBuilder: (context, state) =>
+            NoTransitionPage<void>(key: state.pageKey, child: screen),
+      ),
+    ],
+  );
+}
