@@ -11,6 +11,9 @@ columns:
   - { id: done, kind: done }
   - { id: cancelled, kind: cancelled }
 x-source: openspec/changes/*/tasks.md
+agents:
+  lead: { model: fable, role: orchestrator }
+  fnd-101: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -18,15 +21,23 @@ x-source: openspec/changes/*/tasks.md
 ## bootstrap-foundation
 
 ### FND-101 Run `git init` if the directory is not yet a repository, then add `.gitignore`, `.editorconfig`, `LICENSE` placeholder and root `README.md` stub
-status: ready
+status: done
+agent: fnd-101
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, repository skeleton
+updated: 2026-12-09T17:42:39Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.1. Model tier: haiku.
 
 Acceptance:
-- [ ] `git rev-parse --is-inside-work-tree && git status --short` shows only intended files and `git check-ignore build/ .dart_tool/ .jev/` matches all three
+- [x] `git rev-parse --is-inside-work-tree && git status --short` shows only intended files and `git check-ignore build/ .dart_tool/ .jev/` matches all three
+
+Log:
+- 2026-12-09T17:42:19Z fnd-101: claimed
+- 2026-12-09T17:42:38Z fnd-101: checked acceptance item 1
+- 2026-12-09T17:42:39Z fnd-101: Added .gitignore, .editorconfig, LICENSE placeholder, README stub; check-ignore verified
+- 2026-12-09T17:42:39Z fnd-101: done
 
 ### FND-102 Add version pins: `.fvmrc`, `.tool-versions`, `tools/versions.env` with Flutter, Dart, Node, JDK, Android API level and build-tools
 status: backlog

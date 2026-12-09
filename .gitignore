@@ -1,0 +1,80 @@
+# Flutter / Dart (app/ and packages/)
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+.pub-cache/
+coverage/
+*.g.dart.bak
+*.freezed.dart.bak
+.fvm/
+# Keep pubspec.lock and .fvmrc tracked.
+
+# Android
+local.properties
+.gradle/
+*.keystore
+*.jks
+*.apk
+*.aab
+*.ap_
+*.dex
+android/app/debug/
+android/app/profile/
+android/app/release/
+
+# iOS / macOS
+Pods/
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.mobileprovision
+*.p12
+*.cer
+ios/Flutter/Generated.xcconfig
+ios/Flutter/ephemeral/
+macos/Flutter/ephemeral/
+
+# Node tooling (tools/)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm/
+.eslintcache
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Jev local state
+.jev/
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Editors and IDEs
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
