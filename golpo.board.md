@@ -16,8 +16,8 @@ agents:
   fnd-101: { model: haiku, role: builder, tokens: 40185 }
   fnd-102: { model: haiku, role: builder, tokens: 38520 }
   fnd-103: { model: haiku, role: builder, tokens: 44301 }
-  fnd-402: { model: haiku, role: builder }
-  fnd-104: { model: haiku, role: builder }
+  fnd-402: { model: haiku, role: builder, tokens: 44210 }
+  fnd-104: { model: haiku, role: builder, tokens: 46249 }
 ---
 
 # Golpo
