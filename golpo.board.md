@@ -1397,17 +1397,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-107 Implement migration runner with pre-migration copy, restore on failure, and newer-schema refusal
-status: backlog
+status: ready
 depends: LIB-102
 group: add-library
 priority: urgent
 tags: model:opus, m1, library persistence
+updated: 2026-12-09T20:39:55Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.7. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (migration tests using v0 fixture and a failing step pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:39:55Z lead: moved to ready
 
 ### LIB-108 Add read-only recovery mode and newer-version message UI in `app/lib/features/library/`
 status: backlog
@@ -2259,12 +2263,12 @@ Log:
 - 2026-12-09T20:11:51Z ply-104: done
 
 ### PLY-105 Add skip back and forward with configurable intervals and persisted playback settings in a `playback_settings` table registered through the library's registration API
-status: ready
+status: backlog
 depends: PLY-104, LIB-117
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T20:39:06Z
+updated: 2026-12-09T20:39:55Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.5. Model tier: sonnet.
 
@@ -2274,6 +2278,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T20:39:06Z lead: moved to ready
+- 2026-12-09T20:39:55Z lead: moved to backlog
 
 ### PLY-106 Add chapter navigation and per-chapter progress including the 3 second previous-chapter rule
 status: done
