@@ -8,6 +8,7 @@ library;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import 'library_backup_steps.dart';
 import 'library_migration_steps.dart';
 import 'library_path_steps.dart';
 import 'library_progress_steps.dart';
@@ -20,42 +21,7 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   registerLibraryProgressSteps(registry);
   registerLibraryPathSteps(registry);
   registerLibraryMigrationSteps(registry);
-  registry.define('the bookmarks feature registered a backup section', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError(
-      'the bookmarks feature registered a backup section',
-    );
-  });
-  registry.define('the user exports', (ctx, args) {
-    throw UnimplementedError('the user exports');
-  });
-  registry.define(
-    'the backup file contains that section beside the library data',
-    (ctx, args) {
-      throw UnimplementedError(
-        'the backup file contains that section beside the library data',
-      );
-    },
-  );
-  registry.define('the library is empty', (ctx, args) {
-    throw UnimplementedError('the library is empty');
-  });
-  registry.define('the export still succeeds with settings only', (ctx, args) {
-    throw UnimplementedError('the export still succeeds with settings only');
-  });
-  registry.define('writing the backup fails for lack of space', (ctx, args) {
-    throw UnimplementedError('writing the backup fails for lack of space');
-  });
-  registry.define('the user sees an error and no partial file is left', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError(
-      'the user sees an error and no partial file is left',
-    );
-  });
+  registerLibraryBackupSteps(registry);
   registry.define('the user imports a backup and the audio files are present', (
     ctx,
     args,

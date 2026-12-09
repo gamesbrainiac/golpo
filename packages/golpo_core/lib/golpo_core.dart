@@ -2,6 +2,9 @@
 library;
 
 export 'design/tokens.dart';
+export 'library/backup/backup_exporter.dart';
+export 'library/backup/backup_section.dart';
+export 'library/backup/zip_stream_writer.dart';
 export 'library/cover_reencoder.dart';
 export 'library/db/library_database.dart';
 export 'library/db/library_open_outcome.dart';
