@@ -58,6 +58,21 @@ final firstFrameProvider = FutureProvider<void>((ref) {
   return drawn.future;
 });
 
+/// The features that add their own tables to the library database: today
+/// the playback settings (`playback_settings`). Built before the database is
+/// opened; the same registry goes to the migration runner (through
+/// [libraryDatabaseOpenerProvider]) and to the repository. Test harnesses
+/// create those tables on their in-memory databases themselves.
+final Provider<LibraryFeatureRegistry> libraryFeatureRegistryProvider =
+    Provider<LibraryFeatureRegistry>((ref) {
+      return LibraryFeatureRegistry()..register(
+        playbackLibraryFeature(
+          // Read when a backup is exported, long after the database opened.
+          database: () => ref.read(libraryDatabaseProvider).requireValue,
+        ),
+      );
+    });
+
 /// Opens the library database file under a storage root.
 typedef LibraryDatabaseOpener = Future<LibraryDatabase> Function(
   StorageRoot root,
@@ -66,6 +81,7 @@ typedef LibraryDatabaseOpener = Future<LibraryDatabase> Function(
 /// Opens the database with drift's native executor on a background isolate,
 /// so queries never run on the UI thread. Overridden in tests.
 final libraryDatabaseOpenerProvider = Provider<LibraryDatabaseOpener>((ref) {
+  final features = ref.watch(libraryFeatureRegistryProvider);
   return (root) async {
     if (root is! AppStorageRoot) {
       throw StateError('The library database needs an AppStorageRoot.');
@@ -73,7 +89,7 @@ final libraryDatabaseOpenerProvider = Provider<LibraryDatabaseOpener>((ref) {
     // Prepared by the migration runner on first use; a database that cannot
     // be opened (newer schema, failed migration, corrupt) fails every query
     // with a LibraryOpenException. Task 1.8 shows the recovery screens.
-    final db = openLibraryDatabase(root.databasePath);
+    final db = openLibraryDatabase(root.databasePath, features: features);
     try {
       // Opens the file and runs the schema setup now, so an unreadable
       // database fails here rather than on the first screen query.
@@ -93,6 +109,7 @@ final libraryRepositoryProvider = FutureProvider<LibraryRepository>((
 ) async {
   return DriftLibraryRepository(
     await ref.watch(libraryDatabaseProvider.future),
+    features: ref.watch(libraryFeatureRegistryProvider),
   );
 });
 

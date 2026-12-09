@@ -9,10 +9,13 @@ import 'package:golpo/app.dart';
 import 'package:golpo/bootstrap.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/library_screen.dart';
+import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/platform/storage_root.dart';
+import 'package:golpo_core/golpo_core.dart' show PlaybackEngine;
+import 'package:golpo_core/playback/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/device_fixtures.dart';
@@ -114,6 +117,17 @@ void main() {
           libraryDatabaseOpenerProvider.overrideWithValue((root) async {
             events.add('database-opened');
             return testLibrary.db;
+          }),
+          // The player (and with it the just_audio player and the audio
+          // session, which the backend creates at its first load) waits for
+          // a book tap: it must not appear in the events at all.
+          audioBackendProvider.overrideWith((ref) {
+            events.add('audio-backend-created');
+            return FakeAudioBackend(FakeClock());
+          }),
+          playbackEngineProvider.overrideWith((ref) {
+            events.add('playback-engine-created');
+            return Completer<PlaybackEngine>().future;
           }),
         ],
         child: const GolpoApp(),

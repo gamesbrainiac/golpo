@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/import/import_announcements.dart';
+import 'package:golpo/features/player/player_lifecycle.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/shell/app_router.dart';
 import 'package:golpo/theme/golpo_theme.dart';
@@ -36,8 +37,9 @@ class _GolpoAppState extends ConsumerState<GolpoApp> {
       darkTheme: GolpoTheme.dark(),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: _router,
-      builder: (context, child) =>
-          ImportAnnouncer(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => PlayerLifecycleHook(
+        child: ImportAnnouncer(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

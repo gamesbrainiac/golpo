@@ -2,7 +2,8 @@
 ///
 /// The real implementation (just_audio, in `app/lib/platform/audio/`) and the
 /// fake in `testing.dart` both honour the contract documented here; the
-/// shared contract suite lives in `test/playback/audio_backend_contract.dart`.
+/// shared contract suite is `audioBackendContract` in
+/// `package:golpo_core/playback/contract_testing.dart`.
 library;
 
 /// One audio file to play: an absolute file path or a URI with a scheme.

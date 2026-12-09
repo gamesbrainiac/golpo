@@ -1,6 +1,6 @@
 # Platform configuration
 
-Native configuration for background audio (task PLY-202). Configured for `audio_service` 0.18.19 and `just_audio` 0.10.6 (both declared in `app/pubspec.yaml`). No Dart playback code exists yet; the handler is task 2.3. Asserted by `app/test/platform/config_assertions_test.dart`.
+Native configuration for background audio (task PLY-202). Configured for `audio_service` 0.18.19 and `just_audio` 0.10.6 (both declared in `app/pubspec.yaml`). The just_audio backend is `app/lib/platform/audio/just_audio_backend.dart` (PLY-113); the audio_service handler is task 2.3. Asserted by `app/test/platform/config_assertions_test.dart`.
 
 ## Declared
 
@@ -17,7 +17,7 @@ Native configuration for background audio (task PLY-202). Configured for `audio_
 | iOS `Info.plist` | `UIBackgroundModes` = `audio` | Keep playing in the background and with the screen locked | audio_service, just_audio |
 | iOS project | deployment target 16.1 | Project minimum | config.yaml |
 
-The iOS audio session category is set from Dart by a later task, not natively. AirPlay needs no key.
+The audio session (iOS category `playback`, mode `spokenAudio`; Android usage media, content speech) is set from Dart with `audio_session` 0.2.4 at the first load (`app/lib/platform/audio/spoken_audio_session.dart`), not natively. AirPlay needs no key.
 
 ## Deliberately absent
 
