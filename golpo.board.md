@@ -83,8 +83,10 @@ agents:
   lib-111: { model: sonnet, role: builder, tokens: 147021 }
   ply-109: { model: opus, role: builder, tokens: 217114 }
   plg-201: { model: sonnet, role: builder, tokens: 100000 }
-  plg-202: { model: sonnet, role: builder }
+  plg-202: { model: sonnet, role: builder, tokens: 93042 }
   lib-117: { model: sonnet, role: builder, tokens: 149882 }
+  ply-105: { model: sonnet, role: builder }
+  ply-111: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2348,23 +2350,29 @@ Log:
 - 2026-12-09T20:11:51Z ply-104: done
 
 ### PLY-105 Add skip back and forward with configurable intervals and persisted playback settings in a `playback_settings` table registered through the library's registration API
-status: ready
+status: done
+agent: ply-105
 depends: PLY-104, LIB-117
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T21:58:20Z
+updated: 2026-12-09T22:07:18Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (skip scenarios green and settings survive restart in a Drift test)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (skip scenarios green and settings survive restart in a Drift test)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:39:06Z lead: moved to ready
 - 2026-12-09T20:39:55Z lead: moved to backlog
 - 2026-12-09T21:58:20Z lead: moved to ready
+- 2026-12-09T21:58:33Z ply-105: claimed
+- 2026-12-09T22:07:18Z ply-105: checked acceptance item 1
+- 2026-12-09T22:07:18Z ply-105: checked acceptance item 2
+- 2026-12-09T22:07:18Z ply-105: skip intervals + playback_settings feature, commit 903285f
+- 2026-12-09T22:07:18Z ply-105: done
 
 ### PLY-106 Add chapter navigation and per-chapter progress including the 3 second previous-chapter rule
 status: done
@@ -2472,21 +2480,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-111 Handle missing and corrupt files with error states, retry and skip
-status: ready
+status: done
+agent: ply-111
 depends: PLY-104, PLY-115
 group: add-playback
 priority: low
 tags: model:sonnet, playback engine
-updated: 2026-12-09T21:28:17Z
+updated: 2026-12-09T22:06:40Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (error scenarios green)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (error scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:28:17Z lead: moved to ready
+- 2026-12-09T22:06:33Z ply-111: claimed
+- 2026-12-09T22:06:36Z ply-111: checked acceptance item 1
+- 2026-12-09T22:06:37Z ply-111: checked acceptance item 2
+- 2026-12-09T22:06:38Z ply-111: retry and skipFile commands, typed PlaybackError with actions, 3 scenarios green (a7dba71)
+- 2026-12-09T22:06:40Z ply-111: done
 
 ### PLY-112 Implement play-while-downloading with the waiting state driven by `BookSource`
 status: backlog
@@ -3923,23 +3937,26 @@ Log:
 - 2026-12-09T21:43:58Z plg-201: done
 
 ### PLG-202 Scaffold `packages/golpo_plugin_host/`, vendor a pinned quickjs-ng release under `native/quickjs/` with its licence, and add `hook/build.dart` compiling it for Android, iOS and the CI host
-status: doing
+status: done
 agent: plg-202
-lease: 2026-12-09T22:37:18Z
 depends: PLG-201
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
-updated: 2026-12-09T21:52:18Z
+updated: 2026-12-09T22:04:49Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/native/smoke_test.dart evaluates `1 + 1`
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/native/smoke_test.dart evaluates `1 + 1`
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:52:18Z plg-202: claimed
+- 2026-12-09T22:04:49Z plg-202: checked acceptance item 1
+- 2026-12-09T22:04:49Z plg-202: checked acceptance item 2
+- 2026-12-09T22:04:49Z plg-202: quickjs-ng v0.18.0 vendored, native build hook, smoke test green, APK and iOS builds ok
+- 2026-12-09T22:04:49Z plg-202: done
 
 ### PLG-203 Write the C shim `native/golpo_qjs.c` (runtime/context creation without std/os modules or module loader, removal of WebAssembly, SharedArrayBuffer, Atomics, WeakRef and FinalizationRegistry, memory and stack limits, interrupt handler reading a shared atomic cancel flag and CPU budget) and generate ffigen bindings
 status: backlog
