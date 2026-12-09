@@ -2065,17 +2065,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-317 Write `features/library-organization/*.feature` for the requirements from "Search the library" to "Landscape layouts" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: backlog
+status: ready
 depends: LIB-301
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
+updated: 2026-12-09T20:15:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.17. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:15:52Z lead: moved to ready
 
 ### LIB-318 Define the `BookLauncher` interface in `packages/golpo_core/lib/library/` (open, resume, unload a book) with a fake, and wire the row tap and the missing-file case to it
 status: backlog
@@ -2218,17 +2222,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-106 Add chapter navigation and per-chapter progress including the 3 second previous-chapter rule
-status: backlog
+status: ready
 depends: PLY-104
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
+updated: 2026-12-09T20:15:52Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (chapter scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:15:52Z lead: moved to ready
 
 ### PLY-107 Add playback speed 0.5x to 4x in 0.05 steps, per-book and global default, and remaining-time calculation
 status: backlog
@@ -2530,17 +2538,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-301 Write `features/player-ui/*.feature` for every player-ui scenario (tag @player-ui) with failing widget steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: ready
 depends: PLY-101, FND-409
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
+updated: 2026-12-09T20:15:52Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` shows new scenarios red and traceability complete
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:15:52Z lead: moved to ready
 
 ### PLY-302 Build the full-screen player layout with cover, titles, transport controls and the four-control row
 status: backlog
