@@ -13,6 +13,8 @@ workspace:
 
 dev_dependencies:
   # Declared here so `dart test` run from the repo root builds sqlite3's native
-  # asset (hooks only apply to the invoking package's dependencies).
+  # asset (hooks only apply to the invoking package's dependencies). Same for
+  # golpo_plugin_host's quickjs build hook.
+  golpo_plugin_host: any
   sqlite3: ^3.9.3
   lints: ^6.1.0
