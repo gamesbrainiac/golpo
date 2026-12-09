@@ -1,0 +1,75 @@
+import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Shown in place of a tab's content until the tab has something to show.
+///
+/// Colours come from the theme and the [GolpoPalette] extension only. The
+/// title is announced as a heading, followed by the message and then the
+/// optional action.
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  /// Label of the primary action. The action is shown only when this and
+  /// [onAction] are both given.
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted =
+        theme.extension<GolpoPalette>()?.muted ??
+        theme.colorScheme.onSurfaceVariant;
+    final label = actionLabel;
+    final action = onAction;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 320),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: GolpoSpacing.huge,
+            horizontal: GolpoSpacing.screenPadding,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(child: Icon(icon, size: 48, color: muted)),
+              const SizedBox(height: GolpoSpacing.xxxl),
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              const SizedBox(height: GolpoSpacing.md),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+              ),
+              if (label != null && action != null) ...[
+                const SizedBox(height: GolpoSpacing.xxl),
+                FilledButton(onPressed: action, child: Text(label)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

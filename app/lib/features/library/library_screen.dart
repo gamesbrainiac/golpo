@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/widgets/empty_state.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Test seam: how many placeholder rows the Library tab lists.
@@ -31,12 +32,15 @@ class LibraryScreen extends ConsumerWidget {
       title: 'Library',
       children: [
         if (rows == 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 24),
-            child: Text(
-              'Your library is empty',
+          Expanded(
+            child: EmptyState(
               key: const ValueKey('library-empty-state'),
-              style: Theme.of(context).textTheme.bodyLarge,
+              icon: Icons.library_books,
+              title: 'Your library is empty',
+              message: 'Add audiobooks from your device to start listening.',
+              actionLabel: 'Import audiobooks',
+              // Importing arrives with the library change; no action yet.
+              onAction: () {},
             ),
           )
         else

@@ -19,6 +19,6 @@ void main() {
       await theEmptyStateIsShown(tester, 'Library');
       await theEmptyStateExplainsHowToAddAudiobooks(tester);
       await theEmptyStateOffersAnImportAction(tester);
-    }, tags: ['wip']);
+    });
   });
 }

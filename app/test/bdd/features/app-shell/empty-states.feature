@@ -2,7 +2,6 @@
 @app-shell @widget
 Feature: Empty states
 
-  @wip
   Scenario: Empty library
     Given the app is running on the "Library" tab
     And the library contains no books
