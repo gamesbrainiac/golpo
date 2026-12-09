@@ -1,0 +1,188 @@
+/// What the engine plays: a book resolved into absolute files and chapters.
+library;
+
+/// One playable file with its absolute location.
+final class PlayableFile {
+  /// Creates a file.
+  const PlayableFile({
+    required this.index,
+    required this.location,
+    required this.duration,
+  });
+
+  /// Zero-based play order.
+  final int index;
+
+  /// Absolute path or URI the backend can open.
+  final String location;
+
+  /// Stored duration; zero when unknown. The decoded duration reported by the
+  /// backend wins over this.
+  final Duration duration;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlayableFile &&
+      other.index == index &&
+      other.location == location &&
+      other.duration == duration;
+
+  @override
+  int get hashCode => Object.hash(index, location, duration);
+
+  @override
+  String toString() => 'PlayableFile($index, $location, $duration)';
+}
+
+/// A chapter on the book's own timeline.
+final class PlayableChapter {
+  /// Creates a chapter.
+  const PlayableChapter({
+    required this.index,
+    required this.title,
+    required this.start,
+    required this.end,
+  });
+
+  /// Zero-based order.
+  final int index;
+
+  /// Chapter title.
+  final String title;
+
+  /// Offset from the start of the book.
+  final Duration start;
+
+  /// Offset of the chapter's end from the start of the book.
+  final Duration end;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlayableChapter &&
+      other.index == index &&
+      other.title == title &&
+      other.start == start &&
+      other.end == end;
+
+  @override
+  int get hashCode => Object.hash(index, title, start, end);
+
+  @override
+  String toString() => 'PlayableChapter($index, "$title", $start-$end)';
+}
+
+/// A book ready to hand to the engine.
+final class PlayableBook {
+  /// Creates a book.
+  const PlayableBook({
+    required this.id,
+    required this.title,
+    required this.files,
+    this.author,
+    this.coverLocation,
+    this.chapters = const [],
+  });
+
+  /// Book id.
+  final String id;
+
+  /// Display title.
+  final String title;
+
+  /// Author, if known.
+  final String? author;
+
+  /// Absolute path or URI of the cover image, if any.
+  final String? coverLocation;
+
+  /// Files in play order (never empty).
+  final List<PlayableFile> files;
+
+  /// Chapters in order; empty for a book without chapter metadata.
+  final List<PlayableChapter> chapters;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlayableBook &&
+      other.id == id &&
+      other.title == title &&
+      other.author == author &&
+      other.coverLocation == coverLocation &&
+      _listEquals(other.files, files) &&
+      _listEquals(other.chapters, chapters);
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    author,
+    coverLocation,
+    Object.hashAll(files),
+    Object.hashAll(chapters),
+  );
+
+  @override
+  String toString() => 'PlayableBook($id, "$title", ${files.length} files)';
+}
+
+bool _listEquals<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Why a book could not be opened.
+enum BookSourceFailure {
+  /// No such book.
+  unknownBook,
+
+  /// The book has no audio files.
+  noFiles,
+
+  /// One or more files that should be complete are not on disk.
+  missingFiles,
+}
+
+/// Thrown by [BookSource.open] when a book cannot be played.
+final class BookSourceException implements Exception {
+  /// Creates the exception.
+  const BookSourceException(
+    this.failure,
+    this.bookId, {
+    this.missingIndexes = const [],
+  });
+
+  /// Why it failed.
+  final BookSourceFailure failure;
+
+  /// The book asked for.
+  final String bookId;
+
+  /// For [BookSourceFailure.missingFiles]: the file indexes that are gone.
+  final List<int> missingIndexes;
+
+  @override
+  String toString() =>
+      'BookSourceException(${failure.name}, $bookId, $missingIndexes)';
+}
+
+/// Resolves book ids into what the engine plays.
+abstract interface class BookSource {
+  /// The book with [bookId]: ordered files with absolute locations, chapters
+  /// and title metadata. Throws [BookSourceException] with `unknownBook`,
+  /// `noFiles` or `missingFiles`; a file counts as missing only when it is
+  /// expected to be complete, so a book still downloading opens fine.
+  Future<PlayableBook> open(String bookId);
+
+  /// Emits the indexes of the files that are complete and playable: first
+  /// the current set, then again on every change (downloads finishing). A
+  /// fully local book emits one set holding every index and then stays
+  /// quiet. The stream of an unknown book emits an empty set.
+  Stream<Set<int>> watchAvailableFiles(String bookId);
+
+  /// The book that follows [bookId] in its folder's display order, skipping
+  /// folders; null when it is the last, or unknown.
+  Future<String?> nextBookId(String bookId);
+}

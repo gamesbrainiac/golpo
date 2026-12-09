@@ -1,0 +1,9 @@
+/// TEST SUPPORT ONLY. Fakes for the playback interfaces, shared with other
+/// packages' tests (`import 'package:golpo_core/playback/testing.dart';`).
+/// Not exported from `golpo_core.dart`; production code must not import it.
+library;
+
+export 'testing/fake_audio_backend.dart';
+export 'testing/fake_book_source.dart';
+export 'testing/fake_clock.dart';
+export 'testing/fake_playback_store.dart';
