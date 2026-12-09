@@ -4230,17 +4230,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-301 Write `features/plugin-host-api/host_services.feature` for the host API surface, fetch, storage, secure storage, settings and logging scenarios with failing steps
-status: backlog
+status: ready
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
+updated: 2026-12-09T22:28:52Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports every host-services @plugin-host-api scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T22:28:52Z lead: moved to ready
 
 ### PLG-302 Install the frozen, version-gated `host` object with `apiVersion` and `PluginError`, and normalise any thrown value to the error taxonomy (`auth-required`, `not-entitled`, `rate-limited`, `network`, `plugin-fault`)
 status: backlog
