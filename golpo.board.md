@@ -82,7 +82,7 @@ agents:
   lib-210: { model: sonnet, role: builder }
   lib-111: { model: sonnet, role: builder, tokens: 147021 }
   ply-109: { model: opus, role: builder }
-  plg-201: { model: sonnet, role: builder }
+  plg-201: { model: sonnet, role: builder, tokens: 100000 }
 ---
 
 # Golpo
@@ -2426,18 +2426,19 @@ depends: PLY-104, PLY-115
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T21:42:20Z
+updated: 2026-12-09T21:47:19Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.9. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (persistence scenarios green with the fake clock)
+- [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (persistence scenarios green with the fake clock)
 - [ ] `make check` passes
 
 Log:
 - 2026-12-09T21:28:17Z lead: moved to ready
 - 2026-12-09T21:29:06Z ply-109: claimed
 - 2026-12-09T21:42:20Z ply-109: heartbeat
+- 2026-12-09T21:47:19Z ply-109: checked acceptance item 1
 
 ### PLY-110 Implement queue, auto-play next in the folder's display order and end-of-book marking as finished
 status: backlog
@@ -3880,25 +3881,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-201 Write `features/plugin-sandbox/*.feature` mirroring every plugin-sandbox spec scenario with failing steps, plus stub hostile fixture plugins in `packages/golpo_plugin_host/test/fixtures/hostile/`
-status: doing
+status: done
 agent: plg-201
-lease: 2026-12-09T22:22:54Z
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
-updated: 2026-12-09T21:37:54Z
+updated: 2026-12-09T21:43:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @plugin-sandbox scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @plugin-sandbox scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:02:34Z lead: moved to ready
 - 2026-12-09T21:37:22Z lead: moved to ready
 - 2026-12-09T21:37:54Z plg-201: claimed
+- 2026-12-09T21:43:57Z plg-201: checked acceptance item 1
+- 2026-12-09T21:43:58Z plg-201: checked acceptance item 2
+- 2026-12-09T21:43:58Z plg-201: plugin-sandbox features (32 of 33; 2.18 owns the last), steps, hostile fixtures
+- 2026-12-09T21:43:58Z plg-201: done
 
 ### PLG-202 Scaffold `packages/golpo_plugin_host/`, vendor a pinned quickjs-ng release under `native/quickjs/` with its licence, and add `hook/build.dart` compiling it for Android, iOS and the CI host
 status: backlog
