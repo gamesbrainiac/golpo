@@ -10,12 +10,14 @@ library;
 import 'library_import_steps.dart';
 import 'library_organization_steps.dart';
 import 'library_persistence_steps.dart';
+import 'playback_background_steps.dart';
 import 'playback_engine_steps.dart';
 import 'registry.dart';
 
 /// Builds the registry used to run `@domain` features.
 StepRegistry buildDomainRegistry() {
   final registry = StepRegistry();
+  registerPlaybackBackgroundSteps(registry);
   registerPlaybackEngineSteps(registry);
   registerLibraryPersistenceSteps(registry);
   registerLibraryImportSteps(registry);
