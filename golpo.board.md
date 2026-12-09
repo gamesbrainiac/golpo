@@ -93,6 +93,7 @@ agents:
   lib-212: { model: sonnet, role: builder }
   plg-218: { model: haiku, role: builder }
   plg-301: { model: sonnet, role: builder }
+  plg-401: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2545,12 +2546,12 @@ Acceptance:
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
 status: doing
 agent: ply-113
-lease: 2026-12-09T23:18:40Z
+lease: 2026-12-09T23:26:55Z
 depends: PLY-105, PLY-106, PLY-107, PLY-108
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T22:33:40Z
+updated: 2026-12-09T22:41:55Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.13. Model tier: opus.
 
@@ -2562,6 +2563,7 @@ Log:
 - 2026-12-09T22:19:52Z lead: moved to ready
 - 2026-12-09T22:20:38Z ply-113: claimed
 - 2026-12-09T22:33:40Z ply-113: heartbeat
+- 2026-12-09T22:41:55Z ply-113: heartbeat
 
 ### PLY-114 Implement `PlaybackStore` and the library side of `BookSource` over `LibraryRepository` in `packages/golpo_core/lib/playback/store/` (position, pause time, speed, finished flag, last played book, files and chapters, folder display order) with contract tests shared with the fake
 status: backlog
@@ -3994,25 +3996,29 @@ Log:
 - 2026-12-09T22:04:49Z plg-202: done
 
 ### PLG-203 Write the C shim `native/golpo_qjs.c` (runtime/context creation without std/os modules or module loader, removal of WebAssembly, SharedArrayBuffer, Atomics, WeakRef and FinalizationRegistry, memory and stack limits, interrupt handler reading a shared atomic cancel flag and CPU budget) and generate ffigen bindings
-status: doing
+status: done
 agent: plg-203
-lease: 2026-12-09T23:14:13Z
 depends: PLG-202
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-09T22:29:13Z
+updated: 2026-12-09T22:41:26Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.3. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/native/shim_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/native/shim_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T22:09:00Z lead: moved to ready
 - 2026-12-09T22:10:11Z plg-203: claimed
 - 2026-12-09T22:29:13Z plg-203: heartbeat
+- 2026-12-09T22:38:38Z plg-203: heartbeat
+- 2026-12-09T22:41:26Z plg-203: checked acceptance item 1
+- 2026-12-09T22:41:26Z plg-203: checked acceptance item 2
+- 2026-12-09T22:41:26Z plg-203: Hardened shim golpo_qjs.{h,c}: golpo_qjs_* only exports, selective intrinsics, counting allocator, stack anchor, sticky cancel/CPU interrupt; ffigen bindings; shim_test 59 green x5; ASan+UBSan driver clean; commit 624a854
+- 2026-12-09T22:41:26Z plg-203: done
 
 ### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
 status: backlog
@@ -4412,12 +4418,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-401 Write `features/plugin-host-api/entry_points.feature` for capability gating, search, details, account, acquisition, download descriptors, content keys, metadata, progress sync, error taxonomy and sign-in scenarios with failing steps
-status: ready
+status: doing
+agent: plg-401
+lease: 2026-12-09T23:24:13Z
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-09T22:38:24Z
+updated: 2026-12-09T22:39:13Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.1. Model tier: sonnet.
 
@@ -4427,6 +4435,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T22:38:24Z lead: moved to ready
+- 2026-12-09T22:39:13Z plg-401: claimed
 
 ### PLG-402 Add value types and validators in `packages/golpo_core/lib/src/plugins/contracts/` for search items, details, account summary, availability, metadata candidates and progress entries, with per-item drop semantics
 status: backlog
