@@ -1,8 +1,6 @@
 @Tags(['playback-engine'])
 library;
 
-import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -198,44 +196,6 @@ void main() {
       await store.setSmartRewind(off);
       expect(await store.volumeBoost(), isTrue);
       expect(await store.smartRewind(), off);
-    });
-
-    test('on the library settings table: survive a reopen', () async {
-      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-      final db = LibraryDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
-      final store = LibraryPlaybackSettingsStore(db);
-      expect(await store.volumeBoost(), isFalse);
-      expect(await store.smartRewind(), SmartRewindPolicy.standard());
-      final custom = SmartRewindPolicy(
-        steps: [SmartRewindStep(under: _s(30), rewind: _s(2))],
-        beyond: _s(45),
-      );
-      await store.setVolumeBoost(on: true);
-      await store.setSmartRewind(custom);
-      final reopened = LibraryPlaybackSettingsStore(db);
-      expect(await reopened.volumeBoost(), isTrue);
-      expect(await reopened.smartRewind(), custom);
-      await reopened.setVolumeBoost(on: false);
-      expect(await store.volumeBoost(), isFalse);
-    });
-
-    test('a corrupt stored policy reads as the standard table', () async {
-      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-      final db = LibraryDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
-      await db
-          .into(db.settings)
-          .insert(
-            SettingsCompanion.insert(
-              key: LibraryPlaybackSettingsStore.smartRewindKey,
-              value: 'garbage',
-            ),
-          );
-      expect(
-        await LibraryPlaybackSettingsStore(db).smartRewind(),
-        SmartRewindPolicy.standard(),
-      );
     });
   });
 }

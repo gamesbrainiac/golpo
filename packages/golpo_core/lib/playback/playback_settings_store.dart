@@ -2,16 +2,14 @@
 library;
 
 import 'playback_speed.dart';
+import 'skip_interval.dart';
 import 'smart_rewind_policy.dart';
 
 /// The global playback settings, kept across restarts.
 ///
-/// Task 1.5 owns the persisted `playback_settings` table and the skip
-/// intervals. It should either implement this interface over its table
-/// (adding the skip intervals to it) or fold [defaultSpeed], [volumeBoost]
-/// and [smartRewind] into its own settings type and adapt the engine's
-/// `settings` argument. Volume boost is global (spec: "applies to all books
-/// until changed"), not per book.
+/// The one place for playback settings: the library keeps them in its
+/// `playback_settings` table (`DriftPlaybackSettingsStore`). Volume boost is
+/// global (spec: "applies to all books until changed"), not per book.
 abstract interface class PlaybackSettingsStore {
   /// The global default speed; 1.0x when never set.
   Future<PlaybackSpeed> defaultSpeed();
@@ -32,6 +30,20 @@ abstract interface class PlaybackSettingsStore {
 
   /// Saves [policy].
   Future<void> setSmartRewind(SmartRewindPolicy policy);
+
+  /// The skip back interval; [defaultSkipBack] when never set.
+  Future<Duration> skipBack();
+
+  /// Saves the skip back interval. Throws [ArgumentError] unless
+  /// [isAllowedSkipInterval].
+  Future<void> setSkipBack(Duration interval);
+
+  /// The skip forward interval; [defaultSkipForward] when never set.
+  Future<Duration> skipForward();
+
+  /// Saves the skip forward interval. Throws [ArgumentError] unless
+  /// [isAllowedSkipInterval].
+  Future<void> setSkipForward(Duration interval);
 }
 
 /// A [PlaybackSettingsStore] in memory, for tests and as the engine's
@@ -44,6 +56,8 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   PlaybackSpeed _speed;
   bool _boost = false;
   SmartRewindPolicy _rewind = SmartRewindPolicy.standard();
+  Duration _skipBack = defaultSkipBack;
+  Duration _skipForward = defaultSkipForward;
 
   @override
   Future<PlaybackSpeed> defaultSpeed() async => _speed;
@@ -63,4 +77,18 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setSmartRewind(SmartRewindPolicy policy) async =>
       _rewind = policy;
+
+  @override
+  Future<Duration> skipBack() async => _skipBack;
+
+  @override
+  Future<void> setSkipBack(Duration interval) async =>
+      _skipBack = checkSkipInterval(interval);
+
+  @override
+  Future<Duration> skipForward() async => _skipForward;
+
+  @override
+  Future<void> setSkipForward(Duration interval) async =>
+      _skipForward = checkSkipInterval(interval);
 }

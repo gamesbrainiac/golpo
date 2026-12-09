@@ -3,6 +3,7 @@
 /// the task named by the scenario's `@wip` tag implements them.
 library;
 
+import 'playback_skip_steps.dart';
 import 'playback_world.dart';
 import 'registry.dart';
 
@@ -21,13 +22,8 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
   registerPlaybackBoostSteps(registry);
   registerPlaybackSmartRewindSteps(registry);
   registerPlaybackPersistenceSteps(registry);
+  registerPlaybackSkipSteps(registry);
   for (final text in [
-    // Skip intervals.
-    'default playback settings',
-    'the forward skip interval is set to {int} seconds',
-    'the position is {string}',
-    'the user taps skip back',
-    'the user taps skip forward',
     // Queue and auto-play next.
     'a folder with books {int} to {int}',
     'auto-play is on',
