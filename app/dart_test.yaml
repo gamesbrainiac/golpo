@@ -11,3 +11,4 @@ tags:
   owner-run:
   # Capability tags (features/<capability>/); add one per capability with @widget features.
   app-shell:
+  library-persistence:

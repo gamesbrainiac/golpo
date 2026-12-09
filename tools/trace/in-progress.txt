@@ -3,3 +3,4 @@
 bootstrap-foundation:bdd-traceability
 add-plugin-runtime:plugin-package
 bootstrap-foundation:app-shell
+add-library:library-persistence
