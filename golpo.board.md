@@ -35,10 +35,12 @@ agents:
   lib-201: { model: sonnet, role: builder, tokens: 84701 }
   plg-101: { model: sonnet, role: builder, tokens: 93080 }
   fnd-404: { model: sonnet, role: builder, tokens: 71635 }
-  lib-102: { model: sonnet, role: builder }
+  lib-102: { model: sonnet, role: builder, tokens: 79719 }
   lib-216: { model: sonnet, role: builder, tokens: 87994 }
   plg-102: { model: sonnet, role: builder, tokens: 103747 }
   fnd-405: { model: sonnet, role: builder }
+  plg-103: { model: sonnet, role: builder }
+  plg-105: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -604,12 +606,14 @@ Log:
 - 2026-12-09T18:28:47Z fnd-404: done
 
 ### FND-405 Implement the bottom navigation bar with icons, labels, selected indicator beyond colour, 44pt targets and semantics
-status: ready
+status: doing
+agent: fnd-405
+lease: 2026-12-09T19:15:53Z
 depends: FND-404
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T18:29:40Z
+updated: 2026-12-09T18:30:53Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.5. Model tier: sonnet.
 
@@ -619,6 +623,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:29:40Z lead: moved to ready
+- 2026-12-09T18:30:53Z fnd-405: claimed
 
 ### FND-406 Preserve per-tab state and implement Android back behaviour
 status: backlog
@@ -1192,24 +1197,28 @@ Log:
 - 2026-12-09T18:22:35Z lib-101: done
 
 ### LIB-102 Add Drift schema v1 in `packages/golpo_core/lib/library/db/` for items, book_parts, chapters, progress (position, finished, position before finish, last pause time, optional book speed, last played time) and settings with UUID identity
-status: doing
+status: done
 agent: lib-102
-lease: 2026-12-09T19:09:26Z
 depends: LIB-101
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T18:24:26Z
+updated: 2026-12-09T18:31:54Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `dart test packages/golpo_core/test/library/db_schema_test.dart` passes
-- [ ] `make check` passes
+- [x] `dart test packages/golpo_core/test/library/db_schema_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:23:00Z lead: moved to ready
 - 2026-12-09T18:24:26Z lib-102: claimed
+- 2026-12-09T18:31:53Z lib-102: heartbeat
+- 2026-12-09T18:31:53Z lib-102: checked acceptance item 1
+- 2026-12-09T18:31:54Z lib-102: checked acceptance item 2
+- 2026-12-09T18:31:54Z lib-102: Drift schema v1 committed on branch lib-102-drift-schema (48e70f9)
+- 2026-12-09T18:31:54Z lib-102: done
 
 ### LIB-103 Implement the storage root resolver and relative path guard rejecting absolute and `..` paths
 status: backlog
@@ -3112,17 +3121,24 @@ Log:
 - 2026-12-09T18:29:44Z plg-102: done
 
 ### PLG-103 Implement identity, capability, secure-storage consistency and settings-schema validation that reports all field errors in one pass
-status: backlog
+status: doing
+agent: plg-103
+lease: 2026-12-09T19:17:37Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
+updated: 2026-12-09T18:32:37Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/plugins/manifest_validation_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:30:55Z lead: moved to ready
+- 2026-12-09T18:32:37Z plg-103: claimed
 
 ### PLG-104 Implement network-permission validation and `DomainAllowlist` matching with a pinned Public Suffix List snapshot, IDNA normalisation and rejection of IP literals, localhost and public-suffix wildcards
 status: backlog
@@ -3138,17 +3154,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-105 Implement the strict manifest reader (UTF-8 only, duplicate-key rejection) and RFC 8785 canonical JSON encoder with the JCS reference test vectors
-status: backlog
+status: doing
+agent: plg-105
+lease: 2026-12-09T19:16:54Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
+updated: 2026-12-09T18:31:54Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.5. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/plugins/canonical_json_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:30:55Z lead: moved to ready
+- 2026-12-09T18:31:54Z plg-105: claimed
 
 ### PLG-106 Implement API version negotiation (`api-too-new`, `api-unsupported`) with the host's supported version set as a single constant
 status: backlog
@@ -3242,17 +3265,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-113 Write the unpacked-form scenarios (layout, bundle reference, verification, size limits) into `features/plugin-package/unpacked.feature` tagged `@plugin-package` with failing steps and unpacked fixtures in the fixture builder stub
-status: backlog
+status: done
+agent: lead
 depends: FND-208, PLG-101
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
+updated: 2026-12-09T18:31:45Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every new unpacked @plugin-package scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every new unpacked @plugin-package scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-09T18:31:44Z lead: moved to ready
+- 2026-12-09T18:31:45Z lead: claimed
+- 2026-12-09T18:31:45Z lead: checked acceptance item 1
+- 2026-12-09T18:31:45Z lead: checked acceptance item 2
+- 2026-12-09T18:31:45Z lead: Already delivered by PLG-101: features/plugin-package/unpacked.feature has the 15 unpacked scenarios, deferred by task id, and the fixture builder stub covers the unpacked form; make check green
+- 2026-12-09T18:31:45Z lead: done
 
 ### PLG-114 Implement the unpacked-source adapter in `packages/golpo_plugin_host/lib/src/install/unpacked_source.dart`: relative-bundle-name rules (`package.bundle-path-invalid`, `package.bundle-other-host`, `package.bundle-missing`), shared 5 MB / 256 KB budgets, and staging output identical to the archive reader
 status: backlog
