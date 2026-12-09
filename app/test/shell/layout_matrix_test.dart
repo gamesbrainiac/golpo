@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/downloads/downloads_screen.dart';
 import 'package:golpo/features/library/library_screen.dart';
+import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/shell_layout.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,7 +69,7 @@ Future<void> _pump(
 /// The number of distinct columns the placeholder rows are laid out in.
 int _columns(WidgetTester tester) {
   final lefts = {
-    for (final e in find.byType(ListTile).evaluate())
+    for (final e in find.byType(BookRow).evaluate())
       tester.getTopLeft(find.byWidget(e.widget)).dx.round(),
   };
   return lefts.length;

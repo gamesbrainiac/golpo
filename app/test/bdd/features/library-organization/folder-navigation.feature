@@ -3,7 +3,6 @@
 Feature: Navigate nested folders
   The title bar shows the folder path and the back control returns one level.
 
-  @wip
   Scenario: Navigate into nested folder
     Given the library has a folder "Sci-fi" containing a folder "Classics"
     When the user opens the folder "Sci-fi"

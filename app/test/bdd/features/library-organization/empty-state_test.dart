@@ -18,11 +18,11 @@ void main() {
       await theLibraryIsOpenedWithNoBooks(tester);
       await anEmptyStateExplainsHowToAddBooks(tester);
       await theEmptyStateOffersTheAddAction(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Empty folder''', (tester) async {
       await theLibraryHasAnEmptyFolder(tester, 'Sci-fi');
       await theUserOpensTheFolder(tester, 'Sci-fi');
       await aFolderspecificEmptyStateIsShown(tester);
-    }, tags: ['wip']);
+    });
   });
 }

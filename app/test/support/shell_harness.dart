@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/features/library/library_screen.dart';
@@ -12,6 +13,16 @@ import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_fixtures.dart';
+import 'library_harness.dart';
+
+/// Whether the current test has pumped the app. Steps that need the running
+/// app call [ensureGolpoApp], so a scenario may seed the library first.
+bool golpoAppPumped = false;
+
+/// Pumps the app on the Library tab unless the test already did.
+Future<void> ensureGolpoApp(WidgetTester tester) async {
+  if (!golpoAppPumped) await pumpGolpoApp(tester);
+}
 
 /// The semantics handle held open while a scenario plays a screen reader user.
 SemanticsHandle? screenReaderHandle;
@@ -20,14 +31,27 @@ SemanticsHandle? screenReaderHandle;
 const testAppInfo = AppInfo(version: '1.2.3', buildNumber: '45');
 
 /// Pumps the real app root, starting at [location], and waits for it to settle.
-/// The app version is [appInfo] (the fixed [testAppInfo] by default).
+/// The app version is [appInfo] (the fixed [testAppInfo] by default). The
+/// in-memory test library is under the app; [database] replaces the override
+/// of the database provider and [overrides] come after the library's.
 Future<void> pumpGolpoApp(
   WidgetTester tester, {
   String location = AppRoutes.library,
   AppInfo appInfo = testAppInfo,
+  List<Override> overrides = const [],
+  Override? database,
+  bool settle = true,
 }) async {
   recordedLibraryOffset = null;
   systemPops = [];
+  golpoAppPumped = true;
+  addTearDown(() async {
+    golpoAppPumped = false;
+    // Dispose the tree and let the zero-length timers that drift schedules
+    // when a query stream is cancelled run, so none is left pending.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
   applyDevice(tester);
   _recordSystemNavigatorPops(tester);
   // Like `main`: the stored theme mode is read before the first frame.
@@ -39,11 +63,13 @@ Future<void> pumpGolpoApp(
         themeModeStoreProvider.overrideWithValue(store),
         initialThemeModeProvider.overrideWithValue(initialMode),
         appInfoProvider.overrideWithValue(appInfo),
+        ...libraryOverrides(database: database),
+        ...overrides,
       ],
       child: GolpoApp(initialLocation: location),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 ThemeModeStore? _themeStore;
@@ -128,11 +154,10 @@ void _recordSystemNavigatorPops(WidgetTester tester) {
   );
 }
 
-/// Gives the Library tab [rows] placeholder rows so it can scroll.
+/// Gives the Library tab [rows] books (seeded into the test library) so it
+/// can scroll.
 Future<void> showLibraryRows(WidgetTester tester, int rows) async {
-  ProviderScope.containerOf(tester.element(find.byType(GolpoApp)))
-      .read(debugLibraryRowCountProvider.notifier)
-      .setCount(rows);
+  await testLibrary.addBooks(rows);
   await tester.pumpAndSettle();
 }
 

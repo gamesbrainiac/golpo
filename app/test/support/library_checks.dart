@@ -1,0 +1,39 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/library/widgets/book_row.dart';
+import 'package:golpo/features/library/widgets/folder_row.dart';
+
+/// The row of the book titled [title].
+Finder bookRowFinder(String title) =>
+    find.byWidgetPredicate((w) => w is BookRow && w.title == title);
+
+/// The row of the folder named [name].
+Finder folderRowFinder(String name) =>
+    find.byWidgetPredicate((w) => w is FolderRow && w.title == name);
+
+/// Every book and folder row on screen.
+Finder get anyLibraryRow =>
+    find.byWidgetPredicate((w) => w is BookRow || w is FolderRow);
+
+/// Expects the rows on screen to lie inside the window, not overlap one
+/// another, and no layout overflow to have been reported.
+void expectRowsLaidOutCleanly(WidgetTester tester) {
+  expect(tester.takeException(), isNull, reason: 'layout overflow');
+  final window = tester.view.physicalSize;
+  final rects = [
+    for (final e in anyLibraryRow.evaluate())
+      tester.getRect(find.byWidget(e.widget)),
+  ];
+  expect(rects, isNotEmpty);
+  for (var i = 0; i < rects.length; i++) {
+    expect(rects[i].left, greaterThanOrEqualTo(0));
+    expect(rects[i].right, lessThanOrEqualTo(window.width + 0.01));
+    for (var j = i + 1; j < rects.length; j++) {
+      final overlap = rects[i].intersect(rects[j]);
+      expect(
+        overlap.width > 0.5 && overlap.height > 0.5,
+        isFalse,
+        reason: 'rows $i and $j overlap',
+      );
+    }
+  }
+}

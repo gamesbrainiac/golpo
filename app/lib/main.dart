@@ -11,5 +11,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicenses();
   final overrides = await bootstrap(store: SharedPreferencesThemeModeStore());
-  runApp(ProviderScope(overrides: overrides, child: const GolpoApp()));
+  runApp(
+    ProviderScope(
+      overrides: overrides,
+      // A failed library open shows its error state with a retry button at
+      // once; riverpod's automatic backoff retries would keep it "loading".
+      retry: (_, _) => null,
+      child: const GolpoApp(),
+    ),
+  );
 }

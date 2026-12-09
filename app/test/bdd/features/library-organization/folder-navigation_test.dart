@@ -19,6 +19,6 @@ void main() {
       await theTitleBarShowsThePath(tester, 'Sci-fi / Classics');
       await theUserTapsTheBackControl(tester);
       await theTitleBarShowsThePath(tester, 'Sci-fi');
-    }, tags: ['wip']);
+    });
   });
 }

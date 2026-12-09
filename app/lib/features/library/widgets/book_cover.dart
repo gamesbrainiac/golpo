@@ -34,7 +34,7 @@ Color coverTintFor(String title) {
 }
 
 /// A 52-pixel book cover: the cover image when [imageBytes] is given,
-/// otherwise a typographic tile with the title on a tint chosen from it.
+/// otherwise a typographic tile with the title initials on a tint chosen from the title.
 ///
 /// The fallback text is decorative and is excluded from semantics; the row
 /// that shows the cover announces the title.
@@ -73,25 +73,42 @@ class BookCover extends StatelessWidget {
       child: DecoratedBox(
         key: const ValueKey('book-cover-fallback'),
         decoration: BoxDecoration(color: coverTintFor(title)),
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: Text(
-              title,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: GolpoFonts.display,
-                fontSize: 8,
-                fontWeight: FontWeight.w700,
-                height: 1.1,
-                color: Color(0xFFFFFFFF),
-              ),
+        child: Center(
+          child: Text(
+            coverInitials(title),
+            maxLines: 1,
+            style: TextStyle(
+              fontFamily: GolpoFonts.display,
+              fontSize: size * 0.42,
+              fontWeight: FontWeight.w700,
+              height: 1,
+              color: const Color(0xFFFFFFFF),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+const Set<String> _insignificantWords = {'a', 'an', 'the', 'of', 'and'};
+
+/// The initials shown on the typographic fallback cover: the first letters of
+/// up to two significant words of [title], upper-case. Articles and
+/// conjunctions ("the", "of", ...) are skipped unless nothing else is left;
+/// a title without letters or digits gives "?".
+String coverInitials(String title) {
+  final words = title
+      .split(RegExp(r'[\s\-_/:;,.]+'))
+      .map((w) => w.replaceAll(RegExp(r'^[^\p{L}\p{N}]+', unicode: true), ''))
+      .where((w) => w.isNotEmpty)
+      .toList();
+  final significant = words
+      .where((w) => !_insignificantWords.contains(w.toLowerCase()))
+      .toList();
+  final chosen = (significant.isEmpty ? words : significant).take(2);
+  final initials = chosen
+      .map((w) => String.fromCharCode(w.runes.first).toUpperCase())
+      .join();
+  return initials.isEmpty ? '?' : initials;
 }

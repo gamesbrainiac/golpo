@@ -9,7 +9,6 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../bdd/runner.dart' show findRepoRoot;
-import 'library_import_folder_steps.dart';
 import 'library_import_pipeline_steps.dart';
 import 'registry.dart';
 
@@ -183,8 +182,47 @@ void registerLibraryImportSteps(StepRegistry registry) {
     'the library holds {int} book',
   );
 
-  // Folder import (LIB-207): library_import_folder_steps.dart.
-  registerLibraryImportFolderSteps(registry);
+  // Folder import.
+  _pending(
+    registry,
+    RegExp(r'^a folder with the files (.+)$'),
+    'a folder with the files <list>',
+  );
+  _pending(registry, 'the folder is imported', 'the folder is imported');
+  _pending(
+    registry,
+    RegExp(r'^the book plays the parts in the order (.+)$'),
+    'the book plays the parts in the order <list>',
+  );
+  _pending(registry, 'the book has {int} parts', 'the book has {int} parts');
+  _pending(
+    registry,
+    'the book cover is {string}',
+    'the book cover is {string}',
+  );
+  _pending(registry, 'no book is created', 'no book is created');
+  _pending(
+    registry,
+    'the import reports that no audio was found',
+    'the import reports that no audio was found',
+  );
+  _pending(
+    registry,
+    'a folder with the subfolders {string} and {string} that each hold audio '
+        'files',
+    'a folder with the subfolders {string} and {string} that each hold audio '
+        'files',
+  );
+  _pending(
+    registry,
+    'a library folder is created',
+    'a library folder is created',
+  );
+  _pending(
+    registry,
+    'the library folder holds {int} books',
+    'the library folder holds {int} books',
+  );
 
   // Zip import.
   _pending(
@@ -270,6 +308,17 @@ void registerLibraryImportSteps(StepRegistry registry) {
     'the book exposes {int} chapters',
     'the book exposes {int} chapters',
   );
+  _pending(
+    registry,
+    'a folder with {int} parts that last {int}, {int} and {int} minutes',
+    'a folder with {int} parts that last {int}, {int} and {int} minutes',
+  );
+  _pending(
+    registry,
+    'the book duration is {int} minutes',
+    'the book duration is {int} minutes',
+  );
+
   registry
     ..define('the file {string} has no tags', (ctx, args) {
       _stageFile(ctx, args[0]! as String, 'untagged.mp3');

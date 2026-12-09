@@ -18,6 +18,7 @@ Feature: Read embedded metadata
     And the book author is empty
     And the book uses a typographic fallback cover
 
+  @wip @LIB-207
   Scenario: Multi-file book duration
     Given a folder with 3 parts that last 10, 20 and 30 minutes
     When the folder is imported

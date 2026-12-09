@@ -2,9 +2,7 @@
 library;
 
 import 'dart:async';
-import 'dart:typed_data';
 
-import '../cover_reencoder.dart';
 import '../drift_library_repository.dart' show IdGenerator, generateUuidV4;
 import '../library_repository.dart';
 import '../metadata_reader.dart';
@@ -125,14 +123,6 @@ final class ImportHooks {
 abstract final class ImportLayout {
   /// Directory under the storage root that holds one directory per book.
   static const booksDirectory = 'Books';
-
-  /// Directory under the storage root that holds the cached covers, one
-  /// `<book id>.jpg` per book (design decision 4).
-  static const coversDirectory = 'Covers';
-
-  /// The cover of book [bookId], relative to the storage root.
-  static RelativePath coverPath(String bookId) =>
-      RelativePath.parse('$coversDirectory/$bookId.jpg');
 
   /// Marker file inside a book directory whose import has not finished.
   static const inProgressMarker = '.golpo-import-in-progress';
@@ -333,8 +323,6 @@ class ImportPipeline {
         final details = await _repo.getBook(name);
         if (details == null) {
           await _fs.delete(dir);
-          // The cover is written just before the commit, marker present.
-          await _fs.delete(_resolver.resolve(ImportLayout.coverPath(name)));
           removedDirs.add(dirRel.value);
           continue;
         }
@@ -372,15 +360,6 @@ class ImportPipeline {
           removedTemps.add(temp.value);
         }
       }
-    }
-    final covers = _resolver.resolve(
-      RelativePath.parse(ImportLayout.coversDirectory),
-    );
-    for (final name in await _fs.list(covers)) {
-      if (!ImportLayout.isTempName(name)) continue;
-      final rel = RelativePath.parse('${ImportLayout.coversDirectory}/$name');
-      await _fs.delete(_resolver.resolve(rel));
-      removedTemps.add(rel.value);
     }
     return StaleImportReport(
       removedBookDirectories: removedDirs,
@@ -427,10 +406,6 @@ final class _ImportRun {
 
   /// The book directory, once this import created it.
   String? createdDir;
-
-  /// Absolute paths of the cover (temp copy, then final file) this import
-  /// wrote; removed again on any failure before the commit.
-  final List<String> coverCreated = [];
 
   /// The existing book whose files this import replaces ("replace" chosen).
   DuplicateMatch? replacing;
@@ -881,13 +856,11 @@ final class _ImportRun {
         for (final s in await p._repo.listChildren(request.parentId)) s.title,
       ]);
     }
-    final coverRel = await _persistCover(imported);
     var draft = NewBook(
       id: bookId,
       title: title,
       parentId: request.parentId,
-      coverPath: coverRel?.value,
-      author: _author(imported),
+      author: _firstNonEmpty([for (final f in imported) f.metadata.author]),
       sourceId: request.sourceId,
       sourceUrl: request.sourceUrl,
       contentHash: bookContentHash([for (final f in imported) f.contentHash]),
@@ -919,19 +892,7 @@ final class _ImportRun {
       }
       book = existing;
     }
-    // Committed: the files and the cover belong to the book now. A hook that
-    // chose another cover leaves ours unused.
-    final unused = book.coverPath == coverRel?.value
-        ? <String>[]
-        : coverCreated;
-    for (final path in unused) {
-      try {
-        await fs.delete(path);
-      } on ImportIoException {
-        // An unused cover is harmless; nothing refers to it.
-      }
-    }
-    coverCreated.clear();
+    // Committed: the files belong to the book now.
     final dir = createdDir;
     createdDir = null;
     if (dir != null) {
@@ -1058,128 +1019,13 @@ final class _ImportRun {
     }
   }
 
-  /// One file: its title tag, else the requested title (a folder name), else
-  /// the file name. Several files: the album when the parts that have one
-  /// agree on it, else the requested title, else the first part's album,
-  /// else the first file name.
   String _title(List<ImportedFile> imported) {
     final first = imported.first;
     final stem = _stem(_baseName(first.sourcePath));
     final candidates = imported.length == 1
         ? [first.metadata.title, request.title, stem]
-        : [
-            _consistent([for (final f in imported) f.metadata.album]),
-            request.title,
-            first.metadata.album,
-            stem,
-          ];
+        : [first.metadata.album, request.title, stem];
     return _firstNonEmpty(candidates) ?? 'Untitled';
-  }
-
-  /// One file: its author tag. Several files: the author when the parts that
-  /// have one agree on it, else none (a folder of mixed authors has no
-  /// single author).
-  String? _author(List<ImportedFile> imported) {
-    final authors = [for (final f in imported) f.metadata.author];
-    return imported.length == 1
-        ? _firstNonEmpty(authors)
-        : _consistent(authors);
-  }
-
-  // ---- cover --------------------------------------------------------------
-
-  /// Stores the book's cover under `Covers/<book id>.jpg` and returns its
-  /// path relative to the storage root, or null when there is no cover (or it
-  /// could not be written: a cover never fails an import).
-  ///
-  /// The first embedded cover of the parts, in play order, wins (the reader
-  /// has already re-encoded it to the bounded size); else
-  /// [ImportRequest.coverFilePath] is read and re-encoded the same way.
-  Future<RelativePath?> _persistCover(List<ImportedFile> imported) async {
-    CoverImage? cover;
-    for (final f in imported) {
-      cover = f.metadata.cover;
-      if (cover != null) break;
-    }
-    cover ??= await _readCoverFile(request.coverFilePath);
-    if (cover == null) return null;
-    final rel = ImportLayout.coverPath(bookId);
-    final dir = p._resolver.resolve(
-      RelativePath.parse(ImportLayout.coversDirectory),
-    );
-    final temp = p._resolver.resolve(
-      RelativePath.parse(
-        '${ImportLayout.coversDirectory}/'
-        '${ImportLayout.tempPrefix}$bookId-cover${ImportLayout.tempSuffix}',
-      ),
-    );
-    final target = p._resolver.resolve(rel);
-    try {
-      await fs.createDirectory(dir, recursive: true);
-      final root = await fs.resolveLinks(p._resolver.root.path);
-      final real = await fs.resolveLinks(dir);
-      if (!real.startsWith('$root/') && !real.startsWith('$root\\')) {
-        return null;
-      }
-      coverCreated.add(temp);
-      final writer = await fs.createWrite(temp);
-      try {
-        await writer.write(cover.bytes, cover.bytes.length);
-        await writer.flush();
-      } finally {
-        await writer.close();
-      }
-      await fs.delete(target);
-      await fs.rename(temp, target);
-      coverCreated
-        ..remove(temp)
-        ..add(target);
-      return rel;
-    } on ImportIoException {
-      await _deleteQuietly(temp);
-      coverCreated.clear();
-      return null;
-    }
-  }
-
-  /// Reads and re-encodes the image at [path]; null when there is none or it
-  /// is unusable. At most [CoverLimits.maxInputBytes] are read.
-  Future<CoverImage?> _readCoverFile(String? path) async {
-    if (path == null) return null;
-    try {
-      final info = await fs.stat(path);
-      if (info == null ||
-          !info.isFile ||
-          info.sizeBytes <= 0 ||
-          info.sizeBytes > CoverLimits.maxInputBytes) {
-        return null;
-      }
-      final bytes = Uint8List(info.sizeBytes);
-      final reader = await fs.openRead(path);
-      try {
-        var filled = 0;
-        while (filled < bytes.length) {
-          final view = Uint8List.sublistView(bytes, filled);
-          final n = await reader.readInto(view, view.length);
-          if (n <= 0) break;
-          filled += n;
-        }
-        if (filled != bytes.length) return null;
-      } finally {
-        await reader.close();
-      }
-      return reencodeCover(bytes);
-    } on ImportIoException {
-      return null;
-    }
-  }
-
-  Future<void> _deleteQuietly(String path) async {
-    try {
-      await fs.delete(path);
-    } on ImportIoException {
-      // Left behind; cleanUpStaleImports removes temp names on next start.
-    }
   }
 
   // ---- helpers ------------------------------------------------------------
@@ -1197,10 +1043,6 @@ final class _ImportRun {
         // and cleanUpStaleImports removes it later.
       }
     }
-    for (final path in List.of(coverCreated.reversed)) {
-      await _deleteQuietly(path);
-    }
-    coverCreated.clear();
     final dir = createdDir;
     if (dir == null) return;
     createdDir = null;
@@ -1325,23 +1167,6 @@ String _baseName(String path) {
 String _stem(String name) {
   final dot = name.lastIndexOf('.');
   return dot > 0 ? name.substring(0, dot) : name;
-}
-
-/// The one value all non-empty [values] agree on (ignoring case and
-/// surrounding space), as written in the first of them; null when none or
-/// when they differ.
-String? _consistent(Iterable<String?> values) {
-  String? first;
-  for (final v in values) {
-    final t = v?.trim();
-    if (t == null || t.isEmpty) continue;
-    if (first == null) {
-      first = t;
-    } else if (first.toLowerCase() != t.toLowerCase()) {
-      return null;
-    }
-  }
-  return first;
 }
 
 String? _firstNonEmpty(Iterable<String?> values) {

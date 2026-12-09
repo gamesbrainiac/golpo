@@ -7,9 +7,13 @@ class PlaceholderScreen extends StatelessWidget {
     super.key,
     required this.title,
     this.children = const [],
+    this.leading,
   });
 
   final String title;
+
+  /// A control before the title, such as a back button.
+  final Widget? leading;
   final List<Widget> children;
 
   @override
@@ -20,12 +24,19 @@ class PlaceholderScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
+            Row(
+              children: [
+                ?leading,
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ),
+                ),
+              ],
             ),
             ...children,
           ],

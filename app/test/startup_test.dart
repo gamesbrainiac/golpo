@@ -7,12 +7,16 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/bootstrap.dart';
+import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/library/library_screen.dart';
 import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
+import 'package:golpo/platform/storage_root.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/device_fixtures.dart';
+import 'support/library_harness.dart';
 import 'support/shell_harness.dart';
 
 /// A store that records what startup does to it. Only `load` is allowed.
@@ -95,11 +99,29 @@ void main() {
     expect(store.calls, ['load'], reason: 'only the theme read is allowed');
 
     applyDevice(tester);
+    // The library database is opened through these; the order of the events
+    // proves it is not touched before the first frame is drawn.
+    final events = <String>[];
+    tester.binding.addPostFrameCallback((_) => events.add('first-frame-drawn'));
     await tester.pumpWidget(
-      ProviderScope(overrides: overrides!, child: const GolpoApp()),
+      ProviderScope(
+        overrides: [
+          ...overrides!,
+          storageRootProvider.overrideWith((ref) async {
+            events.add('storage-root-read');
+            return const AppStorageRoot('/unused');
+          }),
+          libraryDatabaseOpenerProvider.overrideWithValue((root) async {
+            events.add('database-opened');
+            return testLibrary.db;
+          }),
+        ],
+        child: const GolpoApp(),
+      ),
     );
     // The first frame, with no settling: it must already be the Library.
     expect(screenHeading('Library'), findsOneWidget);
+    expect(events, isNot(contains('database-opened')));
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.dark,
@@ -113,6 +135,15 @@ void main() {
       0,
       reason: 'nothing may be animating or waiting at the first frame',
     );
+
+    // Only afterwards the database is opened, behind the loading state.
+    await tester.pumpAndSettle();
+    expect(events, [
+      'first-frame-drawn',
+      'storage-root-read',
+      'database-opened',
+    ]);
+    expect(find.byKey(libraryEmptyStateKey), findsOneWidget);
   });
 
   test('bootstrap finishes on microtasks alone: no timer, no I/O', () {
@@ -175,7 +206,10 @@ void main() {
     );
     applyDevice(tester);
     await tester.pumpWidget(
-      ProviderScope(overrides: overrides!, child: const GolpoApp()),
+      ProviderScope(
+        overrides: [...overrides!, ...libraryOverrides()],
+        child: const GolpoApp(),
+      ),
     );
     expect(screenHeading('Library'), findsOneWidget);
     expect(

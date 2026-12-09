@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/shell_harness.dart';
+
 /// Usage: the library is shown
 Future<void> theLibraryIsShown(WidgetTester tester) async {
-  throw UnimplementedError('Step not implemented: the library is shown');
+  await ensureGolpoApp(tester);
+  await tester.pumpAndSettle();
 }

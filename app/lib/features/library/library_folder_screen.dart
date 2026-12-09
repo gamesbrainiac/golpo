@@ -1,0 +1,83 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:golpo/features/library/library_data.dart';
+import 'package:golpo/features/library/library_list.dart';
+import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/widgets/empty_state.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Key of the empty state of a folder with no children.
+const folderEmptyStateKey = ValueKey('folder-empty-state');
+
+/// Key of the state shown when the folder does not exist (any more).
+const folderNotFoundKey = ValueKey('folder-not-found');
+
+/// Key of the back control of a folder screen.
+const libraryBackKey = ValueKey('library-back');
+
+/// A folder of the library, pushed inside the Library branch.
+///
+/// The title bar shows the path from the top ("Sci-fi / Classics"), the back
+/// control returns one level and the parent list keeps its scroll position
+/// because it stays in the branch's stack. A folder that does not exist (it
+/// was deleted, or the id is wrong) shows a not-found state that returns to
+/// the library.
+class LibraryFolderScreen extends ConsumerWidget {
+  const LibraryFolderScreen({super.key, required this.folderId});
+
+  final String folderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final level = ref.watch(libraryLevelProvider(folderId));
+    final data = level.value;
+    final missing = data?.missing ?? false;
+    return PlaceholderScreen(
+      title: missing ? 'Folder' : (data?.pathTitle ?? 'Folder'),
+      leading: IconButton(
+        key: libraryBackKey,
+        tooltip: 'Back',
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () => _back(context),
+      ),
+      children: [
+        Expanded(
+          child: level.when(
+            loading: () => const LibraryLoading(),
+            error: (_, _) => LibraryError(parentId: folderId),
+            data: (data) {
+              if (data.missing) {
+                return EmptyState(
+                  key: folderNotFoundKey,
+                  icon: Icons.folder_off_outlined,
+                  title: 'Folder not found',
+                  message: 'This folder no longer exists.',
+                  actionLabel: 'Back to library',
+                  onAction: () => context.go(AppRoutes.library),
+                );
+              }
+              if (data.items.isEmpty) {
+                return const EmptyState(
+                  key: folderEmptyStateKey,
+                  icon: Icons.folder_open,
+                  title: 'This folder is empty',
+                  message: 'Move books here to see them in this folder.',
+                );
+              }
+              return LibraryItemsList(parentId: folderId, items: data.items);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _back(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.library);
+    }
+  }
+}

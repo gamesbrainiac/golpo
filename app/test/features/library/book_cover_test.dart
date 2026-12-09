@@ -14,26 +14,40 @@ void main() {
     expect(coverTints, contains(coverTintFor('Moby-Dick')));
   });
 
-  testWidgets('fallback shows the title on the title tint', (tester) async {
+  testWidgets('fallback shows the initials on the title tint', (tester) async {
     await pumpRow(tester, child: const BookCover(title: 'Dune'));
 
-    expect(find.text('Dune'), findsOneWidget);
+    expect(find.text('D'), findsOneWidget);
+    expect(find.text('Dune'), findsNothing);
     final box = tester.widget<DecoratedBox>(
       find.byKey(const ValueKey('book-cover-fallback')),
     );
     expect((box.decoration as BoxDecoration).color, coverTintFor('Dune'));
     expect(tester.getSize(find.byType(BookCover)), const Size(52, 52));
+    expect(
+      tester.widget<Text>(find.text('D')).style?.fontSize,
+      greaterThan(16),
+    );
   });
 
-  testWidgets('fallback title is at most three lines and excluded from '
-      'semantics', (tester) async {
-    const title = 'A very long book title indeed';
-    await pumpRow(tester, child: const BookCover(title: title));
+  test('initials are the first letters of up to two significant words', () {
+    expect(coverInitials('Dune'), 'D');
+    expect(coverInitials('moby-dick'), 'MD');
+    expect(coverInitials('The Lord of the Rings'), 'LR');
+    expect(coverInitials('A Tale of Two Cities'), 'TT');
+    expect(coverInitials('The'), 'T');
+    expect(coverInitials('  "Émile" ouvert'), 'ÉO');
+    expect(coverInitials('...'), '?');
+    expect(coverInitials(''), '?');
+  });
 
-    expect(tester.widget<Text>(find.text(title)).maxLines, 3);
+  testWidgets('fallback initials are excluded from semantics', (tester) async {
+    await pumpRow(tester, child: const BookCover(title: 'Pride and Prejudice'));
+
+    expect(find.text('PP'), findsOneWidget);
     expect(
       find.ancestor(
-        of: find.text(title),
+        of: find.text('PP'),
         matching: find.byType(ExcludeSemantics),
       ),
       findsWidgets,

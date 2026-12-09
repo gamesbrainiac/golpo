@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/downloads/downloads_screen.dart';
+import 'package:golpo/features/library/library_folder_screen.dart';
+import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_screen.dart';
 import 'package:golpo/features/search/search_screen.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
@@ -22,7 +24,20 @@ GoRouter buildRouter({String initialLocation = AppRoutes.library}) {
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
         branches: [
-          _branch('library', AppRoutes.library, const LibraryScreen()),
+          _branch(
+            'library',
+            AppRoutes.library,
+            const LibraryScreen(),
+            routes: [
+              GoRoute(
+                path: libraryFolderRoutePattern,
+                name: 'libraryFolder',
+                builder: (context, state) => LibraryFolderScreen(
+                  folderId: state.pathParameters['id'] ?? '',
+                ),
+              ),
+            ],
+          ),
           _branch('search', AppRoutes.search, const SearchScreen()),
           _branch('downloads', AppRoutes.downloads, const DownloadsScreen()),
           _branch('settings', AppRoutes.settings, const SettingsScreen()),
@@ -32,7 +47,12 @@ GoRouter buildRouter({String initialLocation = AppRoutes.library}) {
   );
 }
 
-StatefulShellBranch _branch(String name, String path, Widget screen) {
+StatefulShellBranch _branch(
+  String name,
+  String path,
+  Widget screen, {
+  List<RouteBase> routes = const [],
+}) {
   return StatefulShellBranch(
     navigatorKey: GlobalKey<NavigatorState>(debugLabel: '${name}Branch'),
     routes: [
@@ -41,6 +61,7 @@ StatefulShellBranch _branch(String name, String path, Widget screen) {
         name: name,
         pageBuilder: (context, state) =>
             NoTransitionPage<void>(key: state.pageKey, child: screen),
+        routes: routes,
       ),
     ],
   );

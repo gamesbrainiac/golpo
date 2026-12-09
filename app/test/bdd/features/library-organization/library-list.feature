@@ -3,7 +3,6 @@
 Feature: Library list of books and folders
   The Library tab shows books and folders as rows with cover, title, author, source label and progress.
 
-  @wip
   Scenario: Book row content
     Given the library has the book "Dune" by "Frank Herbert" from the source "local" at 42% progress
     When the library is shown
@@ -13,20 +12,17 @@ Feature: Library list of books and folders
     And the row of "Dune" shows the text "local"
     And the row of "Dune" shows the text "42%"
 
-  @wip
   Scenario: Fallback cover
     Given the library has a book "Dune" without a cover image
     When the library is shown
     Then the row of "Dune" shows a typographic cover with the initials "D" in the theme colours
 
-  @wip
   Scenario: Folder row
     Given the library has a folder "Sci-fi" containing 4 books
     When the library is shown
     Then the row of the folder "Sci-fi" shows the folder name
     And the row of the folder "Sci-fi" shows the item count 4
 
-  @wip
   Scenario: Row accessibility
     Given the library has the book "Dune" by "Frank Herbert" from the source "local" at 42% progress
     And the system text scale is 200%

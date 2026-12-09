@@ -36,7 +36,7 @@ void main() {
       await theRowOfShowsTheText(tester, 'Dune', 'Frank Herbert');
       await theRowOfShowsTheText(tester, 'Dune', 'local');
       await theRowOfShowsTheText(tester, 'Dune', '42%');
-    }, tags: ['wip']);
+    });
     testWidgets('''Fallback cover''', (tester) async {
       await theLibraryHasABookWithoutACoverImage(tester, 'Dune');
       await theLibraryIsShown(tester);
@@ -45,13 +45,13 @@ void main() {
         'Dune',
         'D',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Folder row''', (tester) async {
       await theLibraryHasAFolderContainingBooks(tester, 'Sci-fi', 4);
       await theLibraryIsShown(tester);
       await theRowOfTheFolderShowsTheFolderName(tester, 'Sci-fi');
       await theRowOfTheFolderShowsTheItemCount(tester, 'Sci-fi', 4);
-    }, tags: ['wip']);
+    });
     testWidgets('''Row accessibility''', (tester) async {
       await theLibraryHasTheBookByFromTheSourceAtProgress(
         tester,
@@ -68,6 +68,6 @@ void main() {
       );
       await theRowOfIsAtLeastPointsHigh(tester, 'Dune', 44);
       await theLibraryListLaysOutWithoutClippingOrOverlap(tester);
-    }, tags: ['wip']);
+    });
   });
 }
