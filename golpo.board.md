@@ -406,23 +406,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-402 Add design tokens (colours, spacing, radii, type scale) to `packages/golpo_core/lib/design/tokens.dart` from the mockup values
-status: doing
+status: done
 agent: fnd-402
-lease: 2026-12-09T18:33:31Z
 depends: FND-103
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, app shell
-updated: 2026-12-09T17:48:31Z
+updated: 2026-12-09T17:50:05Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.2. Model tier: haiku.
 
 Acceptance:
-- [ ] unit test asserts each token value listed in `openspec/config.yaml`
+- [x] unit test asserts each token value listed in `openspec/config.yaml`
 
 Log:
 - 2026-12-09T17:44:54Z lead: moved to ready
 - 2026-12-09T17:48:31Z fnd-402: claimed
+- 2026-12-09T17:50:05Z fnd-402: checked acceptance item 1
+- 2026-12-09T17:50:05Z fnd-402: Design tokens (colours, spacing, radii, sizes, fonts, type scale) in golpo_core with value tests
+- 2026-12-09T17:50:05Z fnd-402: done
 
 ### FND-403 Bundle Sora and Inter font assets with licences and build dark and light `ThemeData` in `app/lib/theme/`
 status: backlog
