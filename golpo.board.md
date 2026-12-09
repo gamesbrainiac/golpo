@@ -13,7 +13,8 @@ columns:
 x-source: openspec/changes/*/tasks.md
 agents:
   lead: { model: fable, role: orchestrator }
-  fnd-101: { model: haiku, role: builder }
+  fnd-101: { model: haiku, role: builder, tokens: 40185 }
+  fnd-102: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -40,16 +41,25 @@ Log:
 - 2026-12-09T17:42:39Z fnd-101: done
 
 ### FND-102 Add version pins: `.fvmrc`, `.tool-versions`, `tools/versions.env` with Flutter, Dart, Node, JDK, Android API level and build-tools
-status: backlog
+status: done
+agent: fnd-102
 depends: FND-101
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, repository skeleton
+updated: 2026-12-09T17:43:21Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.2. Model tier: haiku.
 
 Acceptance:
-- [ ] `grep -c = tools/versions.env` lists every tool named in design D3
+- [x] `grep -c = tools/versions.env` lists every tool named in design D3
+
+Log:
+- 2026-12-09T17:42:53Z lead: moved to ready
+- 2026-12-09T17:43:08Z fnd-102: claimed
+- 2026-12-09T17:43:21Z fnd-102: checked acceptance item 1
+- 2026-12-09T17:43:21Z fnd-102: Pinned Flutter 3.50.2, Dart 3.14.2, Node 24.8.0, JDK 17, Android compile SDK 36 / min 26 / build-tools 36.0.0, iOS 16.1, lefthook 2.3.1, gitleaks 8.30.1
+- 2026-12-09T17:43:21Z fnd-102: done
 
 ### FND-103 Create the Dart workspace: root `pubspec.yaml` with workspace members and `packages/golpo_core` as an empty pure-Dart package with one passing placeholder test
 status: backlog
