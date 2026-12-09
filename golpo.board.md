@@ -1391,23 +1391,26 @@ Log:
 - 2026-12-09T18:46:50Z lib-105: done
 
 ### LIB-106 Implement settings store that preserves unknown keys
-status: doing
+status: done
 agent: lib-106
-lease: 2026-12-09T21:48:23Z
 depends: LIB-102
 group: add-library
 priority: urgent
 tags: model:haiku, m1, library persistence
-updated: 2026-12-09T21:03:23Z
+updated: 2026-12-09T21:16:58Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.6. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (settings test for unknown-key round trip passes)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (settings test for unknown-key round trip passes)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:03:23Z lib-106: claimed
+- 2026-12-09T21:16:58Z lib-106: checked acceptance item 1
+- 2026-12-09T21:16:58Z lib-106: checked acceptance item 2
+- 2026-12-09T21:16:58Z lib-106: settings store with unknown-key preservation; 2 LIB-106 scenarios green; commit 0d37b07
+- 2026-12-09T21:16:58Z lib-106: done
 
 ### LIB-107 Implement migration runner with pre-migration copy, restore on failure, and newer-schema refusal
 status: done
