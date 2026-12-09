@@ -16,7 +16,6 @@ Feature: Validation error reporting and offline validation
     When the error message is read
     Then the message explains in plain language that the plugin could not be verified and should not be trusted
 
-  @wip @PLG-111
   Scenario: Validate a file while offline
     Given the device is offline
     And a plugin package file signed by a key already on device

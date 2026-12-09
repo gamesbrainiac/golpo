@@ -5,8 +5,10 @@
 /// steps live in `archive_steps.dart`, the integrity and signature steps in
 /// `signature_steps.dart`. Every other phrase is a stub that
 /// throws [UnimplementedError], so a scenario that loses its `@wip` tag before
-/// its task lands fails loudly instead of reporting "undefined" (tasks 1.11,
-/// 1.16 and 1.21 of add-plugin-runtime turn them green).
+/// its task lands fails loudly instead of reporting "undefined". The stubs
+/// that remain belong to the unpacked-source (1.14, 1.15, 1.19), sign-in
+/// domain (1.18), reload-integrity (PLG-205) and store-safe (PLG-502, 527)
+/// tasks.
 library;
 
 import 'dart:convert';
@@ -23,7 +25,6 @@ import 'signature_steps.dart';
 const _pluginPackageSteps = <String>[
   'App Store-safe mode is on',
   'a manifest at {string} that names the bundle {string}',
-  'a plugin package file signed by a key already on device',
   'an installed plugin',
   'an unpacked package directory with files:',
   'an unpacked package is offered',
@@ -41,7 +42,6 @@ const _pluginPackageSteps = <String>[
   'reinstall is offered',
   'the archive has no signature file',
   'the bundle cannot be found beside it',
-  'the device is offline',
   'the files are staged as an archive would be',
   'the host aborts with error {string}',
   'the host fails with error {string}',
@@ -51,7 +51,6 @@ const _pluginPackageSteps = <String>[
   'the host refuses to load it',
   'the host resolves the bundle',
   'the host stages the unpacked package',
-  'the host validates the package',
   'the install fails with error {string}',
   'the package is not shown as unverified',
   'the package is treated as unsigned',
@@ -61,7 +60,6 @@ const _pluginPackageSteps = <String>[
   'the request for {string} answers HTTP 503',
   'the request for {string} answers not found',
   'the request for {string} times out',
-  'validation completes and reports the package as valid with its publisher',
 ];
 
 /// Registers the plugin-package steps: real ones first, then the failing

@@ -22,7 +22,6 @@ Feature: Declared capabilities
     When the manifest is validated
     Then validation fails with error "manifest.missing-field" for field "capabilities"
 
-  @wip @PLG-112
   Scenario: Texts capability accepted
     Given a valid manifest
     And the manifest declares capabilities "texts, search"
@@ -30,7 +29,6 @@ Feature: Declared capabilities
     Then validation passes
     And the plugin is recorded as able to search for and provide ebook files as well as audiobooks
 
-  @wip @PLG-112
   Scenario: Texts alone is allowed
     Given a valid manifest
     And the manifest declares capabilities "texts"
