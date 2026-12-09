@@ -5,6 +5,7 @@
 /// the scenario's `@LIB-1xx` tag implements it.
 library;
 
+import 'library_migration_steps.dart';
 import 'library_path_steps.dart';
 import 'library_progress_steps.dart';
 import 'library_repository_world.dart';
@@ -15,6 +16,7 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   registerLibraryRepositorySteps(registry);
   registerLibraryProgressSteps(registry);
   registerLibraryPathSteps(registry);
+  registerLibraryMigrationSteps(registry);
   registry.define('the bookmarks feature registered a backup section', (
     ctx,
     args,
@@ -189,36 +191,6 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
     (ctx, args) {
       throw UnimplementedError(
         'the missing-file check runs in the background and the list appears immediately',
-      );
-    },
-  );
-  registry.define(
-    'a database at the previous schema version with books and positions',
-    (ctx, args) {
-      throw UnimplementedError(
-        'a database at the previous schema version with books and positions',
-      );
-    },
-  );
-  registry.define('the new app version launches', (ctx, args) {
-    throw UnimplementedError('the new app version launches');
-  });
-  registry.define(
-    'the schema is migrated and all books and positions are intact',
-    (ctx, args) {
-      throw UnimplementedError(
-        'the schema is migrated and all books and positions are intact',
-      );
-    },
-  );
-  registry.define('a migration is about to run', (ctx, args) {
-    throw UnimplementedError('a migration is about to run');
-  });
-  registry.define(
-    'a copy of the database is kept until the migration succeeds',
-    (ctx, args) {
-      throw UnimplementedError(
-        'a copy of the database is kept until the migration succeeds',
       );
     },
   );
