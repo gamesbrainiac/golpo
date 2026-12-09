@@ -177,4 +177,250 @@ void registerLibraryImportSteps(StepRegistry registry) {
     'the import reports that {int} GB more space is needed',
     'the import reports that {int} GB more space is needed',
   );
+
+  // Embedded metadata.
+  for (final text in [
+    'the file is imported',
+    'the book author is empty',
+    'the book uses the embedded cover',
+    'the book uses a typographic fallback cover',
+    'the book uses the supplied cover',
+  ]) {
+    _pending(registry, text, text);
+  }
+  _pending(
+    registry,
+    'an m4b file with the title {string}, the author {string}, a cover image '
+        'and {int} chapter markers',
+    'an m4b file with the title {string}, the author {string}, a cover image '
+        'and {int} chapter markers',
+  );
+  _pending(
+    registry,
+    'the book title is {string}',
+    'the book title is {string}',
+  );
+  _pending(
+    registry,
+    'the book author is {string}',
+    'the book author is {string}',
+  );
+  _pending(
+    registry,
+    'the book exposes {int} chapters',
+    'the book exposes {int} chapters',
+  );
+  _pending(
+    registry,
+    'the file {string} has no tags',
+    'the file {string} has no tags',
+  );
+  _pending(
+    registry,
+    'a folder with {int} parts that last {int}, {int} and {int} minutes',
+    'a folder with {int} parts that last {int}, {int} and {int} minutes',
+  );
+  _pending(
+    registry,
+    'the book duration is {int} minutes',
+    'the book duration is {int} minutes',
+  );
+  _pending(
+    registry,
+    'the file {string} has tags in an unreadable encoding',
+    'the file {string} has tags in an unreadable encoding',
+  );
+
+  // Duplicates.
+  for (final text in [
+    'the user is asked to skip, keep both or replace',
+    'the user chooses to skip the duplicate',
+    'the user chooses to replace the duplicate',
+    'the user is asked no further duplicate question',
+  ]) {
+    _pending(registry, text, text);
+  }
+  _pending(
+    registry,
+    'the file {string} has been imported',
+    'the file {string} has been imported',
+  );
+  _pending(
+    registry,
+    'the identical file {string} is imported again',
+    'the identical file {string} is imported again',
+  );
+  _pending(
+    registry,
+    'the book {string} has a playback position of {int} minutes',
+    'the book {string} has a playback position of {int} minutes',
+  );
+  _pending(
+    registry,
+    'the playback position of {string} is still {int} minutes',
+    'the playback position of {string} is still {int} minutes',
+  );
+  _pending(
+    registry,
+    'the book {string} is in the folder {string}',
+    'the book {string} is in the folder {string}',
+  );
+  _pending(
+    registry,
+    'the content of the book {string} is the incoming file',
+    'the content of the book {string} is the incoming file',
+  );
+  _pending(
+    registry,
+    'the book {string} is still in the folder {string}',
+    'the book {string} is still in the folder {string}',
+  );
+  _pending(
+    registry,
+    'an import in which {int} files are duplicates',
+    'an import in which {int} files are duplicates',
+  );
+  _pending(
+    registry,
+    'the user applies the choice {string} to all duplicates',
+    'the user applies the choice {string} to all duplicates',
+  );
+  _pending(
+    registry,
+    'the choice is applied to all {int} duplicates',
+    'the choice is applied to all {int} duplicates',
+  );
+
+  // Unsupported and corrupt files.
+  _pending(registry, 'the import runs', 'the import runs');
+  _pending(
+    registry,
+    'the file {string} is part of an import',
+    'the file {string} is part of an import',
+  );
+  _pending(
+    registry,
+    'the file {string} is skipped',
+    'the file {string} is skipped',
+  );
+  _pending(
+    registry,
+    'the summary lists {string} as unsupported',
+    'the summary lists {string} as unsupported',
+  );
+  _pending(
+    registry,
+    'the mp3 file {string} with an unreadable header is part of an import',
+    'the mp3 file {string} with an unreadable header is part of an import',
+  );
+  _pending(
+    registry,
+    'the summary names {string} with the reason {string}',
+    'the summary names {string} with the reason {string}',
+  );
+  _pending(
+    registry,
+    'a batch with {int} good files and {int} corrupt file',
+    'a batch with {int} good files and {int} corrupt file',
+  );
+  _pending(registry, '{int} books are added', '{int} books are added');
+  _pending(
+    registry,
+    'the summary lists {int} failure',
+    'the summary lists {int} failure',
+  );
+
+  // Cancel, large files and storage.
+  for (final text in [
+    'the remaining files are not imported',
+    'the partially copied file is removed',
+    'the file is processed in chunks',
+    'the file is never fully loaded into memory',
+    'the device runs out of storage during the copy',
+    'the import stops',
+    'no partial copied files remain',
+    'the import reports that storage is full',
+  ]) {
+    _pending(registry, text, text);
+  }
+  _pending(
+    registry,
+    'a batch of {int} files is importing',
+    'a batch of {int} files is importing',
+  );
+  _pending(
+    registry,
+    'the user cancels during the third file',
+    'the user cancels during the third file',
+  );
+  _pending(
+    registry,
+    'the first {int} books remain',
+    'the first {int} books remain',
+  );
+  _pending(registry, 'a file of {int} GB', 'a file of {int} GB');
+
+  // Completed downloads.
+  for (final text in [
+    'the book records its download link',
+    'the download completes',
+    'the book keeps those positions and bookmarks',
+    'the second call returns the first result',
+    'a completed download whose file is unreadable',
+  ]) {
+    _pending(registry, text, text);
+  }
+  _pending(
+    registry,
+    'a download of a book from the source {string} completes',
+    'a download of a book from the source {string} completes',
+  );
+  _pending(
+    registry,
+    'a book appears in the library with the source label {string}',
+    'a book appears in the library with the source label {string}',
+  );
+  _pending(
+    registry,
+    'a completed download duplicates the book {string}',
+    'a completed download duplicates the book {string}',
+  );
+  _pending(
+    registry,
+    'the book id {string} was assigned at enqueue',
+    'the book id {string} was assigned at enqueue',
+  );
+  _pending(
+    registry,
+    'positions and bookmarks are stored under {string}',
+    'positions and bookmarks are stored under {string}',
+  );
+  _pending(
+    registry,
+    'the library book has the id {string}',
+    'the library book has the id {string}',
+  );
+  _pending(
+    registry,
+    'the idempotency key {string} is submitted twice',
+    'the idempotency key {string} is submitted twice',
+  );
+  _pending(
+    registry,
+    'the download file has the embedded title {string} and no embedded author',
+    'the download file has the embedded title {string} and no embedded '
+        'author',
+  );
+  _pending(
+    registry,
+    'the download supplies the title {string}, the author {string} and a cover '
+        'image file',
+    'the download supplies the title {string}, the author {string} and a '
+        'cover image file',
+  );
+  _pending(
+    registry,
+    'the caller receives a failure with the reason {string}',
+    'the caller receives a failure with the reason {string}',
+  );
 }

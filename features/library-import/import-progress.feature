@@ -1,0 +1,28 @@
+@library-import @widget
+Feature: Show import progress
+  A progress indicator shows how far an import has come and lets the user cancel.
+
+  @wip @LIB-211
+  Scenario: Progress for a large import
+    Given the app is running
+    When a batch of 5 files is importing
+    Then the progress indicator shows "chapter-3.mp3"
+    And the progress indicator shows "2 of 5"
+
+  @wip @LIB-211
+  Scenario: Progress is accessible
+    Given the app is running
+    And a batch of 5 files is importing
+    When a screen reader focuses the progress indicator
+    Then the screen reader announces "40 percent complete"
+    And the "Cancel" button tap target is at least 44 points
+
+  @wip @LIB-211
+  Scenario: App sent to background
+    Given the app is running
+    And a batch of 5 files is importing
+    And 2 of the 5 files have finished importing
+    When the app is left
+    And the app opens
+    Then the import continues
+    And the 2 finished files are not imported again
