@@ -23,7 +23,6 @@ const _pluginPackageSteps = <String>[
   'a package signed by a publisher key the host knows',
   'a package whose bundle has one byte changed after {string} was computed',
   'a package whose bundle hashes to the manifest\'s {string}',
-  'a plugin declares apiVersion {string}',
   'a plugin package file signed by a key already on device',
   'a well-formed archive',
   'a well-formed archive whose entries would expand beyond 5 MB',
@@ -38,7 +37,6 @@ const _pluginPackageSteps = <String>[
   'an unpacked package whose manifest declares apiVersion {string}',
   'an unpacked package whose manifest has no {string}',
   'an unpacked package whose manifest response exceeds 256 KB',
-  'compatibility is checked',
   'integrity validation passes',
   'it can only be installed as unverified',
   'it can only be installed as unverified, outside App Store-safe mode',
@@ -49,8 +47,6 @@ const _pluginPackageSteps = <String>[
   'the archive also contains the entry {string}',
   'the archive has no signature file',
   'the bundle cannot be found beside it',
-  'the check fails with error {string} stating that a plugin update is required',
-  'the check fails with error {string} stating that an app update is required',
   'the device is offline',
   'the files are staged as an archive would be',
   'the host aborts with error {string}',
@@ -66,8 +62,6 @@ const _pluginPackageSteps = <String>[
   'the host resolves the bundle',
   'the host stages the unpacked package',
   'the host stops extracting at the limit',
-  'the host supports API {string}',
-  'the host supports only API major {string}',
   'the host validates the package',
   'the host verifies the signature',
   'the install fails with error {string}',
@@ -77,7 +71,6 @@ const _pluginPackageSteps = <String>[
   'the package is not shown as unverified',
   'the package is treated as unsigned',
   'the package proceeds to manifest validation',
-  'the plugin is compatible and receives API {string} behaviour',
   'the plugin is marked as {string}',
   'the plugin is next loaded',
   'the plugin\'s allowlist records {string}',
@@ -92,6 +85,7 @@ const _pluginPackageSteps = <String>[
 /// stubs of scenarios still tagged `@wip`.
 void registerPluginPackageSteps(StepRegistry registry) {
   _registerManifestSteps(registry);
+  _registerApiVersionSteps(registry);
   registry
     ..define(
       'a manifest text containing the key {string} twice with different values',
@@ -302,6 +296,84 @@ void _expectError(
 
 void _expect(bool ok, String message) {
   if (!ok) throw StateError(message);
+}
+
+// ---- API version steps (real) ----------------------------------------------
+
+ApiVersion _apiVersion(String text) {
+  final version = ApiVersion.tryParse(text);
+  if (version == null) throw StateError('Not an API version: $text');
+  return version;
+}
+
+/// Asserts the checked plugin is incompatible with [code] and that its message
+/// contains [phrase] (lower case), which says who must update.
+void _expectIncompatible(ScenarioContext ctx, String code, String phrase) {
+  final result = ctx['compatibility'];
+  if (result is! ApiCompatibilityResult) {
+    throw StateError('Compatibility has not been checked');
+  }
+  if (result is! ApiIncompatible) {
+    throw StateError('Expected $code but the plugin is compatible');
+  }
+  final error = result.error;
+  _expect(error.codeName == code, 'Expected $code but got ${error.codeName}');
+  _expect(
+    error.message.toLowerCase().contains(phrase),
+    'Message lacks "$phrase": ${error.message}',
+  );
+}
+
+void _registerApiVersionSteps(StepRegistry registry) {
+  registry
+    ..define('the host supports API {string}', (ctx, args) {
+      final v = _apiVersion(args[0]! as String);
+      ctx['host'] = HostApiSupport(major: v.major, minor: v.minor);
+    })
+    ..define('the host supports only API major {string}', (ctx, args) {
+      final major = int.parse(args[0]! as String);
+      ctx['host'] = HostApiSupport(major: major, minor: 0);
+    })
+    ..define('a plugin declares apiVersion {string}', (ctx, args) {
+      ctx['declared'] = _apiVersion(args[0]! as String);
+    })
+    ..define('compatibility is checked', (ctx, args) {
+      final host = ctx['host'];
+      final declared = ctx['declared'];
+      if (host is! HostApiSupport) {
+        throw StateError('No host API support set by a Given step');
+      }
+      if (declared is! ApiVersion) {
+        throw StateError('No plugin apiVersion set by a Given step');
+      }
+      ctx['compatibility'] = checkApiCompatibility(declared, host: host);
+    })
+    ..define('the plugin is compatible and receives API {string} behaviour', (
+      ctx,
+      args,
+    ) {
+      final expected = _apiVersion(args[0]! as String);
+      final result = ctx['compatibility'];
+      _expect(
+        result is ApiCompatible && result.version == expected,
+        'Expected compatible with API $expected but got $result',
+      );
+    })
+    ..define(
+      'the check fails with error {string} stating that an app update is '
+      'required',
+      (ctx, args) =>
+          _expectIncompatible(ctx, args[0]! as String, 'update the app'),
+    )
+    ..define(
+      'the check fails with error {string} stating that a plugin update is '
+      'required',
+      (ctx, args) => _expectIncompatible(
+        ctx,
+        args[0]! as String,
+        'ask its author for an update',
+      ),
+    );
 }
 
 void _registerManifestSteps(StepRegistry registry) {
