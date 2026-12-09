@@ -7,7 +7,6 @@ Feature: Primary navigation
     Then the "Search" screen is shown
     And the "Search" destination is marked selected
 
-  @wip @FND-406
   Scenario: Tab state is kept
     Given the app is running on the "Library" tab
     When I scroll the Library list
@@ -15,7 +14,6 @@ Feature: Primary navigation
     And I tap the "Library" destination
     Then the Library list is at the same scroll position
 
-  @wip @FND-406
   Scenario: Android back from a non-default tab
     Given the app is running on the "Downloads" tab
     When I press system back

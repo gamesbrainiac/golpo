@@ -1,10 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/shell_harness.dart';
+
 /// Usage: the Library list is at the same scroll position
 Future<void> theLibraryListIsAtTheSameScrollPosition(
   WidgetTester tester,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the Library list is at the same scroll position',
-  );
+  expect(recordedLibraryOffset, isNotNull);
+  expect(libraryScrollOffset(tester), recordedLibraryOffset);
 }

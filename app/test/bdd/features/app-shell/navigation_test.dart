@@ -29,13 +29,13 @@ void main() {
       await iTapTheDestination(tester, 'Settings');
       await iTapTheDestination(tester, 'Library');
       await theLibraryListIsAtTheSameScrollPosition(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Android back from a non-default tab''', (tester) async {
       await theAppIsRunningOnTheTab(tester, 'Downloads');
       await iPressSystemBack(tester);
       await theTabIsShown(tester, 'Library');
       await iPressSystemBack(tester);
       await theAppIsLeft(tester);
-    }, tags: ['wip']);
+    });
   });
 }
