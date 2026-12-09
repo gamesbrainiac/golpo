@@ -1,0 +1,201 @@
+// Source-tree assertions for the background-audio platform configuration
+// (PLY-202). They read the checked-in manifest, plist, Gradle and Xcode files,
+// so they run on the host with no device. See docs/platform-config.md.
+//
+// The iOS audio session category (`playback`) is set from Dart by a later
+// task through audio_session; nothing native sets it, so nothing here checks
+// it.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+String _read(String path) {
+  final file = File(path);
+  if (!file.existsSync()) {
+    fail('Expected $path (tests run from app/; run `cd app && flutter test`).');
+  }
+  return file.readAsStringSync();
+}
+
+/// The opening tag of the first element named [tag] that contains [marker],
+/// or null when there is none.
+String? _element(String xml, String tag, String marker) {
+  for (final m in RegExp('<$tag\\b[^>]*>', dotAll: true).allMatches(xml)) {
+    if (m.group(0)!.contains(marker)) return m.group(0);
+  }
+  return null;
+}
+
+void main() {
+  final manifest = _read('android/app/src/main/AndroidManifest.xml');
+  final plist = _read('ios/Runner/Info.plist');
+  final gradle = _read('android/app/build.gradle.kts');
+  final pbxproj = _read('ios/Runner.xcodeproj/project.pbxproj');
+
+  final permissions = RegExp(r'<uses-permission\s+android:name="([^"]+)"')
+      .allMatches(manifest)
+      .map((m) => m.group(1)!)
+      .toList();
+
+  group('Android manifest', () {
+    for (final name in const [
+      'FOREGROUND_SERVICE',
+      'FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+      'WAKE_LOCK',
+      'POST_NOTIFICATIONS',
+    ]) {
+      test('declares $name exactly once', () {
+        final count = permissions
+            .where((p) => p == 'android.permission.$name')
+            .length;
+        expect(
+          count,
+          1,
+          reason:
+              'AndroidManifest.xml must contain exactly one '
+              '<uses-permission android:name="android.permission.$name"/>; '
+              'found $count. Add or deduplicate it.',
+        );
+      });
+    }
+
+    test('declares no forbidden permission', () {
+      const forbidden = [
+        'READ_EXTERNAL_STORAGE',
+        'WRITE_EXTERNAL_STORAGE',
+        'MANAGE_EXTERNAL_STORAGE',
+        'RECORD_AUDIO',
+        'ACCESS_FINE_LOCATION',
+        'ACCESS_COARSE_LOCATION',
+        'ACCESS_BACKGROUND_LOCATION',
+        'SYSTEM_ALERT_WINDOW',
+      ];
+      final found = permissions
+          .where((p) => forbidden.any((f) => p == 'android.permission.$f'))
+          .toList();
+      expect(
+        found,
+        isEmpty,
+        reason:
+            'Remove these from AndroidManifest.xml (use the system file '
+            'picker, not broad storage access): $found',
+      );
+    });
+
+    test('audio_service service is a mediaPlayback foreground service', () {
+      final tag = _element(
+        manifest,
+        'service',
+        'com.ryanheise.audioservice.AudioService"',
+      );
+      expect(
+        tag,
+        isNotNull,
+        reason:
+            'Add <service android:name="com.ryanheise.audioservice.'
+            'AudioService"> to AndroidManifest.xml.',
+      );
+      expect(
+        tag,
+        contains('android:foregroundServiceType="mediaPlayback"'),
+        reason:
+            'The service needs android:foregroundServiceType="mediaPlayback".',
+      );
+      expect(
+        tag,
+        contains('android:exported="true"'),
+        reason:
+            'audio_service requires exported="true" so media controllers '
+            '(Bluetooth, Android Auto, system UI) can bind.',
+      );
+      expect(
+        manifest,
+        contains('android.media.browse.MediaBrowserService'),
+        reason: 'The service needs the MediaBrowserService intent filter.',
+      );
+    });
+
+    test('media button receiver exists', () {
+      final tag = _element(
+        manifest,
+        'receiver',
+        'com.ryanheise.audioservice.MediaButtonReceiver',
+      );
+      expect(
+        tag,
+        isNotNull,
+        reason: 'Add the audio_service MediaButtonReceiver <receiver>.',
+      );
+      expect(tag, contains('android:exported="true"'));
+      expect(manifest, contains('android.intent.action.MEDIA_BUTTON'));
+    });
+
+    test('main activity extends AudioServiceActivity', () {
+      final activity = _read(
+        'android/app/src/main/kotlin/me/nafiulis/golpo/MainActivity.kt',
+      );
+      expect(
+        activity,
+        contains('AudioServiceActivity()'),
+        reason:
+            'audio_service needs MainActivity to extend '
+            'com.ryanheise.audioservice.AudioServiceActivity so the UI and '
+            'the service share one Flutter engine.',
+      );
+    });
+  });
+
+  group('Android Gradle', () {
+    test('minSdk is 26', () {
+      expect(
+        RegExp(r'minSdk\s*=\s*26\b').hasMatch(gradle),
+        isTrue,
+        reason: 'app/android/app/build.gradle.kts must set minSdk = 26.',
+      );
+    });
+
+    test('application id is me.nafiulis.golpo', () {
+      expect(gradle, contains('applicationId = "me.nafiulis.golpo"'));
+    });
+  });
+
+  group('iOS', () {
+    test('UIBackgroundModes contains audio', () {
+      final m = RegExp(
+        r'<key>UIBackgroundModes</key>\s*<array>(.*?)</array>',
+        dotAll: true,
+      ).firstMatch(plist);
+      expect(
+        m,
+        isNotNull,
+        reason: 'Info.plist needs a UIBackgroundModes array.',
+      );
+      expect(
+        m!.group(1),
+        contains('<string>audio</string>'),
+        reason: 'UIBackgroundModes must include <string>audio</string>.',
+      );
+    });
+
+    test('deployment target is 16.1 everywhere it is set', () {
+      final targets = RegExp(r'IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);')
+          .allMatches(pbxproj)
+          .map((m) => m.group(1))
+          .toSet();
+      expect(
+        targets,
+        {'16.1'},
+        reason:
+            'Every IPHONEOS_DEPLOYMENT_TARGET in project.pbxproj must be '
+            '16.1; found $targets.',
+      );
+    });
+
+    test('app bundle id is me.nafiulis.golpo', () {
+      expect(
+        pbxproj,
+        contains('PRODUCT_BUNDLE_IDENTIFIER = me.nafiulis.golpo;'),
+      );
+    });
+  });
+}
