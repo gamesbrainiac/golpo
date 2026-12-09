@@ -86,7 +86,8 @@ void bookSourceContract(
                 'failure',
                 BookSourceFailure.missingFiles,
               )
-              .having((e) => e.missingIndexes, 'missingIndexes', [1]),
+              .having((e) => e.missingIndexes, 'missingIndexes', [1])
+              .having((e) => e.missingNames, 'missingNames', hasLength(1)),
         ),
       );
     });

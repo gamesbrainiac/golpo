@@ -7,6 +7,7 @@ import '../../library/library_repository.dart';
 import '../../library/models.dart';
 import '../../library/storage_root.dart';
 import '../book_source.dart';
+import '../playback_state.dart';
 
 /// Tells whether a file exists at an absolute path.
 typedef FileExists = Future<bool> Function(String path);
@@ -42,12 +43,14 @@ final class LibraryBookSource implements BookSource {
     }
     final files = <PlayableFile>[];
     final missing = <int>[];
+    final missingNames = <String>[];
     for (final f in details.files) {
       final location = _resolver.tryResolveStored(
         'Books/$bookId/${f.relativePath}',
       );
       if (location == null || !await _exists(location)) {
         missing.add(f.index);
+        missingNames.add(fileDisplayName(f.relativePath));
         continue;
       }
       files.add(
@@ -63,6 +66,7 @@ final class LibraryBookSource implements BookSource {
         BookSourceFailure.missingFiles,
         bookId,
         missingIndexes: missing,
+        missingNames: missingNames,
       );
     }
     final cover = details.book.coverPath;

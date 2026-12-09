@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import '../book_source.dart';
+import '../playback_state.dart';
 
 /// Serves books added with [add]. Lets a test change which files are
 /// available (simulating a download) with [setAvailable].
@@ -51,6 +52,10 @@ final class FakeBookSource implements BookSource {
         BookSourceFailure.missingFiles,
         bookId,
         missingIndexes: missing.toList()..sort(),
+        missingNames: [
+          for (final i in missing.toList()..sort())
+            if (i < book.files.length) fileDisplayName(book.files[i].location),
+        ],
       );
     }
     return book;

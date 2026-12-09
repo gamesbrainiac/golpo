@@ -3,6 +3,7 @@
 /// the task named by the scenario's `@wip` tag implements them.
 library;
 
+import 'playback_error_steps.dart';
 import 'playback_world.dart';
 import 'registry.dart';
 
@@ -21,6 +22,7 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
   registerPlaybackBoostSteps(registry);
   registerPlaybackSmartRewindSteps(registry);
   registerPlaybackPersistenceSteps(registry);
+  registerPlaybackErrorSteps(registry);
   for (final text in [
     // Skip intervals.
     'default playback settings',
@@ -51,18 +53,6 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
     'the book is marked finished',
     'a finished book',
     'the book is no longer marked finished',
-    // Missing and corrupt files.
-    'a book whose first file was deleted',
-    'an error naming the file appears',
-    'nothing plays',
-    'playback reaches a corrupt file {int} of {int}',
-    'decoding fails',
-    'playback pauses with an error',
-    'the player offers to skip to file {int}',
-    'the missing-file error is shown',
-    'the file is restored',
-    'the user taps retry',
-    'playback starts',
     // Play while downloading.
     'a downloading book whose first file is complete',
     'a downloading book with no complete file',

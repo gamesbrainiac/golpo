@@ -162,8 +162,11 @@ final class PlaybackWorld {
     if (_loaded) return;
     _loaded = true;
     await engine.load(bookId);
-    expect(state.status, PlaybackStatus.ready);
+    if (!openFails) expect(state.status, PlaybackStatus.ready);
   }
+
+  /// Set by steps that make the first load end in an error state.
+  bool openFails = false;
 
   /// Loads if needed and plays.
   Future<void> play() async {

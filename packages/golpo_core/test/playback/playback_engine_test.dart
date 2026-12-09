@@ -261,7 +261,7 @@ void main() {
         expect(rig.state.status, PlaybackStatus.error);
         expect(rig.state.error!.kind, PlaybackErrorKind.fileMissing);
         expect(rig.state.error!.fileIndex, 0);
-        expect(rig.state.error!.fileLocation, '/books/three/1.mp3');
+        expect(rig.state.error!.fileName, '1.mp3');
       },
     );
   });
@@ -687,6 +687,326 @@ void main() {
     });
   });
 
+  group('missing and corrupt files', () {
+    String loc(int i) => '/books/$_three/${i + 1}.mp3';
+
+    /// `three` loaded (not playing) at [at], with the files [missing] gone
+    /// from the backend's disk.
+    Future<Rig> loadedAt(Duration at, {Set<int> missing = const {}}) async {
+      final rig = Rig();
+      await rig.store.savePosition(_three, at.inMilliseconds);
+      for (final i in missing) {
+        rig.backend.missingLocations.add(loc(i));
+      }
+      await rig.engine.load(_three);
+      await pumpEventQueue();
+      return rig;
+    }
+
+    test('display names carry no directories', () {
+      expect(fileDisplayName('/books/a/01 Intro.mp3'), '01 Intro.mp3');
+      expect(fileDisplayName(r'C:\books\a\x.m4b'), 'x.m4b');
+      expect(
+        fileDisplayName('https://h/p/My%20File.mp3?token=1#t'),
+        'My File.mp3',
+      );
+      expect(fileDisplayName('plain.mp3'), 'plain.mp3');
+      expect(fileDisplayName('/books/a/100%.mp3'), '100%.mp3');
+    });
+
+    test('a file failing mid-playback says which, what and where', () async {
+      final rig = Rig();
+      await rig.store.savePosition(_three, _m(12).inMilliseconds);
+      await rig.loadAndPlay(_three);
+      await rig.advance(_s(30));
+      rig.backend.injectError(
+        const BackendError(BackendErrorKind.decode, fileIndex: 1),
+      );
+      await pumpEventQueue();
+      final e = rig.state.error!;
+      expect(rig.state.status, PlaybackStatus.error);
+      expect(e.kind, PlaybackErrorKind.decode);
+      expect(e.bookId, _three);
+      expect(e.bookTitle, 'Book three');
+      expect(e.fileIndex, 1);
+      expect(e.fileName, '2.mp3');
+      expect(e.fileName, isNot(contains('/')));
+      expect(e.position, _m(12) + _s(30));
+      expect(e.actions, [
+        PlaybackErrorAction.retry,
+        PlaybackErrorAction.skipFile,
+      ]);
+      expect(await rig.storedMs(_three), (_m(12) + _s(30)).inMilliseconds);
+      expect(rig.backend.status.playing, isFalse);
+    });
+
+    test('an interruption offers retry only', () async {
+      final rig = Rig();
+      await rig.loadAndPlay(_one);
+      rig.backend.injectError(
+        const BackendError(BackendErrorKind.interrupted, fileIndex: 0),
+      );
+      await pumpEventQueue();
+      expect(rig.state.error!.actions, [PlaybackErrorAction.retry]);
+    });
+
+    test('a bad file at a boundary stops at the end of the last good '
+        'audio, saved', () async {
+      final rig = Rig();
+      rig.backend.missingLocations.add(loc(1));
+      await rig.store.savePosition(_three, (_m(10) - _s(5)).inMilliseconds);
+      await rig.loadAndPlay(_three);
+      await rig.advance(_s(10));
+      expect(rig.state.status, PlaybackStatus.error);
+      expect(rig.state.error!.kind, PlaybackErrorKind.fileMissing);
+      expect(rig.state.error!.fileIndex, 1);
+      expect(rig.state.error!.position, _m(10));
+      expect(rig.state.position, _m(10));
+      expect(rig.store.durablePositions[_three], _m(10).inMilliseconds);
+      await rig.advance(_m(5));
+      expect(rig.state.position, _m(10));
+    });
+
+    test('a file missing at load keeps the position and fails the same '
+        'way on every retry', () async {
+      final rig = await loadedAt(_m(12), missing: {1});
+      final first = rig.state.error!;
+      expect(rig.state.status, PlaybackStatus.error);
+      expect(first.fileIndex, 1);
+      expect(first.position, _m(12));
+      expect(first.canSkip, isTrue);
+      expect(await rig.storedMs(_three), _m(12).inMilliseconds);
+      for (var i = 0; i < 3; i++) {
+        await rig.engine.retry();
+        expect(rig.state.status, PlaybackStatus.error);
+        expect(rig.state.error, first);
+      }
+      // One backend load, and one seek per retry: nothing retries by itself.
+      expect(rig.backend.callsNamed('load'), hasLength(1));
+      expect(rig.backend.callsNamed('seek'), hasLength(3));
+      expect(await rig.storedMs(_three), _m(12).inMilliseconds);
+    });
+
+    test('retry plays from the saved position once the file is back', () async {
+      final rig = await loadedAt(_m(12), missing: {1});
+      rig.backend.missingLocations.clear();
+      await rig.engine.retry();
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.state.error, isNull);
+      expect(rig.state.position, _m(12));
+      expect(rig.backend.status.isSounding, isTrue);
+    });
+
+    test('retry asks the source first: still missing means no backend '
+        'call', () async {
+      final rig = await loadedAt(_m(12), missing: {1});
+      rig.source.markMissing(_three, {1});
+      final first = rig.state.error;
+      final seeks = rig.backend.callsNamed('seek').length;
+      await rig.engine.retry();
+      expect(rig.state.error, first);
+      expect(rig.backend.callsNamed('seek'), hasLength(seeks));
+      rig.source.markMissing(_three, {});
+      rig.backend.missingLocations.clear();
+      await rig.engine.retry();
+      expect(rig.state.status, PlaybackStatus.playing);
+    });
+
+    test('a corrupt file is retried through the backend', () async {
+      final rig = Rig();
+      await rig.store.savePosition(_three, _m(12).inMilliseconds);
+      await rig.loadAndPlay(_three);
+      rig.backend.injectError(
+        const BackendError(BackendErrorKind.decode, fileIndex: 1),
+      );
+      await pumpEventQueue();
+      await rig.engine.retry();
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.state.position, _m(12));
+    });
+
+    test('skip in the middle jumps the timeline past the file', () async {
+      final rig = await loadedAt(_m(5), missing: {1});
+      await rig.engine.play();
+      await rig.advance(_m(5) + _s(1));
+      expect(rig.state.error!.fileIndex, 1);
+      expect(rig.state.position, _m(10));
+      await rig.engine.skipFile();
+      await pumpEventQueue();
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.state.error, isNull);
+      expect(rig.state.fileIndex, 2);
+      expect(rig.state.position, _m(20));
+      expect(await rig.storedMs(_three), _m(20).inMilliseconds);
+      await rig.advance(_s(5));
+      expect(rig.state.position, _m(20) + _s(5));
+      // Nothing inside the skipped file was ever reported or saved.
+      for (final (_, ms) in rig.writes) {
+        expect(
+          ms <= _m(10).inMilliseconds || ms >= _m(20).inMilliseconds,
+          isTrue,
+          reason: '$ms',
+        );
+      }
+    });
+
+    test('skip at the first file', () async {
+      final rig = await loadedAt(Duration.zero, missing: {0});
+      expect(rig.state.error!.fileIndex, 0);
+      await rig.engine.skipFile();
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.state.fileIndex, 1);
+      expect(rig.state.position, _m(10));
+    });
+
+    test('the last file offers no skip and ignores one', () async {
+      final rig = await loadedAt(_m(25), missing: {2});
+      final e = rig.state.error!;
+      expect(e.fileIndex, 2);
+      expect(e.canSkip, isFalse);
+      expect(e.actions, [PlaybackErrorAction.retry]);
+      final seeks = rig.backend.callsNamed('seek').length;
+      await rig.engine.skipFile();
+      expect(rig.state.status, PlaybackStatus.error);
+      expect(rig.state.error, e);
+      expect(rig.backend.callsNamed('seek'), hasLength(seeks));
+    });
+
+    test('seeking into a bad range errors, seeking out recovers', () async {
+      final rig = Rig();
+      await rig.store.savePosition(_three, 0);
+      await rig.loadAndPlay(_three);
+      rig.backend.missingLocations.add(loc(1));
+      await rig.engine.seek(_m(15));
+      expect(rig.state.status, PlaybackStatus.error);
+      expect(rig.state.error!.fileIndex, 1);
+      expect(rig.state.error!.position, _m(15));
+      await rig.engine.seek(_m(2));
+      expect(rig.state.status, PlaybackStatus.paused);
+      expect(rig.state.error, isNull);
+      expect(rig.state.position, _m(2));
+    });
+
+    test('after a skip the listener can seek back and meet the error '
+        'again', () async {
+      final rig = await loadedAt(_m(5), missing: {1});
+      await rig.engine.seek(_m(15));
+      await rig.engine.skipFile();
+      expect(rig.state.position, _m(20));
+      await rig.engine.seek(_m(11));
+      expect(rig.state.status, PlaybackStatus.error);
+      expect(rig.state.error!.fileIndex, 1);
+      expect(rig.state.error!.position, _m(11));
+    });
+
+    test(
+      'when every file is bad, skipping walks to the last and stops',
+      () async {
+        final rig = await loadedAt(Duration.zero, missing: {0, 1, 2});
+        expect(rig.state.error!.fileIndex, 0);
+        await rig.engine.skipFile();
+        expect(rig.state.error!.fileIndex, 1);
+        expect(rig.state.position, _m(10));
+        await rig.engine.skipFile();
+        expect(rig.state.error!.fileIndex, 2);
+        expect(rig.state.error!.actions, [PlaybackErrorAction.retry]);
+        expect(rig.state.status, PlaybackStatus.error);
+        expect(rig.state.position, _m(20));
+      },
+    );
+
+    test('an error then a load of another book recovers and keeps the '
+        'position of the failed one', () async {
+      final rig = await loadedAt(_m(12), missing: {1});
+      await rig.engine.load(_one);
+      expect(rig.state.status, PlaybackStatus.ready);
+      expect(rig.state.error, isNull);
+      expect(await rig.storedMs(_three), _m(12).inMilliseconds);
+      await rig.engine.play();
+      expect(rig.state.status, PlaybackStatus.playing);
+    });
+
+    test('an error in a queued chapter jump, then a queued skip', () async {
+      final rig = await loadedAt(_m(2));
+      await rig.engine.play();
+      rig.backend.missingLocations.add(loc(1));
+      await Future.wait([
+        rig.engine.seekToChapter(1),
+        rig.engine.play(),
+        rig.engine.skipFile(),
+      ]);
+      expect(
+        rig.states.any(
+          (s) => s.status == PlaybackStatus.error && s.error!.fileIndex == 1,
+        ),
+        isTrue,
+      );
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.state.position, _m(20));
+      expect(rig.backend.maxCallsInFlight, lessThanOrEqualTo(1));
+    });
+
+    test('a book that cannot be opened offers retry, with the saved '
+        'position', () async {
+      final rig = Rig()..source.markMissing(_three, {0});
+      await rig.store.savePosition(_three, _m(3).inMilliseconds);
+      await rig.engine.load(_three);
+      await rig.engine.play();
+      final e = rig.state.error!;
+      expect(rig.state.status, PlaybackStatus.error);
+      expect(e.kind, PlaybackErrorKind.missingFiles);
+      expect(e.fileIndex, 0);
+      expect(e.fileName, '1.mp3');
+      expect(e.position, _m(3));
+      expect(e.actions, [PlaybackErrorAction.retry]);
+      expect(rig.state.book, isNull);
+      expect(rig.backend.callsNamed('play'), isEmpty);
+      expect(rig.backend.status.phase, BackendPhase.idle);
+      await rig.engine.retry();
+      expect(rig.state.error, e);
+      expect(rig.backend.callsNamed('load'), isEmpty);
+      rig.source.markMissing(_three, {});
+      await rig.engine.retry();
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.state.position, _m(3));
+      expect(rig.state.book!.title, 'Book three');
+    });
+
+    test('an unknown book offers no action', () async {
+      final rig = Rig();
+      await rig.engine.load('nope');
+      expect(rig.state.error!.actions, isEmpty);
+      await rig.engine.retry();
+      expect(rig.state.error!.kind, PlaybackErrorKind.unknownBook);
+    });
+
+    test(
+      'a file coming back is not noticed until the listener retries',
+      () async {
+        final rig = await loadedAt(_m(12), missing: {1});
+        final calls = rig.backend.calls.length;
+        rig.backend.missingLocations.clear();
+        rig.source.setAvailable(_three, {0, 1, 2});
+        await rig.advance(const Duration(hours: 3));
+        expect(rig.state.status, PlaybackStatus.error);
+        expect(rig.backend.calls, hasLength(calls));
+      },
+    );
+
+    test('retry and skip outside an error do nothing', () async {
+      final rig = Rig();
+      await rig.engine.retry();
+      await rig.engine.skipFile();
+      expect(rig.state.status, PlaybackStatus.idle);
+      await rig.loadAndPlay(_one);
+      final calls = rig.backend.calls.length;
+      await rig.engine.retry();
+      await rig.engine.skipFile();
+      expect(rig.backend.calls, hasLength(calls));
+      expect(rig.state.status, PlaybackStatus.playing);
+    });
+  });
+
   group('errors', () {
     test('a backend error while playing is a typed error state', () async {
       final rig = Rig();
@@ -698,7 +1018,7 @@ void main() {
       await pumpEventQueue();
       expect(rig.state.status, PlaybackStatus.error);
       expect(rig.state.error!.kind, PlaybackErrorKind.decode);
-      expect(rig.state.error!.fileLocation, '/books/three/1.mp3');
+      expect(rig.state.error!.fileName, '1.mp3');
       expect(await rig.storedMs(_three), _s(2).inMilliseconds);
       await rig.engine.play();
       expect(rig.state.status, PlaybackStatus.error);
@@ -1685,6 +2005,9 @@ void main() {
     var allowedDrop = Duration.zero;
     var durableChecks = 0;
     var lifecycleSaves = 0;
+    var errorsSeen = 0;
+    var recoveries = 0;
+    var wasError = false;
 
     void check({required bool moved}) {
       final s = rig.state;
@@ -1709,6 +2032,23 @@ void main() {
         );
       }
       expect(rig.backend.volume, inInclusiveRange(1.0, 3.0));
+      // An error is typed, names no directory and offers skip only where a
+      // later file exists.
+      if (s.status == PlaybackStatus.error) {
+        errorsSeen++;
+        final e = s.error!;
+        expect(e.bookId, s.bookId, reason: '$s');
+        expect(e.fileName ?? '', isNot(contains('/')), reason: '$s');
+        if (e.canSkip) {
+          expect(e.fileIndex, isNotNull, reason: '$s');
+          expect(e.fileIndex! + 1, lessThan(s.timeline!.fileCount));
+        }
+        wasError = true;
+      } else {
+        expect(s.error, isNull, reason: '$s');
+        if (wasError) recoveries++;
+        wasError = false;
+      }
       lastPosition = s.position;
       lastBook = s.bookId;
       for (final (id, ms) in rig.writes) {
@@ -1768,6 +2108,33 @@ void main() {
               ? rig.engine.onAppPaused()
               : rig.engine.onAppDetached();
           pending.add(save.then((_) => lifecycleSaves++));
+        case 13:
+          last = 'retry';
+          pending.add(rig.engine.retry());
+        case 14:
+          last = 'skip';
+          pending.add(rig.engine.skipFile());
+        case 15:
+          // A file goes missing or comes back, in any book.
+          last = 'toggle';
+          final id = books[random.nextInt(4)];
+          final file = '/books/$id/${random.nextInt(2) + 1}.mp3';
+          if (random.nextInt(3) == 0) {
+            rig.backend.missingLocations.add(file);
+          } else {
+            rig.backend.missingLocations.remove(file);
+          }
+        case 16:
+          // The backend fails on the file it is on (when settled).
+          last = 'fail';
+          if (rig.backend.sources.isNotEmpty && holds.pending.isEmpty) {
+            rig.backend.injectError(
+              BackendError(
+                BackendErrorKind.values[random.nextInt(4)],
+                fileIndex: random.nextInt(rig.backend.sources.length),
+              ),
+            );
+          }
         case 11:
           last = 'rewind';
           pending.add(
@@ -1783,7 +2150,7 @@ void main() {
       commands.add(last.split(':').first);
     }
 
-    for (var step = 0; step < 900; step++) {
+    for (var step = 0; step < 1800; step++) {
       final roll = random.nextInt(10);
       var moved = false;
       if (roll < 4) {
@@ -1792,8 +2159,8 @@ void main() {
             const ['load', 'play', 'pause', 'seek'][random.nextInt(4)],
           );
         }
-        final kind = random.nextInt(13);
-        moved = kind == 0 || (kind >= 3 && kind < 8);
+        final kind = random.nextInt(17);
+        moved = kind == 0 || (kind >= 3 && kind < 8) || kind == 14;
         if (kind == 1) allowedDrop = const Duration(seconds: 30);
         await issue(kind);
       } else if (roll < 7) {
@@ -1810,6 +2177,7 @@ void main() {
     }
 
     // A final command, then let everything land without time passing.
+    rig.backend.missingLocations.clear();
     await issue(random.nextInt(4));
     holds._toHold.clear();
     while (holds.pending.isNotEmpty) {
@@ -1835,8 +2203,14 @@ void main() {
         'boost',
         'rewind',
         'lifecycle',
+        'retry',
+        'skip',
+        'toggle',
+        'fail',
       ]),
     );
+    expect(errorsSeen, greaterThan(10));
+    expect(recoveries, greaterThan(0));
     expect(lifecycleSaves, greaterThan(10));
     expect(durableChecks, greaterThan(50));
     // The backend volume follows the boost switch once everything landed.
@@ -1856,7 +2230,11 @@ void main() {
         if (s.bookId != null) {
           expect(
             s.status,
-            isIn([PlaybackStatus.playing, PlaybackStatus.completed]),
+            isIn([
+              PlaybackStatus.playing,
+              PlaybackStatus.completed,
+              PlaybackStatus.error,
+            ]),
           );
         }
       case 'pause':

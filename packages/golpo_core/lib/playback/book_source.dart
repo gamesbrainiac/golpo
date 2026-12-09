@@ -152,6 +152,7 @@ final class BookSourceException implements Exception {
     this.failure,
     this.bookId, {
     this.missingIndexes = const [],
+    this.missingNames = const [],
   });
 
   /// Why it failed.
@@ -162,6 +163,10 @@ final class BookSourceException implements Exception {
 
   /// For [BookSourceFailure.missingFiles]: the file indexes that are gone.
   final List<int> missingIndexes;
+
+  /// Display names (no directories) of the files in [missingIndexes], in the
+  /// same order; empty when the source cannot name them.
+  final List<String> missingNames;
 
   @override
   String toString() =>
