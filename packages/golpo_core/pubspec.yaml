@@ -14,6 +14,8 @@ dev_dependencies:
   golpo_bdd: any
   test: ^1.31.0
 dependencies:
+  audio_metadata_reader: ^1.8.1
   crypto: ^3.0.6
   drift: ^2.35.4
+  image: ^4.13.1
   sqlite3: ^3.9.3

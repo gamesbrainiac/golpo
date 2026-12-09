@@ -2,6 +2,12 @@
 /// step throws until the task named by the scenario's `@wip` tag implements it.
 library;
 
+import 'dart:io';
+
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
+import '../bdd/runner.dart' show findRepoRoot;
 import 'library_import_pipeline_steps.dart';
 import 'registry.dart';
 
@@ -9,6 +15,25 @@ void _pending(StepRegistry registry, Pattern pattern, String text) {
   registry.define(pattern, (ctx, args) {
     throw UnimplementedError(text);
   });
+}
+
+/// Copies the audio fixture [fixture] into the scenario's sources as [name],
+/// to be imported with the real tag reader.
+void _stageFile(ScenarioContext ctx, String name, String fixture) {
+  final w = ImportWorld.of(ctx);
+  final source = File(
+    '${findRepoRoot().path}/packages/golpo_core/test/fixtures/audio/$fixture',
+  );
+  w.realReader = true;
+  w.sources.add(source.copySync('${w.diskSources}/$name').path);
+}
+
+LibraryBook _book(ScenarioContext ctx) {
+  final outcome = ImportWorld.of(ctx).lastOutcome;
+  if (outcome is! ImportSucceeded) {
+    throw StateError('the import did not add a book: $outcome');
+  }
+  return outcome.book;
 }
 
 /// Registers the steps of `features/library-import` tagged `@domain`.
@@ -142,7 +167,11 @@ void registerLibraryImportSteps(StepRegistry registry) {
     'the zip archive is imported',
     'the zip archive is imported',
   );
-  _pending(registry, '{int} book is added', '{int} book is added');
+  registry.define('{int} book is added', (ctx, args) {
+    final w = ImportWorld.of(ctx);
+    expect(w.lastOutcome, isA<ImportSucceeded>());
+    expect(w.outcomes.whereType<ImportSucceeded>(), hasLength(args[0]! as int));
+  });
   _pending(
     registry,
     'the import reports that {int} entry was skipped',
@@ -183,9 +212,7 @@ void registerLibraryImportSteps(StepRegistry registry) {
 
   // Embedded metadata.
   for (final text in [
-    'the book author is empty',
     'the book uses the embedded cover',
-    'the book uses a typographic fallback cover',
     'the book uses the supplied cover',
   ]) {
     _pending(registry, text, text);
@@ -199,11 +226,6 @@ void registerLibraryImportSteps(StepRegistry registry) {
   );
   _pending(
     registry,
-    'the book title is {string}',
-    'the book title is {string}',
-  );
-  _pending(
-    registry,
     'the book author is {string}',
     'the book author is {string}',
   );
@@ -211,11 +233,6 @@ void registerLibraryImportSteps(StepRegistry registry) {
     registry,
     'the book exposes {int} chapters',
     'the book exposes {int} chapters',
-  );
-  _pending(
-    registry,
-    'the file {string} has no tags',
-    'the file {string} has no tags',
   );
   _pending(
     registry,
@@ -227,11 +244,26 @@ void registerLibraryImportSteps(StepRegistry registry) {
     'the book duration is {int} minutes',
     'the book duration is {int} minutes',
   );
-  _pending(
-    registry,
-    'the file {string} has tags in an unreadable encoding',
-    'the file {string} has tags in an unreadable encoding',
-  );
+
+  registry
+    ..define('the file {string} has no tags', (ctx, args) {
+      _stageFile(ctx, args[0]! as String, 'untagged.mp3');
+    })
+    ..define('the file {string} has tags in an unreadable encoding', (
+      ctx,
+      args,
+    ) {
+      _stageFile(ctx, args[0]! as String, 'badtags.mp3');
+    })
+    ..define('the book title is {string}', (ctx, args) {
+      expect(_book(ctx).title, args[0]);
+    })
+    ..define('the book author is empty', (ctx, args) {
+      expect(_book(ctx).author ?? '', isEmpty);
+    })
+    ..define('the book uses a typographic fallback cover', (ctx, args) {
+      expect(_book(ctx).coverPath, isNull);
+    });
 
   // Duplicates.
   for (final text in [

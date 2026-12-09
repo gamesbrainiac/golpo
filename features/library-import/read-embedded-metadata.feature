@@ -11,7 +11,6 @@ Feature: Read embedded metadata
     And the book uses the embedded cover
     And the book exposes 3 chapters
 
-  @wip @LIB-203
   Scenario: Untagged file
     Given the file "story.mp3" has no tags
     When the file is imported
@@ -25,7 +24,6 @@ Feature: Read embedded metadata
     When the folder is imported
     Then the book duration is 60 minutes
 
-  @wip @LIB-203
   Scenario: Non-UTF-8 or malformed tags
     Given the file "story.mp3" has tags in an unreadable encoding
     When the file is imported

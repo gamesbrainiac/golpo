@@ -126,6 +126,241 @@
       "sizeBytes": 64,
       "sha256": "f5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b",
       "expectedError": "corruptFile"
+    },
+    {
+      "file": "untagged-noxing.mp3",
+      "format": "mp3",
+      "sizeBytes": 2160,
+      "sha256": "0297f78b6ecb695f0a0d7dc7dee9523add518a9a16013c7820ae68ec9a60be2f",
+      "expected": {
+        "title": null,
+        "author": null,
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 1080,
+        "hasCover": false,
+        "chapterCount": 0
+      }
+    },
+    {
+      "file": "untagged.m4a",
+      "format": "m4a",
+      "sizeBytes": 923,
+      "sha256": "6f1b67861f400964f10abbda4b6200a64571d51bd26aacab36d23ec5e2f84467",
+      "expected": {
+        "title": null,
+        "author": null,
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 1000,
+        "hasCover": false,
+        "chapterCount": 0
+      }
+    },
+    {
+      "file": "untagged.flac",
+      "format": "flac",
+      "sizeBytes": 8410,
+      "sha256": "c30d07cdcae5a0b78bab3eb1a10ba125f46519d7182d69f34fbe70008ecc8d17",
+      "expected": {
+        "title": null,
+        "author": null,
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 1000,
+        "hasCover": false,
+        "chapterCount": 0
+      }
+    },
+    {
+      "file": "untagged.opus",
+      "format": "opus",
+      "sizeBytes": 991,
+      "sha256": "d6ac5635015f1430f56f0045f4f9a49c2eaca90bc644745666fe9db8c6098a63",
+      "expected": {
+        "title": null,
+        "author": null,
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 1006,
+        "hasCover": false,
+        "chapterCount": 0
+      }
+    },
+    {
+      "file": "untagged.wav",
+      "format": "wav",
+      "sizeBytes": 16044,
+      "sha256": "56d4af65701c26df20bd4021eda95b6e830348ce3a746086079fe89285548dc9",
+      "expected": {
+        "title": null,
+        "author": null,
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 1000,
+        "hasCover": false,
+        "chapterCount": 0
+      }
+    },
+    {
+      "file": "albumartist-only.mp3",
+      "format": "mp3",
+      "sizeBytes": 2474,
+      "sha256": "70ec3aec5657700000eb7c87deaef9ce8615824e04a55960d4ad4981c9a59619",
+      "expected": {
+        "title": "Fixture Title",
+        "author": "Fixture Album Artist",
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 1000,
+        "hasCover": false,
+        "chapterCount": 0,
+        "narrator": "Fixture Narrator",
+        "year": 2021,
+        "discNumber": 2
+      }
+    },
+    {
+      "file": "albumartist-only.flac",
+      "format": "flac",
+      "sizeBytes": 8527,
+      "sha256": "421d936a5f8570598fd3e73f926160e0101713b68b714e18a36689e70628d88c",
+      "expected": {
+        "title": "Fixture Title",
+        "author": "Fixture Album Artist",
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 1000,
+        "hasCover": false,
+        "chapterCount": 0,
+        "narrator": "Fixture Narrator",
+        "year": 2021,
+        "discNumber": 2
+      }
+    },
+    {
+      "file": "badtags.mp3",
+      "format": "mp3",
+      "sizeBytes": 2396,
+      "sha256": "fd4d939bcef5d2bc38782070a1372e167c3fa19a7f6fbf340c3c4d96b8ffe677",
+      "expected": {
+        "title": null,
+        "author": null,
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 1000,
+        "hasCover": false,
+        "chapterCount": 0
+      }
+    },
+    {
+      "file": "cover-small.mp3",
+      "format": "mp3",
+      "sizeBytes": 2679,
+      "sha256": "c322f098c67a5eab05d751f0abcc78a2c6551c0f1e3c005884abf5fb3d124c4a",
+      "expected": {
+        "title": "Fixture Title",
+        "author": "Fixture Author",
+        "album": "Fixture Album",
+        "trackNumber": 1,
+        "durationMs": 1000,
+        "hasCover": true,
+        "chapterCount": 0,
+        "coverWidth": 64,
+        "coverHeight": 64
+      }
+    },
+    {
+      "file": "cover-large.mp3",
+      "format": "mp3",
+      "sizeBytes": 41627,
+      "sha256": "27de5d9f891a79b09560a67b03d326df5fbe270d645d00a5b961545bf533696c",
+      "expected": {
+        "title": "Fixture Title",
+        "author": "Fixture Author",
+        "album": "Fixture Album",
+        "trackNumber": 1,
+        "durationMs": 1000,
+        "hasCover": true,
+        "chapterCount": 0,
+        "coverWidth": 1024,
+        "coverHeight": 683
+      }
+    },
+    {
+      "file": "cover-small.m4a",
+      "format": "m4a",
+      "sizeBytes": 1305,
+      "sha256": "fb5081fc286a20774f42bde458bbd00706e0eb2510b768e948f1f7074765b482",
+      "expected": {
+        "title": "Fixture Title",
+        "author": "Fixture Author",
+        "album": "Fixture Album",
+        "trackNumber": 1,
+        "durationMs": 1000,
+        "hasCover": true,
+        "chapterCount": 0,
+        "coverWidth": 64,
+        "coverHeight": 64
+      }
+    },
+    {
+      "file": "cover-large.m4b",
+      "format": "m4b",
+      "sizeBytes": 40252,
+      "sha256": "6da0d6b79114e34d1e168226c411df7651ec798faf97af46e3b81481b6acaa72",
+      "expected": {
+        "title": "Fixture Title",
+        "author": "Fixture Author",
+        "album": "Fixture Album",
+        "trackNumber": 1,
+        "durationMs": 1000,
+        "hasCover": true,
+        "chapterCount": 0,
+        "coverWidth": 1024,
+        "coverHeight": 683
+      }
+    },
+    {
+      "file": "cover-small.flac",
+      "format": "flac",
+      "sizeBytes": 8751,
+      "sha256": "59b33f6e13486e939dd017a7258b68d63ec12422241c6ec2b7cf580370d106b0",
+      "expected": {
+        "title": "Fixture Title",
+        "author": "Fixture Author",
+        "album": "Fixture Album",
+        "trackNumber": 1,
+        "durationMs": 1000,
+        "hasCover": true,
+        "chapterCount": 0,
+        "coverWidth": 64,
+        "coverHeight": 64
+      }
+    },
+    {
+      "file": "cover-large.flac",
+      "format": "flac",
+      "sizeBytes": 47699,
+      "sha256": "798f702ac42e6b58454d335b7718086ae629460867208cf5d745c4e4b60442da",
+      "expected": {
+        "title": "Fixture Title",
+        "author": "Fixture Author",
+        "album": "Fixture Album",
+        "trackNumber": 1,
+        "durationMs": 1000,
+        "hasCover": true,
+        "chapterCount": 0,
+        "coverWidth": 1024,
+        "coverHeight": 683
+      }
+    },
+    {
+      "file": "truncated.flac",
+      "format": "flac",
+      "sizeBytes": 20,
+      "sha256": "60365d6a5c6085bbe847678473adc580c4ab0defbf19a57bff96c89ac24e4c6f",
+      "expectedError": "corruptFile"
     }
   ]
 }
