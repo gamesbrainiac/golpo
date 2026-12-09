@@ -1,0 +1,140 @@
+import 'package:flutter/semantics.dart';
+import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The bottom navigation bar with the four primary destinations.
+///
+/// The selected destination is shown by the accent colour, a filled icon and a
+/// short amber bar along the top edge of its item, so selection never relies on
+/// colour alone. Each item is at least [GolpoSizes.minTapTarget] square and is
+/// exposed to screen readers as a selected-aware tab.
+class GolpoNavigationBar extends StatelessWidget {
+  const GolpoNavigationBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  /// Key of the selected-state indicator of the destination labelled [label].
+  static Key indicatorKey(String label) => ValueKey('nav-indicator-$label');
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Theme.of(context).extension<GolpoPalette>()!;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return Semantics(
+      container: true,
+      role: SemanticsRole.tabBar,
+      label: 'Main navigation',
+      explicitChildNodes: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.navBackground,
+          border: Border(top: BorderSide(color: p.navBorder)),
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: SizedBox(
+            height: GolpoSizes.navBarHeight,
+            child: Row(
+              children: [
+                for (var i = 0; i < primaryDestinations.length; i++)
+                  Expanded(
+                    child: _Item(
+                      destination: primaryDestinations[i],
+                      selected: i == selectedIndex,
+                      onTap: () => onDestinationSelected(i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Item extends StatelessWidget {
+  const _Item({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PrimaryDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = theme.extension<GolpoPalette>()!;
+    final color = selected ? p.accent : p.muted;
+    final label = theme.textTheme.labelSmall!.copyWith(
+      color: color,
+      fontWeight: FontWeight.w600,
+    );
+    return Semantics(
+      role: SemanticsRole.tab,
+      label: destination.label,
+      selected: selected,
+      button: true,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: GolpoSizes.minTapTarget,
+          minHeight: GolpoSizes.minTapTarget,
+        ),
+        child: InkResponse(
+          onTap: onTap,
+          containedInkWell: true,
+          highlightShape: BoxShape.rectangle,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (selected)
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    key: GolpoNavigationBar.indicatorKey(destination.label),
+                    width: 28,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: p.accent,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(3),
+                      ),
+                    ),
+                  ),
+                ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    selected ? destination.selectedIcon : destination.icon,
+                    size: 22,
+                    color: color,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    destination.label,
+                    style: label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

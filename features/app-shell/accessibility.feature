@@ -1,7 +1,6 @@
 @app-shell @widget
 Feature: Accessibility baseline
 
-  @wip @FND-405
   Scenario: Screen reader navigation
     Given the app is running on the "Library" tab
     When a screen reader user moves focus across the navigation bar

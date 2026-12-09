@@ -20,7 +20,7 @@ void main() {
       await eachDestinationIsAnnouncedWithItsNameItsRoleAndWhetherItIsSelected(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Large text''', (tester) async {
       await theSystemTextScaleIs(tester, 200);
       await theAppIsRunningOnTheTab(tester, 'Library');
