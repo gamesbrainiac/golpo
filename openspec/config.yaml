@@ -189,9 +189,9 @@ context: |
     spec wording and the label function.
   - Smart rewind defaults stay: under 10 s paused no rewind; under 1 min 5 s; under 10 min
     10 s; under 1 h 15 s; longer 30 s.
-  - Cover fallback: undecided. The owner asked whether looking covers up online by title and
-    author would do instead; see the lead's answer in the session and settle before changing
-    `BookCover` again (initials are what is built).
+  - Cover fallback: title initials on a coloured tile (as built). Online cover lookup by
+    title and author stays with the Open Library metadata plugin after M1; it is not pulled
+    into the M1 build.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
