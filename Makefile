@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: help setup format format-fix analyze test run build-android-host install-android run-android test-tools-android
+.PHONY: trace help setup bdd format format-fix analyze test run build-android-host install-android run-android test-tools-android
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -36,3 +36,9 @@ run-android: ## flutter run (hot reload) on the one attached Android device
 
 test-tools-android: ## Test the Android install script against a fake adb
 	tools/android/test/install_android_test.sh
+
+bdd: ## Run all BDD suites (domain, widget, tooling) and write build/bdd/results.json
+	node tools/bdd/run.mjs
+
+trace: ## Check spec scenarios have feature scenarios
+	node tools/trace/trace.mjs

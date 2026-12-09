@@ -25,8 +25,9 @@ agents:
   fnd-201: { model: sonnet, role: builder, tokens: 60000 }
   fnd-202: { model: sonnet, role: builder, tokens: 60000 }
   fnd-203: { model: sonnet, role: builder, tokens: 60000 }
-  fnd-205: { model: sonnet, role: builder }
+  fnd-205: { model: sonnet, role: builder, tokens: 60000 }
   fnd-204: { model: sonnet, role: builder }
+  fnd-206: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -243,23 +244,26 @@ Log:
 - 2026-12-09T17:58:50Z fnd-203: done
 
 ### FND-204 Add `make bdd` running the domain, widget and tooling suites and writing a combined result file and summary
-status: doing
+status: done
 agent: fnd-204
-lease: 2026-12-09T18:44:43Z
 depends: FND-202, FND-203
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
-updated: 2026-12-09T17:59:43Z
+updated: 2026-12-09T18:03:06Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make bdd` prints a per-feature summary and writes `build/bdd/results.json`; the "Report after a failure" scenario passes
+- [x] `make bdd` prints a per-feature summary and writes `build/bdd/results.json`; the "Report after a failure" scenario passes
 
 Log:
 - 2026-12-09T17:59:09Z lead: moved to ready
 - 2026-12-09T17:59:43Z fnd-204: claimed
+- 2026-12-09T18:02:58Z fnd-204: heartbeat
+- 2026-12-09T18:03:06Z fnd-204: checked acceptance item 1
+- 2026-12-09T18:03:06Z fnd-204: make bdd: tools/bdd/run.mjs merges domain/widget/tooling into build/bdd/results.json; Report after a failure green
+- 2026-12-09T18:03:06Z fnd-204: done
 
 ### FND-205 Implement the spec and feature parsers and name normalisation in `tools/trace/`
 status: done
@@ -283,16 +287,25 @@ Log:
 - 2026-12-09T17:59:52Z fnd-205: done
 
 ### FND-206 Implement the traceability comparison, `in-progress.txt` handling, orphan warnings and exit codes, exposed as `make trace`
-status: backlog
+status: done
+agent: fnd-206
 depends: FND-205
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
+updated: 2026-12-09T18:01:58Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Missing feature scenario", "Everything covered" and "Orphan feature scenario" scenarios pass
+- [x] "Missing feature scenario", "Everything covered" and "Orphan feature scenario" scenarios pass
+
+Log:
+- 2026-12-09T18:00:41Z lead: moved to ready
+- 2026-12-09T18:00:45Z fnd-206: claimed
+- 2026-12-09T18:01:57Z fnd-206: checked acceptance item 1
+- 2026-12-09T18:01:58Z fnd-206: make trace: compare.mjs + trace.mjs, 3 scenarios green, steps in trace.steps.js
+- 2026-12-09T18:01:58Z fnd-206: done
 
 ### FND-207 Implement `@wip`, `@host` and `@owner-run` handling: skip in `make bdd`, list as deferred with task id (`@wip`) or owner-run, skip `@host` when `GOLPO_IN_CONTAINER=1`, and fail for `@wip` in archived capabilities
 status: backlog
