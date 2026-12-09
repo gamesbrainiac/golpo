@@ -2,14 +2,12 @@
 @app-shell @widget
 Feature: Landscape navigation
 
-  @wip
   Scenario: Navigation rail in landscape
     Given the app is running on the "Library" tab
     When the device is rotated to "landscape"
     Then the destinations Library, Search, Downloads and Settings appear in a rail on the leading edge
     And the bottom bar is not shown
 
-  @wip
   Scenario: Rail accessibility
     Given the app is running on the "Library" tab
     And the device is rotated to "landscape"

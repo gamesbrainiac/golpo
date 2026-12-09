@@ -22,7 +22,7 @@ void main() {
         tester,
       );
       await theBottomBarIsNotShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Rail accessibility''', (tester) async {
       await theAppIsRunningOnTheTab(tester, 'Library');
       await theDeviceIsRotatedTo(tester, 'landscape');
@@ -31,6 +31,6 @@ void main() {
         tester,
       );
       await eachDestinationTargetIsAtLeastByPoints(tester, 44, 44);
-    }, tags: ['wip']);
+    });
   });
 }

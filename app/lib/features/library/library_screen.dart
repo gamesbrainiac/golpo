@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
+import 'package:golpo/widgets/adaptive_columns.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,7 +46,7 @@ class LibraryScreen extends ConsumerWidget {
           )
         else
           Expanded(
-            child: ListView.builder(
+            child: AdaptiveColumnList(
               key: libraryListKey,
               itemCount: rows,
               itemBuilder: (context, i) =>

@@ -35,40 +35,58 @@ class EmptyState extends StatelessWidget {
     final label = actionLabel;
     final action = onAction;
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 320),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: GolpoSpacing.huge,
-            horizontal: GolpoSpacing.screenPadding,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ExcludeSemantics(child: Icon(icon, size: 48, color: muted)),
-              const SizedBox(height: GolpoSpacing.xxxl),
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge,
-                ),
-              ),
-              const SizedBox(height: GolpoSpacing.md),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-              ),
-              if (label != null && action != null) ...[
-                const SizedBox(height: GolpoSpacing.xxl),
-                FilledButton(onPressed: action, child: Text(label)),
-              ],
-            ],
+    // Centred when it fits; scrolls instead of overflowing when the window is
+    // short or the text is large.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: _content(theme, muted, label, action),
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _content(
+    ThemeData theme,
+    Color muted,
+    String? label,
+    VoidCallback? action,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        vertical: GolpoSpacing.huge,
+        horizontal: GolpoSpacing.screenPadding,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(child: Icon(icon, size: 48, color: muted)),
+          const SizedBox(height: GolpoSpacing.xxxl),
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge,
+            ),
+          ),
+          const SizedBox(height: GolpoSpacing.md),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+          ),
+          if (label != null && action != null) ...[
+            const SizedBox(height: GolpoSpacing.xxl),
+            FilledButton(onPressed: action, child: Text(label)),
+          ],
+        ],
       ),
     );
   }

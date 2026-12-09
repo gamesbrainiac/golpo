@@ -21,12 +21,12 @@ class GolpoNavigationBar extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
 
   /// Key of the selected-state indicator of the destination labelled [label].
-  static Key indicatorKey(String label) => ValueKey('nav-indicator-$label');
+  static Key indicatorKey(String label) => navIndicatorKey(label);
 
   @override
   Widget build(BuildContext context) {
     final p = Theme.of(context).extension<GolpoPalette>()!;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final inset = MediaQuery.paddingOf(context);
     return Semantics(
       container: true,
       role: SemanticsRole.tabBar,
@@ -38,7 +38,11 @@ class GolpoNavigationBar extends StatelessWidget {
           border: Border(top: BorderSide(color: p.navBorder)),
         ),
         child: Padding(
-          padding: EdgeInsets.only(bottom: bottomInset),
+          padding: EdgeInsets.only(
+            left: inset.left,
+            right: inset.right,
+            bottom: inset.bottom,
+          ),
           child: SizedBox(
             height: GolpoSizes.navBarHeight,
             child: Row(
@@ -88,6 +92,7 @@ class _Item extends StatelessWidget {
       onTap: onTap,
       excludeSemantics: true,
       child: ConstrainedBox(
+        key: navItemKey(destination.label),
         constraints: const BoxConstraints(
           minWidth: GolpoSizes.minTapTarget,
           minHeight: GolpoSizes.minTapTarget,
@@ -123,11 +128,12 @@ class _Item extends StatelessWidget {
                     color: color,
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    destination.label,
-                    style: label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  // Shrinks a long label at large text scales, never clips it.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(destination.label, style: label, maxLines: 1),
+                    ),
                   ),
                 ],
               ),

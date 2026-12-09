@@ -7,7 +7,6 @@ Feature: Accessibility baseline
     When a screen reader user moves focus across the navigation bar
     Then each destination is announced with its name, its role and whether it is selected
 
-  @wip
   Scenario: Large text
     Given the system text scale is 200%
     When the app is running on the "Library" tab

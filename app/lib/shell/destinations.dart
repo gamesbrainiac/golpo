@@ -1,5 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Key of the tap target of the destination labelled [label], in the bottom
+/// bar and in the rail.
+Key navItemKey(String label) => ValueKey('nav-item-$label');
+
+/// Key of the selected-state indicator of the destination labelled [label], in
+/// the bottom bar and in the rail.
+Key navIndicatorKey(String label) => ValueKey('nav-indicator-$label');
+
 /// Route paths of the four primary destinations.
 abstract final class AppRoutes {
   static const library = '/library';

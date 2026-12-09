@@ -8,6 +8,8 @@ import 'package:golpo/shell/golpo_navigation_bar.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'device_fixtures.dart';
+
 /// The semantics handle held open while a scenario plays a screen reader user.
 SemanticsHandle? screenReaderHandle;
 
@@ -18,6 +20,7 @@ Future<void> pumpGolpoApp(
 }) async {
   recordedLibraryOffset = null;
   systemPops = [];
+  applyDevice(tester);
   _recordSystemNavigatorPops(tester);
   await tester.pumpWidget(
     ProviderScope(child: GolpoApp(initialLocation: location)),
@@ -40,6 +43,10 @@ Finder destinationLabel(String label) => find.descendant(
   of: find.byType(GolpoNavigationBar),
   matching: find.text(label),
 );
+
+/// The destination labelled [label] in whichever of the bar or the rail is
+/// shown.
+Finder navDestination(String label) => find.byKey(navItemKey(label));
 
 /// The `SystemNavigator.pop` calls (the app being left) seen since the app
 /// was last pumped.

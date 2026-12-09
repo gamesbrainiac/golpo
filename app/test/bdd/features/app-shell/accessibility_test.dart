@@ -26,6 +26,6 @@ void main() {
       await theAppIsRunningOnTheTab(tester, 'Library');
       await noShellTextIsClippedOrOverlaps(tester);
       await allDestinationsRemainReachable(tester);
-    }, tags: ['wip']);
+    });
   });
 }

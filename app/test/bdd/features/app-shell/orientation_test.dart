@@ -23,13 +23,13 @@ void main() {
       await noShellContentOrControlIsObscuredByTheCutoutOrTheSystemGestureArea(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Rotating to landscape''', (tester) async {
       await theAppIsRunningOnTheTab(tester, 'Library');
       await iScrollTheLibraryList(tester);
       await theDeviceIsRotatedTo(tester, 'landscape');
       await theTabIsShown(tester, 'Library');
       await theLibraryListIsAtTheSameScrollPosition(tester);
-    }, tags: ['wip']);
+    });
   });
 }

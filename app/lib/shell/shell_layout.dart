@@ -1,0 +1,48 @@
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Window size rules shared by the shell and the list screens.
+///
+/// The one place that decides how the shell and lists adapt to the window.
+/// Everything is based on the window size from [MediaQuery], so rotation,
+/// tablets and Android multi-window resizing all follow the same rules.
+abstract final class ShellLayout {
+  /// Windows at least this wide (logical pixels) always use the rail, even in
+  /// portrait. Matches the Material 3 "expanded" window class.
+  static const double wideWindowWidth = 840;
+
+  /// The smallest width of one column of a multi-column list.
+  static const double minColumnWidth = 280;
+
+  /// The most columns a list uses, however wide the window is.
+  static const int maxColumns = 4;
+
+  /// Whether a window of [size] shows the leading navigation rail instead of
+  /// the bottom bar.
+  ///
+  /// The rail is used when the window is landscape (wider than it is tall) or
+  /// at least [wideWindowWidth] wide; otherwise the bottom bar is used.
+  ///
+  /// - Phone portrait (390x844): bar.
+  /// - Phone landscape (844x390): rail.
+  /// - Tablet landscape (1280x800): rail.
+  /// - Tablet portrait (800x1280): bar. It is portrait and under 840 wide, and
+  ///   a bar keeps the full width for the two-column list.
+  /// - A narrow multi-window pane (taller than wide): bar.
+  static bool useRail(Size size) =>
+      size.width > size.height || size.width >= wideWindowWidth;
+
+  /// The number of columns of a list laid out in [availableWidth].
+  ///
+  /// As many columns of at least [minColumnWidth] (separated by [gap]) as fit,
+  /// between one and [maxColumns]. With the shell's 16 point screen padding:
+  /// phone portrait 1, phone landscape 2 (also with a notch on both sides),
+  /// tablet portrait 2, tablet landscape (1280 wide) 3.
+  static int columnsFor(
+    double availableWidth, {
+    double gap = GolpoSpacing.xxl,
+  }) {
+    final fit = ((availableWidth + gap) / (minColumnWidth + gap)).floor();
+    return fit.clamp(1, maxColumns);
+  }
+}
