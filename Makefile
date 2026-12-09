@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android-host install-android run-android test-tools-android
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android-host install-android run-android test-tools-android test-tools-bench bench-cold-start
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -34,8 +34,15 @@ install-android: ## Build, install and launch on the one attached Android device
 run-android: ## flutter run (hot reload) on the one attached Android device
 	tools/android/run.sh $(ARGS)
 
-test-tools-android: ## Test the Android install script against a fake adb
+test-tools-android: ## Test the Android install and cold-start bench scripts against a fake adb
 	tools/android/test/install_android_test.sh
+	tools/bench/test/cold_start_test.sh
+
+test-tools-bench: ## Test the cold-start bench script against a fake adb
+	tools/bench/test/cold_start_test.sh
+
+bench-cold-start: ## Owner-run: cold-start benchmark in profile mode on the attached Android device
+	tools/bench/cold-start.sh $(ARGS)
 
 bdd: ## Run all BDD suites (domain, widget, tooling) and write build/bdd/results.json
 	node tools/bdd/run.mjs

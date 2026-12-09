@@ -21,6 +21,6 @@ void main() {
     testWidgets('''Cold start budget''', (tester) async {
       await theAppIsColdStartedInProfileModeOnTheReferenceDevice(tester);
       await theFirstInteractiveFrameIsRenderedInUnderSeconds(tester, 2);
-    }, tags: ['wip']);
+    }, tags: ['owner-run']);
   });
 }
