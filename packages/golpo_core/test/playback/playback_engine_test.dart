@@ -1180,16 +1180,18 @@ void main() {
       () async {
         final rig = Rig();
         await rig.loadAndPlay(_one);
-        // 3 s of wall time at 1x, then 2x: the period becomes 2.5 s wall.
+        // 3 s of wall time at 1x, then 2x: the change saves at once (so the
+        // restart cannot stretch the gap between saves) and the period
+        // becomes 2.5 s wall.
         await rig.advance(_s(3));
         await rig.engine.setSpeed(2.0);
         await pumpEventQueue();
-        expect(rig.writes, isEmpty);
+        expect(rig.writes, [(_one, 3000)]);
         await rig.advance(const Duration(milliseconds: 2400));
-        expect(rig.writes, isEmpty);
+        expect(rig.writes, [(_one, 3000)]);
         await rig.advance(const Duration(milliseconds: 100));
         // 3 s at 1x + 2.5 s at 2x = 8 s of audio.
-        expect(rig.writes, [(_one, 8000)]);
+        expect(rig.writes, [(_one, 3000), (_one, 8000)]);
         await rig.advance(const Duration(milliseconds: 2500));
         expect(rig.writes.last, (_one, 13000));
         // Back to 1x: the period grows to 5 s wall again.
@@ -1662,7 +1664,15 @@ void main() {
 
   test('random command sequences keep the invariants', () async {
     final random = Random(20261209);
-    final rig = Rig();
+    final clock = FakeClock();
+    // Positions are durable only once flushed, like the library store.
+    final store = FakePlaybackStore(clock, {
+      _chap: _m(20).inMilliseconds,
+      _one: _m(60).inMilliseconds,
+      _three: _m(30).inMilliseconds,
+      _two: _m(120).inMilliseconds,
+    }, deferPositions: true);
+    final rig = Rig(clock: clock, store: store);
     final holds = Holds(rig.backend);
     const books = [_one, _three, _two, _chap];
     final totals = {_chap: _m(20), _one: _m(60), _three: _m(30), _two: _m(120)};
@@ -1673,6 +1683,8 @@ void main() {
     var lastPosition = Duration.zero;
     String? lastBook;
     var allowedDrop = Duration.zero;
+    var durableChecks = 0;
+    var lifecycleSaves = 0;
 
     void check({required bool moved}) {
       final s = rig.state;
@@ -1701,6 +1713,23 @@ void main() {
       lastBook = s.bookId;
       for (final (id, ms) in rig.writes) {
         expect(ms, lessThanOrEqualTo(totals[id]!.inMilliseconds));
+      }
+      // Durability: with nothing held, what survives a kill now is never
+      // ahead of the reported position and never more than the cadence
+      // (5 s of audio) behind it.
+      final id = s.bookId;
+      if (id != null &&
+          holds.pending.isEmpty &&
+          s.status != PlaybackStatus.error &&
+          s.status != PlaybackStatus.loading) {
+        final durable = Duration(milliseconds: store.durablePositions[id] ?? 0);
+        expect(durable, lessThanOrEqualTo(s.position), reason: '$s');
+        expect(
+          s.position - durable,
+          lessThanOrEqualTo(_s(5)),
+          reason: '$s durable $durable',
+        );
+        if (s.isPlaying) durableChecks++;
       }
     }
 
@@ -1733,6 +1762,12 @@ void main() {
         case 10:
           last = 'boost';
           pending.add(rig.engine.setVolumeBoost(on: random.nextBool()));
+        case 12:
+          last = 'lifecycle';
+          final save = random.nextBool()
+              ? rig.engine.onAppPaused()
+              : rig.engine.onAppDetached();
+          pending.add(save.then((_) => lifecycleSaves++));
         case 11:
           last = 'rewind';
           pending.add(
@@ -1757,7 +1792,7 @@ void main() {
             const ['load', 'play', 'pause', 'seek'][random.nextInt(4)],
           );
         }
-        final kind = random.nextInt(12);
+        final kind = random.nextInt(13);
         moved = kind == 0 || (kind >= 3 && kind < 8);
         if (kind == 1) allowedDrop = const Duration(seconds: 30);
         await issue(kind);
@@ -1799,8 +1834,11 @@ void main() {
         'default',
         'boost',
         'rewind',
+        'lifecycle',
       ]),
     );
+    expect(lifecycleSaves, greaterThan(10));
+    expect(durableChecks, greaterThan(50));
     // The backend volume follows the boost switch once everything landed.
     expect(
       rig.backend.volume,

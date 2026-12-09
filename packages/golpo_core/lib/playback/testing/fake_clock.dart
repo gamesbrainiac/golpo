@@ -43,6 +43,15 @@ final class FakeClock implements Clock {
     return timer;
   }
 
+  /// Cancels every timer, as the death of the process would. Timers made
+  /// afterwards run normally.
+  void cancelAllTimers() {
+    for (final t in _timers) {
+      t.cancel();
+    }
+    _timers.clear();
+  }
+
   /// Moves time forward by [by] (not negative), firing every timer that falls
   /// due, in order. A zero [by] still fires timers that are already due.
   void advance(Duration by) {

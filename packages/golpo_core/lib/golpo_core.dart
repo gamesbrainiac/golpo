@@ -50,6 +50,7 @@ export 'playback/playback_settings_store.dart';
 export 'playback/playback_speed.dart';
 export 'playback/playback_state.dart';
 export 'playback/playback_store.dart';
+export 'playback/position_saver.dart';
 export 'playback/smart_rewind_policy.dart';
 export 'playback/store/library_book_source.dart';
 export 'playback/store/library_playback_settings_store.dart';

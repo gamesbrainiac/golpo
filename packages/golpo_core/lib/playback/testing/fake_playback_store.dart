@@ -6,11 +6,54 @@ import '../playback_store.dart';
 
 /// Keeps progress in memory. Books are known by id with a duration, and
 /// follow the same rules as the real adapter (see [PlaybackStore]).
+///
+/// With [deferPositions] the store behaves like the debounced library store:
+/// a saved position is pending (visible to [load]) and becomes durable only
+/// at [flush] or at another write of the book. [afterCrash] then shows what a
+/// restarted process would read.
 final class FakePlaybackStore implements PlaybackStore {
   /// Creates a store that knows the books in [bookDurationsMs] (id to
   /// duration in milliseconds). Times come from [clock].
-  FakePlaybackStore(this.clock, Map<String, int> bookDurationsMs)
-    : _durations = Map.of(bookDurationsMs);
+  FakePlaybackStore(
+    this.clock,
+    Map<String, int> bookDurationsMs, {
+    this.deferPositions = false,
+  }) : _durations = Map.of(bookDurationsMs);
+
+  /// Whether positions stay pending until a flush (see the class doc).
+  final bool deferPositions;
+
+  /// When set, [flush] awaits it before making pending positions durable,
+  /// so tests can hold a flush.
+  Future<void> Function()? flushGate;
+
+  final Map<String, int> _pending = {};
+
+  /// The durable positions in milliseconds (what survives a crash).
+  Map<String, int> get durablePositions => {
+    for (final e in _saved.entries) e.key: e.value.positionMs,
+  };
+
+  /// A new store holding only what was durable here, as a restarted process
+  /// sees it after a crash. This store is left as it was (a crashed process
+  /// may still write to it; nobody reads it).
+  FakePlaybackStore afterCrash() {
+    final next = FakePlaybackStore(
+      clock,
+      _durations,
+      deferPositions: deferPositions,
+    );
+    next._saved.addAll(_saved);
+    next._beforeFinish.addAll(_beforeFinish);
+    next._playedSeq.addAll(_playedSeq);
+    next._seq = _seq;
+    return next;
+  }
+
+  void _settle(String bookId) {
+    final ms = _pending.remove(bookId);
+    if (ms != null) _put(_with(_get(bookId), positionMs: ms));
+  }
 
   /// Source of the pause and played times.
   final Clock clock;
@@ -52,21 +95,39 @@ final class FakePlaybackStore implements PlaybackStore {
   );
 
   @override
-  Future<SavedPlayback?> load(String bookId) async =>
-      _durations.containsKey(bookId) ? _get(bookId) : null;
+  Future<SavedPlayback?> load(String bookId) async {
+    if (!_durations.containsKey(bookId)) return null;
+    final s = _get(bookId);
+    final pending = _pending[bookId];
+    return pending == null ? s : _with(s, positionMs: pending);
+  }
 
   @override
   Future<void> savePosition(String bookId, int positionMs) async {
     final s = _get(bookId);
     positionWrites.add((bookId, positionMs));
-    _put(_with(s, positionMs: positionMs.clamp(0, _durations[bookId]!)));
+    final ms = positionMs.clamp(0, _durations[bookId]!);
+    if (deferPositions) {
+      _pending[bookId] = ms;
+    } else {
+      _put(_with(s, positionMs: ms));
+    }
   }
 
   @override
-  Future<void> flush() async => flushCount++;
+  Future<void> flush() async {
+    flushCount++;
+    final gate = flushGate;
+    if (gate != null) await gate();
+    for (final id in [..._pending.keys]) {
+      _settle(id);
+    }
+  }
 
   @override
   Future<void> markFinished(String bookId) async {
+    _get(bookId);
+    _settle(bookId);
     final s = _get(bookId);
     if (s.finished) return;
     _beforeFinish[bookId] = s.positionMs;
@@ -75,6 +136,8 @@ final class FakePlaybackStore implements PlaybackStore {
 
   @override
   Future<void> markUnfinished(String bookId) async {
+    _get(bookId);
+    _settle(bookId);
     final s = _get(bookId);
     if (!s.finished) return;
     _put(
@@ -83,17 +146,24 @@ final class FakePlaybackStore implements PlaybackStore {
   }
 
   @override
-  Future<void> recordPause(String bookId) async =>
-      _put(_with(_get(bookId), lastPauseAt: clock.now()));
+  Future<void> recordPause(String bookId) async {
+    _get(bookId);
+    _settle(bookId);
+    _put(_with(_get(bookId), lastPauseAt: clock.now()));
+  }
 
   @override
   Future<void> recordPlayed(String bookId) async {
+    _get(bookId);
+    _settle(bookId);
     _put(_with(_get(bookId), lastPlayedAt: clock.now()));
     _playedSeq[bookId] = _seq++;
   }
 
   @override
   Future<void> setSpeed(String bookId, double? speed) async {
+    _get(bookId);
+    _settle(bookId);
     final s = _get(bookId);
     if (speed != null && (speed < 0.5 || speed > 4.0)) {
       throw ArgumentError.value(speed, 'speed', 'must be 0.5 to 4.0');

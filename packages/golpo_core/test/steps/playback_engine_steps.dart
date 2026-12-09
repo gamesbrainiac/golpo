@@ -20,6 +20,7 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
   registerPlaybackSpeedSteps(registry);
   registerPlaybackBoostSteps(registry);
   registerPlaybackSmartRewindSteps(registry);
+  registerPlaybackPersistenceSteps(registry);
   for (final text in [
     // Skip intervals.
     'default playback settings',
@@ -50,12 +51,6 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
     'the book is marked finished',
     'a finished book',
     'the book is no longer marked finished',
-    // Position persistence.
-    '{int} seconds of audio pass',
-    'the stored position is within {int} seconds of the current position',
-    'the stored position equals the paused position',
-    'the process is killed',
-    'the next start resumes at most {int} seconds before the kill position',
     // Missing and corrupt files.
     'a book whose first file was deleted',
     'an error naming the file appears',

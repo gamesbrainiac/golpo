@@ -26,6 +26,10 @@ final class SavedPlayback {
   final double? speed;
 
   /// When playback last paused (input to smart rewind); null if never.
+  ///
+  /// The engine's `PositionSaver` also records it when playback starts and
+  /// with every save while playing, so after a crash it is the time of the
+  /// last save rather than a stale earlier pause.
   final DateTime? lastPauseAt;
 
   /// When the book was last played; null if never.

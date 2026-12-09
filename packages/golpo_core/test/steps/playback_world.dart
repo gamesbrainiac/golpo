@@ -107,7 +107,10 @@ final class PlaybackWorld {
       ..clear()
       ..addAll(durations);
     final total = stored.fold(Duration.zero, (a, b) => a + b).inMilliseconds;
-    _store = FakePlaybackStore(clock, {for (final id in ids) id: total});
+    // Positions are durable only once flushed, like the library store.
+    _store = FakePlaybackStore(clock, {
+      for (final id in ids) id: total,
+    }, deferPositions: true);
     _buildEngine();
   }
 
@@ -133,6 +136,17 @@ final class PlaybackWorld {
   /// store and settings are the same.
   Future<void> restart() async {
     await _engine?.dispose();
+    _loaded = false;
+    _buildEngine();
+  }
+
+  /// Simulates the death of the process: no timer of the old engine fires
+  /// again, unflushed positions are lost, and a new engine and backend start
+  /// over what was durable. The old engine is dropped without pause or
+  /// dispose.
+  void crash() {
+    clock.cancelAllTimers();
+    _store = store.afterCrash();
     _loaded = false;
     _buildEngine();
   }
@@ -775,4 +789,72 @@ void registerPlaybackSmartRewindSteps(StepRegistry registry) {
       final w = _w(ctx);
       return expectRewoundTo(w, w.remembered!);
     });
+}
+
+/// Position persistence.
+void registerPlaybackPersistenceSteps(StepRegistry registry) {
+  int durableMs(PlaybackWorld w) =>
+      w.store.durablePositions[PlaybackWorld.bookId] ?? 0;
+
+  registry
+    ..when('{int} seconds of audio pass', (ctx, args) async {
+      final w = _w(ctx);
+      final audio = Duration(seconds: args[0]! as int);
+      final start = w.state.position;
+      await w.advance(
+        Duration(microseconds: (audio.inMicroseconds / w.state.speed).round()),
+      );
+      expect(w.state.position, start + audio);
+    })
+    ..then(
+      'the stored position is within {int} seconds of the current position',
+      (ctx, args) {
+        final w = _w(ctx);
+        // Durable, not merely pending: what a kill now would keep.
+        final stored = Duration(milliseconds: durableMs(w));
+        final now = w.state.position;
+        expect(stored, lessThanOrEqualTo(now));
+        expect(
+          now - stored,
+          lessThanOrEqualTo(Duration(seconds: args[0]! as int)),
+        );
+        expect(stored, greaterThan(Duration.zero), reason: 'nothing saved');
+      },
+    )
+    ..then('the stored position equals the paused position', (ctx, args) async {
+      final w = _w(ctx);
+      _expectPaused(w);
+      expect(w.state.position, w.remembered);
+      expect(durableMs(w), w.remembered!.inMilliseconds);
+      final saved = await w.store.load(PlaybackWorld.bookId);
+      expect(saved!.lastPauseAt, w.clock.now());
+    })
+    ..when('the process is killed', (ctx, args) async {
+      final w = _w(ctx);
+      // Just before the next periodic save (at 10 s of audio), the worst
+      // moment: 4.9 s were played since the last save.
+      await w.advance(const Duration(milliseconds: 6900));
+      _expectPlaying(w);
+      w
+        ..remembered = w.state.position
+        ..crash();
+    })
+    ..then(
+      'the next start resumes at most {int} seconds before the kill position',
+      (ctx, args) async {
+        final w = _w(ctx);
+        final kill = w.remembered!;
+        final bound = Duration(seconds: args[0]! as int);
+        await w.ensureLoaded();
+        final start = w.state.position;
+        expect(start, lessThanOrEqualTo(kill));
+        expect(kill - start, lessThanOrEqualTo(bound));
+        // Resuming right away: the stored pause time is the last save, not a
+        // stale pause from before, so smart rewind sees a pause shorter than
+        // the interval and does not move the start.
+        await w.play();
+        _expectPlaying(w);
+        expect(w.state.position, start);
+      },
+    );
 }

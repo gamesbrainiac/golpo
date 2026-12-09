@@ -13,6 +13,7 @@ import 'playback_settings_store.dart';
 import 'playback_speed.dart';
 import 'playback_state.dart';
 import 'playback_store.dart';
+import 'position_saver.dart';
 import 'smart_rewind_policy.dart';
 
 /// Plays books through an [AudioBackend], keeping one book-wide position.
@@ -48,13 +49,17 @@ import 'smart_rewind_policy.dart';
 /// ends) and when they belong to a book that is no longer current
 /// (generation check).
 ///
-/// **Persistence** at this stage: the position is written through
-/// [PlaybackStore] when playback stops (pause, end of book, error), after a
-/// seek, every [saveInterval] of played audio while playing (a [Clock]
-/// timer), and flushed on pause, before another book is loaded and on
-/// [dispose]. Writes run one at a time and consecutive position writes of a
-/// book are coalesced. Store failures are swallowed: losing a position write
-/// must not stop playback.
+/// **Persistence** is delegated to a [PositionSaver] (see it for the cadence,
+/// durability and crash rules): the engine reports every position and play
+/// state of the loaded book with its generation, and asks for saves when
+/// playback stops (pause, end of book, error), after a seek or chapter jump,
+/// on a speed change while playing, before another book is loaded, on
+/// [dispose] and on the app lifecycle signals [onAppPaused] and
+/// [onAppDetached]. While playing the saver also saves every [saveInterval]
+/// of audio (never less often than every [saveInterval] of wall time). The
+/// futures of [pause], [onAppPaused], [onAppDetached] and [dispose] complete
+/// only when the position is durable in the store. Store failures are
+/// swallowed: losing a position write must not stop playback.
 ///
 /// **Speed**: [setSpeed] and [setDefaultSpeed] are commands on the same
 /// queue (see their docs for the per-book and global rules). The effective
@@ -70,10 +75,11 @@ import 'smart_rewind_policy.dart';
 /// **Smart rewind** ([smartRewind], [setSmartRewind]): the engine remembers
 /// when playback last paused (wall time from the [Clock]; the time is also
 /// written with `PlaybackStore.recordPause` and read back on [load], so it
-/// survives a restart). The first [play] after a pause or load seeks back by
-/// the policy's amount (never before the start of the book; chapters and
-/// files are crossed freely) and then starts, in the same command, so
-/// nothing audible plays before the jump. It applies once. Any [seek] or
+/// survives a restart; after a crash while playing the stored time is that of
+/// the last save, see [PositionSaver]). The first [play] after a pause or
+/// load seeks back by the policy's amount (never before the start of the
+/// book; chapters and files are crossed freely) and then starts, in the same
+/// command, so nothing audible plays before the jump. It applies once. Any [seek] or
 /// chapter jump that runs while paused cancels the pending rewind: the user
 /// chose where to resume.
 ///
@@ -101,8 +107,7 @@ final class PlaybackEngine {
        _rewindKnown = settings == null,
        _settings =
            settings ??
-           InMemoryPlaybackSettingsStore(PlaybackSpeed.of(defaultSpeed)),
-       _writer = _StoreWriter(_store) {
+           InMemoryPlaybackSettingsStore(PlaybackSpeed.of(defaultSpeed)) {
     _subscriptions = [
       _backend.statuses.listen((_) => _onBackendChange()),
       _backend.positions.listen((_) => _onBackendChange()),
@@ -163,7 +168,15 @@ final class PlaybackEngine {
 
   /// Serialises settings writes; failures are swallowed like store writes.
   Future<void> _settingsWrites = Future.value();
-  final _StoreWriter _writer;
+
+  /// Owns every progress write, so positions, pause times, speeds and played
+  /// times reach the store in order.
+  late final PositionSaver _saver = PositionSaver(
+    store: _store,
+    clock: _clock,
+    interval: saveInterval,
+    refresh: _refreshForSave,
+  );
   late final List<StreamSubscription<Object?>> _subscriptions;
   final _states = StreamController<PlaybackState>.broadcast();
 
@@ -188,7 +201,6 @@ final class PlaybackEngine {
   Duration? _seekTarget;
   bool _seekInFlight = false;
 
-  Timer? _saveTimer;
   bool _disposed = false;
   Future<void>? _disposing;
 
@@ -214,7 +226,31 @@ final class PlaybackEngine {
   Future<void> play() => _command(_Kind.play, _runPlay);
 
   /// Pauses, keeping the position, and saves it. A no-op without a book.
-  Future<void> pause() => _command(_Kind.pause, _runPause);
+  /// Completes when the paused position is durable in the store (the flush
+  /// runs outside the command queue, so a slow store delays only this
+  /// future, not later commands).
+  Future<void> pause() =>
+      _command(_Kind.pause, _runPause).then((_) => _saver.flush());
+
+  /// The app moved to the background: saves the current position and flushes
+  /// the store, also while playing. Playback is not touched (background
+  /// playback continues). The future completes when the position is durable.
+  /// The app calls this on `AppLifecycleState.paused` (and may on `hidden`).
+  Future<void> onAppPaused() => _lifecycleSave(SaveTrigger.appPaused);
+
+  /// The app is about to be destroyed: like [onAppPaused]. The app calls
+  /// this on `AppLifecycleState.detached`; [dispose] still flushes as well.
+  Future<void> onAppDetached() => _lifecycleSave(SaveTrigger.appDetached);
+
+  Future<void> _lifecycleSave(SaveTrigger trigger) {
+    if (_disposed) return Future.value();
+    final a = _activeFor(_generation);
+    if (a == null) return _saver.flush();
+    // Read the backend unless a command owns it right now (then the state
+    // already shows where the command is taking playback).
+    if (_current == null) _reconcile();
+    return _saver.save(a.bookId, a.generation, trigger);
+  }
 
   /// Moves to [position] on the book timeline, clamped to `[0, total]`. The
   /// play state is kept; from `completed` or `error` the engine becomes
@@ -399,7 +435,7 @@ final class PlaybackEngine {
   // Commands.
 
   Future<void> _runLoad(String bookId, int gen) async {
-    await _leaveActive();
+    await _leaveActive(SaveTrigger.bookSwitch);
     if (gen != _generation) return;
     _seekTarget = null;
     _lastError = null;
@@ -472,6 +508,7 @@ final class PlaybackEngine {
       ..ownSpeed = ownSpeed
       ..pausedAt = saved.lastPauseAt
       ..rewindPending = saved.lastPauseAt != null;
+    _saver.begin(bookId, gen, Duration(milliseconds: saved.positionMs));
     _setState(
       PlaybackState(
         status: PlaybackStatus.loading,
@@ -542,7 +579,7 @@ final class PlaybackEngine {
     final a = _activeFor(gen);
     if (a == null) return;
     a.ownSpeed = speed;
-    _writer.setSpeed(a.bookId, speed.value);
+    unawaited(_saver.write((s) => s.setSpeed(a.bookId, speed.value)));
     await _applySpeed(a, speed, gen);
   }
 
@@ -552,8 +589,8 @@ final class PlaybackEngine {
     await _applySpeed(a, _defaultSpeed, gen);
   }
 
-  /// Hands [speed] to the backend and the state, then restarts the save
-  /// timer for the new period.
+  /// Hands [speed] to the backend and the state (the state change reaches
+  /// the saver, which saves and restarts its cadence while playing).
   Future<void> _applySpeed(_ActiveBook a, PlaybackSpeed speed, int gen) async {
     if (_backend.status.phase != BackendPhase.idle) {
       await _backend.setSpeed(speed.value);
@@ -561,7 +598,6 @@ final class PlaybackEngine {
     }
     _reconcile();
     _setState(_state.copyWith(speed: speed.value, error: _state.error));
-    if (_state.isPlaying) _restartSaveTimer();
   }
 
   Future<void> _runPlay(int gen) async {
@@ -578,7 +614,9 @@ final class PlaybackEngine {
       if (_activeFor(gen) == null) return;
     }
     _reconcile();
-    if (_state.isPlaying) _writer.recordPlayed(a.bookId);
+    if (_state.isPlaying) {
+      unawaited(_saver.write((s) => s.recordPlayed(a.bookId)));
+    }
   }
 
   /// Seeks back by the policy's amount for the time since the last pause,
@@ -604,14 +642,17 @@ final class PlaybackEngine {
   }
 
   Future<void> _runPause(int gen) async {
-    if (_activeFor(gen) == null) return;
+    final a = _activeFor(gen);
+    if (a == null) return;
     if (_backend.status.playing) {
       await _backend.pause();
       if (_activeFor(gen) == null) return;
     }
     _reconcile();
-    _savePosition();
-    unawaited(_writer.flush());
+    // Playing to paused already saved through _setState; this covers a pause
+    // while paused (nothing changed, so nothing is written). pause() awaits
+    // the flush.
+    unawaited(_saver.save(a.bookId, gen, SaveTrigger.pause));
   }
 
   Future<void> _runChapter(_ChapterJump jump, int index, int gen) async {
@@ -640,7 +681,12 @@ final class PlaybackEngine {
         if (index < 0 || index >= chapters.length) return;
         target = index;
     }
-    await _moveTo(a, chapters[target].start, gen);
+    await _moveTo(
+      a,
+      chapters[target].start,
+      gen,
+      trigger: SaveTrigger.chapterChange,
+    );
   }
 
   Future<void> _runSeek(Duration requested, int gen) async {
@@ -656,6 +702,7 @@ final class PlaybackEngine {
     Duration requested,
     int gen, {
     bool rewind = false,
+    SaveTrigger trigger = SaveTrigger.seek,
   }) async {
     if (!rewind && !_backend.status.playing) a.rewindPending = false;
     final target = a.timeline.clampPosition(requested);
@@ -669,7 +716,7 @@ final class PlaybackEngine {
     }
     if (_activeFor(gen) == null) return;
     _reconcile(allowBackwards: true);
-    if (!_seekPending) _savePosition();
+    if (!_seekPending) unawaited(_saver.save(a.bookId, gen, trigger));
   }
 
   Future<void> _runDispose() async {
@@ -682,39 +729,36 @@ final class PlaybackEngine {
     }
     final running = _current;
     if (running != null) await running.done.future;
-    _cancelSaveTimer();
     await _settingsWrites;
     try {
-      await _leaveActive();
+      await _leaveActive(SaveTrigger.dispose);
     } on Object {
       // The owner may have disposed the backend first; nothing to pause.
     }
+    await _saver.dispose();
     for (final s in _subscriptions) {
       await s.cancel();
     }
     await _states.close();
   }
 
-  /// Pauses the loaded book, saves its position under its own id and flushes
-  /// the store. Afterwards no book is active, so its events are ignored.
-  Future<void> _leaveActive() async {
+  /// Pauses the loaded book, saves its position under its own id (recording
+  /// a pause when it was playing) and flushes the store. Afterwards no book
+  /// is active, so its events are ignored.
+  Future<void> _leaveActive(SaveTrigger trigger) async {
     final a = _active;
     if (a == null) return;
     _active = null;
-    _cancelSaveTimer();
-    var wasPlaying = false;
     try {
-      wasPlaying = _backend.status.playing;
-      if (wasPlaying) await _backend.pause();
+      if (_backend.status.playing) await _backend.pause();
     } on StateError {
       // The backend was disposed by its owner; still save what we know.
     }
     final position = _backend.status.phase == BackendPhase.idle
         ? _state.position
         : a.timeline.fromFilePosition(_backend.currentIndex, _backend.position);
-    _writer.savePosition(a.bookId, position);
-    if (wasPlaying) _writer.recordPause(a.bookId);
-    await _writer.flush();
+    _saver.update(a.bookId, a.generation, position);
+    await _saver.end(a.bookId, a.generation, trigger);
   }
 
   /// Unloads the backend so a previous book cannot keep playing under a
@@ -833,23 +877,24 @@ final class PlaybackEngine {
     _state = next;
     _states.add(next);
     final a = _active;
-    if (a == null || next.bookId != a.bookId) {
-      _cancelSaveTimer();
-    } else if (next.isPlaying) {
-      _startSaveTimer();
-    } else {
-      _cancelSaveTimer();
-      if (previous.isPlaying && previous.bookId == next.bookId) {
-        _savePosition();
-        if (next.status == PlaybackStatus.paused) {
-          // The clock, not the store, measures the pause in this session;
-          // the store keeps the time for the next start.
-          a
-            ..pausedAt = _clock.now()
-            ..rewindPending = true;
-          _writer.recordPause(a.bookId);
-        }
+    if (a == null || next.bookId != a.bookId) return;
+    _saver.update(a.bookId, a.generation, next.position);
+    if (next.isPlaying) {
+      _saver.playing(a.bookId, a.generation, speed: next.speed);
+    } else if (previous.isPlaying && previous.bookId == next.bookId) {
+      if (next.status == PlaybackStatus.paused) {
+        // The clock, not the store, measures the pause in this session; the
+        // saver stores the time for the next start.
+        a
+          ..pausedAt = _clock.now()
+          ..rewindPending = true;
       }
+      final trigger = switch (next.status) {
+        PlaybackStatus.paused => SaveTrigger.pause,
+        PlaybackStatus.completed => SaveTrigger.endOfBook,
+        _ => SaveTrigger.error,
+      };
+      unawaited(_saver.stop(a.bookId, a.generation, trigger));
     }
   }
 
@@ -890,41 +935,10 @@ final class PlaybackEngine {
 
   // Persistence.
 
-  void _savePosition() {
-    final a = _active;
-    if (a == null || _state.bookId != a.bookId) return;
-    _writer.savePosition(a.bookId, _state.position);
-  }
-
-  /// Saves at least every [saveInterval] of audio, not of wall time: at
-  /// speeds above 1 the wall-clock period shrinks accordingly (2x saves
-  /// every 2.5 s with the default interval). Below 1x the period stays at
-  /// [saveInterval] of wall time, which is less audio, so saves are only
-  /// more frequent. A speed change restarts the timer ([_restartSaveTimer]).
-  void _startSaveTimer() {
-    if (_saveTimer != null) return;
-    final speed = _state.speed < 1 ? 1.0 : _state.speed;
-    final period = Duration(
-      microseconds: (saveInterval.inMicroseconds / speed).floor(),
-    );
-    final gen = _generation;
-    _saveTimer = _clock.scheduleRepeating(period, () {
-      if (_activeFor(gen) == null) return;
-      // Ticks may lag by one interval; read the backend unless a command
-      // owns it right now.
-      if (_current == null) _reconcile();
-      _savePosition();
-    });
-  }
-
-  void _restartSaveTimer() {
-    _cancelSaveTimer();
-    _startSaveTimer();
-  }
-
-  void _cancelSaveTimer() {
-    _saveTimer?.cancel();
-    _saveTimer = null;
+  /// Runs before each periodic save: ticks may lag by one interval, so read
+  /// the backend unless a command owns it right now.
+  void _refreshForSave() {
+    if (_current == null && _acceptingEvents) _reconcile();
   }
 }
 
@@ -959,94 +973,4 @@ final class _ActiveBook {
   /// Whether the next resume rewinds: set by a pause and at load, cleared by
   /// that resume or by a seek while paused.
   bool rewindPending = false;
-}
-
-/// Runs store writes one at a time, in order, coalescing consecutive
-/// position writes of the same book. Failures are swallowed.
-final class _StoreWriter {
-  _StoreWriter(this._store);
-
-  final PlaybackStore _store;
-  final _queue = ListQueue<_Write>();
-  bool _running = false;
-  Completer<void>? _idle;
-
-  void savePosition(String bookId, Duration position) {
-    final ms = position.inMilliseconds;
-    final last = _queue.isEmpty ? null : _queue.last;
-    if (last is _SavePosition && last.bookId == bookId) {
-      last.positionMs = ms;
-    } else {
-      _queue.add(_SavePosition(bookId, ms));
-    }
-    _kick();
-  }
-
-  void setSpeed(String bookId, double speed) {
-    _queue.add(_Other((s) => s.setSpeed(bookId, speed)));
-    _kick();
-  }
-
-  void recordPause(String bookId) {
-    _queue.add(_Other((s) => s.recordPause(bookId)));
-    _kick();
-  }
-
-  void recordPlayed(String bookId) {
-    _queue.add(_Other((s) => s.recordPlayed(bookId)));
-    _kick();
-  }
-
-  /// Flushes the store after every queued write; completes when all are
-  /// done.
-  Future<void> flush() {
-    _queue.add(_Other((s) => s.flush()));
-    _kick();
-    return (_idle ??= Completer<void>()).future;
-  }
-
-  void _kick() {
-    if (_running) return;
-    _running = true;
-    unawaited(_drain());
-  }
-
-  Future<void> _drain() async {
-    while (_queue.isNotEmpty) {
-      final write = _queue.removeFirst();
-      try {
-        await write.run(_store);
-      } on Object {
-        // A lost write must not stop playback; the next save repeats it.
-      }
-    }
-    _running = false;
-    final idle = _idle;
-    _idle = null;
-    idle?.complete();
-  }
-}
-
-sealed class _Write {
-  Future<void> run(PlaybackStore store);
-}
-
-final class _SavePosition extends _Write {
-  _SavePosition(this.bookId, this.positionMs);
-
-  final String bookId;
-  int positionMs;
-
-  @override
-  Future<void> run(PlaybackStore store) =>
-      store.savePosition(bookId, positionMs);
-}
-
-final class _Other extends _Write {
-  _Other(this._run);
-
-  final Future<void> Function(PlaybackStore store) _run;
-
-  @override
-  Future<void> run(PlaybackStore store) => _run(store);
 }
