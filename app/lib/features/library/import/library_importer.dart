@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
@@ -47,8 +48,8 @@ class IsolateMetadataReader implements MetadataReader {
 /// The [LibraryImporter] on the core pipeline: preflight validation, the
 /// isolate copy engine and the tag metadata reader.
 ///
-/// Duplicates: until the duplicate dialog (task 2.12) exists, a file that is
-/// already in the library is skipped and reported as a skipped duplicate.
+/// Duplicates go to [duplicateResolver] (the app passes the one that pauses
+/// the import on the duplicate dialog); the default skips them.
 class CoreLibraryImporter implements LibraryImporter {
   CoreLibraryImporter({
     required LibraryRepository repository,
@@ -140,6 +141,7 @@ final libraryImporterProvider = FutureProvider<LibraryImporter>((ref) async {
   return CoreLibraryImporter(
     repository: await ref.watch(libraryRepositoryProvider.future),
     storageRoot: await ref.watch(storageRootProvider.future),
+    duplicateResolver: ref.read(duplicateResolverProvider),
   );
 });
 

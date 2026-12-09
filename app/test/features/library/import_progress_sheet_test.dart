@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/features/library/import/import_progress_sheet.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
@@ -69,7 +70,18 @@ String _fileLine(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(importSheetFileKey)).data!;
 
 Future<void> _finish(_Run run, {int done = 5}) async {
-  run.importer.finishCancelled(_names, done: done);
+  if (done == _names.length) {
+    run.importer.finish(
+      ImportSummary(
+        imported: [
+          for (final (i, n) in _names.indexed)
+            ImportedBookEntry(bookId: n, title: n, requestIndex: i),
+        ],
+      ),
+    );
+  } else {
+    run.importer.finishCancelled(_names, done: done);
+  }
   await run.tester.pump();
   await run.tester.pump();
   await run.tester.pumpAndSettle();
@@ -345,15 +357,13 @@ void main() {
       expect(said.last, 'Cancelling import');
 
       await _finish(run, done: 4);
-      // The final sentence is the summary message, a live region.
-      expect(
-        find.text(
+      // The final sentence is the summary dialog's, spoken once.
+      const sentence =
           '4 books imported, 1 file not imported because the import was '
-          'cancelled',
-        ),
-        findsOneWidget,
-      );
-      expect(said, hasLength(5));
+          'cancelled';
+      expect(find.text(sentence), findsOneWidget);
+      expect(said, hasLength(6));
+      expect(said.last, sentence);
     });
 
     testWidgets('a second import announces again from the start', (

@@ -1,8 +1,10 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/file_picker_gateway.dart';
+import 'package:golpo/features/library/import/import_duplicate_dialog.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/features/library/import/import_progress_sheet.dart';
+import 'package:golpo/features/library/import/import_summary_dialog.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -225,10 +227,16 @@ class _ImportProgressStripState extends ConsumerState<ImportProgressStrip> {
   }
 }
 
-/// Shows each finished import's message as a snackbar (a live region, so a
-/// screen reader reads it). Only the screen on top shows it, so a folder
-/// opened over the library does not say it twice. Task 2.12 replaces this
-/// with the summary dialog.
+/// Shows what an import asks and reports, on the screen that is listening:
+/// the duplicate dialog when the import pauses on a duplicate, and when it
+/// ends the summary dialog (rejected files, duplicates, replaced or kept
+/// books, a cancel) or, for a plain success, a snackbar (a live region, so a
+/// screen reader reads it).
+///
+/// Dialogs open once per question or report whichever Library screens are
+/// mounted. The snackbar is shown by the screen on top only, so a folder
+/// opened over the library does not say it twice. The summary dialog is
+/// spoken by `ImportAnnouncer`, once.
 class ImportFeedbackListener extends ConsumerWidget {
   const ImportFeedbackListener({super.key, required this.child});
 
@@ -236,27 +244,37 @@ class ImportFeedbackListener extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(importFlowProvider.select((s) => s.report), (previous, report) {
-      if (report == null || report.id == previous?.id) return;
-      // After the frame, so the progress sheet (closing as the import ends)
-      // is gone and "the screen on top" is the right one.
-      SchedulerBinding.instance
-        ..addPostFrameCallback((_) {
-          if (!context.mounted) return;
-          if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-          ScaffoldMessenger.of(context)
-            ..removeCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(report.message),
-                duration: const Duration(seconds: 8),
-                showCloseIcon: true,
-                closeIconColor: Theme.of(context).colorScheme.onInverseSurface,
-              ),
-            );
-        })
-        ..ensureVisualUpdate();
-    });
+    ref
+      ..listen(importFlowProvider.select((s) => s.duplicate?.id), (_, id) {
+        if (id != null) showDuplicateDialogIfNeeded(context, ref);
+      })
+      ..listen(importFlowProvider.select((s) => s.report), (previous, report) {
+        if (report == null || report.id == previous?.id) return;
+        // After the frame, so the progress sheet (closing as the import ends)
+        // is gone and "the screen on top" is the right one.
+        SchedulerBinding.instance
+          ..addPostFrameCallback((_) {
+            if (!context.mounted) return;
+            if (report.showsDialog) {
+              showImportSummaryOnce(context, ref, report);
+              return;
+            }
+            if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+            ScaffoldMessenger.of(context)
+              ..removeCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(report.message),
+                  duration: const Duration(seconds: 8),
+                  showCloseIcon: true,
+                  closeIconColor: Theme.of(context)
+                      .colorScheme
+                      .onInverseSurface,
+                ),
+              );
+          })
+          ..ensureVisualUpdate();
+      });
     return child;
   }
 }

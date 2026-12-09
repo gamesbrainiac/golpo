@@ -16,7 +16,10 @@ void main() {
       await theAppIsRunning(tester);
       await anImportFinishedWithImportedFilesAndFailedFile(tester, 2, 1);
       await theImportSummaryAppears(tester);
-      await theScreenReaderAnnounces(tester, '2 files imported, 1 file failed');
-    }, tags: ['wip']);
+      await theScreenReaderAnnounces(
+        tester,
+        '2 books imported, 1 file could not be imported',
+      );
+    });
   });
 }

@@ -12,22 +12,36 @@ import 'package:golpo/features/library/import/import_lifecycle.dart';
 /// - once when cancelling starts;
 /// - while the app is in the background nothing is said; when it returns,
 ///   one line states the true current progress.
-/// The final summary is spoken by the summary message itself (a live region)
-/// and carries `ImportSummary.announcement`.
+/// The final summary dialog's sentence (`ImportSummary.announcement`) is
+/// spoken here, once. A plain-success snackbar is a live region and speaks
+/// for itself.
 class ImportAnnouncementPolicy {
   bool _started = false;
   bool _cancelling = false;
   bool _wasAway = false;
   int _quarter = 0;
+  int _reportSeen = 0;
+  String? _summary;
 
   /// What to say for [state] now; call on every flow or lifecycle change.
   List<String> update(ImportFlowState state, {required bool away}) {
+    // The summary dialog's sentence is spoken once, when the app is in the
+    // foreground (held until it returns otherwise). A plain success is a
+    // snackbar, a live region that speaks for itself.
+    final report = state.report;
+    if (report != null && report.id != _reportSeen) {
+      _reportSeen = report.id;
+      if (report.showsDialog) _summary = report.announcement;
+    }
+    final summary = _summary;
     if (!state.importing) {
       _started = false;
       _cancelling = false;
       _wasAway = false;
       _quarter = 0;
-      return const [];
+      if (summary == null || away) return const [];
+      _summary = null;
+      return [summary];
     }
     final said = <String>[];
     final percent = ((state.progress ?? 0) * 100).round();
@@ -47,11 +61,14 @@ class ImportAnnouncementPolicy {
     } else if (state.cancelling && !_cancelling) {
       if (!away) said.add('Cancelling import');
     } else if (returned) {
-      said.add(
-        state.cancelling
-            ? 'Cancelling import'
-            : 'Importing, $percent percent complete',
-      );
+      // While a duplicate waits, its dialog is what the listener needs.
+      if (state.duplicate == null) {
+        said.add(
+          state.cancelling
+              ? 'Cancelling import'
+              : 'Importing, $percent percent complete',
+        );
+      }
     } else if (quarter > _quarter && !away && !state.cancelling) {
       said.add('$percent percent complete');
     }

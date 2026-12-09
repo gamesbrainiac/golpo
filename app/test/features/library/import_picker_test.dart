@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/library/import/import_duplicate_dialog.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/features/library/import/import_progress_sheet.dart';
+import 'package:golpo/features/library/import/import_summary_dialog.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/library_folder_screen.dart';
 import 'package:golpo/features/library/library_screen.dart';
@@ -140,19 +142,22 @@ void main() {
     await runImport(tester, () => tester.tap(_addButton));
 
     expect(_titles(tester), ['Fixture Title']);
-    final snack = tester.widget<SnackBar>(find.byType(SnackBar));
-    final text = (snack.content as Text).data!;
-    expect(text, contains('1 book imported'));
-    expect(text, contains('2 files could not be imported'));
-    expect(text, contains('notes.txt'));
-    expect(text, contains('broken.mp3'));
+    // Problems are reported in the summary dialog, not a snackbar.
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byKey(summaryDialogKey), findsOneWidget);
+    expect(
+      find.text('1 book imported, 2 files could not be imported'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('notes.txt'), findsOneWidget);
+    expect(find.textContaining('broken.mp3'), findsOneWidget);
     // Failed files are cleaned up as well.
     expect(rig.picker.released, 1);
     expect(rig.stagedLeft, isEmpty);
     expect(rig.storedFiles, hasLength(1));
   });
 
-  testWidgets('a file that is already in the library is skipped', (
+  testWidgets('a duplicate pauses the real import on the dialog', (
     tester,
   ) async {
     final rig = ImportTestRig();
@@ -165,12 +170,29 @@ void main() {
     await runImport(tester, () => tester.tap(_addButton));
     rig.picker.nextFiles = [('tagged.mp3', 'again.mp3')];
 
-    await runImport(tester, () => tester.tap(_addButton));
+    await tester.tap(_addButton);
+    final container = appContainer(tester);
+    for (var i = 0; i < 1000; i++) {
+      if (container.read(importFlowProvider).duplicate != null) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(duplicateDialogKey), findsOneWidget);
+    expect(find.text('Fixture Title'), findsWidgets);
+
+    await runImport(tester, () async {
+      await tester.ensureVisible(find.byKey(duplicateSkipKey));
+      await tester.pump();
+      await tester.tap(find.byKey(duplicateSkipKey));
+    });
 
     expect(_titles(tester), ['Fixture Title']);
     expect(rig.storedFiles, hasLength(1));
-    final snack = tester.widget<SnackBar>(find.byType(SnackBar));
-    expect((snack.content as Text).data, contains('1 duplicate skipped'));
+    expect(find.text('0 books imported, 1 duplicate skipped'), findsOneWidget);
   });
 
   testWidgets('a folder pick becomes one book with parts in natural order', (
