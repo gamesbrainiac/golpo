@@ -10,8 +10,12 @@ Capabilities of active changes that are not listed are reported as "not yet
 enforced" and never fail.
 
 For each enforced capability every spec scenario (REMOVED sections ignored)
-needs a scenario under `features/<capability>/`. `@wip <task-id>` scenarios
-count as covered and are listed as deferred. Feature scenarios without a spec
+needs a scenario under `features/<capability>/`. `@wip @<task-id>` scenarios
+count as covered and are listed as deferred with their task id; `@host` and
+`@owner-run` scenarios count as covered and are listed too (rules in
+`tools/bdd/tags.mjs`). A `@wip` without a task id fails, and so does any `@wip`
+scenario in an archived capability (one with `openspec/specs/<capability>/spec.md`).
+Feature scenarios without a spec
 scenario (unless tagged `@extra`) and feature directories matching no
 capability are warnings. Duplicate normalised names within a capability's spec
 or features are errors.
@@ -19,7 +23,7 @@ or features are errors.
 Options: `--root <dir>` (default: ancestor holding `golpo.board.md`, else cwd),
 `--json`.
 
-Exit codes: 0 covered; 1 missing scenarios or duplicates; 2 usage or
+Exit codes: 0 covered; 1 missing scenarios, duplicates, `@wip` without a task id or `@wip` in an archived capability; 2 usage or
 configuration error (bad option, malformed `in-progress.txt`, listed spec
 missing).
 

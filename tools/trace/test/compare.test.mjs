@@ -56,10 +56,46 @@ test('duplicates are errors', () => {
 
 test('@wip counts as covered and is listed as deferred', () => {
   const r = compare({
-    specs: [spec('a', ['One'])],
+    specs: [spec('a', ['One'], 'chg')],
     features: [feat('a', [sc('One', { tags: [{ name: 'wip', value: 'FND-207' }] })])],
+    inProgress: [{ change: 'chg', capability: 'a' }],
   });
   assert.equal(r.ok, true);
   assert.deepEqual(r.deferred.map((d) => d.taskId), ['FND-207']);
   assert.equal(r.totals.deferred, 1);
+});
+
+test('@wip without a task id fails and names the scenario', () => {
+  const r = compare({
+    specs: [spec('a', ['One'])],
+    features: [feat('a', [sc('One', { tags: [{ name: 'wip', value: null }], line: 7 })])],
+  });
+  assert.equal(r.ok, false);
+  assert.equal(r.wipErrors.length, 1);
+  assert.equal(r.wipErrors[0].line, 7);
+  assert.equal(r.wipErrors[0].path, 'features/a/a.feature');
+});
+
+test('@wip in an archived capability fails; in an in-progress one it is fine', () => {
+  const wip = [{ name: 'wip', value: 'FND-9' }];
+  const archived = compare({ specs: [spec('a', ['One'])], features: [feat('a', [sc('One', { tags: wip })])] });
+  assert.equal(archived.ok, false);
+  assert.deepEqual(archived.archivedWip.map((x) => x.name), ['One']);
+  const active = compare({
+    specs: [spec('a', ['One'], 'chg')],
+    features: [feat('a', [sc('One', { tags: wip })])],
+    inProgress: [{ change: 'chg', capability: 'a' }],
+  });
+  assert.equal(active.ok, true);
+  assert.equal(active.archivedWip.length, 0);
+});
+
+test('@host and @owner-run count as covered and are listed', () => {
+  const r = compare({
+    specs: [spec('a', ['One', 'Two'])],
+    features: [feat('a', [sc('One', { tags: [{ name: 'host', value: null }] }), sc('Two', { tags: [{ name: 'owner-run', value: null }] })])],
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.totals.covered, 2);
+  assert.deepEqual([r.totals.hostOnly, r.totals.ownerRun], [1, 1]);
 });

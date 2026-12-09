@@ -5,23 +5,25 @@
 // Result file: <root>/build/bdd/results.json
 //   {
 //     generatedAt: ISO timestamp,
-//     summary: { total, passed, failed, pending, skipped, undefined, ambiguous },
+//     summary: { total, passed, failed, pending, skipped, undefined, ambiguous,
+//                deferred, ownerRun, hostSkipped },
 //     suites: [{
 //       suite: 'domain' | 'widget' | 'tooling',
 //       summary: { total, passed, failed, pending, skipped, undefined, ambiguous },
 //       error: string | null,          // set when the suite could not run
 //       results: [{ capability, feature, scenario, file, line, tags,
-//                   status, failingStep, message }]
+//                   status, taskId, failingStep, message }]
 //     }]
 //   }
 // `capability` is the directory under features/. `status` is one of passed,
 // failed, pending, skipped, undefined, ambiguous. `failingStep` is the
 // "<Keyword> <text>" of the first step that did not pass, or null.
+// Tag rules (tools/bdd/tags.mjs) add three statuses, set from the scenario tags:
+// `deferred` (@wip, with `taskId`), `owner-run` (@owner-run) and `host-skipped`
+// (@host while GOLPO_IN_CONTAINER=1). None of them is executed.
 //
-// Exit status: 1 when any scenario is failed, undefined or ambiguous, or a suite
-// could not run. Pending tooling scenarios do NOT fail the run yet: task 2.7
-// replaces pending with explicit `@wip <task-id>` deferral, after which pending
-// should become a failure here too.
+// Exit status: 1 when any scenario is failed, pending, undefined or ambiguous, a
+// suite could not run, or a feature carries @wip without a task id.
 //
 // Environment overrides (used by the tooling tests, not needed day to day):
 //   GOLPO_BDD_ROOT            directory whose features/ is read and whose
@@ -36,21 +38,45 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { classify, fromStrings, inContainer } from './tags.mjs';
+import { findFeatureFiles, readFeatureFile } from '../trace/parse-feature.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ROOT = process.env.GOLPO_BDD_ROOT || REPO;
 const SUITES = (process.env.GOLPO_BDD_SUITES || 'domain,widget,tooling').split(',').map((s) => s.trim()).filter(Boolean);
 const RESULT_FILE = join(ROOT, 'build', 'bdd', 'results.json');
-const STATUSES = ['passed', 'failed', 'pending', 'skipped', 'undefined', 'ambiguous'];
-const FAILING = new Set(['failed', 'undefined', 'ambiguous']);
+const CONTAINER = inContainer();
+// status -> summary key
+const STATUS_KEYS = {
+  passed: 'passed', failed: 'failed', pending: 'pending', skipped: 'skipped', undefined: 'undefined',
+  ambiguous: 'ambiguous', deferred: 'deferred', 'owner-run': 'ownerRun', 'host-skipped': 'hostSkipped',
+};
+const STATUSES = Object.keys(STATUS_KEYS);
+const FAILING = new Set(['failed', 'pending', 'undefined', 'ambiguous']);
+const KIND_STATUS = { deferred: 'deferred', 'owner-run': 'owner-run', 'host-only': 'host-skipped' };
 
 const tmp = mkdtempSync(join(tmpdir(), 'golpo-bdd-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 
 function summarize(results) {
   const s = { total: results.length };
-  for (const k of STATUSES) s[k] = results.filter((r) => r.status === k).length;
+  for (const [status, key] of Object.entries(STATUS_KEYS)) s[key] = results.filter((r) => r.status === status).length;
   return s;
+}
+
+/** Tags of a parsed feature scenario as strings ('@wip', '@FND-208'). */
+function tagStrings(tags) {
+  return tags.flatMap((t) => [`@${t.name}`, ...(t.value ? [`@${t.value}`] : [])]);
+}
+
+/**
+ * Applies the shared tag rules to a suite result that was not executed (status
+ * skipped): deferred, owner-run and host-skipped scenarios get their own status.
+ */
+function relabel(result) {
+  const c = classify(fromStrings(result.tags), { container: CONTAINER });
+  if (c.kind === 'run' || result.status !== 'skipped') return { taskId: null, ...result };
+  return { ...result, status: KIND_STATUS[c.kind], taskId: c.taskId };
 }
 
 /** Run a toolchain command (flutter_cmd / dart_cmd from tools/lib/toolchain.sh) in `cwd`. */
@@ -78,27 +104,29 @@ function featureFiles(dir) {
   });
 }
 
-/** Minimal Gherkin read: feature name, tags and per-scenario line, tags and steps. */
-function parseFeature(path) {
-  const lines = readFileSync(path, 'utf8').split('\n');
-  const feature = { name: '', tags: [], scenarios: [] };
-  let pending = [];
+/** Steps per scenario, keyed by the scenario's line (used to map widget failures back to a step). */
+function stepsByLine(path) {
+  const steps = new Map();
   let current = null;
-  lines.forEach((raw, i) => {
+  readFileSync(path, 'utf8').split('\n').forEach((raw, i) => {
     const t = raw.trim();
-    if (t.startsWith('@')) pending.push(...t.split(/\s+/).filter((x) => x.startsWith('@')));
-    else if (t.startsWith('Feature:')) {
-      feature.name = t.slice(8).trim();
-      feature.tags = pending;
-      pending = [];
-    } else if (/^(Scenario|Scenario Outline|Example):/.test(t)) {
-      current = { name: t.replace(/^[^:]+:/, '').trim(), line: i + 1, tags: [...feature.tags, ...pending], steps: [] };
-      feature.scenarios.push(current);
-      pending = [];
-    } else if (/^(Given|When|Then|And|But)\s/.test(t) && current) current.steps.push(t);
-    else if (t && !t.startsWith('#')) pending = [];
+    if (/^(Scenario|Scenario Outline|Example):/.test(t)) steps.set(i + 1, (current = []));
+    else if (/^(Given|When|Then|And|But)\s/.test(t) && current) current.push(t);
   });
-  return feature;
+  return steps;
+}
+
+/** Fails fast on tag mistakes in any feature file: `@wip` needs a task id. */
+function tagErrors() {
+  const errors = [];
+  for (const file of findFeatureFiles(ROOT)) {
+    const feature = readFeatureFile(file);
+    for (const sc of feature.scenarios) {
+      const c = classify(sc.tags);
+      if (c.error) errors.push(`${relative(ROOT, file)}:${sc.line}: ${sc.name}: ${c.error}`);
+    }
+  }
+  return errors;
 }
 
 // ------------------------------------------------------------------ domain suite
@@ -141,7 +169,8 @@ function runWidget() {
     };
   }
   const app = join(REPO, 'app');
-  const r = toolchain('flutter', ['test', '--reporter', 'json', 'test/bdd'], app);
+  const excluded = CONTAINER ? 'wip || owner-run || host' : 'wip || owner-run';
+  const r = toolchain('flutter', ['test', '--reporter', 'json', '--exclude-tags', excluded, 'test/bdd'], app);
   const events = (r.stdout || '').split('\n').flatMap((l) => {
     try {
       return [JSON.parse(l)];
@@ -169,15 +198,19 @@ function runWidget() {
   const visible = [...tests.values()].filter((t) => !t.hidden);
   const results = [];
   for (const file of featureFiles(join(ROOT, 'features'))) {
-    const feature = parseFeature(file);
-    if (!feature.tags.includes('@widget')) continue;
+    const feature = readFeatureFile(file);
+    if (!feature.tags.some((t) => t.name === 'widget')) continue;
+    const steps = stepsByLine(file);
     const rel = relative(ROOT, file);
     const copy = join(REPO, 'app/test/bdd/features', relative(join(ROOT, 'features'), file));
     const generated = copy.replace(/\.feature$/, '_test.dart');
     for (const sc of feature.scenarios) {
       const t = visible.find((x) => x.name === `${feature.name} ${sc.name}`);
-      const base = { capability: capabilityOf(rel), feature: feature.name, scenario: sc.name, file: rel, line: sc.line, tags: sc.tags, failingStep: null, message: '' };
-      if (!t) results.push({ ...base, status: 'undefined', message: 'no generated widget test ran for this scenario' });
+      const tags = tagStrings(sc.tags);
+      const base = { capability: capabilityOf(rel), feature: feature.name, scenario: sc.name, file: rel, line: sc.line, tags, failingStep: null, message: '' };
+      // Deferred, owner-run and (in the container) host-only scenarios are excluded by tag, so no test ran.
+      if (!t && classify(sc.tags, { container: CONTAINER }).kind !== 'run') results.push({ ...base, status: 'skipped' });
+      else if (!t) results.push({ ...base, status: 'undefined', message: 'no generated widget test ran for this scenario' });
       else if (t.skipped) results.push({ ...base, status: 'skipped' });
       else if (t.result === 'success') results.push({ ...base, status: 'passed' });
       else {
@@ -188,13 +221,14 @@ function runWidget() {
         results.push({
           ...base,
           status: 'failed',
-          failingStep: widgetFailingStep(generated, sc, t.name, log || err.stack),
+          failingStep: widgetFailingStep(generated, { name: sc.name, steps: steps.get(sc.line) ?? [] }, t.name, log || err.stack),
           message: (thrown ? thrown[1] : err.error).trim(),
         });
       }
     }
   }
-  const unknown = r.status !== 0 && !results.some((x) => FAILING.has(x.status));
+  // flutter test exits 79 when every scenario was excluded by tag; that is not an error.
+  const unknown = r.status !== 0 && r.status !== 79 && !results.some((x) => FAILING.has(x.status));
   return { error: unknown ? `widget suite exited ${r.status}\n${tail(r.stdout + r.stderr)}` : null, results };
 }
 
@@ -227,6 +261,7 @@ function runTooling() {
   const imports = process.env.GOLPO_BDD_TOOLING_IMPORT
     ? process.env.GOLPO_BDD_TOOLING_IMPORT.split(',')
     : [join(toolsDir, 'test/support/**/*.js'), join(toolsDir, 'test/steps/**/*.js')];
+  imports.push(join(toolsDir, 'bdd/tooling-skip.js')); // skips deferred scenarios before any step runs
   const args = ['--config', config, '--tags', '@tooling', '--format', `message:${messages}`];
   for (const i of imports) args.push('--import', i);
   args.push(...featureFiles(join(ROOT, 'features')));
@@ -236,6 +271,7 @@ function runTooling() {
   const docs = new Map();
   const pickles = new Map();
   const testCases = new Map();
+  const definitions = new Map();
   const started = new Map();
   const stepResults = new Map();
   const order = [];
@@ -244,6 +280,7 @@ function runTooling() {
     const e = JSON.parse(line);
     if (e.gherkinDocument) docs.set(e.gherkinDocument.uri, e.gherkinDocument);
     else if (e.pickle) pickles.set(e.pickle.id, e.pickle);
+    else if (e.stepDefinition) definitions.set(e.stepDefinition.id, e.stepDefinition);
     else if (e.testCase) testCases.set(e.testCase.id, e.testCase);
     else if (e.testCaseStarted) {
       started.set(e.testCaseStarted.id, e.testCaseStarted);
@@ -286,6 +323,13 @@ function runTooling() {
       const node = ps ? astIndex.get(ps.astNodeIds[0]) : null;
       failingStep = ps ? `${(node?.keyword ?? '').trim()} ${ps.text}`.trim() : null;
       message = (bad.testStepResult.message || '').trim();
+      if (worst === 'AMBIGUOUS' && !message) {
+        // cucumber reports no text for ambiguity; name every matching definition instead.
+        const defs = (ts?.stepDefinitionIds ?? []).map((d) => definitions.get(d)).filter(Boolean);
+        message = `Ambiguous step: ${defs.length} step definitions match\n${defs
+          .map((d) => `  ${d.pattern.source} (${relative(ROOT, join(toolsDir, d.sourceReference.uri))}:${d.sourceReference.location.line})`)
+          .join('\n')}`;
+      }
     }
     results.push({
       capability: capabilityOf(uri),
@@ -309,7 +353,7 @@ function tail(text, n = 40) {
 }
 
 function counts(s) {
-  const parts = STATUSES.filter((k) => s[k] > 0).map((k) => `${s[k]} ${k}`);
+  const parts = STATUSES.filter((k) => s[STATUS_KEYS[k]] > 0).map((k) => `${s[STATUS_KEYS[k]]} ${k}`);
   return parts.length ? parts.join(', ') : 'none';
 }
 
@@ -334,7 +378,26 @@ function printSummary(doc) {
     }
     for (const [key, rs] of byFeature) out.push(`  ${key}: ${counts(summarize(rs))}`);
   }
-  const notPassing = doc.suites.flatMap((s) => s.results.filter((r) => r.status !== 'passed').map((r) => ({ suite: s.suite, ...r })));
+  const named = doc.suites.flatMap((s) => s.results.map((r) => ({ suite: s.suite, ...r })));
+  const listed = (status) => named.filter((r) => r.status === status);
+  const deferred = listed('deferred');
+  if (deferred.length) {
+    out.push('', `Deferred (@wip), ${deferred.length}:`);
+    const byTask = new Map();
+    for (const r of deferred) byTask.set(r.taskId ?? '(no task id)', [...(byTask.get(r.taskId ?? '(no task id)') ?? []), r]);
+    for (const [task, rs] of [...byTask].sort(([a], [b]) => a.localeCompare(b))) {
+      out.push(`  ${task}:`);
+      for (const r of rs) out.push(`    ${r.suite}: ${r.feature} / ${r.scenario} (${r.file}:${r.line})`);
+    }
+  }
+  for (const [status, title] of [['owner-run', 'Owner-run (@owner-run)'], ['host-skipped', 'Skipped (host-only, @host in the container)']]) {
+    const rs = listed(status);
+    if (!rs.length) continue;
+    out.push('', `${title}, ${rs.length}:`);
+    for (const r of rs) out.push(`  ${r.suite}: ${r.feature} / ${r.scenario} (${r.file}:${r.line})`);
+  }
+  const quiet = new Set(['passed', 'deferred', 'owner-run', 'host-skipped']);
+  const notPassing = named.filter((r) => !quiet.has(r.status));
   if (notPassing.length) {
     out.push('', 'Not passing:');
     for (const r of notPassing) {
@@ -348,6 +411,12 @@ function printSummary(doc) {
   return out.join('\n');
 }
 
+const badTags = tagErrors();
+if (badTags.length) {
+  console.log(`Tag errors:\n${badTags.map((e) => `  ${e}`).join('\n')}\nbdd: FAIL`);
+  process.exit(1);
+}
+
 const runners = { domain: runDomain, widget: runWidget, tooling: runTooling };
 const suites = [];
 for (const name of SUITES) {
@@ -358,7 +427,8 @@ for (const name of SUITES) {
   } catch (e) {
     outcome = { error: `suite crashed: ${e.stack || e}`, results: [] };
   }
-  suites.push({ suite: name, summary: summarize(outcome.results), error: outcome.error, results: outcome.results });
+  const results = outcome.results.map(relabel);
+  suites.push({ suite: name, summary: summarize(results), error: outcome.error, results });
 }
 const all = suites.flatMap((s) => s.results);
 const doc = { generatedAt: new Date().toISOString(), summary: summarize(all), suites };

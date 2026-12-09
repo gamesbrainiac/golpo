@@ -1,5 +1,6 @@
 import { normaliseName } from './normalise.mjs';
 import { isRemoved } from './parse-spec.mjs';
+import { classify } from '../bdd/tags.mjs';
 
 /**
  * Pure traceability comparison.
@@ -21,8 +22,21 @@ export function compare({ specs, features, inProgress = [] }) {
 
   const report = {
     capabilities: [], missing: [], duplicates: [], orphans: [], deferred: [],
-    notEnforced: [], unknownFeatureDirs: [], ok: true,
+    notEnforced: [], unknownFeatureDirs: [], wipErrors: [], archivedWip: [], ownerRun: [], hostOnly: [], ok: true,
   };
+
+  // Tag rules (tools/bdd/tags.mjs) apply to every feature scenario, enforced or not.
+  const archivedCaps = new Set(specs.filter((s) => s.change === null).map((s) => s.capability));
+  for (const f of features) {
+    for (const sc of f.scenarios) {
+      const c = classify(sc.tags);
+      const at = { capability: f.capability, name: sc.name, path: f.path, line: sc.line };
+      if (c.error) report.wipErrors.push({ ...at, message: c.error });
+      else if (c.kind === 'deferred' && archivedCaps.has(f.capability)) report.archivedWip.push({ ...at, taskId: c.taskId });
+      else if (c.kind === 'owner-run') report.ownerRun.push(at);
+      if (sc.tags.some((t) => t.name === 'host')) report.hostOnly.push(at);
+    }
+  }
 
   for (const capability of enforcedCaps) {
     const dir = `features/${capability}/`;
@@ -99,17 +113,19 @@ export function compare({ specs, features, inProgress = [] }) {
     notEnforcedCapabilities: report.notEnforced.length,
     specScenarios: sum('specScenarios'), covered: sum('covered'), deferred: sum('deferred'),
     missing: sum('missing'), orphans: sum('orphans'), duplicates: report.duplicates.length,
+    ownerRun: report.ownerRun.length, hostOnly: report.hostOnly.length,
+    wipErrors: report.wipErrors.length, archivedWip: report.archivedWip.length,
   };
-  report.ok = report.totals.missing === 0 && report.totals.duplicates === 0;
+  report.ok = report.totals.missing === 0 && report.totals.duplicates === 0 &&
+    report.totals.wipErrors === 0 && report.totals.archivedWip === 0;
   return report;
 }
 
 /**
- * Seam for task 2.7: decide whether a feature scenario is deferred work.
- * Returns {taskId} (taskId null when `@wip` has no id) or null. 2.7 adds the
- * "@wip needs an id" and "no @wip in archived capabilities" rules here/in compare.
+ * Whether a feature scenario is deferred work: {taskId} (null when the `@wip`
+ * has no valid id, which compare() reports as an error) or null.
  */
 export function wipOf(scenario) {
-  const t = scenario.tags.find((x) => x.name === 'wip');
-  return t ? { taskId: t.value } : null;
+  const c = classify(scenario.tags);
+  return c.kind === 'deferred' ? { taskId: c.taskId } : null;
 }

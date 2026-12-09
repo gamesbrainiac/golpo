@@ -1,16 +1,21 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join } from 'node:path';
+import { TASK_ID } from '../bdd/tags.mjs';
 
 const KEYWORDS = /^\s*(Scenario Outline|Scenario Template|Scenario|Example):\s*(.*?)\s*$/;
 
-/** Parse one tag line into [{name, value}]; "@wip FND-207" gives wip with value FND-207. */
+/** Parse one tag line into [{name, value}]; "@wip FND-207" and "@wip @FND-207" give wip with value FND-207. */
 function parseTagLine(line) {
   const tokens = line.trim().split(/\s+/);
   const tags = [];
   for (const t of tokens) {
     if (t.startsWith('#')) break; // trailing comment
-    if (t.startsWith('@')) tags.push({ name: t.slice(1), value: null });
-    else if (tags.length) tags[tags.length - 1].value ??= t; // argument follows the tag
+    if (t.startsWith('@')) {
+      const last = tags[tags.length - 1];
+      // "@wip @FND-207": the task id tag directly after @wip is its argument.
+      if (last && last.name === 'wip' && last.value === null && TASK_ID.test(t.slice(1))) last.value = t.slice(1);
+      else tags.push({ name: t.slice(1), value: null });
+    } else if (tags.length) tags[tags.length - 1].value ??= t; // argument follows the tag
   }
   return tags;
 }

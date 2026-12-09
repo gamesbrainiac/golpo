@@ -30,11 +30,14 @@ is_widget() {
   grep -Eq '^[[:space:]]*@.*(^|[[:space:]])@widget([[:space:]]|$)' "$1"
 }
 
-# Prints a feature copy: notice header, then the source unchanged.
+# Prints a feature copy: notice header, then the source with the task id tag
+# after @wip dropped ("@wip @FND-208" becomes "@wip"). The generated tests would
+# otherwise carry one Flutter test tag per task id, and undeclared tags make
+# flutter test warn. make bdd reads task ids from the original features.
 render_copy() {
   local rel="$1"
   echo "# Generated copy of features/$rel - do not edit; run tools/bdd/sync-features.sh"
-  cat "$SRC/$rel"
+  sed -E '/^[[:space:]]*@/ s/@wip[[:space:]]+@[A-Za-z]+-[0-9]+/@wip/g' "$SRC/$rel"
 }
 
 sync_copies() {

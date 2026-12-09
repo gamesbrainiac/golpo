@@ -8,7 +8,8 @@
 //
 // Exit codes:
 //   0  every enforced capability is covered (warnings and deferred do not matter)
-//   1  missing feature scenarios or duplicate scenario names
+//   1  missing feature scenarios, duplicate scenario names, @wip without a task id,
+//      or @wip in an archived capability
 //   2  usage or configuration error (bad option, malformed in-progress.txt,
 //      listed spec file missing)
 import { existsSync, readFileSync } from 'node:fs';
@@ -82,9 +83,25 @@ function render(r) {
     out.push('', 'Duplicate scenario names (error):');
     for (const d of r.duplicates) out.push(`  ${d.capability}: ${d.name} (${d.kind}) ${d.path}:${d.line}`);
   }
+  if (r.wipErrors.length) {
+    out.push('', '@wip without a task id (error):');
+    for (const e of r.wipErrors) out.push(`  ${e.path}:${e.line}: ${e.name} (${e.message})`);
+  }
+  if (r.archivedWip.length) {
+    out.push('', '@wip in an archived capability (error, remove the tag or finish the work):');
+    for (const e of r.archivedWip) out.push(`  ${e.capability}: ${e.name} [${e.taskId}] ${e.path}:${e.line}`);
+  }
   if (r.deferred.length) {
     out.push('', `Deferred (@wip), ${r.deferred.length}:`);
     for (const d of r.deferred) out.push(`  ${d.capability}: ${d.name} [${d.taskId ?? 'no task id'}] ${d.path}:${d.line}`);
+  }
+  if (r.ownerRun.length) {
+    out.push('', `Owner-run (@owner-run), ${r.ownerRun.length}:`);
+    for (const d of r.ownerRun) out.push(`  ${d.capability}: ${d.name} ${d.path}:${d.line}`);
+  }
+  if (r.hostOnly.length) {
+    out.push('', `Host-only (@host), ${r.hostOnly.length}:`);
+    for (const d of r.hostOnly) out.push(`  ${d.capability}: ${d.name} ${d.path}:${d.line}`);
   }
   if (r.orphans.length || r.unknownFeatureDirs.length) {
     out.push('', 'Warnings:');
@@ -97,8 +114,8 @@ function render(r) {
   }
   const t = r.totals;
   out.push('', `${r.ok ? 'OK' : 'FAIL'}: ${t.enforcedCapabilities} enforced, ${t.notEnforcedCapabilities} not yet enforced; ` +
-    `${t.covered}/${t.specScenarios} covered, ${t.deferred} deferred, ${t.missing} missing, ` +
-    `${t.orphans} orphans, ${t.duplicates} duplicates`);
+    `${t.covered}/${t.specScenarios} covered, ${t.deferred} deferred, ${t.ownerRun} owner-run, ${t.hostOnly} host-only, ${t.missing} missing, ` +
+    `${t.orphans} orphans, ${t.duplicates} duplicates, ${t.wipErrors + t.archivedWip} wip errors`);
   return out.join('\n');
 }
 

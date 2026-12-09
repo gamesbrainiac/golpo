@@ -141,3 +141,8 @@ test('smoke: every real spec and feature parses and has scenarios', () => {
   }
   console.log(`smoke: ${specs.length} change specs / ${specCount} spec scenarios; ${features.length} features / ${featCount} feature scenarios`);
 });
+
+test('"@wip @FND-207" attaches the id tag as the wip value', () => {
+  const f = parseFeature('Feature: F\n  @wip @FND-207 @extra\n  Scenario: A\n    Given a\n');
+  assert.deepEqual(f.scenarios[0].tags, [{ name: 'wip', value: 'FND-207' }, { name: 'extra', value: null }]);
+});

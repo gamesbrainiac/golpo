@@ -1,2 +1,10 @@
 tags:
   golden:
+  # Layer and deferral tags generated from feature files (tools/bdd/tags.mjs).
+  # make bdd excludes wip and owner-run always, and host when GOLPO_IN_CONTAINER=1.
+  widget:
+  wip:
+  host:
+  owner-run:
+  # Capability tags (features/<capability>/); add one per capability with @widget features.
+  app-shell:

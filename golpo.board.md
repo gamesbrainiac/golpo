@@ -27,7 +27,8 @@ agents:
   fnd-203: { model: sonnet, role: builder, tokens: 60000 }
   fnd-205: { model: sonnet, role: builder, tokens: 60000 }
   fnd-204: { model: sonnet, role: builder, tokens: 65000 }
-  fnd-206: { model: sonnet, role: builder }
+  fnd-206: { model: sonnet, role: builder, tokens: 70000 }
+  fnd-207: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -308,16 +309,26 @@ Log:
 - 2026-12-09T18:01:58Z fnd-206: done
 
 ### FND-207 Implement `@wip`, `@host` and `@owner-run` handling: skip in `make bdd`, list as deferred with task id (`@wip`) or owner-run, skip `@host` when `GOLPO_IN_CONTAINER=1`, and fail for `@wip` in archived capabilities
-status: backlog
+status: done
+agent: fnd-207
 depends: FND-204, FND-206
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
+updated: 2026-12-09T18:10:30Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Work in progress scenario", "Host-only scenario in the container", "Owner-run scenario" and "Leftover wip after archive" scenarios pass
+- [x] "Work in progress scenario", "Host-only scenario in the container", "Owner-run scenario" and "Leftover wip after archive" scenarios pass
+
+Log:
+- 2026-12-09T18:04:08Z lead: moved to ready
+- 2026-12-09T18:04:44Z fnd-207: claimed
+- 2026-12-09T18:09:58Z fnd-207: heartbeat
+- 2026-12-09T18:10:30Z fnd-207: checked acceptance item 1
+- 2026-12-09T18:10:30Z fnd-207: wip/host/owner-run via tools/bdd/tags.mjs in all suites, bdd+trace listings, pending now fails, archived wip fails
+- 2026-12-09T18:10:30Z fnd-207: done
 
 ### FND-208 Add `make check` aggregating format, analyze, test, bdd and trace, and register `bootstrap-foundation:bdd-traceability` in `tools/trace/in-progress.txt` (one `<change>:<capability>` line per capability whose feature task has landed)
 status: backlog

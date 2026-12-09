@@ -130,7 +130,33 @@ void main() {
     );
     expect(result.status, ScenarioStatus.skipped);
     expect(result.message, contains('@wip'));
+    expect(result.message, contains('FND-999'));
     expect(shouldSkip({'@domain'}), isNull);
+  });
+
+  group('shouldSkip', () {
+    test('@wip needs a task id', () {
+      expect(shouldSkip({'@wip', '@FND-208'}), contains('@wip FND-208'));
+      expect(shouldSkip({'@wip'}), contains('no task id'));
+      expect(shouldSkip({'@FND-208'}), isNull);
+    });
+
+    test('@owner-run is always skipped', () {
+      expect(shouldSkip({'@owner-run'}), contains('owner-run'));
+      expect(shouldSkip({'@owner-run'}, inContainer: true), isNotNull);
+    });
+
+    test('@host is skipped only in the container', () {
+      expect(shouldSkip({'@host'}, inContainer: false), isNull);
+      expect(shouldSkip({'@host'}, inContainer: true), contains('host-only'));
+    });
+
+    test('@wip wins over the other tags', () {
+      expect(
+        shouldSkip({'@host', '@wip', '@FND-1'}, inContainer: true),
+        contains('@wip FND-1'),
+      );
+    });
   });
 
   test('data table and doc string arguments reach the step', () async {

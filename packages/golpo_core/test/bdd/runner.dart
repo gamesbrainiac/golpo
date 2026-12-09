@@ -44,11 +44,27 @@ class ScenarioResult {
   };
 }
 
+/// Task id tags such as `@FND-208`, which follow `@wip`.
+final _taskIdTag = RegExp(r'^@[A-Za-z]+-\d+$');
+
 /// Returns the reason a scenario with [tags] must be skipped, or null to run
-/// it. Task 2.7 extends this one place for `@host` and `@owner-run`.
-String? shouldSkip(Set<String> tags) {
+/// it. Mirrors the shared tag rules in `tools/bdd/tags.mjs` (keep in step):
+/// `@wip @<task-id>` is deferred, `@owner-run` is never executed, and `@host`
+/// is skipped when [inContainer] (default: `GOLPO_IN_CONTAINER=1`).
+String? shouldSkip(Set<String> tags, {bool? inContainer}) {
   if (tags.contains('@wip')) {
-    return 'work in progress (@wip): scenario is deferred until its task lands';
+    final ids = tags.where(_taskIdTag.hasMatch).toList()..sort();
+    if (ids.isEmpty) return 'deferred (@wip) but no task id was given';
+    return 'deferred (@wip ${ids.first.substring(1)}): '
+        'scenario waits for its task to land';
+  }
+  if (tags.contains('@owner-run')) {
+    return 'owner-run (@owner-run): needs the owner, never run by agents or CI';
+  }
+  final container =
+      inContainer ?? Platform.environment['GOLPO_IN_CONTAINER'] == '1';
+  if (container && tags.contains('@host')) {
+    return 'host-only (@host): skipped in the container';
   }
   return null;
 }
