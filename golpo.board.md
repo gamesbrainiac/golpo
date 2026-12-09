@@ -91,6 +91,7 @@ agents:
   lib-304: { model: sonnet, role: builder }
   ply-113: { model: opus, role: builder }
   lib-212: { model: sonnet, role: builder }
+  plg-218: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -4193,21 +4194,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-218 Write the "Time waiting for the user is not counted" scenario into `features/plugin-sandbox/` tagged `@plugin-sandbox` and `@wip 4.21`
-status: ready
+status: done
+agent: plg-218
 depends: PLG-201
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
-updated: 2026-12-09T22:22:25Z
+updated: 2026-12-09T22:27:17Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports it covered or deferred and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports it covered or deferred and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T22:22:25Z lead: moved to ready
+- 2026-12-09T22:22:33Z plg-218: claimed
+- 2026-12-09T22:27:17Z plg-218: checked acceptance item 1
+- 2026-12-09T22:27:17Z plg-218: checked acceptance item 2
+- 2026-12-09T22:27:17Z plg-218: Wrote user-wait scenario (wip PLG-421) in cpu-and-wall-clock-limits; plugin-sandbox enforced 33/33
+- 2026-12-09T22:27:17Z plg-218: done
 
 ### PLG-219 Add a watchdog API that pauses and resumes a call's wall-clock deadline while a host-owned sheet waits for the user, with a 15 minute cap on the sheet
 status: backlog
