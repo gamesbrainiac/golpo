@@ -38,9 +38,11 @@ agents:
   lib-102: { model: sonnet, role: builder, tokens: 79719 }
   lib-216: { model: sonnet, role: builder, tokens: 87994 }
   plg-102: { model: sonnet, role: builder, tokens: 103747 }
-  fnd-405: { model: sonnet, role: builder }
+  fnd-405: { model: sonnet, role: builder, tokens: 75526 }
   plg-103: { model: sonnet, role: builder }
   plg-105: { model: opus, role: builder }
+  lib-104: { model: sonnet, role: builder }
+  fnd-406: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -606,31 +608,35 @@ Log:
 - 2026-12-09T18:28:47Z fnd-404: done
 
 ### FND-405 Implement the bottom navigation bar with icons, labels, selected indicator beyond colour, 44pt targets and semantics
-status: doing
+status: done
 agent: fnd-405
-lease: 2026-12-09T19:15:53Z
 depends: FND-404
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T18:30:53Z
+updated: 2026-12-09T18:34:36Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Screen reader navigation" scenario passes and a tap-target size test passes
-- [ ] `make check` passes
+- [x] "Screen reader navigation" scenario passes and a tap-target size test passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:29:40Z lead: moved to ready
 - 2026-12-09T18:30:53Z fnd-405: claimed
+- 2026-12-09T18:34:36Z fnd-405: checked acceptance item 1
+- 2026-12-09T18:34:36Z fnd-405: checked acceptance item 2
+- 2026-12-09T18:34:36Z fnd-405: GolpoNavigationBar with top amber bar indicator, tab semantics, goldens; Screen reader navigation passes
+- 2026-12-09T18:34:36Z fnd-405: done
 
 ### FND-406 Preserve per-tab state and implement Android back behaviour
-status: backlog
+status: ready
 depends: FND-405
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
+updated: 2026-12-09T18:35:15Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -638,18 +644,25 @@ Acceptance:
 - [ ] "Tab state is kept" and "Android back from a non-default tab" scenarios pass
 - [ ] `make check` passes
 
+Log:
+- 2026-12-09T18:35:15Z lead: moved to ready
+
 ### FND-407 Add a reusable empty-state widget and apply it to all four destinations
-status: backlog
+status: ready
 depends: FND-404
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, app shell
+updated: 2026-12-09T18:35:15Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.7. Model tier: haiku.
 
 Acceptance:
 - [ ] "Empty library" scenario passes and a golden test of the widget passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:35:15Z lead: moved to ready
 
 ### FND-408 Implement the theme mode setting (System, Dark, Light) with persistence and live system switching
 status: backlog
@@ -1234,17 +1247,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-104 Implement `LibraryRepository` interface and Drift implementation for books, folders and ordering with transactional writes
-status: backlog
+status: doing
+agent: lib-104
+lease: 2026-12-09T19:19:59Z
 depends: LIB-102
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
+updated: 2026-12-09T18:34:59Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (repository tests pass including simulated crash mid-transaction)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:34:05Z lead: moved to ready
+- 2026-12-09T18:34:59Z lib-104: claimed
 
 ### LIB-105 Implement progress storage with debounced writes, clamping, last-played time, pause time, per-book speed, the position before finish and the `lastPlayedBook` query
 status: backlog
