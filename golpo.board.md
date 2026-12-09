@@ -45,7 +45,7 @@ agents:
   fnd-406: { model: sonnet, role: builder, tokens: 85000 }
   plg-106: { model: haiku, role: builder, tokens: 78663 }
   fnd-409: { model: sonnet, role: builder }
-  lib-105: { model: sonnet, role: builder }
+  lib-105: { model: sonnet, role: builder, tokens: 100460 }
   lib-103: { model: sonnet, role: builder }
   plg-104: { model: opus, role: builder }
   fnd-407: { model: haiku, role: builder, tokens: 80864 }
@@ -701,12 +701,14 @@ Log:
 - 2026-12-09T18:39:40Z lead: moved to ready
 
 ### FND-409 Handle safe areas, 200% text scale, rotation without losing state, and the landscape navigation rail with multi-column lists
-status: ready
+status: doing
+agent: fnd-409
+lease: 2026-12-09T19:31:49Z
 depends: FND-406, FND-407
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T18:39:40Z
+updated: 2026-12-09T18:46:49Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.9. Model tier: sonnet.
 
@@ -716,6 +718,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:39:40Z lead: moved to ready
+- 2026-12-09T18:46:49Z fnd-409: claimed
 
 ### FND-410 Add version, build number and open-source licences to Settings
 status: ready
@@ -1308,24 +1311,27 @@ Log:
 - 2026-12-09T18:39:28Z lib-104: done
 
 ### LIB-105 Implement progress storage with debounced writes, clamping, last-played time, pause time, per-book speed, the position before finish and the `lastPlayedBook` query
-status: doing
+status: done
 agent: lib-105
-lease: 2026-12-09T19:26:12Z
 depends: LIB-104
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T18:41:12Z
+updated: 2026-12-09T18:46:50Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (progress tests pass for clamp and restart)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (progress tests pass for clamp and restart)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:40:15Z lead: moved to ready
 - 2026-12-09T18:41:12Z lib-105: claimed
+- 2026-12-09T18:46:47Z lib-105: checked acceptance item 1
+- 2026-12-09T18:46:47Z lib-105: checked acceptance item 2
+- 2026-12-09T18:46:48Z lib-105: ProgressStore + DriftProgressStore, 2s coalesced writes, 29 tests, 6 scenarios green
+- 2026-12-09T18:46:50Z lib-105: done
 
 ### LIB-106 Implement settings store that preserves unknown keys
 status: backlog
