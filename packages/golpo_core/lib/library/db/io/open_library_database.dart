@@ -8,6 +8,7 @@ import 'package:drift/native.dart';
 
 import '../../import/io/io_import_file_system.dart';
 import '../library_database.dart';
+import '../library_feature.dart';
 import '../library_open_outcome.dart';
 import '../migration_runner.dart';
 import '../migrations/core_migrations.dart';
@@ -25,12 +26,14 @@ QueryExecutor _background(File file) => NativeDatabase.createInBackground(file);
 /// with [executor].
 LibraryMigrationRunner ioLibraryMigrationRunner({
   LibraryMigrations? migrations,
+  LibraryFeatureRegistry? features,
   LibraryExecutorFactory executor = _background,
 }) => LibraryMigrationRunner(
   fileSystem: const IoImportFileSystem(),
   engine: const SqliteMigrationEngine(),
   createDatabase: (path) => _NewLibraryDatabase(executor(File(path))),
   migrations: migrations ?? coreLibraryMigrations(),
+  features: features,
 );
 
 /// The library database at [path], prepared by the migration runner when it
@@ -44,12 +47,19 @@ LibraryMigrationRunner ioLibraryMigrationRunner({
 /// build a new database (for example by invalidating the provider) to try
 /// again. Call [LibraryMigrationRunner.prepare] first to get the outcome
 /// without a query.
+///
+/// [features] are the registered feature-owned tables (see
+/// `LibraryFeatureRegistry`); it is ignored when [runner] is given, which
+/// carries its own.
 LibraryDatabase openLibraryDatabase(
   String path, {
   LibraryMigrationRunner? runner,
+  LibraryFeatureRegistry? features,
   LibraryExecutorFactory executor = _background,
 }) {
-  final prepared = runner ?? ioLibraryMigrationRunner(executor: executor);
+  final prepared =
+      runner ??
+      ioLibraryMigrationRunner(features: features, executor: executor);
   return LibraryDatabase(
     _PreparedExecutor(() async {
       final outcome = await prepared.prepare(path);

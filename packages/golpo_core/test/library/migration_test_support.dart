@@ -20,6 +20,7 @@ const dbName = 'library.sqlite';
 /// foreground [NativeDatabase].
 LibraryMigrationRunner testRunner({
   LibraryMigrations? migrations,
+  LibraryFeatureRegistry? features,
   MigrationHook? hook,
   ImportFileSystem? fileSystem,
   int chunkSize = 16 * 1024,
@@ -28,6 +29,7 @@ LibraryMigrationRunner testRunner({
   engine: const SqliteMigrationEngine(),
   createDatabase: (path) => LibraryDatabase(NativeDatabase(File(path))),
   migrations: migrations,
+  features: features,
   hook: hook,
   chunkSize: chunkSize,
 );

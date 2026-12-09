@@ -1,6 +1,8 @@
 /// What happened when the library database file was prepared for opening.
 library;
 
+import 'library_feature.dart';
+
 /// The result of `LibraryMigrationRunner.prepare`.
 sealed class LibraryOpenOutcome {
   const LibraryOpenOutcome();
@@ -12,6 +14,8 @@ final class LibraryOpened extends LibraryOpenOutcome {
     required this.fromVersion,
     required this.toVersion,
     this.created = false,
+    this.migratedFeatures = const [],
+    this.newerFeatures = const [],
   });
 
   /// Schema version found on disk (0 for a new database).
@@ -23,8 +27,17 @@ final class LibraryOpened extends LibraryOpenOutcome {
   /// True when there was no database and a new one was created.
   final bool created;
 
-  /// True when migration steps ran.
-  bool get migrated => !created && fromVersion != toVersion;
+  /// Ids of the features whose steps ran (a feature's first tables
+  /// included), in registration order.
+  final List<String> migratedFeatures;
+
+  /// Features whose stored version is newer than this build registers. They
+  /// are left untouched and disabled for this run; the library is open.
+  final List<LibraryFeatureNewer> newerFeatures;
+
+  /// True when migration steps ran (core or feature).
+  bool get migrated =>
+      !created && (fromVersion != toVersion || migratedFeatures.isNotEmpty);
 
   @override
   String toString() =>
@@ -111,6 +124,7 @@ final class LibraryMigrationFailed extends LibraryOpenOutcome {
     required this.toVersion,
     required this.databaseIntact,
     this.failedStep,
+    this.failedFeature,
   });
 
   /// What went wrong.
@@ -128,10 +142,13 @@ final class LibraryMigrationFailed extends LibraryOpenOutcome {
   /// Name of the step that threw, for [LibraryMigrationFailure.stepFailed].
   final String? failedStep;
 
+  /// Id of the feature whose step or check failed; null for a core failure.
+  final String? failedFeature;
+
   @override
   String toString() =>
       'LibraryMigrationFailed(${reason.name}, v$fromVersion -> v$toVersion, '
-      'intact: $databaseIntact${failedStep == null ? '' : ', $failedStep'})';
+      'intact: $databaseIntact${failedFeature == null ? '' : ', feature $failedFeature'}${failedStep == null ? '' : ', $failedStep'})';
 }
 
 /// The database file is not a readable SQLite database or fails its

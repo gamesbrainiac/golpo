@@ -51,6 +51,7 @@ import 'package:crypto/crypto.dart';
 
 import '../import/import_file_system.dart';
 import 'library_database.dart';
+import 'library_feature.dart';
 import 'library_open_outcome.dart';
 import 'migration_engine.dart';
 import 'migrations/library_migration.dart';
@@ -124,12 +125,16 @@ final class LibraryMigrationRunner {
   /// A runner over [fileSystem] and `engine`. `createDatabase` builds a
   /// [LibraryDatabase] on a file path; it is used only to create a new
   /// database. [migrations] defaults to an empty registry at
-  /// [LibraryDatabase.currentSchemaVersion].
+  /// [LibraryDatabase.currentSchemaVersion]. [features] are the registered
+  /// feature-owned tables; their pending steps run in the same pass, under
+  /// the same backup and restore, after the core steps (see
+  /// `library_feature.dart`).
   LibraryMigrationRunner({
     required ImportFileSystem fileSystem,
     required this._engine,
     required this._createDatabase,
     LibraryMigrations? migrations,
+    this._features,
     this._hook,
     this._chunkSize = 64 * 1024,
   }) : _fs = fileSystem,
@@ -143,6 +148,7 @@ final class LibraryMigrationRunner {
   final MigrationDatabaseEngine _engine;
   final LibraryDatabase Function(String path) _createDatabase;
   final LibraryMigrations _migrations;
+  final LibraryFeatureRegistry? _features;
   final MigrationHook? _hook;
   final int _chunkSize;
 
@@ -215,7 +221,22 @@ final class LibraryMigrationRunner {
           }
           if (empty) return _create(path);
         }
-        if (version == targetVersion) return _openCurrent(path, version);
+        final _FeaturePlan features;
+        try {
+          features = await _planFeatures(path);
+        } on DatabaseCorruptException {
+          return LibraryCorrupt(schemaVersion: version);
+        } on Object {
+          return LibraryMigrationFailed(
+            reason: LibraryMigrationFailure.openFailed,
+            fromVersion: version,
+            toVersion: targetVersion,
+            databaseIntact: true,
+          );
+        }
+        if (version == targetVersion) {
+          return _openCurrent(path, version, features);
+        }
         final plan = _migrations.plan(version);
         if (plan == null) {
           return LibraryMigrationFailed(
@@ -225,7 +246,7 @@ final class LibraryMigrationRunner {
             databaseIntact: true,
           );
         }
-        return _migrate(path, version, plan);
+        return _migrate(path, version, plan, features);
     }
   }
 
@@ -285,16 +306,41 @@ final class LibraryMigrationRunner {
       } finally {
         await db.close();
       }
+      // Registered features get their tables in the new file before it is
+      // renamed into place; a failure leaves nothing behind.
+      final registry = _features;
+      final _FeaturePlan features;
+      final attempt = _Attempt();
+      if (registry == null || registry.isEmpty) {
+        features = _FeaturePlan.none;
+      } else {
+        features = _planFor(registry, const {});
+        if (features.work.isNotEmpty) {
+          try {
+            await _withConnection(temp, (c) async {
+              await c.execute('PRAGMA foreign_keys = OFF');
+              await _runFeatureWork(c, features, attempt);
+              await c.select('PRAGMA wal_checkpoint(TRUNCATE)');
+            });
+          } on Object {
+            await _deleteWithCompanions(temp);
+            return LibraryMigrationFailed(
+              reason: attempt.reason,
+              fromVersion: 0,
+              toVersion: targetVersion,
+              databaseIntact: true,
+              failedStep: attempt.step,
+              failedFeature: attempt.feature,
+            );
+          }
+        }
+      }
       // An empty file left at `path` (or its stale companions) is replaced.
       for (final suffix in LibraryDbFiles.companionSuffixes) {
         await _fs.delete('$path$suffix');
       }
       await _fs.rename(temp, path);
-      return LibraryOpened(
-        fromVersion: 0,
-        toVersion: targetVersion,
-        created: true,
-      );
+      return _opened(0, targetVersion, features, created: true);
     } on Object {
       await _deleteWithCompanions(temp);
       return LibraryMigrationFailed(
@@ -306,7 +352,11 @@ final class LibraryMigrationRunner {
     }
   }
 
-  Future<LibraryOpenOutcome> _openCurrent(String path, int version) async {
+  Future<LibraryOpenOutcome> _openCurrent(
+    String path,
+    int version,
+    _FeaturePlan features,
+  ) async {
     try {
       if (!await _withConnection(path, _quickCheck)) {
         return LibraryCorrupt(schemaVersion: version);
@@ -321,10 +371,15 @@ final class LibraryMigrationRunner {
         databaseIntact: true,
       );
     }
+    // Features with pending steps (a feature's first tables included) are
+    // migrated like a core version: copy, marker, transactions, restore.
+    if (features.work.isNotEmpty) {
+      return _migrate(path, version, const [], features);
+    }
     // Retention: the copy kept by the last successful migration goes once
     // the migrated database has opened cleanly again.
     await _quietly(() => _fs.delete(LibraryDbFiles.backup(path)));
-    return LibraryOpened(fromVersion: version, toVersion: version);
+    return _opened(version, version, features);
   }
 
   // ---------------------------------------------------------------------
@@ -334,18 +389,21 @@ final class LibraryMigrationRunner {
     String path,
     int from,
     List<List<LibraryMigrationStep>> plan,
+    _FeaturePlan features,
   ) async {
     final to = targetVersion;
     LibraryMigrationFailed failed(
       LibraryMigrationFailure reason, {
       bool intact = true,
       String? step,
+      String? feature,
     }) => LibraryMigrationFailed(
       reason: reason,
       fromVersion: from,
       toVersion: to,
       databaseIntact: intact,
       failedStep: step,
+      failedFeature: feature,
     );
 
     // Fold the WAL into the main file so a copy of that one file is the
@@ -396,8 +454,7 @@ final class LibraryMigrationRunner {
 
     // The marker exists: from here every failure restores the copy.
     MigrationConnection? conn;
-    var reason = LibraryMigrationFailure.stepFailed;
-    String? failedStep;
+    final attempt = _Attempt();
     try {
       await _call(MigrationPoint.markerWritten);
       conn = await _engine.open(path);
@@ -405,25 +462,26 @@ final class LibraryMigrationRunner {
       var version = from;
       for (final steps in plan) {
         final next = version + 1;
-        reason = LibraryMigrationFailure.stepFailed;
+        attempt.reason = LibraryMigrationFailure.stepFailed;
         await conn.execute('BEGIN IMMEDIATE');
         await _call(MigrationPoint.versionStarted);
         for (final step in steps) {
-          failedStep = step.name;
+          attempt.step = step.name;
           await step.apply(conn);
         }
-        failedStep = null;
+        attempt.step = null;
         await _call(MigrationPoint.versionApplied);
-        reason = LibraryMigrationFailure.verificationFailed;
+        attempt.reason = LibraryMigrationFailure.verificationFailed;
         final violations = await conn.select('PRAGMA foreign_key_check');
         if (violations.isNotEmpty) throw const _CheckFailed();
         await conn.execute('PRAGMA user_version = $next');
         await conn.execute('COMMIT');
         version = next;
-        reason = LibraryMigrationFailure.stepFailed;
+        attempt.reason = LibraryMigrationFailure.stepFailed;
         await _call(MigrationPoint.versionCommitted);
       }
-      reason = LibraryMigrationFailure.verificationFailed;
+      await _runFeatureWork(conn, features, attempt);
+      attempt.reason = LibraryMigrationFailure.verificationFailed;
       await _verify(conn, to);
       await _call(MigrationPoint.migrationVerified);
       await conn.select('PRAGMA wal_checkpoint(TRUNCATE)');
@@ -440,12 +498,13 @@ final class LibraryMigrationRunner {
       }
       final restore = await _restore(path);
       return failed(
-        restore.failure ?? reason,
+        restore.failure ?? attempt.reason,
         intact: restore.failure == null,
-        step: failedStep,
+        step: attempt.step,
+        feature: attempt.feature,
       );
     }
-    return LibraryOpened(fromVersion: from, toVersion: to);
+    return _opened(from, to, features);
   }
 
   /// Removes a copy that never got its marker (the database is untouched).
@@ -466,6 +525,167 @@ final class LibraryMigrationRunner {
     if ((await c.select('PRAGMA foreign_key_check')).isNotEmpty) {
       throw const _CheckFailed();
     }
+  }
+
+  // ---------------------------------------------------------------------
+  // Feature-owned tables.
+
+  /// What the registered features still have to run on the database at
+  /// [path], and which are newer than registered.
+  Future<_FeaturePlan> _planFeatures(String path) async {
+    final registry = _features;
+    if (registry == null || registry.isEmpty) return _FeaturePlan.none;
+    final stored = await _withConnection(path, _storedFeatureVersions);
+    return _planFor(registry, stored);
+  }
+
+  static Future<Map<String, int>> _storedFeatureVersions(
+    MigrationContext c,
+  ) async {
+    final tables = await c.select(
+      "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?",
+      [featureSchemaTable],
+    );
+    if (tables.isEmpty) return {};
+    final rows = await c.select(
+      'SELECT feature_id, version FROM $featureSchemaTable',
+    );
+    return {
+      for (final r in rows) r['feature_id']! as String: r['version']! as int,
+    };
+  }
+
+  static _FeaturePlan _planFor(
+    LibraryFeatureRegistry registry,
+    Map<String, int> stored,
+  ) {
+    final work = <_FeatureWork>[];
+    final newer = <LibraryFeatureNewer>[];
+    for (final feature in registry.features) {
+      final from = stored[feature.id] ?? 0;
+      final latest = feature.latestVersion;
+      if (from > latest) {
+        newer.add(
+          LibraryFeatureNewer(
+            featureId: feature.id,
+            foundVersion: from,
+            supportedVersion: latest,
+          ),
+        );
+      } else if (from < latest) {
+        work.add(
+          _FeatureWork(feature, [
+            for (var v = from + 1; v <= latest; v++)
+              [
+                for (final s in feature.steps)
+                  if (s.toVersion == v) s,
+              ],
+          ]),
+        );
+      }
+    }
+    return _FeaturePlan(work, newer);
+  }
+
+  /// Runs the pending feature steps on [c]: one transaction per feature
+  /// version holding its steps and the `feature_schema` update. Progress is
+  /// recorded in [attempt] so a failure can name the feature and step.
+  Future<void> _runFeatureWork(
+    MigrationContext c,
+    _FeaturePlan plan,
+    _Attempt attempt,
+  ) async {
+    for (final work in plan.work) {
+      final feature = work.feature;
+      final declared = feature.tables.toSet();
+      for (final steps in work.versions) {
+        attempt
+          ..reason = LibraryMigrationFailure.stepFailed
+          ..feature = feature.id
+          ..step = null;
+        await c.execute('BEGIN IMMEDIATE');
+        await _call(MigrationPoint.versionStarted);
+        await c.execute(
+          'CREATE TABLE IF NOT EXISTS $featureSchemaTable ('
+          'feature_id TEXT NOT NULL PRIMARY KEY, '
+          'version INTEGER NOT NULL)',
+        );
+        final before = await _tableNames(c);
+        for (final step in steps) {
+          attempt.step = step.name;
+          await step.apply(c);
+        }
+        attempt
+          ..step = null
+          ..reason = LibraryMigrationFailure.verificationFailed;
+        final created = (await _tableNames(c)).difference(before);
+        if (!declared.containsAll(created)) throw const _CheckFailed();
+        if (identical(steps, work.versions.last)) {
+          await _verifyFeatureTables(c, feature);
+        }
+        await _call(MigrationPoint.versionApplied);
+        if ((await c.select('PRAGMA foreign_key_check')).isNotEmpty) {
+          throw const _CheckFailed();
+        }
+        await c.execute(
+          'INSERT OR REPLACE INTO $featureSchemaTable (feature_id, version) '
+          'VALUES (?, ?)',
+          [feature.id, steps.first.toVersion],
+        );
+        await c.execute('COMMIT');
+        attempt.reason = LibraryMigrationFailure.stepFailed;
+        await _call(MigrationPoint.versionCommitted);
+      }
+    }
+    attempt.feature = null;
+  }
+
+  static Future<Set<String>> _tableNames(MigrationContext c) async => {
+    for (final r in await c.select(
+      "SELECT name FROM sqlite_master WHERE type = 'table' "
+      "AND name NOT LIKE 'sqlite_%'",
+    ))
+      r['name']! as String,
+  };
+
+  /// Checks that every declared table exists and every `bookTables` entry
+  /// has a real `REFERENCES items (id) ON DELETE CASCADE` foreign key.
+  static Future<void> _verifyFeatureTables(
+    MigrationContext c,
+    LibraryFeature feature,
+  ) async {
+    final existing = await _tableNames(c);
+    if (!existing.containsAll(feature.tables)) throw const _CheckFailed();
+    for (final MapEntry(key: table, value: column)
+        in feature.bookTables.entries) {
+      final keys = await c.select('PRAGMA foreign_key_list("$table")');
+      final cascades = keys.any(
+        (k) =>
+            k['from'] == column &&
+            k['table'] == 'items' &&
+            k['to'] == 'id' &&
+            (k['on_delete'] as String?)?.toUpperCase() == 'CASCADE',
+      );
+      if (!cascades) throw const _CheckFailed();
+    }
+  }
+
+  /// The success outcome, noting which features ran and which are newer;
+  /// newer ones are disabled in the registry for this run.
+  LibraryOpened _opened(
+    int from,
+    int to,
+    _FeaturePlan features, {
+    bool created = false,
+  }) {
+    _features?.markNewer(features.newer);
+    return LibraryOpened(
+      fromVersion: from,
+      toVersion: to,
+      created: created,
+      migratedFeatures: [for (final w in features.work) w.feature.id],
+      newerFeatures: features.newer,
+    );
   }
 
   // ---------------------------------------------------------------------
@@ -753,6 +973,28 @@ final class _DigestSink implements Sink<Digest> {
 
   @override
   void close() {}
+}
+
+/// Where a migration attempt is, so a failure can name its step and feature.
+final class _Attempt {
+  LibraryMigrationFailure reason = LibraryMigrationFailure.stepFailed;
+  String? step;
+  String? feature;
+}
+
+final class _FeatureWork {
+  const _FeatureWork(this.feature, this.versions);
+  final LibraryFeature feature;
+
+  /// One list of steps per pending feature version, ascending.
+  final List<List<LibraryMigrationStep>> versions;
+}
+
+final class _FeaturePlan {
+  const _FeaturePlan(this.work, this.newer);
+  static const none = _FeaturePlan([], []);
+  final List<_FeatureWork> work;
+  final List<LibraryFeatureNewer> newer;
 }
 
 final class _InUse implements Exception {

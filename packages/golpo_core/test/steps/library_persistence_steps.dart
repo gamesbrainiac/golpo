@@ -9,6 +9,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import 'library_backup_steps.dart';
+import 'library_feature_steps.dart';
 import 'library_migration_steps.dart';
 import 'library_path_steps.dart';
 import 'library_progress_steps.dart';
@@ -22,6 +23,7 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   registerLibraryPathSteps(registry);
   registerLibraryMigrationSteps(registry);
   registerLibraryBackupSteps(registry);
+  registerLibraryFeatureSteps(registry);
   registry.define('the user imports a backup and the audio files are present', (
     ctx,
     args,
@@ -95,34 +97,6 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   });
   registry.define('no network request is made', (ctx, args) {
     throw UnimplementedError('no network request is made');
-  });
-  registry.define('a feature registered a table at schema version {int}', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError(
-      'a feature registered a table at schema version {int}',
-    );
-  });
-  registry.define('a version {int} database is opened', (ctx, args) {
-    throw UnimplementedError('a version {int} database is opened');
-  });
-  registry.define(
-    'the table is created by the same migration run and a failure restores the original database',
-    (ctx, args) {
-      throw UnimplementedError(
-        'the table is created by the same migration run and a failure restores the original database',
-      );
-    },
-  );
-  registry.define('a feature table holds rows for a book', (ctx, args) {
-    throw UnimplementedError('a feature table holds rows for a book');
-  });
-  registry.define('the book is deleted', (ctx, args) {
-    throw UnimplementedError('the book is deleted');
-  });
-  registry.define('those rows no longer exist', (ctx, args) {
-    throw UnimplementedError('those rows no longer exist');
   });
   registry.define('a library of {int} books', (ctx, args) {
     throw UnimplementedError('a library of {int} books');

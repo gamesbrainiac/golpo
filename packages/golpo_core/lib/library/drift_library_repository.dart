@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 
 import 'db/library_database.dart';
+import 'db/library_feature.dart';
 import 'db/tables.dart';
 import 'library_repository.dart';
 import 'models.dart';
@@ -51,6 +52,7 @@ class DriftLibraryRepository implements LibraryRepository {
     IdGenerator? idGenerator,
     DateTime Function()? clock,
     WriteStepHook? writeStepHook,
+    this._features,
   }) : _newId = idGenerator ?? generateUuidV4,
        _now = clock ?? DateTime.now,
        _hook = writeStepHook;
@@ -59,6 +61,7 @@ class DriftLibraryRepository implements LibraryRepository {
   final IdGenerator _newId;
   final DateTime Function() _now;
   final WriteStepHook? _hook;
+  final LibraryFeatureRegistry? _features;
 
   /// The clock reading cut to whole seconds, the precision Drift stores, so a
   /// returned item equals the one read back.
@@ -411,12 +414,36 @@ class DriftLibraryRepository implements LibraryRepository {
   @override
   Future<void> delete(String id) => _db.transaction(() async {
     final row = await _requireRow(id);
+    final features = _features;
+    if (features != null && features.hasDeleteHooks) {
+      // Feature hooks run for every book that goes with the item (a folder
+      // takes its books), inside this transaction and before the rows go.
+      for (final bookId in await _bookIdsUnder(id)) {
+        await features.runBookDeleted(_db, bookId);
+      }
+    }
     await (_db.delete(_db.items)..where((t) => t.id.equals(id))).go();
     await _step('item-deleted');
     await _closeUp(row.parentId);
   });
 
   // -- helpers --------------------------------------------------------------
+
+  /// Ids of the books at or below [id].
+  Future<List<String>> _bookIdsUnder(String id) async {
+    final rows = await _db
+        .customSelect(
+          'WITH RECURSIVE tree(id) AS ('
+          'SELECT id FROM items WHERE id = ?1 '
+          'UNION ALL SELECT i.id FROM items i JOIN tree t '
+          'ON i.parent_id = t.id) '
+          'SELECT items.id AS id FROM items JOIN tree USING (id) '
+          'WHERE items.kind = ?2 ORDER BY items.id',
+          variables: [Variable.withString(id), Variable.withString('book')],
+        )
+        .get();
+    return [for (final r in rows) r.read<String>('id')];
+  }
 
   String _validTitle(String title) {
     final trimmed = title.trim();

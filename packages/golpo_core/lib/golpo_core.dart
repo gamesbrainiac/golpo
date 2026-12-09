@@ -7,6 +7,7 @@ export 'library/backup/backup_section.dart';
 export 'library/backup/zip_stream_writer.dart';
 export 'library/cover_reencoder.dart';
 export 'library/db/library_database.dart';
+export 'library/db/library_feature.dart';
 export 'library/db/library_open_outcome.dart';
 export 'library/db/migration_engine.dart';
 export 'library/db/migration_runner.dart';

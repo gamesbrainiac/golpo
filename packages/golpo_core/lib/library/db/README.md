@@ -42,3 +42,55 @@ Files next to `library.sqlite`:
    generator, and a test that migrates it and compares the schema with a
    new database (see `test/library/migration_runner_test.dart` and the
    synthetic v0 fixture).
+
+## Registering a feature table
+
+A feature (bookmarks, playback settings, ...) adds its own tables without
+touching the core schema. Build a `LibraryFeature` and register it before the
+database is opened; its steps run in the same pass as core migrations
+(pre-migration copy, one transaction per version, restore on failure).
+
+    final features = LibraryFeatureRegistry()
+      ..register(
+        LibraryFeature(
+          id: 'playback', // stable; table names start with `playback_`
+          tables: ['playback_settings'],
+          bookTables: {'playback_settings': 'book_id'}, // cascade-checked
+          steps: [
+            LibraryMigrationStep(
+              toVersion: 1, // the feature's own version: 1, 2, 3, no gaps
+              name: 'playback_m0001_settings',
+              apply: (db) => db.execute(
+                'CREATE TABLE playback_settings (book_id TEXT NOT NULL '
+                'PRIMARY KEY REFERENCES items (id) ON DELETE CASCADE, '
+                'skip_back_s INTEGER NOT NULL)',
+              ),
+            ),
+          ],
+          // Optional: data without a foreign key, run inside the delete
+          // transaction (a throw cancels the delete).
+          // onBookDeleted: (db, bookId) async { ... },
+          // Optional: sections for the backup.
+          // backupSections: [...],
+        ),
+      );
+    final db = openLibraryDatabase(path, features: features);
+    final repo = DriftLibraryRepository(db, features: features);
+    features.registerBackupSections(exporter.registry);
+
+- Versions are per feature, in the core table `feature_schema`
+  (`feature_id`, `version`), created by the runner when a feature first has
+  work; the core `user_version` does not change. Add a step with the next
+  `toVersion` to upgrade; never edit a shipped step.
+- Reads and writes use `db.customSelect`, `customInsert`, `customUpdate` and
+  `customStatement` on the shared `LibraryDatabase`; inside
+  `db.transaction` they join it.
+- A table that references a book must declare
+  `REFERENCES items (id) ON DELETE CASCADE` and be listed in `bookTables`;
+  the runner checks this after the last step and rolls back otherwise.
+- A step must only create the tables listed in `tables`.
+- A database holding a feature this build does not register opens fine and
+  the tables stay untouched. A feature stored at a newer version than
+  registered is listed in `LibraryOpened.newerFeatures` and disabled for the
+  run (hook and backup section skipped); the library still opens.
+- See `test/library/sample_feature.dart` and `test/library/registry_test.dart`.
