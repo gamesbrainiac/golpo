@@ -68,7 +68,7 @@ agents:
   lib-302: { model: haiku, role: builder, tokens: 101662 }
   ply-106: { model: sonnet, role: builder, tokens: 95000 }
   lib-205: { model: sonnet, role: builder, tokens: 100000 }
-  ply-107: { model: sonnet, role: builder }
+  ply-107: { model: sonnet, role: builder, tokens: 120441 }
   plg-108: { model: opus, role: builder }
   lib-303: { model: sonnet, role: builder }
 ---
@@ -2259,17 +2259,21 @@ Log:
 - 2026-12-09T20:11:51Z ply-104: done
 
 ### PLY-105 Add skip back and forward with configurable intervals and persisted playback settings in a `playback_settings` table registered through the library's registration API
-status: backlog
+status: ready
 depends: PLY-104, LIB-117
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
+updated: 2026-12-09T20:39:06Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (skip scenarios green and settings survive restart in a Drift test)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:39:06Z lead: moved to ready
 
 ### PLY-106 Add chapter navigation and per-chapter progress including the 3 second previous-chapter rule
 status: done
