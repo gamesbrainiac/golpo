@@ -169,6 +169,12 @@ context: |
     helper, open distribution, search and downloads, and companion texts beyond what the
     docs need come after M1.
 
+  Decisions made during implementation, binding:
+  - App identifier (owner decision, 2026-12-09): base id `me.nafiulis.golpo` for the Android
+    application id and the iOS bundle id; the open flavour is `me.nafiulis.golpo.open`.
+  - Local toolchain: there is no bare `dart` or `flutter` on PATH; run them as `fvm dart` and
+    `fvm flutter` (FVM reads `.fvmrc`) until `make` targets wrap them.
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports

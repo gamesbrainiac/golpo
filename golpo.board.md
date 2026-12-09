@@ -15,7 +15,8 @@ agents:
   lead: { model: fable, role: orchestrator }
   fnd-101: { model: haiku, role: builder, tokens: 40185 }
   fnd-102: { model: haiku, role: builder, tokens: 38520 }
-  fnd-103: { model: haiku, role: builder }
+  fnd-103: { model: haiku, role: builder, tokens: 44301 }
+  fnd-402: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -395,16 +396,20 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-402 Add design tokens (colours, spacing, radii, type scale) to `packages/golpo_core/lib/design/tokens.dart` from the mockup values
-status: backlog
+status: ready
 depends: FND-103
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, app shell
+updated: 2026-12-09T17:44:54Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.2. Model tier: haiku.
 
 Acceptance:
 - [ ] unit test asserts each token value listed in `openspec/config.yaml`
+
+Log:
+- 2026-12-09T17:44:54Z lead: moved to ready
 
 ### FND-403 Bundle Sora and Inter font assets with licences and build dark and light `ThemeData` in `app/lib/theme/`
 status: backlog
