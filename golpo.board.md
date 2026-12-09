@@ -66,6 +66,8 @@ agents:
   lib-317: { model: sonnet, role: builder, tokens: 87355 }
   ply-201: { model: sonnet, role: builder }
   lib-302: { model: haiku, role: builder }
+  ply-106: { model: sonnet, role: builder, tokens: 95000 }
+  lib-205: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1663,12 +1665,14 @@ Log:
 - 2026-12-09T20:02:05Z lib-204: done
 
 ### LIB-205 Implement unsupported and corrupt file rejection with per-file reasons and batch summary model
-status: ready
+status: doing
+agent: lib-205
+lease: 2026-12-09T21:11:54Z
 depends: LIB-204, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T20:24:52Z
+updated: 2026-12-09T20:26:54Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.5. Model tier: sonnet.
 
@@ -1678,6 +1682,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T20:24:52Z lead: moved to ready
+- 2026-12-09T20:26:54Z lib-205: claimed
 
 ### LIB-206 Implement duplicate detection and skip, keep both and replace policies, including apply-to-all
 status: backlog
@@ -2246,34 +2251,44 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-106 Add chapter navigation and per-chapter progress including the 3 second previous-chapter rule
+status: done
+agent: ply-106
+depends: PLY-104
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, playback engine
+updated: 2026-12-09T20:26:36Z
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.6. Model tier: sonnet.
+
+Acceptance:
+- [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (chapter scenarios green)
+- [x] `make check` passes
+
+Log:
+- 2026-12-09T20:15:52Z lead: moved to ready
+- 2026-12-09T20:26:35Z ply-106: claimed
+- 2026-12-09T20:26:35Z ply-106: checked acceptance item 1
+- 2026-12-09T20:26:36Z ply-106: checked acceptance item 2
+- 2026-12-09T20:26:36Z ply-106: chapter nav and per-chapter progress done; 4 scenarios green
+- 2026-12-09T20:26:36Z ply-106: done
+
+### PLY-107 Add playback speed 0.5x to 4x in 0.05 steps, per-book and global default, and remaining-time calculation
 status: ready
 depends: PLY-104
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T20:15:52Z
-
-OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.6. Model tier: sonnet.
-
-Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (chapter scenarios green)
-- [ ] `make check` passes
-
-Log:
-- 2026-12-09T20:15:52Z lead: moved to ready
-
-### PLY-107 Add playback speed 0.5x to 4x in 0.05 steps, per-book and global default, and remaining-time calculation
-status: backlog
-depends: PLY-104
-group: add-playback
-priority: urgent
-tags: model:sonnet, m1, playback engine
+updated: 2026-12-09T20:27:56Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (speed and remaining-time scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:27:56Z lead: moved to ready
 
 ### PLY-108 Add the Android-only volume boost setting (hidden on iOS) and `SmartRewindPolicy` with configurable step table
 status: backlog
