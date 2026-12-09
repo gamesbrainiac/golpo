@@ -57,8 +57,10 @@ agents:
   lib-204: { model: opus, role: builder, tokens: 175480 }
   ply-103: { model: sonnet, role: builder, tokens: 90000 }
   fnd-410: { model: haiku, role: builder, tokens: 70000 }
-  plg-107: { model: opus, role: builder }
+  plg-107: { model: opus, role: builder, tokens: 237583 }
   ply-104: { model: opus, role: builder }
+  lib-301: { model: sonnet, role: builder }
+  lib-203: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1830,17 +1832,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-301 Write `features/library-organization/*.feature` for the requirements from "Library list of books and folders" to "Filter by listening status" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: backlog
+status: doing
+agent: lib-301
+lease: 2026-12-09T20:49:36Z
 depends: FND-208, FND-409
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
+updated: 2026-12-09T20:04:36Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:04:36Z lib-301: claimed
 
 ### LIB-302 Build book and folder row widgets with cover, typographic fallback cover, source label and progress
 status: backlog
@@ -2153,12 +2161,12 @@ Log:
 ### PLY-104 Implement the `PlaybackEngine` state machine for play, pause, resume and seek with clamping
 status: doing
 agent: ply-104
-lease: 2026-12-09T20:40:13Z
+lease: 2026-12-09T20:53:46Z
 depends: PLY-103
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T19:55:13Z
+updated: 2026-12-09T20:08:46Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.4. Model tier: opus.
 
@@ -2169,6 +2177,9 @@ Acceptance:
 Log:
 - 2026-12-09T19:54:34Z lead: moved to ready
 - 2026-12-09T19:55:13Z ply-104: claimed
+- 2026-12-09T20:03:27Z ply-104: heartbeat
+- 2026-12-09T20:05:49Z ply-104: heartbeat
+- 2026-12-09T20:08:46Z ply-104: heartbeat
 
 ### PLY-105 Add skip back and forward with configurable intervals and persisted playback settings in a `playback_settings` table registered through the library's registration API
 status: backlog
@@ -3395,23 +3406,27 @@ Log:
 - 2026-12-09T18:42:44Z plg-106: done
 
 ### PLG-107 Implement the archive reader in `packages/golpo_plugin_host/lib/src/install/archive_reader.dart` with entry allowlist, unsafe-path and symlink rejection, and a streaming 5 MB byte budget into a staging directory
-status: doing
+status: done
 agent: plg-107
-lease: 2026-12-09T20:37:18Z
 depends: PLG-103
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-09T19:52:18Z
+updated: 2026-12-09T20:07:17Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.7. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/archive_reader_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/archive_reader_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T19:52:18Z plg-107: claimed
+- 2026-12-09T20:05:17Z plg-107: heartbeat
+- 2026-12-09T20:07:17Z plg-107: checked acceptance item 1
+- 2026-12-09T20:07:17Z plg-107: checked acceptance item 2
+- 2026-12-09T20:07:17Z plg-107: Archive reader + golpo_plugin_host and golpo_bdd packages; 4 layout scenarios green; commit 4a32120 on worktree-agent-abf298966f82d0c7e
+- 2026-12-09T20:07:17Z plg-107: done
 
 ### PLG-108 Implement SHA-256 bundle/icon hashing and ed25519 signature verification over the canonical manifest against an injected keyring
 status: backlog
