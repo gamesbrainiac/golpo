@@ -8,12 +8,16 @@ class PlaceholderScreen extends StatelessWidget {
     required this.title,
     this.children = const [],
     this.leading,
+    this.trailing,
   });
 
   final String title;
 
   /// A control before the title, such as a back button.
   final Widget? leading;
+
+  /// A control after the title, such as an add button.
+  final Widget? trailing;
   final List<Widget> children;
 
   @override
@@ -36,6 +40,7 @@ class PlaceholderScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                ?trailing,
               ],
             ),
             ...children,

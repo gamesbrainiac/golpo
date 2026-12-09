@@ -1,4 +1,7 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/import/import_widgets.dart';
+import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
@@ -16,34 +19,61 @@ const libraryEmptyStateKey = ValueKey('library-empty-state');
 /// The library database opens after the first frame, so the screen starts in
 /// a loading state, then shows the rows, the empty state or an error with a
 /// retry.
-class LibraryScreen extends ConsumerWidget {
+class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  final _addFocus = FocusNode(debugLabel: 'library add button');
+
+  @override
+  void initState() {
+    super.initState();
+    // Leftovers of a crashed import are removed once, after the first frame
+    // (it must not add work before it).
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.listenManual(staleImportCleanupProvider, (_, _) {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _addFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final level = ref.watch(libraryLevelProvider(null));
-    return PlaceholderScreen(
-      title: 'Library',
-      children: [
-        Expanded(
-          child: level.when(
-            loading: () => const LibraryLoading(),
-            error: (_, _) => const LibraryError(),
-            data: (data) => data.items.isEmpty
-                ? EmptyState(
-                    key: libraryEmptyStateKey,
-                    icon: Icons.library_books,
-                    title: 'Your library is empty',
-                    message:
-                        'Add audiobooks from your device to start listening.',
-                    actionLabel: 'Import audiobooks',
-                    // Importing arrives with the import UI tasks; no action yet.
-                    onAction: () {},
-                  )
-                : LibraryItemsList(parentId: null, items: data.items),
+    return ImportFeedbackListener(
+      child: PlaceholderScreen(
+        title: 'Library',
+        trailing: ImportAddButton(focusNode: _addFocus),
+        children: [
+          const ImportProgressStrip(),
+          Expanded(
+            child: level.when(
+              loading: () => const LibraryLoading(),
+              error: (_, _) => const LibraryError(),
+              data: (data) => data.items.isEmpty
+                  ? EmptyState(
+                      key: libraryEmptyStateKey,
+                      icon: Icons.library_books,
+                      title: 'Your library is empty',
+                      message:
+                          'Add audiobooks from your device to start listening.',
+                      actionLabel: 'Import audiobooks',
+                      onAction: () =>
+                          startImport(context, ref, returnFocusTo: _addFocus),
+                    )
+                  : LibraryItemsList(parentId: null, items: data.items),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

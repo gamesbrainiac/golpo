@@ -25,25 +25,25 @@ void main() {
       await iTapTheButton(tester, 'Add books');
       await iPickTheFileInTheFilePicker(tester, 'story.mp3');
       await aBookTitledAppearsInTheLibrary(tester, 'story');
-    }, tags: ['wip']);
+    });
     testWidgets('''Pick several files at once''', (tester) async {
       await theAppIsRunning(tester);
       await iTapTheButton(tester, 'Add books');
       await iPickFilesInOneSelection(tester, 3, 'm4b');
       await booksAppearInTheLibrary(tester, 3);
-    }, tags: ['wip']);
+    });
     testWidgets('''Cancel the picker''', (tester) async {
       await theAppIsRunning(tester);
       await iTapTheButton(tester, 'Add books');
       await iDismissTheFilePickerWithoutChoosingAFile(tester);
       await theLibraryIsUnchanged(tester);
       await iSeeNoErrorMessage(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Add button is accessible''', (tester) async {
       await theAppIsRunning(tester);
       await aScreenReaderFocusesTheButton(tester, 'Add books');
       await theScreenReaderAnnounces(tester, 'Add books');
       await theButtonTapTargetIsAtLeastPoints(tester, 'Add books', 44);
-    }, tags: ['wip']);
+    });
   });
 }

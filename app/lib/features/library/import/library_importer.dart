@@ -1,0 +1,142 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
+
+/// Runs imports against the library. The seam the import flow talks to, so
+/// the progress sheet (2.11) and the duplicate dialog (2.12) can plug in
+/// without touching the picker flow.
+abstract interface class LibraryImporter {
+  /// Imports each path as its own book into [parentId] (the root when null).
+  Future<ImportSummary> importFiles(
+    List<String> paths, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  });
+
+  /// Imports the folder at [path] (see [FolderImporter]).
+  Future<ImportSummary> importFolder(
+    String path, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  });
+
+  /// Removes what a crashed import left behind; see
+  /// [ImportPipeline.cleanUpStaleImports].
+  Future<void> cleanUpStaleImports();
+}
+
+/// The [LibraryImporter] on the core pipeline: preflight validation, the
+/// isolate copy engine and the tag metadata reader.
+///
+/// Duplicates: until the duplicate dialog (task 2.12) exists, a file that is
+/// already in the library is skipped and reported as a skipped duplicate.
+class CoreLibraryImporter implements LibraryImporter {
+  CoreLibraryImporter({
+    required LibraryRepository repository,
+    required StorageRoot storageRoot,
+    DuplicateResolver duplicateResolver = const FixedDuplicateResolver(
+      DuplicateChoice.skip,
+    ),
+  }) : this._(
+         repository,
+         storageRoot,
+         duplicateResolver,
+         const IoImportFileSystem(),
+         const TagMetadataReader(),
+       );
+
+  CoreLibraryImporter._(
+    LibraryRepository repository,
+    StorageRoot storageRoot,
+    DuplicateResolver duplicateResolver,
+    IoImportFileSystem fileSystem,
+    TagMetadataReader reader,
+  ) : _fileSystem = fileSystem,
+      _pipeline = ImportPipeline(
+        repository: repository,
+        metadataReader: reader,
+        storageRoot: storageRoot,
+        fileSystem: fileSystem,
+        copyEngine: const IsolateCopyEngine(),
+        hooks: ImportHooks(
+          validateFile: ImportPreflight(
+            fileSystem: fileSystem,
+            metadataReader: reader,
+          ).check,
+        ),
+        duplicateResolver: duplicateResolver,
+      ),
+      _repository = repository;
+
+  final IoImportFileSystem _fileSystem;
+  final ImportPipeline _pipeline;
+  final LibraryRepository _repository;
+
+  @override
+  Future<ImportSummary> importFiles(
+    List<String> paths, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  }) {
+    return ImportBatch(_pipeline).run(
+      [
+        for (final path in paths)
+          ImportRequest(sourcePaths: [path], parentId: parentId),
+      ],
+      cancelToken: cancelToken,
+      onProgress: onProgress,
+    );
+  }
+
+  @override
+  Future<ImportSummary> importFolder(
+    String path, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  }) async {
+    final result =
+        await FolderImporter(
+          pipeline: _pipeline,
+          repository: _repository,
+          lister: _fileSystem,
+        ).importFolder(
+          path,
+          parentId: parentId,
+          cancelToken: cancelToken,
+          onProgress: onProgress,
+        );
+    return result.summary;
+  }
+
+  @override
+  Future<void> cleanUpStaleImports() async {
+    await _pipeline.cleanUpStaleImports();
+  }
+}
+
+/// The importer over the open library and the storage root.
+final libraryImporterProvider = FutureProvider<LibraryImporter>((ref) async {
+  return CoreLibraryImporter(
+    repository: await ref.watch(libraryRepositoryProvider.future),
+    storageRoot: await ref.watch(storageRootProvider.future),
+  );
+});
+
+/// Cleans up what a crashed import left behind, once per run, after the first
+/// frame (the database provider waits for it). Imports wait for this. A
+/// failure here is not fatal: the next start tries again.
+final staleImportCleanupProvider = FutureProvider<void>((ref) async {
+  try {
+    final importer = await ref.watch(libraryImporterProvider.future);
+    await importer.cleanUpStaleImports();
+  } on Object {
+    // Leftovers are removed on the next start.
+  }
+});

@@ -33,13 +33,15 @@ const testAppInfo = AppInfo(version: '1.2.3', buildNumber: '45');
 /// Pumps the real app root, starting at [location], and waits for it to settle.
 /// The app version is [appInfo] (the fixed [testAppInfo] by default). The
 /// in-memory test library is under the app; [database] replaces the override
-/// of the database provider and [overrides] come after the library's.
+/// of the database provider, [storagePath] puts the storage root in a real
+/// directory and [overrides] come after the library's.
 Future<void> pumpGolpoApp(
   WidgetTester tester, {
   String location = AppRoutes.library,
   AppInfo appInfo = testAppInfo,
   List<Override> overrides = const [],
   Override? database,
+  String? storagePath,
   bool settle = true,
 }) async {
   recordedLibraryOffset = null;
@@ -63,7 +65,7 @@ Future<void> pumpGolpoApp(
         themeModeStoreProvider.overrideWithValue(store),
         initialThemeModeProvider.overrideWithValue(initialMode),
         appInfoProvider.overrideWithValue(appInfo),
-        ...libraryOverrides(database: database),
+        ...libraryOverrides(database: database, storagePath: storagePath),
         ...overrides,
       ],
       child: GolpoApp(initialLocation: location),

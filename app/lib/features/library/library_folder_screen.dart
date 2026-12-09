@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -23,53 +24,81 @@ const libraryBackKey = ValueKey('library-back');
 /// because it stays in the branch's stack. A folder that does not exist (it
 /// was deleted, or the id is wrong) shows a not-found state that returns to
 /// the library.
-class LibraryFolderScreen extends ConsumerWidget {
+class LibraryFolderScreen extends ConsumerStatefulWidget {
   const LibraryFolderScreen({super.key, required this.folderId});
 
   final String folderId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryFolderScreen> createState() =>
+      _LibraryFolderScreenState();
+}
+
+class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
+  final _addFocus = FocusNode(debugLabel: 'folder add button');
+
+  @override
+  void dispose() {
+    _addFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final folderId = widget.folderId;
     final level = ref.watch(libraryLevelProvider(folderId));
     final data = level.value;
     final missing = data?.missing ?? false;
-    return PlaceholderScreen(
-      title: missing ? 'Folder' : (data?.pathTitle ?? 'Folder'),
-      leading: IconButton(
-        key: libraryBackKey,
-        tooltip: 'Back',
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => _back(context),
-      ),
-      children: [
-        Expanded(
-          child: level.when(
-            loading: () => const LibraryLoading(),
-            error: (_, _) => LibraryError(parentId: folderId),
-            data: (data) {
-              if (data.missing) {
-                return EmptyState(
-                  key: folderNotFoundKey,
-                  icon: Icons.folder_off_outlined,
-                  title: 'Folder not found',
-                  message: 'This folder no longer exists.',
-                  actionLabel: 'Back to library',
-                  onAction: () => context.go(AppRoutes.library),
-                );
-              }
-              if (data.items.isEmpty) {
-                return const EmptyState(
-                  key: folderEmptyStateKey,
-                  icon: Icons.folder_open,
-                  title: 'This folder is empty',
-                  message: 'Move books here to see them in this folder.',
-                );
-              }
-              return LibraryItemsList(parentId: folderId, items: data.items);
-            },
-          ),
+    return ImportFeedbackListener(
+      child: PlaceholderScreen(
+        title: missing ? 'Folder' : (data?.pathTitle ?? 'Folder'),
+        leading: IconButton(
+          key: libraryBackKey,
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => _back(context),
         ),
-      ],
+        trailing: missing
+            ? null
+            : ImportAddButton(parentId: folderId, focusNode: _addFocus),
+        children: [
+          const ImportProgressStrip(),
+          Expanded(
+            child: level.when(
+              loading: () => const LibraryLoading(),
+              error: (_, _) => LibraryError(parentId: folderId),
+              data: (data) {
+                if (data.missing) {
+                  return EmptyState(
+                    key: folderNotFoundKey,
+                    icon: Icons.folder_off_outlined,
+                    title: 'Folder not found',
+                    message: 'This folder no longer exists.',
+                    actionLabel: 'Back to library',
+                    onAction: () => context.go(AppRoutes.library),
+                  );
+                }
+                if (data.items.isEmpty) {
+                  return EmptyState(
+                    key: folderEmptyStateKey,
+                    icon: Icons.folder_open,
+                    title: 'This folder is empty',
+                    message: 'Import books here or move them into this folder.',
+                    actionLabel: 'Import audiobooks',
+                    onAction: () => startImport(
+                      context,
+                      ref,
+                      parentId: folderId,
+                      returnFocusTo: _addFocus,
+                    ),
+                  );
+                }
+                return LibraryItemsList(parentId: folderId, items: data.items);
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 

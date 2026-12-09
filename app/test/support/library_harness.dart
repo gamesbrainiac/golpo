@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
@@ -7,8 +8,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 
-/// The storage root every test library uses.
-const testStorageRoot = '/golpo-test-storage';
+String? _storageDir;
+
+/// The storage root every test library uses: a real temp directory (so
+/// imports can copy files into it), removed when the test ends.
+String get testStorageRoot {
+  if (_storageDir == null) {
+    final dir = Directory.systemTemp.createTempSync('golpo-test-storage-');
+    _storageDir = dir.path;
+    addTearDown(() {
+      _storageDir = null;
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+  }
+  return _storageDir!;
+}
 
 /// An in-memory library for one test: the database the app reads, helpers to
 /// seed it, and the cover files the app can "read".
@@ -105,17 +119,18 @@ TestLibrary get testLibrary {
 }
 
 /// The provider overrides that put [testLibrary] under the app. [database]
-/// replaces the override of the database provider (to delay or fail the open).
-List<Override> libraryOverrides({Override? database}) {
+/// replaces the override of the database provider (to delay or fail the open);
+/// [storagePath] replaces the fixed fake storage root, for tests that import
+/// real files into a temp directory.
+List<Override> libraryOverrides({Override? database, String? storagePath}) {
   final library = testLibrary;
+  final root = storagePath ?? testStorageRoot;
   return [
-    storageRootProvider.overrideWith(
-      (ref) async => const FixedStorageRoot(testStorageRoot),
-    ),
+    storageRootProvider.overrideWith((ref) async => FixedStorageRoot(root)),
     database ?? libraryDatabaseProvider.overrideWith((ref) async => library.db),
     coverFileReaderProvider.overrideWith(
       (ref) => (absolutePath) async {
-        const prefix = '$testStorageRoot/';
+        final prefix = '$root/';
         return absolutePath.startsWith(prefix)
             ? library.coverFiles[absolutePath.substring(prefix.length)]
             : null;
