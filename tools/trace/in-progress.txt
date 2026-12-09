@@ -9,3 +9,4 @@ add-playback:playback-engine
 add-playback:player-ui
 add-library:library-organization
 add-playback:playback-background
+add-plugin-runtime:plugin-sandbox
