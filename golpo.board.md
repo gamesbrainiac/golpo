@@ -71,7 +71,7 @@ agents:
   ply-107: { model: sonnet, role: builder, tokens: 120441 }
   plg-108: { model: opus, role: builder, tokens: 150000 }
   lib-303: { model: sonnet, role: builder }
-  lib-107: { model: opus, role: builder }
+  lib-107: { model: opus, role: builder, tokens: 194736 }
   lib-206: { model: sonnet, role: builder, tokens: 110000 }
   plg-109: { model: sonnet, role: builder, tokens: 150000 }
   lib-207: { model: sonnet, role: builder }
@@ -1464,17 +1464,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-111 Implement backup export (versioned JSON zip, no audio) with a `BackupSection` registry so other features add optional sections with empty-library and no-space handling
-status: backlog
+status: ready
 depends: LIB-104, LIB-106, LIB-116
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
+updated: 2026-12-09T21:02:33Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (export tests and golden backup fixture pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T21:02:33Z lead: moved to ready
 
 ### LIB-112 Implement backup import with merge or replace, reconnect by hash then path, skipping unknown optional sections with a notice, and invalid or newer-format-version refusal
 status: backlog
@@ -3640,17 +3644,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
-status: backlog
+status: ready
 depends: PLG-106, PLG-109
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
+updated: 2026-12-09T21:02:33Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, every @plugin-package scenario green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T21:02:33Z lead: moved to ready
 
 ### PLG-112 Accept the `texts` capability in manifest validation and add manifest and permission-summary fixtures for a texts-only and a texts-plus-search plugin
 status: backlog
@@ -3793,17 +3801,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-201 Write `features/plugin-sandbox/*.feature` mirroring every plugin-sandbox spec scenario with failing steps, plus stub hostile fixture plugins in `packages/golpo_plugin_host/test/fixtures/hostile/`
-status: backlog
+status: ready
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-09T21:02:34Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports every @plugin-sandbox scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T21:02:34Z lead: moved to ready
 
 ### PLG-202 Scaffold `packages/golpo_plugin_host/`, vendor a pinned quickjs-ng release under `native/quickjs/` with its licence, and add `hook/build.dart` compiling it for Android, iOS and the CI host
 status: backlog
