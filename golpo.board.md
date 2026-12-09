@@ -18,7 +18,9 @@ agents:
   fnd-103: { model: haiku, role: builder, tokens: 44301 }
   fnd-402: { model: haiku, role: builder, tokens: 44210 }
   fnd-104: { model: haiku, role: builder, tokens: 46249 }
-  fnd-105: { model: haiku, role: builder }
+  fnd-105: { model: haiku, role: builder, tokens: 45000 }
+  fnd-106: { model: haiku, role: builder }
+  fnd-403: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -129,16 +131,25 @@ Log:
 - 2026-12-09T17:51:12Z fnd-105: done
 
 ### FND-106 Add root `Makefile` with `help`, `setup`, `format`, `analyze`, `test` and `run` targets delegating to `tools/` scripts, using `flutter pub get` for workspace resolution once the app exists
-status: backlog
+status: done
+agent: fnd-106
 depends: FND-105
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, repository skeleton
+updated: 2026-12-09T17:53:08Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.6. Model tier: haiku.
 
 Acceptance:
-- [ ] `make help` lists the six targets and `make format analyze test` exits 0
+- [x] `make help` lists the six targets and `make format analyze test` exits 0
+
+Log:
+- 2026-12-09T17:51:24Z lead: moved to ready
+- 2026-12-09T17:52:21Z fnd-106: claimed
+- 2026-12-09T17:53:08Z fnd-106: checked acceptance item 1
+- 2026-12-09T17:53:08Z fnd-106: Makefile with help, setup, format, format-fix, analyze, test, run delegating to tools/ scripts
+- 2026-12-09T17:53:08Z fnd-106: done
 
 ### FND-107 Add `make run-android` and `make install-android` for the host toolchain (pinned Flutter installed locally, existing Android SDK, `adb` from platform-tools on PATH via `make setup`), which build a debug APK and install and launch it on a USB-connected device, and document enabling developer mode and USB debugging on the Samsung Galaxy Tab S8 (SM-X700) in `docs/first-device-test.md`
 status: backlog
@@ -437,16 +448,23 @@ Log:
 - 2026-12-09T17:50:05Z fnd-402: done
 
 ### FND-403 Bundle Sora and Inter font assets with licences and build dark and light `ThemeData` in `app/lib/theme/`
-status: backlog
+status: doing
+agent: fnd-403
+lease: 2026-12-09T18:37:21Z
 depends: FND-402, FND-104
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
+updated: 2026-12-09T17:52:21Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] golden tests for a sample screen in both themes pass and a contrast unit test asserts 4.5:1 for text pairs
+
+Log:
+- 2026-12-09T17:51:24Z lead: moved to ready
+- 2026-12-09T17:52:21Z fnd-403: claimed
 
 ### FND-404 Add `go_router` shell with four stateful branches and placeholder screens for Library, Search, Downloads, Settings
 status: backlog
