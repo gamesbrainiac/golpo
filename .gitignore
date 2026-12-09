@@ -79,3 +79,4 @@ venv/
 .LSOverride
 ._*
 .claude/worktrees/
+golpo.board.md.lock
