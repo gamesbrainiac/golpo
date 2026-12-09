@@ -63,7 +63,9 @@ agents:
   lib-203: { model: sonnet, role: builder, tokens: 171229 }
   fnd-411: { model: sonnet, role: builder, tokens: 98646 }
   ply-301: { model: sonnet, role: builder, tokens: 76449 }
-  lib-317: { model: sonnet, role: builder }
+  lib-317: { model: sonnet, role: builder, tokens: 87355 }
+  ply-201: { model: sonnet, role: builder }
+  lib-302: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -1661,17 +1663,21 @@ Log:
 - 2026-12-09T20:02:05Z lib-204: done
 
 ### LIB-205 Implement unsupported and corrupt file rejection with per-file reasons and batch summary model
-status: backlog
+status: ready
 depends: LIB-204, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
+updated: 2026-12-09T20:24:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (mixed batch test passes)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:24:52Z lead: moved to ready
 
 ### LIB-206 Implement duplicate detection and skip, keep both and replace policies, including apply-to-all
 status: backlog
@@ -1875,17 +1881,24 @@ Log:
 - 2026-12-09T20:11:39Z lib-301: done
 
 ### LIB-302 Build book and folder row widgets with cover, typographic fallback cover, source label and progress
-status: backlog
+status: doing
+agent: lib-302
+lease: 2026-12-09T21:09:48Z
 depends: LIB-301, LIB-104
 group: add-library
 priority: urgent
 tags: model:haiku, m1, library organization
+updated: 2026-12-09T20:24:48Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.2. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget and golden tests in dark and light themes pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:22:16Z lead: moved to ready
+- 2026-12-09T20:24:48Z lib-302: claimed
 
 ### LIB-303 Build Library tab list with paged provider, empty states and folder navigation
 status: backlog
@@ -2070,24 +2083,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-317 Write `features/library-organization/*.feature` for the requirements from "Search the library" to "Landscape layouts" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: doing
+status: done
 agent: lib-317
-lease: 2026-12-09T21:03:27Z
 depends: LIB-301
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
-updated: 2026-12-09T20:18:27Z
+updated: 2026-12-09T20:23:00Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
-- [ ] `make check` passes
+- [x] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:15:52Z lead: moved to ready
 - 2026-12-09T20:18:27Z lib-317: claimed
+- 2026-12-09T20:22:59Z lib-317: checked acceptance item 1
+- 2026-12-09T20:23:00Z lib-317: checked acceptance item 2
+- 2026-12-09T20:23:00Z lib-317: 32 remaining library-organization scenarios written, deferred, capability registered
+- 2026-12-09T20:23:00Z lib-317: done
 
 ### LIB-318 Define the `BookLauncher` interface in `packages/golpo_core/lib/library/` (open, resume, unload a book) with a fake, and wire the row tap and the missing-file case to it
 status: backlog
@@ -2377,17 +2393,24 @@ Log:
 - 2026-12-09T19:44:18Z ply-115: done
 
 ### PLY-201 Write `features/playback-background/*.feature` for every playback-background scenario (tag @playback-background) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: ply-201
+lease: 2026-12-09T21:07:58Z
 depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
+updated: 2026-12-09T20:22:58Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` shows new scenarios red and none missing in traceability
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:22:16Z lead: moved to ready
+- 2026-12-09T20:22:58Z ply-201: claimed
 
 ### PLY-202 Add iOS audio session and background mode config and Android foreground service and permissions in `app/ios/` and `app/android/`
 status: backlog
