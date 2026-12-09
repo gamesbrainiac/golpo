@@ -1,9 +1,8 @@
 import 'dart:math';
 
+import 'package:golpo_bdd/plugin_package_fixture.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
-
-import '../support/plugin_package_fixture.dart';
 
 String _cps(List<int> cps) => String.fromCharCodes(cps);
 

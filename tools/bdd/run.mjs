@@ -131,11 +131,21 @@ function tagErrors() {
 
 // ------------------------------------------------------------------ domain suite
 
+// Packages that each run a share of the @domain scenarios; `domainSuiteOf` in
+// packages/golpo_bdd assigns every feature file to exactly one of them.
+const DOMAIN_PACKAGES = ['packages/golpo_core', 'packages/golpo_plugin_host'];
+
 function runDomain() {
-  const out = join(tmp, 'domain.json');
-  const r = toolchain('dart', ['test', 'packages/golpo_core'], REPO, { GOLPO_BDD_RESULTS: out });
+  const parts = DOMAIN_PACKAGES.map(runDomainPackage);
+  const errors = parts.filter((p) => p.error).map((p) => p.error);
+  return { error: errors.length ? errors.join('\n') : null, results: parts.flatMap((p) => p.results) };
+}
+
+function runDomainPackage(pkg) {
+  const out = join(tmp, `domain-${basename(pkg)}.json`);
+  const r = toolchain('dart', ['test', pkg], REPO, { GOLPO_BDD_RESULTS: out });
   if (!existsSync(out)) {
-    return { error: `domain suite did not produce results (exit ${r.status})\n${tail(r.stdout + r.stderr)}`, results: [] };
+    return { error: `domain suite (${pkg}) did not produce results (exit ${r.status})\n${tail(r.stdout + r.stderr)}`, results: [] };
   }
   const doc = JSON.parse(readFileSync(out, 'utf8'));
   const results = doc.results.map((x) => {
@@ -155,7 +165,7 @@ function runDomain() {
   });
   // The runner output is authoritative; a crashed test process with no failures is an error.
   const failedTests = r.status !== 0 && !results.some((x) => FAILING.has(x.status));
-  return { error: failedTests ? `domain suite exited ${r.status}\n${tail(r.stdout + r.stderr)}` : null, results };
+  return { error: failedTests ? `domain suite (${pkg}) exited ${r.status}\n${tail(r.stdout + r.stderr)}` : null, results };
 }
 
 // ------------------------------------------------------------------ widget suite

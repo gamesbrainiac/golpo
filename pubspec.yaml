@@ -7,6 +7,8 @@ environment:
 workspace:
   - app
   - packages/golpo_core
+  - packages/golpo_bdd
+  - packages/golpo_plugin_host
 
 dev_dependencies:
   # Declared here so `dart test` run from the repo root builds sqlite3's native

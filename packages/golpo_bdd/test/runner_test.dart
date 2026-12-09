@@ -1,17 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:golpo_bdd/golpo_bdd.dart';
 import 'package:test/test.dart';
 
-import '../steps/registry.dart';
-import 'gherkin.dart';
-import 'runner.dart';
-
-const _fixtures = 'test/bdd/fixtures';
+const _fixtures = 'test/fixtures';
 
 GherkinFeature _load(String name) {
   final file = File(
-    '${findRepoRoot().path}/packages/golpo_core/$_fixtures/$name',
+    '${findRepoRoot().path}/packages/golpo_bdd/$_fixtures/$name',
   );
   return parseFeature(file.readAsStringSync(), file: '$_fixtures/$name');
 }

@@ -15,6 +15,15 @@ else
   status=1
 fi
 
+for package in golpo_bdd golpo_plugin_host; do
+  if dart_cmd test "packages/$package"; then
+    echo "$package (dart test): PASS"
+  else
+    echo "$package (dart test): FAIL"
+    status=1
+  fi
+done
+
 if (cd "$REPO_ROOT/app" && flutter_cmd test); then
   echo "app (flutter test): PASS"
 else

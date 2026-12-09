@@ -1,0 +1,19 @@
+name: golpo_plugin_host
+description: "Golpo plugin host: package installation now; the QuickJS sandbox and host API later."
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  # SHA-256 for staged files (design D9 names package:cryptography for
+  # SHA-256 and Ed25519).
+  cryptography: ^2.7.0
+  golpo_core: any
+
+dev_dependencies:
+  golpo_bdd: any
+  test: ^1.31.0

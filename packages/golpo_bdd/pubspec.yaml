@@ -1,0 +1,12 @@
+name: golpo_bdd
+description: "Shared Gherkin runner and BDD test support for Golpo's Dart packages (dev only)."
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  test: ^1.31.0

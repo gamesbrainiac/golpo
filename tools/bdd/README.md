@@ -5,7 +5,7 @@
 failed, pending, undefined or ambiguous, a suite could not run, or a feature has
 `@wip` without a task id. Work that cannot run yet is deferred explicitly with tags
 (rules in `tools/bdd/tags.mjs`, mirrored by `shouldSkip` in
-`packages/golpo_core/test/bdd/runner.dart`):
+`packages/golpo_bdd/lib/src/runner.dart`):
 
 - `@wip @<task-id>` (e.g. `@wip @FND-208`): not executed; listed as `deferred`, grouped by task id.
 - `@host`: runs on the host; with `GOLPO_IN_CONTAINER=1` it is skipped as `host-skipped`.
@@ -16,6 +16,11 @@ How each suite skips: domain skips in `shouldSkip`; widget runs `flutter test
 task id tag from the generated copy) and lists the excluded scenarios from the
 feature files; tooling skips in a `Before` hook (`tools/bdd/tooling-skip.js`, also
 imported by `tools/cucumber.cjs`).
+
+The domain suite runs in two Dart packages and merges their results: plugin runtime
+capabilities (`features/plugin-*`) in `packages/golpo_plugin_host`, everything else in
+`packages/golpo_core`. Both call `runDomainSuite` from the shared runner package
+`packages/golpo_bdd`, whose `domainSuiteOf` gives every feature file exactly one owner.
 
 The widget suite first runs `tools/bdd/sync-features.sh --check`; stale copies fail
 the widget suite with the fix command.

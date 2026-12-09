@@ -19,7 +19,7 @@ format-fix: ## Rewrite files to Dart formatting
 analyze: ## Run dart analyze with fatal infos
 	tools/analyze.sh
 
-test: ## Run golpo_core and app test suites
+test: ## Run the Dart package (golpo_core, golpo_bdd, golpo_plugin_host) and app test suites
 	tools/test.sh
 
 run: ## Run the app (extra flags via ARGS=...)

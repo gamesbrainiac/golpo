@@ -1,19 +1,20 @@
-/// Stub step definitions for the `plugin-package` feature files.
+/// Step definitions for the `plugin-package` feature files, run by the
+/// plugin host package's domain suite (`domainSuiteOf` in `golpo_bdd`).
 ///
-/// Every step throws [UnimplementedError] so a scenario that loses its `@wip`
-/// tag before its task lands fails loudly instead of reporting "undefined".
-/// They live here only because the plugin host package
-/// (`packages/golpo_plugin_host/`) and its own domain runner do not exist yet;
-/// they move to that package's step registry when it does (tasks 1.11, 1.16
-/// and 1.21 of add-plugin-runtime turn them green).
+/// Manifest, API-version and error-message steps are real; the archive layout
+/// steps live in `archive_steps.dart`. Every other phrase is a stub that
+/// throws [UnimplementedError], so a scenario that loses its `@wip` tag before
+/// its task lands fails loudly instead of reporting "undefined" (tasks 1.11,
+/// 1.16 and 1.21 of add-plugin-runtime turn them green).
 library;
 
 import 'dart:convert';
 
+import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_bdd/plugin_package_fixture.dart';
 import 'package:golpo_core/golpo_core.dart';
 
-import '../support/plugin_package_fixture.dart';
-import 'registry.dart';
+import 'archive_steps.dart';
 
 /// Every step phrase used by `features/plugin-package/`, `{string}` marking
 /// each quoted parameter. Keywords (Given/When/Then) are not part of a match.
@@ -24,9 +25,6 @@ const _pluginPackageSteps = <String>[
   'a package whose bundle has one byte changed after {string} was computed',
   'a package whose bundle hashes to the manifest\'s {string}',
   'a plugin package file signed by a key already on device',
-  'a well-formed archive',
-  'a well-formed archive whose entries would expand beyond 5 MB',
-  'an archive with entries:',
   'an installed plugin',
   'an unpacked package directory with files:',
   'an unpacked package is offered',
@@ -42,9 +40,7 @@ const _pluginPackageSteps = <String>[
   'it can only be installed as unverified, outside App Store-safe mode',
   'its stored bundle file is modified',
   'nothing is staged',
-  'nothing is written outside the staging area',
   'reinstall is offered',
-  'the archive also contains the entry {string}',
   'the archive has no signature file',
   'the bundle cannot be found beside it',
   'the device is offline',
@@ -55,13 +51,10 @@ const _pluginPackageSteps = <String>[
   'the host fails with error {string}',
   'the host fetches nothing from {string}',
   'the host fetches {string}',
-  'the host reads the archive',
   'the host refuses it with {string}',
   'the host refuses to load it',
-  'the host rejects the package with error {string} naming {string}',
   'the host resolves the bundle',
   'the host stages the unpacked package',
-  'the host stops extracting at the limit',
   'the host validates the package',
   'the host verifies the signature',
   'the install fails with error {string}',
@@ -70,7 +63,6 @@ const _pluginPackageSteps = <String>[
   'the package is attributed to that publisher',
   'the package is not shown as unverified',
   'the package is treated as unsigned',
-  'the package proceeds to manifest validation',
   'the plugin is marked as {string}',
   'the plugin is next loaded',
   'the plugin\'s sign-in domains record {string}',
@@ -83,6 +75,7 @@ const _pluginPackageSteps = <String>[
 /// Registers the plugin-package steps: real ones first, then the failing
 /// stubs of scenarios still tagged `@wip`.
 void registerPluginPackageSteps(StepRegistry registry) {
+  registerArchiveSteps(registry);
   _registerManifestSteps(registry);
   _registerApiVersionSteps(registry);
   registry

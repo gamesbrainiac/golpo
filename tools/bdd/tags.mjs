@@ -1,6 +1,6 @@
 // Single definition of the deferral tag rules (task 2.7). Used by tools/bdd/run.mjs,
 // tools/bdd/tooling-skip.js and tools/trace. The Dart domain runner mirrors it in
-// packages/golpo_core/test/bdd/runner.dart (`shouldSkip`); keep the two in step.
+// packages/golpo_bdd/lib/src/runner.dart (`shouldSkip`); keep the two in step.
 //
 //   @wip <task-id>   not executed; listed as deferred with the task id.
 //                    Written `@wip @FND-208` in feature files (plain Gherkin cannot

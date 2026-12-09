@@ -1,0 +1,17 @@
+/// Entry point for the domain step definitions of `golpo_plugin_host`: the
+/// plugin runtime capabilities (`pluginHostCapabilities` in `golpo_bdd`).
+///
+/// Add a function `void registerXxxSteps(StepRegistry registry)` in a file
+/// next to this one and call it from [buildHostDomainRegistry].
+library;
+
+import 'package:golpo_bdd/golpo_bdd.dart';
+
+import 'plugin_package_steps.dart';
+
+/// Builds the registry used to run this package's `@domain` features.
+StepRegistry buildHostDomainRegistry() {
+  final registry = StepRegistry();
+  registerPluginPackageSteps(registry);
+  return registry;
+}

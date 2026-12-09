@@ -1,0 +1,43 @@
+/// Host limits (design D17: every limit is a constant in this file).
+///
+/// Task 2.17 of add-plugin-runtime collects the remaining sandbox, fetch and
+/// storage limits here; task 5.10 adds the `GOLPO_STORE_SAFE` constant. Only
+/// the package limits used by the archive reader exist so far.
+library;
+
+/// The manifest limit (256 KB) is owned by the strict manifest reader in
+/// `golpo_core` and re-exported here so every package limit is reachable from
+/// this file.
+export 'package:golpo_core/golpo_core.dart' show maxManifestBytes;
+
+/// Largest total uncompressed size of a plugin package: 5 MB (plugin-package
+/// spec, "Package layout"). Also the budget of the streamed package download
+/// (design D14) and of an unpacked package (spec, "Unpacked form size
+/// limits").
+const int maxPackageBytes = 5 * 1024 * 1024;
+
+/// Largest icon: 256 KB (spec, "Package layout").
+const int maxIconBytes = 256 * 1024;
+
+/// Largest detached `signature` file. The spec sets no number; the file is a
+/// small JSON object (`keyId`, `alg`, `sig`, design D9), so 16 KB is generous
+/// and keeps a hostile package from using it as filler.
+const int maxSignatureBytes = 16 * 1024;
+
+/// Largest archive container accepted, compressed: the 5 MB content budget
+/// plus 64 KB for zip headers. Anything larger cannot hold a valid package
+/// (stored entries are never smaller than their content) and is refused
+/// before it is parsed.
+const int maxArchiveBytes = maxPackageBytes + 64 * 1024;
+
+/// Most entries a package archive may list. A valid package has at most 4
+/// (manifest, bundle, icon, signature); a few more are parsed so the error
+/// can name the unexpected entry, and anything beyond this is refused before
+/// the central directory is read.
+const int maxArchiveEntries = 16;
+
+/// Longest entry name accepted, in bytes.
+const int maxEntryNameBytes = 255;
+
+/// Longest bundle or icon file name a manifest may give for an archive.
+const int maxPackageFileNameLength = 100;
