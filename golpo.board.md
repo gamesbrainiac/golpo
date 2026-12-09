@@ -74,7 +74,9 @@ agents:
   lib-107: { model: opus, role: builder, tokens: 194736 }
   lib-206: { model: sonnet, role: builder, tokens: 110000 }
   plg-109: { model: sonnet, role: builder, tokens: 150000 }
-  lib-207: { model: sonnet, role: builder }
+  lib-207: { model: sonnet, role: builder, tokens: 199855 }
+  lib-106: { model: haiku, role: builder }
+  plg-111: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1388,17 +1390,23 @@ Log:
 - 2026-12-09T18:46:50Z lib-105: done
 
 ### LIB-106 Implement settings store that preserves unknown keys
-status: backlog
+status: doing
+agent: lib-106
+lease: 2026-12-09T21:48:23Z
 depends: LIB-102
 group: add-library
 priority: urgent
 tags: model:haiku, m1, library persistence
+updated: 2026-12-09T21:03:23Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.6. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (settings test for unknown-key round trip passes)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T21:03:23Z lib-106: claimed
 
 ### LIB-107 Implement migration runner with pre-migration copy, restore on failure, and newer-schema refusal
 status: done
@@ -1733,24 +1741,27 @@ Log:
 - 2026-12-09T20:51:13Z lib-206: done
 
 ### LIB-207 Implement folder import with natural sort, cover file pickup, nested subfolders to folder of books
-status: doing
+status: done
 agent: lib-207
-lease: 2026-12-09T21:39:45Z
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-09T20:54:45Z
+updated: 2026-12-09T21:07:59Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (natural-sort and subfolder tests pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (natural-sort and subfolder tests pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:52:32Z lead: moved to ready
 - 2026-12-09T20:54:45Z lib-207: claimed
+- 2026-12-09T21:07:58Z lib-207: checked acceptance item 1
+- 2026-12-09T21:07:58Z lib-207: checked acceptance item 2
+- 2026-12-09T21:07:59Z lib-207: folder import, natural sort, cover persistence done; commit 8a64568
+- 2026-12-09T21:07:59Z lib-207: done
 
 ### LIB-208 Implement zip import with streaming extraction, traversal rejection, free-space check and partial cleanup
 status: backlog
@@ -3644,12 +3655,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
-status: ready
+status: doing
+agent: plg-111
+lease: 2026-12-09T21:48:27Z
 depends: PLG-106, PLG-109
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-09T21:02:33Z
+updated: 2026-12-09T21:03:27Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.11. Model tier: sonnet.
 
@@ -3659,6 +3672,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T21:02:33Z lead: moved to ready
+- 2026-12-09T21:03:27Z plg-111: claimed
 
 ### PLG-112 Accept the `texts` capability in manifest validation and add manifest and permission-summary fixtures for a texts-only and a texts-plus-search plugin
 status: backlog
