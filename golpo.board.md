@@ -52,6 +52,7 @@ agents:
   ply-101: { model: sonnet, role: builder, tokens: 80000 }
   lib-202: { model: haiku, role: builder, tokens: 70000 }
   ply-115: { model: sonnet, role: builder }
+  ply-102: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -704,24 +705,28 @@ Log:
 - 2026-12-09T18:39:40Z lead: moved to ready
 
 ### FND-409 Handle safe areas, 200% text scale, rotation without losing state, and the landscape navigation rail with multi-column lists
-status: doing
+status: done
 agent: fnd-409
-lease: 2026-12-09T19:31:49Z
 depends: FND-406, FND-407
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T18:46:49Z
+updated: 2026-12-09T18:56:52Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Large text", "Device with a notch", "Rotating to landscape", "Navigation rail in landscape" and "Rail accessibility" scenarios pass on portrait and landscape phone fixtures and a tablet fixture
-- [ ] `make check` passes
+- [x] "Large text", "Device with a notch", "Rotating to landscape", "Navigation rail in landscape" and "Rail accessibility" scenarios pass on portrait and landscape phone fixtures and a tablet fixture
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:39:40Z lead: moved to ready
 - 2026-12-09T18:46:49Z fnd-409: claimed
+- 2026-12-09T18:55:20Z fnd-409: heartbeat
+- 2026-12-09T18:56:52Z fnd-409: checked acceptance item 1
+- 2026-12-09T18:56:52Z fnd-409: checked acceptance item 2
+- 2026-12-09T18:56:52Z fnd-409: Adaptive rail/bar shell, AdaptiveColumnList, safe areas, 200% text; 5 scenarios and fixture matrix tests pass
+- 2026-12-09T18:56:52Z fnd-409: done
 
 ### FND-410 Add version, build number and open-source licences to Settings
 status: ready
@@ -2073,7 +2078,7 @@ depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T18:52:03Z
+updated: 2026-12-09T18:58:04Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.2. Model tier: sonnet.
 
@@ -2083,6 +2088,9 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:52:03Z lead: moved to ready
+- 2026-12-09T18:53:52Z ply-102: claimed
+- 2026-12-09T18:58:04Z ply-102: Paused by lead on 2026-12-09 to save tokens; partial work, if any, is uncommitted in the agent worktree under .claude/worktrees
+- 2026-12-09T18:58:04Z ply-102: released
 
 ### PLY-103 Implement `BookTimeline` mapping files and chapters to one position, with duration correction and chapter-less fallback
 status: backlog
@@ -2246,7 +2254,7 @@ depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T18:53:41Z
+updated: 2026-12-09T18:58:04Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.15. Model tier: sonnet.
 
@@ -2256,6 +2264,9 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:53:41Z lead: moved to ready
+- 2026-12-09T18:54:56Z ply-115: claimed
+- 2026-12-09T18:58:04Z ply-115: Paused by lead on 2026-12-09 to save tokens; partial work, if any, is uncommitted in the agent worktree under .claude/worktrees
+- 2026-12-09T18:58:04Z ply-115: released
 
 ### PLY-201 Write `features/playback-background/*.feature` for every playback-background scenario (tag @playback-background) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
@@ -3252,14 +3263,12 @@ Log:
 - 2026-12-09T18:37:24Z plg-103: done
 
 ### PLG-104 Implement network-permission validation and `DomainAllowlist` matching with a pinned Public Suffix List snapshot, IDNA normalisation and rejection of IP literals, localhost and public-suffix wildcards
-status: doing
-agent: plg-104
-lease: 2026-12-09T19:30:26Z
+status: ready
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-09T18:45:26Z
+updated: 2026-12-09T18:58:03Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.4. Model tier: opus.
 
@@ -3270,6 +3279,9 @@ Acceptance:
 Log:
 - 2026-12-09T18:44:47Z lead: moved to ready
 - 2026-12-09T18:45:26Z plg-104: claimed
+- 2026-12-09T18:55:30Z plg-104: heartbeat
+- 2026-12-09T18:58:03Z plg-104: Paused by lead on 2026-12-09 to save tokens; partial work, if any, is uncommitted in the agent worktree under .claude/worktrees
+- 2026-12-09T18:58:03Z plg-104: released
 
 ### PLG-105 Implement the strict manifest reader (UTF-8 only, duplicate-key rejection) and RFC 8785 canonical JSON encoder with the JCS reference test vectors
 status: done
