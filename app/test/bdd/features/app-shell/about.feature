@@ -2,7 +2,6 @@
 @app-shell @widget
 Feature: About and diagnostics
 
-  @wip
   Scenario: Viewing version
     Given the app is running on the "Library" tab
     When I tap the "Settings" destination

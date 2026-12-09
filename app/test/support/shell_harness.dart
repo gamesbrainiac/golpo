@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/features/library/library_screen.dart';
+import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -15,10 +16,15 @@ import 'device_fixtures.dart';
 /// The semantics handle held open while a scenario plays a screen reader user.
 SemanticsHandle? screenReaderHandle;
 
+/// The version info every scenario sees unless it asks for other values.
+const testAppInfo = AppInfo(version: '1.2.3', buildNumber: '45');
+
 /// Pumps the real app root, starting at [location], and waits for it to settle.
+/// The app version is [appInfo] (the fixed [testAppInfo] by default).
 Future<void> pumpGolpoApp(
   WidgetTester tester, {
   String location = AppRoutes.library,
+  AppInfo appInfo = testAppInfo,
 }) async {
   recordedLibraryOffset = null;
   systemPops = [];
@@ -32,6 +38,7 @@ Future<void> pumpGolpoApp(
       overrides: [
         themeModeStoreProvider.overrideWithValue(store),
         initialThemeModeProvider.overrideWithValue(initialMode),
+        appInfoProvider.overrideWithValue(appInfo),
       ],
       child: GolpoApp(initialLocation: location),
     ),

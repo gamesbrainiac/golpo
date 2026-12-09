@@ -15,6 +15,6 @@ void main() {
       await theAppIsRunningOnTheTab(tester, 'Library');
       await iTapTheDestination(tester, 'Settings');
       await theAppVersionAndBuildNumberAreVisible(tester);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +13,11 @@ class SettingsScreen extends StatelessWidget {
     return PlaceholderScreen(
       title: 'Settings',
       children: [
-        Expanded(child: ListView(children: const [AppearanceSection()])),
+        Expanded(
+          child: ListView(
+            children: const [AppearanceSection(), AboutSection()],
+          ),
+        ),
       ],
     );
   }
@@ -67,6 +72,78 @@ class AppearanceSection extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// The About section: the app version and build number, and the licences.
+class AboutSection extends ConsumerWidget {
+  const AboutSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final info = ref.watch(appInfoProvider);
+    final theme = Theme.of(context);
+    final known = info.buildNumber.isNotEmpty;
+    final shown = known
+        ? '${info.version} (${info.buildNumber})'
+        : info.version;
+    final spoken = known
+        ? 'Version ${info.version}, build ${info.buildNumber}'
+        : 'Version ${info.version}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 4),
+          child: Semantics(
+            header: true,
+            child: Text('About', style: theme.textTheme.titleMedium),
+          ),
+        ),
+        Semantics(
+          label: spoken,
+          container: true,
+          excludeSemantics: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              children: [
+                const Expanded(child: Text('Version')),
+                Text(shown, key: const ValueKey('app-version')),
+              ],
+            ),
+          ),
+        ),
+        Semantics(
+          button: true,
+          label: 'Open-source licences',
+          container: true,
+          excludeSemantics: true,
+          onTap: () => _showLicences(context, info.version),
+          child: InkWell(
+            key: const ValueKey('licences-row'),
+            onTap: () => _showLicences(context, info.version),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: const Row(
+                children: [
+                  Expanded(child: Text('Open-source licences')),
+                  Icon(Icons.chevron_right),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showLicences(BuildContext context, String version) {
+    showLicensePage(
+      context: context,
+      applicationName: 'Golpo',
+      applicationVersion: version,
     );
   }
 }
