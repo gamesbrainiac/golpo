@@ -41,9 +41,12 @@ agents:
   fnd-405: { model: sonnet, role: builder, tokens: 75526 }
   plg-103: { model: sonnet, role: builder, tokens: 90000 }
   plg-105: { model: opus, role: builder }
-  lib-104: { model: sonnet, role: builder }
+  lib-104: { model: sonnet, role: builder, tokens: 101641 }
   fnd-406: { model: sonnet, role: builder, tokens: 85000 }
   plg-106: { model: haiku, role: builder }
+  fnd-409: { model: sonnet, role: builder }
+  lib-105: { model: sonnet, role: builder }
+  lib-103: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1254,17 +1257,21 @@ Log:
 - 2026-12-09T18:31:54Z lib-102: done
 
 ### LIB-103 Implement the storage root resolver and relative path guard rejecting absolute and `..` paths
-status: backlog
+status: ready
 depends: LIB-102, LIB-101
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
+updated: 2026-12-09T18:40:15Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (unit tests for traversal and root-swap pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:40:15Z lead: moved to ready
 
 ### LIB-104 Implement `LibraryRepository` interface and Drift implementation for books, folders and ordering with transactional writes
 status: done
@@ -1290,17 +1297,21 @@ Log:
 - 2026-12-09T18:39:28Z lib-104: done
 
 ### LIB-105 Implement progress storage with debounced writes, clamping, last-played time, pause time, per-book speed, the position before finish and the `lastPlayedBook` query
-status: backlog
+status: ready
 depends: LIB-104
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
+updated: 2026-12-09T18:40:15Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (progress tests pass for clamp and restart)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:40:15Z lead: moved to ready
 
 ### LIB-106 Implement settings store that preserves unknown keys
 status: backlog
@@ -3200,25 +3211,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-105 Implement the strict manifest reader (UTF-8 only, duplicate-key rejection) and RFC 8785 canonical JSON encoder with the JCS reference test vectors
-status: doing
+status: done
 agent: plg-105
-lease: 2026-12-09T19:24:33Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-09T18:39:33Z
+updated: 2026-12-09T18:40:14Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.5. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/canonical_json_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/canonical_json_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:30:55Z lead: moved to ready
 - 2026-12-09T18:31:54Z plg-105: claimed
 - 2026-12-09T18:39:33Z plg-105: heartbeat
+- 2026-12-09T18:40:14Z plg-105: checked acceptance item 1
+- 2026-12-09T18:40:14Z plg-105: checked acceptance item 2
+- 2026-12-09T18:40:14Z plg-105: Strict manifest reader (readManifestBytes) and RFC 8785 canonicalJson in f36e864; Duplicate key rejected green; make check passes
+- 2026-12-09T18:40:14Z plg-105: done
 
 ### PLG-106 Implement API version negotiation (`api-too-new`, `api-unsupported`) with the host's supported version set as a single constant
 status: doing
