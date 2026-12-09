@@ -1,3 +1,6 @@
+# Deferred and owner-run scenarios never run in plain flutter test either (make test).
+exclude_tags: "wip || owner-run"
+
 tags:
   golden:
   # Layer and deferral tags generated from feature files (tools/bdd/tags.mjs).

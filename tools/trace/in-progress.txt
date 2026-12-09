@@ -2,3 +2,4 @@
 # Capabilities of active changes that are not listed here are reported as "not yet enforced".
 bootstrap-foundation:bdd-traceability
 add-plugin-runtime:plugin-package
+bootstrap-foundation:app-shell
