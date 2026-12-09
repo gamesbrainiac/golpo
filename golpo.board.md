@@ -47,14 +47,15 @@ agents:
   fnd-409: { model: sonnet, role: builder }
   lib-105: { model: sonnet, role: builder, tokens: 100460 }
   lib-103: { model: sonnet, role: builder, tokens: 72824 }
-  plg-104: { model: opus, role: builder }
+  plg-104: { model: opus, role: builder, tokens: 175646 }
   fnd-407: { model: haiku, role: builder, tokens: 80864 }
   ply-101: { model: sonnet, role: builder, tokens: 80000 }
   lib-202: { model: haiku, role: builder, tokens: 70000 }
   ply-115: { model: sonnet, role: builder }
-  ply-102: { model: sonnet, role: builder }
+  ply-102: { model: sonnet, role: builder, tokens: 139093 }
   fnd-408: { model: sonnet, role: builder }
   lib-204: { model: opus, role: builder }
+  ply-103: { model: sonnet, role: builder }
 ---
 
 # Golpo
