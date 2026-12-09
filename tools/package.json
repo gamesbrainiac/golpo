@@ -1,0 +1,12 @@
+{
+  "name": "golpo-tools",
+  "private": true,
+  "type": "module",
+  "description": "Node tooling for Golpo: cucumber-js suite for tooling capabilities",
+  "scripts": {
+    "test": "cucumber-js"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "13.3.0"
+  }
+}

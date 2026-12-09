@@ -20,7 +20,7 @@ agents:
   fnd-104: { model: haiku, role: builder, tokens: 46249 }
   fnd-105: { model: haiku, role: builder, tokens: 45000 }
   fnd-106: { model: haiku, role: builder, tokens: 45000 }
-  fnd-403: { model: sonnet, role: builder }
+  fnd-403: { model: sonnet, role: builder, tokens: 59617 }
   fnd-107: { model: sonnet, role: builder }
   fnd-201: { model: sonnet, role: builder }
 ---
@@ -154,12 +154,14 @@ Log:
 - 2026-12-09T17:53:08Z fnd-106: done
 
 ### FND-107 Add `make run-android` and `make install-android` for the host toolchain (pinned Flutter installed locally, existing Android SDK, `adb` from platform-tools on PATH via `make setup`), which build a debug APK and install and launch it on a USB-connected device, and document enabling developer mode and USB debugging on the Samsung Galaxy Tab S8 (SM-X700) in `docs/first-device-test.md`
-status: ready
+status: doing
+agent: fnd-107
+lease: 2026-12-09T18:39:15Z
 depends: FND-106
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, repository skeleton
-updated: 2026-12-09T17:53:23Z
+updated: 2026-12-09T17:54:15Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.7. Model tier: sonnet.
 
@@ -168,22 +170,28 @@ Acceptance:
 
 Log:
 - 2026-12-09T17:53:23Z lead: moved to ready
+- 2026-12-09T17:54:15Z fnd-107: claimed
 
 ### FND-201 Add the cucumber-js tooling suite in `tools/test/` with fixture-repo helpers and write `features/bdd-traceability/*.feature` covering every bdd-traceability scenario with pending steps
-status: ready
+status: done
+agent: fnd-201
 depends: FND-106
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, bdd harness and traceability
-updated: 2026-12-09T17:53:24Z
+updated: 2026-12-09T17:55:14Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `npm --prefix tools test` reports all bdd-traceability scenarios as pending, none undefined
+- [x] `npm --prefix tools test` reports all bdd-traceability scenarios as pending, none undefined
 
 Log:
 - 2026-12-09T17:53:24Z lead: moved to ready
+- 2026-12-09T17:54:14Z fnd-201: claimed
+- 2026-12-09T17:55:14Z fnd-201: checked acceptance item 1
+- 2026-12-09T17:55:14Z fnd-201: cucumber-js 13.3.0; 13 bdd-traceability scenarios all pending; World fixture helpers (createFixtureRepo, writeFile/Spec/Feature/InProgress, run, assert*)
+- 2026-12-09T17:55:14Z fnd-201: done
 
 ### FND-202 Implement the pure-Dart Gherkin runner for `@domain` features in `packages/golpo_core/test/bdd/` with a shared step registry that fails on undefined and ambiguous steps
 status: backlog
