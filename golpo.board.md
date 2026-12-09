@@ -89,6 +89,8 @@ agents:
   ply-111: { model: sonnet, role: builder, tokens: 159543 }
   plg-203: { model: opus, role: builder }
   lib-304: { model: sonnet, role: builder }
+  ply-113: { model: opus, role: builder }
+  lib-212: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1866,12 +1868,14 @@ Log:
 - 2026-12-09T22:15:23Z lib-211: done
 
 ### LIB-212 Add import summary and duplicate-choice dialogs
-status: ready
+status: doing
+agent: lib-212
+lease: 2026-12-09T23:05:52Z
 depends: LIB-205, LIB-206, LIB-211, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T22:17:47Z
+updated: 2026-12-09T22:20:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.12. Model tier: sonnet.
 
@@ -1881,6 +1885,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T22:17:47Z lead: moved to ready
+- 2026-12-09T22:20:52Z lib-212: claimed
 
 ### LIB-213 Add iOS document types and Android intent filters with `app/lib/platform/incoming_files/` share and open-in handling
 status: backlog
@@ -2536,12 +2541,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
-status: ready
+status: doing
+agent: ply-113
+lease: 2026-12-09T23:05:38Z
 depends: PLY-105, PLY-106, PLY-107, PLY-108
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T22:19:52Z
+updated: 2026-12-09T22:20:38Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.13. Model tier: opus.
 
@@ -2551,6 +2558,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T22:19:52Z lead: moved to ready
+- 2026-12-09T22:20:38Z ply-113: claimed
 
 ### PLY-114 Implement `PlaybackStore` and the library side of `BookSource` over `LibraryRepository` in `packages/golpo_core/lib/playback/store/` (position, pause time, speed, finished flag, last played book, files and chapters, folder display order) with contract tests shared with the fake
 status: backlog
@@ -4185,17 +4193,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-218 Write the "Time waiting for the user is not counted" scenario into `features/plugin-sandbox/` tagged `@plugin-sandbox` and `@wip 4.21`
-status: backlog
+status: ready
 depends: PLG-201
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-09T22:22:25Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.18. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports it covered or deferred and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T22:22:25Z lead: moved to ready
 
 ### PLG-219 Add a watchdog API that pauses and resumes a call's wall-clock deadline while a host-owned sheet waits for the user, with a 15 minute cap on the sheet
 status: backlog
