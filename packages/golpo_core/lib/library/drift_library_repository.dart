@@ -1,0 +1,415 @@
+/// Drift implementation of [LibraryRepository].
+library;
+
+import 'dart:async';
+import 'dart:math';
+
+import 'package:drift/drift.dart';
+
+import 'db/library_database.dart';
+import 'db/tables.dart';
+import 'library_repository.dart';
+import 'models.dart';
+import 'normalize.dart';
+
+/// Produces a new unique identifier.
+typedef IdGenerator = String Function();
+
+/// Called inside a write transaction after each statement group, with a label
+/// such as `book-inserted`. Throwing from it aborts and rolls back the whole
+/// transaction; tests use it to simulate a crash between two statements.
+typedef WriteStepHook = FutureOr<void> Function(String step);
+
+/// Generates RFC 4122 version 4 UUIDs from a secure random source (pure
+/// Dart, so the library needs no `uuid` dependency).
+String generateUuidV4([Random? random]) {
+  final rng = random ?? Random.secure();
+  final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')];
+  return '${hex.sublist(0, 4).join()}-${hex.sublist(4, 6).join()}-'
+      '${hex.sublist(6, 8).join()}-${hex.sublist(8, 10).join()}-'
+      '${hex.sublist(10).join()}';
+}
+
+/// [LibraryRepository] on a [LibraryDatabase].
+///
+/// Ordering strategy: dense integer positions. The children of a folder
+/// always hold `sortOrder` 0..n-1 in display order, and any insert, move,
+/// reorder or delete rewrites the affected sibling lists inside the same
+/// transaction as the change itself. Ties cannot occur, and the order is read
+/// back with `ORDER BY sortOrder, id`.
+class DriftLibraryRepository implements LibraryRepository {
+  /// Creates a repository over [db].
+  ///
+  /// [idGenerator] defaults to [generateUuidV4], [clock] to `DateTime.now`.
+  /// [writeStepHook] exists for crash simulation in tests.
+  DriftLibraryRepository(
+    this._db, {
+    IdGenerator? idGenerator,
+    DateTime Function()? clock,
+    WriteStepHook? writeStepHook,
+  }) : _newId = idGenerator ?? generateUuidV4,
+       _now = clock ?? DateTime.now,
+       _hook = writeStepHook;
+
+  final LibraryDatabase _db;
+  final IdGenerator _newId;
+  final DateTime Function() _now;
+  final WriteStepHook? _hook;
+
+  /// The clock reading cut to whole seconds, the precision Drift stores, so a
+  /// returned item equals the one read back.
+  DateTime _timestamp() {
+    final ms = _now().millisecondsSinceEpoch;
+    return DateTime.fromMillisecondsSinceEpoch(ms - ms % 1000);
+  }
+
+  Future<void> _step(String name) async => _hook?.call(name);
+
+  @override
+  Future<LibraryBook> createBook(NewBook book) => _db.transaction(() async {
+    final title = _validTitle(book.title);
+    final id = book.id ?? _newId();
+    if (await _row(id) != null) {
+      throw LibraryException(
+        LibraryErrorKind.duplicateId,
+        'An item with id $id already exists.',
+      );
+    }
+    await _requireFolder(book.parentId);
+    final position = await _childCount(book.parentId);
+    final addedAt = _timestamp();
+    await _db
+        .into(_db.items)
+        .insert(
+          ItemsCompanion.insert(
+            id: id,
+            kind: ItemKind.book,
+            title: title,
+            addedAt: addedAt,
+            parentId: Value(book.parentId),
+            sortOrder: Value(position),
+            titleNormalized: Value(normalizeTitle(title)),
+            author: Value(book.author),
+            coverPath: Value(book.coverPath),
+            sourceId: Value(book.sourceId),
+            sourceUrl: Value(book.sourceUrl),
+            contentHash: Value(book.contentHash),
+          ),
+        );
+    await _step('book-inserted');
+    for (var i = 0; i < book.files.length; i++) {
+      final file = book.files[i];
+      await _db
+          .into(_db.bookParts)
+          .insert(
+            BookPartsCompanion.insert(
+              id: _newId(),
+              bookId: id,
+              partIndex: i,
+              relativePath: file.relativePath,
+              durationMs: Value(file.durationMs),
+              sizeBytes: Value(file.sizeBytes),
+            ),
+          );
+    }
+    await _step('files-inserted');
+    for (var i = 0; i < book.chapters.length; i++) {
+      final chapter = book.chapters[i];
+      await _db
+          .into(_db.chapters)
+          .insert(
+            ChaptersCompanion.insert(
+              id: _newId(),
+              bookId: id,
+              chapterIndex: i,
+              title: chapter.title,
+              startMs: chapter.startMs,
+              endMs: chapter.endMs,
+            ),
+          );
+    }
+    await _step('chapters-inserted');
+    return LibraryBook(
+      id: id,
+      parentId: book.parentId,
+      sortOrder: position,
+      title: title,
+      addedAt: addedAt,
+      author: book.author,
+      coverPath: book.coverPath,
+      sourceId: book.sourceId,
+      sourceUrl: book.sourceUrl,
+      contentHash: book.contentHash,
+    );
+  });
+
+  @override
+  Future<LibraryFolder> createFolder({
+    required String title,
+    String? parentId,
+  }) => _db.transaction(() async {
+    final valid = _validTitle(title);
+    await _requireFolder(parentId);
+    final id = _newId();
+    final position = await _childCount(parentId);
+    final addedAt = _timestamp();
+    await _db
+        .into(_db.items)
+        .insert(
+          ItemsCompanion.insert(
+            id: id,
+            kind: ItemKind.folder,
+            title: valid,
+            addedAt: addedAt,
+            parentId: Value(parentId),
+            sortOrder: Value(position),
+            titleNormalized: Value(normalizeTitle(valid)),
+          ),
+        );
+    await _step('folder-inserted');
+    return LibraryFolder(
+      id: id,
+      parentId: parentId,
+      sortOrder: position,
+      title: valid,
+      addedAt: addedAt,
+    );
+  });
+
+  @override
+  Future<LibraryItem?> getItem(String id) async {
+    final row = await _row(id);
+    return row == null ? null : _toItem(row);
+  }
+
+  @override
+  Future<BookDetails?> getBook(String id) async {
+    final row = await _row(id);
+    if (row == null || row.kind != ItemKind.book) return null;
+    final parts =
+        await (_db.select(_db.bookParts)
+              ..where((t) => t.bookId.equals(id))
+              ..orderBy([(t) => OrderingTerm.asc(t.partIndex)]))
+            .get();
+    final chapters =
+        await (_db.select(_db.chapters)
+              ..where((t) => t.bookId.equals(id))
+              ..orderBy([(t) => OrderingTerm.asc(t.chapterIndex)]))
+            .get();
+    return BookDetails(
+      book: _toItem(row) as LibraryBook,
+      files: [
+        for (final p in parts)
+          BookFile(
+            id: p.id,
+            index: p.partIndex,
+            relativePath: p.relativePath,
+            durationMs: p.durationMs,
+            sizeBytes: p.sizeBytes,
+          ),
+      ],
+      chapters: [
+        for (final c in chapters)
+          BookChapter(
+            id: c.id,
+            index: c.chapterIndex,
+            title: c.title,
+            startMs: c.startMs,
+            endMs: c.endMs,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<List<LibraryItem>> listChildren(String? parentId) async => [
+    for (final row in await _childrenQuery(parentId).get()) _toItem(row),
+  ];
+
+  @override
+  Stream<List<LibraryItem>> watchChildren(String? parentId) =>
+      _childrenQuery(parentId)
+          .watch()
+          .map((rows) => [for (final row in rows) _toItem(row)]);
+
+  @override
+  Future<void> rename(String id, String title) => _db.transaction(() async {
+    final valid = _validTitle(title);
+    await _requireRow(id);
+    await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+      ItemsCompanion(
+        title: Value(valid),
+        titleNormalized: Value(normalizeTitle(valid)),
+      ),
+    );
+  });
+
+  @override
+  Future<void> move(String id, {String? newParentId, int? index}) =>
+      _db.transaction(() async {
+        final row = await _requireRow(id);
+        await _requireFolder(newParentId);
+        if (newParentId != null && row.kind == ItemKind.folder) {
+          // Walk up from the destination; meeting [id] means a cycle.
+          String? cursor = newParentId;
+          while (cursor != null) {
+            if (cursor == id) {
+              throw LibraryException(
+                LibraryErrorKind.cycle,
+                'Folder $id cannot move into itself or a descendant.',
+              );
+            }
+            cursor = (await _requireRow(cursor)).parentId;
+          }
+        }
+        final oldParent = row.parentId;
+        final target = [
+          for (final r in await _childrenQuery(newParentId).get())
+            if (r.id != id) r.id,
+        ];
+        target.insert(
+          (index ?? target.length).clamp(0, target.length).toInt(),
+          id,
+        );
+        await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+          ItemsCompanion(parentId: Value(newParentId)),
+        );
+        await _step('parent-updated');
+        await _writeOrder(newParentId, target);
+        await _step('target-reordered');
+        if (oldParent != newParentId) {
+          await _closeUp(oldParent);
+        }
+      });
+
+  @override
+  Future<void> reorder(String? parentId, List<String> orderedIds) =>
+      _db.transaction(() async {
+        final current = [
+          for (final r in await _childrenQuery(parentId).get()) r.id,
+        ];
+        final sameSet =
+            orderedIds.length == current.length &&
+            orderedIds.toSet().length == orderedIds.length &&
+            current.toSet().containsAll(orderedIds);
+        if (!sameSet) {
+          throw const LibraryException(
+            LibraryErrorKind.invalidOrder,
+            'Reorder must list every child of the folder exactly once.',
+          );
+        }
+        await _writeOrder(parentId, orderedIds);
+      });
+
+  @override
+  Future<void> delete(String id) => _db.transaction(() async {
+    final row = await _requireRow(id);
+    await (_db.delete(_db.items)..where((t) => t.id.equals(id))).go();
+    await _step('item-deleted');
+    await _closeUp(row.parentId);
+  });
+
+  // -- helpers --------------------------------------------------------------
+
+  String _validTitle(String title) {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw const LibraryException(
+        LibraryErrorKind.invalidTitle,
+        'A title cannot be empty.',
+      );
+    }
+    return trimmed;
+  }
+
+  Future<Item?> _row(String id) =>
+      (_db.select(_db.items)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<Item> _requireRow(String id) async =>
+      await _row(id) ??
+      (throw LibraryException(
+        LibraryErrorKind.notFound,
+        'No library item with id $id.',
+      ));
+
+  /// Throws unless [id] is null (the root) or an existing folder.
+  Future<void> _requireFolder(String? id) async {
+    if (id == null) return;
+    final row = await _requireRow(id);
+    if (row.kind != ItemKind.folder) {
+      throw LibraryException(
+        LibraryErrorKind.notAFolder,
+        'Item $id is a book, not a folder.',
+      );
+    }
+  }
+
+  SimpleSelectStatement<$ItemsTable, Item> _childrenQuery(String? parentId) =>
+      _db.select(_db.items)
+        ..where(
+          (t) => parentId == null
+              ? t.parentId.isNull()
+              : t.parentId.equals(parentId),
+        )
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.sortOrder),
+          (t) => OrderingTerm.asc(t.id),
+        ]);
+
+  Future<int> _childCount(String? parentId) async {
+    final count = _db.items.id.count();
+    final query = _db.selectOnly(_db.items)
+      ..addColumns([count])
+      ..where(
+        parentId == null
+            ? _db.items.parentId.isNull()
+            : _db.items.parentId.equals(parentId),
+      );
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  /// Rewrites sibling positions to 0..n-1 following [orderedIds], touching
+  /// only rows whose position changes.
+  Future<void> _writeOrder(String? parentId, List<String> orderedIds) async {
+    final existing = {
+      for (final r in await _childrenQuery(parentId).get()) r.id: r.sortOrder,
+    };
+    for (var i = 0; i < orderedIds.length; i++) {
+      final id = orderedIds[i];
+      if (existing[id] == i) continue;
+      await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+        ItemsCompanion(sortOrder: Value(i)),
+      );
+    }
+  }
+
+  /// Closes the gap left in [parentId] by a removed or moved-out child.
+  Future<void> _closeUp(String? parentId) async => _writeOrder(parentId, [
+    for (final r in await _childrenQuery(parentId).get()) r.id,
+  ]);
+
+  LibraryItem _toItem(Item row) => switch (row.kind) {
+    ItemKind.folder => LibraryFolder(
+      id: row.id,
+      parentId: row.parentId,
+      sortOrder: row.sortOrder,
+      title: row.title,
+      addedAt: row.addedAt,
+    ),
+    ItemKind.book => LibraryBook(
+      id: row.id,
+      parentId: row.parentId,
+      sortOrder: row.sortOrder,
+      title: row.title,
+      addedAt: row.addedAt,
+      author: row.author,
+      coverPath: row.coverPath,
+      sourceId: row.sourceId,
+      sourceUrl: row.sourceUrl,
+      contentHash: row.contentHash,
+    ),
+  };
+}

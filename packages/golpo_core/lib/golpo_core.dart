@@ -4,4 +4,8 @@ library;
 export 'design/tokens.dart';
 export 'library/db/library_database.dart';
 export 'library/db/tables.dart';
+export 'library/drift_library_repository.dart';
+export 'library/library_repository.dart';
+export 'library/models.dart';
+export 'library/normalize.dart';
 export 'src/plugins/plugins.dart';

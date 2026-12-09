@@ -1,13 +1,16 @@
-/// Failing step definitions for the library-persistence domain features.
+/// Step definitions for the library-persistence domain features.
 ///
-/// Every step throws until the task named by the scenario's `@LIB-1xx` tag
-/// implements it.
+/// Steps owned by a finished task are real (see `library_repository_world.dart`
+/// for the repository ones); every other step throws until the task named by
+/// the scenario's `@LIB-1xx` tag implements it.
 library;
 
+import 'library_repository_world.dart';
 import 'registry.dart';
 
 /// Registers the library-persistence steps.
 void registerLibraryPersistenceSteps(StepRegistry registry) {
+  registerLibraryRepositorySteps(registry);
   registry.define('the bookmarks feature registered a backup section', (
     ctx,
     args,
@@ -191,40 +194,6 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   registry.define('results update without blocking typing', (ctx, args) {
     throw UnimplementedError('results update without blocking typing');
   });
-  registry.define('a library with nested folders and edited titles', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError('a library with nested folders and edited titles');
-  });
-  registry.define('the app is force-quit and relaunched', (ctx, args) {
-    throw UnimplementedError('the app is force-quit and relaunched');
-  });
-  registry.define('the same structure, titles and order are shown', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError('the same structure, titles and order are shown');
-  });
-  registry.define('the app is killed while a library change is being saved', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError(
-      'the app is killed while a library change is being saved',
-    );
-  });
-  registry.define(
-    'on relaunch the library reflects either the whole change or none of it',
-    (ctx, args) {
-      throw UnimplementedError(
-        'on relaunch the library reflects either the whole change or none of it',
-      );
-    },
-  );
-  registry.define('one part of a multi-file book is missing', (ctx, args) {
-    throw UnimplementedError('one part of a multi-file book is missing');
-  });
   registry.define(
     'the book is flagged partial and available parts remain listed',
     (ctx, args) {
@@ -369,12 +338,6 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   });
   registry.define('it is ignored and kept intact', (ctx, args) {
     throw UnimplementedError('it is ignored and kept intact');
-  });
-  registry.define('a book is renamed and moved to another folder', (ctx, args) {
-    throw UnimplementedError('a book is renamed and moved to another folder');
-  });
-  registry.define('its identifier and progress are unchanged', (ctx, args) {
-    throw UnimplementedError('its identifier and progress are unchanged');
   });
   registry.define('a backup is restored', (ctx, args) {
     throw UnimplementedError('a backup is restored');
