@@ -1871,24 +1871,27 @@ Log:
 - 2026-12-09T22:15:23Z lib-211: done
 
 ### LIB-212 Add import summary and duplicate-choice dialogs
-status: doing
+status: done
 agent: lib-212
-lease: 2026-12-09T23:05:52Z
 depends: LIB-205, LIB-206, LIB-211, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T22:20:52Z
+updated: 2026-12-09T22:42:45Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget tests pass at 200% text scale)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget tests pass at 200% text scale)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T22:17:47Z lead: moved to ready
 - 2026-12-09T22:20:52Z lib-212: claimed
+- 2026-12-09T22:42:45Z lib-212: checked acceptance item 1
+- 2026-12-09T22:42:45Z lib-212: checked acceptance item 2
+- 2026-12-09T22:42:45Z lib-212: duplicate-choice and summary dialogs done
+- 2026-12-09T22:42:45Z lib-212: done
 
 ### LIB-213 Add iOS document types and Android intent filters with `app/lib/platform/incoming_files/` share and open-in handling
 status: backlog
