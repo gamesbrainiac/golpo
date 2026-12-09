@@ -1,6 +1,6 @@
 @playback-engine @domain
 Feature: Queue and auto-play next
-  When a book ends and auto-play is on, the next queued book starts, or else the
+  At the end of a book with auto-play on, the next queued book starts, or else the
   next book in the same folder in the folder's display order.
 
   @wip @PLY-110
