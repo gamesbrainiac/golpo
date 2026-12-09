@@ -78,9 +78,10 @@ agents:
   lib-106: { model: haiku, role: builder, tokens: 89471 }
   plg-111: { model: sonnet, role: builder, tokens: 80906 }
   ply-108: { model: sonnet, role: builder, tokens: 161729 }
-  ply-202: { model: sonnet, role: builder }
+  ply-202: { model: sonnet, role: builder, tokens: 65593 }
   lib-210: { model: sonnet, role: builder }
   lib-111: { model: sonnet, role: builder }
+  ply-109: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2410,12 +2411,14 @@ Log:
 - 2026-12-09T21:26:28Z ply-108: done
 
 ### PLY-109 Implement `PositionSaver` with 5 second cadence and event-triggered saves
-status: ready
+status: doing
+agent: ply-109
+lease: 2026-12-09T22:14:06Z
 depends: PLY-104, PLY-115
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T21:28:17Z
+updated: 2026-12-09T21:29:06Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.9. Model tier: opus.
 
@@ -2425,6 +2428,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T21:28:17Z lead: moved to ready
+- 2026-12-09T21:29:06Z ply-109: claimed
 
 ### PLY-110 Implement queue, auto-play next in the folder's display order and end-of-book marking as finished
 status: backlog
@@ -2545,25 +2549,28 @@ Log:
 - 2026-12-09T20:32:07Z ply-201: done
 
 ### PLY-202 Add iOS audio session and background mode config and Android foreground service and permissions in `app/ios/` and `app/android/`
-status: doing
+status: done
 agent: ply-202
-lease: 2026-12-09T22:10:14Z
 depends: PLY-201
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
-updated: 2026-12-09T21:25:14Z
+updated: 2026-12-09T21:35:02Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/config_assertions_test.dart` passes (manifest and plist assertion test passes and both debug builds succeed)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/config_assertions_test.dart` passes (manifest and plist assertion test passes and both debug builds succeed)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:10:31Z lead: moved to ready
 - 2026-12-09T21:21:03Z lead: moved to ready
 - 2026-12-09T21:25:14Z ply-202: claimed
+- 2026-12-09T21:35:02Z ply-202: checked acceptance item 1
+- 2026-12-09T21:35:02Z ply-202: checked acceptance item 2
+- 2026-12-09T21:35:02Z ply-202: Android/iOS background audio config, assertion test, docs; android and iOS sim builds ok
+- 2026-12-09T21:35:02Z ply-202: done
 
 ### PLY-203 Implement the audio_service handler with media session metadata, cover art and skip actions
 status: backlog
@@ -3869,7 +3876,7 @@ depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
-updated: 2026-12-09T21:02:34Z
+updated: 2026-12-09T21:37:22Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.1. Model tier: sonnet.
 
@@ -3879,6 +3886,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T21:02:34Z lead: moved to ready
+- 2026-12-09T21:37:22Z lead: moved to ready
 
 ### PLG-202 Scaffold `packages/golpo_plugin_host/`, vendor a pinned quickjs-ng release under `native/quickjs/` with its licence, and add `hook/build.dart` compiling it for Android, iOS and the CI host
 status: backlog
