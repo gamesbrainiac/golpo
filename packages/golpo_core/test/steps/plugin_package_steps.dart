@@ -97,7 +97,10 @@ void registerPluginPackageSteps(StepRegistry registry) {
       'a manifest text containing the key {string} twice with different values',
       (ctx, args) {
         final key = args[0]! as String;
-        final first = jsonEncode({..._validManifest, key: 'first-value'});
+        final first = jsonEncode({
+          ..._strictReaderManifest,
+          key: 'first-value',
+        });
         // Without the repeat the manifest must be accepted, so a rejection
         // can only come from the duplicate.
         final baseline = readManifestBytes(utf8.encode(first));
@@ -459,7 +462,7 @@ void _registerManifestSteps(StepRegistry registry) {
 }
 
 /// A manifest that passes structural parsing, for steps that alter one entry.
-const _validManifest = <String, Object?>{
+const _strictReaderManifest = <String, Object?>{
   'id': 'org.example.catalog',
   'name': 'Example',
   'version': '1.0.0',

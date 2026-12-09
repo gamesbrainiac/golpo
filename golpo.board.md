@@ -40,7 +40,7 @@ agents:
   plg-102: { model: sonnet, role: builder, tokens: 103747 }
   fnd-405: { model: sonnet, role: builder, tokens: 75526 }
   plg-103: { model: sonnet, role: builder, tokens: 90000 }
-  plg-105: { model: opus, role: builder }
+  plg-105: { model: opus, role: builder, tokens: 120233 }
   lib-104: { model: sonnet, role: builder, tokens: 101641 }
   fnd-406: { model: sonnet, role: builder, tokens: 85000 }
   plg-106: { model: haiku, role: builder }
@@ -1297,12 +1297,14 @@ Log:
 - 2026-12-09T18:39:28Z lib-104: done
 
 ### LIB-105 Implement progress storage with debounced writes, clamping, last-played time, pause time, per-book speed, the position before finish and the `lastPlayedBook` query
-status: ready
+status: doing
+agent: lib-105
+lease: 2026-12-09T19:26:12Z
 depends: LIB-104
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T18:40:15Z
+updated: 2026-12-09T18:41:12Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.5. Model tier: sonnet.
 
@@ -1312,6 +1314,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:40:15Z lead: moved to ready
+- 2026-12-09T18:41:12Z lib-105: claimed
 
 ### LIB-106 Implement settings store that preserves unknown keys
 status: backlog
@@ -3235,24 +3238,27 @@ Log:
 - 2026-12-09T18:40:14Z plg-105: done
 
 ### PLG-106 Implement API version negotiation (`api-too-new`, `api-unsupported`) with the host's supported version set as a single constant
-status: doing
+status: done
 agent: plg-106
-lease: 2026-12-09T19:24:24Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:haiku, m1, plugin package format and verification
-updated: 2026-12-09T18:39:24Z
+updated: 2026-12-09T18:42:44Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.6. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/api_version_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/api_version_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:38:03Z lead: moved to ready
 - 2026-12-09T18:39:24Z plg-106: claimed
+- 2026-12-09T18:42:43Z plg-106: checked acceptance item 1
+- 2026-12-09T18:42:44Z plg-106: checked acceptance item 2
+- 2026-12-09T18:42:44Z plg-106: API version negotiation with one supported-version constant; 3 scenarios green
+- 2026-12-09T18:42:44Z plg-106: done
 
 ### PLG-107 Implement the archive reader in `packages/golpo_plugin_host/lib/src/install/archive_reader.dart` with entry allowlist, unsafe-path and symlink rejection, and a streaming 5 MB byte budget into a staging directory
 status: backlog
