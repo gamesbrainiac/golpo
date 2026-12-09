@@ -1,0 +1,418 @@
+# Spec Delta
+
+## Purpose
+
+Defines how the chapters of a companion text are matched to the chapters of an audiobook, how the user can correct the match, how the Text tab follows the audio at chapter level, and how it estimates and scrolls to a position inside a matched chapter by proportion of words, optionally refined by user correction points. There is no sentence-level alignment and no speech model.
+
+## ADDED Requirements
+
+### Requirement: Chapters are matched; positions inside them are only estimates
+Text and audio SHALL be matched at chapter level: each audio chapter maps to at most one text chapter. Inside a matched chapter the system MAY show only an estimated position (see "Estimated position inside a chapter"). It MUST NOT highlight a sentence or word, claim sentence-level alignment, or use a speech model.
+
+#### Scenario: Playback inside a chapter
+- **GIVEN** audio chapter 3 is matched to text chapter 3 and the text is following
+- **WHEN** the audio advances ten minutes within chapter 3
+- **THEN** the reader scrolls so the estimated paragraph stays in view and no sentence or word is highlighted
+
+#### Scenario: No alignment claims
+- **WHEN** the match summary and the correction screen are displayed
+- **THEN** they mention chapters only and no timestamp-to-text mapping is shown
+
+### Requirement: Automatic matching on link
+When a text is linked, and when audio chapters or the text change, the system SHALL compute a match without user action. It SHALL compare normalised titles (case, diacritics, punctuation, the words "chapter", "part" and "book", numerals written as digits, words or Roman numerals), then ordinal numbers, then document order, and SHALL prefer a consistent monotonic order over isolated title coincidences.
+
+#### Scenario: Matching by title
+- **GIVEN** audio chapters "Chapter 1" to "Chapter 24" and text chapters "CHAPTER I." to "CHAPTER XXIV."
+- **WHEN** the text is linked
+- **THEN** each audio chapter is matched to the text chapter with the same number
+
+#### Scenario: Matching by order
+- **GIVEN** audio chapters titled "Track 01" to "Track 12" and 12 text chapters with unrelated titles
+- **WHEN** the text is linked
+- **THEN** chapters are matched in order and the summary notes that matching used order only
+
+#### Scenario: Different numbering styles
+- **GIVEN** audio chapter "Chapter Twelve" and text chapter "XII. The Storm"
+- **WHEN** matching runs
+- **THEN** they are matched
+
+#### Scenario: Matching is deterministic
+- **WHEN** matching runs twice on the same inputs
+- **THEN** the results are identical
+
+### Requirement: Front and back matter tolerance
+Text chapters recognised as front or back matter (title page, contents, preface, foreword, dedication, copyright, licence, appendix, notes, "About this edition") and audio chapters such as "Opening credits", "End credits" or "Introduction by the reader" SHALL be excluded from ordinal alignment and matched only when titles agree.
+
+#### Scenario: Gutenberg licence ignored
+- **GIVEN** a Gutenberg text with a header, 27 chapters and a licence section, and an audiobook with 27 chapters plus "Opening Credits"
+- **WHEN** matching runs
+- **THEN** the 27 audio chapters match the 27 text chapters and the opening credits and licence stay unmatched
+
+#### Scenario: Preface present in both
+- **GIVEN** the audiobook has a chapter "Preface" and the text has a chapter "Preface"
+- **WHEN** matching runs
+- **THEN** those two are matched by title
+
+### Requirement: Match summary and confidence
+The system SHALL summarise the result as "N of M audio chapters matched" and SHALL classify each match as confident or uncertain. When fewer than all audio chapters are matched, or any match is uncertain, the card SHALL say so and offer "Review chapter matches".
+
+#### Scenario: Full match
+- **WHEN** all 24 audio chapters are matched confidently
+- **THEN** the card and the correction screen show "24 of 24 audio chapters matched"
+
+#### Scenario: Partial match
+- **WHEN** 20 of 24 audio chapters are matched and 3 matches are uncertain
+- **THEN** the summary reads "20 of 24 audio chapters matched, 3 to check" with a "Review chapter matches" action
+
+#### Scenario: Summary is read by screen readers
+- **WHEN** a screen reader focuses the summary
+- **THEN** it reads the whole sentence including the number to check
+
+### Requirement: Manual correction screen
+"Review chapter matches" SHALL open a screen listing every audio chapter with its matched text chapter or "Not matched". The user SHALL be able to change a row by choosing a text chapter from the text's contents (or "No match"), SHALL see uncertain rows highlighted, and SHALL be able to reset all rows to the automatic result. Edits SHALL be saved as manual and persist.
+
+#### Scenario: Correct a mismatch
+- **WHEN** the user sets audio chapter 5 to text chapter 6 and returns
+- **THEN** the pair is saved as manual and the summary updates
+
+#### Scenario: Set no match
+- **WHEN** the user chooses "No match" for the "Opening credits" row
+- **THEN** that chapter is unmatched and stays unmatched on re-matching
+
+#### Scenario: Reset to automatic
+- **WHEN** the user taps "Reset to automatic" and confirms
+- **THEN** all manual edits are discarded and the automatic match is restored
+
+#### Scenario: Correction screen is accessible
+- **WHEN** a screen reader user edits a row
+- **THEN** each row announces "Audio chapter 5, Chapter 5, matched to text chapter, Chapter 5" and the picker is operable without drag gestures at 44 pt targets
+
+### Requirement: Manual choices survive re-matching
+When matching reruns because the text, the audio chapters or the audiobook's metadata changed, manual rows SHALL be kept where both chapters still exist, and dropped with a notice where they do not. A replaced text SHALL start without manual rows.
+
+#### Scenario: Audio chapters edited
+- **GIVEN** the user corrected chapter 5
+- **WHEN** the book's chapter list is re-read with the same 24 chapters
+- **THEN** the correction remains
+
+#### Scenario: Chapter removed
+- **WHEN** a manually matched text chapter no longer exists after a text replacement
+- **THEN** its row is cleared and a notice states how many manual matches were dropped
+
+### Requirement: Text tab follows the audio chapter
+The Text tab SHALL by default follow the audio chapter: when playback enters a new audio chapter that has a match, the reader SHALL move to the matched text chapter at the estimated position, unless following is off. A follow indicator SHALL be visible while following: "Following the audio chapter" when no estimate exists, otherwise "Estimated position".
+
+#### Scenario: Audio advances to the next chapter
+- **GIVEN** the Text tab is following and chapter 3 ends
+- **WHEN** playback enters chapter 4
+- **THEN** the reader shows the start of text chapter 4 (the estimated paragraph after a seek into the middle of a chapter) and announces the change politely
+
+#### Scenario: Opening the Text tab
+- **GIVEN** playback is in chapter 7 and the reader is following
+- **WHEN** the Text tab opens
+- **THEN** it shows the estimated paragraph of text chapter 7 (its start when no estimate exists), unless a reading position was saved while the user was last reading in that same chapter and following was not active
+
+#### Scenario: Indicator visible
+- **WHEN** the reader is following
+- **THEN** it shows "Following the audio chapter" or "Estimated position" as a text label, not colour alone
+
+#### Scenario: Playback paused
+- **GIVEN** playback is paused
+- **WHEN** the user seeks to another audio chapter
+- **THEN** the reader follows to the matched chapter
+
+### Requirement: Leaving follow mode
+Scrolling the text by hand, choosing a chapter from the text contents, or following a link to another chapter SHALL stop following. The text SHALL then stay where the user left it, including when the audio enters another chapter. The "Estimated position" indicator SHALL remain visible in its off state.
+
+#### Scenario: Navigate to another chapter
+- **WHEN** the user picks chapter 10 in the text contents while audio is in chapter 4
+- **THEN** the reader shows chapter 10 and the "Estimated position" indicator is shown as off
+
+#### Scenario: Scroll within the chapter
+- **WHEN** the user scrolls within text chapter 4 while audio is in chapter 4
+- **THEN** following stops, the text stays where the user scrolled and the indicator is shown as off
+
+#### Scenario: Following stays off across chapter changes
+- **GIVEN** the reader is not following
+- **WHEN** audio enters chapter 5
+- **THEN** the reader does not move
+
+### Requirement: Listen from this chapter
+When the reader shows a text chapter that is matched to an audio chapter other than the one playing, it SHALL offer "Listen from this chapter". Activating it SHALL seek playback to the start of that audio chapter, resume following and keep the current play or pause state.
+
+#### Scenario: Jump audio to the text
+- **GIVEN** audio is in chapter 4 and the reader shows text chapter 10 matched to audio chapter 10
+- **WHEN** the user taps "Listen from this chapter"
+- **THEN** playback seeks to the start of audio chapter 10 and the reader resumes following
+
+#### Scenario: Not offered when already there
+- **WHEN** the reader shows the chapter matched to the playing audio chapter
+- **THEN** the action is not shown
+
+#### Scenario: Unmatched text chapter
+- **WHEN** the reader shows a text chapter with no audio match
+- **THEN** the action is not shown and a note says "No matching audio chapter"
+
+### Requirement: Turning follow back on
+The "Estimated position" indicator SHALL be a toggle. Tapping it while off SHALL move the reader to the estimated paragraph (the chapter start when no estimate exists) and resume following. Switching from the Text tab to Cover and back SHALL also resume following. If the playing chapter has no match the indicator SHALL be disabled and read "No matching text for this audio chapter".
+
+#### Scenario: Tap the indicator
+- **GIVEN** the reader is in text chapter 10, not following, and audio is in chapter 4
+- **WHEN** the user taps "Estimated position"
+- **THEN** the reader shows text chapter 4 at the estimated paragraph and the indicator is shown as on
+
+#### Scenario: Cover and back to Text
+- **GIVEN** the reader is not following
+- **WHEN** the user switches to Cover and then back to Text
+- **THEN** the reader shows the estimated paragraph and following is on
+
+#### Scenario: Tap the indicator while following
+- **GIVEN** the reader is following
+- **WHEN** the user taps "Estimated position"
+- **THEN** following turns off and the text stays where it is
+
+#### Scenario: Audio chapter without text
+- **GIVEN** audio is in "Opening credits" with no match
+- **WHEN** the reader is open
+- **THEN** the indicator is disabled with the explanatory label
+
+### Requirement: Unmatched chapters
+Audio chapters without a match SHALL leave the reader where it is and show a persistent note "No matching text for this chapter". Text chapters without an audio match SHALL remain readable. Unmatched chapters SHALL never be hidden from either list.
+
+#### Scenario: Entering an unmatched audio chapter
+- **GIVEN** the reader is following in chapter 3
+- **WHEN** playback enters an unmatched audio chapter
+- **THEN** the reader keeps showing chapter 3 and shows the note
+
+#### Scenario: Unmatched text chapter is readable
+- **WHEN** the user opens a text chapter with no audio match
+- **THEN** it opens normally
+
+### Requirement: Audiobooks without chapter metadata
+When an audiobook has no chapter metadata, its files SHALL act as chapters if there are several. A one-file audiobook without chapters SHALL get no estimate by default; the card SHALL say "This audiobook has no chapters" and offer an opt-in switch "Estimate position over the whole book (rough)", off by default and remembered per book. When on, the book is treated as one chapter spanning the text body (front and back matter excluded). Free reading SHALL always work.
+
+#### Scenario: Files as chapters
+- **GIVEN** an audiobook of 12 MP3 files without chapter metadata and a 12-chapter text
+- **WHEN** the text is linked
+- **THEN** files are treated as chapters and matched in order
+
+#### Scenario: Single file, no chapters
+- **GIVEN** a one-file audiobook without chapters and a 27-chapter text
+- **WHEN** the text is linked
+- **THEN** the card shows the no-chapters message with the whole-book estimate switch off, and the reader shows no marker and does not auto-scroll
+
+#### Scenario: Opting in to the whole-book estimate
+- **GIVEN** a one-file audiobook without chapters and a linked text
+- **WHEN** the user turns on "Estimate position over the whole book (rough)"
+- **THEN** the reader follows by whole-book word proportion with the marker, and the choice is still on after restart
+
+#### Scenario: Opting out again
+- **GIVEN** the whole-book estimate is on
+- **WHEN** the user turns it off
+- **THEN** the marker and auto-scroll stop and stored correction points are kept for later
+
+#### Scenario: Whole-book estimate can be corrected
+- **GIVEN** a one-file audiobook without chapters with the whole-book estimate on and far off
+- **WHEN** the user taps a paragraph and chooses "I'm hearing this"
+- **THEN** the estimate interpolates through that correction point
+
+### Requirement: Matching is local, fast and testable
+Matching SHALL run on the device without network access, finish within 1 second for 500 audio chapters against 500 text chapters, run off the UI isolate, and be covered by golden fixtures of real-world titles (numbered, titled, Roman numeral, parts and chapters, collections of stories).
+
+#### Scenario: Offline matching
+- **GIVEN** airplane mode
+- **WHEN** a text is linked from the device
+- **THEN** matching completes and the summary is shown
+
+#### Scenario: Large book
+- **WHEN** 500 audio chapters are matched against 500 text chapters
+- **THEN** matching completes within 1 second in the performance test
+
+### Requirement: Estimated position inside a chapter
+Within a matched chapter, the system SHALL map the audio fraction (position in the chapter divided by the chapter's duration) to the same fraction of the chapter's text counted in words, not paragraphs or characters. Words in front or back matter inside a text chapter that chapter matching excludes SHALL NOT be counted. The mapping SHALL depend on position only, never on playback speed.
+
+#### Scenario: Halfway through the audio
+- **GIVEN** a matched chapter of 4,000 counted words
+- **WHEN** the audio is exactly halfway through the chapter
+- **THEN** the estimate is the paragraph containing word 2,000
+
+#### Scenario: Playback speed does not matter
+- **GIVEN** the audio is at 50 percent of the chapter at 1.0x
+- **WHEN** the speed is changed to 2.0x at the same position
+- **THEN** the estimated paragraph does not change
+
+#### Scenario: Excluded front matter is not counted
+- **GIVEN** a text chapter begins with 300 words of recognised front matter followed by 3,700 words of story
+- **WHEN** the audio is at 50 percent of its chapter
+- **THEN** the estimate is the paragraph containing story word 1,850
+
+### Requirement: Cheap recomputation from a link-time index
+Word offsets per paragraph and chapter SHALL be indexed once when the text is linked and stored with the link, and rebuilt with the converted cache. Recomputing the estimate SHALL take constant or logarithmic time per position update, run off the audio path, and have no measurable effect on audio playback.
+
+#### Scenario: Index built at link time
+- **WHEN** a text is linked
+- **THEN** the word-offset index exists before the Text tab first opens and no parsing happens on open
+
+#### Scenario: Index rebuilt after cache loss
+- **WHEN** the converted cache is rebuilt from the stored file
+- **THEN** the index is rebuilt with it and the estimate gives the same results as before
+
+#### Scenario: Audio is unaffected
+- **WHEN** a 100,000-word chapter plays with the Text tab open in the performance test
+- **THEN** each recomputation stays within 1 millisecond and audio output shows no underruns or position drift
+
+### Requirement: Auto-scroll while following
+While following, the Text tab SHALL keep the estimated paragraph in view by smooth, infrequent scrolling. It SHALL use a dead band so small estimate changes do not scroll, SHALL never scroll backwards for a backward seek smaller than that dead band, and SHALL jump rather than animate when reduced motion is on. It SHALL work in portrait and landscape.
+
+#### Scenario: Smooth and infrequent
+- **GIVEN** the reader is following and the estimated paragraph is inside the comfortable zone
+- **WHEN** the audio advances a few seconds
+- **THEN** the reader does not scroll
+
+#### Scenario: Paragraph leaves the comfortable zone
+- **WHEN** the estimated paragraph moves below the comfortable zone
+- **THEN** the reader scrolls once with a short ease so that paragraph sits near the upper third of the text area
+
+#### Scenario: Tiny backward seek
+- **WHEN** the user seeks back 5 seconds and the estimated paragraph is still in view
+- **THEN** the reader does not scroll
+
+#### Scenario: Reduced motion
+- **GIVEN** the system asks for reduced motion
+- **WHEN** auto-scroll is needed
+- **THEN** the reader moves without animation and with the same dead band
+
+#### Scenario: Landscape
+- **GIVEN** the Text tab is following in landscape
+- **WHEN** the audio advances
+- **THEN** auto-scroll behaves as in portrait
+
+### Requirement: Margin marker and follow indicator
+The Text tab SHALL show a subtle marker in the margin beside the estimated paragraph, with the accessible label "Audio is about here". It SHALL NOT highlight a sentence or word. The indicator SHALL read "Estimated position" and SHALL show an on state while following and an off state otherwise, distinguishable by more than colour. The marker SHALL be a shape plus position, not colour alone, and SHALL keep 3 to 1 contrast against the margin.
+
+#### Scenario: Marker beside the paragraph
+- **WHEN** the estimated paragraph is on screen
+- **THEN** a marker appears in the margin beside it and the paragraph text is not highlighted
+
+#### Scenario: Marker label
+- **WHEN** a screen reader focuses the marker
+- **THEN** it reads "Audio is about here"
+
+#### Scenario: Marker off screen
+- **GIVEN** the user scrolled far from the estimate
+- **WHEN** the estimated paragraph is out of view
+- **THEN** no marker is drawn and the "Estimated position" indicator is shown as off
+
+### Requirement: Manual scroll turns following off
+Scrolling by hand SHALL turn following off and stop auto-scroll; the marker SHALL keep tracking the estimate while it is in view. Auto-scroll SHALL resume only when the user turns following back on (see "Turning follow back on"), never on its own when the audio changes chapter.
+
+#### Scenario: User scrolls
+- **GIVEN** the reader is following
+- **WHEN** the user drags the text
+- **THEN** auto-scroll stops, the marker keeps tracking the estimate and the indicator is shown as off
+
+#### Scenario: Resume
+- **GIVEN** following is off
+- **WHEN** the user taps "Estimated position"
+- **THEN** the reader scrolls to the estimated paragraph and auto-scroll resumes
+
+#### Scenario: Chapter change after manual scroll
+- **GIVEN** the user scrolled by hand inside chapter 4
+- **WHEN** the audio enters chapter 5
+- **THEN** the reader does not move and following stays off
+
+### Requirement: Correction points ("I'm hearing this")
+Tapping a paragraph SHALL offer "I'm hearing this", which stores a correction point (audio position, text position) for that book and chapter. The estimate SHALL be piecewise linear in words between chapter start, correction points and chapter end. Positions MUST stay monotonic: a new point SHALL replace earlier points that it contradicts.
+
+#### Scenario: Add a point
+- **GIVEN** the estimate puts the audio at paragraph 20 while the narrator is reading paragraph 35
+- **WHEN** the user taps paragraph 35 and chooses "I'm hearing this"
+- **THEN** the marker moves to paragraph 35 and later positions interpolate from there to the chapter end
+
+#### Scenario: Contradicting point replaces earlier points
+- **GIVEN** points exist at audio 10:00 to paragraph 30 and audio 20:00 to paragraph 60
+- **WHEN** the user marks audio 15:00 as paragraph 70
+- **THEN** the 20:00 point is replaced and the points remain increasing in both audio and text
+
+#### Scenario: Paragraph actions need no long-press
+- **WHEN** the user taps a paragraph
+- **THEN** the paragraph actions open without a long-press and text selection and link taps still work
+
+### Requirement: Correction points are durable and clearable
+Correction points SHALL persist across restarts and SHALL be included in library backup. They SHALL be discarded when the text is unlinked or replaced. When a chapter match is edited, only the points of chapters whose own match changed SHALL be discarded; points of every other chapter SHALL be kept. The user SHALL be able to clear the corrections of one chapter or of the whole book after a confirmation.
+
+#### Scenario: Survive restart
+- **GIVEN** a chapter has two correction points
+- **WHEN** the app is force-quit and reopened
+- **THEN** the estimate still uses both points
+
+#### Scenario: Included in backup
+- **WHEN** a backup is exported and restored with the text file reattached
+- **THEN** the correction points are restored
+
+#### Scenario: Discarded on match change
+- **WHEN** the user changes audio chapter 5 to match a different text chapter
+- **THEN** the correction points of chapter 5 are removed
+
+#### Scenario: Untouched chapters keep their points
+- **GIVEN** chapters 3 and 5 each have correction points
+- **WHEN** the user changes only the match of audio chapter 5
+- **THEN** the correction points of chapter 3 are unchanged
+
+#### Scenario: Clear corrections
+- **WHEN** the user chooses "Clear corrections" for this book and confirms
+- **THEN** all its points are removed and the estimate falls back to pure proportion
+
+### Requirement: Listen from about here
+Tapping a paragraph SHALL also offer "Listen from about here", which seeks the audio to the estimated time of that paragraph using the inverse of the estimate (including correction points). Playback SHALL continue in its current play or pause state and following SHALL resume.
+
+#### Scenario: Seek from the text
+- **GIVEN** audio is paused in chapter 4 and the reader shows paragraph 50 of its matched chapter
+- **WHEN** the user taps it and chooses "Listen from about here"
+- **THEN** the audio position moves to the estimated time of paragraph 50 and playback stays paused
+
+#### Scenario: Round trip
+- **WHEN** the user seeks to the estimated time of a paragraph
+- **THEN** the estimate then returns the same paragraph
+
+#### Scenario: Unmatched chapter
+- **WHEN** the reader shows a text chapter with no audio match
+- **THEN** "Listen from about here" is not offered
+
+### Requirement: Estimate boundaries and fallbacks
+Unmatched chapters and audiobooks without chapter metadata (other than the one-file case above) SHALL get no auto-scroll and no marker. Very short chapters (under 30 seconds or 100 words) SHALL use the chapter start without scrolling. Seeking SHALL update the estimate at once. Pausing or a sleep timer SHALL leave the marker in place. Remote outputs (Cast, AirPlay) SHALL behave identically because only position is used.
+
+#### Scenario: Unmatched chapter
+- **WHEN** the audio is in an unmatched chapter
+- **THEN** there is no marker, no auto-scroll and the existing note is shown
+
+#### Scenario: Very short chapter
+- **GIVEN** a matched chapter of 20 seconds
+- **WHEN** it plays
+- **THEN** the reader shows its start and does not scroll within it
+
+#### Scenario: Pause and sleep timer
+- **WHEN** playback pauses or the sleep timer fires
+- **THEN** the marker stays at the last estimated paragraph
+
+#### Scenario: Casting
+- **GIVEN** playback is on a Cast speaker
+- **WHEN** the audio advances
+- **THEN** the marker and auto-scroll behave as on the phone speaker
+
+### Requirement: Accessibility of the estimate
+Screen reader users SHALL be able to jump to the estimated paragraph with the "Estimated position" toggle action rather than having focus moved automatically. The paragraph actions SHALL be reachable as screen reader actions and have 44 by 44 point targets. System text scaling and reader font size changes SHALL NOT change the estimate, because it is based on word offsets.
+
+#### Scenario: Jump by action
+- **GIVEN** a screen reader is focused on the Text tab and the audio advances
+- **WHEN** the estimate moves
+- **THEN** focus does not move and the "Estimated position" toggle action moves focus to the estimated paragraph
+
+#### Scenario: Paragraph actions by screen reader
+- **WHEN** a screen reader focuses a paragraph
+- **THEN** "I'm hearing this" and "Listen from about here" are available as custom actions
+
+#### Scenario: Text scaling
+- **GIVEN** the estimated paragraph is paragraph 35
+- **WHEN** system text size changes to 200 percent
+- **THEN** the estimate is still paragraph 35 and it is brought into view

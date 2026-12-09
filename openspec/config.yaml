@@ -1,0 +1,215 @@
+schema: spec-driven
+
+context: |
+  Product: Golpo, a cross-platform (iOS 16.1+, Android 8 / API 26+) audiobook player with
+  BookPlayer-level playback and library features plus a plugin system for searching
+  catalogues and downloading audiobooks to the device for offline play.
+
+  Decisions already made with the product owner (do not reopen in artifacts):
+  - Framework: Flutter (stable channel), Dart. One codebase for both platforms.
+  - Plugins: third-party plugins are a manifest + a JavaScript bundle executed in an
+    embedded QuickJS sandbox. No native code is ever downloaded. Plugins reach the outside
+    world only through a capability-gated host API (declared network domains, a private
+    secure-storage namespace, download hand-off). Plugins never touch the file system or
+    the library directly; they return descriptors and the host does the work.
+  - Two build flavours from one codebase: "store" (App Store / Play Store rules,
+    GOLPO_STORE_SAFE on) and "open" (flag off; link, repository, QR, file and manifest-link
+    plugin installs; unverified plugins allowed with the mandatory warning, which cannot be
+    switched off). The open flavour has its own app id and name suffix so both can be
+    installed side by side. Open distribution: Android APK attached to GitHub Releases
+    (direct download; no F-Droid for now), iOS IPA through AltStore via an AltStore source.
+    Because the code repository is private, binaries and the AltStore source are published
+    from a separate public releases repository, `gamesbrainiac/golpo-releases` (fixed: the
+    AltStore source address cannot change later). Open flavour id suffix `.open`, display
+    name "Golpo Open". Release provenance is signed with an owner-held key now, moving to
+    GitHub attestations when they are available for the code repository. A lost Android
+    signing key means a new app id (accepted); pre-release tags are published but ignored
+    by the in-app update check.
+  - Manifest-link install (open flavour only): a plugin can also be installed from a link
+    to, or a file of, a `manifest.json` that names its JavaScript bundle and the bundle's
+    hash; Golpo fetches the bundle from beside the manifest, verifies the hash and any
+    signature, and shows the normal consent screen. Sandbox and permissions are unchanged.
+  - Plugin distribution outside store builds: a listener can install by pasting a package
+    URL or a GitHub repository address (latest release's `.golpo` asset), scanning a QR
+    code, or opening a package file. Package downloads follow HTTPS redirects. Plugins
+    installed from a link are checked for updates from that source and never update without
+    a tap; unsigned ones re-show the unverified consent. Store builds install only bundled
+    and verified registry plugins.
+  - Plugin capabilities: search, source (download), account (sign-in, entitlements,
+    credits), metadata (covers, details), progress-sync, texts (search for and provide
+    ebook files).
+  - Companion texts: one EPUB, MOBI or TXT file can be linked to an audiobook, either
+    added manually from the device or found and downloaded through a plugin with the
+    texts capability (entry points `searchTexts(query, page)` and
+    `getTextDownload(id, format)`). Project Gutenberg is the first-party example provider.
+    Chapters are matched automatically and can be corrected by the user. Within a matched
+    chapter the Text tab auto-scrolls to an ESTIMATED position: the audio's fraction of the
+    chapter maps to the same fraction of the chapter's text measured in words. A subtle
+    margin marker shows "about here" (never a highlighted sentence). Auto-scroll pauses when
+    the user scrolls by hand, and the text then stays where the user left it even when the
+    audio changes chapter; following resumes only when the user taps the "Estimated
+    position" toggle or switches Cover and back to Text. Tapping a paragraph
+    offers "I'm hearing this" (stores a correction point; the estimate interpolates between
+    correction points) and "Listen from about here" (seeks audio to the estimated time).
+    A one-file audiobook without chapters
+    gets a whole-book estimate only if the user opts in per book. Editing a chapter match
+    discards correction points only for the chapters whose match changed.
+    There is no speech model and no sentence-level alignment. Plugin-declared intro lengths
+    are a later addition. Texts exist only as
+    companions; Golpo is not a standalone ebook reader. Reading happens in a Text tab inside
+    the player (a Cover / Text switch), with the transport controls always visible.
+    DRM-protected ebooks are not supported.
+  - Audio output: playback works on the phone speaker, wired headphones, any connected
+    Bluetooth audio device (including AirPods), AirPlay speakers (iOS) and Cast speakers
+    (Android and iOS). The current output is always shown as an icon for its kind (phone,
+    headphones, Bluetooth, speaker), never as text alone, in the player, mini surfaces and
+    notifications. The player's Output control opens a "Play on" picker listing available
+    outputs with icon, name and kind, the current one marked, plus volume.
+  - Plugin authoring must be documented clearly and in depth for every capability.
+  - Notifications (mockups row "Notifications"): system media controls (Android: rewind 15,
+    previous chapter, next chapter, forward 30, add bookmark, play/pause, seek bar, output;
+    iOS lock screen: rewind 15, play/pause, forward 30, scrubber). Download progress is an
+    ongoing Android notification with Pause and Cancel and an iOS Live Activity (lock screen
+    and Dynamic Island). Download finished (action Play) and needs-attention (action goes to
+    the fix, e.g. Sign in) notify on both platforms. Sleep timer: Android countdown
+    notification in the final minutes with "Add 10 min" and "Turn off"; iOS notifies when
+    the timer has paused playback. Each type can be turned off in Settings.
+  - Spending is always host-mediated: every credit spend shows a host-owned confirmation
+    sheet, with no setting (app or plugin) that skips it.
+  - Money purchases are not supported anywhere: the plugin API has no money acquisition
+    method and no price display. Availability is only free, owned, or a credit cost.
+  - Source hosting: private GitHub repository `golpo` under the owner's personal account;
+    the owner is the human code owner for guardrail files.
+  - Audible: no real Audible integration and no DRM circumvention. The plugin API must make
+    an Audible-style plugin possible (account, credits, purchase, protected download with
+    key delivery) and this is proven by a reference plugin against a mock store that we run
+    in podman. Real first-party plugins are DRM-free: LibriVox and Open Library.
+  - Look and feel: dark-first "ink + amber" style. Tokens: ground #10131A, surface #1A1F2B,
+    raised #232A3A, text #EEF1F6, muted #9AA3B5, accent #F2B544, positive #8FE3D4,
+    danger #FFB4A0. Type: Sora (display), Inter (body). Bottom tabs: Library, Search,
+    Downloads, Settings (a leading navigation rail in landscape). Every screen supports
+    portrait and landscape on phones and tablets; the landscape player puts cover or text
+    on the left and controls on the right. A light theme is a variant. Mockups:
+    https://claude.ai/artifact/Y8P7jMUSsqN48EZooefmHi
+  - Containers: podman only (never docker) for the dev container, the mock store and CI
+    images. iOS builds run on a macOS runner outside containers.
+  - CI: GitHub Actions.
+
+  Decisions from the pre-implementation review (2026-12-09), binding:
+  - No plugin registry in v1. Trust levels in v1 are first-party and unverified only;
+    "verified" publishers and the registry are deferred to a later change. Store builds
+    install bundled plugins only. The owner holds the first-party signing key.
+  - Sign-in: `host.auth` exists only for plugins declaring the account capability, and the
+    consent screen lists the sign-in domains. Any account plugin may capture named cookies.
+    An unverified plugin with account gets a strong, explicit warning at install and again
+    each time it starts a sign-in.
+  - Installing a plugin whose id is already installed always goes through the update
+    rules: publisher key must match; unsigned may never replace signed; a signature fetch
+    error other than not-found is a failure, never a downgrade to unsigned.
+  - Credit spending: a plugin calling a store directly cannot be fully prevented. The host
+    compares the credit balance before and after account calls and suspends the plugin and
+    alerts the user on an unexplained or larger-than-confirmed drop. Document the residual
+    risk plainly.
+  - Sign-in callback scheme is per flavour; plugins read it from `host.auth.callbackUrl`.
+  - Host API 1.0 gains: optional `sampleUrl` and `sizeBytes` on getDetails; the single-use
+    confirmation token as a parameter of `acquire`; plugin-set User-Agent is passed through.
+  - Downloads hand-off: the download manager assigns the `bookId` at enqueue and passes it
+    with an idempotency key to the library's `addCompletedDownload`, so positions and
+    bookmarks made while downloading survive. Text downloads are quiet (Downloads tab only:
+    no progress notification, no Live Activity, no "ready to play").
+  - Cast on iOS is foreground-only; leaving the app while casting is explained to the user.
+    AirPlay and Bluetooth work in the background. No Cast hardware is available for testing:
+    Cast is verified against the simulated receiver only and marked as such.
+  - iOS minimum is 16.1. A Live Activity may update only at file boundaries while the app
+    is suspended; Cancel on the island opens the app's confirmation.
+  - Android media notification shows at most five actions; Add bookmark is the one that
+    overflows. iOS lock screen cannot show an output icon. Platform limits like these are
+    written as per-platform scenarios, never promised across both.
+  - A narrow mini player may omit the output icon. On iOS the "Play on" list shows the
+    current route, This phone and Cast rows plus a button opening the system picker.
+  - Sleep timer counts real (wall-clock) time while playing, not audio time.
+  - Android watched folder is a user-chosen folder via the system folder picker.
+  - Next book in a folder follows the folder's display order.
+  - GitHub Free plan, private repo: branch protection, enforced code-owner review and
+    environment approvals are NOT available. Guardrails are CI checks plus conventions
+    (squash merges only, PR-title Conventional Commits check, guardrail-file changes flagged
+    by a failing-until-acknowledged check). Releases and first-party plugin signing are
+    manual workflow runs started by the owner (bump version and changelog, then tag).
+  - CI cost: iOS builds run on main and on pull requests that touch iOS-relevant paths only.
+  - Containers: podman only, with one exception: on the macOS CI runner the mock store runs
+    as plain Node for iOS end-to-end tests. Never docker.
+  - Hardware checks: the owner has an iPhone with Dynamic Island and an Android phone.
+    Verification that needs a device is marked "owner-run" in the task and is not a gate
+    for agents; agents verify with simulators, emulators and fakes.
+  - Unified search sends queries to every enabled plugin including Project Gutenberg by
+    default, with a per-source toggle and a privacy note.
+  - Release candidates appear on GitHub Releases only, never in the AltStore source.
+  - App icon and store screenshots: placeholders until the owner supplies artwork.
+  - BDD: feature scenarios that are not yet implemented are tagged `@wip <task-id>` so the
+    main branch stays green; a capability is added to trace enforcement when its feature
+    task lands. Scenarios that only run on the host are tagged `@host` and skipped in the
+    container. Verify clauses name a runnable command.
+
+  Milestone M1 (owner decision, 2026-12-09) - first human test:
+  - The first real test is the owner running Golpo on a Samsung Galaxy Tab S8 (SM-X700,
+    Android tablet, arm64). Take the fastest route to it.
+  - Scope of the test build: core player only (import files, library, playback with
+    chapters, speed, skip, background audio and media notification, portrait and landscape
+    with the tablet layouts). No plugins, search or downloads in the test build.
+  - The plugin author documentation must be fully verified (every sample executed against
+    the SDK), built and committed by the time of that test. This pulls the plugin runtime,
+    the SDK and the reference plugins the guides use onto the milestone, as a track that
+    runs in parallel with the core player track.
+  - Toolchain: the pinned Flutter SDK is installed locally on the owner's Mac and the
+    existing Android SDK is used; builds are installed on the tablet over USB
+    (`make install-android`). The podman image is still built for CI but is not on the
+    milestone's critical path.
+  - Board: tasks on the milestone carry the tag `m1` and priority urgent; agents take those
+    first. The device test itself is add-playback task 6.3 (PLY-603). CI pipeline, Jev
+    helper, open distribution, search and downloads, and companion texts beyond what the
+    docs need come after M1.
+
+  Repository layout (target):
+    app/                      Flutter application (UI, platform glue)
+    packages/golpo_core/      pure Dart domain logic, no Flutter imports
+    packages/golpo_plugin_host/  QuickJS sandbox and host API
+    plugins/<id>/             first-party plugin sources (manifest.json, src/, tests)
+    packages/plugin_sdk/      TypeScript types, test harness and pack/sign CLI for authors
+    tools/                    mock store, board sync, jev helper, guardrail scripts
+    features/<capability>/    Gherkin feature files (the executable spec)
+    golpo.board.md            boardy kanban board, the source of truth for task state
+
+  Expected stack unless a design.md argues otherwise: Riverpod (state), Drift/SQLite
+  (persistence), just_audio + audio_service (playback, background, media session),
+  go_router (navigation), bdd_widget_test (Gherkin to widget tests), lefthook (git hooks).
+
+  Method: BDD. Every spec scenario is mirrored by a Gherkin scenario under
+  features/<capability>/ before the code exists (red first), tagged @<capability>.
+  CI fails when a spec scenario has no matching feature scenario.
+
+  Changes in dependency order: bootstrap-foundation, add-library, add-playback,
+  add-plugin-runtime, add-search-and-downloads, add-reference-plugins, add-companion-texts,
+  add-open-distribution.
+
+rules:
+  proposal:
+    - State what is out of scope.
+  specs:
+    - Write scenarios so they translate directly to Given/When/Then Gherkin; one observable behaviour per scenario.
+    - Cover error and offline conditions, not only the happy path.
+    - Include accessibility behaviour (screen reader labels, 44pt targets, text scaling) wherever a requirement has UI.
+  design:
+    - Name the packages and directories each decision touches, using the repository layout from the project context.
+  tasks:
+    - Make tasks atomic. One task is one reviewable commit by one agent in one session (roughly under 2 hours and under 400 changed lines).
+    - Within every group the first task writes the Gherkin feature files and failing step definitions for that group; implementation tasks follow.
+    - "End every task line with a metadata suffix in exactly this form: ` (verify: <command or observable check>; model: haiku|sonnet|opus; depends: <ids or none>)`."
+    - "In depends use task numbers from the same change (for example 2.1) or <change-name>/<number> for another change (for example bootstrap-foundation/3.2). Separate several with commas."
+    - "Choose model by difficulty: haiku for mechanical work (scaffolding, config, docs, simple widgets, fixtures); sonnet for ordinary feature work and tests; opus only for security-critical or concurrency-heavy work (sandbox, crypto, audio engine, download resume) and for cross-cutting integration."
+
+operations:
+  apply:
+    guidance:
+      - Take tasks from golpo.board.md with the boardy CLI (claim, heartbeat, log, check, done); never hand-edit the board.
+      - One subagent per task, on the model named in the task metadata.
+      - Run `make check` before marking a task done and keep reports under 150 words.

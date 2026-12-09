@@ -1,0 +1,113 @@
+# Design
+
+## Context
+
+See proposal.md (Why). This change sits on four others: `bootstrap-foundation` (BDD harness, shell with Search and Downloads tabs, design tokens), `add-library` (repository, storage root, `ImportService.addCompletedDownload(descriptor)` taking source id, source URL and optional metadata), `add-playback` (`BookSource`, a per-file completeness stream; the engine waits at the end of the last complete file) and `add-plugin-runtime` (`PluginGateway` with `search`, `getDetails`, `getAccount`, `signIn`, `getDownload`, `acquire`; `DownloadDescriptor` and `ContentKey` types; the library-private `SpendConfirmation` and confirmation controller; error taxonomy and rate-limit back-off; account orchestration; secure storage; the secure HTTP client policy). Requirements live in `specs/unified-search`, `specs/book-acquisition` and `specs/downloads`; this document explains how.
+
+Hard constraints from the project context: plugins return descriptors and never touch files; the host downloads, verifies, decrypts and hands off; spending is host-mediated; no DRM circumvention; podman only for containers; tests use fake plugins, not `add-reference-plugins`.
+
+Code placement:
+
+| Area | Location |
+| --- | --- |
+| Search coordinator, source adapters, query normaliser, badge mapping, duplicate matcher, recent searches | `packages/golpo_core/lib/src/search/` |
+| Acquisition controller (state machine), cost authority, audit store, pending-entitlement poller | `packages/golpo_core/lib/src/acquisition/` |
+| Download manager, queue, per-file state machine, verifier, decryptor, policies, `DownloadStore`, `TransferEngine` interface, `DownloadBookSource` | `packages/golpo_core/lib/src/downloads/` |
+| Drift tables `recent_searches`, `acquisition_attempts`, `downloads`, `download_files` and their migration | `packages/golpo_core/lib/library/db/migrations/` (registered with the library list) |
+| Gateway cancellation and descriptor-refresh adapters | `packages/golpo_plugin_host/lib/src/gateway/` |
+| Search tab, sources sheet, book detail, sample preview player | `app/lib/features/search/`, `app/lib/features/book_detail/` |
+| Downloads tab, notifications glue | `app/lib/features/downloads/` |
+| Native transfer engines (iOS URLSession background, Android WorkManager and foreground service), connectivity and free-space probes | `app/lib/platform/downloads/`, `app/ios/`, `app/android/` |
+| Gherkin | `features/unified-search/`, `features/book-acquisition/`, `features/downloads/` |
+| Fake plugins and a fake range server | `packages/golpo_core/test/fixtures/fake_plugins/`, `tools/fake-range-server/` |
+
+## Goals / Non-Goals
+
+**Goals:**
+- All policy (queue order, retry, verification, network rules, cost authority, confirmation) is pure Dart in `golpo_core`, tested with fakes and a fake clock; platform code only moves bytes and reports facts.
+- A failing, slow or hostile source can only affect its own section, its own download, its own spend attempt.
+- No byte-level state lives only in memory: restart and process death lose at most the bytes since the last flush.
+
+**Non-Goals:**
+- No change to plugin contracts; gaps found are listed in Open Questions.
+- No per-chapter download, no streaming playback of un-downloaded books, no cloud sync of the queue.
+
+## Decisions
+
+### D1. Search is a coordinator over `SearchSource` adapters
+`SearchCoordinator` (`golpo_core/lib/src/search/`) exposes a `Stream<SearchState>` for a query. Each `SearchSource` (`LibrarySearchSource` wrapping the library search from `add-library`, `PluginSearchSource` wrapping `PluginGateway.search`, and a text section per `texts`-capability plugin whose real `TextSearchSource` comes from `add-companion-texts`) is run concurrently and yields its own `SourceState` (loading, results, empty, error, authRequired, rateLimited, offline, timedOut). The coordinator merges them into one immutable state with fixed section order (library, then plugin order from plugin management), so late arrivals never reorder. Alternative: one future per source in the UI layer, rejected because cancellation, ordering and tests would be duplicated in widgets.
+
+### D2. Debounce, generations and cancellation
+The UI feeds text into a `QueryController` that normalises (trim, collapse, 200 character cap, 2 character floor), debounces 300 ms on an injected `Clock`, and stamps each issued query with a monotonically increasing generation. Results carry their generation and are discarded when stale; additionally each source call receives a `CancelToken` that the gateway maps to the sandbox's cancellation so the plugin's pending host operations abort. Pagination tokens are stored per generation and source, so a token can never cross queries. Per-source deadline is 15 s (the gateway's own deadline remains the hard limit). Alternative: rely on discarding only, rejected because a runaway plugin would keep burning its call budget.
+
+### D3. Search results are a view model, not plugin objects
+`SearchResultVm` is built from validated items only (`add-plugin-runtime` already drops invalid items): text truncated to display limits, at most 50 items per page, de-duplicated by id, availability mapped to a `Badge` enum with a spoken label. Covers load through a host image loader limited to the plugin's allowlisted HTTPS hosts, no cookies, 2 MB cap, placeholder otherwise. The duplicate matcher runs against a library index: exact on recorded (source id, item id) and fuzzy on diacritic-folded title plus first author (reusing the library's normaliser). Fuzzy matches only hint.
+
+### D4. Recent searches and source preferences
+Stored in Drift (`recent_searches`: query, last_used) with a cap of 10 and in the settings store (include-in-search per plugin, history on/off). Excluded from the library backup. Offline detection comes from the platform connectivity probe behind an interface; offline queries skip plugin sources entirely and the coordinator re-issues them on reconnect.
+
+### D5. Acquisition is a state machine that owns the cost
+`AcquisitionController` (`golpo_core/lib/src/acquisition/`) states: loadingDetails, ready, confirming, acquiring, pending, verifying, enqueuing, done, and error variants. It derives the action set from `getDetails` plus `getAccount` plus the library index, never from the search badge. It rejects non-positive or non-integer credit costs, any price, and unknown or non-credit methods (`credit` is the only valid method). Before confirming it re-fetches details if older than 60 s and compares cost to what was displayed.
+
+### D6. Confirmation reuses the runtime's `SpendConfirmation`, never skipped
+This change does not create a second confirmation type. The sheet, the single-use token and the "no other constructor" guard are `add-plugin-runtime` tasks 4.6 and 4.12; the detail screen calls that controller. The detail screen only adds the host-rendered credit button that opens that sheet. Every credit spend shows the sheet; there is no setting, in the app or a plugin, and no inline or one-tap mode that skips it. Money purchases are not supported, so there is no price display or money action. The audit store records the confirmation as always a sheet. Alternative: skip confirmation behind a setting, rejected by product decision.
+
+### D7. Uncertain outcomes are first-class
+After a confirmed `acquire` any failure other than a clean rejection (`not-entitled`, `auth-required`, `rate-limited`) is recorded as `unknown`, followed by an account refresh and an entitlement probe via `getDownload`. The controller never calls `acquire` twice for one confirmation, and `pending` is polled with `getDownload` (2 s doubling to 30 s, 2 minute cap), never by re-acquiring. The audit store (`acquisition_attempts`) keeps no token or credential and outlives plugin removal.
+
+### D8. Download state machine in core, bytes in a `TransferEngine`
+`DownloadManager` owns the queue and persists entries (`downloads`) and files (`download_files`: index, state, size, expected sha256, part length, validators, attempts). File states: pending, transferring, downloaded, verifying, decrypting, complete, failed. Entry states: queued, waiting (reason), active, paused, needsAttention (reason, fix), finished. Each entry has a `kind` (`audiobook` or `text`) and a `bookId` assigned at enqueue. A scheduler picks entries FIFO up to 2 active, one file at a time per entry. The `TransferEngine` interface (`start(file, offset, url, headers, allowlist)`, progress stream, `pause`, `cancel`) has three implementations: a Dart `HttpClient` engine (used by tests against `tools/fake-range-server/` and as the foreground fallback), `IosBackgroundEngine` and `AndroidWorkEngine`. Alternative: depend on a third-party downloader package for everything, rejected because allowlist and redirect enforcement, validators and decrypt integration need to be ours.
+
+### D9. Resume, verification and decryption pipeline
+Per file: transfer into `downloads/<entryId>/<n>.part`; on resume send `Range: bytes=<len>-` with `If-Range`; part length on disk is the truth, the database offset is advisory. On completion: length check, then SHA-256 in an isolate over the part file (re-read, so it works after resume), then decrypt in an isolate: CTR schemes stream with counter offset, GCM buffers to a temporary output and verifies the tag before the rename. Plain output is moved atomically into the staging directory used for hand-off. `sizeBytes` and `sha256` describe the transferred bytes (ciphertext when encrypted). Keys are read from the secure storage entry the gateway wrote at descriptor acceptance (runtime task 4.5) and deleted at completion or cancel.
+
+### D10. Descriptor refresh
+`DescriptorRefresher` calls `getDownload` when `expiresAt` is within 60 s, before every resume, and after 401, 403, 410. The refreshed descriptor must be structurally equal in file count, order, sizes and hashes, else the entry stops in needsAttention. Maximum 3 refreshes per run. `auth-required` maps to the "Sign in" fix; after sign-in the plugin account orchestration emits an event that resumes all entries of that plugin.
+
+### D11. Network and storage policy as pure functions
+`NetworkPolicy.decide(entry, networkKind, settings)` returns allow or a waiting reason; `StoragePolicy.check(remainingBytes, freeBytes)` requires remaining plus 10%. The platform supplies `NetworkKind` (wifi, ethernet, cellular, metered Wi-Fi treated as cellular, offline) and free bytes through interfaces in `app/lib/platform/downloads/`. A change event re-runs the scheduler.
+
+### D12. Transfer security
+The Dart engine uses the plugin host's secure HTTP client policy (allowlist, HTTPS only, redirect re-check, private-address block). Native engines get the allowlist and enforce it in the redirect delegate; Android also resolves through a custom DNS that rejects private ranges. iOS background URLSession cannot intercept name resolution, so the iOS engine pre-resolves and checks the first-hop host before starting each file and re-checks on every redirect; a residual rebinding window is accepted and documented in Risks. Descriptor headers go only to the file's own host and are kept in secure storage, not the database.
+
+### D13. Background and notifications
+Android: WorkManager with a foreground service (type `dataSync`) shows a progress notification, channels as defined in D16; Android 13 notification permission requested at first download, never blocking. iOS (minimum 16.1): background `URLSession` with a delegate relaunch handler; finalisation (verify, decrypt, hand-off) runs when the app is next given time, using a short background task when available, otherwise at next launch. Completion and attention notifications are local notifications with title only; text entries post none. Both platforms reconcile native task state with the database at startup (`DownloadReconciler`).
+
+### D14. Hand-off and play-while-downloading
+Hand-off goes through a registry keyed by entry `kind`. The `audiobook` handler calls `ImportService.addCompletedDownload` once all files are complete, passing the `bookId` assigned at enqueue (so positions and bookmarks made while downloading survive), ordered staged file paths, chapters, metadata, source id (plugin id) and source URL (`golpo://plugin/<pluginId>/book/<itemId>`), then marks the entry finished only on success; an idempotency key (entry id) makes a repeat after a crash a no-op. `add-companion-texts` registers the `text` handler; text entries are quiet: Downloads tab only, no progress notification, Live Activity, finished notification or Play action. Before hand-off, `DownloadBookSource` (implements `BookSource` from `add-playback`) exposes the staged complete files and a completeness stream, so the player can play from the staging directory; at hand-off the library moves the files and the source is swapped by book id. Alternative: register a partial book in the library at the first file, rejected because `addCompletedDownload` is defined for completed books and half-registered books complicate duplicates, backup and deletion.
+
+### D15. UI structure
+Search tab, book detail and Downloads tab are Riverpod providers over the core controllers, with widgets in the three `app/lib/features/` folders. Progress is throttled to 2 updates per second at the provider layer, accessibility announcements at 25% steps via a semantics live region. Empty, loading and error states reuse the foundation's empty-state widget.
+
+### D16. Notification surfaces
+Alerts use `flutter_local_notifications` (or an equivalent plugin behind a `DownloadNotifier` interface in `app/lib/features/downloads/`) with four Android channels across the two changes: "Download progress" (low), "Download finished", "Needs attention" and the sleep timer's own. The Android progress notification is owned by the foreground service in `app/android/` with type `dataSync` (Android 14 requires the declared type and permission `FOREGROUND_SERVICE_DATA_SYNC`); a single summary notification is updated from the queue state, throttled to 2 updates per second. Finished notifications are grouped under one summary; attention notifications are coalesced per plugin. The iOS Live Activity is a small ActivityKit widget extension in `app/ios/GolpoDownloadsActivity/` (SwiftUI, `ActivityAttributes` with title, progress and queued count), driven from Dart through a platform channel `golpo/live_activity` in `app/lib/platform/downloads/` with `start`, `update` and `end`. Action taps route through go_router deep links (`/downloads`, `/plugins/<id>/sign-in`, `/player/<bookId>`). Lock-screen text is titles and counts only. Per-type switches live in the settings store; the iOS permission is requested at first download. Alternatives: a third-party Live Activity plugin, rejected because it adds a dependency with a widget-extension template we cannot audit; local notifications as a progress surface on iOS, rejected because they cannot update live.
+
+## Risks / Trade-offs
+
+- [iOS background transfers finalise late because decrypt and hand-off need app time] → files show "Finishing" until processed; finalisation runs at next launch; documented in the device checklist.
+- [iOS DNS rebinding window on background sessions] → pre-resolve and redirect checks, HTTPS only, allowlist; accepted residual risk, tracked in the security tests.
+- [Descriptor lies about size or hash] → hard limits, abort on overrun, verification before library hand-off.
+- [A plugin double-charges on retry] → single-use tokens, unknown-outcome handling, duplicate warning, audit record; the store's own idempotency is outside our control.
+- [Large-file SHA-256 and decrypt cost battery and time] → isolates, per-file processing, runs only after each file.
+- [Play-while-downloading switch from staging to library copy could glitch] → covered by an integration task and the playback fake source contract.
+- [Fuzzy duplicate match is wrong] → it only hints and never blocks acquisition.
+- [Live Activity limits: about 8 hours of activity life, throttled update budget, and updates are only sent while the app runs; long background downloads may leave a stale bar] -> update only on 1% steps, end the activity cleanly at the limit, re-request when the app returns, and treat the activity as a convenience, never the source of truth.
+- [Live Activities can be disabled by the user] -> capability check before start; no progress surface otherwise. The iOS minimum is 16.1, so the OS version is never the reason.
+- [While the app is suspended the activity can only change at file boundaries, when the background session wakes the app] -> accepted by the owner and stated in the spec; Cancel on the island opens the app confirmation.
+- [Android 14 kills a `dataSync` service after its time limit] -> handle `onTimeout` by pausing and rescheduling through WorkManager.
+- [The extension target needs an Xcode project change and signing] -> the extension task is isolated and model opus; the Dart side is tested with a fake channel.
+
+## Migration Plan
+
+Additive Drift migration registered with the library migration list (new tables only); no data rewrite. Rollback restores the pre-migration database copy made by the library's migration runner. Existing library books are unaffected; entries and records created by this change are removable by dropping the four tables.
+
+## Open Questions
+
+- Exact default of the Wi-Fi-only setting on first launch is "on"; a first-run prompt is not planned.
+- Retention period of acquisition records (design assumes indefinite until the user clears history).
+- Resolved by the owner: host API 1.0 `getDetails` carries optional `sampleUrl` and `sizeBytes`, and `acquire` takes the confirmation token as a parameter; this change references them by those names.
+- Whether download progress should survive plugin removal (current assumption: entries of a removed plugin are cancelled and cleaned up).
+
+## Cross-change note
+
+The native download engines (tasks 3.16 and 3.17) are extended by `add-reference-plugins` tasks 4.19 and 4.20 so that debug builds can reach the mock store through the dev host mapping and development CA. Release builds are unaffected.

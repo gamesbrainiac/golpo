@@ -1,0 +1,8995 @@
+---
+boardy: 1
+title: Golpo
+id_prefix: T
+lease: 45m
+columns:
+  - { id: backlog, kind: backlog }
+  - { id: ready, kind: ready }
+  - { id: doing, kind: active, wip: 4 }
+  - { id: review, kind: review }
+  - { id: done, kind: done }
+  - { id: cancelled, kind: cancelled }
+x-source: openspec/changes/*/tasks.md
+---
+
+# Golpo
+
+## bootstrap-foundation
+
+### FND-101 Run `git init` if the directory is not yet a repository, then add `.gitignore`, `.editorconfig`, `LICENSE` placeholder and root `README.md` stub
+status: ready
+group: bootstrap-foundation
+priority: urgent
+tags: model:haiku, m1, repository skeleton
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.1. Model tier: haiku.
+
+Acceptance:
+- [ ] `git rev-parse --is-inside-work-tree && git status --short` shows only intended files and `git check-ignore build/ .dart_tool/ .jev/` matches all three
+
+### FND-102 Add version pins: `.fvmrc`, `.tool-versions`, `tools/versions.env` with Flutter, Dart, Node, JDK, Android API level and build-tools
+status: backlog
+depends: FND-101
+group: bootstrap-foundation
+priority: urgent
+tags: model:haiku, m1, repository skeleton
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.2. Model tier: haiku.
+
+Acceptance:
+- [ ] `grep -c = tools/versions.env` lists every tool named in design D3
+
+### FND-103 Create the Dart workspace: root `pubspec.yaml` with workspace members and `packages/golpo_core` as an empty pure-Dart package with one passing placeholder test
+status: backlog
+depends: FND-102
+group: bootstrap-foundation
+priority: urgent
+tags: model:haiku, m1, repository skeleton
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.3. Model tier: haiku.
+
+Acceptance:
+- [ ] `dart pub get && dart test packages/golpo_core` passes
+
+### FND-104 Create the Flutter app in `app/` with bundle id, iOS 16.1 and Android API 26 minimums, depending on `golpo_core` and joined to the workspace
+status: backlog
+depends: FND-103
+group: bootstrap-foundation
+priority: urgent
+tags: model:haiku, m1, repository skeleton
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.4. Model tier: haiku.
+
+Acceptance:
+- [ ] `flutter pub get && flutter analyze app` is clean and `flutter test app` passes the default test
+
+### FND-105 Add shared `analysis_options.yaml` with strict lints applied to all workspace members
+status: backlog
+depends: FND-104
+group: bootstrap-foundation
+priority: urgent
+tags: model:haiku, m1, repository skeleton
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.5. Model tier: haiku.
+
+Acceptance:
+- [ ] `dart analyze --fatal-infos` exits 0 across the workspace
+
+### FND-106 Add root `Makefile` with `help`, `setup`, `format`, `analyze`, `test` and `run` targets delegating to `tools/` scripts, using `flutter pub get` for workspace resolution once the app exists
+status: backlog
+depends: FND-105
+group: bootstrap-foundation
+priority: urgent
+tags: model:haiku, m1, repository skeleton
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.6. Model tier: haiku.
+
+Acceptance:
+- [ ] `make help` lists the six targets and `make format analyze test` exits 0
+
+### FND-107 Add `make run-android` and `make install-android` for the host toolchain (pinned Flutter installed locally, existing Android SDK, `adb` from platform-tools on PATH via `make setup`), which build a debug APK and install and launch it on a USB-connected device, and document enabling developer mode and USB debugging on the Samsung Galaxy Tab S8 (SM-X700) in `docs/first-device-test.md`
+status: backlog
+depends: FND-106
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, repository skeleton
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make install-android` exits 0 with the tablet connected and `adb shell pidof` finds the app; owner-run when no device is attached, otherwise `make build-android-host` produces `app/build/app/outputs/flutter-apk/app-debug.apk`
+
+### FND-201 Add the cucumber-js tooling suite in `tools/test/` with fixture-repo helpers and write `features/bdd-traceability/*.feature` covering every bdd-traceability scenario with pending steps
+status: backlog
+depends: FND-106
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `npm --prefix tools test` reports all bdd-traceability scenarios as pending, none undefined
+
+### FND-202 Implement the pure-Dart Gherkin runner for `@domain` features in `packages/golpo_core/test/bdd/` with a shared step registry that fails on undefined and ambiguous steps
+status: backlog
+depends: FND-201
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] runner unit tests pass for passing, undefined and ambiguous fixtures
+
+### FND-203 Wire `bdd_widget_test` and `build_runner` for `@widget` features, with `tools/bdd/sync-features.sh` copying `features/**` tagged `@widget` into `app/test/bdd/features/` (build_runner cannot read outside the package) and a check that generated files are up to date, generating into `app/test/bdd/` with shared steps in `app/test/steps/`
+status: backlog
+depends: FND-201
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] a sample `@widget` feature generates a test that passes under `flutter test app/test/bdd` and `bash tools/bdd/sync-features.sh --check` exits 0
+
+### FND-204 Add `make bdd` running the domain, widget and tooling suites and writing a combined result file and summary
+status: backlog
+depends: FND-202, FND-203
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make bdd` prints a per-feature summary and writes `build/bdd/results.json`; the "Report after a failure" scenario passes
+
+### FND-205 Implement the spec and feature parsers and name normalisation in `tools/trace/`
+status: backlog
+depends: FND-201
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `npm --prefix tools test -- trace-parse` passes cases for headings, outlines, tags and punctuation
+
+### FND-206 Implement the traceability comparison, `in-progress.txt` handling, orphan warnings and exit codes, exposed as `make trace`
+status: backlog
+depends: FND-205
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Missing feature scenario", "Everything covered" and "Orphan feature scenario" scenarios pass
+
+### FND-207 Implement `@wip`, `@host` and `@owner-run` handling: skip in `make bdd`, list as deferred with task id (`@wip`) or owner-run, skip `@host` when `GOLPO_IN_CONTAINER=1`, and fail for `@wip` in archived capabilities
+status: backlog
+depends: FND-204, FND-206
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Work in progress scenario", "Host-only scenario in the container", "Owner-run scenario" and "Leftover wip after archive" scenarios pass
+
+### FND-208 Add `make check` aggregating format, analyze, test, bdd and trace, and register `bootstrap-foundation:bdd-traceability` in `tools/trace/in-progress.txt` (one `<change>:<capability>` line per capability whose feature task has landed)
+status: backlog
+depends: FND-207
+group: bootstrap-foundation
+priority: urgent
+tags: model:haiku, m1, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.8. Model tier: haiku.
+
+Acceptance:
+- [ ] `make check` exits 0 and fails when a fixture spec scenario lacks a feature; "Implementation without features" and "Capability not yet enforced" scenarios pass
+
+### FND-209 Document the BDD workflow in `docs/bdd.md`: tags (`@wip`, `@host`, `@owner-run`, layers), writing steps, traceability failures
+status: backlog
+depends: FND-208, FND-210
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.9. Model tier: haiku.
+
+Acceptance:
+- [ ] `make docs-check` runs every fenced command of the document
+- [ ] `make check` passes
+
+### FND-210 Add `tools/docs-check/` that extracts and runs the fenced shell blocks of a document marked `<!-- docs-check -->` and expose it as `make docs-check`
+status: backlog
+depends: FND-208
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, bdd harness and traceability
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.10. Model tier: haiku.
+
+Acceptance:
+- [ ] `npm --prefix tools test -- docs-check` passes for a passing, failing and unmarked fixture document
+- [ ] `make check` passes
+
+### FND-301 Write `features/dev-environment/*.feature` for every dev-environment scenario with `@tooling` steps, tagged `@host` where they need podman or macOS and `@wip <task-id>` where not yet runnable, and register `bootstrap-foundation:dev-environment` in `in-progress.txt`
+status: backlog
+depends: FND-208
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports dev-environment fully covered or deferred
+- [ ] `make check` passes
+
+### FND-302 Implement the toolchain doctor in `tools/doctor/` and call it from `make setup`
+status: backlog
+depends: FND-301
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Version mismatch" scenario passes against a fake Flutter binary
+- [ ] `make check` passes
+
+### FND-303 Write the `Containerfile` with the pinned Flutter, Android SDK, JDK, Node, lefthook and gitleaks, running as a non-root user
+status: backlog
+depends: FND-102
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `podman build -t golpo-dev .` succeeds and `podman run --rm golpo-dev flutter --version` prints the pinned version
+
+### FND-304 Add `container-build`, `container-check` and generic `container-%` make targets using podman with the working tree mounted and `GOLPO_IN_CONTAINER=1` set so `@host` scenarios are skipped
+status: backlog
+depends: FND-303, FND-208
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] the `@host` "Containerised check on a clean host" scenario passes on the host and `make container-check` exits 0
+- [ ] `make check` passes
+
+### FND-305 Pre-warm pub, `flutter precache` artifacts and the app's Gradle dependency cache in an image layer keyed on `pubspec.lock` and the Gradle wrapper and build files
+status: backlog
+depends: FND-304
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `@host` "Rootless and offline-tolerant" scenario passes with `--network none`
+- [ ] `make check` passes
+
+### FND-306 Add a guard test that scans the Makefile, tools and workflows for `docker` invocations
+status: backlog
+depends: FND-301
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.6. Model tier: haiku.
+
+Acceptance:
+- [ ] "Docker is never invoked" scenario passes and fails on a fixture containing `docker run`
+- [ ] `make check` passes
+
+### FND-307 Add `build-android` and `container-build-android` targets producing a debug APK, with the output path defined once in `tools/versions.env` as `APK_DEBUG_PATH`
+status: backlog
+depends: FND-304, FND-104
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Building the APK" scenario passes and the APK exists at `app/build/app/outputs/flutter-apk/app-debug.apk`
+- [ ] `make check` passes
+
+### FND-308 Add `build-ios` target for an unsigned simulator build with a non-macOS guard
+status: backlog
+depends: FND-104, FND-106
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `@host` "Building for the simulator" passes on macOS and "Non-macOS host" passes in the container
+
+### FND-309 Complete `README.md` onboarding from clone to running app, host and container paths
+status: backlog
+depends: FND-302, FND-307, FND-308, FND-210
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.9. Model tier: haiku.
+
+Acceptance:
+- [ ] `make docs-check` executes the README's fenced setup commands in a fresh clone and "Following the README" passes
+- [ ] `make check` passes
+
+### FND-310 Pin boardy in `tools/versions.env` as `BOARDY_REF` (a commit of gamesbrainiac/boardy), install it in the `Containerfile` and in `make setup`, and check it in the doctor
+status: backlog
+depends: FND-303, FND-302
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, dev environment and podman
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `podman run --rm golpo-dev boardy --version` succeeds and `grep BOARDY_REF tools/versions.env` is non-empty
+- [ ] `make check` passes
+
+### FND-401 Write `features/app-shell/*.feature` for every app-shell scenario with `@widget` steps, tagged `@wip <task-id>`, and register `bootstrap-foundation:app-shell` in `in-progress.txt`
+status: backlog
+depends: FND-208
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports app-shell fully covered or deferred and `make bdd` lists them as deferred
+- [ ] `make check` passes
+
+### FND-402 Add design tokens (colours, spacing, radii, type scale) to `packages/golpo_core/lib/design/tokens.dart` from the mockup values
+status: backlog
+depends: FND-103
+group: bootstrap-foundation
+priority: urgent
+tags: model:haiku, m1, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.2. Model tier: haiku.
+
+Acceptance:
+- [ ] unit test asserts each token value listed in `openspec/config.yaml`
+
+### FND-403 Bundle Sora and Inter font assets with licences and build dark and light `ThemeData` in `app/lib/theme/`
+status: backlog
+depends: FND-402, FND-104
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] golden tests for a sample screen in both themes pass and a contrast unit test asserts 4.5:1 for text pairs
+
+### FND-404 Add `go_router` shell with four stateful branches and placeholder screens for Library, Search, Downloads, Settings
+status: backlog
+depends: FND-401, FND-403
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] "First launch" and "Switching tabs" scenarios pass
+- [ ] `make check` passes
+
+### FND-405 Implement the bottom navigation bar with icons, labels, selected indicator beyond colour, 44pt targets and semantics
+status: backlog
+depends: FND-404
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Screen reader navigation" scenario passes and a tap-target size test passes
+- [ ] `make check` passes
+
+### FND-406 Preserve per-tab state and implement Android back behaviour
+status: backlog
+depends: FND-405
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Tab state is kept" and "Android back from a non-default tab" scenarios pass
+- [ ] `make check` passes
+
+### FND-407 Add a reusable empty-state widget and apply it to all four destinations
+status: backlog
+depends: FND-404
+group: bootstrap-foundation
+priority: urgent
+tags: model:haiku, m1, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.7. Model tier: haiku.
+
+Acceptance:
+- [ ] "Empty library" scenario passes and a golden test of the widget passes
+- [ ] `make check` passes
+
+### FND-408 Implement the theme mode setting (System, Dark, Light) with persistence and live system switching
+status: backlog
+depends: FND-404
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Following the system" and "Explicit choice persists" scenarios pass
+- [ ] `make check` passes
+
+### FND-409 Handle safe areas, 200% text scale, rotation without losing state, and the landscape navigation rail with multi-column lists
+status: backlog
+depends: FND-406, FND-407
+group: bootstrap-foundation
+priority: urgent
+tags: model:sonnet, m1, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Large text", "Device with a notch", "Rotating to landscape", "Navigation rail in landscape" and "Rail accessibility" scenarios pass on portrait and landscape phone fixtures and a tablet fixture
+- [ ] `make check` passes
+
+### FND-410 Add version, build number and open-source licences to Settings
+status: backlog
+depends: FND-404
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.10. Model tier: haiku.
+
+Acceptance:
+- [ ] "Viewing version" scenario passes
+- [ ] `make check` passes
+
+### FND-411 Add a cold-start benchmark `tools/bench/cold-start.sh` and a startup test asserting nothing awaits network or database before the first frame, and document the benchmark in `docs/performance.md`
+status: backlog
+depends: FND-409
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, app shell
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/startup_test.dart` passes; owner-run: `tools/bench/cold-start.sh` reports under 2000 ms in profile mode on the owner's Android phone
+- [ ] `make check` passes
+
+### FND-501 Write `features/quality-gates/*.feature` for every quality-gates scenario with `@tooling` steps; mark CI-only scenarios `@wip` with their group 7 task ids and register `bootstrap-foundation:quality-gates` in `in-progress.txt`
+status: backlog
+depends: FND-208
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, local quality gates
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports quality-gates fully covered or deferred
+- [ ] `make check` passes
+
+### FND-502 Add `lefthook.yml` pre-commit with format check and analyze of changed packages, installed by `make setup`
+status: backlog
+depends: FND-501
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, local quality gates
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.2. Model tier: haiku.
+
+Acceptance:
+- [ ] "Unformatted file" scenario passes in a fixture repo
+- [ ] `make check` passes
+
+### FND-503 Add gitleaks configuration and the pre-commit secret scan with redacted output
+status: backlog
+depends: FND-502
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, local quality gates
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Secret in staged content" scenario passes and the secret value is absent from output
+- [ ] `make check` passes
+
+### FND-504 Add Conventional Commits validation on commit-msg
+status: backlog
+depends: FND-502
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, local quality gates
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.4. Model tier: haiku.
+
+Acceptance:
+- [ ] "Bad commit message" scenario passes and a valid message is accepted
+- [ ] `make check` passes
+
+### FND-505 Add the pre-push hook running `make check` scoped to the packages changed against the upstream branch (`tools/affected.sh`)
+status: backlog
+depends: FND-502, FND-208
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, local quality gates
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Failing test on push" scenario passes in a fixture repo
+- [ ] `make check` passes
+
+### FND-506 Add coverage collection and merge with `tools/coverage/thresholds.json` and `make coverage`, comparing against a baseline file passed as an argument
+status: backlog
+depends: FND-208
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, local quality gates
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Coverage drop" scenario passes against a fixture lcov file and a fixture baseline
+- [ ] `make check` passes
+
+### FND-507 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit`
+status: backlog
+depends: FND-501
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, local quality gates
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Disallowed licence" scenario passes against a fixture dependency tree
+- [ ] `make check` passes
+
+### FND-508 Add the test-removal and skip-marker detector
+status: backlog
+depends: FND-501
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, local quality gates
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Skipped or deleted tests" scenario passes against fixture diffs
+- [ ] `make check` passes
+
+### FND-509 Document all gates, how to run them, the Free-plan conventions (squash merges, owner merges only green, guardrail acknowledgement) and how to request a guardrail change in `docs/quality-gates.md`
+status: backlog
+depends: FND-503, FND-504, FND-505, FND-506, FND-507, FND-508, FND-210
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, local quality gates
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.9. Model tier: haiku.
+
+Acceptance:
+- [ ] `make docs-check` runs every fenced command of the document
+- [ ] `make check` passes
+
+### FND-601 Write `features/agent-workflow/*.feature` for every agent-workflow scenario with `@tooling` steps against fixture boards and a stubbed Jev endpoint, and register `bootstrap-foundation:agent-workflow` in `in-progress.txt`, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: FND-208
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports agent-workflow fully covered or deferred
+- [ ] `make check` passes
+
+### FND-602 Implement the `tasks.md` parser in `tools/board/` including the metadata suffix and cross-change dependency resolution with `prefixes.json` declaring FND, LIB, PLY, PLG, SRD, REF, TXT and OPN
+status: backlog
+depends: FND-601
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] parser unit tests pass for valid lines, missing suffix, "Unknown dependency" and a task of every prefix
+- [ ] `make check` passes
+
+### FND-603 Implement board creation and idempotent sync through the boardy CLI at the pinned ref, exposed as `make board-sync`
+status: backlog
+depends: FND-602, FND-310
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] "First sync", "Idempotent sync" and "Task added later" scenarios pass and `boardy validate` is clean
+- [ ] `make check` passes
+
+### FND-604 Implement readiness promotion and completion write-back to `tasks.md`
+status: backlog
+depends: FND-603
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Unblocking" and "Task completed on the board" scenarios pass
+- [ ] `make check` passes
+
+### FND-605 Write `AGENTS.md`: the agent loop, scope rules, commands, review rule and 150-word report format, and the standard brief template
+status: backlog
+depends: FND-603
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.5. Model tier: haiku.
+
+Acceptance:
+- [ ] "Briefing an agent" scenario passes by rendering the template for a sample task
+- [ ] `make check` passes
+
+### FND-606 Add concurrency tests for claiming, lease expiry and the acceptance gate against the pinned boardy version
+status: backlog
+depends: FND-603
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Two agents race", "Agent goes quiet" and "Completion with unmet acceptance" scenarios pass
+- [ ] `make check` passes
+
+### FND-607 Implement the orchestrator helper `tools/orchestrate/`: list ready tasks with model tier, render briefs, register agents, record token usage and print the per-change token summary
+status: backlog
+depends: FND-604, FND-605
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Mechanical task" and "Recording usage" scenarios pass
+- [ ] `make check` passes
+
+### FND-608 Implement escalation and review routing rules in the orchestrator helper
+status: backlog
+depends: FND-607
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Escalation after repeated failure", "Gates fail" and "Security-critical task" scenarios pass
+- [ ] `make check` passes
+
+### FND-609 Create `tools/jev/` with the TypeSafe SDK client, the single `questions.mjs` module, payload logging and exit codes
+status: backlog
+depends: FND-601
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] unit tests against the stub cover answered, unsettled, unavailable; "Jev unavailable" scenario passes
+- [ ] `make check` passes
+
+### FND-610 Implement `jev relevant` and `jev classify-failure` with code-side ranking and thresholds
+status: backlog
+depends: FND-609
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Log triage" and "Unsettled answer" scenarios pass against the stub
+- [ ] `make check` passes
+
+### FND-611 Implement `jev acceptance` and the pre-send secret screen
+status: backlog
+depends: FND-609, FND-503
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] "No secrets or personal data sent" scenario passes and acceptance pre-screen unit tests pass
+- [ ] `make check` passes
+
+### FND-612 Probe the live Jev API with representative, hard and negative log and diff cases and tune question wording
+status: backlog
+depends: FND-610, FND-611
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] owner-run with the owner's `TYPESAFE_API_KEY` and approved budget, probe report in `docs/jev-probe.md` lists each case, payload path and outcome and `node tools/jev/probe.mjs --check-report` exits 0
+- [ ] `make check` passes
+
+### FND-613 Document Jev usage for agents in `AGENTS.md` (when to call, how to read exit codes, fallback)
+status: backlog
+depends: FND-611, FND-605, FND-210
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, agent workflow
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.13. Model tier: haiku.
+
+Acceptance:
+- [ ] `make docs-check` runs the documented example commands against the stub
+- [ ] `make check` passes
+
+### FND-701 Add `pr.yml` with the podman image build, layer caching and the `make container-check` job
+status: backlog
+depends: FND-305, FND-505
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `actionlint .github/workflows/pr.yml` passes and a pull request run shows the job green, while test branches for "Pull request with analysis warning" and "Hooks bypassed locally" (commit pushed with `--no-verify`) fail as expected
+- [ ] `make check` passes
+
+### FND-702 Add the coverage job with threshold enforcement and summary, taking the baseline from the latest successful `main` run artifact
+status: backlog
+depends: FND-701, FND-506
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] a test branch that lowers coverage fails with the package and threshold named
+- [ ] `make check` passes
+
+### FND-703 Add the Android build job in podman to `pr.yml` (artifact upload is added on main by 7.12)
+status: backlog
+depends: FND-701, FND-307
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `actionlint .github/workflows/pr.yml` passes and the job builds `app-debug.apk` on a test pull request
+- [ ] `make check` passes
+
+### FND-704 Add the macOS iOS simulator build job to `pr.yml`, running on pushes to main and on pull requests that touch `app/ios/**`, `app/pubspec.*`, `packages/**/pubspec.yaml`, `tools/versions.env` or `.github/workflows/**`
+status: backlog
+depends: FND-308, FND-701
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `actionlint` passes; "iOS build break" fails on a broken test branch touching `app/ios` and "iOS job skipped for unrelated change" shows the job skipped on a docs-only pull request
+- [ ] `make check` passes
+
+### FND-705 Add the audit job to `pr.yml` and `weekly-audit.yml` with issue creation on failure
+status: backlog
+depends: FND-507, FND-701
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] a manual dispatch with a seeded advisory fixture opens a tracking issue
+- [ ] `make check` passes
+
+### FND-706 Add the pull request size check with an override label that counts only when applied by the owner account
+status: backlog
+depends: FND-701
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.6. Model tier: haiku.
+
+Acceptance:
+- [ ] "Oversized pull request" scenario passes against fixture diffs and fixture label events
+- [ ] `make check` passes
+
+### FND-707 Add `CODEOWNERS` as documentation of guardrail paths and the guardrail-change check that fails until the owner account labels the pull request `guardrail-ack`
+status: backlog
+depends: FND-701, FND-508
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Agent lowers a threshold" scenario passes against fixture diffs and label events
+- [ ] `make check` passes
+
+### FND-708 Add `tools/ci/repo-settings.sh` applying squash-only merges and branch deletion on merge through `gh api`, and record in `docs/ci.md` that required checks and approvals are owner conventions on the Free plan
+status: backlog
+depends: FND-702, FND-703, FND-704, FND-705, FND-706, FND-707
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `bash tools/ci/repo-settings.sh --dry-run` prints the `gh api` calls and the "Squash merge only" scenario passes against a fake `gh`
+- [ ] `make check` passes
+
+### FND-709 Tune caching and job parallelism to the 10 minute budget and record timings
+status: backlog
+depends: FND-708
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] "Cached run" scenario passes with three consecutive warm runs under 10 minutes recorded in `docs/ci.md`
+- [ ] `make check` passes
+
+### FND-710 Remove `@wip` from quality-gates scenarios now covered by CI and document the pipeline in `docs/ci.md`
+status: backlog
+depends: FND-709, FND-711, FND-712, FND-713
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.10. Model tier: haiku.
+
+Acceptance:
+- [ ] `make trace` shows zero deferred scenarios for quality-gates and `make docs-check` passes
+- [ ] `make check` passes
+
+### FND-711 Add the pull request title check requiring a Conventional Commit title
+status: backlog
+depends: FND-701
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.11. Model tier: haiku.
+
+Acceptance:
+- [ ] "Pull request title not conventional" scenario passes against fixture titles
+- [ ] `make check` passes
+
+### FND-712 Add `main.yml` running the same jobs on pushes to main, uploading `app-debug.apk` and the simulator app as artifacts, and reporting direct pushes by opening an issue when the pushed commit belongs to no merged pull request
+status: backlog
+depends: FND-703, FND-704
+group: bootstrap-foundation
+priority: medium
+tags: model:sonnet, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `actionlint .github/workflows/main.yml` passes and the "Direct push to main is reported" scenario passes against a fake `gh`
+- [ ] `make check` passes
+
+### FND-713 Wire the test-removal and skip-marker detector from 5.8 into `pr.yml`
+status: backlog
+depends: FND-701, FND-508
+group: bootstrap-foundation
+priority: medium
+tags: model:haiku, ci pipeline and protection
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.13. Model tier: haiku.
+
+Acceptance:
+- [ ] "Skipped or deleted tests" fails on a test branch that deletes a test file
+- [ ] `make check` passes
+
+### FND-801 From a fresh clone run host `make check`, `make container-check`, both builds and `make board-sync`, and confirm zero deferred scenarios for all five capabilities
+status: backlog
+depends: FND-309, FND-411, FND-509, FND-613, FND-710, FND-310, FND-210
+group: bootstrap-foundation
+priority: medium
+tags: model:opus, integration check
+
+OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 8.1. Model tier: opus.
+
+Acceptance:
+- [ ] all commands exit 0, `make trace` reports 0 deferred, and the app launches to the Library tab on an Android emulator and an iOS simulator on the developer host
+- [ ] `make check` passes
+
+## add-library
+
+### LIB-101 Write `features/library-persistence/*.feature` for the requirements from "Library survives restart" to "File references are relative" (tagged @library-persistence, each scenario also `@wip <id of the task that implements it>`) with failing step definitions
+status: backlog
+depends: FND-208
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### LIB-102 Add Drift schema v1 in `packages/golpo_core/lib/library/db/` for items, book_parts, chapters, progress (position, finished, position before finish, last pause time, optional book speed, last played time) and settings with UUID identity
+status: backlog
+depends: LIB-101
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `dart test packages/golpo_core/test/library/db_schema_test.dart` passes
+- [ ] `make check` passes
+
+### LIB-103 Implement the storage root resolver and relative path guard rejecting absolute and `..` paths
+status: backlog
+depends: LIB-102, LIB-101
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (unit tests for traversal and root-swap pass)
+- [ ] `make check` passes
+
+### LIB-104 Implement `LibraryRepository` interface and Drift implementation for books, folders and ordering with transactional writes
+status: backlog
+depends: LIB-102
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (repository tests pass including simulated crash mid-transaction)
+- [ ] `make check` passes
+
+### LIB-105 Implement progress storage with debounced writes, clamping, last-played time, pause time, per-book speed, the position before finish and the `lastPlayedBook` query
+status: backlog
+depends: LIB-104
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (progress tests pass for clamp and restart)
+- [ ] `make check` passes
+
+### LIB-106 Implement settings store that preserves unknown keys
+status: backlog
+depends: LIB-102
+group: add-library
+priority: urgent
+tags: model:haiku, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.6. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (settings test for unknown-key round trip passes)
+- [ ] `make check` passes
+
+### LIB-107 Implement migration runner with pre-migration copy, restore on failure, and newer-schema refusal
+status: backlog
+depends: LIB-102
+group: add-library
+priority: urgent
+tags: model:opus, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.7. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (migration tests using v0 fixture and a failing step pass)
+- [ ] `make check` passes
+
+### LIB-108 Add read-only recovery mode and newer-version message UI in `app/lib/features/library/`
+status: backlog
+depends: LIB-107
+group: add-library
+priority: low
+tags: model:sonnet, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget tests for both states pass, labels present)
+- [ ] `make check` passes
+
+### LIB-109 Implement missing-file detection in a background isolate, with partial status for multi-file books
+status: backlog
+depends: LIB-103, LIB-104, LIB-116
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (tests with deleted fixtures flag missing and partial)
+- [ ] `make check` passes
+
+### LIB-110 Add missing-file row state with relocate and remove actions, accessible labels
+status: backlog
+depends: LIB-109, LIB-302, LIB-116
+group: add-library
+priority: low
+tags: model:sonnet, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget test for relocate keeps progress, semantics test passes)
+- [ ] `make check` passes
+
+### LIB-111 Implement backup export (versioned JSON zip, no audio) with a `BackupSection` registry so other features add optional sections with empty-library and no-space handling
+status: backlog
+depends: LIB-104, LIB-106, LIB-116
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (export tests and golden backup fixture pass)
+- [ ] `make check` passes
+
+### LIB-112 Implement backup import with merge or replace, reconnect by hash then path, skipping unknown optional sections with a notice, and invalid or newer-format-version refusal
+status: backlog
+depends: LIB-111, LIB-109, LIB-116
+group: add-library
+priority: low
+tags: model:opus, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.12. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (restore tests for present, missing and invalid files pass)
+- [ ] `make check` passes
+
+### LIB-113 Add export and import controls in Settings with confirmation and share sheet
+status: backlog
+depends: LIB-112
+group: add-library
+priority: low
+tags: model:sonnet, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget tests pass, 44pt targets asserted)
+- [ ] `make check` passes
+
+### LIB-114 Add large-library performance test with 5,000 seeded books for paged list and search queries
+status: backlog
+depends: LIB-104, LIB-116
+group: add-library
+priority: low
+tags: model:sonnet, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `dart test --tags perf` meets first-page time budget
+- [ ] `make check` passes
+
+### LIB-115 Document the schema, migration authoring and backup format in `docs/library-persistence.md`
+status: backlog
+depends: LIB-112
+group: add-library
+priority: low
+tags: model:haiku, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.15. Model tier: haiku.
+
+Acceptance:
+- [ ] `make check` passes (docs link check passes in `make check`)
+- [ ] `make check` passes
+
+### LIB-116 Write `features/library-persistence/*.feature` for the requirements from "Recover from missing files" to "Library scales to large collections" (tagged @library-persistence, each scenario also `@wip <id of the implementing task>`) with failing step definitions
+status: backlog
+depends: LIB-101
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### LIB-117 Add the registration API for feature-owned tables, migrations, cascade-on-book-delete and backup sections, with a sample feature table in the tests
+status: backlog
+depends: LIB-107, LIB-111
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library/registry_test.dart` passes (registered migration runs, failing one restores, deleting a book removes its rows)
+- [ ] `make check` passes
+
+### LIB-118 Adopt the theme mode persisted by bootstrap-foundation/4.8 into the settings store with a one-time import that keeps the user's choice
+status: backlog
+depends: LIB-106, FND-408
+group: add-library
+priority: low
+tags: model:sonnet, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library/theme_adoption_test.dart` passes (choice kept after the first launch with the settings store)
+- [ ] `make check` passes
+
+### LIB-119 Exclude the audio and cover directories from iOS iCloud backup and Android auto backup in `app/ios/` and `app/android/`
+status: backlog
+depends: LIB-103
+group: add-library
+priority: low
+tags: model:sonnet, library persistence
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 1.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/backup_exclusion_test.dart` passes (plist and manifest or extraction-rules assertions)
+- [ ] `make check` passes
+
+### LIB-201 Write `features/library-import/*.feature` for the requirements from "Import audio files with the system file picker" to "Import zip archives" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
+status: backlog
+depends: FND-208
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### LIB-202 Define `MetadataReader` interface, fake, and format fixtures for mp3, m4a, m4b, opus, flac, wav, aac in `packages/golpo_core/test/fixtures/`
+status: backlog
+depends: LIB-201
+group: add-library
+priority: urgent
+tags: model:haiku, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.2. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (fixture manifest test passes)
+- [ ] `make check` passes
+
+### LIB-203 Implement the platform metadata reader for title, author, cover and duration with bounded cover re-encode
+status: backlog
+depends: LIB-202, LIB-216
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (golden metadata tests per format pass)
+- [ ] `make check` passes
+
+### LIB-204 Implement import pipeline core: validate, content hash, chunked copy in an isolate, persist, with cancel token and progress stream
+status: backlog
+depends: LIB-104, LIB-202
+group: add-library
+priority: urgent
+tags: model:opus, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.4. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (pipeline tests for cancel cleanup and memory-bounded copy pass)
+- [ ] `make check` passes
+
+### LIB-205 Implement unsupported and corrupt file rejection with per-file reasons and batch summary model
+status: backlog
+depends: LIB-204, LIB-216
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (mixed batch test passes)
+- [ ] `make check` passes
+
+### LIB-206 Implement duplicate detection and skip, keep both and replace policies, including apply-to-all
+status: backlog
+depends: LIB-204, LIB-216
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (duplicate tests incl. replace keeps progress pass)
+- [ ] `make check` passes
+
+### LIB-207 Implement folder import with natural sort, cover file pickup, nested subfolders to folder of books
+status: backlog
+depends: LIB-204
+group: add-library
+priority: low
+tags: model:sonnet, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (natural-sort and subfolder tests pass)
+- [ ] `make check` passes
+
+### LIB-208 Implement zip import with streaming extraction, traversal rejection, free-space check and partial cleanup
+status: backlog
+depends: LIB-204
+group: add-library
+priority: low
+tags: model:opus, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.8. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (malicious zip, corrupt zip and low-space tests pass)
+- [ ] `make check` passes
+
+### LIB-209 Implement `addCompletedDownload` taking the download manager's `bookId` and an idempotency key, recording source id and URL, with supplied metadata and a cover image file filling gaps only
+status: backlog
+depends: LIB-205, LIB-206, LIB-216, LIB-203
+group: add-library
+priority: low
+tags: model:sonnet, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (contract tests pass)
+- [ ] `make check` passes
+
+### LIB-210 Add file picker flow and add button in `app/lib/features/library/` with cancel handling and accessibility labels
+status: backlog
+depends: LIB-204
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget tests pass)
+- [ ] `make check` passes
+
+### LIB-211 Add import progress sheet with cancel, background resume and accessible announcements
+status: backlog
+depends: LIB-210, LIB-216
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget tests for progress, cancel and semantics pass)
+- [ ] `make check` passes
+
+### LIB-212 Add import summary and duplicate-choice dialogs
+status: backlog
+depends: LIB-205, LIB-206, LIB-211, LIB-216
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget tests pass at 200% text scale)
+- [ ] `make check` passes
+
+### LIB-213 Add iOS document types and Android intent filters with `app/lib/platform/incoming_files/` share and open-in handling
+status: backlog
+depends: LIB-204
+group: add-library
+priority: low
+tags: model:sonnet, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test integration_test/incoming_files_test.dart` passes (manifest lint test passes and integration test imports a shared file on both platforms)
+- [ ] `make check` passes
+
+### LIB-214 Implement the watcher for the iOS Documents folder and the Android user-chosen folder with launch scan, foreground polling and size-stability check
+status: backlog
+depends: LIB-204
+group: add-library
+priority: low
+tags: model:sonnet, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (watcher tests for closed, running and growing files pass)
+- [ ] `make check` passes
+
+### LIB-215 Add offline and 3 GB import integration tests asserting UI stays responsive
+status: backlog
+depends: LIB-208, LIB-211, LIB-214, LIB-216
+group: add-library
+priority: low
+tags: model:sonnet, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` integration target passes
+- [ ] `make check` passes
+
+### LIB-216 Write `features/library-import/*.feature` for the requirements from "Read embedded metadata" to "Imports work offline" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
+status: backlog
+depends: LIB-201
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### LIB-217 Implement chapter reading for m4b chapter tracks, ID3 CHAP frames and Opus or FLAC chapter tags, native where no Dart package reads them
+status: backlog
+depends: LIB-203
+group: add-library
+priority: urgent
+tags: model:opus, m1, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.17. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library/chapters_test.dart` passes (golden chapter lists per format)
+- [ ] `make check` passes
+
+### LIB-218 Add the Android watched-folder chooser in Settings with persisted access, the revoked-access state and accessible labels
+status: backlog
+depends: LIB-214
+group: add-library
+priority: low
+tags: model:sonnet, library import
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 2.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library/watched_folder_settings_test.dart` passes (choose, none chosen, revoked)
+- [ ] `make check` passes
+
+### LIB-301 Write `features/library-organization/*.feature` for the requirements from "Library list of books and folders" to "Filter by listening status" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
+status: backlog
+depends: FND-208, FND-409
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### LIB-302 Build book and folder row widgets with cover, typographic fallback cover, source label and progress
+status: backlog
+depends: LIB-301, LIB-104
+group: add-library
+priority: urgent
+tags: model:haiku, m1, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.2. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget and golden tests in dark and light themes pass)
+- [ ] `make check` passes
+
+### LIB-303 Build Library tab list with paged provider, empty states and folder navigation
+status: backlog
+depends: LIB-302
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget tests for empty, nested and back navigation pass)
+- [ ] `make check` passes
+
+### LIB-304 Implement folder create, name-conflict check, move, cycle prevention and manual reorder in core
+status: backlog
+depends: LIB-104, LIB-301
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (unit tests pass)
+- [ ] `make check` passes
+
+### LIB-305 Add move and reorder UI with drag and non-drag accessible actions
+status: backlog
+depends: LIB-303, LIB-304
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget and semantics tests pass)
+- [ ] `make check` passes
+
+### LIB-306 Implement bind and unbind of books in core
+status: backlog
+depends: LIB-304
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (unit tests for ordering, title default and unbind pass)
+- [ ] `make check` passes
+
+### LIB-307 Implement sort queries (title, author, recently played, recently added, manual) with persisted choice
+status: backlog
+depends: LIB-106, LIB-303, LIB-105
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (sort tests and restart test pass)
+- [ ] `make check` passes
+
+### LIB-308 Implement status filters and no-match state
+status: backlog
+depends: LIB-303
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (filter widget tests pass)
+- [ ] `make check` passes
+
+### LIB-309 Implement library search, diacritic-insensitive, across folders with path display
+status: backlog
+depends: LIB-303, LIB-317
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (search tests incl. diacritics and clear pass)
+- [ ] `make check` passes
+
+### LIB-310 Implement mark finished or unfinished and reset progress with confirmations
+status: backlog
+depends: LIB-105, LIB-303, LIB-317
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (unit and widget tests pass)
+- [ ] `make check` passes
+
+### LIB-311 Implement rename and edit metadata and cover with validation and cover removal
+status: backlog
+depends: LIB-303, LIB-203, LIB-317
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (edit tests pass incl. empty title rejection)
+- [ ] `make check` passes
+
+### LIB-312 Implement delete with confirmation that always removes the files, folder counts, unloading a loaded book through `BookLauncher`, and failure handling
+status: backlog
+depends: LIB-303, LIB-103, LIB-317, LIB-318
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (deletion tests with fake file system pass)
+- [ ] `make check` passes
+
+### LIB-313 Implement multi-select mode with bulk move, bind, mark finished and delete, accessible announcements
+status: backlog
+depends: LIB-305, LIB-306, LIB-310, LIB-312, LIB-317
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget and semantics tests pass)
+- [ ] `make check` passes
+
+### LIB-314 Build continue-listening card with a resume control that calls `BookLauncher` and fallback rules
+status: backlog
+depends: LIB-303, LIB-105, LIB-318, LIB-317
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library` passes (widget tests for shown, hidden and deleted-book cases pass)
+- [ ] `make check` passes
+
+### LIB-315 Implement per-book and total storage usage views, available offline
+status: backlog
+depends: LIB-303, LIB-317
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/library` passes (size tests pass with fixture files)
+- [ ] `make check` passes
+
+### LIB-316 Run an accessibility sweep over the Library tab (44pt targets, labels, 200% text scale, landscape) and fix findings
+status: backlog
+depends: LIB-313, LIB-314, LIB-315, LIB-319
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` a11y test target passes
+- [ ] `make check` passes
+
+### LIB-317 Write `features/library-organization/*.feature` for the requirements from "Search the library" to "Landscape layouts" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
+status: backlog
+depends: LIB-301
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### LIB-318 Define the `BookLauncher` interface in `packages/golpo_core/lib/library/` (open, resume, unload a book) with a fake, and wire the row tap and the missing-file case to it
+status: backlog
+depends: LIB-303, LIB-109
+group: add-library
+priority: urgent
+tags: model:sonnet, m1, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library/open_book_test.dart` passes (tap opens, missing-file shows recovery, fake launcher records calls)
+- [ ] `make check` passes
+
+### LIB-319 Add landscape and wide layouts for the Library tab, folder navigation, selection mode and the import and duplicate dialogs
+status: backlog
+depends: LIB-313, LIB-212
+group: add-library
+priority: low
+tags: model:sonnet, library organization
+
+OpenSpec: `openspec/changes/add-library/tasks.md` task 3.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library/landscape_test.dart` passes (rail beside columns, selection kept on rotate, dialogs scroll at 200% text)
+- [ ] `make check` passes
+
+## add-playback
+
+### PLY-101 Write `features/playback-engine/*.feature` for the requirements from "Play, pause and resume" to "Playback speed" (tag @playback-engine, each scenario also `@wip <id of the implementing task>`) with failing step definitions
+status: backlog
+depends: FND-208, LIB-104, LIB-105
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### PLY-102 Define core interfaces `AudioBackend`, `PlaybackStore`, `BookSource`, `Clock` in `packages/golpo_core/lib/playback/` and a fake backend and fake clock for tests
+status: backlog
+depends: PLY-101
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `dart test packages/golpo_core` passes interface contract tests
+- [ ] `make check` passes
+
+### PLY-103 Implement `BookTimeline` mapping files and chapters to one position, with duration correction and chapter-less fallback
+status: backlog
+depends: PLY-102
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/playback` passes (unit tests for multi-file seek, chapter lookup and fallback pass)
+- [ ] `make check` passes
+
+### PLY-104 Implement the `PlaybackEngine` state machine for play, pause, resume and seek with clamping
+status: backlog
+depends: PLY-103
+group: add-playback
+priority: urgent
+tags: model:opus, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.4. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (play/pause/seek scenarios go green)
+- [ ] `make check` passes
+
+### PLY-105 Add skip back and forward with configurable intervals and persisted playback settings in a `playback_settings` table registered through the library's registration API
+status: backlog
+depends: PLY-104, LIB-117
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (skip scenarios green and settings survive restart in a Drift test)
+- [ ] `make check` passes
+
+### PLY-106 Add chapter navigation and per-chapter progress including the 3 second previous-chapter rule
+status: backlog
+depends: PLY-104
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (chapter scenarios green)
+- [ ] `make check` passes
+
+### PLY-107 Add playback speed 0.5x to 4x in 0.05 steps, per-book and global default, and remaining-time calculation
+status: backlog
+depends: PLY-104
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (speed and remaining-time scenarios green)
+- [ ] `make check` passes
+
+### PLY-108 Add the Android-only volume boost setting (hidden on iOS) and `SmartRewindPolicy` with configurable step table
+status: backlog
+depends: PLY-104, PLY-115
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (boost and smart rewind scenarios green)
+- [ ] `make check` passes
+
+### PLY-109 Implement `PositionSaver` with 5 second cadence and event-triggered saves
+status: backlog
+depends: PLY-104, PLY-115
+group: add-playback
+priority: urgent
+tags: model:opus, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.9. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (persistence scenarios green with the fake clock)
+- [ ] `make check` passes
+
+### PLY-110 Implement queue, auto-play next in the folder's display order and end-of-book marking as finished
+status: backlog
+depends: PLY-104, PLY-115, LIB-310, LIB-304
+group: add-playback
+priority: low
+tags: model:sonnet, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (queue and end-of-book scenarios green)
+- [ ] `make check` passes
+
+### PLY-111 Handle missing and corrupt files with error states, retry and skip
+status: backlog
+depends: PLY-104, PLY-115
+group: add-playback
+priority: low
+tags: model:sonnet, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (error scenarios green)
+- [ ] `make check` passes
+
+### PLY-112 Implement play-while-downloading with the waiting state driven by `BookSource`
+status: backlog
+depends: PLY-104, PLY-115, PLY-114
+group: add-playback
+priority: low
+tags: model:opus, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.12. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (downloading scenarios green with a fake source)
+- [ ] `make check` passes
+
+### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
+status: backlog
+depends: PLY-105, PLY-106, PLY-107, PLY-108
+group: add-playback
+priority: urgent
+tags: model:opus, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.13. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/player` passes (provider tests) and `cd app && flutter build apk --debug` succeeds; owner-run: a debug build on a device plays a fixture mp3
+- [ ] `make check` passes
+
+### PLY-114 Implement `PlaybackStore` and the library side of `BookSource` over `LibraryRepository` in `packages/golpo_core/lib/playback/store/` (position, pause time, speed, finished flag, last played book, files and chapters, folder display order) with contract tests shared with the fake
+status: backlog
+depends: PLY-102, LIB-104, LIB-105, LIB-106, LIB-304
+group: add-playback
+priority: urgent
+tags: model:opus, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.14. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/playback/store` passes (contract tests run against the fake and the Drift-backed adapter)
+- [ ] `make check` passes
+
+### PLY-115 Write `features/playback-engine/*.feature` for the requirements from "Volume boost" to "Play while downloading" (tag @playback-engine, each scenario also `@wip <id of the implementing task>`) with failing step definitions
+status: backlog
+depends: PLY-101
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, playback engine
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### PLY-201 Write `features/playback-background/*.feature` for every playback-background scenario (tag @playback-background) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: PLY-101
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` shows new scenarios red and none missing in traceability
+- [ ] `make check` passes
+
+### PLY-202 Add iOS audio session and background mode config and Android foreground service and permissions in `app/ios/` and `app/android/`
+status: backlog
+depends: PLY-201
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/config_assertions_test.dart` passes (manifest and plist assertion test passes and both debug builds succeed)
+- [ ] `make check` passes
+
+### PLY-203 Implement the audio_service handler with media session metadata, cover art and skip actions
+status: backlog
+depends: PLY-113, PLY-202
+group: add-playback
+priority: urgent
+tags: model:opus, m1, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.3. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/audio` passes (handler unit tests for metadata and actions pass)
+- [ ] `make check` passes
+
+### PLY-204 Implement focus and interruption handling, becoming-noisy pause and silent-switch and mixing settings via audio_session
+status: backlog
+depends: PLY-203
+group: add-playback
+priority: urgent
+tags: model:opus, m1, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.4. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags playback-background` passes (interruption scenarios green with a fake session)
+- [ ] `make check` passes
+
+### PLY-205 Handle headset and Bluetooth buttons including double-press next and no-book-loaded press
+status: backlog
+depends: PLY-203
+group: add-playback
+priority: low
+tags: model:sonnet, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags playback-background` passes (button scenarios green)
+- [ ] `make check` passes
+
+### PLY-206 Define `OutputRoute`, `OutputRouteSource`, the output kind icons and a fake route source in `packages/golpo_core/lib/playback/output/` and `app/lib/features/audio_output/`, and add the route observation provider (kind, device name, availability) that feeds the output icon and its accessible label; picking outputs belongs to group 7
+status: backlog
+depends: PLY-203
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/playback/output` passes (route scenarios with the fake route source)
+- [ ] `make check` passes
+
+### PLY-207 Add the Android 13 notification permission flow (ask once at first play, keep playing when denied)
+status: backlog
+depends: PLY-203
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags playback-background` passes (permission and label scenarios green)
+- [ ] `make check` passes
+
+### PLY-208 Implement headless restore after process death on Android and restore on open on iOS, of the last book, position and speed (not the sleep timer)
+status: backlog
+depends: PLY-203, PLY-114
+group: add-playback
+priority: low
+tags: model:opus, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.8. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags playback-background` passes (restore scenarios); owner-run: kill the process and press play on the Android notification, logged in the checklist
+- [ ] `make check` passes
+
+### PLY-209 Document the background architecture and the manual device checklist in `docs/playback-device-checklist.md`
+status: backlog
+depends: PLY-208
+group: add-playback
+priority: low
+tags: model:haiku, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.9. Model tier: haiku.
+
+Acceptance:
+- [ ] `make check` passes (file exists and each spec scenario that needs a device is listed)
+- [ ] `make check` passes
+
+### PLY-210 Add Gherkin scenarios to `features/playback-background/` for the Android media notification, iOS lock-screen controls, tap-to-open, configured intervals and permission-denied behaviour, with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: PLY-201
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` shows the new scenarios red and traceability lists none missing
+- [ ] `make check` passes
+
+### PLY-211 Implement the Android media notification content and actions (title, "Chapter N · Author", cover, output kind icon described by the device name, seek bar, previous, rewind, play or pause, forward, next, with add bookmark in the overflow) with interval-aware labels and tap-to-open in `app/lib/platform/audio/` and `app/android/`
+status: backlog
+depends: PLY-210, PLY-203, PLY-206, PLY-502
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags playback-background` passes (handler unit tests for actions and metadata pass and the Android notification scenarios go green)
+- [ ] `make check` passes
+
+### PLY-212 Implement the iOS lock-screen and Control Centre card with scrubber, rewind, play or pause, forward following the configured intervals, no output icon, and chapter remote commands only while a Bluetooth or wired route is current
+status: backlog
+depends: PLY-210, PLY-203
+group: add-playback
+priority: low
+tags: model:sonnet, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags playback-background` passes (remote-command unit tests and iOS lock-screen scenarios); owner-run: on an iPhone the speaker card keeps its skip buttons
+- [ ] `make check` passes
+
+### PLY-213 Make the media controls behave with notification permission denied and add labelled custom actions and readable notification text
+status: backlog
+depends: PLY-211, PLY-212, PLY-207
+group: add-playback
+priority: low
+tags: model:sonnet, background playback
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags playback-background` passes (denied-permission and accessibility scenarios in playback-background go green)
+- [ ] `make check` passes
+
+### PLY-301 Write `features/player-ui/*.feature` for every player-ui scenario (tag @player-ui) with failing widget steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: PLY-101, FND-409
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` shows new scenarios red and traceability complete
+- [ ] `make check` passes
+
+### PLY-302 Build the full-screen player layout with cover, titles, transport controls and the four-control row
+status: backlog
+depends: PLY-301, PLY-113
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (layout scenarios green and golden image matches the mockup)
+- [ ] `make check` passes
+
+### PLY-303 Build the scrubber with drag preview, elapsed, remaining and left-in-book times
+status: backlog
+depends: PLY-302
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (scrubber scenarios green)
+- [ ] `make check` passes
+
+### PLY-304 Build the chapter list sheet with current highlight and jump
+status: backlog
+depends: PLY-302
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (chapter list scenarios green)
+- [ ] `make check` passes
+
+### PLY-305 Build the speed picker with presets, 0.05 slider and apply-to-book or default choice
+status: backlog
+depends: PLY-302
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (speed picker scenarios green)
+- [ ] `make check` passes
+
+### PLY-306 Build the mini player in the app shell scaffold and the open and dismiss transitions
+status: backlog
+depends: PLY-302
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (mini player scenarios green)
+- [ ] `make check` passes
+
+### PLY-307 Add accessibility semantics for all controls and the adjustable scrubber
+status: backlog
+depends: PLY-303
+group: add-playback
+priority: low
+tags: model:sonnet, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (semantics scenarios green with the Flutter semantics tester)
+- [ ] `make check` passes
+
+### PLY-308 Add text-scaling and small-screen layouts and the in-player error state
+status: backlog
+depends: PLY-302
+group: add-playback
+priority: low
+tags: model:sonnet, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (layout scenarios green at 200 percent text and 320 pt width)
+- [ ] `make check` passes
+
+### PLY-309 Verify theming in light and dark and offline use with contrast checks
+status: backlog
+depends: PLY-308, PLY-313, PLY-314
+group: add-playback
+priority: low
+tags: model:haiku, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.9. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (theme and offline scenarios green)
+- [ ] `make check` passes
+
+### PLY-310 Build the playback settings screen (skip intervals, smart rewind and step table, auto-play next, mixing with other audio, Android-only boost) in `app/lib/features/player/` with labels and 44 pt targets
+status: backlog
+depends: PLY-302, PLY-105, PLY-108
+group: add-playback
+priority: low
+tags: model:sonnet, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (settings scenarios)
+- [ ] `make check` passes
+
+### PLY-311 Build the queue UI (add to queue from library row actions and the player, list, move up and down, clear with confirmation)
+status: backlog
+depends: PLY-302, PLY-110, LIB-303
+group: add-playback
+priority: low
+tags: model:sonnet, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (queue scenarios including non-drag reorder)
+- [ ] `make check` passes
+
+### PLY-312 Implement `BookLauncher` over the engine (open, resume, unload) and connect library row taps, the continue card and book deletion to it
+status: backlog
+depends: PLY-113, PLY-114, PLY-306, LIB-318
+group: add-playback
+priority: urgent
+tags: model:opus, m1, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.12. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/player/book_launcher_test.dart` passes (tap opens, resume plays, delete unloads)
+- [ ] `make check` passes
+
+### PLY-313 Add the landscape player layout (cover or text left, controls right) preserving playback on rotation
+status: backlog
+depends: PLY-302
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (landscape layout scenario)
+- [ ] `make check` passes
+
+### PLY-314 Make the chapter list, speed picker, sleep timer sheet, bookmark sheet and mini player fit landscape (mini player beside the rail) and rotate without closing
+status: backlog
+depends: PLY-313, PLY-304, PLY-305, PLY-306, PLY-407, PLY-504
+group: add-playback
+priority: low
+tags: model:sonnet, player ui
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags player-ui` passes (sheets in landscape at 200% text, mini player beside the rail)
+- [ ] `make check` passes
+
+### PLY-401 Write `features/sleep-timer/*.feature` for every sleep-timer scenario (tag @sleep-timer) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: PLY-101
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` shows new scenarios red and traceability complete
+- [ ] `make check` passes
+
+### PLY-402 Implement `SleepTimer` in core with presets, custom duration, validation and real-time counting while playing
+status: backlog
+depends: PLY-401, PLY-104
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (preset, custom and pause scenarios green)
+- [ ] `make check` passes
+
+### PLY-403 Add end-of-chapter mode that follows speed changes
+status: backlog
+depends: PLY-402, PLY-107
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (end-of-chapter scenarios green)
+- [ ] `make check` passes
+
+### PLY-404 Add fade-out over the last 30 seconds and the settings toggle
+status: backlog
+depends: PLY-402
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (fade scenarios green with the fake clock)
+- [ ] `make check` passes
+
+### PLY-405 Add shake and tap extension with the post-expiry resume window (on iOS only while the app still runs)
+status: backlog
+depends: PLY-404
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (extension scenarios green with a fake shake source)
+- [ ] `make check` passes
+
+### PLY-406 Add the auto-activate time window setting
+status: backlog
+depends: PLY-402
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (window scenarios green incl. a midnight-spanning window)
+- [ ] `make check` passes
+
+### PLY-407 Build the sleep timer sheet, countdown display, accessible label and cancel, and make it run inside the audio handler
+status: backlog
+depends: PLY-405, PLY-302, PLY-203
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags sleep-timer` passes (UI and background scenarios green)
+- [ ] `make check` passes
+
+### PLY-408 Add Gherkin scenarios to `features/sleep-timer/` for the Android countdown notification, its Add 10 min and Turn off actions, the iOS paused notification, the type switch and accessibility, with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: PLY-401
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` shows the new scenarios red and traceability lists none missing
+- [ ] `make check` passes
+
+### PLY-409 Add the "Sleep timer" notification setting, the Android "Sleep timer" channel and the iOS permission request at first timer start behind a `LocalNotifier` interface
+status: backlog
+depends: PLY-408, PLY-207
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags sleep-timer` passes (setting, channel and first-use scenarios go green with a fake notifier)
+- [ ] `make check` passes
+
+### PLY-410 Implement the Android countdown notification in the final 5 minutes with Add 10 min and Turn off handled from the background in the audio handler
+status: backlog
+depends: PLY-409, PLY-405, PLY-407
+group: add-playback
+priority: low
+tags: model:opus, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.10. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags sleep-timer` passes (countdown and action scenarios go green with a fake clock and fake notifier)
+- [ ] `make check` passes
+
+### PLY-411 Implement the iOS notification posted when the timer has paused playback, with tap to open the player, and the type-off and permission-denied behaviour
+status: backlog
+depends: PLY-409, PLY-407
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags sleep-timer` passes (iOS notification and type-off scenarios go green)
+- [ ] `make check` passes
+
+### PLY-412 Add accessibility labels for the countdown notification and its actions and the settings switch
+status: backlog
+depends: PLY-410, PLY-411
+group: add-playback
+priority: low
+tags: model:haiku, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.12. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags sleep-timer` passes (sleep timer accessibility scenarios go green)
+- [ ] `make check` passes
+
+### PLY-413 Build the sleep timer settings (fade-out switch, shake-to-extend switch, auto-activate window and duration) with labels and 44 pt targets
+status: backlog
+depends: PLY-404, PLY-405, PLY-406, PLY-310
+group: add-playback
+priority: low
+tags: model:sonnet, sleep timer
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags sleep-timer` passes (settings scenarios)
+- [ ] `make check` passes
+
+### PLY-501 Write `features/bookmarks/*.feature` for every bookmarks scenario (tag @bookmarks) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: PLY-101
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, bookmarks
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` shows new scenarios red and traceability complete
+- [ ] `make check` passes
+
+### PLY-502 Add the Drift bookmarks table with a cascade on book delete, its migration registered through the library registration API and `BookmarkService` with add, edit, delete and duplicate guard
+status: backlog
+depends: PLY-501, PLY-102, LIB-117
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, bookmarks
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags bookmarks` passes (service unit tests and a migration test pass)
+- [ ] `make check` passes
+
+### PLY-503 Add automatic bookmarks on play and long skip with the 20 item cap and settings
+status: backlog
+depends: PLY-502, PLY-105
+group: add-playback
+priority: low
+tags: model:sonnet, bookmarks
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags bookmarks` passes (automatic bookmark scenarios green)
+- [ ] `make check` passes
+
+### PLY-504 Build the bookmark sheet with grouped list, empty state, jump and accessible rows
+status: backlog
+depends: PLY-502, PLY-302
+group: add-playback
+priority: low
+tags: model:sonnet, bookmarks
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags bookmarks` passes (list and jump scenarios green)
+- [ ] `make check` passes
+
+### PLY-505 Add note editing, delete with 5 second undo and cascade on book deletion
+status: backlog
+depends: PLY-504, LIB-312
+group: add-playback
+priority: low
+tags: model:sonnet, bookmarks
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags bookmarks` passes (edit and delete scenarios green)
+- [ ] `make check` passes
+
+### PLY-506 Add plain-text export through the share sheet
+status: backlog
+depends: PLY-504
+group: add-playback
+priority: low
+tags: model:haiku, bookmarks
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.6. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags bookmarks` passes (export scenarios green and exported text matches a fixture)
+- [ ] `make check` passes
+
+### PLY-507 Build the automatic bookmark switches (on play, on long skip) in the playback settings
+status: backlog
+depends: PLY-503, PLY-310
+group: add-playback
+priority: low
+tags: model:sonnet, bookmarks
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags bookmarks` passes (settings scenario)
+- [ ] `make check` passes
+
+### PLY-508 Register bookmarks and playback settings as optional sections of the library backup and restore them with their books
+status: backlog
+depends: LIB-112, LIB-117, PLY-502, PLY-105
+group: add-playback
+priority: low
+tags: model:sonnet, bookmarks
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/playback/backup_section_test.dart` passes (export, restore, missing book, unknown section skipped)
+- [ ] `make check` passes
+
+### PLY-601 Run an end-to-end integration test that imports a fixture multi-chapter book, plays, sleeps, bookmarks and restores
+status: backlog
+depends: PLY-208, PLY-309, PLY-407, PLY-506
+group: add-playback
+priority: low
+tags: model:opus, integration
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.1. Model tier: opus.
+
+Acceptance:
+- [ ] `flutter test integration_test` passes on both platforms in CI
+- [ ] `make check` passes
+
+### PLY-602 Run the device checklist on one iOS and one Android device (owner-run) and record results
+status: backlog
+depends: PLY-601
+group: add-playback
+priority: low
+tags: model:sonnet, integration
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` passes (results are committed in `docs/playback-device-checklist.md` with all items passed or filed)
+- [ ] `make check` passes
+
+### PLY-603 Prepare the first human test on the Samsung Galaxy Tab S8 (SM-X700): write the test script in `docs/first-device-test.md` (install, import files from the tablet, library in portrait and landscape, play, chapters, speed, skip, scrub, background audio, media notification, rotate while playing, resume after closing the app), build and install with `make install-android`, and record the owner's results and issues as new board tasks
+status: backlog
+depends: PLY-312, PLY-313, PLY-303, PLY-304, PLY-305, PLY-204, PLY-211, PLY-207, PLY-109, LIB-303, LIB-212, LIB-203, LIB-217, LIB-314, FND-107, FND-409, FND-408
+group: add-playback
+priority: urgent
+tags: model:sonnet, m1, integration
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` passes on the commit that is installed, the script lists every step with its expected result, and the owner-run results are recorded in the document
+- [ ] `make check` passes
+
+### PLY-701 Write `features/audio-output/*.feature` for the requirements from "Supported outputs" to "Automatic route changes" (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions and a fake Cast client (the fake route source comes from 2.6)
+status: backlog
+depends: FND-208, PLY-102, PLY-206
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### PLY-702 Define `RemoteTransport` and `OutputCoordinator` interfaces in `packages/golpo_core/lib/playback/output/` with kind mapping and last-output-per-kind memory (Cast devices only on iOS)
+status: backlog
+depends: PLY-701, PLY-206
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/playback/output` passes
+- [ ] `make check` passes
+
+### PLY-703 Build the Output control (icons come from 2.6) with accessible label "Output: name, kind" in the full player, landscape player, mini player (where space allows) and Android media notification metadata, and no icon on the iOS lock screen
+status: backlog
+depends: PLY-702, PLY-302, PLY-306, PLY-211, PLY-212
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags audio-output` passes (indicator and label scenarios green and goldens match)
+- [ ] `make check` passes
+
+### PLY-704 Build the "Play on" picker sheet with volume control, live rows on Android and on iOS the current route, This phone, Cast rows and a system-picker button, with live updates from a fake route source
+status: backlog
+depends: PLY-703
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags audio-output` passes (picker scenarios green)
+- [ ] `make check` passes
+
+### PLY-705 Implement local route observation with audio_session in `app/lib/platform/audio/route_observer.dart` including the Android Bluetooth name fallback
+status: backlog
+depends: PLY-702
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/audio/route_observer_test.dart` passes (route mapping tests); owner-run: a device log shows wired and Bluetooth kinds
+- [ ] `make check` passes
+
+### PLY-706 Add the iOS `AVRoutePickerView` platform view as the "AirPlay and Bluetooth" button in the picker sheet header
+status: backlog
+depends: PLY-704, PLY-705
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/route_picker_view_test.dart` passes (platform-view widget test) and `cd app && flutter build ios --debug --no-codesign` succeeds; owner-run: the button opens the system picker on an iPhone
+- [ ] `make check` passes
+
+### PLY-707 Implement automatic switch on connect, pause on disconnect for wired, Bluetooth and lost Cast speaker, and position and speed retention on switch
+status: backlog
+depends: PLY-705, PLY-204, PLY-719
+group: add-playback
+priority: low
+tags: model:opus, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.7. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (automatic route and switching scenarios green with the fake source)
+- [ ] `make check` passes
+
+### PLY-708 Implement Cast discovery on Android with `play-services-cast-framework` through the Dart `CastClient` platform channel and list devices in the picker
+status: backlog
+depends: PLY-704, PLY-702
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (discovery scenarios with the fake client and the simulated receiver; not verified on Cast hardware)
+- [ ] `make check` passes
+
+### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
+status: backlog
+depends: PLY-707, PLY-708, PLY-109, PLY-402, PLY-502, PLY-719, PLY-717
+group: add-playback
+priority: low
+tags: model:opus, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.9. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (remote control, volume, reconnect and end-session scenarios green with a fake Cast client)
+- [ ] `make check` passes
+
+### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
+status: backlog
+depends: PLY-702, PLY-719
+group: add-playback
+priority: low
+tags: model:opus, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.10. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/playback/output/local_file_server_test.dart` covers range, bad token, wrong client, expiry and Wi-Fi loss
+- [ ] `make check` passes
+
+### PLY-711 Connect the file server to Cast loading and handle the phone leaving Wi-Fi and unsupported formats
+status: backlog
+depends: PLY-709, PLY-710, PLY-719
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (file serving, Wi-Fi loss and format scenarios green)
+- [ ] `make check` passes
+
+### PLY-712 Implement AirPlay remote behaviour as a system route with local effects kept, smart rewind on every output and the boost note on Cast (boost is Android only)
+status: backlog
+depends: PLY-706, PLY-709, PLY-108
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (local-only effects scenarios green)
+- [ ] `make check` passes
+
+### PLY-713 Add lazy permission flows with explanation sheets and the iOS and Android permission strings and Bonjour entries
+status: backlog
+depends: PLY-708, PLY-717
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags audio-output` passes (permission scenarios green, a plist and manifest assertion test passes and no prompt appears at first launch)
+- [ ] `make check` passes
+
+### PLY-714 Add output error states for device unavailable, connection failed with Retry and receiver busy with take-over
+status: backlog
+depends: PLY-709, PLY-719
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (error scenarios green with a fake client)
+- [ ] `make check` passes
+
+### PLY-715 Add picker accessibility (row labels, 44 pt targets, 200 percent text, screen reader announcements on output change) and the landscape picker layout
+status: backlog
+depends: PLY-704, PLY-308, PLY-719, PLY-313
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test --tags audio-output` passes (accessibility and landscape scenarios green)
+- [ ] `make check` passes
+
+### PLY-716 Extend `docs/playback-device-checklist.md` with output checks for wired, Bluetooth, AirPods, AirPlay, with Cast marked as simulated-receiver only, and update store privacy notes
+status: backlog
+depends: PLY-711, PLY-712, PLY-713, PLY-714, PLY-715, PLY-717, PLY-718, PLY-720
+group: add-playback
+priority: low
+tags: model:haiku, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.16. Model tier: haiku.
+
+Acceptance:
+- [ ] `make check` passes (docs link check); owner-run: results for wired, Bluetooth, AirPods and AirPlay recorded for one iPhone and one Android phone, Cast marked as verified against the simulated receiver only
+- [ ] `make check` passes
+
+### PLY-717 Implement Cast discovery on iOS with the GoogleCast SDK behind the same `CastClient` channel and list devices in the picker
+status: backlog
+depends: PLY-708
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (simulated receiver) and `cd app && flutter build ios --debug --no-codesign` succeeds; Cast not verified on hardware
+- [ ] `make check` passes
+
+### PLY-718 Add the Android system output switcher (MediaRouter2 on API 34, media output panel on API 33) with MediaRouter and Bluetooth settings fallbacks on API 26 to 32
+status: backlog
+depends: PLY-704, PLY-705
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/output_switcher_test.dart` passes (API-level selection) and `cd app && flutter build apk --debug` succeeds
+- [ ] `make check` passes
+
+### PLY-719 Write `features/audio-output/*.feature` for the requirements from "Remote playback" to "Landscape picker layout" including Cast on iOS being foreground-only (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions
+status: backlog
+depends: PLY-701
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [ ] `make check` passes
+
+### PLY-720 Handle Cast on iOS being foreground-only: the explanation note at session start, suspension detection and the return-to-phone message
+status: backlog
+depends: PLY-709, PLY-717
+group: add-playback
+priority: low
+tags: model:sonnet, audio output
+
+OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.20. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (foreground-only scenarios with the simulated receiver)
+- [ ] `make check` passes
+
+## add-plugin-runtime
+
+### PLG-101 Write `features/plugin-package/*.feature` mirroring every plugin-package spec scenario (tagged `@plugin-package`) with failing step definitions and a fixture builder stub
+status: backlog
+depends: FND-208
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every @plugin-package scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-102 Add `PluginManifest` model, JSON parsing and the structured `PackageError` type with stable codes in `packages/golpo_core/lib/src/plugins/`
+status: backlog
+depends: PLG-101
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/manifest_model_test.dart
+- [ ] `make check` passes
+
+### PLG-103 Implement identity, capability, secure-storage consistency and settings-schema validation that reports all field errors in one pass
+status: backlog
+depends: PLG-102
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/manifest_validation_test.dart
+- [ ] `make check` passes
+
+### PLG-104 Implement network-permission validation and `DomainAllowlist` matching with a pinned Public Suffix List snapshot, IDNA normalisation and rejection of IP literals, localhost and public-suffix wildcards
+status: backlog
+depends: PLG-102
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.4. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/domain_allowlist_test.dart
+- [ ] `make check` passes
+
+### PLG-105 Implement the strict manifest reader (UTF-8 only, duplicate-key rejection) and RFC 8785 canonical JSON encoder with the JCS reference test vectors
+status: backlog
+depends: PLG-102
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.5. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/canonical_json_test.dart
+- [ ] `make check` passes
+
+### PLG-106 Implement API version negotiation (`api-too-new`, `api-unsupported`) with the host's supported version set as a single constant
+status: backlog
+depends: PLG-102
+group: add-plugin-runtime
+priority: urgent
+tags: model:haiku, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.6. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/api_version_test.dart
+- [ ] `make check` passes
+
+### PLG-107 Implement the archive reader in `packages/golpo_plugin_host/lib/src/install/archive_reader.dart` with entry allowlist, unsafe-path and symlink rejection, and a streaming 5 MB byte budget into a staging directory
+status: backlog
+depends: PLG-103
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.7. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/archive_reader_test.dart
+- [ ] `make check` passes
+
+### PLG-108 Implement SHA-256 bundle/icon hashing and ed25519 signature verification over the canonical manifest against an injected keyring
+status: backlog
+depends: PLG-105, PLG-107
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.8. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/signature_test.dart
+- [ ] `make check` passes
+
+### PLG-109 Add `tools/plugin-fixtures/` generator for test keys and good/bad packages, and a hostile package corpus (zip slip, decompression bomb, symlink, nested archive, duplicate keys, signature swap, manifest edited after signing, tampered bundle) with a security test that every corpus item is rejected with its expected code
+status: backlog
+depends: PLG-108
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/package_corpus_test.dart
+- [ ] `make check` passes
+
+### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
+status: backlog
+depends: PLG-109
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/fuzz/package_fuzz_test.dart --tags fuzz runs 10,000 cases cleanly
+- [ ] `make check` passes
+
+### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
+status: backlog
+depends: PLG-106, PLG-109
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-package scenario green
+- [ ] `make check` passes
+
+### PLG-112 Accept the `texts` capability in manifest validation and add manifest and permission-summary fixtures for a texts-only and a texts-plus-search plugin
+status: backlog
+depends: PLG-103
+group: add-plugin-runtime
+priority: low
+tags: model:haiku, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.12. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/manifest_validation_test.dart --name texts
+- [ ] `make check` passes
+
+### PLG-113 Write the unpacked-form scenarios (layout, bundle reference, verification, size limits) into `features/plugin-package/unpacked.feature` tagged `@plugin-package` with failing steps and unpacked fixtures in the fixture builder stub
+status: backlog
+depends: FND-208, PLG-101
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every new unpacked @plugin-package scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-114 Implement the unpacked-source adapter in `packages/golpo_plugin_host/lib/src/install/unpacked_source.dart`: relative-bundle-name rules (`package.bundle-path-invalid`, `package.bundle-other-host`, `package.bundle-missing`), shared 5 MB / 256 KB budgets, and staging output identical to the archive reader
+status: backlog
+depends: PLG-113, PLG-107
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.14. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/unpacked_source_test.dart
+- [ ] `make check` passes
+
+### PLG-115 Enforce the mandatory `bundle.sha256` (`package.hash-missing`, `package.hash-mismatch`) and run signature, canonical-form and API-version checks on unpacked staging before any bundle parse, with fixtures in `tools/plugin-fixtures/`
+status: backlog
+depends: PLG-114, PLG-108, PLG-109
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.15. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/unpacked_validation_test.dart
+- [ ] `make check` passes
+
+### PLG-116 Turn the unpacked-form @plugin-package step definitions green
+status: backlog
+depends: PLG-115
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every unpacked @plugin-package scenario green
+- [ ] `make check` passes
+
+### PLG-117 Write the "Declared sign-in domains" and "Signature fetch errors fail the install" scenarios into `features/plugin-package/` tagged `@plugin-package` and `@wip <task-id>`, with fixtures for sign-in manifests and signature responses
+status: backlog
+depends: PLG-101, PLG-113
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports both requirements' scenarios covered or deferred and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-118 Implement `permissions.signIn` validation in `packages/golpo_core/lib/src/plugins/`: required and non-empty with `account`, forbidden without it, exact host names each matched by the network allowlist, recorded for consent and the sign-in service
+status: backlog
+depends: PLG-117, PLG-104
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.18. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/sign_in_domains_test.dart
+- [ ] `make check` passes
+
+### PLG-119 Make the unpacked-source adapter request `signature` and the icon beside the manifest and treat only 404, 410 or an absent release asset as unsigned, failing every other outcome with `package.signature-unavailable` before anything is staged
+status: backlog
+depends: PLG-117, PLG-115, PLG-523
+group: add-plugin-runtime
+priority: low
+tags: model:opus, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.19. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/signature_fetch_test.dart covers 404, 410, timeout, 503, offline, redirect refusal and oversize
+- [ ] `make check` passes
+
+### PLG-120 Write the language-neutral vectors `tools/plugin-fixtures/vectors/manifest.json`, `allowlist.json` and `package.json` (input and expected error code) and load them from the golpo_core and golpo_plugin_host tests
+status: backlog
+depends: PLG-109, PLG-118
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.20. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/vectors_test.dart && cd ../golpo_plugin_host && dart test test/install/vectors_test.dart
+- [ ] `make check` passes
+
+### PLG-121 Remove `@wip` from the sign-in-domain and signature-fetch scenarios and turn their step definitions green
+status: backlog
+depends: PLG-118, PLG-119, PLG-120
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin package format and verification
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.21. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows those scenarios green and `make trace` reports none of them deferred
+- [ ] `make check` passes
+
+### PLG-201 Write `features/plugin-sandbox/*.feature` mirroring every plugin-sandbox spec scenario with failing steps, plus stub hostile fixture plugins in `packages/golpo_plugin_host/test/fixtures/hostile/`
+status: backlog
+depends: FND-208
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every @plugin-sandbox scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-202 Scaffold `packages/golpo_plugin_host/`, vendor a pinned quickjs-ng release under `native/quickjs/` with its licence, and add `hook/build.dart` compiling it for Android, iOS and the CI host
+status: backlog
+depends: PLG-201
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/native/smoke_test.dart evaluates `1 + 1`
+- [ ] `make check` passes
+
+### PLG-203 Write the C shim `native/golpo_qjs.c` (runtime/context creation without std/os modules or module loader, removal of WebAssembly, SharedArrayBuffer, Atomics, WeakRef and FinalizationRegistry, memory and stack limits, interrupt handler reading a shared atomic cancel flag and CPU budget) and generate ffigen bindings
+status: backlog
+depends: PLG-202
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.3. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/native/shim_test.dart
+- [ ] `make check` passes
+
+### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
+status: backlog
+depends: PLG-203
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.4. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/native/serializer_test.dart
+- [ ] `make check` passes
+
+### PLG-205 Implement the per-plugin worker isolate and lifecycle state machine (unloaded, loading, ready, busy, suspended, disposed): hash re-check, single bundle evaluation under limits, required entry-point check per capability
+status: backlog
+depends: PLG-204, PLG-108
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.5. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/runtime/lifecycle_test.dart
+- [ ] `make check` passes
+
+### PLG-206 Implement the main-isolate/worker message protocol and promise bridging (`load`, `call`, `host`, `hostResult`, `hostError`, `result`, `error`, `cancel`, `log`) with pending-job pumping
+status: backlog
+depends: PLG-205
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.6. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/runtime/bridge_test.dart
+- [ ] `make check` passes
+
+### PLG-207 Implement the watchdog: CPU budget excluding host waits, per-entry-point wall-clock deadlines, cancellation that aborts pending host operations, worker abandonment after a 2 second grace, and runtime recreation after any limit fault
+status: backlog
+depends: PLG-206
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.7. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_test.dart
+- [ ] `make check` passes
+
+### PLG-208 Implement the per-plugin serial call queue (4 queued, then `rate-limited`), cross-plugin concurrency, and fault counting that suspends a plugin after 5 faults in 10 minutes
+status: backlog
+depends: PLG-207
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.8. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/runtime/scheduler_test.dart
+- [ ] `make check` passes
+
+### PLG-209 Implement idle unload after 5 minutes and an LRU cap of 6 loaded runtimes
+status: backlog
+depends: PLG-208
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/runtime/idle_unload_test.dart
+- [ ] `make check` passes
+
+### PLG-210 Add the bounded per-plugin log store (`plugin_logs` Drift table, 1,000 entries / 512 KB per plugin) with call id and entry point fields
+status: backlog
+depends: PLG-206
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/logging/log_store_test.dart
+- [ ] `make check` passes
+
+### PLG-211 Implement secret redaction applied before storage and export (secure-storage values, Authorization/Cookie/Set-Cookie, token-like query parameters, content keys)
+status: backlog
+depends: PLG-210
+group: add-plugin-runtime
+priority: low
+tags: model:opus, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.11. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/logging/redaction_test.dart
+- [ ] `make check` passes
+
+### PLG-212 Sandbox-escape security tests: enumerate all reachable globals against an allowlist snapshot, attempt fs/module/network/eval escalation, cross-plugin globals and prototype pollution
+status: backlog
+depends: PLG-208, PLG-302
+group: add-plugin-runtime
+priority: low
+tags: model:opus, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.12. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/sandbox_escape_test.dart
+- [ ] `make check` passes
+
+### PLG-213 Resource-abuse security tests with hostile fixtures: infinite loop (call and top level), allocation bomb, deep recursion, 3 MB output, deep nesting, looping getter, cyclic result, never-resolving promise
+status: backlog
+depends: PLG-209
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/resource_abuse_test.dart
+- [ ] `make check` passes
+
+### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
+status: backlog
+depends: PLG-213, PLY-601
+group: add-plugin-runtime
+priority: low
+tags: model:opus, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test integration_test/plugin_isolation_playback_test.dart on Android emulator and iOS simulator
+- [ ] `make check` passes
+
+### PLG-215 Add a nightly CI fuzz job that runs generated JavaScript through the shim under limits and fails on any native crash
+status: backlog
+depends: PLG-212
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] the nightly workflow runs test/fuzz/shim_fuzz_test.dart for 15 minutes without a crash
+- [ ] `make check` passes
+
+### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
+status: backlog
+depends: PLG-211, PLG-213
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-sandbox scenario green except UI steps owned by 6.9
+- [ ] `make check` passes
+
+### PLG-217 Collect every limit (sandbox, fetch, storage, secure storage, package, manifest, icon, text download, logs) as constants in `packages/golpo_plugin_host/lib/src/policy.dart` next to `GOLPO_STORE_SAFE` and make all code read them from there
+status: backlog
+depends: PLG-209, PLG-210, PLG-304, PLG-306, PLG-307, PLG-415, PLG-510
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/policy_test.dart && tool/check_no_inline_limits.sh, added by this task, finds no limit literal outside policy.dart
+- [ ] `make check` passes
+
+### PLG-218 Write the "Time waiting for the user is not counted" scenario into `features/plugin-sandbox/` tagged `@plugin-sandbox` and `@wip 4.21`
+status: backlog
+depends: PLG-201
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports it covered or deferred and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-219 Add a watchdog API that pauses and resumes a call's wall-clock deadline while a host-owned sheet waits for the user, with a 15 minute cap on the sheet
+status: backlog
+depends: PLG-218, PLG-207
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, quickjs sandbox runtime
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.19. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_pause_test.dart with a fake clock
+- [ ] `make check` passes
+
+### PLG-301 Write `features/plugin-host-api/host_services.feature` for the host API surface, fetch, storage, secure storage, settings and logging scenarios with failing steps
+status: backlog
+depends: FND-208
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every host-services @plugin-host-api scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-302 Install the frozen, version-gated `host` object with `apiVersion` and `PluginError`, and normalise any thrown value to the error taxonomy (`auth-required`, `not-entitled`, `rate-limited`, `network`, `plugin-fault`)
+status: backlog
+depends: PLG-301, PLG-206
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.2. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/services/host_object_test.dart
+- [ ] `make check` passes
+
+### PLG-303 Implement the secure HTTP client: HTTPS only, allowlist check, Dart-side DNS resolution with private/loopback/link-local/CGNAT/multicast/unspecified blocking (also inside IPv4-mapped IPv6 and NAT64 addresses), connection to the vetted IP with SNI, manual redirects re-checked per hop (max 5) that drop `Authorization`, `Proxy-Authorization` and caller-set `Cookie` when the host changes
+status: backlog
+depends: PLG-302, PLG-104
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.3. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/services/secure_http_client_test.dart
+- [ ] `make check` passes
+
+### PLG-304 Implement `host.fetch` on top of the client: request/response mapping, `responseType` text/json/bytes, 10 MB cap, 20 s timeout, 6 concurrent requests, forbidden header stripping, plugin-set User-Agent pass-through with the default `Golpo/<version> (plugin <id>)`, offline detection
+status: backlog
+depends: PLG-303
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/services/fetch_test.dart
+- [ ] `make check` passes
+
+### PLG-305 Implement the per-plugin persistent cookie jar (`plugin_cookies` table) used by fetch
+status: backlog
+depends: PLG-304
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/services/cookie_jar_test.dart
+- [ ] `make check` passes
+
+### PLG-306 Implement `host.storage` (`get`, `set`, `remove`, `keys`) over `plugin_kv` with 1 MB quota and 256-character keys
+status: backlog
+depends: PLG-302
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/services/storage_test.dart
+- [ ] `make check` passes
+
+### PLG-307 Implement `host.secureStorage` (`get`, `set`, `remove`) over the keychain/keystore with `golpo.plugin.<id>.` namespacing, this-device-only accessibility, backup exclusion and 32 x 8 KB quota
+status: backlog
+depends: PLG-302
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.7. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/services/secure_storage_test.dart
+- [ ] `make check` passes
+
+### PLG-308 Implement `host.settings.get`/`all` with declared defaults and `host.log.debug|info|warn|error` wired to the log store
+status: backlog
+depends: PLG-302, PLG-211
+group: add-plugin-runtime
+priority: low
+tags: model:haiku, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.8. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/services/settings_log_test.dart
+- [ ] `make check` passes
+
+### PLG-309 Network security tests: undeclared domain, HTTP, redirect off allowlist, DNS rebinding to private addresses, IPv6 loopback, IPv4-mapped and NAT64 embedded private addresses, Authorization on a cross-host redirect, Host/Proxy header smuggling, cross-plugin cookie isolation, oversized and slow-loris responses
+status: backlog
+depends: PLG-305
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.9. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/network_policy_test.dart
+- [ ] `make check` passes
+
+### PLG-310 Storage isolation security tests: cross-plugin KV and secure-storage reads, plugin id spoofing via arguments, quota exhaustion
+status: backlog
+depends: PLG-306, PLG-307
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/storage_isolation_test.dart
+- [ ] `make check` passes
+
+### PLG-311 Turn the host-services @plugin-host-api steps green
+status: backlog
+depends: PLG-308, PLG-309, PLG-310
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, the host_services.feature scenarios green
+- [ ] `make check` passes
+
+### PLG-312 Write the "Plugin-set User-Agent" scenarios and the embedded-private-address and cross-host Authorization scenarios into `features/plugin-host-api/host_services.feature` tagged `@wip 3.13`
+status: backlog
+depends: PLG-301
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports them covered or deferred and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-313 Write the fetch-safety vectors `tools/plugin-fixtures/vectors/fetch-safety.json` (addresses including IPv4-mapped and NAT64, redirect chains, header cases, User-Agent values) consumed by the network policy tests, remove `@wip` from the 3.12 scenarios and turn them green
+status: backlog
+depends: PLG-312, PLG-309, PLG-120
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, host services
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.13. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/network_policy_test.dart && make bdd shows the 3.12 scenarios green
+- [ ] `make check` passes
+
+### PLG-401 Write `features/plugin-host-api/entry_points.feature` for capability gating, search, details, account, acquisition, download descriptors, content keys, metadata, progress sync, error taxonomy and sign-in scenarios with failing steps
+status: backlog
+depends: FND-208
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every entry-point @plugin-host-api scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-402 Add value types and validators in `packages/golpo_core/lib/src/plugins/contracts/` for search items, details, account summary, availability, metadata candidates and progress entries, with per-item drop semantics
+status: backlog
+depends: PLG-401
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/contracts_test.dart
+- [ ] `make check` passes
+
+### PLG-403 Add `DownloadDescriptor` and `ContentKey` types with validation: allowlisted HTTPS file URLs, cipher scheme set `aes-128-ctr`/`aes-256-ctr`/`aes-256-gcm`, key and IV lengths
+status: backlog
+depends: PLG-402, PLG-104
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.3. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/download_descriptor_test.dart
+- [ ] `make check` passes
+
+### PLG-404 Implement `PluginGateway` with typed, capability-gated methods `search`, `getDetails`, `getAccount`, `signIn`, `signOut`, `getDownload`, `lookupMetadata`, `pushProgress`, `pullProgress` and logging of dropped items
+status: backlog
+depends: PLG-402, PLG-208, PLG-302
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/gateway/gateway_test.dart
+- [ ] `make check` passes
+
+### PLG-405 Store accepted content keys under `golpo.book.<bookId>.key` in host secure storage and ensure they are never logged or returned to any plugin
+status: backlog
+depends: PLG-403, PLG-307
+group: add-plugin-runtime
+priority: low
+tags: model:opus, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.5. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/gateway/content_key_store_test.dart
+- [ ] `make check` passes
+
+### PLG-406 Implement the `SpendConfirmation` type, confirmation controller and accessible confirmation sheet in `app/lib/features/plugins/confirm/`, single-use idempotency tokens, and `PluginGateway.acquire` requiring a confirmation and passing its token as `acquire(id, method, { confirmationToken })`
+status: backlog
+depends: PLG-404
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.6. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/confirm/ including a test that no other constructor of SpendConfirmation exists
+- [ ] `make check` passes
+
+### PLG-407 Implement account orchestration: sign-in, sign-out with secure-storage wipe, cached account summary with last-updated time, `auth-required` handling
+status: backlog
+depends: PLG-404, PLG-307
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/gateway/account_test.dart
+- [ ] `make check` passes
+
+### PLG-408 Implement `host.auth.openSignIn` with the `SignInPresenter` interface: system auth session when no cookies are requested, otherwise an isolated non-persistent in-app web view with domain bar, no script channels, callback interception and named-cookie capture limited to the manifest's `permissions.signIn` hosts; `host.auth` installed only for account plugins; per-flavour, per-plugin `host.auth.callbackUrl`; accessible sheet
+status: backlog
+depends: PLG-407, PLG-118
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.8. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/sign_in/ and the sign-in integration test on both simulators
+- [ ] `make check` passes
+
+### PLG-409 Implement rate-limit back-off per entry point and mapping of each error code to host behaviour and plain-text, truncated, attributed user messages
+status: backlog
+depends: PLG-404
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/gateway/error_mapping_test.dart
+- [ ] `make check` passes
+
+### PLG-410 Implement metadata lookup truncation to 10 candidates and progress sync restricted to the plugin's own books with latest-wins conflict resolution and offline deferral
+status: backlog
+depends: PLG-404, LIB-104
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/gateway/metadata_progress_test.dart
+- [ ] `make check` passes
+
+### PLG-411 Add a well-behaved conformance fixture plugin implementing every entry point, and a conformance test that drives it through the gateway
+status: backlog
+depends: PLG-406, PLG-407, PLG-410
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/gateway/conformance_test.dart
+- [ ] `make check` passes
+
+### PLG-412 Contract security tests: off-allowlist file URL, custom cipher or function in descriptor, acquire without confirmation, token reuse on retry, ownership claimed from search results, price availability or non-credit acquire method, markup in error messages, script injection attempts during sign-in
+status: backlog
+depends: PLG-405, PLG-408, PLG-409
+group: add-plugin-runtime
+priority: low
+tags: model:opus, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.12. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/contract_abuse_test.dart
+- [ ] `make check` passes
+
+### PLG-413 Document host API 1.0 (host members, entry points, data shapes, error codes, limits, versioning rules) in `packages/golpo_plugin_host/doc/host-api-v1.md`
+status: backlog
+depends: PLG-411
+group: add-plugin-runtime
+priority: urgent
+tags: model:haiku, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.13. Model tier: haiku.
+
+Acceptance:
+- [ ] `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host, added by this task, finds every host member and entry point named in specs/plugin-host-api in the doc
+- [ ] `make check` passes
+
+### PLG-414 Turn the entry-point @plugin-host-api steps green
+status: backlog
+depends: PLG-412, PLG-413
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-host-api scenario green
+- [ ] `make check` passes
+
+### PLG-415 Add `TextItem`, `TextFormat` and `TextDownloadDescriptor` types and validators in `packages/golpo_core/lib/src/plugins/contracts/` (format set, per-item and per-format dropping, no availability or price, single file, allowlisted URL, 100 MB ceiling, `contentKey` rejected)
+status: backlog
+depends: PLG-403
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/text_contracts_test.dart
+- [ ] `make check` passes
+
+### PLG-416 Add capability-gated `PluginGateway.searchTexts` and `getTextDownload` with error mapping, rate-limit back-off, offline short-circuit and descriptor refresh on `expiresAt`, plus a texts entry in the conformance fixture plugin
+status: backlog
+depends: PLG-415, PLG-404, PLG-411
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/gateway/texts_gateway_test.dart
+- [ ] `make check` passes
+
+### PLG-417 Contract security tests for texts: descriptor with a content key, off-allowlist URL, mismatched or unknown format, two files, oversize size, price on a text item, and a hostile `searchTexts` (loop, 3 MB output, 10,000 items)
+status: backlog
+depends: PLG-416, PLG-213
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.17. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/texts_abuse_test.dart
+- [ ] `make check` passes
+
+### PLG-418 Document `searchTexts` and `getTextDownload` in `packages/golpo_plugin_host/doc/host-api-v1.md` and turn the texts @plugin-host-api scenarios green
+status: backlog
+depends: PLG-417, PLG-413
+group: add-plugin-runtime
+priority: urgent
+tags: model:haiku, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.18. Model tier: haiku.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-host-api scenario green and `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host passes
+- [ ] `make check` passes
+
+### PLG-419 Write the new host API 1.0 scenarios (sign-in absent without account, sign-in domains and per-flavour callback address, unverified warning before every sign-in, sample and size in details, acquisition with the token parameter, credit balance monitoring) into `features/plugin-host-api/` tagged `@wip <task-id>`
+status: backlog
+depends: PLG-401
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports them covered or deferred and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-420 Validate optional `sampleUrl` (allowlisted HTTPS) and `sizeBytes` (non-negative integer) on details with per-field dropping, and add both plus the `acquire(id, method, { confirmationToken })` signature to the conformance fixture plugin
+status: backlog
+depends: PLG-419, PLG-402, PLG-406, PLG-411
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.20. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/plugins/contracts_test.dart --name details && cd ../golpo_plugin_host && dart test test/gateway/conformance_test.dart
+- [ ] `make check` passes
+
+### PLG-421 Add the host-owned warning shown before every sign-in of an unverified account plugin, reject sign-in URLs outside `permissions.signIn`, ignore callbacks for another plugin's address, pause the call deadline through the watchdog while the sheet waits, and remove `@wip` from the 2.18 scenario
+status: backlog
+depends: PLG-419, PLG-408, PLG-219, PLG-118
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.21. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/sign_in/ && cd ../packages/golpo_plugin_host && dart test test/security/sign_in_policy_test.dart && make bdd shows the 2.18 scenario green
+- [ ] `make check` passes
+
+### PLG-422 Implement `CreditLedger` (design D16): balances from every `getAccount`, fresh reads around each `acquire`, expected drops from confirmed costs, suspension, audit entry and host alert on an unexplained or larger drop
+status: backlog
+depends: PLG-419, PLG-406, PLG-407, PLG-208
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.22. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/gateway/credit_ledger_test.dart covers confirmed spend, unexplained drop, larger drop and refund
+- [ ] `make check` passes
+
+### PLG-423 Document `host.auth.callbackUrl`, `permissions.signIn`, the sign-in warning, `sampleUrl`, `sizeBytes`, the `acquire` token parameter, User-Agent pass-through and balance monitoring in `doc/host-api-v1.md`, remove `@wip` from the 4.19 scenarios and turn them green
+status: backlog
+depends: PLG-420, PLG-421, PLG-422, PLG-418, PLG-313
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, entry-point contracts and gateway
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.23. Model tier: sonnet.
+
+Acceptance:
+- [ ] `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host passes and make bdd shows the 4.19 scenarios green
+- [ ] `make check` passes
+
+### PLG-501 Write the non-UI `features/plugin-management/*.feature` scenarios (bundled plugins, trust, API incompatibility, updates, revocation list, removal, safe mode) with failing steps
+status: backlog
+depends: FND-208
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every non-UI @plugin-management scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-502 Implement the trust store: the shipped first-party public key in `assets/trust/`, two-level trust classification (first-party, unverified), per-plugin key pinning including unsigned pins, and rotation statements
+status: backlog
+depends: PLG-501, PLG-108
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.2. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/trust/trust_store_test.dart
+- [ ] `make check` passes
+
+### PLG-503 Implement the shipped revocation-list loader (no registry client in v1, design D18): `assets/trust/revoked.json` signed by the first-party key, signature check, sequence-based rollback rejection and last-good persistence
+status: backlog
+depends: PLG-502
+group: add-plugin-runtime
+priority: low
+tags: model:opus, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.3. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/trust/revocation_list_test.dart
+- [ ] `make check` passes
+
+### PLG-504 Implement the installer pipeline (source → staging → validate → classify trust → consent hook → atomic commit to `plugin_installs` and `plugins/<id>/<version>/`) with zero residue on cancel
+status: backlog
+depends: PLG-502, PLG-111
+group: add-plugin-runtime
+priority: urgent
+tags: model:opus, m1, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.4. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/installer_test.dart
+- [ ] `make check` passes
+
+### PLG-505 Implement bundled first-party plugin seeding on first launch and "Restore built-in plugins", using a fixture plugin until `add-reference-plugins` supplies real ones
+status: backlog
+depends: PLG-504
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/bundled_test.dart
+- [ ] `make check` passes
+
+### PLG-506 Implement the update path shared by bundled-version, link and same-id installs: pinned-key match, unsigned never replacing signed, downgrade refusal, and permission-diff computation (including sign-in domains) that holds the old version until re-consent
+status: backlog
+depends: PLG-502, PLG-504
+group: add-plugin-runtime
+priority: low
+tags: model:opus, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.6. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/update_test.dart
+- [ ] `make check` passes
+
+### PLG-507 Apply revocations from the shipped list at launch, persist them, and lock the plugin as disabled with the reason
+status: backlog
+depends: PLG-503
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/trust/revocation_test.dart
+- [ ] `make check` passes
+
+### PLG-508 Implement enable/disable with in-flight cancellation, and the "Needs update" state for plugins made incompatible by an app update
+status: backlog
+depends: PLG-504, PLG-208
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/state_test.dart
+- [ ] `make check` passes
+
+### PLG-509 Implement removal: bounded `signOut`, then wipe bundle, KV, secure storage, cookies, settings and logs while keeping downloaded books
+status: backlog
+depends: PLG-504, PLG-407
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/remove_test.dart
+- [ ] `make check` passes
+
+### PLG-510 Add the compile-time `GOLPO_STORE_SAFE` policy constant, gate every install source except the bundled plugins, and read it from the flavour defines of add-open-distribution
+status: backlog
+depends: PLG-504
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test -DGOLPO_STORE_SAFE=true test/install/safe_mode_test.dart
+- [ ] `make check` passes
+
+### PLG-511 Trust security tests: tampered and rolled-back revocation list, unsigned package over a signed plugin's id, update signed by a different key, forged rotation statement, silent permission escalation, removal wipe completeness, safe-mode bypass via shared file and deep link
+status: backlog
+depends: PLG-506, PLG-507, PLG-509, PLG-510
+group: add-plugin-runtime
+priority: low
+tags: model:opus, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.11. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/trust_pipeline_test.dart
+- [ ] `make check` passes
+
+### PLG-512 Document first-party key custody by the owner, the manual owner-started signing workflow, key rotation, revocation-list releases and the App Store / Play pre-submission checklist in `packages/golpo_plugin_host/doc/trust-and-policy.md`, with a check script
+status: backlog
+depends: PLG-502, PLG-503
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `dart run tool/check_trust_doc.dart` in packages/golpo_plugin_host passes, finding every file in assets/trust/ and every design D11 policy point named in the doc
+- [ ] `make check` passes
+
+### PLG-513 Turn the non-UI @plugin-management steps green
+status: backlog
+depends: PLG-505, PLG-508, PLG-511
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, these @plugin-management scenarios green
+- [ ] `make check` passes
+
+### PLG-514 Add the "Package downloads follow secure redirects", "Install from a repository address" and "Updates for plugins installed from a link" scenarios to `features/plugin-management/` with failing steps against a local fake release server
+status: backlog
+depends: PLG-501
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every redirect, repository and link-update scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-515 Implement the package fetcher with manual redirect following (max 5), per-hop HTTPS and private-address checks and the streamed size budget
+status: backlog
+depends: PLG-514, PLG-504, PLG-303
+group: add-plugin-runtime
+priority: low
+tags: model:opus, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.15. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/package_fetch_test.dart passes for redirect chains, http downgrade, loops, private targets and oversize bodies
+- [ ] `make check` passes
+
+### PLG-516 Implement the GitHub repository resolver: address recognition, latest-release lookup, `.golpo` asset filtering, multiple-asset choice data, and offline and rate-limit mapping
+status: backlog
+depends: PLG-515
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/repo_resolver_test.dart passes against recorded API fixtures
+- [ ] `make check` passes
+
+### PLG-517 Store the update source and per-plugin update-check flag in `plugin_installs` with a migration, and record it for bundled, repository, URL and file installs
+status: backlog
+depends: PLG-504
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/update_source_test.dart passes including the migration fixture
+- [ ] `make check` passes
+
+### PLG-518 Implement update checks for repository and URL sources: daily throttle, Wi-Fi rule, conditional requests, version comparison, never auto-install, and reuse of key pinning, downgrade refusal and permission diff
+status: backlog
+depends: PLG-516, PLG-517, PLG-506
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/link_updates_test.dart passes with a fake clock and fake release server
+- [ ] `make check` passes
+
+### PLG-519 Implement the unsigned-plugin update path as a fresh unverified install with the same-author warning, and add security tests for a hijacked repository release (different key, unsigned replacing signed, downgrade)
+status: backlog
+depends: PLG-518
+group: add-plugin-runtime
+priority: low
+tags: model:opus, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.19. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/link_update_security_test.dart passes
+- [ ] `make check` passes
+
+### PLG-520 Compile repository install and link update checks out under `GOLPO_STORE_SAFE` and extend the store-safe guard test
+status: backlog
+depends: PLG-518, PLG-510
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.20. Model tier: sonnet.
+
+Acceptance:
+- [ ] the store-safe build test asserts the resolver and link update checker are absent and no request is made to any update source
+- [ ] `make check` passes
+
+### PLG-521 Turn the new non-UI @plugin-management steps green
+status: backlog
+depends: PLG-519, PLG-520
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.21. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, the redirect, repository install and link update scenarios green
+- [ ] `make check` passes
+
+### PLG-522 Add the "Install from a manifest link or manifest file", "Repository releases with manifest and bundle assets" and "Manifest-link installs keep trust, consent and updates unchanged" scenarios to `features/plugin-management/manifest_link.feature` with failing steps against the local fake release server
+status: backlog
+depends: FND-208, PLG-514, PLG-113
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.22. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every manifest-link scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-523 Implement manifest-link fetching: fetch `manifest.json` through the package fetcher, resolve the bundle beside it, enforce the shared budget, and feed the unpacked-source adapter
+status: backlog
+depends: PLG-522, PLG-515, PLG-114
+group: add-plugin-runtime
+priority: low
+tags: model:opus, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.23. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/manifest_link_fetch_test.dart passes for redirects, missing bundle, other-host bundle and oversize bodies
+- [ ] `make check` passes
+
+### PLG-524 Extend the repository resolver with the asset precedence (`.golpo` first, then `manifest.json` plus its bundle) and store the manifest-link or repository update source in `plugin_installs` for the existing update checks
+status: backlog
+depends: PLG-523, PLG-516, PLG-517
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.24. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/repo_resolver_manifest_test.dart passes against recorded API fixtures for both forms, one form and missing bundle
+- [ ] `make check` passes
+
+### PLG-525 Implement the local install source for a shared `manifest.json` plus a user-picked bundle file, rejecting a mismatching file like a bad download
+status: backlog
+depends: PLG-523
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.25. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/manifest_file_source_test.dart
+- [ ] `make check` passes
+
+### PLG-526 Security tests for the unpacked form: absolute and scheme-relative bundle URLs, traversal names, bundle swapped after manifest review, hash stripped from manifest, unsigned manifest classified unverified, redirect to private or http hosts, and warning never skippable
+status: backlog
+depends: PLG-524, PLG-525, PLG-115
+group: add-plugin-runtime
+priority: low
+tags: model:opus, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.26. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/unpacked_form_test.dart
+- [ ] `make check` passes
+
+### PLG-527 Compile the unpacked adapter, manifest-link fetcher and manifest-release resolution out under `GOLPO_STORE_SAFE` and extend the store-safe guard test
+status: backlog
+depends: PLG-524, PLG-525, PLG-520
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.27. Model tier: sonnet.
+
+Acceptance:
+- [ ] the store-safe build test asserts these symbols are absent and no manifest request is made
+- [ ] `make check` passes
+
+### PLG-528 Turn the new non-UI manifest-link @plugin-management steps green
+status: backlog
+depends: PLG-526, PLG-527
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.28. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, the manifest-link, manifest-release and unchanged-trust scenarios green
+- [ ] `make check` passes
+
+### PLG-529 Write the new non-UI @plugin-management scenarios (installing an already installed id, newer bundled version, unsigned release of a signed plugin, two trust levels, revocation list, bundled-only safe mode) tagged `@wip <task-id>`
+status: backlog
+depends: PLG-501
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.29. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports them covered or deferred and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-530 Route every install source (file, URL, repository, manifest link, manifest file, bundled update) through the update path when the id is already installed, so data is never inherited by a fresh install, with security tests for id takeover
+status: backlog
+depends: PLG-529, PLG-506, PLG-515, PLG-523, PLG-525
+group: add-plugin-runtime
+priority: low
+tags: model:opus, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.30. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/security/same_id_install_test.dart covers unsigned-over-signed, different key, same key and downgrade for each source
+- [ ] `make check` passes
+
+### PLG-531 Remove `@wip` from the 5.29 scenarios and turn them green
+status: backlog
+depends: PLG-530, PLG-503, PLG-507, PLG-510, PLG-519
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, trust revocation and install pipeline
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.31. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows the 5.29 scenarios green and `make trace` reports none of them deferred
+- [ ] `make check` passes
+
+### PLG-601 Write the UI `features/plugin-management/*.feature` scenarios (list, detail, add, consent, permission diff, log viewer, accessibility) as bdd_widget_test features with failing steps
+status: backlog
+depends: FND-409
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every UI @plugin-management scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-602 Add Riverpod providers exposing installed plugins, status, account summaries, credit alerts and built-in plugin entries to `app/lib/features/plugins/`
+status: backlog
+depends: PLG-601, PLG-508
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/providers_test.dart
+- [ ] `make check` passes
+
+### PLG-603 Build the Plugins list screen under Settings with status labels, trust badge, capability chips, toggle and empty state, per the mockups
+status: backlog
+depends: PLG-602
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/plugin_list_test.dart
+- [ ] `make check` passes
+
+### PLG-604 Build the plugin detail screen: account card with offline last-known values, "What this plugin can access", version/publisher, log link and Remove with confirmation
+status: backlog
+depends: PLG-603, PLG-407
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/plugin_detail_test.dart
+- [ ] `make check` passes
+
+### PLG-605 Generate settings rows from the manifest settings schema (string, boolean, enum, integer) and persist edits
+status: backlog
+depends: PLG-604
+group: add-plugin-runtime
+priority: urgent
+tags: model:sonnet, m1, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/settings_rows_test.dart
+- [ ] `make check` passes
+
+### PLG-606 Build the Add plugin screen: the built-in plugins with install state and "Restore built-in plugins" in both flavours, and the link entry area only outside safe mode (no registry in v1)
+status: backlog
+depends: PLG-602, PLG-505
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/add_plugin_test.dart
+- [ ] `make check` passes
+
+### PLG-607 Add URL entry, QR scanning and share-to-app file install entry points, hidden in safe mode
+status: backlog
+depends: PLG-606, PLG-510
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/install_sources_test.dart with and without -DGOLPO_STORE_SAFE=true
+- [ ] `make check` passes
+
+### PLG-608 Build the install consent sheet with plain-language capability lines, domains, secure storage note, and the unverified warning with risk acknowledgement
+status: backlog
+depends: PLG-606, PLG-504
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/consent_sheet_test.dart
+- [ ] `make check` passes
+
+### PLG-609 Build the update permission-diff sheet and the per-plugin log viewer with export
+status: backlog
+depends: PLG-604, PLG-506, PLG-211
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/permission_diff_test.dart test/features/plugins/log_viewer_test.dart
+- [ ] `make check` passes
+
+### PLG-610 Accessibility pass for all plugin screens and sheets: semantics labels, 44 pt targets, 200% text-scale goldens in dark and light themes
+status: backlog
+depends: PLG-605, PLG-607, PLG-608, PLG-609, PLG-406, PLG-408
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/a11y_test.dart
+- [ ] `make check` passes
+
+### PLG-611 Turn the UI @plugin-management steps green
+status: backlog
+depends: PLG-610
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-management scenario green
+- [ ] `make check` passes
+
+### PLG-612 Show the "Texts" capability chip and its plain-language consent line and cover both with accessibility semantics and goldens
+status: backlog
+depends: PLG-608, PLG-603
+group: add-plugin-runtime
+priority: low
+tags: model:haiku, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.12. Model tier: haiku.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/texts_capability_test.dart
+- [ ] `make check` passes
+
+### PLG-613 Accept a repository address in the Add plugin link field, show the multiple-package chooser, the not-found, not-a-repository and try-again states, and name the repository and release on the consent sheet with the update-check disclosure
+status: backlog
+depends: PLG-607, PLG-608, PLG-516
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/repo_install_test.dart passes with goldens and semantics
+- [ ] `make check` passes
+
+### PLG-614 Show "Update available" on the plugin list and detail screens for link-installed plugins, add "Check for updates" and the per-plugin update-check switch, the installed-from-file note, and the unsigned same-author warning on update
+status: backlog
+depends: PLG-609, PLG-518, PLG-519
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/link_update_ui_test.dart passes with goldens, semantics and 200% text scale
+- [ ] `make check` passes
+
+### PLG-615 Accept a manifest link in the Add plugin link field and show its source and update-check disclosure on the consent sheet, with the unverified warning for unsigned manifests, hidden in safe mode
+status: backlog
+depends: PLG-613, PLG-524
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/manifest_link_install_test.dart with and without -DGOLPO_STORE_SAFE=true, with goldens and semantics
+- [ ] `make check` passes
+
+### PLG-616 Add the shared-`manifest.json` entry point with a bundle file picker, and the clear error states (bundle missing, hash mismatch, bundle on another host, offline) with Retry, accessible at 200% text scale
+status: backlog
+depends: PLG-615, PLG-525
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/manifest_file_install_test.dart passes with goldens, semantics and 44 pt targets
+- [ ] `make check` passes
+
+### PLG-617 Add the sign-in domain line and the strong unverified-account warning to the consent sheet, and build the accessible warning sheet shown before each unverified sign-in
+status: backlog
+depends: PLG-608, PLG-421
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/account_warning_test.dart passes with goldens, semantics, 44 pt targets and 200% text scale
+- [ ] `make check` passes
+
+### PLG-618 Show the credit-balance alert and the suspended status with its reason on the plugin list and detail screens
+status: backlog
+depends: PLG-604, PLG-422
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/plugins/credit_alert_test.dart passes with goldens and semantics
+- [ ] `make check` passes
+
+### PLG-619 Remove `@wip` from the UI parts of the 4.19 and 5.29 scenarios and turn them green
+status: backlog
+depends: PLG-617, PLG-618, PLG-611, PLG-423, PLG-531
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, plugin management ui
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @plugin-management and @plugin-host-api scenario green and `make trace` reports 0 deferred for both
+- [ ] `make check` passes
+
+### PLG-701 Write `features/plugin-management/plugin_journey.feature` covering install from file, consent, enable, a gateway search, disable, update with permission diff, and removal
+status: backlog
+depends: FND-208, PLG-401, PLG-501, PLG-601
+group: add-plugin-runtime
+priority: low
+tags: model:sonnet, end-to-end integration
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every journey scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### PLG-702 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin
+status: backlog
+depends: PLG-701, PLG-611, PLG-414
+group: add-plugin-runtime
+priority: low
+tags: model:opus, end-to-end integration
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.2. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test integration_test/plugin_journey_test.dart passes on both platforms in CI
+- [ ] `make check` passes
+
+### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
+status: backlog
+depends: PLG-702, PLG-212, PLG-309, PLG-412, PLG-511
+group: add-plugin-runtime
+priority: low
+tags: model:haiku, end-to-end integration
+
+OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.3. Model tier: haiku.
+
+Acceptance:
+- [ ] the check passes and fails when a tag is removed
+- [ ] `make check` passes
+
+## add-search-and-downloads
+
+### SRD-101 Write `features/unified-search/*.feature` for every unified-search spec scenario (tagged @unified-search) with failing step definitions and fake plugin fixtures in `packages/golpo_core/test/fixtures/fake_plugins/`, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: FND-208, PLG-411
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` shows the new scenarios red and `make trace` reports unified-search covered
+- [ ] `make check` passes
+
+### SRD-102 Define `SearchSource`, `SourceState`, `SearchState`, `CancelToken` and `SearchResultVm` with badge mapping and spoken labels in `packages/golpo_core/lib/src/search/`
+status: backlog
+depends: SRD-101, PLG-402
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/badge_test.dart` covers owned, free, credits and a dropped price availability
+- [ ] `make check` passes
+
+### SRD-103 Implement `QueryController` normalisation, 2-character floor, 200-character cap, 300 ms debounce on an injected clock and generation stamping
+status: backlog
+depends: SRD-102
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/query_controller_test.dart` passes debounce, submit and stale cases
+- [ ] `make check` passes
+
+### SRD-104 Implement `SearchCoordinator` running sources concurrently with fixed section order, incremental emission, per-source 15 s deadline, stale-result discard and cancellation
+status: backlog
+depends: SRD-103
+group: add-search-and-downloads
+priority: low
+tags: model:opus, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.4. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/coordinator_test.dart` passes with a slow, a failing and a hanging fake source
+- [ ] `make check` passes
+
+### SRD-105 Add `PluginSearchSource` over `PluginGateway.search` mapping every error code to a source state, honouring rate-limit back-off, and capping pages at 50 items with id de-duplication and logging
+status: backlog
+depends: SRD-104, PLG-404, PLG-409
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/plugin_source_test.dart` passes error-code and hostile-item cases
+- [ ] `make check` passes
+
+### SRD-106 Add `LibrarySearchSource` over the library search and the duplicate matcher (exact source id, fuzzy title and author as hint only)
+status: backlog
+depends: SRD-104, LIB-309
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/library_source_test.dart` passes exact, fuzzy, diacritic and no-match cases
+- [ ] `make check` passes
+
+### SRD-107 Implement per-source pagination with tokens scoped to query generation and source, and failure-keeps-loaded-items behaviour
+status: backlog
+depends: SRD-105
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/pagination_test.dart` passes token reuse, last page and failure cases
+- [ ] `make check` passes
+
+### SRD-108 Add the `recent_searches` Drift table and migration, the history store with cap, dedupe, removal, clear and history-off, and per-plugin include-in-search preferences
+status: backlog
+depends: SRD-102, LIB-102
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/history_test.dart test/library/migration_search_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-109 Add the connectivity interface and offline handling: library-only queries, offline section states and automatic re-query on reconnect
+status: backlog
+depends: SRD-104
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/offline_test.dart` passes with a fake connectivity source
+- [ ] `make check` passes
+
+### SRD-110 Build the Search tab screen in `app/lib/features/search/` with field, clear control, recent searches, grouped sections, per-source loading, error, auth-required and rate-limit states, and show-more footers
+status: backlog
+depends: SRD-107, SRD-108, SRD-109, FND-404, FND-407
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/search/search_screen_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-111 Build result rows with host-loaded allowlisted covers, placeholder, badges, duplicate hints and plain-text rendering of plugin strings
+status: backlog
+depends: SRD-106, SRD-110
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/search/result_row_test.dart` passes including hostile markup and off-allowlist cover
+- [ ] `make check` passes
+
+### SRD-112 Build source filter chips, the sources sheet with privacy note and include toggles, and wire sign-in actions to plugin account orchestration
+status: backlog
+depends: SRD-110, PLG-407, PLG-602
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/search/filters_sources_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-113 Accessibility pass on the Search tab: labels, headings, polite announcements, 44 pt targets, 200% text scale and 320 pt width goldens in dark and light
+status: backlog
+depends: SRD-111, SRD-112
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/search/a11y_test.dart` and golden tests pass
+- [ ] `make check` passes
+
+### SRD-114 Turn every @unified-search step definition green and document the search architecture in `docs/search.md`
+status: backlog
+depends: SRD-113
+group: add-search-and-downloads
+priority: low
+tags: model:haiku, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.14. Model tier: haiku.
+
+Acceptance:
+- [ ] `make bdd` shows all @unified-search scenarios green and the docs link check in `make check` passes
+- [ ] `make check` passes
+
+### SRD-115 Include `texts`-capability plugins as search sources: eligibility, a per-plugin text section with the "Free text" badge and formats rendered from a fake texts source, default-on queries, and the sources-sheet entries with the privacy note
+status: backlog
+depends: SRD-112, PLG-416
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/text_sources_test.dart` and `cd app && flutter test test/features/search/text_section_test.dart` pass
+- [ ] `make check` passes
+
+### SRD-116 Add the "Include in search" switch to each search-capable or texts-capable plugin's settings screen, sharing state with the sources sheet
+status: backlog
+depends: SRD-112, PLG-602
+group: add-search-and-downloads
+priority: low
+tags: model:haiku, unified search
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.16. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/plugins/include_in_search_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-201 Write `features/book-acquisition/*.feature` for every book-acquisition spec scenario (tagged @book-acquisition) with failing step definitions using a fake account plugin, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: FND-208, PLG-411
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` shows the new scenarios red and `make trace` reports book-acquisition covered
+- [ ] `make check` passes
+
+### SRD-202 Add the `acquisition_attempts` Drift table and migration and the audit store with outcomes, no-secret guarantee and survival of plugin removal
+status: backlog
+depends: SRD-201, LIB-102
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/acquisition/audit_store_test.dart` passes including a test that no token column exists
+- [ ] `make check` passes
+
+### SRD-203 Implement the cost authority in `packages/golpo_core/lib/src/acquisition/`: action derivation from details, account and library state, rejection of non-positive costs, unknown or non-credit methods and any price
+status: backlog
+depends: SRD-201, PLG-402
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/acquisition/cost_authority_test.dart` passes search-versus-details contradiction cases
+- [ ] `make check` passes
+
+### SRD-204 Implement `AcquisitionController` states for details loading, account refresh, `not-found`, offline and error mapping with retry
+status: backlog
+depends: SRD-203, PLG-404
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/acquisition/controller_loading_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-205 Add the confirmation step: stale-details refresh, cost-changed notice, cancel recording, double-tap guard, and a test that no inline, one-tap or skip-confirmation path exists
+status: backlog
+depends: SRD-204, PLG-406
+group: add-search-and-downloads
+priority: low
+tags: model:opus, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.5. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/acquisition/confirmation_test.dart` passes including confirmation-never-skipped
+- [ ] `make check` passes
+
+### SRD-206 Implement the acquire step with single-use token binding (passed as the `acquire` token parameter), outcome mapping (insufficient credits, already owned, not-found, unknown reason), entitlement verification through `getDownload` and unknown-outcome handling with account refresh
+status: backlog
+depends: SRD-205, SRD-202
+group: add-search-and-downloads
+priority: low
+tags: model:opus, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.6. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/acquisition/acquire_test.dart` passes timeout, owned-unverified and retry-warning cases
+- [ ] `make check` passes
+
+### SRD-207 Implement pending-acquisition polling with back-off and 2 minute cap, background continuation and "Check again", never re-calling `acquire`
+status: backlog
+depends: SRD-206
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/acquisition/pending_test.dart` passes with a fake clock
+- [ ] `make check` passes
+
+### SRD-208 Implement sign-in hand-off: auth-required mapping on all entry points, return to the same title after sign-in, cancel handling and no automatic respend
+status: backlog
+depends: SRD-206, PLG-407
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/acquisition/signin_handoff_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-209 Build the book detail screen for plugin results (not library audiobooks) in `app/lib/features/book_detail/` with instant header, details, `sizeBytes`, chapters list, balance, primary and secondary actions and loading, error and offline states
+status: backlog
+depends: SRD-204, SRD-111, PLG-420
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/book_detail/detail_screen_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-210 Wire the host confirmation sheet into the screen, with a test that no skip-confirmation setting or one-tap mode exists
+status: backlog
+depends: SRD-205, SRD-209
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/book_detail/confirm_flow_test.dart` passes with 44 pt and label assertions
+- [ ] `make check` passes
+
+### SRD-211 Add the sample preview player in `app/lib/features/book_detail/` for allowlisted `sampleUrl` values, pausing book playback and stopping on leave
+status: backlog
+depends: SRD-209, PLY-102, PLG-420
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/book_detail/sample_test.dart` passes with a fake audio backend
+- [ ] `make check` passes
+
+### SRD-212 Add the acquisition history list to the plugin detail screen with accessible record sentences
+status: backlog
+depends: SRD-202, PLG-602
+group: add-search-and-downloads
+priority: low
+tags: model:haiku, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.12. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/plugins/acquisition_history_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
+status: backlog
+depends: SRD-210, SRD-211
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/book_detail/a11y_test.dart` and goldens pass
+- [ ] `make check` passes
+
+### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
+status: backlog
+depends: SRD-208, SRD-304
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/acquisition/enqueue_test.dart` passes against a fake manager
+- [ ] `make check` passes
+
+### SRD-215 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md`
+status: backlog
+depends: SRD-213, SRD-214
+group: add-search-and-downloads
+priority: low
+tags: model:haiku, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.15. Model tier: haiku.
+
+Acceptance:
+- [ ] `make bdd` shows all @book-acquisition scenarios green and the docs link check passes
+- [ ] `make check` passes
+
+### SRD-216 Add Settings, Acquisition history listing records of removed plugins with accessible sentences
+status: backlog
+depends: SRD-202, SRD-212
+group: add-search-and-downloads
+priority: low
+tags: model:haiku, book acquisition
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.16. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/settings/acquisition_history_test.dart` passes including a removed plugin
+- [ ] `make check` passes
+
+### SRD-301 Write `features/downloads/*.feature` for every downloads spec scenario (tagged @downloads) with failing step definitions, and add `tools/fake-range-server/` (range, validators, throttling, fault injection) run in podman
+status: backlog
+depends: FND-208, PLG-411
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make check` shows the new scenarios red or tagged `@wip`, `make trace` reports downloads covered and `podman run` of the fake server answers a range request
+- [ ] `make check` passes
+
+### SRD-302 Add `downloads` and `download_files` Drift tables with a `kind` column (`audiobook` or `text`), the `book_id` assigned at enqueue and a target-book column for text entries, their migration and `DownloadStore` with transactional updates
+status: backlog
+depends: SRD-301, LIB-102
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/store_test.dart test/library/migration_downloads_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-303 Define entry and file state machines, the `TransferEngine` interface, the hand-off handler registry keyed by entry `kind`, and descriptor limit validation (500 files, 4 GB file, 20 GB total) in `packages/golpo_core/lib/src/downloads/`
+status: backlog
+depends: SRD-302, PLG-403
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/state_machine_test.dart test/downloads/handoff_registry_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-304 Implement `DownloadManager` enqueue with persist-first, `bookId` assigned at enqueue, entry `kind`, duplicate merge, FIFO scheduling, 2-title concurrency, sequential files and slot release on pause
+status: backlog
+depends: SRD-303
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.4. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/scheduler_test.dart` passes with a fake engine and fake clock
+- [ ] `make check` passes
+
+### SRD-305 Implement pause, resume, cancel and retry-from-last-verified-file with confirmation hook
+status: backlog
+depends: SRD-304
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/controls_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-306 Implement the Dart range transfer engine with part files, `Range` and `If-Range` resume, ignored-range and changed-validator restarts, overrun abort and exponential retry
+status: backlog
+depends: SRD-304, SRD-301
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.6. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/range_engine_test.dart` passes against the fake range server including drops mid-file
+- [ ] `make check` passes
+
+### SRD-307 Enforce transfer network security in the Dart engine: allowlist, HTTPS only, redirect re-check, private-address refusal, header scoping to the file host and host-generated file names
+status: backlog
+depends: SRD-306, PLG-303
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.7. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/security_test.dart` passes redirect, rebinding, header and `../` name cases
+- [ ] `make check` passes
+
+### SRD-308 Implement size and SHA-256 verification in an isolate with one retry then failure
+status: backlog
+depends: SRD-306
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/verify_test.dart` passes match, mismatch, short and long cases
+- [ ] `make check` passes
+
+### SRD-309 Implement host-side decryption for `aes-128-ctr`, `aes-256-ctr` and `aes-256-gcm` (per-file key and IV, tag check, atomic output) with key lifecycle in secure storage and no key in logs
+status: backlog
+depends: SRD-308, PLG-405, PLG-307
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.9. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/decrypt_test.dart` passes known-answer vectors, tag failure and log scan
+- [ ] `make check` passes
+
+### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
+status: backlog
+depends: SRD-306, PLG-404
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.10. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/refresh_test.dart` passes with a fake gateway
+- [ ] `make check` passes
+
+### SRD-311 Implement `NetworkPolicy` and `StoragePolicy`, global and per-plugin Wi-Fi settings, one-off cellular override, waiting reasons and re-scheduling on change events
+status: backlog
+depends: SRD-304
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/policy_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-312 Implement storage handling: start check with 10% margin, per-file re-check, disk-full pause with partial data kept, automatic resume, orphan sweep at launch and cleanup on cancel
+status: backlog
+depends: SRD-311, LIB-103
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/storage_cleanup_test.dart` passes using a fake file system and a path guard test that library files are untouched
+- [ ] `make check` passes
+
+### SRD-313 Implement `DownloadReconciler` for restart, process death and reboot, including missing part files and natively finished files processed exactly once
+status: backlog
+depends: SRD-308, SRD-312
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.13. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/reconcile_test.dart` passes kill-at-every-step cases
+- [ ] `make check` passes
+
+### SRD-314 Implement the `audiobook` hand-off handler: call `addCompletedDownload` with the `bookId` assigned at enqueue and an idempotency key (entry id), record source id and source URL, and handle failure and retry
+status: backlog
+depends: SRD-313, LIB-209
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/handoff_test.dart` passes against a fake `ImportService` including crash-before-confirmation and a position saved while downloading surviving hand-off
+- [ ] `make check` passes
+
+### SRD-315 Implement `DownloadBookSource` exposing complete staged files and a completeness stream, and the staging-to-library source switch at hand-off
+status: backlog
+depends: SRD-314, PLY-112
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.15. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/book_source_test.dart` passes against the `BookSource` contract tests
+- [ ] `make check` passes
+
+### SRD-316 Implement the Android WorkManager and foreground-service transfer engine with the Android 13 permission flow, redirect allowlist enforcement and private-range DNS refusal in `app/android/` and `app/lib/platform/downloads/`
+status: backlog
+depends: SRD-307, SRD-311, FND-307
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.16. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/downloads/android_engine_test.dart` passes with a fake channel and `make build-android` succeeds
+- [ ] `make check` passes
+
+### SRD-317 Implement the iOS background URLSession engine with relaunch handling, pre-resolution and redirect checks and deferred finalisation in `app/ios/` and `app/lib/platform/downloads/`
+status: backlog
+depends: SRD-307, SRD-311, FND-308
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.17. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/downloads/ios_engine_test.dart` passes with a fake channel and `make build-ios` succeeds on macOS
+- [ ] `make check` passes
+
+### SRD-318 Add notification tap routing (go_router deep links `/downloads`, `/plugins/<id>/sign-in`, `/player/<bookId>`) and the "Notifications are off" hint with a link to system settings
+status: backlog
+depends: SRD-316, SRD-317
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/notification_routing_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-319 Build the Downloads tab in `app/lib/features/downloads/` with Active, Waiting, Needs attention and Finished sections, throttled progress, time-left estimate with "Calculating", empty state and per-row controls
+status: backlog
+depends: SRD-305, SRD-311, FND-407
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/downloads_screen_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-320 Build the Needs attention fix actions (sign-in resuming all entries of a plugin, manage storage, retry, remove) and plain-text attributed plugin messages
+status: backlog
+depends: SRD-319, SRD-310, PLG-407
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.20. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/fix_actions_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
+status: backlog
+depends: SRD-315, SRD-319, PLY-113
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.21. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/play_while_downloading_test.dart` passes with a fake player
+- [ ] `make check` passes
+
+### SRD-322 Add the storage summary footer, delete of partial entries and the link to the library storage view
+status: backlog
+depends: SRD-319, SRD-312, LIB-315
+group: add-search-and-downloads
+priority: low
+tags: model:haiku, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.22. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/storage_summary_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-323 Accessibility pass on the Downloads tab: row sentences, 25% announcements, 44 pt targets, 200% text scale and icon-plus-text attention markers
+status: backlog
+depends: SRD-320, SRD-321, SRD-322
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.23. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/a11y_test.dart` and goldens pass
+- [ ] `make check` passes
+
+### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
+status: backlog
+depends: SRD-323, SRD-318, SRD-330, SRD-331, SRD-332, SRD-333, SRD-334
+group: add-search-and-downloads
+priority: low
+tags: model:haiku, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.24. Model tier: haiku.
+
+Acceptance:
+- [ ] `make bdd` shows all @downloads scenarios green and the docs link check passes
+- [ ] `make check` passes
+
+### SRD-325 Tag the notification, Live Activity, Dynamic Island, notification-settings and text-kind scenarios written in 3.1 with `@wip <task-id>` of their implementing tasks (3.26 to 3.32) so the main branch stays green
+status: backlog
+depends: SRD-301
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.25. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` lists every one of those scenarios with a task id and `make bdd` passes
+- [ ] `make check` passes
+
+### SRD-326 Add the three download notification type switches, the Android channels "Download progress", "Download finished" and "Needs attention" and the iOS permission request at first download behind a `DownloadNotifier` interface
+status: backlog
+depends: SRD-325, SRD-318
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.26. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/notification_settings_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-327 Implement the Android ongoing queue-summary progress notification with Pause and Cancel actions, foreground service type `dataSync` and Android 14 timeout handling in `app/android/` and `app/lib/platform/downloads/`
+status: backlog
+depends: SRD-326, SRD-316
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.27. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/downloads/android_progress_notification_test.dart` passes and `make build-android` succeeds
+- [ ] `make check` passes
+
+### SRD-328 Implement the iOS ActivityKit widget extension in `app/ios/GolpoDownloadsActivity/` (SwiftUI lock screen presentation, `ActivityAttributes` with title, progress and queued count, deployment target 16.1, `NSSupportsLiveActivities`) with store and open bundle-id suffixes
+status: backlog
+depends: SRD-326, SRD-317
+group: add-search-and-downloads
+priority: low
+tags: model:opus, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.28. Model tier: opus.
+
+Acceptance:
+- [ ] `make build-ios` builds the extension on macOS and `xcodebuild test -scheme GolpoDownloadsActivity` passes its lock screen view-model tests
+- [ ] `make check` passes
+
+### SRD-329 Implement finished and needs-attention notifications with the Play action, deep-link fix actions, grouping and per-plugin coalescing for audiobook entries only (text entries post none)
+status: backlog
+depends: SRD-326, SRD-320, SRD-321, SRD-318
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.29. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/notification_actions_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-330 Enforce titles-only lock-screen content and add accessibility labels for notification content and actions
+status: backlog
+depends: SRD-327, SRD-328, SRD-329
+group: add-search-and-downloads
+priority: low
+tags: model:haiku, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.30. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/notification_privacy_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
+status: backlog
+depends: SRD-328, SRD-332
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.31. Model tier: sonnet.
+
+Acceptance:
+- [ ] `xcodebuild test -scheme GolpoDownloadsActivity -destination "platform=iOS Simulator,name=iPhone 15 Pro"` passes the presentation view-model tests for iOS 16.4 and 17 states; the device check on the owner iPhone is owner-run and recorded in `docs/device-checks.md`
+- [ ] `make check` passes
+
+### SRD-332 Add the `golpo/live_activity` platform channel with `start`, `update` and `end` in `app/lib/platform/downloads/`: capability checks, no surface when disabled, updates at 1% steps while the app runs and only at file boundaries while suspended, and re-request on return
+status: backlog
+depends: SRD-326, SRD-328
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.32. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/platform/downloads/live_activity_channel_test.dart` passes with a fake channel
+- [ ] `make check` passes
+
+### SRD-333 Add the Settings controls for "Download over Wi-Fi only", the per-plugin network override and the "Download now on cellular" row action
+status: backlog
+depends: SRD-311, SRD-319
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.33. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/network_settings_test.dart` passes with 44 pt and label assertions
+- [ ] `make check` passes
+
+### SRD-334 Show pending acquisitions as "Waiting for confirmation" entries in the Downloads tab and hand them to the download manager once verified
+status: backlog
+depends: SRD-207, SRD-319
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, downloads
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.34. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/pending_acquisition_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: SRD-114, SRD-215, SRD-324
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, integration
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports the journey covered and `make bdd` lists it red
+- [ ] `make check` passes
+
+### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
+status: backlog
+depends: SRD-401
+group: add-search-and-downloads
+priority: low
+tags: model:opus, integration
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test integration_test/search_to_listen_test.dart` passes on both targets
+- [ ] `make check` passes
+
+### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
+status: backlog
+depends: SRD-402
+group: add-search-and-downloads
+priority: low
+tags: model:opus, integration
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.3. Model tier: opus.
+
+Acceptance:
+- [ ] `cd app && flutter test integration_test/download_faults_test.dart` passes
+- [ ] `make check` passes
+
+### SRD-404 Add a security regression test that no spend path calls `acquire` without a confirmation record and that hostile plugin fixtures cannot affect other sources or downloads
+status: backlog
+depends: SRD-402
+group: add-search-and-downloads
+priority: low
+tags: model:opus, integration
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.4. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test --tags security` passes and the tag list matches the spec scenarios
+- [ ] `make check` passes
+
+### SRD-405 Run the device checklist for background transfer, notifications and force-quit resume on one iOS and one Android device and record the results
+status: backlog
+depends: SRD-403
+group: add-search-and-downloads
+priority: low
+tags: model:sonnet, integration
+
+OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] owner-run on the owner iPhone and Android phone; results committed in `docs/downloads.md` with every item marked pass or a linked issue
+- [ ] `make check` passes
+
+## add-reference-plugins
+
+### REF-101 Write `features/plugin-sdk/*.feature` mirroring every plugin-sdk spec scenario (tagged `@plugin-sdk`) with failing step definitions that shell out to the CLI
+status: backlog
+depends: FND-208
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every @plugin-sdk scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### REF-102 Scaffold `packages/plugin_sdk/` (package.json, tsconfig, vitest, eslint, bin entry `golpo-plugin`) and wire it into `make check`
+status: backlog
+depends: REF-101
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.2. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm ci && npm test passes with the placeholder test
+- [ ] `make check` passes
+
+### REF-103 Write `types/host.d.ts` for host API 1.0 (apiVersion, fetch with User-Agent pass-through, storage, secureStorage, auth with `callbackUrl` and only for `account`, settings, log, PluginError) from `host-api-v1.md`, with type tests
+status: backlog
+depends: REF-102, PLG-413, PLG-423
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:types passes the valid and wrong-shape fixtures
+- [ ] `make check` passes
+
+### REF-104 Write `types/entry-points.d.ts` and the `definePlugin` helper that gates entry points by declared capabilities and `apiVersion`, including the manifest's `permissions.signIn`, details `sampleUrl` and `sizeBytes`, `acquire(id, method, { confirmationToken })`, descriptors and `contentKey`
+status: backlog
+depends: REF-103, PLG-423
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:types shows undeclared-capability and later-minor usage fail to compile
+- [ ] `make check` passes
+
+### REF-105 Generate `policy/limits.json` from `packages/golpo_plugin_host/lib/src/policy.dart` and add the CI drift check plus the shared-vector loader for `tools/plugin-fixtures/vectors/`
+status: backlog
+depends: REF-102, PLG-217, PLG-120
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run check:policy fails when the JSON is edited by hand
+- [ ] `make check` passes
+
+### REF-106 Implement `golpo-plugin validate` with the app's manifest rules, error codes and one-pass reporting, running the shared manifest and allowlist vectors
+status: backlog
+depends: REF-105, PLG-103, PLG-104, PLG-118
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/validate.test.ts passes all shared vectors
+- [ ] `make check` passes
+
+### REF-107 Implement `golpo-plugin build`: deterministic esbuild single-file bundle, banned-import and eval checks, size limit, `bundle.sha256` update
+status: backlog
+depends: REF-106
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/build.test.ts covers reproducibility, node:fs rejection and the 5 MB limit
+- [ ] `make check` passes
+
+### REF-108 Implement RFC 8785 canonical JSON, ed25519 `keygen` and `sign` with owner-only key files, env-secret input and no key echo
+status: backlog
+depends: REF-102, PLG-105, PLG-108
+group: add-reference-plugins
+priority: urgent
+tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.8. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/sign.test.ts passes JCS test vectors and the key-hygiene cases
+- [ ] `make check` passes
+
+### REF-109 Implement `golpo-plugin pack` and `verify` producing and checking the `.golpo` layout with the app's error codes and the `--allow-unsigned` flag
+status: backlog
+depends: REF-107, REF-108, PLG-107
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/pack.test.ts covers round trip, tampered bundle and unsigned package
+- [ ] `make check` passes
+
+### REF-110 Implement `golpo-plugin init` with the project template, sample fixture and passing test
+status: backlog
+depends: REF-104, REF-109
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.10. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/init.test.ts scaffolds into a temp directory then builds and tests it offline
+- [ ] `make check` passes
+
+### REF-111 Build the quickjs-ng WebAssembly engine from `packages/golpo_plugin_host/native/` and the harness runner enforcing the shared limits, global allowlist and structural serializer
+status: backlog
+depends: REF-105, PLG-203, PLG-204, PLG-213
+group: add-reference-plugins
+priority: urgent
+tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.11. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/harness-engine.test.ts passes runaway-loop, no-ambient-authority and getter-result cases and the engine version check
+- [ ] `make check` passes
+
+### REF-112 Implement the mock host `fetch` with fixture replay, unmatched-request failure and record mode with secret redaction
+status: backlog
+depends: REF-111
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/mock-fetch.test.ts
+- [ ] `make check` passes
+
+### REF-113 Add permission enforcement to the mock host (allowlist, HTTPS, redirects, limits, absent secureStorage) plus fake storage, secure storage, settings with quotas and a controllable clock, driven by the shared network and storage vectors
+status: backlog
+depends: REF-112, PLG-309, PLG-310, PLG-313
+group: add-reference-plugins
+priority: urgent
+tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.13. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/mock-permissions.test.ts passes all shared vectors
+- [ ] `make check` passes
+
+### REF-114 Implement the per-capability conformance suite and `golpo-plugin test --conformance` against the runtime's well-behaved fixture plugin
+status: backlog
+depends: REF-113, PLG-411
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/conformance.test.ts passes the fixture plugin and fails a plugin that throws a string
+- [ ] `make check` passes
+
+### REF-115 Write author docs and the build-a-search-plugin walkthrough, the docs-match-types check and a CI runner that executes the walkthrough commands
+status: backlog
+depends: REF-110, REF-114
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.15. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run check:docs && npm run test:walkthrough pass in a clean temp directory
+- [ ] `make check` passes
+
+### REF-116 Add cross-implementation compatibility tests in CI: packages generated by `tools/plugin-fixtures/` verify in the SDK and SDK-packed packages pass the Dart installer validation
+status: backlog
+depends: REF-109, PLG-109, PLG-504
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] the sdk-interop CI job passes both directions
+- [ ] `make check` passes
+
+### REF-117 Turn the @plugin-sdk step definitions green and add the offline and API-minor-warning checks
+status: backlog
+depends: REF-115, REF-116
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-sdk scenario green
+- [ ] `make check` passes
+
+### REF-118 Add `features/plugin-sdk/unpacked.feature` for the unpacked-output scenarios with failing steps
+status: backlog
+depends: FND-208, REF-101
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every unpacked @plugin-sdk scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### REF-119 Implement `golpo-plugin pack --unpacked` (with optional `--sign`) and directory support in `verify`, filling `bundle.sha256` and rejecting non-relative bundle names
+status: backlog
+depends: REF-118, REF-109, PLG-115
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/pack-unpacked.test.ts covers round trip, edited bundle and signed output
+- [ ] `make check` passes
+
+### REF-120 Extend the sdk-interop CI job so unpacked directories from the SDK validate in the Dart installer and fixtures from `tools/plugin-fixtures/` verify in the SDK
+status: backlog
+depends: REF-119, REF-116, PLG-115
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.20. Model tier: sonnet.
+
+Acceptance:
+- [ ] the sdk-interop CI job passes both directions for the unpacked form
+- [ ] `make check` passes
+
+### REF-121 Turn the unpacked @plugin-sdk step definitions green
+status: backlog
+depends: REF-119, REF-120
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, plugin sdk (`packages/plugin_sdk/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.21. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every unpacked @plugin-sdk scenario green
+- [ ] `make check` passes
+
+### REF-201 Write `features/plugin-librivox/*.feature` mirroring every plugin-librivox spec scenario except the journey (tagged `@plugin-librivox`) with failing step definitions on the SDK harness
+status: backlog
+depends: FND-208
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every @plugin-librivox scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### REF-202 Scaffold the plugin project with manifest (id, capabilities, network domains `librivox.org`, `archive.org`, `*.archive.org` and `*.us.archive.org`, no secure storage) and development signing script
+status: backlog
+depends: REF-201, REF-110
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.2. Model tier: haiku.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.librivox && npx golpo-plugin validate passes
+- [ ] `make check` passes
+
+### REF-203 Record fixtures for search, empty search, details, archive metadata, a download redirect to an `ia*.us.archive.org` host, 429, 500 and malformed responses with the SDK record mode
+status: backlog
+depends: REF-202, REF-112
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.3. Model tier: haiku.
+
+Acceptance:
+- [ ] ls plugins/org.golpo.librivox/fixtures shows every case and a grep finds no cookies or tokens
+- [ ] `make check` passes
+
+### REF-204 Implement `search` with title and author queries, opaque paging, empty-result mapping and malformed-record dropping
+status: backlog
+depends: REF-203, REF-113
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.librivox && npx vitest run test/search.test.ts
+- [ ] `make check` passes
+
+### REF-205 Implement request spacing, 429 and 503 mapping with `Retry-After`, the per-call request cap, error mapping and the 10-minute cache with offline fallback
+status: backlog
+depends: REF-204
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.librivox && npx vitest run test/resilience.test.ts
+- [ ] `make check` passes
+
+### REF-206 Implement `getDetails` with sections as chapters, readers as narrators, plain-text description and the public-domain attribution line
+status: backlog
+depends: REF-205
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.librivox && npx vitest run test/details.test.ts
+- [ ] `make check` passes
+
+### REF-207 Implement `getDownload` pairing sections to archive MP3 files with sizes, chapters, no content key and the incomplete-recording error
+status: backlog
+depends: REF-206
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.librivox && npx vitest run test/download.test.ts
+- [ ] `make check` passes
+
+### REF-208 Run the conformance suite for search and source and the offline test run in CI
+status: backlog
+depends: REF-207, REF-114
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.8. Model tier: haiku.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.librivox && npx golpo-plugin test --conformance passes with the network disabled
+- [ ] `make check` passes
+
+### REF-209 Add `tools/bundle-plugins.sh` and `make bundle-plugins` to pack LibriVox into `app/assets/plugins/` (development-key signed; release packages come from the owner-started workflow of 2.11) and replace the fixture plugin in first-launch seeding
+status: backlog
+depends: REF-208, PLG-505
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/bundled_seeding_test.dart passes with the LibriVox package and it is enabled
+- [ ] `make check` passes
+
+### REF-210 Turn the @plugin-librivox step definitions green except the journey scenario
+status: backlog
+depends: REF-209
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-librivox scenario green other than the journey tagged @e2e
+- [ ] `make check` passes
+
+### REF-211 Add `.github/workflows/sign-first-party.yml` (`workflow_dispatch` only, started by the owner, never on push or pull request) and `make sign-first-party` that sign the first-party packages with the owner's first-party key secret and attach them to the release
+status: backlog
+depends: REF-209, REF-108
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `actionlint .github/workflows/sign-first-party.yml` passes and `make sign-first-party KEY=tools/plugin-fixtures/keys/test-first-party.key DRY_RUN=1` produces packages that `npx golpo-plugin verify` accepts against the test key
+- [ ] `make check` passes
+
+### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
+status: backlog
+depends: FND-208
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, open library plugin (`plugins/org.golpo.openlibrary/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every @plugin-open-library scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### REF-302 Scaffold the plugin project with a metadata-only manifest and record fixtures for ISBN, text, empty, 429 and 503 responses
+status: backlog
+depends: REF-301, REF-110, REF-112
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, open library plugin (`plugins/org.golpo.openlibrary/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.2. Model tier: haiku.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.openlibrary && npx golpo-plugin validate passes and the fixtures directory lists every case
+- [ ] `make check` passes
+
+### REF-303 Implement ISBN lookup with checksum validation, hyphen handling, confidence 1 and fallback to text
+status: backlog
+depends: REF-302, REF-113
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, open library plugin (`plugins/org.golpo.openlibrary/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.openlibrary && npx vitest run test/isbn.test.ts
+- [ ] `make check` passes
+
+### REF-304 Implement title and author lookup with the deterministic confidence formula, ordering and the 10-candidate cap
+status: backlog
+depends: REF-303
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.openlibrary && npx vitest run test/text.test.ts
+- [ ] `make check` passes
+
+### REF-305 Map candidate fields including string and object descriptions, sparse records, cover URLs and the query-privacy rule
+status: backlog
+depends: REF-304
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.openlibrary && npx vitest run test/fields.test.ts
+- [ ] `make check` passes
+
+### REF-306 Implement 429, 5xx and malformed-response mapping, the 2-request cap and the 24-hour LRU lookup cache with offline fallback
+status: backlog
+depends: REF-305
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.openlibrary && npx vitest run test/resilience.test.ts
+- [ ] `make check` passes
+
+### REF-307 Run the metadata conformance suite offline and add Open Library to `make bundle-plugins` and first-launch seeding
+status: backlog
+depends: REF-306, REF-209, REF-114
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test test/install/bundled_seeding_test.dart passes with both first-party plugins
+- [ ] `make check` passes
+
+### REF-308 Turn the @plugin-open-library step definitions green including the disabled-plugin and low-confidence import scenarios
+status: backlog
+depends: REF-307
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-open-library scenario green
+- [ ] `make check` passes
+
+### REF-401 Write `features/mock-store/*.feature` mirroring every mock-store spec scenario (tagged `@mock-store`) with failing step definitions that call the service over HTTP
+status: backlog
+depends: FND-208
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every @mock-store scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### REF-402 Scaffold the TypeScript service with in-memory state loaded from `seed/`, the `/healthz` and `/about` endpoints (including the own-scheme and no-third-party-DRM statement) and the reset function
+status: backlog
+depends: REF-401
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test passes health, about and reset tests
+- [ ] `make check` passes
+
+### REF-403 Add the `Containerfile`, kube YAML, `make mock-store-up`, `mock-store-kube` and `mock-store-down` targets and the `tools/guardrails/no-docker.sh` check wired into `make check`
+status: backlog
+depends: REF-402
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.3. Model tier: haiku.
+
+Acceptance:
+- [ ] make mock-store-up && curl -s http://127.0.0.1:8443/healthz answers within 10 seconds and the guardrail fails on a planted Dockerfile
+- [ ] `make check` passes
+
+### REF-404 Add the seeded catalogue of at least 12 public-domain titles with per-marketplace availability and no prices, generated standard and high quality chapter audio, search with paging and marketplace, and the unauthenticated sample endpoint
+status: backlog
+depends: REF-402
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- catalogue passes search, unknown-marketplace and sample cases
+- [ ] `make check` passes
+
+### REF-405 Add `tools/mock-store/pki/gen.sh` for the development CA and server certificate with SANs and serve the API over TLS
+status: backlog
+depends: REF-402
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- tls passes a request validated against the generated CA
+- [ ] `make check` passes
+
+### REF-406 Implement the authorization page with seeded users, PKCE code issuance, checks against the two registered flavour callback addresses and accessible markup
+status: backlog
+depends: REF-405
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- authorize passes success, wrong-password and accessibility-attribute cases
+- [ ] `make check` passes
+
+### REF-407 Implement the token endpoint, access-token expiry, refresh rotation with reuse detection, revoke and 401 handling
+status: backlog
+depends: REF-406
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- tokens passes rotation, reuse revocation and expiry cases
+- [ ] `make check` passes
+
+### REF-408 Implement account balances and idempotent credit-only acquisition with money-method rejection, insufficient-credit and already-owned errors
+status: backlog
+depends: REF-407
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- purchase passes all five purchase scenarios
+- [ ] `make check` passes
+
+### REF-409 Implement the account summary, library listing and entitlement checks with per-account isolation
+status: backlog
+depends: REF-408
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- library
+- [ ] `make check` passes
+
+### REF-410 Implement per-purchase key derivation, AES-256-CTR file encryption, ciphertext digests, HMAC-signed expiring URLs and range responses
+status: backlog
+depends: REF-404, REF-409
+group: add-reference-plugins
+priority: urgent
+tags: model:opus, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.10. Model tier: opus.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- crypto passes decrypt-round-trip, per-purchase difference, expiry and range cases
+- [ ] `make check` passes
+
+### REF-411 Implement the licence endpoint with per-file IVs, fresh URLs on repeat, scheme header and a log-scrubbing test for key material
+status: backlog
+depends: REF-410
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- licence
+- [ ] `make check` passes
+
+### REF-412 Implement the token-protected admin interface for expired-token, 429, slow-response, corrupt-file and insufficient-credit faults, per account or global
+status: backlog
+depends: REF-411
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- faults passes each fault and the 401 without token
+- [ ] `make check` passes
+
+### REF-413 Serve the development-signed reference plugin package at `/plugins/org.golpo.mockstore.golpo` and its unpacked form under `/plugins/org.golpo.mockstore/` for link installs (no registry in v1)
+status: backlog
+depends: REF-412, REF-109, REF-119, PLG-515
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- packages fetches both forms and `npx golpo-plugin verify` accepts each
+- [ ] `make check` passes
+
+### REF-414 Add the compile-time `GOLPO_DEV_HOSTS` name list, configured addresses and development-CA trust to the Dart secure HTTP client in `golpo_plugin_host` (design D9; no development registry key), compiled out of release builds
+status: backlog
+depends: REF-413, PLG-303, PLG-304, PLG-502
+group: add-reference-plugins
+priority: low
+tags: model:opus, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.14. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test --define=GOLPO_DEV_HOSTS=true test/dev/dev_hosts_test.dart passes and the same test without the define asserts refusal
+- [ ] `make check` passes
+
+### REF-415 Add a release-build guardrail that fails when the release artefacts of either flavour contain the development CA, the Android debug network security config or the host-mapping code path
+status: backlog
+depends: REF-414, OPN-103, OPN-104
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] make build-android-store && make build-android-open && tools/guardrails/no-dev-trust.sh passes for both and fails on a build with GOLPO_DEV_HOSTS set
+- [ ] `make check` passes
+
+### REF-416 Write `tools/mock-store/README.md` documenting endpoints, seed users, the scheme, fault switches and podman usage, plus a CI job that builds the image with podman and runs the service contract tests
+status: backlog
+depends: REF-412, REF-403
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.16. Model tier: haiku.
+
+Acceptance:
+- [ ] the mock-store CI job passes and its log shows podman build and podman run
+- [ ] `make check` passes
+
+### REF-417 Turn the @mock-store step definitions green
+status: backlog
+depends: REF-415, REF-416, REF-421, REF-422
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @mock-store scenario green with the service running under podman
+- [ ] `make check` passes
+
+### REF-418 Apply the `GOLPO_DEV_HOSTS` trust and address exemption to the runtime's package fetcher so link installs from the mock store work in development builds
+status: backlog
+depends: REF-414, PLG-515
+group: add-reference-plugins
+priority: low
+tags: model:opus, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.18. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_plugin_host && dart test --define=GOLPO_DEV_HOSTS=true test/dev/dev_package_fetch_test.dart passes and the same test without the define asserts refusal
+- [ ] `make check` passes
+
+### REF-419 Android development builds: debug-only `network_security_config.xml` trusting the development CA, the Android download engine's private-address exemption for the configured development names only, and the in-app web view for sign-in when `GOLPO_DEV_HOSTS` is set
+status: backlog
+depends: REF-414, SRD-316, PLG-408
+group: add-reference-plugins
+priority: low
+tags: model:opus, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.19. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test test/platform/downloads/android_dev_hosts_test.dart test/features/plugins/sign_in/dev_presenter_test.dart
+- [ ] `make check` passes
+
+### REF-420 iOS development builds: the iOS download engine's private-address exemption for the configured development names only, and `tools/ci/ios-sim-trust.sh` adding the development CA to the booted simulator's keychain and the development names to `/etc/hosts`
+status: backlog
+depends: REF-414, SRD-317
+group: add-reference-plugins
+priority: low
+tags: model:opus, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.20. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test test/platform/downloads/ios_dev_hosts_test.dart && tools/ci/ios-sim-trust.sh --dry-run prints the simctl and hosts commands
+- [ ] `make check` passes
+
+### REF-421 Add the dnsmasq container in `tools/mock-store/dns/` and `make mock-store-dns` (podman) answering the development names with `10.0.2.2` on the runner's UDP port 53 (rootless podman with `net.ipv4.ip_unprivileged_port_start=53` set by the CI job), and start the CI emulator with `-dns-server` pointing at it
+status: backlog
+depends: REF-403, REF-405
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.21. Model tier: sonnet.
+
+Acceptance:
+- [ ] make mock-store-dns && dig @127.0.0.1 mock-store.golpo.test +short prints 10.0.2.2
+- [ ] `make check` passes
+
+### REF-422 Add `make mock-store-node`, running the mock store as plain Node from the same sources and seed for the macOS CI runner only, and allow it in the no-docker guardrail
+status: backlog
+depends: REF-416, REF-405
+group: add-reference-plugins
+priority: low
+tags: model:haiku, mock store (`tools/mock-store/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.22. Model tier: haiku.
+
+Acceptance:
+- [ ] make mock-store-node && curl -s --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 https://mock-store.golpo.test:8443/healthz answers within 10 seconds and tools/guardrails/no-docker.sh still passes
+- [ ] `make check` passes
+
+### REF-501 Write `features/plugin-mock-store/*.feature` mirroring every plugin-mock-store spec scenario except the journey scenarios (tagged `@plugin-mock-store`) with failing step definitions on the SDK harness against recorded fixtures
+status: backlog
+depends: FND-208
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every @plugin-mock-store scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### REF-502 Scaffold the plugin project with the manifest (capabilities, network and sign-in domain, secureStorage, settings `marketplace` and `quality`) and a development publisher key
+status: backlog
+depends: REF-501, REF-110
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.2. Model tier: haiku.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx golpo-plugin validate passes
+- [ ] `make check` passes
+
+### REF-503 Record fixtures from the running mock store for sign-in exchange, refresh, account, search, details, purchase, licence and each fault
+status: backlog
+depends: REF-502, REF-412, REF-112
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.3. Model tier: haiku.
+
+Acceptance:
+- [ ] ls plugins/org.golpo.mockstore/fixtures shows every case with tokens and keys redacted
+- [ ] `make check` passes
+
+### REF-504 Implement `signIn` with PKCE, `host.auth.callbackUrl` as redirect and `host.auth.openSignIn`, the code exchange and secure-storage token writes
+status: backlog
+depends: REF-503, REF-113
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/signin.test.ts passes success, cancel and exchange-failure cases
+- [ ] `make check` passes
+
+### REF-505 Implement the token manager with single-flight refresh, rotated-token persistence before use, one retry and `auth-required` on failure
+status: backlog
+depends: REF-504
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/refresh.test.ts passes the concurrent-call and revoked-token cases
+- [ ] `make check` passes
+
+### REF-506 Implement `getAccount` with the signed-out short circuit
+status: backlog
+depends: REF-505
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/account.test.ts
+- [ ] `make check` passes
+
+### REF-507 Implement `search` with owned and credit availability and no price, signed-out search and marketplace handling
+status: backlog
+depends: REF-506
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/search.test.ts
+- [ ] `make check` passes
+
+### REF-508 Implement `getDetails` with chapters, series, `sampleUrl`, total `sizeBytes` and `acquireMethods` rules
+status: backlog
+depends: REF-507
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/details.test.ts
+- [ ] `make check` passes
+
+### REF-509 Implement `acquire` reading `confirmationToken` from its third argument as idempotency key, the missing-token fault and library check before a retry
+status: backlog
+depends: REF-508
+group: add-reference-plugins
+priority: urgent
+tags: model:opus, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.9. Model tier: opus.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/acquire.test.ts passes credit, insufficient-credits, missing-token and retry-after-network-failure cases
+- [ ] `make check` passes
+
+### REF-510 Implement `getDownload` mapping the licence to files, digests, chapters, `contentKey`, `expiresAt` and fresh URLs after expiry, with key-free logging
+status: backlog
+depends: REF-509
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/download.test.ts
+- [ ] `make check` passes
+
+### REF-511 Implement `signOut` with remote revoke, local wipe and the offline path
+status: backlog
+depends: REF-510
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/signout.test.ts
+- [ ] `make check` passes
+
+### REF-512 Implement the store-to-host error mapping and run each fault scenario including rate limit, slow store and offline
+status: backlog
+depends: REF-511
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/errors.test.ts
+- [ ] `make check` passes
+
+### REF-513 Apply `quality` and `marketplace` settings to store requests and check defaults and that no confirmation or Wi-Fi setting is declared
+status: backlog
+depends: REF-512, PLG-605
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/settings.test.ts
+- [ ] `make check` passes
+
+### REF-514 Run the conformance suite for search, source and account against the live mock store started with podman in CI
+status: backlog
+depends: REF-513, REF-416, REF-114
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] the plugin-mock-store CI job runs npx golpo-plugin test --conformance against the podman container and passes
+- [ ] `make check` passes
+
+### REF-515 Serve the development-signed package and its unpacked form from the mock store's package endpoint and exclude the plugin from release bundles
+status: backlog
+depends: REF-514, REF-413, REF-415
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bundle-plugins RELEASE=1 output contains no org.golpo.mockstore and `curl --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 -o /tmp/p.golpo https://mock-store.golpo.test:8443/plugins/org.golpo.mockstore.golpo && npx golpo-plugin verify --allow-unsigned /tmp/p.golpo` succeeds
+- [ ] `make check` passes
+
+### REF-516 Turn the @plugin-mock-store step definitions green except the journey scenarios
+status: backlog
+depends: REF-515
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-mock-store scenario green other than those tagged @e2e
+- [ ] `make check` passes
+
+### REF-601 Write `features/plugin-mock-store/journey.feature` and `features/plugin-librivox/journey.feature` (tagged @e2e) mirroring the journey and fault scenarios of the specs with failing step definitions
+status: backlog
+depends: FND-208
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, end-to-end journeys in ci
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every @e2e scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### REF-602 Add `.github/workflows/reference-plugins.yml` jobs for the SDK, plugins and mock-store stages with podman build, run, health wait and log upload on failure
+status: backlog
+depends: REF-601, REF-416, REF-208, REF-307
+group: add-reference-plugins
+priority: low
+tags: model:haiku, end-to-end journeys in ci
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.2. Model tier: haiku.
+
+Acceptance:
+- [ ] the workflow runs on a branch and the mock-store job shows podman commands and a green health check
+- [ ] `make check` passes
+
+### REF-603 Add the mock store's fixtures mode serving recorded LibriVox and archive responses plus short MP3s over TLS for `librivox.org` and the archive host names
+status: backlog
+depends: REF-602, REF-414, REF-203
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, end-to-end journeys in ci
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/mock-store && npm test -- fixtures-mode passes and a podman run in fixtures mode serves the search fixture
+- [ ] `make check` passes
+
+### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
+status: backlog
+depends: REF-601, REF-602, REF-516, REF-414, PLG-702, SRD-402, REF-418, REF-419, REF-421
+group: add-reference-plugins
+priority: low
+tags: model:opus, end-to-end journeys in ci
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.4. Model tier: opus.
+
+Acceptance:
+- [ ] the e2e Android CI job runs the @e2e mock-store happy path green and the credit balance drops by 1
+- [ ] `make check` passes
+
+### REF-605 Implement the fault journeys with the admin interface: expired token refresh, 429 message, slow response, corrupt file rejected, insufficient credits
+status: backlog
+depends: REF-604, REF-412
+group: add-reference-plugins
+priority: low
+tags: model:opus, end-to-end journeys in ci
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.5. Model tier: opus.
+
+Acceptance:
+- [ ] the e2e Android CI job runs every fault scenario green and attaches the mock store log
+- [ ] `make check` passes
+
+### REF-606 Implement the LibriVox journey against the fixtures mode: search, details, download, library, playback, plus offline and 429 cases
+status: backlog
+depends: REF-603, REF-604, REF-210, SRD-402, REF-419, REF-421
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, end-to-end journeys in ci
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] the e2e Android CI job runs the LibriVox journey green with no outside network
+- [ ] `make check` passes
+
+### REF-607 Run the journeys on the iOS simulator on the macOS runner with the mock store as plain Node (`make mock-store-node`), `/etc/hosts` entries and the development CA in the simulator keychain, as `make e2e-ios`
+status: backlog
+depends: REF-605, REF-606, REF-420, REF-422
+group: add-reference-plugins
+priority: low
+tags: model:sonnet, end-to-end journeys in ci
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] the e2e iOS CI job runs `make e2e-ios` and every @e2e scenario passes on the simulator
+- [ ] `make check` passes
+
+### REF-608 Add the scheduled workflow that re-records first-party fixtures, diffs them and opens an issue without failing releases
+status: backlog
+depends: REF-203, REF-302, REF-602
+group: add-reference-plugins
+priority: low
+tags: model:haiku, end-to-end journeys in ci
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.8. Model tier: haiku.
+
+Acceptance:
+- [ ] workflow_dispatch run produces a fixture diff report artefact
+- [ ] `make check` passes
+
+### REF-609 Turn the @e2e step definitions green in CI and confirm the release-build guardrail runs in the same pipeline
+status: backlog
+depends: REF-605, REF-606, REF-607, REF-415
+group: add-reference-plugins
+priority: low
+tags: model:opus, end-to-end journeys in ci
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.9. Model tier: opus.
+
+Acceptance:
+- [ ] the reference-plugins workflow is green end to end and make bdd shows, with their `@wip` tags removed, every @e2e scenario green
+- [ ] `make check` passes
+
+### REF-701 Write `features/plugin-author-docs/*.feature` mirroring every plugin-author-docs spec scenario (tagged `@plugin-author-docs`) with failing step definitions that run the docs build and checks
+status: backlog
+depends: FND-208, REF-101
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` reports every @plugin-author-docs scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### REF-702 Scaffold `docs/plugins/` (README index, STYLE.md, page front matter with `targets`) and the static HTML generator in `packages/plugin_sdk/src/docs/` with an `npm run docs:build` command that fails on missing includes
+status: backlog
+depends: REF-701, REF-102
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.2. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run docs:build produces docs-dist and fails on a page with a missing include
+- [ ] `make check` passes
+
+### REF-703 Implement the sample extractor and runner: sample marks (`run`, `typecheck`, `illustrative`), compile against the SDK types, run on the harness with fixtures, fail on unmarked blocks
+status: backlog
+depends: REF-702, REF-104, REF-111, REF-112
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/docs-samples.test.ts covers a passing sample, a broken sample and an unmarked block
+- [ ] `make check` passes
+
+### REF-704 Write the getting-started tutorial (install, `init`, implement `search`, test, build, keygen, pack, sign, verify, install in the app) as runnable commands with expected output, and extend the walkthrough runner to execute it
+status: backlog
+depends: REF-703, REF-109, REF-110, REF-115
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:tutorial runs every command in a clean directory and verify passes on the package
+- [ ] `make check` passes
+
+### REF-705 Write the search guide (when to use, `search` and `getDetails` field tables, worked example plugin under `docs/plugins/examples/search/`, error handling, harness and conformance testing, common mistakes)
+status: backlog
+depends: REF-704, REF-114
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/search passes samples, the example's tests and the structure check
+- [ ] `make check` passes
+
+### REF-706 Write the source guide (descriptor field tables, expiry and renewal, SHA-256 checksums and when to omit them, `contentKey` and per-file IVs, worked example, errors, testing, common mistakes) using the LibriVox and mock-store plugins as reference points
+status: backlog
+depends: REF-704, REF-206, REF-510
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/source passes samples, the example's tests and the structure check
+- [ ] `make check` passes
+
+### REF-707 Write the account guide (host web sign-in with `permissions.signIn`, `host.auth.callbackUrl` and the unverified warning, secure-storage tokens, refresh and rotation, `getAccount` credits and entitlements, host confirmation rule with no money purchases, signed-out and revoked sessions, worked example, testing, common mistakes)
+status: backlog
+depends: REF-704, REF-504, REF-505, REF-509
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/account passes samples including the expired-token refresh example
+- [ ] `make check` passes
+
+### REF-708 Write the metadata guide (when to use, metadata and cover lookup field tables and confidence, worked example based on the Open Library plugin, errors, testing, common mistakes)
+status: backlog
+depends: REF-704, REF-303
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/metadata passes samples and the structure check
+- [ ] `make check` passes
+
+### REF-709 Write the progress-sync guide (when to use, progress push and pull field tables, conflict and offline behaviour, worked example under `docs/plugins/examples/progress-sync/`, errors, testing, common mistakes)
+status: backlog
+depends: REF-704, REF-114
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/progress-sync passes samples, the example's tests and the structure check
+- [ ] `make check` passes
+
+### REF-710 Write the texts guide (`searchTexts(query, page)`, `getTextDownload(id, format)`, formats epub, mobi and txt, companion-only and no-DRM statements, errors, testing, common mistakes) including the Project Gutenberg plugin's source by path as the worked example; needs the Gutenberg plugin from change add-companion-texts to exist, schedule only after it is done
+status: backlog
+depends: REF-704, REF-114, TXT-413
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/texts passes and the structure check finds the included plugins/org.golpo.gutenberg source
+- [ ] `make check` passes
+
+### REF-711 Write the combined-capabilities guide for a store-style plugin (search, account and source together) including the mock-store plugin's source by path, with a fixture-only walkthrough
+status: backlog
+depends: REF-706, REF-707, REF-514
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/combined passes using recorded fixtures with no network
+- [ ] `make check` passes
+
+### REF-712 Implement the manifest reference generator from the manifest JSON schema, with the drift check against committed output
+status: backlog
+depends: REF-702, REF-106
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run docs:gen:manifest && git diff --exit-code docs/plugins/reference/manifest.md
+- [ ] `make check` passes
+
+### REF-713 Implement the host API reference generator from `types/host.d.ts` with the TypeScript compiler API and the drift check
+status: backlog
+depends: REF-702, REF-103
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run docs:gen:host && git diff --exit-code docs/plugins/reference/host-api.md
+- [ ] `make check` passes
+
+### REF-714 Implement the entry-point reference generator from `types/entry-points.d.ts` (arguments, results, descriptors, capability gating) with the drift check
+status: backlog
+depends: REF-702, REF-104
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run docs:gen:entry-points && git diff --exit-code docs/plugins/reference/entry-points.md
+- [ ] `make check` passes
+
+### REF-715 Implement the error code reference generator (host error codes and validation error codes with the host behaviour each triggers) and the troubleshooting-entry-per-code check
+status: backlog
+depends: REF-702, REF-106
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run docs:gen:errors && git diff --exit-code docs/plugins/reference/errors.md
+- [ ] `make check` passes
+
+### REF-716 Implement the limits, permissions (including sign-in domains) and trust levels (first-party and unverified) reference generator from `policy/limits.json` and the manifest schema with the drift check
+status: backlog
+depends: REF-702, REF-105
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run docs:gen:limits && git diff --exit-code docs/plugins/reference/limits.md
+- [ ] `make check` passes
+
+### REF-717 Write the security, privacy and sandbox guidance (data and token handling, log redaction, minimal permissions, a table of what the sandbox forbids with reason and alternative)
+status: backlog
+depends: REF-703, REF-113
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/security passes samples and the check that every prohibition lists a reason and an alternative
+- [ ] `make check` passes
+
+### REF-718 Write the packaging, signing, versioning, API-version compatibility, updating with permission re-consent, repository and link distribution (no registry in v1) and review checklist guide, each checklist item naming its command
+status: backlog
+depends: REF-703, REF-108, REF-109
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/publishing passes and every checklist item names a command or check
+- [ ] `make check` passes
+
+### REF-719 Write the debugging guide, troubleshooting table keyed by validation error code, the FAQ and the glossary
+status: backlog
+depends: REF-715
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.19. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/troubleshooting passes with an entry for every validation error code
+- [ ] `make check` passes
+
+### REF-720 Add the documentation coverage check that fails when any entry point, host function, manifest field or error code is missing from the built pages
+status: backlog
+depends: REF-712, REF-713, REF-714, REF-715, REF-716
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.20. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run check:docs-coverage passes and fails naming the item when a host function is removed from the docs
+- [ ] `make check` passes
+
+### REF-721 Add the lockstep check (types, schema or `limits.json` changed without `docs/plugins/` changing), the per-guide `targets` version check and the internal link and anchor check, plus the scheduled external link job
+status: backlog
+depends: REF-702, REF-720
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.21. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npx vitest run test/docs-lockstep.test.ts covers a types-only change, a version mismatch and a broken anchor
+- [ ] `make check` passes
+
+### REF-722 Add the plain-language style lint, the glossary first-use link check and its rule set in `docs/plugins/STYLE.md`
+status: backlog
+depends: REF-719
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.22. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run lint:docs-style fails on an over-long sentence fixture and passes on the docs
+- [ ] `make check` passes
+
+### REF-723 Add accessibility checks on the built HTML (axe-core via headless browser, alt text, heading order, skip link, contrast in both themes, 200% zoom and phone viewport)
+status: backlog
+depends: REF-702, REF-719
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.23. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs-a11y reports no violations on every built page
+- [ ] `make check` passes
+
+### REF-724 Ship the built docs and Markdown sources inside the SDK package, add `golpo-plugin docs`, and add the CI job that builds docs, runs every docs check and the offline package check
+status: backlog
+depends: REF-720, REF-721, REF-722, REF-723
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.24. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm pack --dry-run lists docs-dist and docs sources and golpo-plugin docs prints the entry path offline; the docs CI job is green
+- [ ] `make check` passes
+
+### REF-725 Turn the @plugin-author-docs step definitions green and confirm the plugin-sdk documentation requirement is satisfied by this capability
+status: backlog
+depends: REF-724, REF-117
+group: add-reference-plugins
+priority: urgent
+tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.25. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-author-docs and @plugin-sdk scenario green
+- [ ] `make check` passes
+
+### REF-726 Add the "Publishing as two plain files" scenario to `features/plugin-author-docs/` with a failing step
+status: backlog
+depends: FND-208, REF-701
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.26. Model tier: haiku.
+
+Acceptance:
+- [ ] `make trace` reports every two-plain-files scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [ ] `make check` passes
+
+### REF-727 Document publishing as `manifest.json` plus bundle (hash, relative bundle name, link and repository forms, unverified when unsigned, store builds excluded) in the publishing guide with tested `pack --unpacked` samples
+status: backlog
+depends: REF-726, REF-718, REF-119
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.27. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/publishing passes
+- [ ] `make check` passes
+
+### REF-728 Turn the two-plain-files @plugin-author-docs step green
+status: backlog
+depends: REF-727
+group: add-reference-plugins
+priority: urgent
+tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+
+OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.28. Model tier: haiku.
+
+Acceptance:
+- [ ] make bdd shows, with their `@wip` tags removed, the scenario green
+- [ ] `make check` passes
+
+## add-companion-texts
+
+### TXT-101 Write `features/companion-texts/*.feature` mirroring every companion-texts spec scenario (tagged `@companion-texts`) with failing step definitions and fixture stubs in `packages/golpo_core/test/fixtures/companion/`, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: FND-208
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @companion-texts scenario red, none undefined, and the traceability check passes
+- [ ] `make check` passes
+
+### TXT-102 Add Drift tables `companion_texts` (with the per-book whole-book-estimate flag), `text_chapter_matches`, `text_reading_positions` and `text_correction_points` with the unique-per-book link constraint, their migration registered with the library list, and the core link types in `packages/golpo_core/lib/src/companion/link/`
+status: backlog
+depends: TXT-101, LIB-102, LIB-107
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/schema_test.dart covers migration from the previous fixture database and the one-text-per-book constraint
+- [ ] `make check` passes
+
+### TXT-103 Implement content-based format sniffing (EPUB, MOBI, TXT), the 100 MB limit and the shared `limits.dart` constants in `packages/golpo_core/lib/src/companion/ingest/`
+status: backlog
+depends: TXT-102
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/sniff_test.dart passes for renamed, truncated, oversize and unknown files
+- [ ] `make check` passes
+
+### TXT-104 Implement the strict EPUB archive reader: entry allowlist, absolute path and `..` rejection, symlink and nested-archive handling, entry-count, per-entry, total-expansion and ratio limits, writes only into a staging directory
+status: backlog
+depends: TXT-103
+group: add-companion-texts
+priority: low
+tags: model:opus, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.4. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/epub_archive_guard_test.dart passes against the hostile archive corpus
+- [ ] `make check` passes
+
+### TXT-105 Implement TXT decoding (BOM, strict UTF-8, legacy encoding detector, 1 percent replacement-character rejection) keeping the stored bytes unchanged
+status: backlog
+depends: TXT-103
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/txt_encoding_test.dart passes for UTF-8, BOM, Windows-1252, UTF-16 and binary input
+- [ ] `make check` passes
+
+### TXT-106 Implement DRM detection that rejects EPUB with non-obfuscation `encryption.xml` entries and MOBI with a non-zero encryption type, with the user-facing message, and no key handling anywhere
+status: backlog
+depends: TXT-104
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/drm_rejection_test.dart passes including the font-obfuscation-only EPUB that is accepted
+- [ ] `make check` passes
+
+### TXT-107 Implement the cancellable ingestion pipeline in a worker isolate: copy or download into staging, sniff, validate, call the `TextConverter` interface, free-space check, progress stream, and an atomic commit that leaves staging empty on any failure
+status: backlog
+depends: TXT-104, TXT-105, TXT-106, LIB-103, LIB-104
+group: add-companion-texts
+priority: low
+tags: model:opus, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.7. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/ingest_pipeline_test.dart passes with a fake converter including cancel, failure and no-space cases
+- [ ] `make check` passes
+
+### TXT-108 Implement `CompanionTextService` link, replace (validate first, keep the old link on failure, matches recomputed hook), unlink with keep or delete, and the unlinked texts query
+status: backlog
+depends: TXT-107
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/link_service_test.dart passes for first link, replace, failed replace, unlink keep and unlink delete
+- [ ] `make check` passes
+
+### TXT-109 Add the hostile-file security suite for linking: zip slip, zip bomb, recursive entities, DRM EPUB and MOBI, binary file named .txt, oversize file, wrong extension, truncated archive
+status: backlog
+depends: TXT-108
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test --tags security test/companion/hostile_corpus_test.dart passes and every case ends with nothing linked and staging empty
+- [ ] `make check` passes
+
+### TXT-110 Add the Companion text line to per-book and total storage usage, including the converted cache, and the free-space estimate used before linking
+status: backlog
+depends: TXT-108, LIB-315
+group: add-companion-texts
+priority: low
+tags: model:haiku, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.10. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/storage_usage_test.dart passes
+- [ ] `make check` passes
+
+### TXT-111 Add the optional `companionTexts` backup section, which add-library accepts as a forward-extensible optional section (links, manual match rows, correction points, whole-book flag, reading positions, no file bytes) to export and import with the `fileMissing` restore state
+status: backlog
+depends: TXT-108, LIB-111, LIB-112
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/backup_section_test.dart passes with a golden backup and a backup read by a build without the section
+- [ ] `make check` passes
+
+### TXT-112 Extend the library delete flow with the "Also delete its text" option, removing link, matches and position in the same transaction and keeping the file as unlinked by default
+status: backlog
+depends: TXT-108, LIB-312
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/delete_integration_test.dart passes for keep and delete choices
+- [ ] `make check` passes
+
+### TXT-113 Create the library-audiobook mode of the book detail screen in `app/lib/features/book_detail/` (header, chapters, actions), a new screen separate from the plugin-result screen of `add-search-and-downloads`, exposing a slot for the Companion text card
+status: backlog
+depends: TXT-101, LIB-311
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/book_detail/library_mode_test.dart` passes
+- [ ] `make check` passes
+
+### TXT-114 Build the Companion text card with unlinked, linked, converting, downloading, file-missing and error states and the Read, Change and Unlink actions, with accessible labels
+status: backlog
+depends: TXT-113, TXT-108
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/card_test.dart passes with goldens in dark and light
+- [ ] `make check` passes
+
+### TXT-115 Implement Add a file: the system picker for EPUB, MOBI and TXT in `app/lib/platform/text_picker/`, cancellable copy with progress, and the unsupported-file message
+status: backlog
+depends: TXT-114
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/add_file_test.dart passes for valid, cancelled and PDF picks
+- [ ] `make check` passes
+
+### TXT-116 Add `TextSearchSource` over `PluginGateway.searchTexts`, the real source behind the text sections of unified search, with per-plugin sections, format filter, offline and error states, and the dedupe of texts already on the device
+status: backlog
+depends: TXT-101, SRD-102, SRD-104, SRD-115, PLG-416
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/search/text_search_source_test.dart` passes with fake `texts` plugins including a hostile one
+- [ ] `make check` passes
+
+### TXT-117 Build the Link a text screen: prefilled query, format filter, results grouped by plugin, Already on this device section, no-texts-plugin state, offline state, and 200 percent text layout
+status: backlog
+depends: TXT-116, TXT-115
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/link_screen_test.dart passes including semantics for result rows
+- [ ] `make check` passes
+
+### TXT-118 Register the `text` hand-off handler in the download manager's kind registry (defined in add-search-and-downloads) so a finished text entry goes to `CompanionTextService.ingest` with the target book id, with descriptor refresh and checksum verification reused and no notification, Live Activity or Play action posted
+status: backlog
+depends: TXT-108, SRD-303, SRD-314, PLG-416
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/downloads/text_kind_test.dart` passes with a fake range server including mismatch, expiry, plugin-removed and quiet-entry cases
+- [ ] `make check` passes
+
+### TXT-119 Show text downloads in the card and in the Downloads tab as "Text for <book>" with waiting, failure and retry states
+status: backlog
+depends: TXT-118, TXT-114, SRD-319
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/text_download_ui_test.dart test/features/downloads/text_row_test.dart passes
+- [ ] `make check` passes
+
+### TXT-120 Open the Choose an audiobook sheet from text results of the Search tab (sections and "Free text" badge come from add-search-and-downloads 1.15), with the sheet ranking library books by title and author similarity, with the empty-library and already-linked cases
+status: backlog
+depends: TXT-116, TXT-118, SRD-110, SRD-111, SRD-115
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.20. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/search/text_results_test.dart passes
+- [ ] `make check` passes
+
+### TXT-121 Build the replace confirmation and the Unlink dialog (Keep file, Delete file, Cancel) and return the player to Cover when the link disappears
+status: backlog
+depends: TXT-114, TXT-108
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.21. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/replace_unlink_test.dart passes
+- [ ] `make check` passes
+
+### TXT-122 Build the Settings, Storage, Unlinked texts list with link, delete, total size and empty state
+status: backlog
+depends: TXT-108, TXT-110
+group: add-companion-texts
+priority: low
+tags: model:haiku, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.22. Model tier: haiku.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/unlinked_list_test.dart passes
+- [ ] `make check` passes
+
+### TXT-123 Accessibility and offline pass for the linking flows: labels, 44 pt targets, live-region outcomes, 200 percent text goldens, airplane-mode behaviour
+status: backlog
+depends: TXT-117, TXT-119, TXT-120, TXT-121, TXT-122
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.23. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/a11y_test.dart passes
+- [ ] `make check` passes
+
+### TXT-124 Turn every @companion-texts step definition green and document the linking model, limits and flows in `docs/companion-texts.md`
+status: backlog
+depends: TXT-123, TXT-109, TXT-111, TXT-112, TXT-125
+group: add-companion-texts
+priority: low
+tags: model:sonnet, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.24. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @companion-texts scenario green and the docs link check passes
+- [ ] `make check` passes
+
+### TXT-125 Add the "Also delete its text" checkbox (off by default) to the library delete confirmation dialog and pass it to the delete flow
+status: backlog
+depends: TXT-112, LIB-312
+group: add-companion-texts
+priority: low
+tags: model:haiku, companion text linking
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.25. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/library/delete_text_option_test.dart` passes with label and 44 pt assertions
+- [ ] `make check` passes
+
+### TXT-201 Write `features/text-reader/*.feature` mirroring every text-reader spec scenario (tagged `@text-reader`, widget and domain layers) with failing step definitions and sample EPUB, MOBI and TXT fixtures, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: FND-208
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @text-reader scenario red, none undefined, and the traceability check passes
+- [ ] `make check` passes
+
+### TXT-202 Define the internal text model (blocks, inline spans, images, anchors, chapter list) and the per-chapter JSON cache with a converter version in `packages/golpo_core/lib/src/companion/model/`
+status: backlog
+depends: TXT-201, TXT-102
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/model_cache_test.dart passes for round-trip and version-mismatch rebuild
+- [ ] `make check` passes
+
+### TXT-203 Implement the EPUB package reader: container, package document, spine, manifest, navigation document and NCX table of contents with spine fallback, XML parsing with DTD and external entities disabled
+status: backlog
+depends: TXT-202, TXT-104
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/epub_package_test.dart passes for EPUB 2, EPUB 3 and the missing-navigation case
+- [ ] `make check` passes
+
+### TXT-204 Implement the XHTML to model converter for structure and inline spans, dropping scripts, frames, objects, forms, event attributes and remote URLs so the model cannot express them
+status: backlog
+depends: TXT-203
+group: add-companion-texts
+priority: low
+tags: model:opus, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.4. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/xhtml_converter_test.dart test/companion/sanitization_test.dart passes
+- [ ] `make check` passes
+
+### TXT-205 Implement image extraction for chapters: bounded decode (40 megapixels), downscaling, alternative text carry-over and omission of remote images
+status: backlog
+depends: TXT-204
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/images_test.dart passes with an oversized and a remote image
+- [ ] `make check` passes
+
+### TXT-206 Implement internal link and footnote resolution to model anchors, broken-link tolerance and external link classification
+status: backlog
+depends: TXT-204
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/links_test.dart passes
+- [ ] `make check` passes
+
+### TXT-207 Implement the MOBI container reader: PalmDB and MOBI headers, PalmDOC and HUFF/CDIC decompression, EXTH metadata, image records, with link-time rejection of unsupported compression
+status: backlog
+depends: TXT-202, TXT-106
+group: add-companion-texts
+priority: low
+tags: model:opus, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.7. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/mobi_container_test.dart passes with generated and sample files
+- [ ] `make check` passes
+
+### TXT-208 Implement MOBI 6 to model conversion: MOBI 6 markup, INDX table of contents and heading fallback
+status: backlog
+depends: TXT-207, TXT-204
+group: add-companion-texts
+priority: low
+tags: model:opus, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.8. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/mobi_convert_test.dart passes comparing chapter lists with golden files
+- [ ] `make check` passes
+
+### TXT-209 Implement TXT conversion: paragraph splitting, hard-wrap reflow detection, scored chapter heading detection, Gutenberg START and END markers and the single-chapter fallback
+status: backlog
+depends: TXT-202, TXT-105
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/txt_convert_test.dart passes with golden chapter lists
+- [ ] `make check` passes
+
+### TXT-210 Register the EPUB, MOBI and TXT converters behind `TextConverter`, build the chapter cache at link time with progress, and rebuild it on missing or corrupt cache
+status: backlog
+depends: TXT-205, TXT-206, TXT-208, TXT-209, TXT-107, TXT-223, TXT-224
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/converter_registry_test.dart passes including rebuild after cache deletion
+- [ ] `make check` passes
+
+### TXT-211 Implement the reading position store (chapter, block, offset) with debounced saves on scroll end, tab leave, background and close, and the font-size-stable restore
+status: backlog
+depends: TXT-102, TXT-202
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/reading_position_test.dart passes
+- [ ] `make check` passes
+
+### TXT-212 Implement appearance settings (font size steps, serif or sans, line spacing, margins) in the settings store and the theme mapping with 4.5 to 1 contrast checks
+status: backlog
+depends: TXT-201, LIB-106
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/appearance_test.dart passes in dark and light
+- [ ] `make check` passes
+
+### TXT-213 Build the reader widget: sliver list of blocks, at most two chapters resident, headings, images, links, internal Back, external link confirmation showing the full address
+status: backlog
+depends: TXT-210, TXT-211, TXT-212
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/reader_test.dart passes
+- [ ] `make check` passes
+
+### TXT-214 Build reader chrome: chapter title, text contents sheet with current chapter highlight, single-entry fallback, and the appearance sheet
+status: backlog
+depends: TXT-213
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/chrome_test.dart passes
+- [ ] `make check` passes
+
+### TXT-215 Add the Cover / Text switch to the player header, the text slot in the cover area, per-book remembered tab, dismissal gestures bound to the header only
+status: backlog
+depends: TXT-213, PLY-302
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/switch_test.dart passes and the existing player-ui tests remain green
+- [ ] `make check` passes
+
+### TXT-216 Implement reader states (loading, converting, ready, file missing with fix action, failure with Retry and Unlink) behind an error boundary that cannot reach the audio handler
+status: backlog
+depends: TXT-215
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/states_test.dart passes including a throwing converter with audio still playing
+- [ ] `make check` passes
+
+### TXT-217 Add landscape, tablet column and text-scaling layouts for the Text tab preserving reading position and playback on rotation
+status: backlog
+depends: TXT-215, PLY-308
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/layout_test.dart passes with goldens for portrait, landscape and tablet
+- [ ] `make check` passes
+
+### TXT-218 Accessibility pass for the reader: reading order, heading roles, image alt text and "Illustration" fallback, polite chapter announcements, 44 pt targets, 200 percent text
+status: backlog
+depends: TXT-214, TXT-216, TXT-217, PLY-307
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/a11y_test.dart passes
+- [ ] `make check` passes
+
+### TXT-219 Add performance tests: first screen within 1 second for a 5 MB book, scrolling within the frame budget on a 100,000 word chapter, two-chapter memory cap
+status: backlog
+depends: TXT-213
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test integration_test/text_reader_perf_test.dart meets the budgets on the reference profile
+- [ ] `make check` passes
+
+### TXT-220 Add reader security tests: script and handler never run, no network request for remote images or stylesheets, external links need confirmation, file and custom-scheme links ignored
+status: backlog
+depends: TXT-213
+group: add-companion-texts
+priority: low
+tags: model:opus, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.20. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/security_test.dart passes with a recording network stub reporting zero requests
+- [ ] `make check` passes
+
+### TXT-221 Add a nightly fuzz job for the EPUB, MOBI and TXT parsers failing on any uncaught exception, timeout or memory-limit breach
+status: backlog
+depends: TXT-208, TXT-204, TXT-209, TXT-224
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
+
+Acceptance:
+- [ ] the nightly workflow runs test/fuzz/text_formats_fuzz_test.dart for 15 minutes without a failure
+- [ ] `make check` passes
+
+### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
+status: backlog
+depends: TXT-218, TXT-219, TXT-220, TXT-216
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.22. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @text-reader scenario green and the docs link check passes
+- [ ] `make check` passes
+
+### TXT-223 Implement the CSS subset cascade (font style and weight, alignment, indentation, margins, sub and superscript; inline and linked local stylesheets; everything else ignored) feeding the XHTML converter
+status: backlog
+depends: TXT-204
+group: add-companion-texts
+priority: low
+tags: model:sonnet, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.23. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/companion/css_subset_test.dart` passes including floats and absolute positioning ignored
+- [ ] `make check` passes
+
+### TXT-224 Implement KF8 skeleton and fragment reading through the XHTML converter
+status: backlog
+depends: TXT-208, TXT-223
+group: add-companion-texts
+priority: low
+tags: model:opus, text reader
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.24. Model tier: opus.
+
+Acceptance:
+- [ ] `cd packages/golpo_core && dart test test/companion/mobi_kf8_test.dart` passes comparing chapter lists with golden files
+- [ ] `make check` passes
+
+### TXT-301 Write `features/chapter-matching/*.feature` mirroring every chapter-matching spec scenario except the estimated-position requirements (written in 3.15) (tagged `@chapter-matching`) with failing step definitions and golden chapter-list fixtures, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: FND-208
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @chapter-matching scenario red, none undefined, and the traceability check passes
+- [ ] `make check` passes
+
+### TXT-302 Implement title normalisation in `packages/golpo_core/lib/src/companion/matching/`: Unicode folding, noise words, digits, number words and Roman numerals to ordinals
+status: backlog
+depends: TXT-301
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/matching/normalise_test.dart passes
+- [ ] `make check` passes
+
+### TXT-303 Implement front and back matter classification with an extensible keyword table and the Gutenberg markers
+status: backlog
+depends: TXT-302
+group: add-companion-texts
+priority: low
+tags: model:haiku, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.3. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/matching/matter_test.dart passes
+- [ ] `make check` passes
+
+### TXT-304 Implement pair scoring and the monotonic dynamic-programming alignment with gap penalty, order-only fallback, confidence and the uncertain flag
+status: backlog
+depends: TXT-302, TXT-303
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/matching/align_test.dart passes for numbered, titled, order-only and collection cases
+- [ ] `make check` passes
+
+### TXT-305 Add golden fixtures from real-world chapter lists (numbered, titled, Roman numeral, parts and chapters, story collections, credits) with determinism and 500 by 500 performance tests
+status: backlog
+depends: TXT-304
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/matching/golden_test.dart passes and the 500 by 500 case finishes within 1 second
+- [ ] `make check` passes
+
+### TXT-306 Implement the audio chapter source: chapter metadata, files as chapters when absent, single whole-book chapter otherwise
+status: backlog
+depends: TXT-301, PLY-103
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/matching/audio_chapters_test.dart passes
+- [ ] `make check` passes
+
+### TXT-307 Implement match persistence and re-matching on text, chapter or metadata change that keeps manual rows where both chapters exist and reports dropped ones
+status: backlog
+depends: TXT-304, TXT-306, TXT-108
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/matching/persist_test.dart passes
+- [ ] `make check` passes
+
+### TXT-308 Add the match summary ("N of M audio chapters matched", to check, matched by order, no-chapters message) to the card
+status: backlog
+depends: TXT-307, TXT-114
+group: add-companion-texts
+priority: low
+tags: model:haiku, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.8. Model tier: haiku.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/match_summary_test.dart passes with semantics
+- [ ] `make check` passes
+
+### TXT-309 Build the Review chapter matches screen: per-row chapter picker, No match, uncertain highlighting, Reset to automatic with confirmation, drag-free operation
+status: backlog
+depends: TXT-307, TXT-308
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/match_review_test.dart passes
+- [ ] `make check` passes
+
+### TXT-310 Implement `TextFollowController` as a pure state machine over audio chapter changes, reader scroll and user actions, including the open-tab rule, the rule that any manual scroll sets free and that free never moves on audio chapter changes, and re-engaging on Cover-to-Text switch
+status: backlog
+depends: TXT-307, TXT-211
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/matching/follow_test.dart passes with fake streams
+- [ ] `make check` passes
+
+### TXT-311 Wire follow into the Text tab: the Following the audio chapter and Not following indicators with text labels, automatic chapter moves and polite announcements
+status: backlog
+depends: TXT-310, TXT-213
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/follow_ui_test.dart passes
+- [ ] `make check` passes
+
+### TXT-312 Add the Listen from this chapter and the Estimated position toggle actions, the unmatched-chapter notes and the disabled states
+status: backlog
+depends: TXT-311, PLY-106
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/follow_actions_test.dart passes and seeking uses the engine chapter navigation
+- [ ] `make check` passes
+
+### TXT-313 Accessibility pass for matching UI: row sentences, indicator announcements, 44 pt targets, 200 percent text goldens
+status: backlog
+depends: TXT-309, TXT-312
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/match_a11y_test.dart passes
+- [ ] `make check` passes
+
+### TXT-314 Turn every @chapter-matching step definition green except the estimated-position scenarios of 3.15 and document the algorithm and its limits in `docs/chapter-matching.md`
+status: backlog
+depends: TXT-313, TXT-305
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @chapter-matching scenario other than the estimate ones green and the docs link check passes
+- [ ] `make check` passes
+
+### TXT-315 Add scenarios for the estimated position to `features/chapter-matching/*.feature` mirroring every new chapter-matching requirement (estimate, index, auto-scroll, marker, manual scroll, correction points, durability, listen from about here, boundaries, accessibility) with failing step definitions tagged `@wip <task-id>` and a fixture book with known word counts
+status: backlog
+depends: TXT-314
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every new @chapter-matching scenario red, none undefined, and the traceability check passes
+- [ ] `make check` passes
+
+### TXT-316 Build the word-offset index at link time in `packages/golpo_core/lib/src/companion/position/word_index.dart`: counted words per block and chapter, front and back matter excluded, stored as `chapters/words.json` with the link and rebuilt with the cache
+status: backlog
+depends: TXT-315, TXT-303, TXT-210
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/position/word_index_test.dart passes including cache rebuild
+- [ ] `make check` passes
+
+### TXT-317 Implement the proportional mapping and its inverse in `position_map.dart` as pure Dart with binary search, independent of speed, with property-based tests for monotonicity, clamping and round trip within one block
+status: backlog
+depends: TXT-316
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/position/map_test.dart passes with 1,000 generated cases and a 100,000-word chapter under 1 ms per call
+- [ ] `make check` passes
+
+### TXT-318 Implement the correction point store (table `text_correction_points` from 1.2, contradiction replacement keeping both axes monotonic), persistence across restarts, the `companionTexts` backup entries, discard on unlink, replace and match change, and clear per chapter and per book
+status: backlog
+depends: TXT-317, TXT-111, TXT-307
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.18. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/position/corrections_test.dart passes including a golden backup round trip
+- [ ] `make check` passes
+
+### TXT-319 Extend `PositionMap` with piecewise-linear interpolation through correction points and the opt-in whole-book mode (off by default, per-book flag stored with the link in the 1.2 column) for a one-file audiobook without chapters, with the very short chapter rule
+status: backlog
+depends: TXT-318, TXT-306
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.19. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/position/piecewise_test.dart passes for zero, one and many points and the no-chapters case
+- [ ] `make check` passes
+
+### TXT-320 Implement `AutoScrollPolicy` (dead band, minimum interval, no backward scroll for small seeks, reduced-motion jump) and stop auto-scroll whenever `TextFollowController` is free
+status: backlog
+depends: TXT-319, TXT-310
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.20. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test test/companion/position/scroll_policy_test.dart passes with fake clocks and seeks, and follow_test.dart still passes
+- [ ] `make check` passes
+
+### TXT-321 Build the margin marker and the "Estimated position" indicator in `app/lib/features/player/text/`, wire the auto-scroll controller in portrait and landscape and the on and off states of the "Estimated position" toggle including re-engaging when switching Cover and back to Text
+status: backlog
+depends: TXT-320, TXT-311, TXT-217
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.21. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/auto_scroll_test.dart passes with goldens for portrait, landscape and reduced motion
+- [ ] `make check` passes
+
+### TXT-322 Build the paragraph action sheet with "I'm hearing this" and "Listen from about here" (tap, no long-press, link taps and selection preserved) and the inverse seek keeping the play or pause state
+status: backlog
+depends: TXT-321, TXT-312, PLY-106
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.22. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/paragraph_actions_test.dart passes and seeking uses the engine position API
+- [ ] `make check` passes
+
+### TXT-323 Build the Clear corrections actions for one chapter and the whole book with confirmation, and the no-chapters card message with the opt-in whole-book estimate switch
+status: backlog
+depends: TXT-322, TXT-308
+group: add-companion-texts
+priority: low
+tags: model:haiku, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.23. Model tier: haiku.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/companion_text/clear_corrections_test.dart passes with semantics
+- [ ] `make check` passes
+
+### TXT-324 Accessibility pass for the estimate: "Audio is about here" label, custom paragraph actions, an "Estimated position" toggle semantics action with no automatic focus move, 44 pt targets, 200 percent text and font-size changes keeping the estimate
+status: backlog
+depends: TXT-322, TXT-323
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.24. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/player/text/estimate_a11y_test.dart passes
+- [ ] `make check` passes
+
+### TXT-325 Add an integration test with a fixture book of known word counts: playback, seek, speed change, pause, correction point, restart and backup restore, asserting the estimated paragraph and no audio drift
+status: backlog
+depends: TXT-324, TXT-315
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.25. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test integration_test/estimate_test.dart passes on the Android emulator and iOS simulator
+- [ ] `make check` passes
+
+### TXT-326 Turn every new @chapter-matching estimate step definition green and document the estimate, its limits and correction points in `docs/chapter-matching.md`
+status: backlog
+depends: TXT-325
+group: add-companion-texts
+priority: low
+tags: model:sonnet, chapter matching
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.26. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @chapter-matching scenario green with no `@wip` tags left and the docs link check passes
+- [ ] `make check` passes
+
+### TXT-401 Write `features/plugin-gutenberg/*.feature` mirroring every plugin-gutenberg spec scenario (tagged `@plugin-gutenberg`) with failing step definitions, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: FND-208
+group: add-companion-texts
+priority: urgent
+tags: model:sonnet, m1, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @plugin-gutenberg scenario red, none undefined, and the traceability check passes
+- [ ] `make check` passes
+
+### TXT-402 Add `texts` types (`searchTexts`, `getTextDownload`, item, format and descriptor shapes) to `packages/plugin_sdk/types/` and the `definePlugin` gating for the capability
+status: backlog
+depends: TXT-401, REF-103, REF-104, PLG-418
+group: add-companion-texts
+priority: urgent
+tags: model:sonnet, m1, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm test -- types passes and a plugin declaring texts compiles
+- [ ] `make check` passes
+
+### TXT-403 Add the `texts` conformance suite to the SDK (valid shapes, dropped items, unknown format, content key, oversize, off-allowlist URL, rate-limit mapping) and the texts-aware mock host
+status: backlog
+depends: TXT-402, REF-114
+group: add-companion-texts
+priority: urgent
+tags: model:sonnet, m1, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm test -- conformance-texts passes against a reference fixture plugin
+- [ ] `make check` passes
+
+### TXT-404 Add TSDoc comments and manifest-schema descriptions for every `texts` type, field and error in `packages/plugin_sdk/` so the generated plugin references cover them; the in-depth texts guide itself is owned by add-reference-plugins task 7.10
+status: backlog
+depends: TXT-403, REF-115
+group: add-companion-texts
+priority: low
+tags: model:haiku, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.4. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && npm run typecheck passes and a lint rule reports zero undocumented exported `texts` symbols
+- [ ] `make check` passes
+
+### TXT-405 Scaffold `plugins/org.golpo.gutenberg/` with the manifest (id, `texts`, domains, no secure storage, settings `epubImages` and `language`) and the project template
+status: backlog
+depends: TXT-401, TXT-412, REF-102, REF-106, REF-110
+group: add-companion-texts
+priority: low
+tags: model:haiku, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.5. Model tier: haiku.
+
+Acceptance:
+- [ ] cd packages/plugin_sdk && node bin/golpo-plugin validate ../../plugins/org.golpo.gutenberg passes
+- [ ] `make check` passes
+
+### TXT-406 Record Gutenberg fixtures (search, empty search, formats, 429, 403, 500, malformed) and the fixture replay setup
+status: backlog
+depends: TXT-405, REF-112
+group: add-companion-texts
+priority: low
+tags: model:sonnet, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] the fixtures load in the SDK mock host and a fixture-coverage test lists each spec scenario's fixture
+- [ ] `make check` passes
+
+### TXT-407 Implement `searchTexts` over the OPDS catalogue: query building, tolerant feed parsing, paging token, language restriction, empty and malformed handling
+status: backlog
+depends: TXT-406, TXT-402
+group: add-companion-texts
+priority: low
+tags: model:sonnet, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.gutenberg && npm test -- search passes against fixtures
+- [ ] `make check` passes
+
+### TXT-408 Implement format mapping (EPUB with or without images, MOBI, TXT), author name conversion, language code and size extraction
+status: backlog
+depends: TXT-407
+group: add-companion-texts
+priority: low
+tags: model:sonnet, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.gutenberg && npm test -- mapping passes
+- [ ] `make check` passes
+
+### TXT-409 Implement `getTextDownload` returning one file descriptor with no content key and `not-found` mapping for missing formats and ebooks
+status: backlog
+depends: TXT-408
+group: add-companion-texts
+priority: low
+tags: model:sonnet, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.gutenberg && npm test -- download passes
+- [ ] `make check` passes
+
+### TXT-410 Implement politeness: identifying User-Agent, 2 second request spacing, 2 requests per call cap, one hour cache within the storage quota, block-response handling
+status: backlog
+depends: TXT-407, PLG-304
+group: add-companion-texts
+priority: low
+tags: model:sonnet, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.gutenberg && npm test -- polite passes using a fake clock
+- [ ] `make check` passes
+
+### TXT-411 Implement error mapping (429, 503, 403, 5xx, 404, offline) and the offline cache path
+status: backlog
+depends: TXT-410, TXT-409
+group: add-companion-texts
+priority: low
+tags: model:sonnet, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.gutenberg && npm test -- errors passes
+- [ ] `make check` passes
+
+### TXT-412 Record the Project Gutenberg robot and mirror policy review in `plugins/org.golpo.gutenberg/POLICY.md` before any plugin code is built: policy URL, retrieval date, endpoints used, rate limits and the decision between the direct catalogue and the signed catalogue snapshot fallback, with the owner's sign-off as a release gate
+status: backlog
+depends: TXT-401
+group: add-companion-texts
+priority: urgent
+tags: model:sonnet, m1, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `test -f plugins/org.golpo.gutenberg/POLICY.md` and `make bundle-plugins` refuses to bundle while the owner-run sign-off line is missing
+- [ ] `make check` passes
+
+### TXT-413 Run the texts conformance suite offline, add the plugin to `make bundle-plugins` and bundled seeding as enabled by default, and add the Restore built-in test
+status: backlog
+depends: TXT-412, TXT-403, REF-209, PLG-505
+group: add-companion-texts
+priority: urgent
+tags: model:sonnet, m1, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd plugins/org.golpo.gutenberg && npm test -- conformance passes and a fresh-install test lists Project Gutenberg as enabled first-party
+- [ ] `make check` passes
+
+### TXT-414 Turn every @plugin-gutenberg step definition green except the journey scenario owned by group 5
+status: backlog
+depends: TXT-413
+group: add-companion-texts
+priority: low
+tags: model:sonnet, project gutenberg plugin
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows every @plugin-gutenberg scenario green except the journey
+- [ ] `make check` passes
+
+### TXT-501 Write `features/companion-texts/journey.feature` covering search for a text, choosing the audiobook, download, link, chapter matching, reading, following the audio and Listen from this chapter, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
+status: backlog
+depends: FND-208, TXT-124, TXT-222, TXT-314
+group: add-companion-texts
+priority: low
+tags: model:sonnet, end-to-end integration
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] make bdd shows the journey scenario red, none undefined
+- [ ] `make check` passes
+
+### TXT-502 Implement the journey as an integration test on Android emulator and iOS simulator using recorded Gutenberg fixtures and a fixture audiobook with 27 chapters
+status: backlog
+depends: TXT-501, TXT-414, SRD-402
+group: add-companion-texts
+priority: low
+tags: model:opus, end-to-end integration
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.2. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test integration_test/companion_text_journey_test.dart passes on both platforms in CI
+- [ ] `make check` passes
+
+### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
+status: backlog
+depends: TXT-502
+group: add-companion-texts
+priority: low
+tags: model:opus, end-to-end integration
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.3. Model tier: opus.
+
+Acceptance:
+- [ ] cd app && flutter test integration_test/companion_text_faults_test.dart passes
+- [ ] `make check` passes
+
+### TXT-504 Add the cross-capability security regression: every hostile corpus case is tagged, the reader makes no network requests, and a text descriptor with a content key never reaches the download manager
+status: backlog
+depends: TXT-503, TXT-109, TXT-220
+group: add-companion-texts
+priority: low
+tags: model:opus, end-to-end integration
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.4. Model tier: opus.
+
+Acceptance:
+- [ ] cd packages/golpo_core && dart test --tags security passes and the tag list matches the spec scenarios
+- [ ] `make check` passes
+
+### TXT-505 Run the device checklist on one iOS and one Android device (rotation, large books, screen reader, offline, background audio while reading) and record results in `docs/companion-texts.md`
+status: backlog
+depends: TXT-504
+group: add-companion-texts
+priority: low
+tags: model:sonnet, end-to-end integration
+
+OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] owner-run on the owner iPhone and Android phone; results are committed with every item marked pass or linked to an issue
+- [ ] `make check` passes
+
+## add-open-distribution
+
+### OPN-101 Write `features/build-flavours/*.feature` mirroring every build-flavours spec scenario (tagged `@build-flavours`, tooling scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 1.14`) with failing step definitions, and register `add-open-distribution:build-flavours` in `tools/trace/in-progress.txt`
+status: backlog
+depends: FND-208
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` passes and `make bdd` lists every @build-flavours scenario as deferred, none undefined
+- [ ] `make check` passes
+
+### OPN-102 Add `app/lib/flavour/flavour.dart` reading `GOLPO_FLAVOUR`, `GOLPO_STORE_SAFE` and, for open only, `GOLPO_RELEASES_REPO` into agreeing constants with a failing assertion on mismatch, and make the plugin host policy read the same define
+status: backlog
+depends: OPN-101, PLG-510
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/flavour/flavour_test.dart --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false`
+- [ ] `make check` passes
+
+### OPN-103 Replace bootstrap's unflavoured `build-android`, `build-ios` and `container-build-android` with `make build-<platform>-<flavour>` targets that always pass `--flavor` and the defines and fail with the list of valid flavours when none or an unknown one is given, and update bootstrap's dev-environment feature steps and `pr.yml` jobs to build `store`
+status: backlog
+depends: OPN-102, FND-307, FND-308
+group: add-open-distribution
+priority: low
+tags: model:haiku, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.3. Model tier: haiku.
+
+Acceptance:
+- [ ] the "Build without a flavour" and "Unknown flavour" tooling scenarios pass and `make build-android-store` still produces the debug APK
+- [ ] `make check` passes
+
+### OPN-104 Add Android product flavours `store` and `open` in `app/android/app/build.gradle.kts` with the `.open` application id suffix, the `Golpo Open` label and an `open` source set
+status: backlog
+depends: OPN-102
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] ./gradlew :app:processOpenDebugManifest in podman shows application id ending `.open`, and the store manifest does not
+- [ ] `make check` passes
+
+### OPN-105 Add iOS configurations and schemes for `store` and `open` with bundle ids, display names, minimum iOS 16.1 and the Live Activity extension id suffix
+status: backlog
+depends: OPN-102, SRD-328
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] on the macOS developer host `xcodebuild -list -project app/ios/Runner.xcodeproj` shows both schemes and `tools/release/print-bundle-ids.sh` prints the two bundle ids
+- [ ] `make check` passes
+
+### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
+status: backlog
+depends: OPN-104, OPN-105
+group: add-open-distribution
+priority: low
+tags: model:haiku, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.6. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- icon-sets` passes and fails when a density is removed
+- [ ] `make check` passes
+
+### OPN-107 Show the flavour, version and build number in About with the open edition line, using `app/lib/features/settings/about/`
+status: backlog
+depends: OPN-102, FND-410
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/about/flavour_about_test.dart passes for both flavours with goldens, semantics and 200% text scale
+- [ ] `make check` passes
+
+### OPN-108 Show the install source and update path in the open edition's About, with the Android installer package lookup and the iOS AltStore text
+status: backlog
+depends: OPN-107
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/about/install_source_test.dart passes for sideload, AltStore and unknown installer
+- [ ] `make check` passes
+
+### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
+status: backlog
+depends: OPN-102, PLG-608, PLG-406
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make bdd` shows the parity scenarios green with `--dart-define=GOLPO_FLAVOUR=store` and with `open`
+- [ ] `make check` passes
+
+### OPN-110 Add a test restoring a library backup exported by the store flavour in the open flavour, asserting that secrets are absent and newer-version backups are refused
+status: backlog
+depends: OPN-102, LIB-111, LIB-112
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/flavour/backup_migration_test.dart
+- [ ] `make check` passes
+
+### OPN-111 Implement the artefact guard in `tools/release/guard/` with the marker list, the releases-address scan and the open-code presence check
+status: backlog
+depends: OPN-104, OPN-105, PLG-527
+group: add-open-distribution
+priority: low
+tags: model:opus, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.11. Model tier: opus.
+
+Acceptance:
+- [ ] cd tools/release && npm test -- guard passes on fixture artefacts for clean store, complete open and a leaking store
+- [ ] `make check` passes
+
+### OPN-112 Add the store and open build-and-test matrix to `pr.yml`: Android for both flavours on every pull request, iOS for both flavours on main and on pull requests touching iOS-relevant paths, running the guard on the built artefacts and reporting each flavour separately
+status: backlog
+depends: OPN-111, FND-701
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `actionlint .github/workflows/pr.yml` passes and a test pull request breaking only the open flavour fails the open job and names it
+- [ ] `make check` passes
+
+### OPN-113 Write `docs/flavours.md` with build commands, differences, data separation and the backup migration
+status: backlog
+depends: OPN-103, OPN-110
+group: add-open-distribution
+priority: low
+tags: model:haiku, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.13. Model tier: haiku.
+
+Acceptance:
+- [ ] `make docs-check` runs every fenced command of the document
+- [ ] `make check` passes
+
+### OPN-114 Remove the `@wip 1.14` tags from the @build-flavours scenarios whose steps the earlier tasks made pass and finish the remaining step definitions
+status: backlog
+depends: OPN-108, OPN-109, OPN-110, OPN-112, OPN-115, OPN-116, OPN-117
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make bdd` shows no @build-flavours scenario failing or deferred except `@owner-run`
+- [ ] `make check` passes
+
+### OPN-115 Add the sentence that flavours keep separate data to the library backup export and import screens
+status: backlog
+depends: OPN-110
+group: add-open-distribution
+priority: low
+tags: model:haiku, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.15. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd app && flutter test test/flavour/backup_copy_test.dart` passes for both flavours with semantics
+- [ ] `make check` passes
+
+### OPN-116 Add a store-flavour test recording outbound requests during the app journey tests and asserting none goes to the releases repository
+status: backlog
+depends: OPN-102
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/flavour/no_releases_requests_test.dart --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true`
+- [ ] `make check` passes
+
+### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
+status: backlog
+depends: OPN-104, OPN-105
+group: add-open-distribution
+priority: low
+tags: model:sonnet, build flavours
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.17. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- isolation` passes on fixture manifests and fails on a shared user id
+- [ ] `make check` passes
+
+### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
+status: backlog
+depends: FND-208
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` passes and `make bdd` lists every @open-distribution-android scenario as deferred, none undefined
+- [ ] `make check` passes
+
+### OPN-202 Implement `tools/release/version.mjs` computing version name and version code from a tag and rejecting malformed tags and any code not greater than the highest code ever released including withdrawn versions (read from the `checksums/` ledger), used by both flavours with no per-ABI offset
+status: backlog
+depends: OPN-201
+group: add-open-distribution
+priority: low
+tags: model:haiku, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.2. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- version` passes for stable, rc, 0.x, malformed, decreasing and withdrawn-ledger cases
+- [ ] `make check` passes
+
+### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
+status: backlog
+depends: OPN-202, OPN-104, FND-304
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] the target produces four APKs whose `aapt dump badging` shows one application id and one version code
+- [ ] `make check` passes
+
+### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
+status: backlog
+depends: OPN-203
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- apk-check` passes for good APKs and fails for mismatched version code and wrong certificate
+- [ ] `make check` passes
+
+### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
+status: backlog
+depends: OPN-204
+group: add-open-distribution
+priority: low
+tags: model:opus, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
+
+Acceptance:
+- [ ] cd tools/release && npm test -- sign-apk passes with a throwaway test key, and a log scan finds no key or password
+- [ ] `make check` passes
+
+### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
+status: backlog
+depends: OPN-204
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/release && npm test -- assets passes for naming, a missing checksum entry and the maintenance-release notes
+- [ ] `make check` passes
+
+### OPN-207 Write the signing key custody runbook and generate-and-backup procedure in `docs/releasing.md` (including committing the published fingerprint to `tools/release/signing-fingerprint.txt`) and add the secret-scan rule for keystores to gitleaks configuration
+status: backlog
+depends: OPN-205, FND-503
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- keystore-scan` passes on a fixture containing a keystore and `make docs-check` runs the runbook commands against a throwaway key
+- [ ] `make check` passes
+
+### OPN-208 Implement `UpdateChecker` in `app/lib/features/updates/` with the releases lookup, ETag, 24-hour throttle, semantic version comparison, pre-release exclusion, a no-release (404) state and offline and rate-limit states
+status: backlog
+depends: OPN-201, OPN-102
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/updates/update_checker_test.dart` passes against recorded API fixtures
+- [ ] `make check` passes
+
+### OPN-209 Build the update banner, About row, Download action choosing the device ABI asset, and the Settings switch that turns checks off, with no requests when off
+status: backlog
+depends: OPN-208, OPN-107
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.9. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/updates/update_ui_test.dart passes with goldens, semantics, 44 pt targets and a no-request assertion
+- [ ] `make check` passes
+
+### OPN-210 Exclude the updater from store builds and add its markers to the guard list
+status: backlog
+depends: OPN-209, OPN-111
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] the guard test fails when `UpdateChecker` is reachable from the store entry point
+- [ ] `make check` passes
+
+### OPN-211 Degrade Cast gracefully when Google Play services are missing and check the open APK has no hard dependency on them
+status: backlog
+depends: OPN-201, PLY-708
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.11. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/audio_output/cast_unavailable_test.dart` passes; owner-run: launch on a device or emulator image without Play services and play a file
+- [ ] `make check` passes
+
+### OPN-212 Write `docs/installing-open.md` Android section: download, checksum and fingerprint verification, unknown sources and how to revoke it, side-by-side, third-party updater asset pattern
+status: backlog
+depends: OPN-206, OPN-207
+group: add-open-distribution
+priority: low
+tags: model:haiku, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.12. Model tier: haiku.
+
+Acceptance:
+- [ ] `make docs-check` runs the documented checksum commands against a dry-run release
+- [ ] `make check` passes
+
+### OPN-213 Add a release structure test for updater compatibility (one release per tag, stable names, latest stays stable when a pre-release is newer) against a fake releases API
+status: backlog
+depends: OPN-206
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/release && npm test -- updater-compat passes
+- [ ] `make check` passes
+
+### OPN-214 Remove the `@wip 2.14` tags from the @open-distribution-android scenarios the earlier tasks made pass and finish the remaining step definitions
+status: backlog
+depends: OPN-207, OPN-210, OPN-211, OPN-212, OPN-213
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for android
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make bdd` shows no @open-distribution-android scenario failing or deferred except `@owner-run`
+- [ ] `make check` passes
+
+### OPN-301 Write `features/open-distribution-ios/*.feature` mirroring every open-distribution-ios spec scenario (tagged `@open-distribution-ios`, script scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 3.12`) with failing steps, and register the capability in `in-progress.txt`
+status: backlog
+depends: FND-208
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` passes and `make bdd` lists every @open-distribution-ios scenario as deferred, none undefined
+- [ ] `make check` passes
+
+### OPN-302 Implement `tools/release/make-ipa.sh` and the `release-ios-open` target producing the unsigned IPA on a macOS host with checks for bundle id and absence of signing artefacts
+status: backlog
+depends: OPN-301, OPN-105, OPN-202
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- make-ipa` passes on a fixture app bundle and `make release-ios-open` on the macOS developer host produces an IPA that passes the checks
+- [ ] `make check` passes
+
+### OPN-303 Commit the pinned AltStore source JSON schema to `tools/release/schema/altstore-source.schema.json` with a schema-pin change detector
+status: backlog
+depends: OPN-301
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/release && npm test -- schema-pin passes and fails when the schema file changes without an owner-approved marker
+- [ ] `make check` passes
+
+### OPN-304 Implement the source generator in `tools/release/altstore.mjs` that adds a version entry with size, date, URL, minimum iOS, notes, permission and entitlement descriptions, preserves history and removes a withdrawn version
+status: backlog
+depends: OPN-303
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.4. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/release && npm test -- altstore passes for first release, new release, withdrawal and a missing required field
+- [ ] `make check` passes
+
+### OPN-305 Add source validation and consistency checks (schema validation, size equals asset size, URL resolves to an asset, IPA hash listed in `SHA256SUMS`) as `make release-check-source`
+status: backlog
+depends: OPN-304, OPN-206
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] cd tools/release && npm test -- source-check passes for a good source and fails for a size mismatch and a type error
+- [ ] `make check` passes
+
+### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
+status: backlog
+depends: OPN-304, OPN-106
+group: add-open-distribution
+priority: low
+tags: model:haiku, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.6. Model tier: haiku.
+
+Acceptance:
+- [ ] `make release-check-source` reports every referenced asset present
+- [ ] `make check` passes
+
+### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
+status: backlog
+depends: OPN-301, SRD-328
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd app && flutter test test/features/downloads/live_activity_absent_test.dart` passes and a simulator build with the extension target removed passes the extension-absent journey on the macOS developer host
+- [ ] `make check` passes
+
+### OPN-308 Audit the iOS entitlements and capabilities of the open build from `Runner.entitlements` and the extension entitlements, disable or explain features needing ungrantable ones, and generate the entitlement list for the source
+status: backlog
+depends: OPN-302, OPN-304
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.8. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- entitlements` passes and the listed entitlements match the entitlement files
+- [ ] `make check` passes
+
+### OPN-309 Add the background audio, lock-screen controls and background download checklist for the open build to `docs/playback-device-checklist.md`
+status: backlog
+depends: OPN-302
+group: add-open-distribution
+priority: low
+tags: model:haiku, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.9. Model tier: haiku.
+
+Acceptance:
+- [ ] `make docs-check` passes for the document; owner-run: the checklist executed on the owner's iPhone
+- [ ] `make check` passes
+
+### OPN-310 Show the refresh note in the open iOS About and the "updates arrive through AltStore" text without any network request
+status: backlog
+depends: OPN-301, OPN-108
+group: add-open-distribution
+priority: low
+tags: model:haiku, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.10. Model tier: haiku.
+
+Acceptance:
+- [ ] cd app && flutter test test/features/about/ios_open_about_test.dart passes with goldens and semantics
+- [ ] `make check` passes
+
+### OPN-311 Write `docs/installing-open.md` iOS section: adding the source, install, trust, refresh, app limits, removed extension, unavailable features, CarPlay, SideStore note
+status: backlog
+depends: OPN-308, OPN-310
+group: add-open-distribution
+priority: low
+tags: model:haiku, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.11. Model tier: haiku.
+
+Acceptance:
+- [ ] `make docs-check` passes for the guide
+- [ ] `make check` passes
+
+### OPN-312 Remove the `@wip 3.12` tags from the @open-distribution-ios scenarios the earlier tasks made pass and finish the remaining step definitions
+status: backlog
+depends: OPN-305, OPN-306, OPN-307, OPN-309, OPN-311, OPN-313
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make bdd` shows no @open-distribution-ios scenario failing or deferred except `@owner-run`
+- [ ] `make check` passes
+
+### OPN-313 Add the weekly `schema-watch.yml` workflow that compares the pinned AltStore schema with AltStore's published format notes and opens an issue on a difference
+status: backlog
+depends: OPN-303
+group: add-open-distribution
+priority: low
+tags: model:sonnet, open distribution for ios
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.13. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- schema-watch` passes against fixture notes and `actionlint` passes
+- [ ] `make check` passes
+
+### OPN-401 Write `features/release-pipeline/*.feature` mirroring every release-pipeline spec scenario, including the attestation scenarios, as `@tooling` scenarios (tagged `@release-pipeline`, `@wip 4.14`) against a fake releases API and fixture repository with failing steps, and register the capability in `in-progress.txt`
+status: backlog
+depends: FND-208
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` passes and `make bdd` lists every @release-pipeline scenario as deferred, none undefined
+- [ ] `make check` passes
+
+### OPN-402 Implement tag validation and the version consistency check (tag, `pubspec.yaml`, changelog heading, version code against the ledger, default-branch ancestry) as `tools/release/check-version.mjs`
+status: backlog
+depends: OPN-401, OPN-202
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.2. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- check-version` passes for matching, mismatched and off-branch cases
+- [ ] `make check` passes
+
+### OPN-403 Implement the Conventional Commit changelog and release-notes generator over squash-merge history with grouping, breaking-change detection (a breaking change needs a minor bump while the major version is 0, a major bump otherwise) and failure on non-conforming commits including merge commits
+status: backlog
+depends: OPN-401, FND-504
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- changelog` passes for grouped, breaking, 0.x, maintenance-only and non-conforming histories
+- [ ] `make check` passes
+
+### OPN-404 Implement the provenance generator and the checksum and provenance signing step with the owner-held ed25519 key and a published public key
+status: backlog
+depends: OPN-401, OPN-206
+group: add-open-distribution
+priority: low
+tags: model:opus, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.4. Model tier: opus.
+
+Acceptance:
+- [ ] cd tools/release && npm test -- provenance passes sign, verify and altered-file cases with a throwaway key and a log scan finds no key
+- [ ] `make check` passes
+
+### OPN-405 Add `release.yml` with `workflow_dispatch` input `dry_run` and the `verify` job: full `make check`, full `make bdd`, trace, guard, audit and the docker guard, with no secrets and deferred-scenario failure
+status: backlog
+depends: OPN-402, OPN-111, FND-306
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `actionlint .github/workflows/release.yml` passes and a dry run on a branch with a failing scenario stops before any build and names the scenario
+- [ ] `make check` passes
+
+### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
+status: backlog
+depends: OPN-405, OPN-203, OPN-302, FND-703, FND-704
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.6. Model tier: sonnet.
+
+Acceptance:
+- [ ] a dry run uploads the four artefact groups as private workflow artefacts and a broken iOS build stops the run
+- [ ] `make check` passes
+
+### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
+status: backlog
+depends: OPN-403, OPN-406, OPN-305
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.7. Model tier: sonnet.
+
+Acceptance:
+- [ ] a dry run prints the summary and leaves the releases repository unchanged
+- [ ] `make check` passes
+
+### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
+status: backlog
+depends: OPN-407, OPN-207
+group: add-open-distribution
+priority: low
+tags: model:opus, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.8. Model tier: opus.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- secrets-policy` passes on the workflow YAML for secret scope, fork exclusion and token scope
+- [ ] `make check` passes
+
+### OPN-409 Implement the publish step with signing, `SHA256SUMS` over the signed assets, draft creation, upload, post-upload hash verification, publication and the final single-commit source update, with compensating actions on failure
+status: backlog
+depends: OPN-404, OPN-408, OPN-205, OPN-304
+group: add-open-distribution
+priority: low
+tags: model:opus, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.9. Model tier: opus.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- publish` passes against the fake API with injected failures at each step leaving no published release and an unchanged source
+- [ ] `make check` passes
+
+### OPN-410 Add `publish.yml` started by the owner with `workflow_dispatch` naming the tag and the release run, refusing any other actor, with `permissions` limited to that job and the plan summary shown by the release run
+status: backlog
+depends: OPN-409
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.10. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- workflow-lint` asserts only `publish.yml` has secrets and write permission and that a dry run never starts it
+- [ ] `make check` passes
+
+### OPN-411 Implement withdrawal as `make release-withdraw` and `withdraw.yml`: return the release to draft, remove the source entry, keep the ledger entry, confirm latest points to the previous stable release (or none when there was no earlier one), idempotent
+status: backlog
+depends: OPN-409
+group: add-open-distribution
+priority: low
+tags: model:opus, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.11. Model tier: opus.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- withdraw` passes for first withdrawal, only release, repeat and update-check-after cases
+- [ ] `make check` passes
+
+### OPN-412 Document and run the dry-run mode introduced in 4.5 against a pre-release tag, recording the plan
+status: backlog
+depends: OPN-410
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.12. Model tier: sonnet.
+
+Acceptance:
+- [ ] the dry-run workflow run on tag `v0.0.0-rc.1` is green and lists the planned assets without publishing
+- [ ] `make check` passes
+
+### OPN-413 Write the rest of `docs/releasing.md`: bump and tag flow, starting and verifying a release, publishing, verifying signatures and checksums, withdrawing, rotating the key, the Free-plan residual risk, recovering from a failed run
+status: backlog
+depends: OPN-411, OPN-412
+group: add-open-distribution
+priority: low
+tags: model:haiku, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.13. Model tier: haiku.
+
+Acceptance:
+- [ ] `make docs-check` runs every command against the dry run
+- [ ] `make check` passes
+
+### OPN-414 Remove the `@wip 4.14` tags from the @release-pipeline scenarios the earlier tasks made pass and finish the remaining step definitions
+status: backlog
+depends: OPN-410, OPN-411, OPN-412, OPN-413, OPN-415, OPN-416, OPN-417
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.14. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make bdd` shows no @release-pipeline scenario failing or deferred
+- [ ] `make check` passes
+
+### OPN-415 Implement the attestation availability probe (an attestation of a throwaway file in the `verify` job with `continue-on-error`) and the conditional `actions/attest-build-provenance` step alongside the release-key signature, and record in `docs/releasing.md` whether attestations are available on the current plan
+status: backlog
+depends: OPN-404
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.15. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- attestations` passes the unavailable, available and failed-attestation cases with a stubbed API, and a dry-run release shows the probe result in the plan summary
+- [ ] `make check` passes
+
+### OPN-416 Add `make release-bump VERSION=<v>` that updates `pubspec.yaml` and prepends the generated changelog section without committing, and the verify-job check that no release of the private code repository carries an APK
+status: backlog
+depends: OPN-403, OPN-402
+group: add-open-distribution
+priority: low
+tags: model:sonnet, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.16. Model tier: sonnet.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- bump` passes for stable, rc and 0.x versions and `npm test -- no-binaries` passes against a fake API
+- [ ] `make check` passes
+
+### OPN-417 Add the release-run summary hook: the plan summary names the Free-plan owner steps (read plan, dispatch `publish.yml`, no approval gate) and the checksum policy (final `SHA256SUMS` computed after signing)
+status: backlog
+depends: OPN-407
+group: add-open-distribution
+priority: low
+tags: model:haiku, release pipeline
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.17. Model tier: haiku.
+
+Acceptance:
+- [ ] `cd tools/release && npm test -- plan-summary` passes
+- [ ] `make check` passes
+
+### OPN-501 Write `features/open-distribution-android/release_journey.feature` and `features/open-distribution-ios/release_journey.feature` covering a pre-release from tag to published assets, install of the APK on the emulator, update announcement (stable only) and withdrawal, tagged `@wip 5.5` and the AltStore steps `@owner-run`
+status: backlog
+depends: FND-208, OPN-214, OPN-312, OPN-414
+group: add-open-distribution
+priority: low
+tags: model:sonnet, integration
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 5.1. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make trace` passes and `make bdd` lists the journey scenarios as deferred or owner-run, none undefined
+- [ ] `make check` passes
+
+### OPN-502 Create the public releases repository, its `README.md`, the first `altstore/source.json`, a secret scan workflow, the repository secrets and `tools/release/verify-release.mjs`, then run a full pipeline with the owner's publish dispatch on `v0.1.0-rc.1` into it
+status: backlog
+depends: OPN-501, OPN-412
+group: add-open-distribution
+priority: low
+tags: model:opus, integration
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 5.2. Model tier: opus.
+
+Acceptance:
+- [ ] owner-run for key and token creation; then `cd tools/release && npm run verify-release -- v0.1.0-rc.1` confirms the pre-release is public with all assets, `SHA256SUMS` and signatures verify, the source is unchanged (rc not listed) and the secret scan is clean
+- [ ] `make check` passes
+
+### OPN-503 Install the published open APK next to the store build on the emulator and confirm side-by-side install, that no update is announced for the pre-release, and silence after the switch is turned off
+status: backlog
+depends: OPN-502
+group: add-open-distribution
+priority: low
+tags: model:sonnet, integration
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 5.3. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make bdd` shows the Android journey scenarios green against the real pre-release on the emulator
+- [ ] `make check` passes
+
+### OPN-504 Add the source to AltStore on the owner's iPhone and record the outcome in `docs/installing-open.md`, then withdraw the pre-release
+status: backlog
+depends: OPN-502, OPN-411
+group: add-open-distribution
+priority: low
+tags: model:opus, integration
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 5.4. Model tier: opus.
+
+Acceptance:
+- [ ] owner-run on the iPhone; then `cd tools/release && npm run verify-release -- --withdrawn v0.1.0-rc.1` confirms the release is a draft and latest and the source are unchanged
+- [ ] `make check` passes
+
+### OPN-505 Remove the remaining `@wip 5.5` tags from the journey scenarios and confirm zero deferred scenarios other than `@owner-run` for the four capabilities
+status: backlog
+depends: OPN-503
+group: add-open-distribution
+priority: low
+tags: model:sonnet, integration
+
+OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 5.5. Model tier: sonnet.
+
+Acceptance:
+- [ ] `make bdd` shows the Android journey green and `make trace` reports 0 deferred for build-flavours, open-distribution-android, open-distribution-ios and release-pipeline
+- [ ] `make check` passes
