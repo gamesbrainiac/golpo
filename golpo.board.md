@@ -88,6 +88,7 @@ agents:
   ply-105: { model: sonnet, role: builder, tokens: 152276 }
   ply-111: { model: sonnet, role: builder, tokens: 159543 }
   plg-203: { model: opus, role: builder }
+  lib-304: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2040,21 +2041,27 @@ Log:
 - 2026-12-09T21:11:54Z lib-303: done
 
 ### LIB-304 Implement folder create, name-conflict check, move, cycle prevention and manual reorder in core
-status: ready
+status: done
+agent: lib-304
 depends: LIB-104, LIB-301
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
-updated: 2026-12-09T22:09:01Z
+updated: 2026-12-09T22:19:46Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (unit tests pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (unit tests pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T22:09:01Z lead: moved to ready
+- 2026-12-09T22:19:46Z lib-304: claimed
+- 2026-12-09T22:19:46Z lib-304: checked acceptance item 1
+- 2026-12-09T22:19:46Z lib-304: checked acceptance item 2
+- 2026-12-09T22:19:46Z lib-304: folder conflicts, moveAll, nextBookAfter; 5 scenarios green
+- 2026-12-09T22:19:46Z lib-304: done
 
 ### LIB-305 Add move and reorder UI with drag and non-drag accessible actions
 status: backlog
@@ -2529,17 +2536,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
-status: backlog
+status: ready
 depends: PLY-105, PLY-106, PLY-107, PLY-108
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
+updated: 2026-12-09T22:19:52Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.13. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/player` passes (provider tests) and `cd app && flutter build apk --debug` succeeds; owner-run: a debug build on a device plays a fixture mp3
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T22:19:52Z lead: moved to ready
 
 ### PLY-114 Implement `PlaybackStore` and the library side of `BookSource` over `LibraryRepository` in `packages/golpo_core/lib/playback/store/` (position, pause time, speed, finished flag, last played book, files and chapters, folder display order) with contract tests shared with the fake
 status: backlog
