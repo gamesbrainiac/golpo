@@ -2,6 +2,7 @@
 /// step throws until the task named by the scenario's `@wip` tag implements it.
 library;
 
+import 'library_import_pipeline_steps.dart';
 import 'registry.dart';
 
 void _pending(StepRegistry registry, Pattern pattern, String text) {
@@ -12,6 +13,8 @@ void _pending(StepRegistry registry, Pattern pattern, String text) {
 
 /// Registers the steps of `features/library-import` tagged `@domain`.
 void registerLibraryImportSteps(StepRegistry registry) {
+  registerLibraryImportPipelineSteps(registry);
+
   // Watched folder.
   for (final text in [
     'the app is not running',
@@ -180,7 +183,6 @@ void registerLibraryImportSteps(StepRegistry registry) {
 
   // Embedded metadata.
   for (final text in [
-    'the file is imported',
     'the book author is empty',
     'the book uses the embedded cover',
     'the book uses a typographic fallback cover',
@@ -330,35 +332,8 @@ void registerLibraryImportSteps(StepRegistry registry) {
     'the summary lists {int} failure',
   );
 
-  // Cancel, large files and storage.
-  for (final text in [
-    'the remaining files are not imported',
-    'the partially copied file is removed',
-    'the file is processed in chunks',
-    'the file is never fully loaded into memory',
-    'the device runs out of storage during the copy',
-    'the import stops',
-    'no partial copied files remain',
-    'the import reports that storage is full',
-  ]) {
-    _pending(registry, text, text);
-  }
-  _pending(
-    registry,
-    'a batch of {int} files is importing',
-    'a batch of {int} files is importing',
-  );
-  _pending(
-    registry,
-    'the user cancels during the third file',
-    'the user cancels during the third file',
-  );
-  _pending(
-    registry,
-    'the first {int} books remain',
-    'the first {int} books remain',
-  );
-  _pending(registry, 'a file of {int} GB', 'a file of {int} GB');
+  // Cancel, large files and storage: real steps in
+  // library_import_pipeline_steps.dart.
 
   // Completed downloads.
   for (final text in [

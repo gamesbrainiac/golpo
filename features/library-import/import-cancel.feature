@@ -2,7 +2,6 @@
 Feature: Cancel an import
   Cancelling stops the batch and cleans up the file being copied.
 
-  @wip @LIB-204
   Scenario: Cancel mid-import
     Given a batch of 5 files is importing
     When the user cancels during the third file

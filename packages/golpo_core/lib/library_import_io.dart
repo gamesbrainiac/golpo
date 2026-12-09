@@ -1,0 +1,9 @@
+/// The `dart:io` and `dart:isolate` side of the import pipeline.
+///
+/// Kept out of `package:golpo_core/golpo_core.dart` so the pure core does not
+/// pull in `dart:io`. The app wires `ImportPipeline` with
+/// [IoImportFileSystem] and [IsolateCopyEngine].
+library;
+
+export 'library/import/io/io_import_file_system.dart';
+export 'library/import/io/isolate_copy_engine.dart';
