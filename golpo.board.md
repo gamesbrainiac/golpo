@@ -67,8 +67,10 @@ agents:
   ply-201: { model: sonnet, role: builder, tokens: 100048 }
   lib-302: { model: haiku, role: builder, tokens: 101662 }
   ply-106: { model: sonnet, role: builder, tokens: 95000 }
-  lib-205: { model: sonnet, role: builder }
+  lib-205: { model: sonnet, role: builder, tokens: 100000 }
   ply-107: { model: sonnet, role: builder }
+  plg-108: { model: opus, role: builder }
+  lib-303: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1666,37 +1668,44 @@ Log:
 - 2026-12-09T20:02:05Z lib-204: done
 
 ### LIB-205 Implement unsupported and corrupt file rejection with per-file reasons and batch summary model
-status: doing
+status: done
 agent: lib-205
-lease: 2026-12-09T21:11:54Z
 depends: LIB-204, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T20:26:54Z
+updated: 2026-12-09T20:36:26Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (mixed batch test passes)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (mixed batch test passes)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:24:52Z lead: moved to ready
 - 2026-12-09T20:26:54Z lib-205: claimed
+- 2026-12-09T20:36:25Z lib-205: checked acceptance item 1
+- 2026-12-09T20:36:25Z lib-205: checked acceptance item 2
+- 2026-12-09T20:36:26Z lib-205: rejection reasons, preflight, ImportBatch, ImportSummary; 3 scenarios green
+- 2026-12-09T20:36:26Z lib-205: done
 
 ### LIB-206 Implement duplicate detection and skip, keep both and replace policies, including apply-to-all
-status: backlog
+status: ready
 depends: LIB-204, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
+updated: 2026-12-09T20:37:54Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (duplicate tests incl. replace keeps progress pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:37:54Z lead: moved to ready
 
 ### LIB-207 Implement folder import with natural sort, cover file pickup, nested subfolders to folder of books
 status: backlog
@@ -1911,12 +1920,14 @@ Log:
 - 2026-12-09T20:31:23Z lib-302: done
 
 ### LIB-303 Build Library tab list with paged provider, empty states and folder navigation
-status: ready
+status: doing
+agent: lib-303
+lease: 2026-12-09T21:22:14Z
 depends: LIB-302
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
-updated: 2026-12-09T20:34:07Z
+updated: 2026-12-09T20:37:14Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.3. Model tier: sonnet.
 
@@ -1926,6 +1937,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T20:34:07Z lead: moved to ready
+- 2026-12-09T20:37:14Z lib-303: claimed
 
 ### LIB-304 Implement folder create, name-conflict check, move, cycle prevention and manual reorder in core
 status: backlog
@@ -2283,24 +2295,27 @@ Log:
 - 2026-12-09T20:26:36Z ply-106: done
 
 ### PLY-107 Add playback speed 0.5x to 4x in 0.05 steps, per-book and global default, and remaining-time calculation
-status: doing
+status: done
 agent: ply-107
-lease: 2026-12-09T21:15:34Z
 depends: PLY-104
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T20:30:34Z
+updated: 2026-12-09T20:37:45Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (speed and remaining-time scenarios green)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (speed and remaining-time scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:27:56Z lead: moved to ready
 - 2026-12-09T20:30:34Z ply-107: claimed
+- 2026-12-09T20:37:41Z ply-107: checked acceptance item 1
+- 2026-12-09T20:37:42Z ply-107: checked acceptance item 2
+- 2026-12-09T20:37:43Z ply-107: speed and remaining time done, commit 0f703c5
+- 2026-12-09T20:37:45Z ply-107: done
 
 ### PLY-108 Add the Android-only volume boost setting (hidden on iOS) and `SmartRewindPolicy` with configurable step table
 status: backlog
@@ -3531,12 +3546,14 @@ Log:
 - 2026-12-09T20:07:17Z plg-107: done
 
 ### PLG-108 Implement SHA-256 bundle/icon hashing and ed25519 signature verification over the canonical manifest against an injected keyring
-status: ready
+status: doing
+agent: plg-108
+lease: 2026-12-09T21:20:11Z
 depends: PLG-105, PLG-107
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-09T20:34:07Z
+updated: 2026-12-09T20:35:11Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.8. Model tier: opus.
 
@@ -3546,6 +3563,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T20:34:07Z lead: moved to ready
+- 2026-12-09T20:35:11Z plg-108: claimed
 
 ### PLG-109 Add `tools/plugin-fixtures/` generator for test keys and good/bad packages, and a hostile package corpus (zip slip, decompression bomb, symlink, nested archive, duplicate keys, signature swap, manifest edited after signing, tampered bundle) with a security test that every corpus item is rejected with its expected code
 status: backlog
