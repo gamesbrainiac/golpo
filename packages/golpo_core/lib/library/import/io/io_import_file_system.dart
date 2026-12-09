@@ -4,11 +4,12 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../directory_lister.dart';
 import '../import_file_system.dart';
 
 /// [ImportFileSystem] backed by `dart:io`, mapping OS errors to
 /// [ImportIoErrorKind]s.
-final class IoImportFileSystem implements ImportFileSystem {
+final class IoImportFileSystem implements ImportFileSystem, DirectoryLister {
   const IoImportFileSystem();
 
   @override
@@ -76,6 +77,46 @@ final class IoImportFileSystem implements ImportFileSystem {
         e.uri.pathSegments.lastWhere((s) => s.isNotEmpty),
     ];
   });
+
+  @override
+  Future<List<DirectoryEntry>> listEntries(String path) =>
+      _guard(path, () async {
+        final dir = Directory(path);
+        if (!await dir.exists()) {
+          throw ImportIoException(
+            ImportIoErrorKind.notFound,
+            '$path is not a directory.',
+          );
+        }
+        final entries = <DirectoryEntry>[];
+        await for (final e in dir.list(followLinks: false)) {
+          final name = e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+          switch (e) {
+            case Link():
+              entries.add(
+                DirectoryEntry(name: name, kind: DirectoryEntryKind.symlink),
+              );
+            case Directory():
+              entries.add(
+                DirectoryEntry(name: name, kind: DirectoryEntryKind.directory),
+              );
+            case File():
+              final stat = await FileStat.stat(e.path);
+              entries.add(
+                DirectoryEntry(
+                  name: name,
+                  kind: DirectoryEntryKind.file,
+                  sizeBytes: stat.size,
+                ),
+              );
+            default:
+              entries.add(
+                DirectoryEntry(name: name, kind: DirectoryEntryKind.other),
+              );
+          }
+        }
+        return entries;
+      });
 
   @override
   Future<String> resolveLinks(String path) =>
