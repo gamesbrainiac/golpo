@@ -34,6 +34,10 @@ agents:
   lib-101: { model: sonnet, role: builder, tokens: 82246 }
   lib-201: { model: sonnet, role: builder, tokens: 84701 }
   plg-101: { model: sonnet, role: builder, tokens: 93080 }
+  fnd-404: { model: sonnet, role: builder }
+  lib-102: { model: sonnet, role: builder }
+  lib-216: { model: sonnet, role: builder }
+  plg-102: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -576,17 +580,21 @@ Log:
 - 2026-12-09T17:53:51Z fnd-403: done
 
 ### FND-404 Add `go_router` shell with four stateful branches and placeholder screens for Library, Search, Downloads, Settings
-status: backlog
+status: ready
 depends: FND-401, FND-403
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
+updated: 2026-12-09T18:23:00Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] "First launch" and "Switching tabs" scenarios pass
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:23:00Z lead: moved to ready
 
 ### FND-405 Implement the bottom navigation bar with icons, labels, selected indicator beyond colour, 44pt targets and semantics
 status: backlog
@@ -1173,17 +1181,21 @@ Log:
 - 2026-12-09T18:22:35Z lib-101: done
 
 ### LIB-102 Add Drift schema v1 in `packages/golpo_core/lib/library/db/` for items, book_parts, chapters, progress (position, finished, position before finish, last pause time, optional book speed, last played time) and settings with UUID identity
-status: backlog
+status: ready
 depends: LIB-101
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
+updated: 2026-12-09T18:23:00Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `dart test packages/golpo_core/test/library/db_schema_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:23:00Z lead: moved to ready
 
 ### LIB-103 Implement the storage root resolver and relative path guard rejecting absolute and `..` paths
 status: backlog
@@ -1355,17 +1367,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-116 Write `features/library-persistence/*.feature` for the requirements from "Recover from missing files" to "Library scales to large collections" (tagged @library-persistence, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: backlog
+status: done
+agent: lead
 depends: LIB-101
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
+updated: 2026-12-09T18:23:00Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
-- [ ] `make check` passes
+- [x] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [x] `make check` passes
+
+Log:
+- 2026-12-09T18:22:59Z lead: moved to ready
+- 2026-12-09T18:22:59Z lead: claimed
+- 2026-12-09T18:22:59Z lead: checked acceptance item 1
+- 2026-12-09T18:22:59Z lead: checked acceptance item 2
+- 2026-12-09T18:22:59Z lead: Already delivered by LIB-101, which wrote all 41 library-persistence scenarios because trace enforces whole capabilities; make check and make trace green
+- 2026-12-09T18:23:00Z lead: done
 
 ### LIB-117 Add the registration API for feature-owned tables, migrations, cascade-on-book-delete and backup sections, with a sample feature table in the tests
 status: backlog
@@ -1612,17 +1634,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-216 Write `features/library-import/*.feature` for the requirements from "Read embedded metadata" to "Imports work offline" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: backlog
+status: ready
 depends: LIB-201
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
+updated: 2026-12-09T18:23:00Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:23:00Z lead: moved to ready
 
 ### LIB-217 Implement chapter reading for m4b chapter tracks, ID3 CHAP frames and Opus or FLAC chapter tags, native where no Dart package reads them
 status: backlog
@@ -3043,17 +3069,21 @@ Log:
 - 2026-12-09T18:20:14Z plg-101: done
 
 ### PLG-102 Add `PluginManifest` model, JSON parsing and the structured `PackageError` type with stable codes in `packages/golpo_core/lib/src/plugins/`
-status: backlog
+status: ready
 depends: PLG-101
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
+updated: 2026-12-09T18:23:00Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/plugins/manifest_model_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:23:00Z lead: moved to ready
 
 ### PLG-103 Implement identity, capability, secure-storage consistency and settings-schema validation that reports all field errors in one pass
 status: backlog
