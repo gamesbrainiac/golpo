@@ -81,7 +81,7 @@ agents:
   ply-202: { model: sonnet, role: builder, tokens: 65593 }
   lib-210: { model: sonnet, role: builder }
   lib-111: { model: sonnet, role: builder, tokens: 147021 }
-  ply-109: { model: opus, role: builder }
+  ply-109: { model: opus, role: builder, tokens: 217114 }
   plg-201: { model: sonnet, role: builder, tokens: 100000 }
 ---
 
@@ -2419,26 +2419,28 @@ Log:
 - 2026-12-09T21:26:28Z ply-108: done
 
 ### PLY-109 Implement `PositionSaver` with 5 second cadence and event-triggered saves
-status: doing
+status: done
 agent: ply-109
-lease: 2026-12-09T22:27:20Z
 depends: PLY-104, PLY-115
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T21:47:19Z
+updated: 2026-12-09T21:47:22Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.9. Model tier: opus.
 
 Acceptance:
 - [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (persistence scenarios green with the fake clock)
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:28:17Z lead: moved to ready
 - 2026-12-09T21:29:06Z ply-109: claimed
 - 2026-12-09T21:42:20Z ply-109: heartbeat
 - 2026-12-09T21:47:19Z ply-109: checked acceptance item 1
+- 2026-12-09T21:47:20Z ply-109: checked acceptance item 2
+- 2026-12-09T21:47:21Z ply-109: PositionSaver owns cadence, event saves, durable flush and crash marker; 3 persistence scenarios green; commit 7996ec1
+- 2026-12-09T21:47:22Z ply-109: done
 
 ### PLY-110 Implement queue, auto-play next in the folder's display order and end-of-book marking as finished
 status: backlog
