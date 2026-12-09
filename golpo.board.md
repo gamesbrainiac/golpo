@@ -54,7 +54,7 @@ agents:
   ply-115: { model: sonnet, role: builder }
   ply-102: { model: sonnet, role: builder, tokens: 139093 }
   fnd-408: { model: sonnet, role: builder, tokens: 79701 }
-  lib-204: { model: opus, role: builder }
+  lib-204: { model: opus, role: builder, tokens: 175480 }
   ply-103: { model: sonnet, role: builder, tokens: 90000 }
   fnd-410: { model: haiku, role: builder, tokens: 70000 }
   plg-107: { model: opus, role: builder }
@@ -1614,23 +1614,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-204 Implement import pipeline core: validate, content hash, chunked copy in an isolate, persist, with cancel token and progress stream
-status: doing
+status: done
 agent: lib-204
-lease: 2026-12-09T20:32:02Z
 depends: LIB-104, LIB-202
 group: add-library
 priority: urgent
 tags: model:opus, m1, library import
-updated: 2026-12-09T19:47:02Z
+updated: 2026-12-09T20:02:05Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.4. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (pipeline tests for cancel cleanup and memory-bounded copy pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (pipeline tests for cancel cleanup and memory-bounded copy pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T19:47:02Z lib-204: claimed
+- 2026-12-09T19:59:12Z lib-204: heartbeat
+- 2026-12-09T20:01:35Z lib-204: heartbeat
+- 2026-12-09T20:02:05Z lib-204: checked acceptance item 1
+- 2026-12-09T20:02:05Z lib-204: checked acceptance item 2
+- 2026-12-09T20:02:05Z lib-204: Import pipeline core (validate/hash/isolate chunked copy/metadata/persist, cancel token, progress, stale cleanup) on branch worktree-agent-afd5a6e18936b551e @ 4dd0a1b; 3 BDD scenarios green
+- 2026-12-09T20:02:05Z lib-204: done
 
 ### LIB-205 Implement unsupported and corrupt file rejection with per-file reasons and batch summary model
 status: backlog
