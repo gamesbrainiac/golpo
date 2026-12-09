@@ -33,6 +33,7 @@ dependencies:
   flutter:
     sdk: flutter
   golpo_core: any
+  golpo_plugin_host: any
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.

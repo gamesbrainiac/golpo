@@ -1,0 +1,25 @@
+project:    quickjs-ng
+licence:    MIT (see LICENSE)
+tag:        v0.18.0
+commit:     d7215b0ad3fc2c562e8317fd9bca058fd4863804
+released:   2026-11-01
+download:   https://github.com/quickjs-ng/quickjs/releases/download/v0.18.0/quickjs-amalgam.zip
+sha256:     6c05066a6b62b483e2ba0f83d7a16688c6958182b214bfd693529434cef84a9e  (quickjs-amalgam.zip)
+licence-url: https://raw.githubusercontent.com/quickjs-ng/quickjs/v0.18.0/LICENSE
+vendored:   2026-12-09 with tools/quickjs/update.sh v0.18.0
+
+files kept (copied unchanged from the release archive; LICENSE from the tag):
+  quickjs-amalgam.c   the whole engine in one translation unit (no std/os code unless QJS_BUILD_LIBC is defined)
+  quickjs.h           public C API
+  LICENSE
+files dropped: quickjs-libc.h (the std and os modules are never compiled)
+
+local patches: none
+
+compile-time defines set by hook/build.dart:
+  NDEBUG                   (release builds, added by native_toolchain_c)
+  QJS_BUILD_LIBC           deliberately NOT defined: the amalgam then contains no std/os modules,
+                           no file, process, timer or os.* access
+  BUILDING_QJS_SHARED      so JS_EXTERN marks the public API visible under -fvisibility=hidden
+  _FORTIFY_SOURCE=2        Linux only
+Compiler flags: see hook/build.dart (-fvisibility=hidden; only JS_EXTERN symbols are exported).

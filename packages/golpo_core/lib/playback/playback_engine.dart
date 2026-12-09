@@ -243,9 +243,35 @@ final class PlaybackEngine {
   }
 
   /// Starts or resumes playback from the current position. A no-op without a
-  /// loaded book, when already playing, and in `completed` or `error` (replay
-  /// and retry belong to later tasks).
+  /// loaded book, when already playing, and in `completed` or `error` (use
+  /// [retry] or [skipFile] in `error`; replay belongs to a later task).
   Future<void> play() => _command(_Kind.play, _runPlay);
+
+  /// Tries again after an error that offers `PlaybackError.canRetry`, and
+  /// starts playback when it works. A no-op in any other state.
+  ///
+  /// - A book that could not be opened (files reported missing by the
+  ///   [BookSource]) is opened again from its saved position.
+  /// - A file error of an opened book first asks the [BookSource] whether the
+  ///   file is back (a missing file still reported missing ends the retry
+  ///   with the state unchanged), then seeks the backend to the position where
+  ///   playback stopped and plays from there. If the backend fails again the
+  ///   state is the same error as before (same file, kind and position).
+  ///
+  /// It is a command like any other: queued behind earlier ones, and
+  /// superseded by a later [load]. Nothing retries by itself, neither on a
+  /// timer nor when [BookSource.watchAvailableFiles] reports the file: the
+  /// listener decides.
+  Future<void> retry() => _command(_Kind.retry, _runRetry);
+
+  /// Continues with the file after the broken one, when the error offers
+  /// `PlaybackError.canSkip` (a missing or undecodable file that is not the
+  /// last), and starts playback there. The position jumps to the start of the
+  /// next file and is saved like a seek; the skipped file is not played or
+  /// marked as heard, and the listener can seek back into it and meet the
+  /// error again. If the next file fails too, the error names that file. A
+  /// no-op in any other state.
+  Future<void> skipFile() => _command(_Kind.skip, _runSkip);
 
   /// Pauses, keeping the position, and saves it. A no-op without a book.
   /// Completes when the paused position is durable in the store (the flush
@@ -410,7 +436,7 @@ final class PlaybackEngine {
     final Duration? interval = known
         ? (forward ? _skipForward : _skipBack)
         : null;
-    return _command(_Kind.skip, (gen) => _runSkip(forward, interval, gen));
+    return _command(_Kind.skipBy, (gen) => _runSkipBy(forward, interval, gen));
   }
 
   Future<void> _writeSetting(Future<void> Function() write) {
@@ -462,7 +488,12 @@ final class PlaybackEngine {
         if (_shouldRun(command)) await command.body();
       } on Object catch (e) {
         if (!_disposed && command.generation == _generation) {
-          _fail(PlaybackErrorKind.unknown, message: e.toString());
+          _fail(
+            PlaybackErrorKind.unknown,
+            position: _state.book == null ? null : _state.position,
+            canRetry: _state.bookId != null,
+            message: e.toString(),
+          );
         }
       } finally {
         _current = null;
@@ -519,6 +550,19 @@ final class PlaybackEngine {
       if (gen != _generation) return;
       await _unloadBackend();
       if (gen != _generation) return;
+      final missing = e.failure == BookSourceFailure.missingFiles;
+      // The book could not be opened, so there is no timeline: report the
+      // saved position as it is, so the UI can show where the book stands.
+      Duration? savedAt;
+      if (missing) {
+        try {
+          final s = await _store.load(bookId);
+          if (s != null) savedAt = Duration(milliseconds: s.positionMs);
+        } on Object {
+          // The position stays unknown in the error.
+        }
+        if (gen != _generation) return;
+      }
       _fail(
         switch (e.failure) {
           BookSourceFailure.unknownBook => PlaybackErrorKind.unknownBook,
@@ -526,6 +570,9 @@ final class PlaybackEngine {
           BookSourceFailure.missingFiles => PlaybackErrorKind.missingFiles,
         },
         fileIndex: e.missingIndexes.isEmpty ? null : e.missingIndexes.first,
+        fileName: e.missingNames.isEmpty ? null : e.missingNames.first,
+        position: savedAt,
+        canRetry: missing,
         message: e.toString(),
       );
       return;
@@ -702,6 +749,77 @@ final class PlaybackEngine {
     }
   }
 
+  Future<void> _runRetry(int gen) async {
+    if (_disposed || gen != _generation) return;
+    final error = _state.error;
+    if (_state.status != PlaybackStatus.error ||
+        error == null ||
+        !error.canRetry) {
+      return;
+    }
+    final a = _activeFor(gen);
+    if (a == null) {
+      // The book never opened: open it again from the saved position.
+      final id = _state.bookId;
+      if (id == null) return;
+      await _runLoad(id, gen);
+      if (_activeFor(gen) == null) return;
+      await _startAfterRecovery(gen);
+      return;
+    }
+    if (error.kind == PlaybackErrorKind.fileMissing ||
+        error.kind == PlaybackErrorKind.decode) {
+      // Is the file back? Only a source that still reports it missing stops
+      // the retry here; any other answer leaves the verdict to the backend.
+      try {
+        await _source.open(a.bookId);
+      } on BookSourceException catch (e) {
+        if (_activeFor(gen) == null) return;
+        if (e.failure == BookSourceFailure.missingFiles &&
+            error.fileIndex != null &&
+            e.missingIndexes.contains(error.fileIndex)) {
+          return;
+        }
+      } on Object {
+        // Not conclusive.
+      }
+      if (_activeFor(gen) == null) return;
+    }
+    await _moveTo(a, error.position ?? _state.position, gen);
+    if (_activeFor(gen) == null) return;
+    await _startAfterRecovery(gen);
+  }
+
+  Future<void> _runSkip(int gen) async {
+    final a = _activeFor(gen);
+    final error = _state.error;
+    if (a == null ||
+        _state.status != PlaybackStatus.error ||
+        error == null ||
+        !error.canSkip) {
+      return;
+    }
+    final next = (error.fileIndex ?? -1) + 1;
+    if (next <= 0 || next >= a.timeline.fileCount) return;
+    await _moveTo(a, a.timeline.fileStart(next), gen);
+    if (_activeFor(gen) == null) return;
+    await _startAfterRecovery(gen);
+  }
+
+  /// Starts sound after a retry or skip unless the backend failed again.
+  Future<void> _startAfterRecovery(int gen) async {
+    final a = _activeFor(gen);
+    if (a == null || _state.status == PlaybackStatus.error) return;
+    if (!_backend.status.playing) {
+      await _backend.play();
+      if (_activeFor(gen) == null) return;
+    }
+    _reconcile();
+    if (_state.isPlaying) {
+      unawaited(_saver.write((s) => s.recordPlayed(a.bookId)));
+    }
+  }
+
   /// Seeks back by the policy's amount for the time since the last pause,
   /// once per pause (or load). The caller starts the sound afterwards.
   Future<void> _applySmartRewind(_ActiveBook a, int gen) async {
@@ -772,7 +890,7 @@ final class PlaybackEngine {
     );
   }
 
-  Future<void> _runSkip(bool forward, Duration? interval, int gen) async {
+  Future<void> _runSkipBy(bool forward, Duration? interval, int gen) async {
     final a = _activeFor(gen);
     if (a == null) return;
     final by = interval ?? (forward ? _skipForward : _skipBack);
@@ -803,6 +921,8 @@ final class PlaybackEngine {
     final target = a.timeline.clampPosition(requested);
     final at = a.timeline.toFilePosition(target);
     _showSeekTarget(a, target);
+    // A failure of this seek is reported afresh; the old one is history.
+    _lastError = null;
     _seekInFlight = true;
     try {
       await _backend.seek(at.index, at.offset);
@@ -907,7 +1027,9 @@ final class PlaybackEngine {
         position: position,
         fileIndex: fileIndex,
         timeline: timeline,
-        error: status == PlaybackStatus.error ? _backendError(a) : null,
+        error: status == PlaybackStatus.error
+            ? _backendError(a, position)
+            : null,
       ),
     );
   }
@@ -927,39 +1049,62 @@ final class PlaybackEngine {
     };
   }
 
-  PlaybackError _backendError(_ActiveBook a) {
+  /// The error of the active book's backend failure at book [position]. Retry
+  /// is always offered; skip only for a file that is missing or cannot be
+  /// decoded and has a later file.
+  PlaybackError _backendError(_ActiveBook a, Duration position) {
     final e = _lastError;
     final index = e?.fileIndex ?? _backend.currentIndex;
     final files = a.book.files;
+    final valid = index >= 0 && index < files.length;
+    final kind = switch (e?.kind) {
+      BackendErrorKind.fileMissing => PlaybackErrorKind.fileMissing,
+      BackendErrorKind.decode => PlaybackErrorKind.decode,
+      BackendErrorKind.interrupted => PlaybackErrorKind.interrupted,
+      BackendErrorKind.unknown || null => PlaybackErrorKind.unknown,
+    };
+    final fileError =
+        kind == PlaybackErrorKind.fileMissing ||
+        kind == PlaybackErrorKind.decode;
     return PlaybackError(
-      switch (e?.kind) {
-        BackendErrorKind.fileMissing => PlaybackErrorKind.fileMissing,
-        BackendErrorKind.decode => PlaybackErrorKind.decode,
-        BackendErrorKind.interrupted => PlaybackErrorKind.interrupted,
-        BackendErrorKind.unknown || null => PlaybackErrorKind.unknown,
-      },
+      kind,
       bookId: a.bookId,
+      bookTitle: a.book.title,
       fileIndex: index,
-      fileLocation: index >= 0 && index < files.length
-          ? files[index].location
-          : null,
+      fileName: valid ? fileDisplayName(files[index].location) : null,
+      position: position,
+      canRetry: true,
+      canSkip: fileError && valid && index < files.length - 1,
       message: e?.message,
     );
   }
 
-  void _fail(PlaybackErrorKind kind, {int? fileIndex, String? message}) {
+  void _fail(
+    PlaybackErrorKind kind, {
+    int? fileIndex,
+    String? fileName,
+    Duration? position,
+    bool canRetry = false,
+    String? message,
+  }) {
     final bookId = _state.bookId ?? '';
     final files = _state.book?.files ?? const <PlayableFile>[];
+    final named =
+        fileName ??
+        (fileIndex != null && fileIndex >= 0 && fileIndex < files.length
+            ? fileDisplayName(files[fileIndex].location)
+            : null);
     _setState(
       _state.copyWith(
         status: PlaybackStatus.error,
         error: PlaybackError(
           kind,
           bookId: bookId,
+          bookTitle: _state.book?.title,
           fileIndex: fileIndex,
-          fileLocation: fileIndex != null && fileIndex < files.length
-              ? files[fileIndex].location
-              : null,
+          fileName: named,
+          position: position,
+          canRetry: canRetry,
           message: message,
         ),
       ),
@@ -1037,7 +1182,18 @@ final class PlaybackEngine {
   }
 }
 
-enum _Kind { load, play, pause, seek, chapter, speed, volume, skip }
+enum _Kind {
+  load,
+  play,
+  pause,
+  seek,
+  chapter,
+  speed,
+  volume,
+  retry,
+  skip,
+  skipBy,
+}
 
 enum _ChapterJump { next, previous, toIndex }
 

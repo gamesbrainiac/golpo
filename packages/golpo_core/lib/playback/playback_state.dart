@@ -65,14 +65,37 @@ enum PlaybackErrorKind {
   unknown,
 }
 
-/// A typed playback failure.
+/// What the listener can do about a [PlaybackError].
+enum PlaybackErrorAction {
+  /// Try again: `PlaybackEngine.retry`.
+  retry,
+
+  /// Continue with the next file, past the broken one:
+  /// `PlaybackEngine.skipFile`.
+  skipFile,
+}
+
+/// A typed, immutable playback failure: everything the player needs to show
+/// an inline error with its actions.
+///
+/// A file error names the file by [fileName] (the last path segment, never an
+/// absolute path or URI) and [fileIndex], and the book by [bookTitle] when the
+/// book was opened. [position] is where the book stands, on the book
+/// timeline: for a file that fails during playback it is the end of the last
+/// good audio (the start of the bad file at a file boundary), and it is the
+/// position that was saved. [actions] says which buttons to offer; the engine
+/// ignores an action that is not offered.
 final class PlaybackError {
   /// Creates an error.
   const PlaybackError(
     this.kind, {
     required this.bookId,
+    this.bookTitle,
     this.fileIndex,
-    this.fileLocation,
+    this.fileName,
+    this.position,
+    this.canRetry = false,
+    this.canSkip = false,
     this.message,
   });
 
@@ -82,11 +105,31 @@ final class PlaybackError {
   /// The book being played or opened.
   final String bookId;
 
+  /// The book's title, when the book could be opened.
+  final String? bookTitle;
+
   /// The affected file, when the failure is about one file.
   final int? fileIndex;
 
-  /// Location of the affected file, when known.
-  final String? fileLocation;
+  /// Display name of the affected file (no directories), when known.
+  final String? fileName;
+
+  /// The book position where playback stopped (or the saved position when the
+  /// book could not be opened); null when unknown.
+  final Duration? position;
+
+  /// Whether `retry` is offered.
+  final bool canRetry;
+
+  /// Whether `skipFile` is offered: the failure is about one file and a later
+  /// file exists.
+  final bool canSkip;
+
+  /// The actions to offer, in display order.
+  List<PlaybackErrorAction> get actions => [
+    if (canRetry) PlaybackErrorAction.retry,
+    if (canSkip) PlaybackErrorAction.skipFile,
+  ];
 
   /// Detail for logs, never shown to the user.
   final String? message;
@@ -96,17 +139,46 @@ final class PlaybackError {
       other is PlaybackError &&
       other.kind == kind &&
       other.bookId == bookId &&
+      other.bookTitle == bookTitle &&
       other.fileIndex == fileIndex &&
-      other.fileLocation == fileLocation &&
+      other.fileName == fileName &&
+      other.position == position &&
+      other.canRetry == canRetry &&
+      other.canSkip == canSkip &&
       other.message == message;
 
   @override
-  int get hashCode =>
-      Object.hash(kind, bookId, fileIndex, fileLocation, message);
+  int get hashCode => Object.hash(
+    kind,
+    bookId,
+    bookTitle,
+    fileIndex,
+    fileName,
+    position,
+    canRetry,
+    canSkip,
+    message,
+  );
 
   @override
   String toString() =>
-      'PlaybackError(${kind.name}, $bookId, file: $fileIndex, $message)';
+      'PlaybackError(${kind.name}, $bookId, file: $fileIndex $fileName, '
+      '$position, $actions, $message)';
+}
+
+/// The display name of the file at [location]: its last path segment, without
+/// query or fragment, decoded when it is a URI. Never a directory path.
+String fileDisplayName(String location) {
+  var text = location;
+  final cut = text.indexOf(RegExp('[?#]'));
+  if (cut >= 0) text = text.substring(0, cut);
+  final slash = text.lastIndexOf(RegExp(r'[/\\]'));
+  if (slash >= 0) text = text.substring(slash + 1);
+  try {
+    return Uri.decodeComponent(text);
+  } on ArgumentError {
+    return text;
+  }
 }
 
 /// An immutable snapshot of the engine.
