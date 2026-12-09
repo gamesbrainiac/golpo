@@ -20,12 +20,12 @@ void main() {
       await theDeviceIsInMode(tester, 'dark');
       await theDeviceSwitchesToMode(tester, 'light');
       await theAppUsesTheThemeWithoutRestart(tester, 'light');
-    }, tags: ['wip']);
+    });
     testWidgets('''Explicit choice persists''', (tester) async {
       await theDeviceIsInMode(tester, 'light');
       await iSelectTheThemeSetting(tester, 'Dark');
       await theAppIsRestarted(tester);
       await theAppUsesTheTheme(tester, 'dark');
-    }, tags: ['wip']);
+    });
   });
 }

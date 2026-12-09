@@ -1,9 +1,24 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/app.dart';
+import 'package:golpo/features/settings/theme_mode_controller.dart';
+import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/theme/font_licenses.dart';
-import 'package:material_ui/material_ui.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   registerFontLicenses();
-  runApp(const ProviderScope(child: GolpoApp()));
+  // The one local read before the first frame, so an explicit theme choice
+  // never flashes the wrong theme.
+  final store = SharedPreferencesThemeModeStore();
+  final themeMode = await loadThemeMode(store);
+  runApp(
+    ProviderScope(
+      overrides: [
+        themeModeStoreProvider.overrideWithValue(store),
+        initialThemeModeProvider.overrideWithValue(themeMode),
+      ],
+      child: const GolpoApp(),
+    ),
+  );
 }

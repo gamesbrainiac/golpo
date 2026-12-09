@@ -1,20 +1,22 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/shell/app_router.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The application root: themed [MaterialApp.router] over the tab shell.
-class GolpoApp extends StatefulWidget {
+class GolpoApp extends ConsumerStatefulWidget {
   const GolpoApp({super.key, this.initialLocation = AppRoutes.library});
 
   /// Where the router starts; the library on a normal launch.
   final String initialLocation;
 
   @override
-  State<GolpoApp> createState() => _GolpoAppState();
+  ConsumerState<GolpoApp> createState() => _GolpoAppState();
 }
 
-class _GolpoAppState extends State<GolpoApp> {
+class _GolpoAppState extends ConsumerState<GolpoApp> {
   late final GoRouter _router = buildRouter(
     initialLocation: widget.initialLocation,
   );
@@ -31,7 +33,7 @@ class _GolpoAppState extends State<GolpoApp> {
       title: 'Golpo',
       theme: GolpoTheme.light(),
       darkTheme: GolpoTheme.dark(),
-      themeMode: ThemeMode.system,
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: _router,
     );
   }

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/features/library/library_screen.dart';
+import 'package:golpo/features/settings/theme_mode_controller.dart';
+import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/golpo_navigation_bar.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
@@ -22,10 +24,66 @@ Future<void> pumpGolpoApp(
   systemPops = [];
   applyDevice(tester);
   _recordSystemNavigatorPops(tester);
+  // Like `main`: the stored theme mode is read before the first frame.
+  final store = themeStore();
+  final initialMode = await loadThemeMode(store);
   await tester.pumpWidget(
-    ProviderScope(child: GolpoApp(initialLocation: location)),
+    ProviderScope(
+      overrides: [
+        themeModeStoreProvider.overrideWithValue(store),
+        initialThemeModeProvider.overrideWithValue(initialMode),
+      ],
+      child: GolpoApp(initialLocation: location),
+    ),
   );
   await tester.pumpAndSettle();
+}
+
+ThemeModeStore? _themeStore;
+
+/// The preferences store of the current test; it outlives an app restart.
+ThemeModeStore themeStore() {
+  if (_themeStore == null) {
+    _themeStore = InMemoryThemeModeStore();
+    addTearDown(() => _themeStore = null);
+  }
+  return _themeStore!;
+}
+
+/// Makes [store] the current test's preferences store.
+void useThemeStore(ThemeModeStore store) {
+  themeStore();
+  _themeStore = store;
+}
+
+/// Closes the app and starts a fresh one on the same preferences store.
+Future<void> restartGolpoApp(
+  WidgetTester tester, {
+  String location = AppRoutes.library,
+}) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await pumpGolpoApp(tester, location: location);
+}
+
+/// The [ThemeMode] a setting label ("System", "Dark", "Light") stands for.
+ThemeMode themeModeNamed(String label) =>
+    ThemeMode.values.firstWhere((m) => m.name == label.toLowerCase());
+
+/// Sets the platform brightness ("dark" or "light") and lets the app react.
+Future<void> setDeviceBrightness(WidgetTester tester, String mode) async {
+  tester.platformDispatcher.platformBrightnessTestValue = Brightness.values
+      .firstWhere((b) => b.name == mode);
+  await tester.pump();
+}
+
+/// The theme option of the Settings screen labelled [label].
+Finder themeOption(String label) =>
+    find.byKey(ValueKey('theme-option-${label.toLowerCase()}'));
+
+/// Expects the running app to show the [brightness] ("dark" or "light") theme.
+void expectAppTheme(WidgetTester tester, String brightness) {
+  final theme = Theme.of(tester.element(find.byType(Scaffold).first));
+  expect(theme.brightness.name, brightness);
 }
 
 /// The route path of the primary destination labelled [label].

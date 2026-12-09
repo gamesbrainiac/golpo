@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/shell_harness.dart';
+
 /// Usage: the theme setting is {'System'}
-Future<void> theThemeSettingIs(WidgetTester tester, String param1) async {
-  throw UnimplementedError(
-    'Step not implemented: the theme setting is {System}',
-  );
+Future<void> theThemeSettingIs(WidgetTester tester, String setting) async {
+  await themeStore().save(themeModeNamed(setting));
+  await pumpGolpoApp(tester);
 }
