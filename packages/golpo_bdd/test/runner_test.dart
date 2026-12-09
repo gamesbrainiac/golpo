@@ -131,6 +131,15 @@ void main() {
     expect(shouldSkip({'@domain'}), isNull);
   });
 
+  test('capabilityOf names the feature directory for test tags', () {
+    expect(
+      capabilityOf('features/playback-engine/seek-and-scrub.feature'),
+      'playback-engine',
+    );
+    expect(capabilityOf('features/top.feature'), isNull);
+    expect(capabilityOf('other/x/y.feature'), isNull);
+  });
+
   group('shouldSkip', () {
     test('@wip needs a task id', () {
       expect(shouldSkip({'@wip', '@FND-208'}), contains('@wip FND-208'));

@@ -1,0 +1,347 @@
+/// Real playback-engine steps on the playback fakes.
+///
+/// Each scenario gets a [PlaybackWorld]: a real [PlaybackEngine] on the fake
+/// backend, store, book source and clock. No real time passes.
+library;
+
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing.dart';
+import 'package:test/test.dart';
+
+import 'registry.dart';
+
+/// The engine and fakes of one scenario, created on first use.
+final class PlaybackWorld {
+  PlaybackWorld._();
+
+  /// The world of [ctx].
+  static PlaybackWorld of(ScenarioContext ctx) =>
+      (ctx.state['playbackWorld'] ??= PlaybackWorld._()) as PlaybackWorld;
+
+  /// The book every step talks about.
+  static const bookId = 'book';
+
+  /// The scenario's clock; only [advance] moves it.
+  final clock = FakeClock();
+
+  /// The scenario's book source.
+  final source = FakeBookSource();
+
+  FakeAudioBackend? _backend;
+  FakePlaybackStore? _store;
+  PlaybackEngine? _engine;
+  bool _loaded = false;
+
+  /// Positions reported by the engine since [record] was called.
+  final List<Duration> recorded = [];
+
+  /// A position remembered between steps.
+  Duration? remembered;
+
+  /// A file index remembered between steps.
+  int? rememberedFile;
+
+  /// The fake backend.
+  FakeAudioBackend get backend => _need(_backend);
+
+  /// The fake store.
+  FakePlaybackStore get store => _need(_store);
+
+  /// The engine under test.
+  PlaybackEngine get engine => _need(_engine);
+
+  /// The engine's current state.
+  PlaybackState get state => engine.state;
+
+  T _need<T>(T? value) {
+    if (value == null) throw StateError('No book was set up.');
+    return value;
+  }
+
+  /// Sets up the book with [stored] file durations (the library's
+  /// metadata). [decoded] overrides what the backend decodes per file.
+  void defineBook(
+    List<Duration> stored, {
+    Map<int, Duration> decoded = const {},
+  }) {
+    final files = [
+      for (var i = 0; i < stored.length; i++)
+        PlayableFile(
+          index: i,
+          location: '/books/$bookId/${i + 1}.mp3',
+          duration: stored[i],
+        ),
+    ];
+    source.add(PlayableBook(id: bookId, title: 'A book', files: files));
+    final backend = _backend = FakeAudioBackend(
+      clock,
+      durations: {
+        for (final f in files) f.location: decoded[f.index] ?? f.duration,
+      },
+    );
+    final store = _store = FakePlaybackStore(clock, {
+      bookId: stored.fold(Duration.zero, (a, b) => a + b).inMilliseconds,
+    });
+    _engine = PlaybackEngine(
+      backend: backend,
+      store: store,
+      source: source,
+      clock: clock,
+    );
+  }
+
+  /// Defines a one-hour single-file book unless one exists.
+  void ensureBook() {
+    if (_engine == null) defineBook(const [Duration(hours: 1)]);
+  }
+
+  /// Loads the book once.
+  Future<void> ensureLoaded() async {
+    ensureBook();
+    if (_loaded) return;
+    _loaded = true;
+    await engine.load(bookId);
+    expect(state.status, PlaybackStatus.ready);
+  }
+
+  /// Loads if needed and plays.
+  Future<void> play() async {
+    await ensureLoaded();
+    await engine.play();
+    await pumpEventQueue();
+  }
+
+  /// Pauses.
+  Future<void> pause() async {
+    await engine.pause();
+    await pumpEventQueue();
+  }
+
+  /// Loads if needed and seeks to [to].
+  Future<void> seek(Duration to) async {
+    await ensureLoaded();
+    await engine.seek(to);
+    await pumpEventQueue();
+  }
+
+  /// Lets [by] of wall-clock time pass.
+  Future<void> advance(Duration by) async {
+    clock.advance(by);
+    await pumpEventQueue();
+  }
+
+  /// Starts collecting every reported position into [recorded].
+  void record() => engine.states.listen((s) => recorded.add(s.position));
+}
+
+/// Parses `m:ss` or `h:mm:ss`.
+Duration parseClock(String text) {
+  final parts = text.split(':').map(int.parse).toList();
+  return switch (parts) {
+    [final m, final s] => Duration(minutes: m, seconds: s),
+    [final h, final m, final s] => Duration(hours: h, minutes: m, seconds: s),
+    _ => throw FormatException('Not m:ss or h:mm:ss', text),
+  };
+}
+
+PlaybackWorld _w(ScenarioContext ctx) => PlaybackWorld.of(ctx);
+
+Duration _clockArg(List<Object?> args, [int i = 0]) =>
+    parseClock(args[i]! as String);
+
+void _expectPlaying(PlaybackWorld w) {
+  expect(w.state.status, PlaybackStatus.playing);
+  expect(w.backend.status.isSounding, isTrue);
+}
+
+void _expectPaused(PlaybackWorld w) {
+  expect(w.state.status, PlaybackStatus.paused);
+  expect(w.backend.status.playing, isFalse);
+}
+
+/// Play, pause, resume, seek and scrub.
+void registerPlaybackTransportSteps(StepRegistry registry) {
+  registry
+    ..given('a book with a saved position of {string}', (ctx, args) async {
+      final world = _w(ctx)..ensureBook();
+      await world.store.savePosition(
+        PlaybackWorld.bookId,
+        _clockArg(args).inMilliseconds,
+      );
+    })
+    ..given('a book that has never been played', (ctx, args) {
+      _w(ctx).ensureBook();
+    })
+    ..given('a book is playing', (ctx, args) async {
+      final world = _w(ctx);
+      await world.play();
+      await world.advance(const Duration(seconds: 3));
+      _expectPlaying(world);
+    })
+    ..given('a book is paused', (ctx, args) async {
+      final world = _w(ctx);
+      await world.play();
+      await world.advance(const Duration(seconds: 3));
+      await world.pause();
+      _expectPaused(world);
+    })
+    ..given('a book of duration {string}', (ctx, args) async {
+      // Playing, so reaching the end shows the end-of-book behaviour.
+      final world = _w(ctx)..defineBook([_clockArg(args)]);
+      await world.play();
+      expect(world.state.total, _clockArg(args));
+    })
+    ..when('the user taps play', (ctx, args) => _w(ctx).play())
+    ..when('the user pauses', (ctx, args) async {
+      final world = _w(ctx);
+      world.remembered = world.state.position;
+      await world.pause();
+    })
+    ..when(
+      'the user drags the scrubber to {string}',
+      (ctx, args) => _w(ctx).seek(_clockArg(args)),
+    )
+    ..when(
+      'the user seeks to {string}',
+      (ctx, args) => _w(ctx).seek(_clockArg(args)),
+    )
+    ..when(
+      'a seek to {string} is requested',
+      (ctx, args) => _w(ctx).seek(_clockArg(args)),
+    )
+    ..then('playback starts at {string}', (ctx, args) {
+      final world = _w(ctx);
+      _expectPlaying(world);
+      expect(world.state.position, _clockArg(args));
+    })
+    ..then('playback continues from {string}', (ctx, args) async {
+      final world = _w(ctx);
+      final at = _clockArg(args);
+      _expectPlaying(world);
+      expect(world.state.position, at);
+      await world.advance(const Duration(seconds: 1));
+      expect(world.state.position, at + const Duration(seconds: 1));
+    })
+    ..then('playback stops', (ctx, args) => _expectPaused(_w(ctx)))
+    ..then('playback stays paused', (ctx, args) async {
+      final world = _w(ctx);
+      _expectPaused(world);
+      final at = world.state.position;
+      await world.advance(const Duration(seconds: 5));
+      _expectPaused(world);
+      expect(world.state.position, at);
+    })
+    ..then('the position is unchanged', (ctx, args) async {
+      final world = _w(ctx);
+      final at = world.remembered!;
+      expect(world.state.position, at);
+      await world.advance(const Duration(seconds: 5));
+      expect(world.state.position, at);
+      final saved = await world.store.load(PlaybackWorld.bookId);
+      expect(saved!.positionMs, at.inMilliseconds);
+    })
+    ..then('the position becomes {string}', (ctx, args) {
+      expect(_w(ctx).state.position, _clockArg(args));
+    })
+    ..then('the end-of-book behaviour applies', (ctx, args) async {
+      // Playback stops at the end of the book. Marking the book finished
+      // belongs to the end-of-book task (PLY-110).
+      final world = _w(ctx);
+      await world.advance(Duration.zero);
+      expect(world.state.status, PlaybackStatus.completed);
+      expect(world.state.position, world.state.total);
+      expect(world.backend.status.playing, isFalse);
+    });
+}
+
+/// Several files as one timeline.
+void registerPlaybackMultiFileSteps(StepRegistry registry) {
+  const tenMinutes = Duration(minutes: 10);
+  const decoded = Duration(minutes: 10, seconds: 30);
+  const tail = Duration(seconds: 2);
+
+  Future<void> playNearEndOf(PlaybackWorld world, int fileIndex) async {
+    await world.ensureLoaded();
+    final timeline = world.state.timeline!;
+    final end =
+        timeline.fileStart(fileIndex) + timeline.fileDuration(fileIndex);
+    await world.seek(end - tail);
+    await world.play();
+    world
+      ..remembered = world.state.position
+      ..rememberedFile = world.state.fileIndex
+      ..record();
+  }
+
+  registry
+    ..given('a book of {int} files', (ctx, args) {
+      _w(ctx).defineBook(List.filled(args[0]! as int, tenMinutes));
+    })
+    ..given(
+      'playback is near the end of file {int}',
+      (ctx, args) => playNearEndOf(_w(ctx), (args[0]! as int) - 1),
+    )
+    ..when('file {int} ends', (ctx, args) async {
+      final world = _w(ctx);
+      expect(world.state.fileIndex, (args[0]! as int) - 1);
+      await world.advance(tail * 2);
+    })
+    ..then('file {int} starts', (ctx, args) {
+      final world = _w(ctx);
+      final index = (args[0]! as int) - 1;
+      _expectPlaying(world);
+      expect(world.state.fileIndex, index);
+      expect(world.backend.currentIndex, index);
+    })
+    ..then('the book position keeps increasing without reset', (ctx, args) {
+      final world = _w(ctx);
+      final seen = world.recorded;
+      expect(seen, isNotEmpty);
+      for (var i = 1; i < seen.length; i++) {
+        expect(seen[i], greaterThanOrEqualTo(seen[i - 1]));
+      }
+      expect(world.state.position, world.remembered! + tail * 2);
+    })
+    ..given('a book whose second file starts at {string}', (ctx, args) async {
+      final first = _clockArg(args);
+      final world = _w(ctx)..defineBook([first, first]);
+      await world.play();
+      expect(world.state.timeline!.fileStart(1), first);
+    })
+    ..then('file {int} plays from its offset {string}', (ctx, args) {
+      final world = _w(ctx);
+      final index = (args[0]! as int) - 1;
+      _expectPlaying(world);
+      expect(world.state.fileIndex, index);
+      expect(world.backend.currentIndex, index);
+      expect(world.backend.position, _clockArg(args, 1));
+    })
+    ..given('a file whose decoded duration differs from its stored duration', (
+      ctx,
+      args,
+    ) {
+      _w(ctx).defineBook(
+        const [tenMinutes, tenMinutes, tenMinutes],
+        decoded: const {0: decoded},
+      );
+    })
+    ..when('playback reaches the end of that file', (ctx, args) async {
+      final world = _w(ctx);
+      await playNearEndOf(world, 0);
+      await world.advance(tail * 2);
+    })
+    ..then('the next file starts', (ctx, args) {
+      final world = _w(ctx);
+      _expectPlaying(world);
+      expect(world.state.fileIndex, world.rememberedFile! + 1);
+      expect(world.backend.currentIndex, world.rememberedFile! + 1);
+    })
+    ..then('the timeline is corrected to the decoded duration', (ctx, args) {
+      final world = _w(ctx);
+      final timeline = world.state.timeline!;
+      expect(timeline.fileDuration(0), decoded);
+      expect(timeline.fileStart(1), decoded);
+      expect(world.state.total, decoded + tenMinutes * 2);
+      expect(world.state.position, decoded + tail);
+    });
+}

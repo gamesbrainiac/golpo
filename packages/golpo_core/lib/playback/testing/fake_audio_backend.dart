@@ -40,7 +40,8 @@ final class BackendCall {
 /// clock advances; at a file's end it moves to the next file and, after the
 /// last, becomes `completed`. Streams are synchronous, so events are visible
 /// as soon as `FakeClock.advance` returns. Test controls:
-/// [simulateBuffering], [reportDuration], [injectError], [missingLocations].
+/// [simulateBuffering], [reportDuration], [injectError], [missingLocations],
+/// and [gate] with [callsInFlight] and [maxCallsInFlight] for ordering races.
 final class FakeAudioBackend implements AudioBackend {
   /// Creates a backend on [clock].
   ///
@@ -75,6 +76,21 @@ final class FakeAudioBackend implements AudioBackend {
 
   /// Every call made, in order.
   final List<BackendCall> calls = [];
+
+  /// Test hook for races. When set, every call except [dispose] is recorded
+  /// and its arguments checked as usual, then waits for the returned future
+  /// before it takes effect (and before its own future completes), as a slow
+  /// platform player would. Null (the default) applies calls at once.
+  Future<void> Function(BackendCall call)? gate;
+
+  /// Calls that have started and not finished taking effect.
+  int get callsInFlight => _inFlight;
+
+  /// The largest [callsInFlight] seen; above 1 means calls overlapped.
+  int get maxCallsInFlight => _maxInFlight;
+
+  int _inFlight = 0;
+  int _maxInFlight = 0;
 
   final Map<String, Duration> _durationByLocation;
   final _statuses = StreamController<BackendStatus>.broadcast(sync: true);
@@ -147,6 +163,23 @@ final class FakeAudioBackend implements AudioBackend {
     if (_sources.isEmpty) throw StateError('Nothing is loaded.');
   }
 
+  /// Applies [effect] for [call]: at once (synchronously, before the first
+  /// await) without a [gate], otherwise after the gate's future completes.
+  Future<void> _apply(BackendCall call, void Function() effect) async {
+    _inFlight++;
+    if (_inFlight > _maxInFlight) _maxInFlight = _inFlight;
+    try {
+      final g = gate;
+      if (g != null) {
+        await g(call);
+        _checkLive();
+      }
+      effect();
+    } finally {
+      _inFlight--;
+    }
+  }
+
   @override
   Future<void> load(
     List<BackendSource> sources, {
@@ -154,23 +187,26 @@ final class FakeAudioBackend implements AudioBackend {
     Duration position = Duration.zero,
   }) async {
     _checkLive();
-    calls.add(BackendCall('load', [List.of(sources), index, position]));
+    final call = BackendCall('load', [List.of(sources), index, position]);
+    calls.add(call);
     if (sources.isEmpty) throw ArgumentError.value(sources, 'sources');
     RangeError.checkValidIndex(index, sources, 'index');
-    _stopTimers();
-    _sources = List.of(sources);
-    _fileDurations = [
-      for (final s in sources)
-        _durationByLocation[s.location] ?? defaultDuration,
-    ];
-    _setStatus(const BackendStatus(BackendPhase.loading));
-    for (var i = 0; i < _fileDurations.length; i++) {
-      _durations.add(FileDuration(i, _fileDurations[i]));
-    }
-    _lastSync = clock.now();
-    _enter(index, _clamp(position, index));
-    _indexes.add(_index);
-    _positions.add(_pos);
+    await _apply(call, () {
+      _stopTimers();
+      _sources = List.of(sources);
+      _fileDurations = [
+        for (final s in sources)
+          _durationByLocation[s.location] ?? defaultDuration,
+      ];
+      _setStatus(const BackendStatus(BackendPhase.loading));
+      for (var i = 0; i < _fileDurations.length; i++) {
+        _durations.add(FileDuration(i, _fileDurations[i]));
+      }
+      _lastSync = clock.now();
+      _enter(index, _clamp(position, index));
+      _indexes.add(_index);
+      _positions.add(_pos);
+    });
   }
 
   /// Moves into file [i] at [at]; fails the file when it is missing.
@@ -283,75 +319,94 @@ final class FakeAudioBackend implements AudioBackend {
   @override
   Future<void> play() async {
     _checkLoaded();
-    calls.add(const BackendCall('play'));
-    final phase = _status.phase;
-    if (phase == BackendPhase.completed || phase == BackendPhase.failed) {
-      return;
-    }
-    _advance();
-    _setStatus(BackendStatus(phase, playing: true));
-    _lastSync = clock.now();
-    _refreshTimers();
+    const call = BackendCall('play');
+    calls.add(call);
+    await _apply(call, () {
+      if (_sources.isEmpty) return;
+      final phase = _status.phase;
+      if (phase == BackendPhase.completed || phase == BackendPhase.failed) {
+        return;
+      }
+      _advance();
+      _setStatus(BackendStatus(phase, playing: true));
+      _lastSync = clock.now();
+      _refreshTimers();
+    });
   }
 
   @override
   Future<void> pause() async {
     _checkLive();
-    calls.add(const BackendCall('pause'));
-    if (_sources.isEmpty) return;
-    _advance();
-    _setStatus(BackendStatus(_status.phase));
-    _refreshTimers();
+    const call = BackendCall('pause');
+    calls.add(call);
+    await _apply(call, () {
+      if (_sources.isEmpty) return;
+      _advance();
+      _setStatus(BackendStatus(_status.phase));
+      _refreshTimers();
+    });
   }
 
   @override
   Future<void> seek(int index, Duration position) async {
     _checkLoaded();
-    calls.add(BackendCall('seek', [index, position]));
+    final call = BackendCall('seek', [index, position]);
+    calls.add(call);
     RangeError.checkValidIndex(index, _sources, 'index');
-    _advance();
-    final wasIndex = _index;
-    final phase = _status.phase;
-    if (phase == BackendPhase.completed || phase == BackendPhase.failed) {
-      _setStatus(const BackendStatus(BackendPhase.ready));
-    }
-    _lastSync = clock.now();
-    _enter(index, _clamp(position, index));
-    if (_index != wasIndex) _indexes.add(_index);
-    _positions.add(_pos);
-    _refreshTimers();
+    await _apply(call, () {
+      // A gated seek may find the list replaced or unloaded meanwhile.
+      if (index >= _sources.length) return;
+      _advance();
+      final wasIndex = _index;
+      final phase = _status.phase;
+      if (phase == BackendPhase.completed || phase == BackendPhase.failed) {
+        _setStatus(const BackendStatus(BackendPhase.ready));
+      }
+      _lastSync = clock.now();
+      _enter(index, _clamp(position, index));
+      if (_index != wasIndex) _indexes.add(_index);
+      _positions.add(_pos);
+      _refreshTimers();
+    });
   }
 
   @override
   Future<void> setSpeed(double speed) async {
     _checkLive();
-    calls.add(BackendCall('setSpeed', [speed]));
+    final call = BackendCall('setSpeed', [speed]);
+    calls.add(call);
     if (speed <= 0) throw ArgumentError.value(speed, 'speed');
-    _advance();
-    _speed = speed;
-    _scheduleEnd();
+    await _apply(call, () {
+      _advance();
+      _speed = speed;
+      _scheduleEnd();
+    });
   }
 
   @override
   Future<void> setVolume(double volume) async {
     _checkLive();
-    calls.add(BackendCall('setVolume', [volume]));
+    final call = BackendCall('setVolume', [volume]);
+    calls.add(call);
     if (volume < 0 || volume > maxVolume) {
       throw ArgumentError.value(volume, 'volume');
     }
-    _volume = volume;
+    await _apply(call, () => _volume = volume);
   }
 
   @override
   Future<void> stop() async {
     _checkLive();
-    calls.add(const BackendCall('stop'));
-    _stopTimers();
-    _sources = const [];
-    _fileDurations = const [];
-    _index = 0;
-    _pos = Duration.zero;
-    _setStatus(BackendStatus.idle);
+    const call = BackendCall('stop');
+    calls.add(call);
+    await _apply(call, () {
+      _stopTimers();
+      _sources = const [];
+      _fileDurations = const [];
+      _index = 0;
+      _pos = Duration.zero;
+      _setStatus(BackendStatus.idle);
+    });
   }
 
   @override

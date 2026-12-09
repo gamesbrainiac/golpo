@@ -1,0 +1,683 @@
+/// The playback state machine: one book at a time on one [AudioBackend].
+library;
+
+import 'dart:async';
+import 'dart:collection';
+
+import 'audio_backend.dart';
+import 'book_source.dart';
+import 'book_timeline.dart';
+import 'clock.dart';
+import 'playback_state.dart';
+import 'playback_store.dart';
+
+/// Plays books through an [AudioBackend], keeping one book-wide position.
+///
+/// **Commands** ([load], [play], [pause], [seek]) are serialised on one
+/// queue: each runs to completion before the next starts, so backend calls
+/// never interleave. Their futures complete when the command has taken
+/// effect, was skipped, or failed; they never throw. Failures move the state
+/// to [PlaybackStatus.error] instead. Ordering rules (last intent wins):
+///
+/// - [load] supersedes everything requested before it: a load still running
+///   stops at its next step, and queued commands of the previous book are
+///   dropped. Commands requested after a load wait for it and apply to the
+///   new book (so `play` during `load` plays the new book).
+/// - A queued [seek] directly followed by another [seek] is skipped; the
+///   reported position jumps to the newest target at once.
+/// - [pause] and [play] queued behind a seek run after it, from its target.
+///
+/// **Position** is always derived from the backend's file index and offset
+/// through the book's [BookTimeline]; backend events are only triggers and
+/// their payloads are not trusted, so a late tick cannot reinstate an old
+/// position. While a seek is requested or in flight the reported position is
+/// its target. Ticks never move the position backwards; only [seek], [load]
+/// and a duration correction (which keeps the audio where it is but may
+/// shift the book position of later files) can. Backend events are ignored
+/// while a command runs (each command reconciles from the backend when it
+/// ends) and when they belong to a book that is no longer current
+/// (generation check).
+///
+/// **Persistence** at this stage: the position is written through
+/// [PlaybackStore] when playback stops (pause, end of book, error), after a
+/// seek, every [saveInterval] of played audio while playing (a [Clock]
+/// timer), and flushed on pause, before another book is loaded and on
+/// [dispose]. Writes run one at a time and consecutive position writes of a
+/// book are coalesced. Store failures are swallowed: losing a position write
+/// must not stop playback.
+///
+/// Extension points for later tasks: add a command as a method that enqueues
+/// a body with [PlaybackState] fields to extend; skip, chapter navigation and
+/// smart rewind can be expressed as seeks.
+final class PlaybackEngine {
+  /// Creates an engine. Nothing happens until [load].
+  ///
+  /// [defaultSpeed] applies to books without their own speed (the global
+  /// default, which task 1.7 moves into the playback settings).
+  PlaybackEngine({
+    required this._backend,
+    required this._store,
+    required this._source,
+    required this._clock,
+    double defaultSpeed = 1.0,
+    this.saveInterval = const Duration(seconds: 5),
+  }) : defaultSpeed = _clampSpeed(defaultSpeed),
+       _writer = _StoreWriter(_store) {
+    _subscriptions = [
+      _backend.statuses.listen((_) => _onBackendChange()),
+      _backend.positions.listen((_) => _onBackendChange()),
+      _backend.currentIndexes.listen((_) => _onBackendChange()),
+      _backend.durations.listen(_onDuration),
+      _backend.errors.listen(_onError),
+    ];
+  }
+
+  /// Slowest supported speed.
+  static const double minSpeed = 0.5;
+
+  /// Fastest supported speed.
+  static const double maxSpeed = 4.0;
+
+  /// Speed used for books without their own.
+  final double defaultSpeed;
+
+  /// At most this much audio is played between periodic position saves.
+  final Duration saveInterval;
+
+  final AudioBackend _backend;
+  final PlaybackStore _store;
+  final BookSource _source;
+  final Clock _clock;
+  final _StoreWriter _writer;
+  late final List<StreamSubscription<Object?>> _subscriptions;
+  final _states = StreamController<PlaybackState>.broadcast();
+
+  PlaybackState _state = PlaybackState.initial;
+
+  final _queue = ListQueue<_Command>();
+  _Command? _current;
+
+  /// Bumped by every [load] request and by [dispose]. Commands, async
+  /// continuations and timers carry the generation they were made in and do
+  /// nothing once it is no longer current.
+  int _generation = 0;
+
+  /// The generation whose source list was last handed to the backend.
+  int _backendGeneration = -1;
+
+  _ActiveBook? _active;
+  final List<FileDuration> _pendingDurations = [];
+  BackendError? _lastError;
+  bool _timelineChanged = false;
+
+  Duration? _seekTarget;
+  bool _seekInFlight = false;
+
+  Timer? _saveTimer;
+  bool _disposed = false;
+  Future<void>? _disposing;
+
+  /// The current state.
+  PlaybackState get state => _state;
+
+  /// Emits every change of [state] (asynchronously, without replay). Closes
+  /// on [dispose].
+  Stream<PlaybackState> get states => _states.stream;
+
+  /// Opens [bookId], restores its saved position and speed and prepares the
+  /// backend paused ([PlaybackStatus.ready]). The current book, if any, is
+  /// paused and its position saved first. Supersedes earlier commands.
+  Future<void> load(String bookId) {
+    if (_disposed) return Future.value();
+    final gen = ++_generation;
+    return _enqueue(_Kind.load, gen, () => _runLoad(bookId, gen));
+  }
+
+  /// Starts or resumes playback from the current position. A no-op without a
+  /// loaded book, when already playing, and in `completed` or `error` (replay
+  /// and retry belong to later tasks).
+  Future<void> play() => _command(_Kind.play, _runPlay);
+
+  /// Pauses, keeping the position, and saves it. A no-op without a book.
+  Future<void> pause() => _command(_Kind.pause, _runPause);
+
+  /// Moves to [position] on the book timeline, clamped to `[0, total]`. The
+  /// play state is kept; from `completed` or `error` the engine becomes
+  /// `paused` (or `error` again when the target file fails).
+  Future<void> seek(Duration position) {
+    if (_disposed) return Future.value();
+    final gen = _generation;
+    final a = _activeFor(gen);
+    if (a != null) {
+      // Report the target at once so a scrubber never snaps back.
+      _showSeekTarget(a, position);
+    }
+    return _enqueue(_Kind.seek, gen, () => _runSeek(position, gen));
+  }
+
+  /// Pauses the backend, saves and flushes the position and closes [states].
+  /// Queued commands are dropped and a running one stops at its next step.
+  /// Idempotent; afterwards commands are no-ops and nothing is emitted. The
+  /// backend itself is left to its owner.
+  Future<void> dispose() => _disposing ??= _runDispose();
+
+  // Queue.
+
+  Future<void> _command(_Kind kind, Future<void> Function(int gen) body) {
+    if (_disposed) return Future.value();
+    final gen = _generation;
+    return _enqueue(kind, gen, () => body(gen));
+  }
+
+  Future<void> _enqueue(_Kind kind, int gen, Future<void> Function() body) {
+    final command = _Command(kind, gen, body);
+    _queue.add(command);
+    if (_current == null) unawaited(_pump());
+    return command.done.future;
+  }
+
+  /// Runs queued commands one at a time. The first runs synchronously up to
+  /// its first await, so a command issued while idle takes effect at once.
+  Future<void> _pump() async {
+    while (_queue.isNotEmpty) {
+      final command = _queue.removeFirst();
+      _current = command;
+      try {
+        if (_shouldRun(command)) await command.body();
+      } on Object catch (e) {
+        if (!_disposed && command.generation == _generation) {
+          _fail(PlaybackErrorKind.unknown, message: e.toString());
+        }
+      } finally {
+        _current = null;
+        command.done.complete();
+      }
+    }
+  }
+
+  bool _shouldRun(_Command command) {
+    if (_disposed || command.generation != _generation) return false;
+    if (command.kind == _Kind.seek && _queue.isNotEmpty) {
+      final next = _queue.first;
+      if (next.kind == _Kind.seek && next.generation == command.generation) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// The loaded book when [gen] is still current, else null.
+  _ActiveBook? _activeFor(int gen) {
+    final a = _active;
+    if (_disposed || gen != _generation || a == null) return null;
+    return a.generation == gen ? a : null;
+  }
+
+  bool get _seekPending =>
+      _seekInFlight ||
+      _queue.any((c) => c.kind == _Kind.seek && c.generation == _generation);
+
+  // Commands.
+
+  Future<void> _runLoad(String bookId, int gen) async {
+    await _leaveActive();
+    if (gen != _generation) return;
+    _seekTarget = null;
+    _lastError = null;
+    _pendingDurations.clear();
+    _setState(
+      PlaybackState(
+        status: PlaybackStatus.loading,
+        bookId: bookId,
+        speed: _state.speed,
+      ),
+    );
+
+    final PlayableBook book;
+    final SavedPlayback? saved;
+    try {
+      book = await _source.open(bookId);
+      if (gen != _generation) return;
+      saved = await _store.load(bookId);
+    } on BookSourceException catch (e) {
+      if (gen != _generation) return;
+      await _unloadBackend();
+      if (gen != _generation) return;
+      _fail(
+        switch (e.failure) {
+          BookSourceFailure.unknownBook => PlaybackErrorKind.unknownBook,
+          BookSourceFailure.noFiles => PlaybackErrorKind.noFiles,
+          BookSourceFailure.missingFiles => PlaybackErrorKind.missingFiles,
+        },
+        fileIndex: e.missingIndexes.isEmpty ? null : e.missingIndexes.first,
+        message: e.toString(),
+      );
+      return;
+    }
+    if (gen != _generation) return;
+    if (saved == null) {
+      await _unloadBackend();
+      if (gen != _generation) return;
+      _fail(PlaybackErrorKind.unknownBook, message: 'Not in the store.');
+      return;
+    }
+
+    var timeline = BookTimeline.fromBook(book);
+    final speed = _clampSpeed(saved.speed ?? defaultSpeed);
+    final start = timeline.clampPosition(
+      Duration(milliseconds: saved.positionMs),
+    );
+    final at = timeline.toFilePosition(start);
+    await _backend.setSpeed(speed);
+    if (gen != _generation) return;
+    // Duration reports from here on belong to this book (see _onDuration).
+    _backendGeneration = gen;
+    await _backend.load(
+      [for (final f in book.files) BackendSource(f.location)],
+      index: at.index,
+      position: at.offset,
+    );
+    if (gen != _generation) return;
+    for (final d in _pendingDurations) {
+      timeline = timeline.withCorrectedDuration(d.index, d.duration);
+    }
+    _pendingDurations.clear();
+    _active = _ActiveBook(bookId, book, timeline, gen);
+    _setState(
+      PlaybackState(
+        status: PlaybackStatus.loading,
+        bookId: bookId,
+        book: book,
+        timeline: timeline,
+        position: timeline.clampPosition(start),
+        fileIndex: at.index,
+        speed: speed,
+      ),
+    );
+    _reconcile(allowBackwards: true);
+  }
+
+  Future<void> _runPlay(int gen) async {
+    final a = _activeFor(gen);
+    if (a == null) return;
+    final status = _state.status;
+    if (status == PlaybackStatus.error || status == PlaybackStatus.completed) {
+      return;
+    }
+    if (!_backend.status.playing) {
+      await _backend.play();
+      if (_activeFor(gen) == null) return;
+    }
+    _reconcile();
+    if (_state.isPlaying) _writer.recordPlayed(a.bookId);
+  }
+
+  Future<void> _runPause(int gen) async {
+    if (_activeFor(gen) == null) return;
+    if (_backend.status.playing) {
+      await _backend.pause();
+      if (_activeFor(gen) == null) return;
+    }
+    _reconcile();
+    _savePosition();
+    unawaited(_writer.flush());
+  }
+
+  Future<void> _runSeek(Duration requested, int gen) async {
+    final a = _activeFor(gen);
+    if (a == null) return;
+    final target = a.timeline.clampPosition(requested);
+    final at = a.timeline.toFilePosition(target);
+    _showSeekTarget(a, target);
+    _seekInFlight = true;
+    try {
+      await _backend.seek(at.index, at.offset);
+    } finally {
+      _seekInFlight = false;
+    }
+    if (_activeFor(gen) == null) return;
+    _reconcile(allowBackwards: true);
+    if (!_seekPending) _savePosition();
+  }
+
+  Future<void> _runDispose() async {
+    _disposed = true;
+    _generation++;
+    final dropped = [..._queue];
+    _queue.clear();
+    for (final c in dropped) {
+      c.done.complete();
+    }
+    final running = _current;
+    if (running != null) await running.done.future;
+    _cancelSaveTimer();
+    try {
+      await _leaveActive();
+    } on Object {
+      // The owner may have disposed the backend first; nothing to pause.
+    }
+    for (final s in _subscriptions) {
+      await s.cancel();
+    }
+    await _states.close();
+  }
+
+  /// Pauses the loaded book, saves its position under its own id and flushes
+  /// the store. Afterwards no book is active, so its events are ignored.
+  Future<void> _leaveActive() async {
+    final a = _active;
+    if (a == null) return;
+    _active = null;
+    _cancelSaveTimer();
+    try {
+      if (_backend.status.playing) await _backend.pause();
+    } on StateError {
+      // The backend was disposed by its owner; still save what we know.
+    }
+    final position = _backend.status.phase == BackendPhase.idle
+        ? _state.position
+        : a.timeline.fromFilePosition(_backend.currentIndex, _backend.position);
+    _writer.savePosition(a.bookId, position);
+    await _writer.flush();
+  }
+
+  /// Unloads the backend so a previous book cannot keep playing under a
+  /// failed load.
+  Future<void> _unloadBackend() async {
+    if (_backend.status.phase != BackendPhase.idle) await _backend.stop();
+  }
+
+  // State.
+
+  void _showSeekTarget(_ActiveBook a, Duration requested) {
+    final target = a.timeline.clampPosition(requested);
+    _seekTarget = target;
+    _setState(
+      _state.copyWith(
+        position: target,
+        fileIndex: a.timeline.toFilePosition(target).index,
+        error: _state.error,
+      ),
+    );
+  }
+
+  /// Rebuilds the state of the active book from the backend's getters.
+  void _reconcile({bool allowBackwards = false}) {
+    final a = _active;
+    if (a == null || _disposed) return;
+    final timeline = a.timeline;
+    final status = _statusFrom(_backend.status, _state.status);
+    Duration position;
+    int fileIndex;
+    final target = _seekTarget;
+    if (_seekPending && target != null) {
+      position = timeline.clampPosition(target);
+      fileIndex = timeline.toFilePosition(position).index;
+    } else {
+      fileIndex = _backend.currentIndex.clamp(0, timeline.fileCount - 1);
+      position = timeline.fromFilePosition(fileIndex, _backend.position);
+      final sameBook = _state.bookId == a.bookId;
+      if (!allowBackwards &&
+          !_timelineChanged &&
+          sameBook &&
+          position < _state.position) {
+        position = _state.position;
+        fileIndex = _state.fileIndex;
+      }
+    }
+    _timelineChanged = false;
+    _setState(
+      _state.copyWith(
+        status: status,
+        position: position,
+        fileIndex: fileIndex,
+        timeline: timeline,
+        error: status == PlaybackStatus.error ? _backendError(a) : null,
+      ),
+    );
+  }
+
+  static PlaybackStatus _statusFrom(BackendStatus b, PlaybackStatus current) {
+    PlaybackStatus stopped() =>
+        current == PlaybackStatus.ready || current == PlaybackStatus.loading
+        ? PlaybackStatus.ready
+        : PlaybackStatus.paused;
+    return switch (b.phase) {
+      BackendPhase.idle => PlaybackStatus.idle,
+      BackendPhase.failed => PlaybackStatus.error,
+      BackendPhase.completed => PlaybackStatus.completed,
+      BackendPhase.loading || BackendPhase.buffering =>
+        b.playing ? PlaybackStatus.buffering : stopped(),
+      BackendPhase.ready => b.playing ? PlaybackStatus.playing : stopped(),
+    };
+  }
+
+  PlaybackError _backendError(_ActiveBook a) {
+    final e = _lastError;
+    final index = e?.fileIndex ?? _backend.currentIndex;
+    final files = a.book.files;
+    return PlaybackError(
+      switch (e?.kind) {
+        BackendErrorKind.fileMissing => PlaybackErrorKind.fileMissing,
+        BackendErrorKind.decode => PlaybackErrorKind.decode,
+        BackendErrorKind.interrupted => PlaybackErrorKind.interrupted,
+        BackendErrorKind.unknown || null => PlaybackErrorKind.unknown,
+      },
+      bookId: a.bookId,
+      fileIndex: index,
+      fileLocation: index >= 0 && index < files.length
+          ? files[index].location
+          : null,
+      message: e?.message,
+    );
+  }
+
+  void _fail(PlaybackErrorKind kind, {int? fileIndex, String? message}) {
+    final bookId = _state.bookId ?? '';
+    final files = _state.book?.files ?? const <PlayableFile>[];
+    _setState(
+      _state.copyWith(
+        status: PlaybackStatus.error,
+        error: PlaybackError(
+          kind,
+          bookId: bookId,
+          fileIndex: fileIndex,
+          fileLocation: fileIndex != null && fileIndex < files.length
+              ? files[fileIndex].location
+              : null,
+          message: message,
+        ),
+      ),
+    );
+  }
+
+  void _setState(PlaybackState next) {
+    if (_disposed || next == _state) return;
+    final previous = _state;
+    _state = next;
+    _states.add(next);
+    final a = _active;
+    if (a == null || next.bookId != a.bookId) {
+      _cancelSaveTimer();
+    } else if (next.isPlaying) {
+      _startSaveTimer();
+    } else {
+      _cancelSaveTimer();
+      if (previous.isPlaying && previous.bookId == next.bookId) {
+        _savePosition();
+      }
+    }
+  }
+
+  // Backend events.
+
+  bool get _acceptingEvents {
+    final a = _active;
+    return !_disposed &&
+        _current == null &&
+        a != null &&
+        a.generation == _generation;
+  }
+
+  void _onBackendChange() {
+    if (_acceptingEvents) _reconcile();
+  }
+
+  void _onDuration(FileDuration d) {
+    if (_disposed || _backendGeneration != _generation) return;
+    final a = _active;
+    if (a == null || a.generation != _generation) {
+      // The load of this generation is still in flight.
+      _pendingDurations.add(d);
+      return;
+    }
+    final corrected = a.timeline.withCorrectedDuration(d.index, d.duration);
+    if (identical(corrected, a.timeline)) return;
+    a.timeline = corrected;
+    _timelineChanged = true;
+    if (_current == null) _reconcile(allowBackwards: true);
+  }
+
+  void _onError(BackendError e) {
+    if (_disposed || _backendGeneration != _generation) return;
+    _lastError = e;
+    _onBackendChange();
+  }
+
+  // Persistence.
+
+  void _savePosition() {
+    final a = _active;
+    if (a == null || _state.bookId != a.bookId) return;
+    _writer.savePosition(a.bookId, _state.position);
+  }
+
+  /// Saves at least every [saveInterval] of audio: at speeds above 1 the
+  /// wall-clock period shrinks accordingly.
+  void _startSaveTimer() {
+    if (_saveTimer != null) return;
+    final speed = _state.speed < 1 ? 1.0 : _state.speed;
+    final period = Duration(
+      microseconds: (saveInterval.inMicroseconds / speed).floor(),
+    );
+    final gen = _generation;
+    _saveTimer = _clock.scheduleRepeating(period, () {
+      if (_activeFor(gen) == null) return;
+      // Ticks may lag by one interval; read the backend unless a command
+      // owns it right now.
+      if (_current == null) _reconcile();
+      _savePosition();
+    });
+  }
+
+  void _cancelSaveTimer() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+  }
+
+  static double _clampSpeed(double speed) {
+    if (!speed.isFinite) return 1.0;
+    return speed.clamp(minSpeed, maxSpeed).toDouble();
+  }
+}
+
+enum _Kind { load, play, pause, seek }
+
+final class _Command {
+  _Command(this.kind, this.generation, this.body);
+
+  final _Kind kind;
+  final int generation;
+  final Future<void> Function() body;
+  final done = Completer<void>();
+}
+
+/// The book whose sources the backend holds.
+final class _ActiveBook {
+  _ActiveBook(this.bookId, this.book, this.timeline, this.generation);
+
+  final String bookId;
+  final PlayableBook book;
+  BookTimeline timeline;
+  final int generation;
+}
+
+/// Runs store writes one at a time, in order, coalescing consecutive
+/// position writes of the same book. Failures are swallowed.
+final class _StoreWriter {
+  _StoreWriter(this._store);
+
+  final PlaybackStore _store;
+  final _queue = ListQueue<_Write>();
+  bool _running = false;
+  Completer<void>? _idle;
+
+  void savePosition(String bookId, Duration position) {
+    final ms = position.inMilliseconds;
+    final last = _queue.isEmpty ? null : _queue.last;
+    if (last is _SavePosition && last.bookId == bookId) {
+      last.positionMs = ms;
+    } else {
+      _queue.add(_SavePosition(bookId, ms));
+    }
+    _kick();
+  }
+
+  void recordPlayed(String bookId) {
+    _queue.add(_Other((s) => s.recordPlayed(bookId)));
+    _kick();
+  }
+
+  /// Flushes the store after every queued write; completes when all are
+  /// done.
+  Future<void> flush() {
+    _queue.add(_Other((s) => s.flush()));
+    _kick();
+    return (_idle ??= Completer<void>()).future;
+  }
+
+  void _kick() {
+    if (_running) return;
+    _running = true;
+    unawaited(_drain());
+  }
+
+  Future<void> _drain() async {
+    while (_queue.isNotEmpty) {
+      final write = _queue.removeFirst();
+      try {
+        await write.run(_store);
+      } on Object {
+        // A lost write must not stop playback; the next save repeats it.
+      }
+    }
+    _running = false;
+    final idle = _idle;
+    _idle = null;
+    idle?.complete();
+  }
+}
+
+sealed class _Write {
+  Future<void> run(PlaybackStore store);
+}
+
+final class _SavePosition extends _Write {
+  _SavePosition(this.bookId, this.positionMs);
+
+  final String bookId;
+  int positionMs;
+
+  @override
+  Future<void> run(PlaybackStore store) =>
+      store.savePosition(bookId, positionMs);
+}
+
+final class _Other extends _Write {
+  _Other(this._run);
+
+  final Future<void> Function(PlaybackStore store) _run;
+
+  @override
+  Future<void> run(PlaybackStore store) => _run(store);
+}

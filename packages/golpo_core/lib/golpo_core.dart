@@ -23,6 +23,8 @@ export 'playback/audio_backend.dart';
 export 'playback/book_source.dart';
 export 'playback/book_timeline.dart';
 export 'playback/clock.dart';
+export 'playback/playback_engine.dart';
+export 'playback/playback_state.dart';
 export 'playback/playback_store.dart';
 export 'playback/store/library_book_source.dart';
 export 'playback/store/progress_playback_store.dart';

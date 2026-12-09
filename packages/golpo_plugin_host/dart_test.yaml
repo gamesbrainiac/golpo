@@ -1,0 +1,7 @@
+# Tags for `dart test --tags <tag>`. Domain BDD scenarios are tagged with their
+# capability (the directory under features/, see golpo_bdd's capabilityOf).
+tags:
+  plugin-package:
+  plugin-sandbox:
+  plugin-host-api:
+  plugin-management:

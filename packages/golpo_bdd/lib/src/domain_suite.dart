@@ -35,13 +35,19 @@ const pluginHostCapabilities = <String>{
   'plugin-management',
 };
 
+/// The capability of a feature at [featureFile] (`features/<capability>/...`,
+/// relative to the repository root), or null elsewhere. Each domain scenario
+/// is tagged with it in package:test, so `dart test --tags <capability>`
+/// selects it; declare the tags in the running package's `dart_test.yaml`.
+String? capabilityOf(String featureFile) {
+  final parts = featureFile.split('/');
+  return parts.length > 2 && parts.first == 'features' ? parts[1] : null;
+}
+
 /// The suite that runs the scenarios of [featureFile], a path relative to the
 /// repository root (`features/<capability>/...`).
 DomainSuite domainSuiteOf(String featureFile) {
-  final parts = featureFile.split('/');
-  final capability = parts.length > 1 && parts.first == 'features'
-      ? parts[1]
-      : '';
+  final capability = capabilityOf(featureFile) ?? '';
   return pluginHostCapabilities.contains(capability)
       ? DomainSuite.pluginHost
       : DomainSuite.core;
@@ -85,11 +91,16 @@ void runDomainSuite({
   group('domain features', () {
     for (final (feature, scenario) in planned) {
       final skipReason = shouldSkip(scenario.tags);
-      test('${feature.name}: ${scenario.name}', () async {
-        final result = await runScenario(feature, scenario, registry);
-        results.add(result);
-        if (result.isFailure) fail(result.message);
-      }, skip: skipReason);
+      test(
+        '${feature.name}: ${scenario.name}',
+        () async {
+          final result = await runScenario(feature, scenario, registry);
+          results.add(result);
+          if (result.isFailure) fail(result.message);
+        },
+        skip: skipReason,
+        tags: capabilityOf(feature.file),
+      );
       if (skipReason != null) {
         results.add(
           ScenarioResult(

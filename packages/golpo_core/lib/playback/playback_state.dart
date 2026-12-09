@@ -1,0 +1,215 @@
+/// The observable state of the playback engine.
+library;
+
+import 'book_source.dart';
+import 'book_timeline.dart';
+
+/// Where the engine is. Transitions (see `PlaybackEngine`):
+///
+/// ```text
+/// idle -> loading -> ready | error
+/// ready | paused -> playing (play)          playing | buffering -> paused (pause)
+/// playing <-> buffering (backend waits for data, play intent kept)
+/// playing -> completed (end of the last file)
+/// completed -> paused (seek)                any -> loading (load of a book)
+/// any loaded state -> error (backend failure); error -> paused (seek retries)
+/// ```
+enum PlaybackStatus {
+  /// No book loaded.
+  idle,
+
+  /// A book is being opened and prepared.
+  loading,
+
+  /// Loaded and not yet started since the load.
+  ready,
+
+  /// Producing sound.
+  playing,
+
+  /// Stopped by the user (or by a seek out of `completed`); position kept.
+  paused,
+
+  /// Play was requested but the backend waits for data.
+  buffering,
+
+  /// The end of the book was reached.
+  completed,
+
+  /// The book could not be opened or a file failed; see
+  /// [PlaybackState.error].
+  error,
+}
+
+/// What kind of failure put the engine into [PlaybackStatus.error].
+enum PlaybackErrorKind {
+  /// The book source or the store does not know the book.
+  unknownBook,
+
+  /// The book has no audio files.
+  noFiles,
+
+  /// Files expected on disk are gone (reported by the book source).
+  missingFiles,
+
+  /// The backend could not open a file.
+  fileMissing,
+
+  /// The backend could not decode a file.
+  decode,
+
+  /// The system interrupted playback (audio focus or route lost).
+  interrupted,
+
+  /// Anything else, including unexpected exceptions.
+  unknown,
+}
+
+/// A typed playback failure.
+final class PlaybackError {
+  /// Creates an error.
+  const PlaybackError(
+    this.kind, {
+    required this.bookId,
+    this.fileIndex,
+    this.fileLocation,
+    this.message,
+  });
+
+  /// What went wrong.
+  final PlaybackErrorKind kind;
+
+  /// The book being played or opened.
+  final String bookId;
+
+  /// The affected file, when the failure is about one file.
+  final int? fileIndex;
+
+  /// Location of the affected file, when known.
+  final String? fileLocation;
+
+  /// Detail for logs, never shown to the user.
+  final String? message;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlaybackError &&
+      other.kind == kind &&
+      other.bookId == bookId &&
+      other.fileIndex == fileIndex &&
+      other.fileLocation == fileLocation &&
+      other.message == message;
+
+  @override
+  int get hashCode =>
+      Object.hash(kind, bookId, fileIndex, fileLocation, message);
+
+  @override
+  String toString() =>
+      'PlaybackError(${kind.name}, $bookId, file: $fileIndex, $message)';
+}
+
+/// An immutable snapshot of the engine.
+///
+/// [position] is on the book timeline (all files), always within
+/// `[0, total]`. While a seek is in flight it is the seek target.
+final class PlaybackState {
+  /// Creates a snapshot.
+  const PlaybackState({
+    this.status = PlaybackStatus.idle,
+    this.bookId,
+    this.book,
+    this.timeline,
+    this.position = Duration.zero,
+    this.fileIndex = 0,
+    this.speed = 1.0,
+    this.error,
+  });
+
+  /// The state before anything is loaded.
+  static const initial = PlaybackState();
+
+  /// Where the engine is.
+  final PlaybackStatus status;
+
+  /// The book loaded or being loaded; null when idle.
+  final String? bookId;
+
+  /// The opened book; null while idle, loading or when opening failed.
+  final PlayableBook? book;
+
+  /// The book's timeline (files, chapters, corrected durations); null while
+  /// idle, loading or when opening failed.
+  final BookTimeline? timeline;
+
+  /// Position from the start of the book.
+  final Duration position;
+
+  /// Index of the file holding [position].
+  final int fileIndex;
+
+  /// Playback speed.
+  final double speed;
+
+  /// Set only in [PlaybackStatus.error].
+  final PlaybackError? error;
+
+  /// Length of the book; zero until the timeline is known.
+  Duration get total => timeline?.total ?? Duration.zero;
+
+  /// The chapter holding [position], or null without a timeline.
+  PlayableChapter? get chapter => timeline?.chapterAt(position);
+
+  /// Whether sound is wanted (playing or buffering).
+  bool get isPlaying =>
+      status == PlaybackStatus.playing || status == PlaybackStatus.buffering;
+
+  /// A copy with the given fields replaced. [error] is always replaced (pass
+  /// it again to keep it).
+  PlaybackState copyWith({
+    PlaybackStatus? status,
+    Duration? position,
+    int? fileIndex,
+    double? speed,
+    BookTimeline? timeline,
+    PlaybackError? error,
+  }) => PlaybackState(
+    status: status ?? this.status,
+    bookId: bookId,
+    book: book,
+    timeline: timeline ?? this.timeline,
+    position: position ?? this.position,
+    fileIndex: fileIndex ?? this.fileIndex,
+    speed: speed ?? this.speed,
+    error: error,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlaybackState &&
+      other.status == status &&
+      other.bookId == bookId &&
+      identical(other.book, book) &&
+      identical(other.timeline, timeline) &&
+      other.position == position &&
+      other.fileIndex == fileIndex &&
+      other.speed == speed &&
+      other.error == error;
+
+  @override
+  int get hashCode => Object.hash(
+    status,
+    bookId,
+    identityHashCode(book),
+    identityHashCode(timeline),
+    position,
+    fileIndex,
+    speed,
+    error,
+  );
+
+  @override
+  String toString() =>
+      'PlaybackState(${status.name}, $bookId, $position / $total, '
+      'file $fileIndex, ${speed}x${error == null ? '' : ', $error'})';
+}

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:test/test.dart';
@@ -210,6 +212,46 @@ void main() {
       backend = FakeAudioBackend(FakeClock(), maxVolume: 2.0);
       await backend.setVolume(1.8);
       expect(backend.volume, 1.8);
+    });
+  });
+
+  group('FakeAudioBackend gate', () {
+    test('without a gate calls take effect synchronously', () {
+      make();
+      unawaited(backend.load([_a, _b]));
+      expect(backend.status.phase, BackendPhase.ready);
+      expect(backend.maxCallsInFlight, 1);
+      expect(backend.callsInFlight, 0);
+    });
+
+    test('a gated call is recorded at once and applied on release', () async {
+      make();
+      await backend.load([_a, _b]);
+      final release = Completer<void>();
+      backend.gate = (call) =>
+          call.name == 'seek' ? release.future : Future.value();
+      var done = false;
+      final seek = backend.seek(1, _s(5)).then((_) => done = true);
+      await pumpEventQueue();
+      expect(backend.calls.last, BackendCall('seek', [1, _s(5)]));
+      expect(backend.currentIndex, 0);
+      expect(backend.callsInFlight, 1);
+      expect(done, isFalse);
+      final play = backend.play();
+      await pumpEventQueue();
+      expect(backend.maxCallsInFlight, 2);
+      release.complete();
+      await Future.wait([seek, play]);
+      expect(backend.currentIndex, 1);
+      expect(backend.position, _s(5));
+      expect(backend.callsInFlight, 0);
+    });
+
+    test('argument errors are thrown before the gate', () async {
+      make();
+      backend.gate = (_) => Completer<void>().future;
+      await expectLater(backend.load([]), throwsArgumentError);
+      expect(backend.callsInFlight, 0);
     });
   });
 }
