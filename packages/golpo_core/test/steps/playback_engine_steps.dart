@@ -18,6 +18,8 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
   registerPlaybackMultiFileSteps(registry);
   registerPlaybackChapterSteps(registry);
   registerPlaybackSpeedSteps(registry);
+  registerPlaybackBoostSteps(registry);
+  registerPlaybackSmartRewindSteps(registry);
   for (final text in [
     // Skip intervals.
     'default playback settings',
@@ -25,24 +27,6 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
     'the position is {string}',
     'the user taps skip back',
     'the user taps skip forward',
-    // Volume boost.
-    'boost is off',
-    'boost is on',
-    'the user turns boost on',
-    'output gain increases for the current and later books',
-    'the app runs on iOS',
-    'the playback settings are opened',
-    'no volume boost setting is shown',
-    'boost is still on',
-    // Smart rewind.
-    'playback was paused for {int} seconds at {string}',
-    'playback was paused for {int} hours at {string}',
-    'the user resumes',
-    'playback restarts at {string}',
-    'smart rewind is turned off',
-    'the user resumes after a {int} hour pause',
-    'playback continues at the paused position',
-    'a pause of {int} hours at position {string}',
     // Queue and auto-play next.
     'a folder with books {int} to {int}',
     'auto-play is on',

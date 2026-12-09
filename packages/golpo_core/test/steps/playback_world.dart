@@ -18,6 +18,10 @@ final class PlaybackWorld {
   static PlaybackWorld of(ScenarioContext ctx) =>
       (ctx.state['playbackWorld'] ??= PlaybackWorld._()) as PlaybackWorld;
 
+  /// The world of [ctx] if a playback step already created it.
+  static PlaybackWorld? existing(ScenarioContext ctx) =>
+      ctx.state['playbackWorld'] as PlaybackWorld?;
+
   /// The book every step talks about.
   static const bookId = 'book';
 
@@ -29,6 +33,12 @@ final class PlaybackWorld {
 
   /// The scenario's persisted playback settings.
   final settings = InMemoryPlaybackSettingsStore();
+
+  /// Whether the platform has volume boost (Android); steps set it before
+  /// the book is defined.
+  bool supportsBoost = true;
+
+  final Map<String, Duration> _decodedDurations = {};
 
   FakeAudioBackend? _backend;
   FakePlaybackStore? _store;
@@ -93,18 +103,38 @@ final class PlaybackWorld {
         durations[f.location] = decoded[f.index] ?? f.duration;
       }
     }
-    final backend = _backend = FakeAudioBackend(clock, durations: durations);
+    _decodedDurations
+      ..clear()
+      ..addAll(durations);
     final total = stored.fold(Duration.zero, (a, b) => a + b).inMilliseconds;
-    final store = _store = FakePlaybackStore(clock, {
-      for (final id in ids) id: total,
-    });
+    _store = FakePlaybackStore(clock, {for (final id in ids) id: total});
+    _buildEngine();
+  }
+
+  /// A fresh backend and engine on the scenario's shared store, settings and
+  /// source.
+  void _buildEngine() {
+    final backend = _backend = FakeAudioBackend(
+      clock,
+      durations: _decodedDurations,
+      maxVolume: supportsBoost ? 3.0 : 1.0,
+    );
     _engine = PlaybackEngine(
       backend: backend,
       store: store,
       source: source,
       clock: clock,
       settings: settings,
+      capabilities: PlaybackCapabilities(supportsVolumeBoost: supportsBoost),
     );
+  }
+
+  /// Simulates an app restart: the engine and backend are new, the persisted
+  /// store and settings are the same.
+  Future<void> restart() async {
+    await _engine?.dispose();
+    _loaded = false;
+    _buildEngine();
   }
 
   /// Defines a one-hour single-file book unless one exists.
@@ -599,5 +629,150 @@ void registerPlaybackSpeedSteps(StepRegistry registry) {
       }
       final speed = double.parse(args[1]! as String);
       expect(w.playedAt[id], (speed, speed));
+    });
+}
+
+/// Volume boost.
+void registerPlaybackBoostSteps(StepRegistry registry) {
+  /// Two books so "later books" can be played.
+  void ensureBoostBooks(PlaybackWorld w) {
+    if (w.maybeEngine == null) {
+      w.defineBook(
+        const [Duration(hours: 1)],
+        ids: [PlaybackWorld.bookId, 'later'],
+      );
+    }
+  }
+
+  registry
+    ..given('boost is off', (ctx, args) async {
+      final w = _w(ctx);
+      ensureBoostBooks(w);
+      expect(w.engine.volumeBoost, isFalse);
+      expect(await w.settings.volumeBoost(), isFalse);
+    })
+    ..given('boost is on', (ctx, args) async {
+      final w = _w(ctx);
+      ensureBoostBooks(w);
+      await w.engine.setVolumeBoost(on: true);
+      expect(await w.settings.volumeBoost(), isTrue);
+    })
+    ..when('the user turns boost on', (ctx, args) async {
+      final w = _w(ctx);
+      ensureBoostBooks(w);
+      await w.ensureLoaded();
+      expect(w.backend.volume, 1.0);
+      await w.engine.setVolumeBoost(on: true);
+      await pumpEventQueue();
+    })
+    ..then('output gain increases for the current and later books', (
+      ctx,
+      args,
+    ) async {
+      final w = _w(ctx);
+      expect(w.engine.volumeBoost, isTrue);
+      expect(w.backend.volume, greaterThan(1.0));
+      expect(w.backend.volume, lessThanOrEqualTo(w.backend.maxVolume));
+      await w.playBook('later');
+      expect(w.backend.volume, greaterThan(1.0));
+    })
+    ..given('the app runs on iOS', (ctx, args) {
+      final w = _w(ctx);
+      expect(w.maybeEngine, isNull, reason: 'the platform comes first');
+      w.supportsBoost = false;
+    })
+    ..when('the playback settings are opened', (ctx, args) async {
+      _w(ctx).ensureBook();
+    })
+    ..then('no volume boost setting is shown', (ctx, args) async {
+      final w = _w(ctx);
+      expect(w.engine.volumeBoostAvailable, isFalse);
+      // Even a stored "on" is never applied.
+      await w.settings.setVolumeBoost(on: true);
+      await w.engine.setVolumeBoost(on: true);
+      await w.play();
+      expect(w.engine.volumeBoost, isFalse);
+      expect(w.backend.volume, 1.0);
+      expect(w.backend.callsNamed('setVolume'), isEmpty);
+    })
+    ..then('boost is still on', (ctx, args) {
+      final w = _w(ctx);
+      expect(w.engine.volumeBoostAvailable, isTrue);
+      expect(w.engine.volumeBoost, isTrue);
+      expect(w.backend.volume, greaterThan(1.0));
+    });
+}
+
+/// Smart rewind.
+void registerPlaybackSmartRewindSteps(StepRegistry registry) {
+  /// A one-hour book paused at [at] for [pause] of wall time.
+  Future<void> pausedFor(PlaybackWorld w, Duration pause, Duration at) async {
+    w.ensureBook();
+    await w.seek(at);
+    await w.play();
+    await w.pause();
+    expect(w.state.position, at);
+    w.remembered = at;
+    await w.advance(pause);
+  }
+
+  Future<void> expectRewoundTo(PlaybackWorld w, Duration at) async {
+    _expectPlaying(w);
+    expect(w.state.position, at);
+    // The sound started at the target: seek first, then play.
+    final names = [for (final c in w.backend.calls) c.name];
+    expect(names.lastIndexOf('play'), greaterThan(names.lastIndexOf('seek')));
+    await w.advance(const Duration(seconds: 1));
+    expect(w.state.position, at + const Duration(seconds: 1));
+  }
+
+  registry
+    ..given(
+      'playback was paused for {int} seconds at {string}',
+      (ctx, args) => pausedFor(
+        _w(ctx),
+        Duration(seconds: args[0]! as int),
+        _clockArg(args, 1),
+      ),
+    )
+    ..given(
+      'playback was paused for {int} hours at {string}',
+      (ctx, args) => pausedFor(
+        _w(ctx),
+        Duration(hours: args[0]! as int),
+        _clockArg(args, 1),
+      ),
+    )
+    ..given(
+      'a pause of {int} hours at position {string}',
+      (ctx, args) => pausedFor(
+        _w(ctx),
+        Duration(hours: args[0]! as int),
+        _clockArg(args, 1),
+      ),
+    )
+    ..given('smart rewind is turned off', (ctx, args) async {
+      final w = _w(ctx)..ensureBook();
+      await w.engine.setSmartRewind(
+        SmartRewindPolicy.standard().withEnabled(false),
+      );
+      expect(w.engine.smartRewind.enabled, isFalse);
+    })
+    ..when('the user resumes after a {int} hour pause', (ctx, args) async {
+      final w = _w(ctx);
+      await pausedFor(
+        w,
+        Duration(hours: args[0]! as int),
+        const Duration(minutes: 10),
+      );
+      await w.play();
+    })
+    ..when('the user resumes', (ctx, args) => _w(ctx).play())
+    ..then('playback restarts at {string}', (ctx, args) {
+      return expectRewoundTo(_w(ctx), _clockArg(args));
+    })
+    ..then('playback continues at the paused position', (ctx, args) {
+      final w = _w(ctx);
+      return expectRewoundTo(w, w.remembered!);
     });
 }

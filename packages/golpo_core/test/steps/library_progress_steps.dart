@@ -7,6 +7,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import 'library_repository_world.dart';
+import 'playback_world.dart';
 import 'registry.dart';
 
 const _hourMs = 3600 * 1000;
@@ -204,6 +205,11 @@ void registerLibraryProgressSteps(StepRegistry registry) {
   );
 
   registry.define('the app is restarted', (ctx, args) async {
+    final playback = PlaybackWorld.existing(ctx);
+    if (playback != null) {
+      await playback.restart();
+      return;
+    }
     await LibraryWorld.of(ctx).relaunch();
   });
 

@@ -8,10 +8,12 @@ import 'audio_backend.dart';
 import 'book_source.dart';
 import 'book_timeline.dart';
 import 'clock.dart';
+import 'playback_capabilities.dart';
 import 'playback_settings_store.dart';
 import 'playback_speed.dart';
 import 'playback_state.dart';
 import 'playback_store.dart';
+import 'smart_rewind_policy.dart';
 
 /// Plays books through an [AudioBackend], keeping one book-wide position.
 ///
@@ -58,9 +60,26 @@ import 'playback_store.dart';
 /// queue (see their docs for the per-book and global rules). The effective
 /// speed of a loaded book is its saved speed, else the global default.
 ///
+/// **Volume boost** ([setVolumeBoost]) is a global setting, off by default,
+/// offered only where [capabilities] say so. When on it sets the backend
+/// volume to [volumeBoostGain] (capped at the backend's `maxVolume`); on
+/// platforms without boost the engine never calls `setVolume` and reports
+/// [volumeBoostAvailable] false. It is applied on [load] and when changed and
+/// never touches position or speed.
+///
+/// **Smart rewind** ([smartRewind], [setSmartRewind]): the engine remembers
+/// when playback last paused (wall time from the [Clock]; the time is also
+/// written with `PlaybackStore.recordPause` and read back on [load], so it
+/// survives a restart). The first [play] after a pause or load seeks back by
+/// the policy's amount (never before the start of the book; chapters and
+/// files are crossed freely) and then starts, in the same command, so
+/// nothing audible plays before the jump. It applies once. Any [seek] or
+/// chapter jump that runs while paused cancels the pending rewind: the user
+/// chose where to resume.
+///
 /// Extension points for later tasks: add a command as a method that enqueues
-/// a body with [PlaybackState] fields to extend; skip, chapter navigation and
-/// smart rewind can be expressed as seeks.
+/// a body with [PlaybackState] fields to extend; skip and chapter navigation
+/// can be expressed as seeks.
 final class PlaybackEngine {
   /// Creates an engine. Nothing happens until [load].
   ///
@@ -73,10 +92,13 @@ final class PlaybackEngine {
     required this._source,
     required this._clock,
     PlaybackSettingsStore? settings,
+    this.capabilities = const PlaybackCapabilities(),
     double defaultSpeed = 1.0,
     this.saveInterval = const Duration(seconds: 5),
   }) : _defaultSpeed = PlaybackSpeed.of(defaultSpeed),
        _defaultKnown = settings == null,
+       _boostKnown = settings == null,
+       _rewindKnown = settings == null,
        _settings =
            settings ??
            InMemoryPlaybackSettingsStore(PlaybackSpeed.of(defaultSpeed)),
@@ -99,6 +121,24 @@ final class PlaybackEngine {
   /// constructor's value.
   double get defaultSpeed => _defaultSpeed.value;
 
+  /// The backend volume while boost is on (before the cap at the backend's
+  /// `maxVolume`). The spec names no levels: boost is on or off.
+  static const double volumeBoostGain = 2.0;
+
+  /// What the platform supports.
+  final PlaybackCapabilities capabilities;
+
+  /// Whether the volume boost setting exists on this platform; false means
+  /// the UI hides it.
+  bool get volumeBoostAvailable => capabilities.supportsVolumeBoost;
+
+  /// Whether boost is on. Always false where it is unavailable, whatever the
+  /// stored value.
+  bool get volumeBoost => volumeBoostAvailable && _boost;
+
+  /// The smart rewind policy in effect.
+  SmartRewindPolicy get smartRewind => _rewind;
+
   /// At most this much audio is played between periodic position saves.
   final Duration saveInterval;
 
@@ -112,6 +152,14 @@ final class PlaybackEngine {
   /// Whether [_defaultSpeed] is the settings' value (read or set) and not
   /// just the constructor's placeholder.
   bool _defaultKnown;
+
+  bool _boost = false;
+  bool _boostKnown;
+  SmartRewindPolicy _rewind = SmartRewindPolicy.standard();
+  bool _rewindKnown;
+
+  /// The volume last handed to the backend by the engine.
+  double _appliedVolume = 1.0;
 
   /// Serialises settings writes; failures are swallowed like store writes.
   Future<void> _settingsWrites = Future.value();
@@ -245,6 +293,41 @@ final class PlaybackEngine {
     return Future.wait([write, applied]).then((_) {});
   }
 
+  /// Turns volume boost on or off (global, saved in the settings store).
+  /// Ignored where [volumeBoostAvailable] is false: nothing is applied or
+  /// saved. The value is taken at once; applying it to the backend is queued
+  /// and never changes position or speed.
+  Future<void> setVolumeBoost({required bool on}) {
+    if (_disposed || !volumeBoostAvailable) return Future.value();
+    _boost = on;
+    _boostKnown = true;
+    final write = _writeSetting(() => _settings.setVolumeBoost(on: on));
+    final applied = _command(_Kind.volume, (gen) => _applyVolume());
+    return Future.wait([write, applied]).then((_) {});
+  }
+
+  /// Replaces the smart rewind policy (use [SmartRewindPolicy.withEnabled]
+  /// to switch it off) and saves it. Takes effect at once, also for a pause
+  /// that is already running.
+  Future<void> setSmartRewind(SmartRewindPolicy policy) {
+    if (_disposed) return Future.value();
+    _rewind = policy;
+    _rewindKnown = true;
+    return _writeSetting(() => _settings.setSmartRewind(policy));
+  }
+
+  Future<void> _writeSetting(Future<void> Function() write) {
+    final done = _settingsWrites.then((_) async {
+      try {
+        await write();
+      } on Object {
+        // The value stays in effect for this session; a later set retries.
+      }
+    });
+    _settingsWrites = done;
+    return done;
+  }
+
   /// Pauses the backend, saves and flushes the position and closes [states].
   /// Queued commands are dropped and a running one stops at its next step.
   /// Idempotent; afterwards commands are no-ops and nothing is emitted. The
@@ -359,7 +442,7 @@ final class PlaybackEngine {
     }
 
     var timeline = BookTimeline.fromBook(book);
-    await _readDefaultSpeed();
+    await _readSettings();
     if (gen != _generation) return;
     final ownSpeed = saved.speed == null
         ? null
@@ -370,6 +453,8 @@ final class PlaybackEngine {
     );
     final at = timeline.toFilePosition(start);
     await _backend.setSpeed(speed);
+    if (gen != _generation) return;
+    await _applyVolume();
     if (gen != _generation) return;
     // Duration reports from here on belong to this book (see _onDuration).
     _backendGeneration = gen;
@@ -383,7 +468,10 @@ final class PlaybackEngine {
       timeline = timeline.withCorrectedDuration(d.index, d.duration);
     }
     _pendingDurations.clear();
-    _active = _ActiveBook(bookId, book, timeline, gen)..ownSpeed = ownSpeed;
+    _active = _ActiveBook(bookId, book, timeline, gen)
+      ..ownSpeed = ownSpeed
+      ..pausedAt = saved.lastPauseAt
+      ..rewindPending = saved.lastPauseAt != null;
     _setState(
       PlaybackState(
         status: PlaybackStatus.loading,
@@ -398,19 +486,56 @@ final class PlaybackEngine {
     _reconcile(allowBackwards: true);
   }
 
-  /// Reads the global default from the settings once; a failed read keeps
-  /// the placeholder and is retried by the next load.
-  Future<void> _readDefaultSpeed() async {
-    if (_defaultKnown) return;
-    try {
-      final read = await _settings.defaultSpeed();
-      // A set during the read wins.
-      if (_defaultKnown) return;
-      _defaultSpeed = read;
-      _defaultKnown = true;
-    } on Object {
-      // Keep the placeholder.
+  /// Reads the global settings once each; a failed read keeps the
+  /// placeholder and is retried by the next load. A set during a read wins.
+  Future<void> _readSettings() async {
+    if (!_defaultKnown) {
+      try {
+        final read = await _settings.defaultSpeed();
+        if (!_defaultKnown) {
+          _defaultSpeed = read;
+          _defaultKnown = true;
+        }
+      } on Object {
+        // Keep the placeholder.
+      }
     }
+    if (!_boostKnown && volumeBoostAvailable) {
+      try {
+        final read = await _settings.volumeBoost();
+        if (!_boostKnown) {
+          _boost = read;
+          _boostKnown = true;
+        }
+      } on Object {
+        // Keep boost off.
+      }
+    }
+    if (!_rewindKnown) {
+      try {
+        final read = await _settings.smartRewind();
+        if (!_rewindKnown) {
+          _rewind = read;
+          _rewindKnown = true;
+        }
+      } on Object {
+        // Keep the standard table.
+      }
+    }
+  }
+
+  /// Hands the boost gain to the backend when it differs from what was last
+  /// handed over. Never called on platforms without boost.
+  Future<void> _applyVolume() async {
+    if (!volumeBoostAvailable) return;
+    final target = volumeBoost
+        ? (volumeBoostGain < _backend.maxVolume
+              ? volumeBoostGain
+              : _backend.maxVolume)
+        : 1.0;
+    if (target == _appliedVolume) return;
+    await _backend.setVolume(target);
+    _appliedVolume = target;
   }
 
   Future<void> _runSetSpeed(PlaybackSpeed speed, int gen) async {
@@ -447,11 +572,35 @@ final class PlaybackEngine {
       return;
     }
     if (!_backend.status.playing) {
+      await _applySmartRewind(a, gen);
+      if (_activeFor(gen) == null) return;
       await _backend.play();
       if (_activeFor(gen) == null) return;
     }
     _reconcile();
     if (_state.isPlaying) _writer.recordPlayed(a.bookId);
+  }
+
+  /// Seeks back by the policy's amount for the time since the last pause,
+  /// once per pause (or load). The caller starts the sound afterwards.
+  Future<void> _applySmartRewind(_ActiveBook a, int gen) async {
+    if (!a.rewindPending) return;
+    a.rewindPending = false;
+    final pausedAt = a.pausedAt;
+    if (pausedAt == null) return;
+    final amount = _rewind.rewindFor(_clock.now().difference(pausedAt));
+    if (amount <= Duration.zero) return;
+    final position = _backend.status.phase == BackendPhase.idle
+        ? _state.position
+        : a.timeline.fromFilePosition(_backend.currentIndex, _backend.position);
+    if (position <= Duration.zero) return;
+    final target = position - amount;
+    await _moveTo(
+      a,
+      target.isNegative ? Duration.zero : target,
+      gen,
+      rewind: true,
+    );
   }
 
   Future<void> _runPause(int gen) async {
@@ -500,7 +649,15 @@ final class PlaybackEngine {
     await _moveTo(a, requested, gen);
   }
 
-  Future<void> _moveTo(_ActiveBook a, Duration requested, int gen) async {
+  /// Seeks the backend. A user move (anything but the smart [rewind]) made
+  /// while paused cancels the pending smart rewind.
+  Future<void> _moveTo(
+    _ActiveBook a,
+    Duration requested,
+    int gen, {
+    bool rewind = false,
+  }) async {
+    if (!rewind && !_backend.status.playing) a.rewindPending = false;
     final target = a.timeline.clampPosition(requested);
     final at = a.timeline.toFilePosition(target);
     _showSeekTarget(a, target);
@@ -545,8 +702,10 @@ final class PlaybackEngine {
     if (a == null) return;
     _active = null;
     _cancelSaveTimer();
+    var wasPlaying = false;
     try {
-      if (_backend.status.playing) await _backend.pause();
+      wasPlaying = _backend.status.playing;
+      if (wasPlaying) await _backend.pause();
     } on StateError {
       // The backend was disposed by its owner; still save what we know.
     }
@@ -554,6 +713,7 @@ final class PlaybackEngine {
         ? _state.position
         : a.timeline.fromFilePosition(_backend.currentIndex, _backend.position);
     _writer.savePosition(a.bookId, position);
+    if (wasPlaying) _writer.recordPause(a.bookId);
     await _writer.flush();
   }
 
@@ -681,6 +841,14 @@ final class PlaybackEngine {
       _cancelSaveTimer();
       if (previous.isPlaying && previous.bookId == next.bookId) {
         _savePosition();
+        if (next.status == PlaybackStatus.paused) {
+          // The clock, not the store, measures the pause in this session;
+          // the store keeps the time for the next start.
+          a
+            ..pausedAt = _clock.now()
+            ..rewindPending = true;
+          _writer.recordPause(a.bookId);
+        }
       }
     }
   }
@@ -760,7 +928,7 @@ final class PlaybackEngine {
   }
 }
 
-enum _Kind { load, play, pause, seek, chapter, speed }
+enum _Kind { load, play, pause, seek, chapter, speed, volume }
 
 enum _ChapterJump { next, previous, toIndex }
 
@@ -784,6 +952,13 @@ final class _ActiveBook {
 
   /// The book's own speed; null while it follows the global default.
   PlaybackSpeed? ownSpeed;
+
+  /// When playback last paused (read from the store at load); null if never.
+  DateTime? pausedAt;
+
+  /// Whether the next resume rewinds: set by a pause and at load, cleared by
+  /// that resume or by a seek while paused.
+  bool rewindPending = false;
 }
 
 /// Runs store writes one at a time, in order, coalescing consecutive
@@ -809,6 +984,11 @@ final class _StoreWriter {
 
   void setSpeed(String bookId, double speed) {
     _queue.add(_Other((s) => s.setSpeed(bookId, speed)));
+    _kick();
+  }
+
+  void recordPause(String bookId) {
+    _queue.add(_Other((s) => s.recordPause(bookId)));
     _kick();
   }
 

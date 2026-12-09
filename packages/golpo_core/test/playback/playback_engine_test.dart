@@ -85,7 +85,11 @@ final class Rig {
     Map<String, Duration> decoded = const {},
     double defaultSpeed = 1.0,
     PlaybackSettingsStore? settings,
-  }) {
+    PlaybackCapabilities capabilities = PlaybackCapabilities.android,
+    double maxVolume = 3.0,
+    FakeClock? clock,
+    FakePlaybackStore? store,
+  }) : clock = clock ?? FakeClock() {
     this.settings =
         settings ??
         InMemoryPlaybackSettingsStore(PlaybackSpeed.of(defaultSpeed));
@@ -95,7 +99,7 @@ final class Rig {
       ..add(_book(_three, [_m(10), _m(10), _m(10)]))
       ..add(_book(_two, [_m(60), _m(60)]));
     backend = FakeAudioBackend(
-      clock,
+      this.clock,
       durations: {
         for (var i = 1; i <= 2; i++) '/books/chap/$i.mp3': _m(10),
         '/books/one/1.mp3': _m(60),
@@ -103,25 +107,29 @@ final class Rig {
         for (var i = 1; i <= 2; i++) '/books/two/$i.mp3': _m(60),
         ...decoded,
       },
+      maxVolume: maxVolume,
     );
-    store = FakePlaybackStore(clock, {
-      _chap: 0,
-      _one: _m(60).inMilliseconds,
-      _three: _m(30).inMilliseconds,
-      _two: _m(120).inMilliseconds,
-    });
+    this.store =
+        store ??
+        FakePlaybackStore(this.clock, {
+          _chap: 0,
+          _one: _m(60).inMilliseconds,
+          _three: _m(30).inMilliseconds,
+          _two: _m(120).inMilliseconds,
+        });
     engine = PlaybackEngine(
       backend: backend,
-      store: store,
+      store: this.store,
       source: source,
-      clock: clock,
+      clock: this.clock,
+      capabilities: capabilities,
       defaultSpeed: defaultSpeed,
       settings: this.settings,
     );
     engine.states.listen(states.add);
   }
 
-  final clock = FakeClock();
+  final FakeClock clock;
   final source = FakeBookSource();
   late final PlaybackSettingsStore settings;
   late final FakeAudioBackend backend;
@@ -281,7 +289,7 @@ void main() {
       expect(rig.backend.status.playing, isFalse);
       expect(await rig.storedMs(_one), _s(7).inMilliseconds);
       expect(rig.store.flushCount, greaterThan(0));
-      await rig.advance(_m(5));
+      await rig.advance(_s(5));
       expect(rig.state.position, _s(7));
       await rig.engine.play();
       await rig.advance(_s(1));
@@ -1019,8 +1027,10 @@ void main() {
       await rig.loadAndPlay(_one);
       await rig.advance(_s(10));
       await rig.engine.pause();
+      await pumpEventQueue();
       final before = rig.state.position;
       await rig.engine.setSpeed(2.0);
+      await pumpEventQueue();
       expect(rig.state.speed, 2.0);
       expect(rig.backend.speed, 2.0);
       expect(rig.state.position, before);
@@ -1212,6 +1222,7 @@ void main() {
       final rig = Rig();
       await rig.loadAndPlay(_one);
       await rig.engine.pause();
+      await pumpEventQueue();
       final count = rig.writes.length;
       await rig.engine.setSpeed(2.0);
       await rig.advance(_m(1));
@@ -1284,6 +1295,371 @@ void main() {
     });
   });
 
+  group('volume boost', () {
+    List<double> volumes(Rig rig) => [
+      for (final c in rig.backend.callsNamed('setVolume'))
+        c.args.first as double,
+    ];
+
+    test('is off by default and never touches the backend volume', () async {
+      final rig = Rig();
+      expect(rig.engine.volumeBoostAvailable, isTrue);
+      expect(rig.engine.volumeBoost, isFalse);
+      await rig.loadAndPlay(_one);
+      expect(rig.backend.callsNamed('setVolume'), isEmpty);
+      expect(rig.backend.volume, 1.0);
+    });
+
+    test(
+      'on raises the volume above 1.0, keeping position and speed',
+      () async {
+        final rig = Rig();
+        await rig.loadAndPlay(_one);
+        await rig.engine.setSpeed(1.5);
+        await rig.advance(_s(10));
+        final position = rig.state.position;
+        await rig.engine.setVolumeBoost(on: true);
+        expect(rig.engine.volumeBoost, isTrue);
+        expect(rig.backend.volume, PlaybackEngine.volumeBoostGain);
+        expect(rig.backend.volume, greaterThan(1.0));
+        expect(rig.state.position, position);
+        expect(rig.state.speed, 1.5);
+        expect(rig.backend.speed, 1.5);
+        expect(rig.state.status, PlaybackStatus.playing);
+        await rig.engine.setVolumeBoost(on: false);
+        expect(rig.backend.volume, 1.0);
+        expect(rig.engine.volumeBoost, isFalse);
+        expect(rig.state.position, position);
+      },
+    );
+
+    test('is capped at the backend maximum', () async {
+      final rig = Rig(maxVolume: 1.5);
+      await rig.engine.setVolumeBoost(on: true);
+      expect(rig.backend.volume, 1.5);
+    });
+
+    test('applies to later books, and before the first load of one', () async {
+      final rig = Rig();
+      await rig.engine.setVolumeBoost(on: true);
+      await rig.loadAndPlay(_one);
+      await rig.loadAndPlay(_three);
+      expect(rig.backend.volume, PlaybackEngine.volumeBoostGain);
+      expect(volumes(rig), [PlaybackEngine.volumeBoostGain]);
+      expect(await rig.settings.volumeBoost(), isTrue);
+    });
+
+    test('is withheld where the platform has none', () async {
+      final settings = InMemoryPlaybackSettingsStore();
+      await settings.setVolumeBoost(on: true);
+      final rig = Rig(
+        capabilities: PlaybackCapabilities.ios,
+        maxVolume: 1.0,
+        settings: settings,
+      );
+      expect(rig.engine.volumeBoostAvailable, isFalse);
+      await rig.loadAndPlay(_one);
+      expect(rig.engine.volumeBoost, isFalse);
+      await rig.engine.setVolumeBoost(on: true);
+      expect(rig.engine.volumeBoost, isFalse);
+      expect(rig.backend.callsNamed('setVolume'), isEmpty);
+      expect(rig.backend.volume, 1.0);
+      // Setting it did not write anything either.
+      await settings.setVolumeBoost(on: false);
+      await rig.engine.setVolumeBoost(on: true);
+      expect(await settings.volumeBoost(), isFalse);
+    });
+
+    test('persists across a restart and is applied before the load', () async {
+      final first = Rig();
+      await first.engine.setVolumeBoost(on: true);
+      await first.engine.dispose();
+      final second = Rig(
+        settings: first.settings,
+        clock: first.clock,
+        store: first.store,
+      );
+      expect(second.engine.volumeBoost, isFalse, reason: 'not read yet');
+      await second.loadAndPlay(_one);
+      expect(second.engine.volumeBoost, isTrue);
+      expect(second.backend.volume, PlaybackEngine.volumeBoostGain);
+      final names = [for (final c in second.backend.calls) c.name];
+      expect(names.indexOf('setVolume'), lessThan(names.indexOf('load')));
+    });
+
+    test('a failing settings store keeps boost off without failing', () async {
+      final rig = Rig(settings: _FailingSettings());
+      await rig.loadAndPlay(_one);
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.engine.volumeBoost, isFalse);
+      await rig.engine.setVolumeBoost(on: true);
+      expect(rig.engine.volumeBoost, isTrue);
+      expect(rig.backend.volume, PlaybackEngine.volumeBoostGain);
+    });
+  });
+
+  group('smart rewind', () {
+    /// Plays [id] to [at], pauses and lets [pause] of wall time pass.
+    Future<void> pausedAt(
+      Rig rig,
+      String id,
+      Duration at,
+      Duration pause,
+    ) async {
+      await rig.engine.load(id);
+      await rig.engine.seek(at);
+      await rig.engine.play();
+      await rig.engine.pause();
+      await pumpEventQueue();
+      expect(rig.state.position, at);
+      await rig.advance(pause);
+    }
+
+    Rig restarted(Rig rig) =>
+        Rig(settings: rig.settings, clock: rig.clock, store: rig.store);
+
+    test('pause records the time with the store', () async {
+      final rig = Rig();
+      await rig.loadAndPlay(_one);
+      await rig.advance(_s(30));
+      await rig.engine.pause();
+      await pumpEventQueue();
+      final pausedAtTime = rig.clock.now();
+      expect((await rig.store.load(_one))!.lastPauseAt, pausedAtTime);
+      // A pause while paused changes nothing.
+      await rig.advance(_m(1));
+      await rig.engine.pause();
+      await pumpEventQueue();
+      expect((await rig.store.load(_one))!.lastPauseAt, pausedAtTime);
+    });
+
+    test('rewinds by the table at every boundary of the pause', () async {
+      final cases = <(Duration, Duration)>[
+        (_s(9), Duration.zero),
+        (_s(10), _s(5)),
+        (_s(59), _s(5)),
+        (_s(60), _s(10)),
+        (_s(599), _s(10)),
+        (_m(10), _s(15)),
+        (_s(3599), _s(15)),
+        (_m(60), _s(30)),
+        (const Duration(hours: 5), _s(30)),
+      ];
+      for (final (pause, rewind) in cases) {
+        final rig = Rig();
+        await pausedAt(rig, _one, _m(10), pause);
+        await rig.engine.play();
+        expect(rig.state.position, _m(10) - rewind, reason: '$pause');
+        expect(rig.state.status, PlaybackStatus.playing);
+      }
+    });
+
+    test('seeks first and then plays, so no audio precedes the jump', () async {
+      final rig = Rig();
+      await pausedAt(rig, _one, _m(10), const Duration(hours: 2));
+      final before = rig.backend.calls.length;
+      await rig.engine.play();
+      final tail = [for (final c in rig.backend.calls.skip(before)) c.name];
+      expect(tail, ['seek', 'play']);
+      expect(rig.backend.calls[before].args, [0, _m(10) - _s(30)]);
+      expect(rig.state.position, _m(10) - _s(30));
+    });
+
+    test('a short pause makes no seek', () async {
+      final rig = Rig();
+      await pausedAt(rig, _one, _m(10), _s(5));
+      final seeks = rig.backend.callsNamed('seek').length;
+      await rig.engine.play();
+      expect(rig.backend.callsNamed('seek'), hasLength(seeks));
+      expect(rig.state.position, _m(10));
+    });
+
+    test('never rewinds before the start of the book', () async {
+      final rig = Rig();
+      await pausedAt(rig, _one, _s(10), const Duration(hours: 2));
+      await rig.engine.play();
+      expect(rig.state.position, Duration.zero);
+      await rig.advance(_s(1));
+      expect(rig.state.position, _s(1));
+    });
+
+    test('at position zero there is nothing to rewind', () async {
+      final rig = Rig();
+      await pausedAt(rig, _one, Duration.zero, const Duration(hours: 2));
+      final seeks = rig.backend.callsNamed('seek').length;
+      await rig.engine.play();
+      expect(rig.backend.callsNamed('seek'), hasLength(seeks));
+      expect(rig.state.position, Duration.zero);
+    });
+
+    test('crosses file and chapter boundaries', () async {
+      final rig = Rig();
+      await pausedAt(rig, _three, _m(10) + _s(10), const Duration(hours: 1));
+      expect(rig.state.fileIndex, 1);
+      await rig.engine.play();
+      expect(rig.state.position, _m(10) - _s(20));
+      expect(rig.state.fileIndex, 0);
+      expect(rig.state.chapter!.index, 0);
+    });
+
+    test('applies once: the next resume needs a new pause', () async {
+      final rig = Rig();
+      await pausedAt(rig, _one, _m(10), const Duration(hours: 2));
+      await rig.engine.play();
+      await rig.engine.play();
+      expect(rig.state.position, _m(10) - _s(30));
+      await rig.advance(_s(20));
+      await rig.engine.pause();
+      await rig.advance(_s(5));
+      await rig.engine.play();
+      // 5 seconds is a short pause.
+      expect(rig.state.position, _m(10) - _s(10));
+    });
+
+    test('a second long pause rewinds again from where it stopped', () async {
+      final rig = Rig();
+      await pausedAt(rig, _one, _m(20), const Duration(hours: 2));
+      await rig.engine.play();
+      await rig.engine.pause();
+      await rig.advance(_m(11));
+      await rig.engine.play();
+      expect(rig.state.position, _m(20) - _s(30) - _s(15));
+    });
+
+    test('survives a restart: the pause time comes from the store', () async {
+      final first = Rig();
+      await pausedAt(first, _one, _m(10), const Duration(hours: 2));
+      await first.engine.dispose();
+      final second = restarted(first);
+      await second.engine.load(_one);
+      expect(second.state.position, _m(10));
+      await second.engine.play();
+      expect(second.state.position, _m(10) - _s(30));
+      // Another restart after a short wait counts from the latest pause.
+      await second.engine.pause();
+      await second.engine.dispose();
+      final third = restarted(first);
+      await third.advance(_s(20));
+      await third.loadAndPlay(_one);
+      expect(third.state.position, _m(10) - _s(30) - _s(5));
+    });
+
+    test('a book that was never paused resumes without a rewind', () async {
+      final rig = Rig();
+      await rig.store.savePosition(_one, _m(10).inMilliseconds);
+      await rig.advance(const Duration(days: 2));
+      await rig.loadAndPlay(_one);
+      expect(rig.state.position, _m(10));
+    });
+
+    test('leaving a playing book for another counts as its pause', () async {
+      final rig = Rig();
+      await rig.loadAndPlay(_one);
+      await rig.advance(_m(10));
+      await rig.engine.load(_three);
+      expect((await rig.store.load(_one))!.lastPauseAt, rig.clock.now());
+      await rig.advance(const Duration(hours: 3));
+      await rig.loadAndPlay(_one);
+      expect(rig.state.position, _m(10) - _s(30));
+    });
+
+    test('disabled: no rewind however long the pause', () async {
+      final rig = Rig();
+      await rig.engine.setSmartRewind(
+        SmartRewindPolicy.standard().withEnabled(false),
+      );
+      await pausedAt(rig, _one, _m(10), const Duration(hours: 2));
+      await rig.engine.play();
+      expect(rig.state.position, _m(10));
+      expect(
+        await rig.settings.smartRewind(),
+        SmartRewindPolicy.standard().withEnabled(false),
+      );
+    });
+
+    test('a policy read from settings at load is used', () async {
+      final settings = InMemoryPlaybackSettingsStore();
+      await settings.setSmartRewind(
+        SmartRewindPolicy(
+          steps: [SmartRewindStep(under: _s(30), rewind: _s(2))],
+          beyond: _s(45),
+        ),
+      );
+      final rig = Rig(settings: settings);
+      await pausedAt(rig, _one, _m(10), _m(5));
+      expect(rig.engine.smartRewind.beyond, _s(45));
+      await rig.engine.play();
+      expect(rig.state.position, _m(10) - _s(45));
+    });
+
+    test('a custom table set while paused applies at resume', () async {
+      final rig = Rig();
+      await pausedAt(rig, _one, _m(10), _s(20));
+      await rig.engine.setSmartRewind(
+        SmartRewindPolicy(
+          steps: [SmartRewindStep(under: _s(30), rewind: _s(2))],
+          beyond: _s(45),
+        ),
+      );
+      await rig.engine.play();
+      expect(rig.state.position, _m(10) - _s(2));
+    });
+
+    test('a seek while paused cancels the pending rewind', () async {
+      final rig = Rig();
+      await pausedAt(rig, _one, _m(10), const Duration(hours: 2));
+      await rig.engine.seek(_m(30));
+      await rig.engine.play();
+      expect(rig.state.position, _m(30));
+      expect(rig.backend.callsNamed('seek').last.args, [0, _m(30)]);
+    });
+
+    test('a queued seek then play does not rewind either', () async {
+      final rig = Rig();
+      await pausedAt(rig, _one, _m(10), const Duration(hours: 2));
+      unawaited(rig.engine.seek(_m(30)));
+      await rig.engine.play();
+      expect(rig.state.position, _m(30));
+    });
+
+    test('a chapter jump while paused cancels the pending rewind', () async {
+      final rig = Rig();
+      await pausedAt(rig, _chap, _m(5), const Duration(hours: 2));
+      await rig.engine.nextChapter();
+      expect(rig.state.position, _m(10));
+      await rig.engine.play();
+      expect(rig.state.position, _m(10));
+    });
+
+    test('a seek while playing leaves the next pause to rewind', () async {
+      final rig = Rig();
+      await rig.loadAndPlay(_one);
+      await rig.engine.seek(_m(20));
+      await rig.engine.pause();
+      await rig.advance(const Duration(hours: 2));
+      await rig.engine.play();
+      expect(rig.state.position, _m(20) - _s(30));
+    });
+
+    test('a seek, then a pause and a wait, rewinds from the seek', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(20));
+      await rig.engine.play();
+      await rig.engine.pause();
+      await rig.advance(_m(11));
+      await rig.engine.play();
+      expect(rig.state.position, _m(20) - _s(15));
+    });
+
+    test('a failing settings store keeps the standard table', () async {
+      final rig = Rig(settings: _FailingSettings());
+      await pausedAt(rig, _one, _m(10), const Duration(hours: 2));
+      await rig.engine.play();
+      expect(rig.state.position, _m(10) - _s(30));
+    });
+  });
+
   test('random command sequences keep the invariants', () async {
     final random = Random(20261209);
     final rig = Rig();
@@ -1296,6 +1672,7 @@ void main() {
     Duration? lastSeek;
     var lastPosition = Duration.zero;
     String? lastBook;
+    var allowedDrop = Duration.zero;
 
     void check({required bool moved}) {
       final s = rig.state;
@@ -1312,8 +1689,14 @@ void main() {
         expect(s.remainingInChapter, lessThanOrEqualTo(s.remainingInBook));
       }
       if (!moved && s.bookId == lastBook && s.bookId != null) {
-        expect(s.position, greaterThanOrEqualTo(lastPosition), reason: '$s');
+        // Only a smart rewind (at most 30 s) may step back on a resume.
+        expect(
+          s.position,
+          greaterThanOrEqualTo(lastPosition - allowedDrop),
+          reason: '$s',
+        );
       }
+      expect(rig.backend.volume, inInclusiveRange(1.0, 3.0));
       lastPosition = s.position;
       lastBook = s.bookId;
       for (final (id, ms) in rig.writes) {
@@ -1347,6 +1730,16 @@ void main() {
         case 9:
           last = 'default';
           pending.add(rig.engine.setDefaultSpeed(random.nextDouble() * 5));
+        case 10:
+          last = 'boost';
+          pending.add(rig.engine.setVolumeBoost(on: random.nextBool()));
+        case 11:
+          last = 'rewind';
+          pending.add(
+            rig.engine.setSmartRewind(
+              SmartRewindPolicy.standard().withEnabled(random.nextBool()),
+            ),
+          );
         default:
           last = 'seek';
           lastSeek = Duration(seconds: random.nextInt(8000) - 600);
@@ -1364,8 +1757,9 @@ void main() {
             const ['load', 'play', 'pause', 'seek'][random.nextInt(4)],
           );
         }
-        final kind = random.nextInt(10);
+        final kind = random.nextInt(12);
         moved = kind == 0 || (kind >= 3 && kind < 8);
+        if (kind == 1) allowedDrop = const Duration(seconds: 30);
         await issue(kind);
       } else if (roll < 7) {
         rig.clock.advance(Duration(milliseconds: random.nextInt(4000)));
@@ -1377,6 +1771,7 @@ void main() {
       }
       await pumpEventQueue();
       check(moved: moved || holds.pending.isNotEmpty);
+      allowedDrop = Duration.zero;
     }
 
     // A final command, then let everything land without time passing.
@@ -1396,7 +1791,20 @@ void main() {
     }
     expect(
       commands,
-      containsAll(['next', 'previous', 'chapter', 'speed', 'default']),
+      containsAll([
+        'next',
+        'previous',
+        'chapter',
+        'speed',
+        'default',
+        'boost',
+        'rewind',
+      ]),
+    );
+    // The backend volume follows the boost switch once everything landed.
+    expect(
+      rig.backend.volume,
+      rig.engine.volumeBoost ? PlaybackEngine.volumeBoostGain : 1.0,
     );
     // The backend always runs at the state's speed once settled.
     if (s.status != PlaybackStatus.idle && s.status != PlaybackStatus.error) {
@@ -1430,6 +1838,20 @@ final class _FailingSettings implements PlaybackSettingsStore {
 
   @override
   Future<void> setDefaultSpeed(PlaybackSpeed speed) =>
+      Future.error(StateError('gone'));
+
+  @override
+  Future<bool> volumeBoost() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setVolumeBoost({required bool on}) =>
+      Future.error(StateError('gone'));
+
+  @override
+  Future<SmartRewindPolicy> smartRewind() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setSmartRewind(SmartRewindPolicy policy) =>
       Future.error(StateError('gone'));
 }
 
