@@ -4,6 +4,9 @@ library;
 
 import 'models.dart';
 
+/// The longest folder name accepted, in characters (after trimming).
+const maxFolderNameLength = 200;
+
 /// Why a repository call was refused.
 enum LibraryErrorKind {
   /// An id does not exist.
@@ -26,6 +29,13 @@ enum LibraryErrorKind {
 
   /// A per-book speed is outside the supported range.
   invalidSpeed,
+
+  /// A sibling folder already has this name (compared trimmed, ignoring case,
+  /// diacritics and runs of whitespace).
+  nameConflict,
+
+  /// A folder name is longer than [maxFolderNameLength].
+  nameTooLong,
 
   /// A file path is absolute, climbs out with `..` or is otherwise unsafe.
   invalidPath,
@@ -89,12 +99,32 @@ abstract interface class LibraryRepository {
   /// Like [listChildren], emitting again after every change to the library.
   Stream<List<LibraryItem>> watchChildren(String? parentId);
 
-  /// Renames a book or folder; the id does not change.
+  /// Renames a book or folder; the id does not change. A folder name must not
+  /// collide with a sibling folder (`nameConflict`) and must not be longer
+  /// than [maxFolderNameLength] (`nameTooLong`).
   Future<void> rename(String id, String title);
 
   /// Moves [id] into [newParentId] (the root when null), at [index] among its
-  /// new siblings or at the end when null. Rejects cycles.
+  /// new siblings or at the end when null. Rejects cycles (`cycle`) and a
+  /// folder whose name a destination folder already uses (`nameConflict`).
+  /// Moving to the place the item already holds changes nothing.
   Future<void> move(String id, {String? newParentId, int? index});
+
+  /// Moves every item of [ids] into [newParentId] (the root when null) in one
+  /// transaction: all of them or none. They land together at [index] among the
+  /// siblings that stay (or at the end when null), in the order of [ids];
+  /// duplicate ids count once. Refuses the same things as [move], also when
+  /// two moved folders share a name.
+  Future<void> moveAll(List<String> ids, {String? newParentId, int? index});
+
+  /// The book after [bookId] in its folder's display order, skipping folders,
+  /// or null when it is the last book of the folder (playback stops there; it
+  /// does not continue into other folders). Null for an unknown id.
+  Future<String?> nextBookAfter(String bookId);
+
+  /// The book before [bookId] in its folder's display order, skipping
+  /// folders, or null for the first book of the folder.
+  Future<String?> previousBookBefore(String bookId);
 
   /// Sets the order of the children of [parentId] to [orderedIds], which must
   /// list every child exactly once.

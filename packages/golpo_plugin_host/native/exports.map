@@ -1,0 +1,8 @@
+/* Linker version script (Android, Linux): the shim's golpo_qjs_* functions
+ * are the library's only exported symbols. See hook/build.dart. */
+{
+  global:
+    golpo_qjs_*;
+  local:
+    *;
+};

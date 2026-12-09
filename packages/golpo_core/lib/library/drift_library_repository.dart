@@ -161,8 +161,9 @@ class DriftLibraryRepository implements LibraryRepository {
     required String title,
     String? parentId,
   }) => _db.transaction(() async {
-    final valid = _validTitle(title);
+    final valid = _validFolderName(title);
     await _requireFolder(parentId);
+    await _requireFreeFolderName(parentId, valid);
     final id = _newId();
     final position = await _childCount(parentId);
     final addedAt = _timestamp();
@@ -344,8 +345,13 @@ class DriftLibraryRepository implements LibraryRepository {
 
   @override
   Future<void> rename(String id, String title) => _db.transaction(() async {
-    final valid = _validTitle(title);
-    await _requireRow(id);
+    final row = await _requireRow(id);
+    final valid = row.kind == ItemKind.folder
+        ? _validFolderName(title)
+        : _validTitle(title);
+    if (row.kind == ItemKind.folder) {
+      await _requireFreeFolderName(row.parentId, valid, except: {id});
+    }
     await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
       ItemsCompanion(
         title: Value(valid),
@@ -356,41 +362,106 @@ class DriftLibraryRepository implements LibraryRepository {
 
   @override
   Future<void> move(String id, {String? newParentId, int? index}) =>
-      _db.transaction(() async {
-        final row = await _requireRow(id);
-        await _requireFolder(newParentId);
-        if (newParentId != null && row.kind == ItemKind.folder) {
-          // Walk up from the destination; meeting [id] means a cycle.
-          String? cursor = newParentId;
-          while (cursor != null) {
-            if (cursor == id) {
-              throw LibraryException(
-                LibraryErrorKind.cycle,
-                'Folder $id cannot move into itself or a descendant.',
-              );
-            }
-            cursor = (await _requireRow(cursor)).parentId;
-          }
-        }
-        final oldParent = row.parentId;
-        final target = [
-          for (final r in await _childrenQuery(newParentId).get())
-            if (r.id != id) r.id,
-        ];
-        target.insert(
-          (index ?? target.length).clamp(0, target.length).toInt(),
-          id,
+      moveAll([id], newParentId: newParentId, index: index);
+
+  @override
+  Future<void> moveAll(
+    List<String> ids, {
+    String? newParentId,
+    int? index,
+  }) => _db.transaction(() async {
+    final moving = ids.toSet().toList();
+    if (moving.isEmpty) return;
+    final rows = [for (final id in moving) await _requireRow(id)];
+    await _requireFolder(newParentId);
+    // Cycle check: the destination and its ancestors must not include a moved
+    // folder. One walk up from the destination covers every moved item.
+    final folderIds = {
+      for (final r in rows)
+        if (r.kind == ItemKind.folder) r.id,
+    };
+    String? cursor = newParentId;
+    while (cursor != null && folderIds.isNotEmpty) {
+      if (folderIds.contains(cursor)) {
+        throw LibraryException(
+          LibraryErrorKind.cycle,
+          'Folder $cursor cannot move into itself or a descendant.',
         );
-        await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
-          ItemsCompanion(parentId: Value(newParentId)),
+      }
+      cursor = (await _requireRow(cursor)).parentId;
+    }
+    final current = await _childrenQuery(newParentId).get();
+    final movingSet = moving.toSet();
+    final staying = [
+      for (final r in current)
+        if (!movingSet.contains(r.id)) r,
+    ];
+    // Name check: moved folders against the folders that stay and each other.
+    final taken = {
+      for (final r in staying)
+        if (r.kind == ItemKind.folder) normalizeTitle(r.title),
+    };
+    for (final r in rows) {
+      if (r.kind == ItemKind.folder && !taken.add(normalizeTitle(r.title))) {
+        throw LibraryException(
+          LibraryErrorKind.nameConflict,
+          'A folder named "${r.title}" already exists there.',
         );
-        await _step('parent-updated');
-        await _writeOrder(newParentId, target);
-        await _step('target-reordered');
-        if (oldParent != newParentId) {
-          await _closeUp(oldParent);
-        }
-      });
+      }
+    }
+    final target = [for (final r in staying) r.id];
+    target.insertAll(
+      (index ?? target.length).clamp(0, target.length).toInt(),
+      moving,
+    );
+    final currentIds = [for (final r in current) r.id];
+    final unchanged =
+        rows.every((r) => r.parentId == newParentId) &&
+        _sameList(currentIds, target);
+    if (unchanged) return;
+    final oldParents = <String?>{};
+    for (final r in rows) {
+      if (r.parentId == newParentId) continue;
+      oldParents.add(r.parentId);
+      await (_db.update(_db.items)..where((t) => t.id.equals(r.id))).write(
+        ItemsCompanion(parentId: Value(newParentId)),
+      );
+    }
+    await _step('parent-updated');
+    await _writeOrder(newParentId, target);
+    await _step('target-reordered');
+    for (final parent in oldParents) {
+      await _closeUp(parent);
+    }
+  });
+
+  @override
+  Future<String?> nextBookAfter(String bookId) =>
+      _adjacentBook(bookId, forward: true);
+
+  @override
+  Future<String?> previousBookBefore(String bookId) =>
+      _adjacentBook(bookId, forward: false);
+
+  Future<String?> _adjacentBook(String bookId, {required bool forward}) async {
+    final row = await _row(bookId);
+    if (row == null || row.kind != ItemKind.book) return null;
+    final books = [
+      for (final r in await _childrenQuery(row.parentId).get())
+        if (r.kind == ItemKind.book) r.id,
+    ];
+    final at = books.indexOf(bookId);
+    final next = forward ? at + 1 : at - 1;
+    return next >= 0 && next < books.length ? books[next] : null;
+  }
+
+  static bool _sameList(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   @override
   Future<void> reorder(String? parentId, List<String> orderedIds) =>
@@ -454,6 +525,38 @@ class DriftLibraryRepository implements LibraryRepository {
       );
     }
     return trimmed;
+  }
+
+  String _validFolderName(String title) {
+    final valid = _validTitle(title);
+    if (valid.runes.length > maxFolderNameLength) {
+      throw const LibraryException(
+        LibraryErrorKind.nameTooLong,
+        'A folder name can have at most $maxFolderNameLength characters.',
+      );
+    }
+    return valid;
+  }
+
+  /// Throws `nameConflict` when a folder under [parentId] other than those in
+  /// [except] has the same normalised name as [name]. Books do not count:
+  /// two editions of a book may share a title.
+  Future<void> _requireFreeFolderName(
+    String? parentId,
+    String name, {
+    Set<String> except = const {},
+  }) async {
+    final wanted = normalizeTitle(name);
+    for (final r in await _childrenQuery(parentId).get()) {
+      if (r.kind == ItemKind.folder &&
+          !except.contains(r.id) &&
+          normalizeTitle(r.title) == wanted) {
+        throw LibraryException(
+          LibraryErrorKind.nameConflict,
+          'A folder named "$name" already exists here.',
+        );
+      }
+    }
   }
 
   Future<Item?> _row(String id) =>

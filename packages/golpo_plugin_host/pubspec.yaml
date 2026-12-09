@@ -19,6 +19,7 @@ dependencies:
   native_toolchain_c: ^0.19.6
 
 dev_dependencies:
+  ffigen: ^23.0.0
   golpo_bdd: any
   plugin_fixtures: any
   test: ^1.31.0

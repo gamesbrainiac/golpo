@@ -89,6 +89,11 @@ agents:
   ply-111: { model: sonnet, role: builder, tokens: 159543 }
   plg-203: { model: opus, role: builder }
   lib-304: { model: sonnet, role: builder }
+  ply-113: { model: opus, role: builder }
+  lib-212: { model: sonnet, role: builder }
+  plg-218: { model: haiku, role: builder }
+  plg-301: { model: sonnet, role: builder }
+  plg-401: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1866,12 +1871,14 @@ Log:
 - 2026-12-09T22:15:23Z lib-211: done
 
 ### LIB-212 Add import summary and duplicate-choice dialogs
-status: ready
+status: doing
+agent: lib-212
+lease: 2026-12-09T23:05:52Z
 depends: LIB-205, LIB-206, LIB-211, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T22:17:47Z
+updated: 2026-12-09T22:20:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.12. Model tier: sonnet.
 
@@ -1881,6 +1888,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T22:17:47Z lead: moved to ready
+- 2026-12-09T22:20:52Z lib-212: claimed
 
 ### LIB-213 Add iOS document types and Android intent filters with `app/lib/platform/incoming_files/` share and open-in handling
 status: backlog
@@ -2536,12 +2544,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
-status: ready
+status: doing
+agent: ply-113
+lease: 2026-12-09T23:26:55Z
 depends: PLY-105, PLY-106, PLY-107, PLY-108
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T22:19:52Z
+updated: 2026-12-09T22:41:55Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.13. Model tier: opus.
 
@@ -2551,6 +2561,9 @@ Acceptance:
 
 Log:
 - 2026-12-09T22:19:52Z lead: moved to ready
+- 2026-12-09T22:20:38Z ply-113: claimed
+- 2026-12-09T22:33:40Z ply-113: heartbeat
+- 2026-12-09T22:41:55Z ply-113: heartbeat
 
 ### PLY-114 Implement `PlaybackStore` and the library side of `BookSource` over `LibraryRepository` in `packages/golpo_core/lib/playback/store/` (position, pause time, speed, finished flag, last played book, files and chapters, folder display order) with contract tests shared with the fake
 status: backlog
@@ -3983,24 +3996,29 @@ Log:
 - 2026-12-09T22:04:49Z plg-202: done
 
 ### PLG-203 Write the C shim `native/golpo_qjs.c` (runtime/context creation without std/os modules or module loader, removal of WebAssembly, SharedArrayBuffer, Atomics, WeakRef and FinalizationRegistry, memory and stack limits, interrupt handler reading a shared atomic cancel flag and CPU budget) and generate ffigen bindings
-status: doing
+status: done
 agent: plg-203
-lease: 2026-12-09T22:55:11Z
 depends: PLG-202
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-09T22:10:11Z
+updated: 2026-12-09T22:41:26Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.3. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/native/shim_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/native/shim_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T22:09:00Z lead: moved to ready
 - 2026-12-09T22:10:11Z plg-203: claimed
+- 2026-12-09T22:29:13Z plg-203: heartbeat
+- 2026-12-09T22:38:38Z plg-203: heartbeat
+- 2026-12-09T22:41:26Z plg-203: checked acceptance item 1
+- 2026-12-09T22:41:26Z plg-203: checked acceptance item 2
+- 2026-12-09T22:41:26Z plg-203: Hardened shim golpo_qjs.{h,c}: golpo_qjs_* only exports, selective intrinsics, counting allocator, stack anchor, sticky cancel/CPU interrupt; ffigen bindings; shim_test 59 green x5; ASan+UBSan driver clean; commit 624a854
+- 2026-12-09T22:41:26Z plg-203: done
 
 ### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
 status: backlog
@@ -4185,17 +4203,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-218 Write the "Time waiting for the user is not counted" scenario into `features/plugin-sandbox/` tagged `@plugin-sandbox` and `@wip 4.21`
-status: backlog
+status: done
+agent: plg-218
 depends: PLG-201
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-09T22:27:17Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports it covered or deferred and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports it covered or deferred and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-09T22:22:25Z lead: moved to ready
+- 2026-12-09T22:22:33Z plg-218: claimed
+- 2026-12-09T22:27:17Z plg-218: checked acceptance item 1
+- 2026-12-09T22:27:17Z plg-218: checked acceptance item 2
+- 2026-12-09T22:27:17Z plg-218: Wrote user-wait scenario (wip PLG-421) in cpu-and-wall-clock-limits; plugin-sandbox enforced 33/33
+- 2026-12-09T22:27:17Z plg-218: done
 
 ### PLG-219 Add a watchdog API that pauses and resumes a call's wall-clock deadline while a host-owned sheet waits for the user, with a 15 minute cap on the sheet
 status: backlog
@@ -4211,17 +4239,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-301 Write `features/plugin-host-api/host_services.feature` for the host API surface, fetch, storage, secure storage, settings and logging scenarios with failing steps
-status: backlog
+status: done
+agent: plg-301
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
+updated: 2026-12-09T22:36:03Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every host-services @plugin-host-api scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every host-services @plugin-host-api scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-09T22:28:52Z lead: moved to ready
+- 2026-12-09T22:31:00Z plg-301: claimed
+- 2026-12-09T22:36:02Z plg-301: checked acceptance item 1
+- 2026-12-09T22:36:02Z plg-301: checked acceptance item 2
+- 2026-12-09T22:36:03Z plg-301: 8 host-services feature files, 23 scenarios deferred, stubs registered
+- 2026-12-09T22:36:03Z plg-301: done
 
 ### PLG-302 Install the frozen, version-gated `host` object with `apiVersion` and `PluginError`, and normalise any thrown value to the error taxonomy (`auth-required`, `not-entitled`, `rate-limited`, `network`, `plugin-fault`)
 status: backlog
@@ -4380,17 +4418,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-401 Write `features/plugin-host-api/entry_points.feature` for capability gating, search, details, account, acquisition, download descriptors, content keys, metadata, progress sync, error taxonomy and sign-in scenarios with failing steps
-status: backlog
+status: doing
+agent: plg-401
+lease: 2026-12-09T23:24:13Z
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
+updated: 2026-12-09T22:39:13Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports every entry-point @plugin-host-api scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T22:38:24Z lead: moved to ready
+- 2026-12-09T22:39:13Z plg-401: claimed
 
 ### PLG-402 Add value types and validators in `packages/golpo_core/lib/src/plugins/contracts/` for search items, details, account summary, availability, metadata candidates and progress entries, with per-item drop semantics
 status: backlog

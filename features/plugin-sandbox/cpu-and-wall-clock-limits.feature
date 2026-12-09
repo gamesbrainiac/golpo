@@ -33,3 +33,12 @@ Feature: CPU time and wall-clock limits
     And the call times out
     Then the host aborts that request
     And the response is discarded
+
+  @wip @PLG-421
+  Scenario: Time waiting for the user is not counted
+    Given the plugin is loaded
+    When the host calls "signIn" on the plugin
+    And the call opens a sign-in sheet
+    And the user takes 5 minutes to sign in, including a two-factor code
+    Then the call is not timed out
+    And the deadline is paused while the host sheet waits for the user

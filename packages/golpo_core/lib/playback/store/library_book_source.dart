@@ -4,7 +4,6 @@ library;
 import 'dart:io';
 
 import '../../library/library_repository.dart';
-import '../../library/models.dart';
 import '../../library/storage_root.dart';
 import '../book_source.dart';
 import '../playback_state.dart';
@@ -98,15 +97,5 @@ final class LibraryBookSource implements BookSource {
   }
 
   @override
-  Future<String?> nextBookId(String bookId) async {
-    final item = await _repo.getItem(bookId);
-    if (item is! LibraryBook) return null;
-    final siblings = await _repo.listChildren(item.parentId);
-    final at = siblings.indexWhere((s) => s.id == bookId);
-    if (at < 0) return null;
-    for (final s in siblings.skip(at + 1)) {
-      if (s is LibraryBook) return s.id;
-    }
-    return null;
-  }
+  Future<String?> nextBookId(String bookId) => _repo.nextBookAfter(bookId);
 }

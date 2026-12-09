@@ -20,6 +20,8 @@ compile-time defines set by hook/build.dart:
   NDEBUG                   (release builds, added by native_toolchain_c)
   QJS_BUILD_LIBC           deliberately NOT defined: the amalgam then contains no std/os modules,
                            no file, process, timer or os.* access
-  BUILDING_QJS_SHARED      so JS_EXTERN marks the public API visible under -fvisibility=hidden
+  BUILDING_QJS_SHARED      deliberately NOT defined: JS_EXTERN stays empty, so no JS_* symbol is
+                           exported; only the shim's golpo_qjs_* functions are (task 2.3)
   _FORTIFY_SOURCE=2        Linux only
-Compiler flags: see hook/build.dart (-fvisibility=hidden; only JS_EXTERN symbols are exported).
+Compiler flags: see hook/build.dart (-fvisibility=hidden plus a linker export list for
+golpo_qjs_*; tool/check_exports.sh verifies the exported and imported symbols).
