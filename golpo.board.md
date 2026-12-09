@@ -36,8 +36,8 @@ agents:
   plg-101: { model: sonnet, role: builder, tokens: 93080 }
   fnd-404: { model: sonnet, role: builder, tokens: 71635 }
   lib-102: { model: sonnet, role: builder }
-  lib-216: { model: sonnet, role: builder }
-  plg-102: { model: sonnet, role: builder }
+  lib-216: { model: sonnet, role: builder, tokens: 87994 }
+  plg-102: { model: sonnet, role: builder, tokens: 103747 }
   fnd-405: { model: sonnet, role: builder }
 ---
 
@@ -1648,24 +1648,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-216 Write `features/library-import/*.feature` for the requirements from "Read embedded metadata" to "Imports work offline" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: doing
+status: done
 agent: lib-216
-lease: 2026-12-09T19:09:27Z
 depends: LIB-201
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T18:24:27Z
+updated: 2026-12-09T18:29:41Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
-- [ ] `make check` passes
+- [x] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:23:00Z lead: moved to ready
 - 2026-12-09T18:24:27Z lib-216: claimed
+- 2026-12-09T18:29:40Z lib-216: checked acceptance item 1
+- 2026-12-09T18:29:40Z lib-216: checked acceptance item 2
+- 2026-12-09T18:29:41Z lib-216: 26 remaining library-import scenarios added as @wip, trace 48/48
+- 2026-12-09T18:29:41Z lib-216: done
 
 ### LIB-217 Implement chapter reading for m4b chapter tracks, ID3 CHAP frames and Opus or FLAC chapter tags, native where no Dart package reads them
 status: backlog
@@ -3086,24 +3089,27 @@ Log:
 - 2026-12-09T18:20:14Z plg-101: done
 
 ### PLG-102 Add `PluginManifest` model, JSON parsing and the structured `PackageError` type with stable codes in `packages/golpo_core/lib/src/plugins/`
-status: doing
+status: done
 agent: plg-102
-lease: 2026-12-09T19:09:27Z
 depends: PLG-101
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-09T18:24:27Z
+updated: 2026-12-09T18:29:44Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/manifest_model_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/manifest_model_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:23:00Z lead: moved to ready
 - 2026-12-09T18:24:27Z plg-102: claimed
+- 2026-12-09T18:29:44Z plg-102: checked acceptance item 1
+- 2026-12-09T18:29:44Z plg-102: checked acceptance item 2
+- 2026-12-09T18:29:44Z plg-102: manifest model, parser, 23 error codes, PLG-102 scenario green
+- 2026-12-09T18:29:44Z plg-102: done
 
 ### PLG-103 Implement identity, capability, secure-storage consistency and settings-schema validation that reports all field errors in one pass
 status: backlog

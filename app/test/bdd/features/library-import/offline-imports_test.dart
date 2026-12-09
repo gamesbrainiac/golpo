@@ -5,12 +5,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../steps/the_device_is_offline.dart';
+import './../../../steps/the_device_is_offline.dart';
 import './../../../steps/the_app_is_running.dart';
 import './../../../steps/i_tap_the_button.dart';
 import './../../../steps/i_pick_the_file_in_the_file_picker.dart';
 import './../../../steps/a_book_titled_appears_in_the_library.dart';
-import '../../../steps/the_book_shows_its_embedded_metadata.dart';
+import './../../../steps/the_book_shows_its_embedded_metadata.dart';
 import './../../../steps/i_see_no_error_message.dart';
 
 void main() {

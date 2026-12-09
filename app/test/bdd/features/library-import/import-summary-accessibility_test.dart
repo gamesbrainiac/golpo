@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import './../../../steps/the_app_is_running.dart';
-import '../../../steps/an_import_finished_with_imported_files_and_failed_file.dart';
-import '../../../steps/the_import_summary_appears.dart';
+import './../../../steps/an_import_finished_with_imported_files_and_failed_file.dart';
+import './../../../steps/the_import_summary_appears.dart';
 import './../../../steps/the_screen_reader_announces.dart';
 
 void main() {

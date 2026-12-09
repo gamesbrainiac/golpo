@@ -6,16 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import './../../../steps/the_app_is_running.dart';
-import '../../../steps/a_batch_of_files_is_importing.dart';
-import '../../../steps/the_progress_indicator_shows.dart';
-import '../../../steps/a_screen_reader_focuses_the_progress_indicator.dart';
+import './../../../steps/a_batch_of_files_is_importing.dart';
+import './../../../steps/the_progress_indicator_shows.dart';
+import './../../../steps/a_screen_reader_focuses_the_progress_indicator.dart';
 import './../../../steps/the_screen_reader_announces.dart';
 import './../../../steps/the_button_tap_target_is_at_least_points.dart';
-import '../../../steps/of_the_files_have_finished_importing.dart';
+import './../../../steps/of_the_files_have_finished_importing.dart';
 import './../../../steps/the_app_is_left.dart';
 import './../../../steps/the_app_opens.dart';
-import '../../../steps/the_import_continues.dart';
-import '../../../steps/the_finished_files_are_not_imported_again.dart';
+import './../../../steps/the_import_continues.dart';
+import './../../../steps/the_finished_files_are_not_imported_again.dart';
 
 void main() {
   group('''Show import progress''', () {
