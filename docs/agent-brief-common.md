@@ -32,7 +32,8 @@ Read this before starting a board task. The lead's task message adds the task-sp
 
 ## Finishing
 - Verify: the task's own verify command, `make check` exit 0, `bash tools/bdd/sync-features.sh --check` exit 0, and for app changes `cd app && fvm flutter test` twice and `make build-android-host`. `git status --short` shows only intended files.
-- Before the final verification run `git merge main` again and re-verify, so your commit applies on current main.
+- Commit your work FIRST, then `git merge main` and re-verify. Never squash, amend, rebase or `git reset` after merging main: a squash made after a merge has reverted other tasks' work when cherry-picked. If the merge needed fixes, add them as a second commit and name both hashes in your report.
+- Before reporting, run `git show --stat <your commit>` and confirm it lists only files you meant to change, with no deletions of other tasks' files and no `golpo.board.md`.
 - Commit your files (NOT `golpo.board.md`) on the worktree branch, as ONE commit where possible, with a Conventional Commit subject ending in `(<TASK-ID>)`. End the message with the commit attribution trailer lines from your own session's attribution instructions (Co-Authored-By and Claude-Session lines).
 - Never weaken a check, re-add a `@wip` tag, or loosen an assertion to get green. If the harness or the design blocks you, stop and report the exact output. If the design leaves a question open, choose the simplest safe option, document it in code and list it in the report.
 - Report in under 170 words: worktree branch and commit hash (the single feature commit to cherry-pick), what you built (public API or files), scenarios turned green or deferred (with task ids), the `make bdd` totals line, judgement calls and residual risks.

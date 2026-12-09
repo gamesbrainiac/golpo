@@ -70,13 +70,13 @@ agents:
   lib-205: { model: sonnet, role: builder, tokens: 100000 }
   ply-107: { model: sonnet, role: builder, tokens: 120441 }
   plg-108: { model: opus, role: builder, tokens: 150000 }
-  lib-303: { model: sonnet, role: builder }
+  lib-303: { model: sonnet, role: builder, tokens: 242001 }
   lib-107: { model: opus, role: builder, tokens: 194736 }
   lib-206: { model: sonnet, role: builder, tokens: 110000 }
   plg-109: { model: sonnet, role: builder, tokens: 150000 }
   lib-207: { model: sonnet, role: builder, tokens: 199855 }
-  lib-106: { model: haiku, role: builder }
-  plg-111: { model: sonnet, role: builder }
+  lib-106: { model: haiku, role: builder, tokens: 89471 }
+  plg-111: { model: sonnet, role: builder, tokens: 80906 }
   ply-108: { model: sonnet, role: builder }
 ---
 
@@ -1481,7 +1481,7 @@ depends: LIB-104, LIB-106, LIB-116
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T21:02:33Z
+updated: 2026-12-09T21:21:02Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.11. Model tier: sonnet.
 
@@ -1491,6 +1491,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T21:02:33Z lead: moved to ready
+- 2026-12-09T21:21:02Z lead: moved to ready
 
 ### LIB-112 Implement backup import with merge or replace, reconnect by hash then path, skipping unknown optional sections with a notice, and invalid or newer-format-version refusal
 status: backlog
@@ -1794,17 +1795,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-210 Add file picker flow and add button in `app/lib/features/library/` with cancel handling and accessibility labels
-status: backlog
+status: ready
 depends: LIB-204
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
+updated: 2026-12-09T21:21:02Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget tests pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T21:21:02Z lead: moved to ready
 
 ### LIB-211 Add import progress sheet with cancel, background resume and accessible announcements
 status: backlog
@@ -2525,7 +2530,7 @@ depends: PLY-201
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
-updated: 2026-12-09T21:10:31Z
+updated: 2026-12-09T21:21:03Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.2. Model tier: sonnet.
 
@@ -2535,6 +2540,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T21:10:31Z lead: moved to ready
+- 2026-12-09T21:21:03Z lead: moved to ready
 
 ### PLY-203 Implement the audio_service handler with media session metadata, cover art and skip actions
 status: backlog
