@@ -50,7 +50,8 @@ agents:
   plg-104: { model: opus, role: builder }
   fnd-407: { model: haiku, role: builder, tokens: 80864 }
   ply-101: { model: sonnet, role: builder, tokens: 80000 }
-  lib-202: { model: haiku, role: builder }
+  lib-202: { model: haiku, role: builder, tokens: 70000 }
+  ply-115: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1554,24 +1555,27 @@ Log:
 - 2026-12-09T18:22:36Z lib-201: done
 
 ### LIB-202 Define `MetadataReader` interface, fake, and format fixtures for mp3, m4a, m4b, opus, flac, wav, aac in `packages/golpo_core/test/fixtures/`
-status: doing
+status: done
 agent: lib-202
-lease: 2026-12-09T19:35:14Z
 depends: LIB-201
 group: add-library
 priority: urgent
 tags: model:haiku, m1, library import
-updated: 2026-12-09T18:50:14Z
+updated: 2026-12-09T18:53:01Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.2. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (fixture manifest test passes)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (fixture manifest test passes)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:48:48Z lead: moved to ready
 - 2026-12-09T18:50:14Z lib-202: claimed
+- 2026-12-09T18:53:00Z lib-202: checked acceptance item 1
+- 2026-12-09T18:53:00Z lib-202: checked acceptance item 2
+- 2026-12-09T18:53:01Z lib-202: MetadataReader interface, fake and seven audio format fixtures with manifest test
+- 2026-12-09T18:53:01Z lib-202: done
 
 ### LIB-203 Implement the platform metadata reader for title, author, cover and duration with bounded cover re-encode
 status: backlog
@@ -2064,17 +2068,21 @@ Log:
 - 2026-12-09T18:51:23Z ply-101: done
 
 ### PLY-102 Define core interfaces `AudioBackend`, `PlaybackStore`, `BookSource`, `Clock` in `packages/golpo_core/lib/playback/` and a fake backend and fake clock for tests
-status: backlog
+status: ready
 depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
+updated: 2026-12-09T18:52:03Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `dart test packages/golpo_core` passes interface contract tests
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:52:03Z lead: moved to ready
 
 ### PLY-103 Implement `BookTimeline` mapping files and chapters to one position, with duration correction and chapter-less fallback
 status: backlog
@@ -2233,17 +2241,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-115 Write `features/playback-engine/*.feature` for the requirements from "Volume boost" to "Play while downloading" (tag @playback-engine, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: backlog
+status: ready
 depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
+updated: 2026-12-09T18:53:41Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:53:41Z lead: moved to ready
 
 ### PLY-201 Write `features/playback-background/*.feature` for every playback-background scenario (tag @playback-background) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
