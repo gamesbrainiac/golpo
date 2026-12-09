@@ -39,7 +39,7 @@ agents:
   lib-216: { model: sonnet, role: builder, tokens: 87994 }
   plg-102: { model: sonnet, role: builder, tokens: 103747 }
   fnd-405: { model: sonnet, role: builder, tokens: 75526 }
-  plg-103: { model: sonnet, role: builder }
+  plg-103: { model: sonnet, role: builder, tokens: 90000 }
   plg-105: { model: opus, role: builder }
   lib-104: { model: sonnet, role: builder }
   fnd-406: { model: sonnet, role: builder }
@@ -631,12 +631,14 @@ Log:
 - 2026-12-09T18:34:36Z fnd-405: done
 
 ### FND-406 Preserve per-tab state and implement Android back behaviour
-status: ready
+status: doing
+agent: fnd-406
+lease: 2026-12-09T19:21:29Z
 depends: FND-405
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T18:35:15Z
+updated: 2026-12-09T18:36:29Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -646,6 +648,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:35:15Z lead: moved to ready
+- 2026-12-09T18:36:29Z fnd-406: claimed
 
 ### FND-407 Add a reusable empty-state widget and apply it to all four destinations
 status: ready
@@ -3141,24 +3144,27 @@ Log:
 - 2026-12-09T18:29:44Z plg-102: done
 
 ### PLG-103 Implement identity, capability, secure-storage consistency and settings-schema validation that reports all field errors in one pass
-status: doing
+status: done
 agent: plg-103
-lease: 2026-12-09T19:17:37Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-09T18:32:37Z
+updated: 2026-12-09T18:37:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/manifest_validation_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/manifest_validation_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:30:55Z lead: moved to ready
 - 2026-12-09T18:32:37Z plg-103: claimed
+- 2026-12-09T18:37:24Z plg-103: checked acceptance item 1
+- 2026-12-09T18:37:24Z plg-103: checked acceptance item 2
+- 2026-12-09T18:37:24Z plg-103: identity, capability, storage and settings validators plus validateManifest; 13 scenarios green
+- 2026-12-09T18:37:24Z plg-103: done
 
 ### PLG-104 Implement network-permission validation and `DomainAllowlist` matching with a pinned Public Suffix List snapshot, IDNA normalisation and rejection of IP literals, localhost and public-suffix wildcards
 status: backlog
