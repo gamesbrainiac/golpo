@@ -18,6 +18,7 @@ agents:
   fnd-103: { model: haiku, role: builder, tokens: 44301 }
   fnd-402: { model: haiku, role: builder, tokens: 44210 }
   fnd-104: { model: haiku, role: builder, tokens: 46249 }
+  fnd-105: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -107,16 +108,25 @@ Log:
 - 2026-12-09T17:50:05Z fnd-104: done
 
 ### FND-105 Add shared `analysis_options.yaml` with strict lints applied to all workspace members
-status: backlog
+status: done
+agent: fnd-105
 depends: FND-104
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, repository skeleton
+updated: 2026-12-09T17:51:12Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.5. Model tier: haiku.
 
 Acceptance:
-- [ ] `dart analyze --fatal-infos` exits 0 across the workspace
+- [x] `dart analyze --fatal-infos` exits 0 across the workspace
+
+Log:
+- 2026-12-09T17:50:13Z lead: moved to ready
+- 2026-12-09T17:50:36Z fnd-105: claimed
+- 2026-12-09T17:51:12Z fnd-105: checked acceptance item 1
+- 2026-12-09T17:51:12Z fnd-105: Shared strict analysis_options.yaml applied to app and golpo_core; analyze --fatal-infos clean
+- 2026-12-09T17:51:12Z fnd-105: done
 
 ### FND-106 Add root `Makefile` with `help`, `setup`, `format`, `analyze`, `test` and `run` targets delegating to `tools/` scripts, using `flutter pub get` for workspace resolution once the app exists
 status: backlog
