@@ -33,7 +33,7 @@ agents:
   fnd-401: { model: sonnet, role: builder }
   lib-101: { model: sonnet, role: builder }
   lib-201: { model: sonnet, role: builder }
-  plg-101: { model: sonnet, role: builder }
+  plg-101: { model: sonnet, role: builder, tokens: 80000 }
 ---
 
 # Golpo
@@ -511,21 +511,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-401 Write `features/app-shell/*.feature` for every app-shell scenario with `@widget` steps, tagged `@wip <task-id>`, and register `bootstrap-foundation:app-shell` in `in-progress.txt`
-status: ready
+status: done
+agent: fnd-401
 depends: FND-208
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T18:14:35Z
+updated: 2026-12-09T18:20:21Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports app-shell fully covered or deferred and `make bdd` lists them as deferred
-- [ ] `make check` passes
+- [x] `make trace` reports app-shell fully covered or deferred and `make bdd` lists them as deferred
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:14:35Z lead: moved to ready
+- 2026-12-09T18:16:47Z fnd-401: claimed
+- 2026-12-09T18:20:18Z fnd-401: checked acceptance item 1
+- 2026-12-09T18:20:19Z fnd-401: checked acceptance item 2
+- 2026-12-09T18:20:19Z fnd-401: app-shell: 8 feature files, 15 scenarios deferred to FND-404..411, trace registered
+- 2026-12-09T18:20:21Z fnd-401: done
 
 ### FND-402 Add design tokens (colours, spacing, radii, type scale) to `packages/golpo_core/lib/design/tokens.dart` from the mockup values
 status: done
@@ -1144,12 +1150,14 @@ Acceptance:
 ## add-library
 
 ### LIB-101 Write `features/library-persistence/*.feature` for the requirements from "Library survives restart" to "File references are relative" (tagged @library-persistence, each scenario also `@wip <id of the task that implements it>`) with failing step definitions
-status: ready
+status: doing
+agent: lib-101
+lease: 2026-12-09T19:01:07Z
 depends: FND-208
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T18:14:36Z
+updated: 2026-12-09T18:16:07Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.1. Model tier: sonnet.
 
@@ -1159,6 +1167,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:14:36Z lead: moved to ready
+- 2026-12-09T18:16:07Z lib-101: claimed
 
 ### LIB-102 Add Drift schema v1 in `packages/golpo_core/lib/library/db/` for items, book_parts, chapters, progress (position, finished, position before finish, last pause time, optional book speed, last played time) and settings with UUID identity
 status: backlog
@@ -1395,12 +1404,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-201 Write `features/library-import/*.feature` for the requirements from "Import audio files with the system file picker" to "Import zip archives" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: ready
+status: doing
+agent: lib-201
+lease: 2026-12-09T19:01:02Z
 depends: FND-208
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T18:14:36Z
+updated: 2026-12-09T18:16:02Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.1. Model tier: sonnet.
 
@@ -1410,6 +1421,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:14:36Z lead: moved to ready
+- 2026-12-09T18:16:02Z lib-201: claimed
 
 ### LIB-202 Define `MetadataReader` interface, fake, and format fixtures for mp3, m4a, m4b, opus, flac, wav, aac in `packages/golpo_core/test/fixtures/`
 status: backlog
@@ -3002,21 +3014,27 @@ Acceptance:
 ## add-plugin-runtime
 
 ### PLG-101 Write `features/plugin-package/*.feature` mirroring every plugin-package spec scenario (tagged `@plugin-package`) with failing step definitions and a fixture builder stub
-status: ready
+status: done
+agent: plg-101
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-09T18:14:36Z
+updated: 2026-12-09T18:20:14Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @plugin-package scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @plugin-package scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:14:36Z lead: moved to ready
+- 2026-12-09T18:16:05Z plg-101: claimed
+- 2026-12-09T18:20:11Z plg-101: checked acceptance item 1
+- 2026-12-09T18:20:12Z plg-101: checked acceptance item 2
+- 2026-12-09T18:20:12Z plg-101: 54 plugin-package scenarios written, deferred by task, stub steps and fixture builder added
+- 2026-12-09T18:20:14Z plg-101: done
 
 ### PLG-102 Add `PluginManifest` model, JSON parsing and the structured `PackageError` type with stable codes in `packages/golpo_core/lib/src/plugins/`
 status: backlog
