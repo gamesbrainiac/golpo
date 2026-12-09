@@ -8,10 +8,12 @@ library;
 import 'package:golpo_bdd/golpo_bdd.dart';
 
 import 'plugin_package_steps.dart';
+import 'plugin_sandbox_steps.dart';
 
 /// Builds the registry used to run this package's `@domain` features.
 StepRegistry buildHostDomainRegistry() {
   final registry = StepRegistry();
   registerPluginPackageSteps(registry);
+  registerPluginSandboxSteps(registry);
   return registry;
 }

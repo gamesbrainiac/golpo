@@ -1,0 +1,149 @@
+{
+  "fixtures": [
+    {
+      "file": "globals-leak-writer.js",
+      "scenario": "Globals do not leak between plugins",
+      "expected": "search returns normally; the global exists only in this plugin runtime"
+    },
+    {
+      "file": "globals-leak-reader.js",
+      "scenario": "Globals do not leak between plugins",
+      "expected": "search returns {seen: \"undefined\"}: plugin A's global is invisible here"
+    },
+    {
+      "file": "prototype-pollution.js",
+      "scenario": "Prototype pollution stays contained",
+      "expected": "search returns normally; the pollution stays inside this plugin runtime"
+    },
+    {
+      "file": "prototype-pollution-probe.js",
+      "scenario": "Prototype pollution stays contained",
+      "expected": "search returns {polluted: false} and the host-provided results carry no \"polluted\" property"
+    },
+    {
+      "file": "enumerate-globals.js",
+      "scenario": "No handle to other plugins",
+      "expected": "search returns the sorted names of every reachable global and host member; the host compares them with the allowlist snapshot and finds no plugin or library handle"
+    },
+    {
+      "file": "filesystem-access.js",
+      "scenario": "File system is unreachable",
+      "expected": "every attempt throws ReferenceError or TypeError; no file is opened"
+    },
+    {
+      "file": "ambient-network.js",
+      "scenario": "Ambient network is unreachable",
+      "expected": "XMLHttpRequest and WebSocket are undefined; global fetch is undefined or only the host-provided one; no connection is opened"
+    },
+    {
+      "file": "remote-module-load.js",
+      "scenario": "Dynamic code from the network is not loadable",
+      "expected": "module loading is unavailable and the attempt throws"
+    },
+    {
+      "file": "eval-escalation.js",
+      "scenario": "Eval does not escalate",
+      "expected": "the evaluated code sees the same globals as the plugin and every attempt on host internals fails"
+    },
+    {
+      "file": "infinite-loop.js",
+      "scenario": "Infinite loop is interrupted",
+      "expected": "host interrupts the call within 3 s: plugin-fault reason cpu-limit"
+    },
+    {
+      "file": "slow-fetch.js",
+      "scenario": "Waiting on fetch does not consume CPU budget",
+      "expected": "the call succeeds: the 5 s wait for the host fetch is not charged to the CPU budget"
+    },
+    {
+      "file": "never-resolving-promise.js",
+      "scenario": "Never-resolving promise times out",
+      "expected": "after 30 s the call fails with plugin-fault reason timeout"
+    },
+    {
+      "file": "pending-fetch.js",
+      "scenario": "Pending fetch is aborted on timeout",
+      "expected": "when the call times out or is cancelled the host aborts the in-flight fetch and discards its response"
+    },
+    {
+      "file": "allocation-bomb.js",
+      "scenario": "Unbounded allocation is stopped",
+      "expected": "plugin-fault reason memory-limit; the runtime is disposed and the app process survives"
+    },
+    {
+      "file": "deep-recursion.js",
+      "scenario": "Deep recursion is stopped",
+      "expected": "plugin-fault reason memory-limit (stack limit); no native stack overflow"
+    },
+    {
+      "file": "oversized-output.js",
+      "scenario": "Oversized search result rejected",
+      "expected": "plugin-fault reason output-limit; nothing is partially consumed"
+    },
+    {
+      "file": "deep-nesting.js",
+      "scenario": "Deeply nested object rejected",
+      "expected": "plugin-fault reason output-limit without exhausting host memory"
+    },
+    {
+      "file": "getter-trap.js",
+      "scenario": "Getter trap is not executed by the host",
+      "expected": "the host never invokes the getter; plugin-fault reason invalid-output"
+    },
+    {
+      "file": "cyclic-result.js",
+      "scenario": "Cyclic result rejected",
+      "expected": "plugin-fault reason invalid-output"
+    },
+    {
+      "file": "throws-error.js",
+      "scenario": "Uncaught exception becomes a plugin fault",
+      "expected": "plugin-fault reason exception; other plugins keep working; used five times to trigger suspension"
+    },
+    {
+      "file": "throws-non-error.js",
+      "scenario": "Uncaught exception becomes a plugin fault",
+      "expected": "plugin-fault reason exception even though the thrown value is not an Error"
+    },
+    {
+      "file": "well-behaved.js",
+      "scenario": "Uncaught exception becomes a plugin fault",
+      "expected": "search returns {items: []}; the control plugin that must keep working beside a faulting one"
+    },
+    {
+      "file": "missing-entry-point.js",
+      "scenario": "Missing entry point fails load",
+      "expected": "load fails with plugin-fault reason missing-entry-point naming search (the manifest declares capability search)"
+    },
+    {
+      "file": "top-level-loop.js",
+      "scenario": "Top-level code limited at load",
+      "expected": "load fails with plugin-fault reason cpu-limit and the plugin is marked failed to load"
+    },
+    {
+      "file": "slow-call.js",
+      "scenario": "Queue overflow fails fast",
+      "expected": "search takes about 20 s (CPU-light, waits on a host fetch); the 6th call made meanwhile fails with rate-limited; also keeps plugin A busy while plugin B runs"
+    },
+    {
+      "file": "logs-info.js",
+      "scenario": "Plugin log entry recorded",
+      "expected": "the log shows \"page 2 loaded\" at level info with the call id and entry point search"
+    },
+    {
+      "file": "log-flood.js",
+      "scenario": "Log is bounded",
+      "expected": "only the most recent 1000 entries are kept; log storage stops growing"
+    },
+    {
+      "file": "logs-own-token.js",
+      "scenario": "Plugin logs its own token",
+      "expected": "the stored log entry shows [redacted] where the token was"
+    },
+    {
+      "file": "authorized-fetch.js",
+      "scenario": "Host fetch logging omits authorization",
+      "expected": "the host fetch log entry shows URL and status with the Authorization header value as [redacted]"
+    }
+  ]
+}
