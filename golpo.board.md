@@ -56,7 +56,7 @@ agents:
   fnd-408: { model: sonnet, role: builder, tokens: 79701 }
   lib-204: { model: opus, role: builder }
   ply-103: { model: sonnet, role: builder, tokens: 90000 }
-  fnd-410: { model: haiku, role: builder }
+  fnd-410: { model: haiku, role: builder, tokens: 70000 }
   plg-107: { model: opus, role: builder }
   ply-104: { model: opus, role: builder }
 ---
@@ -741,24 +741,27 @@ Log:
 - 2026-12-09T18:56:52Z fnd-409: done
 
 ### FND-410 Add version, build number and open-source licences to Settings
-status: doing
+status: done
 agent: fnd-410
-lease: 2026-12-09T20:36:40Z
 depends: FND-404
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, app shell
-updated: 2026-12-09T19:51:40Z
+updated: 2026-12-09T19:56:07Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.10. Model tier: haiku.
 
 Acceptance:
-- [ ] "Viewing version" scenario passes
-- [ ] `make check` passes
+- [x] "Viewing version" scenario passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:39:40Z lead: moved to ready
 - 2026-12-09T19:51:40Z fnd-410: claimed
+- 2026-12-09T19:56:06Z fnd-410: checked acceptance item 1
+- 2026-12-09T19:56:06Z fnd-410: checked acceptance item 2
+- 2026-12-09T19:56:07Z fnd-410: About section with version, build number and licences; Viewing version scenario green
+- 2026-12-09T19:56:07Z fnd-410: done
 
 ### FND-411 Add a cold-start benchmark `tools/bench/cold-start.sh` and a startup test asserting nothing awaits network or database before the first frame, and document the benchmark in `docs/performance.md`
 status: backlog
@@ -2143,12 +2146,14 @@ Log:
 - 2026-12-09T19:53:46Z ply-103: done
 
 ### PLY-104 Implement the `PlaybackEngine` state machine for play, pause, resume and seek with clamping
-status: ready
+status: doing
+agent: ply-104
+lease: 2026-12-09T20:40:13Z
 depends: PLY-103
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T19:54:34Z
+updated: 2026-12-09T19:55:13Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.4. Model tier: opus.
 
@@ -2158,6 +2163,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T19:54:34Z lead: moved to ready
+- 2026-12-09T19:55:13Z ply-104: claimed
 
 ### PLY-105 Add skip back and forward with configurable intervals and persisted playback settings in a `playback_settings` table registered through the library's registration API
 status: backlog
