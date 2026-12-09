@@ -53,7 +53,7 @@ agents:
   lib-202: { model: haiku, role: builder, tokens: 70000 }
   ply-115: { model: sonnet, role: builder }
   ply-102: { model: sonnet, role: builder, tokens: 139093 }
-  fnd-408: { model: sonnet, role: builder }
+  fnd-408: { model: sonnet, role: builder, tokens: 79701 }
   lib-204: { model: opus, role: builder }
   ply-103: { model: sonnet, role: builder }
 ---
@@ -691,24 +691,27 @@ Log:
 - 2026-12-09T18:45:29Z fnd-407: done
 
 ### FND-408 Implement the theme mode setting (System, Dark, Light) with persistence and live system switching
-status: doing
+status: done
 agent: fnd-408
-lease: 2026-12-09T20:28:19Z
 depends: FND-404
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T19:43:19Z
+updated: 2026-12-09T19:48:14Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Following the system" and "Explicit choice persists" scenarios pass
-- [ ] `make check` passes
+- [x] "Following the system" and "Explicit choice persists" scenarios pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:39:40Z lead: moved to ready
 - 2026-12-09T19:43:19Z fnd-408: claimed
+- 2026-12-09T19:48:14Z fnd-408: checked acceptance item 1
+- 2026-12-09T19:48:14Z fnd-408: checked acceptance item 2
+- 2026-12-09T19:48:14Z fnd-408: Theme mode setting with shared_preferences; Appearance radio list; both scenarios pass
+- 2026-12-09T19:48:14Z fnd-408: done
 
 ### FND-409 Handle safe areas, 200% text scale, rotation without losing state, and the landscape navigation rail with multi-column lists
 status: done
@@ -2111,12 +2114,14 @@ Log:
 - 2026-12-09T19:46:23Z ply-102: done
 
 ### PLY-103 Implement `BookTimeline` mapping files and chapters to one position, with duration correction and chapter-less fallback
-status: ready
+status: doing
+agent: ply-103
+lease: 2026-12-09T20:34:12Z
 depends: PLY-102
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T19:47:16Z
+updated: 2026-12-09T19:49:12Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.3. Model tier: sonnet.
 
@@ -2126,6 +2131,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T19:47:16Z lead: moved to ready
+- 2026-12-09T19:49:12Z ply-103: claimed
 
 ### PLY-104 Implement the `PlaybackEngine` state machine for play, pause, resume and seek with clamping
 status: backlog
