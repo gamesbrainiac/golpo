@@ -7,6 +7,7 @@ export 'library/db/tables.dart';
 export 'library/drift_library_repository.dart';
 export 'library/drift_progress_store.dart';
 export 'library/library_repository.dart';
+export 'library/metadata_reader.dart';
 export 'library/models.dart';
 export 'library/normalize.dart';
 export 'library/progress_store.dart';
