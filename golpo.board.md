@@ -58,9 +58,9 @@ agents:
   ply-103: { model: sonnet, role: builder, tokens: 90000 }
   fnd-410: { model: haiku, role: builder, tokens: 70000 }
   plg-107: { model: opus, role: builder, tokens: 237583 }
-  ply-104: { model: opus, role: builder }
-  lib-301: { model: sonnet, role: builder }
-  lib-203: { model: sonnet, role: builder }
+  ply-104: { model: opus, role: builder, tokens: 202115 }
+  lib-301: { model: sonnet, role: builder, tokens: 84126 }
+  lib-203: { model: sonnet, role: builder, tokens: 171229 }
   fnd-411: { model: sonnet, role: builder }
 ---
 

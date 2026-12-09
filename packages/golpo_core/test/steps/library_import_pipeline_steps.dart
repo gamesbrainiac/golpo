@@ -62,6 +62,9 @@ final class ImportWorld {
 
   String get rootPath => memory == null ? diskRoot : '/root';
 
+  /// Whether imports use the real tag reader instead of the fake.
+  bool realReader = false;
+
   /// Metadata the fake reader answers, by file name.
   final Map<String, Object> metadata = {};
 
@@ -77,7 +80,9 @@ final class ImportWorld {
 
   ImportPipeline pipeline() => ImportPipeline(
     repository: library.repo,
-    metadataReader: FakeMetadataReader(metadata, true),
+    metadataReader: realReader
+        ? const TagMetadataReader()
+        : FakeMetadataReader(metadata, true),
     storageRoot: FixedStorageRoot(rootPath),
     fileSystem: fileSystem,
     copyEngine: InProcessCopyEngine(fileSystem),
