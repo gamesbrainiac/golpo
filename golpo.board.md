@@ -53,6 +53,7 @@ agents:
   lib-202: { model: haiku, role: builder, tokens: 70000 }
   ply-115: { model: sonnet, role: builder }
   ply-102: { model: sonnet, role: builder }
+  fnd-408: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -688,12 +689,14 @@ Log:
 - 2026-12-09T18:45:29Z fnd-407: done
 
 ### FND-408 Implement the theme mode setting (System, Dark, Light) with persistence and live system switching
-status: ready
+status: doing
+agent: fnd-408
+lease: 2026-12-09T20:28:19Z
 depends: FND-404
 group: bootstrap-foundation
 priority: urgent
 tags: model:sonnet, m1, app shell
-updated: 2026-12-09T18:39:40Z
+updated: 2026-12-09T19:43:19Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.8. Model tier: sonnet.
 
@@ -703,6 +706,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T18:39:40Z lead: moved to ready
+- 2026-12-09T19:43:19Z fnd-408: claimed
 
 ### FND-409 Handle safe areas, 200% text scale, rotation without losing state, and the landscape navigation rail with multi-column lists
 status: done
@@ -2073,12 +2077,14 @@ Log:
 - 2026-12-09T18:51:23Z ply-101: done
 
 ### PLY-102 Define core interfaces `AudioBackend`, `PlaybackStore`, `BookSource`, `Clock` in `packages/golpo_core/lib/playback/` and a fake backend and fake clock for tests
-status: ready
+status: doing
+agent: ply-102
+lease: 2026-12-09T20:27:09Z
 depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T18:58:04Z
+updated: 2026-12-09T19:42:09Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.2. Model tier: sonnet.
 
@@ -2091,6 +2097,7 @@ Log:
 - 2026-12-09T18:53:52Z ply-102: claimed
 - 2026-12-09T18:58:04Z ply-102: Paused by lead on 2026-12-09 to save tokens; partial work, if any, is uncommitted in the agent worktree under .claude/worktrees
 - 2026-12-09T18:58:04Z ply-102: released
+- 2026-12-09T19:42:09Z ply-102: claimed
 
 ### PLY-103 Implement `BookTimeline` mapping files and chapters to one position, with duration correction and chapter-less fallback
 status: backlog
@@ -2249,24 +2256,30 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-115 Write `features/playback-engine/*.feature` for the requirements from "Volume boost" to "Play while downloading" (tag @playback-engine, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: ready
+status: done
+agent: ply-115
 depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T18:58:04Z
+updated: 2026-12-09T19:44:18Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
-- [ ] `make check` passes
+- [x] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:53:41Z lead: moved to ready
 - 2026-12-09T18:54:56Z ply-115: claimed
 - 2026-12-09T18:58:04Z ply-115: Paused by lead on 2026-12-09 to save tokens; partial work, if any, is uncommitted in the agent worktree under .claude/worktrees
 - 2026-12-09T18:58:04Z ply-115: released
+- 2026-12-09T19:42:09Z ply-115: claimed
+- 2026-12-09T19:44:18Z ply-115: checked acceptance item 1
+- 2026-12-09T19:44:18Z ply-115: checked acceptance item 2
+- 2026-12-09T19:44:18Z ply-115: 7 feature files, 24 deferred scenarios, steps registered, trace 46/46
+- 2026-12-09T19:44:18Z ply-115: done
 
 ### PLY-201 Write `features/playback-background/*.feature` for every playback-background scenario (tag @playback-background) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
@@ -3263,12 +3276,14 @@ Log:
 - 2026-12-09T18:37:24Z plg-103: done
 
 ### PLG-104 Implement network-permission validation and `DomainAllowlist` matching with a pinned Public Suffix List snapshot, IDNA normalisation and rejection of IP literals, localhost and public-suffix wildcards
-status: ready
+status: doing
+agent: plg-104
+lease: 2026-12-09T20:27:09Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-09T18:58:03Z
+updated: 2026-12-09T19:42:09Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.4. Model tier: opus.
 
@@ -3282,6 +3297,7 @@ Log:
 - 2026-12-09T18:55:30Z plg-104: heartbeat
 - 2026-12-09T18:58:03Z plg-104: Paused by lead on 2026-12-09 to save tokens; partial work, if any, is uncommitted in the agent worktree under .claude/worktrees
 - 2026-12-09T18:58:03Z plg-104: released
+- 2026-12-09T19:42:09Z plg-104: claimed
 
 ### PLG-105 Implement the strict manifest reader (UTF-8 only, duplicate-key rejection) and RFC 8785 canonical JSON encoder with the JCS reference test vectors
 status: done
