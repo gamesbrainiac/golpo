@@ -1,3 +1,4 @@
 # One <change>:<capability> per line, added by the task that writes the capability's feature files.
 # Capabilities of active changes that are not listed here are reported as "not yet enforced".
 bootstrap-foundation:bdd-traceability
+add-plugin-runtime:plugin-package
