@@ -1,0 +1,8 @@
+name: golpo_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/golpo_core

@@ -14,7 +14,8 @@ x-source: openspec/changes/*/tasks.md
 agents:
   lead: { model: fable, role: orchestrator }
   fnd-101: { model: haiku, role: builder, tokens: 40185 }
-  fnd-102: { model: haiku, role: builder }
+  fnd-102: { model: haiku, role: builder, tokens: 38520 }
+  fnd-103: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -62,16 +63,25 @@ Log:
 - 2026-12-09T17:43:21Z fnd-102: done
 
 ### FND-103 Create the Dart workspace: root `pubspec.yaml` with workspace members and `packages/golpo_core` as an empty pure-Dart package with one passing placeholder test
-status: backlog
+status: done
+agent: fnd-103
 depends: FND-102
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, repository skeleton
+updated: 2026-12-09T17:44:29Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.3. Model tier: haiku.
 
 Acceptance:
-- [ ] `dart pub get && dart test packages/golpo_core` passes
+- [x] `dart pub get && dart test packages/golpo_core` passes
+
+Log:
+- 2026-12-09T17:43:36Z lead: moved to ready
+- 2026-12-09T17:43:56Z fnd-103: claimed
+- 2026-12-09T17:44:29Z fnd-103: checked acceptance item 1
+- 2026-12-09T17:44:29Z fnd-103: Dart workspace with golpo_core; pub get, test, analyze, format clean via fvm dart
+- 2026-12-09T17:44:29Z fnd-103: done
 
 ### FND-104 Create the Flutter app in `app/` with bundle id, iOS 16.1 and Android API 26 minimums, depending on `golpo_core` and joined to the workspace
 status: backlog
