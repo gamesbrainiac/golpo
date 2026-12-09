@@ -12,6 +12,7 @@ import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import 'fake_timers.dart';
 import 'registry.dart';
 
 /// The database file, repository and bookkeeping of one scenario.
@@ -33,6 +34,13 @@ class LibraryWorld {
   final File _file;
   late LibraryDatabase db;
   late DriftLibraryRepository repo;
+  late DriftProgressStore store;
+
+  /// Fake timers driving the progress store's write debounce.
+  FakeTimers timers = FakeTimers();
+
+  /// The progress store's clock; steps move it to place events in time.
+  DateTime now = DateTime(2026, 12, 9, 12);
 
   /// Named values remembered between steps.
   final Map<String, Object?> memo = {};
@@ -40,10 +48,14 @@ class LibraryWorld {
   void _open({WriteStepHook? hook}) {
     db = LibraryDatabase(NativeDatabase(_file));
     repo = DriftLibraryRepository(db, writeStepHook: hook);
+    timers = FakeTimers();
+    store = DriftProgressStore(db, clock: () => now, timers: timers.create);
   }
 
   /// Closes the database and opens the same file again (an app restart).
   Future<void> relaunch() async {
+    // Backgrounding flushes pending positions before the process ends.
+    await store.close();
     await db.close();
     _open();
   }

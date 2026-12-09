@@ -23,6 +23,9 @@ enum LibraryErrorKind {
 
   /// A title is empty after trimming.
   invalidTitle,
+
+  /// A per-book speed is outside the supported range.
+  invalidSpeed,
 }
 
 /// Thrown when a repository call is refused. The library is left unchanged.

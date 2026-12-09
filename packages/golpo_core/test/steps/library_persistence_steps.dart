@@ -5,12 +5,14 @@
 /// the scenario's `@LIB-1xx` tag implements it.
 library;
 
+import 'library_progress_steps.dart';
 import 'library_repository_world.dart';
 import 'registry.dart';
 
 /// Registers the library-persistence steps.
 void registerLibraryPersistenceSteps(StepRegistry registry) {
   registerLibraryRepositorySteps(registry);
+  registerLibraryProgressSteps(registry);
   registry.define('the bookmarks feature registered a backup section', (
     ctx,
     args,
@@ -213,66 +215,6 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
       );
     },
   );
-  registry.define('a position of {string} is recorded for a book', (ctx, args) {
-    throw UnimplementedError('a position of {string} is recorded for a book');
-  });
-  registry.define(
-    'after restart the book shows the matching progress percent',
-    (ctx, args) {
-      throw UnimplementedError(
-        'after restart the book shows the matching progress percent',
-      );
-    },
-  );
-  registry.define(
-    'a stored position exceeds the book duration, for example after a file was replaced',
-    (ctx, args) {
-      throw UnimplementedError(
-        'a stored position exceeds the book duration, for example after a file was replaced',
-      );
-    },
-  );
-  registry.define('it is clamped to the duration', (ctx, args) {
-    throw UnimplementedError('it is clamped to the duration');
-  });
-  registry.define('positions are recorded every few seconds', (ctx, args) {
-    throw UnimplementedError('positions are recorded every few seconds');
-  });
-  registry.define('the library list does not visibly stutter', (ctx, args) {
-    throw UnimplementedError('the library list does not visibly stutter');
-  });
-  registry.define('book {string} was played after book {string}', (ctx, args) {
-    throw UnimplementedError('book {string} was played after book {string}');
-  });
-  registry.define('the last played book is requested', (ctx, args) {
-    throw UnimplementedError('the last played book is requested');
-  });
-  registry.define('book {string} is returned', (ctx, args) {
-    throw UnimplementedError('book {string} is returned');
-  });
-  registry.define(
-    'book {string} has speed {double} and was paused at {string} two hours ago',
-    (ctx, args) {
-      throw UnimplementedError(
-        'book {string} has speed {double} and was paused at {string} two hours ago',
-      );
-    },
-  );
-  registry.define('the app is restarted', (ctx, args) {
-    throw UnimplementedError('the app is restarted');
-  });
-  registry.define('the speed and the pause time are still stored', (ctx, args) {
-    throw UnimplementedError('the speed and the pause time are still stored');
-  });
-  registry.define('a book was marked finished at {string}', (ctx, args) {
-    throw UnimplementedError('a book was marked finished at {string}');
-  });
-  registry.define('it is marked unfinished', (ctx, args) {
-    throw UnimplementedError('it is marked unfinished');
-  });
-  registry.define('its position is {string} again', (ctx, args) {
-    throw UnimplementedError('its position is {string} again');
-  });
   registry.define(
     'a database at the previous schema version with books and positions',
     (ctx, args) {

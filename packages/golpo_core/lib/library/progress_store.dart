@@ -1,0 +1,123 @@
+/// Progress storage for books: position, finished state, pause time,
+/// per-book speed and last played time.
+library;
+
+import 'models.dart';
+
+/// Lowest per-book playback speed accepted.
+const double minBookSpeed = 0.5;
+
+/// Highest per-book playback speed accepted.
+const double maxBookSpeed = 4.0;
+
+/// The stored playback state of one book.
+final class BookProgress {
+  const BookProgress({
+    required this.bookId,
+    this.positionMs = 0,
+    this.finished = false,
+    this.positionBeforeFinishMs,
+    this.lastPauseAt,
+    this.speed,
+    this.lastPlayedAt,
+  });
+
+  /// The book this belongs to.
+  final String bookId;
+
+  /// Position in milliseconds from the start of the book, within the book's
+  /// duration.
+  final int positionMs;
+
+  /// Whether the book is marked finished.
+  final bool finished;
+
+  /// The position kept when the book was marked finished, so unfinishing can
+  /// restore it. Null while the book is not finished.
+  final int? positionBeforeFinishMs;
+
+  /// When playback last paused (input to smart rewind); null if never.
+  final DateTime? lastPauseAt;
+
+  /// Per-book speed; null means use the global default.
+  final double? speed;
+
+  /// When the book was last played; null if never.
+  final DateTime? lastPlayedAt;
+
+  /// Progress as a fraction of [durationMs], 0 to 1; 0 when the duration is
+  /// unknown.
+  double fraction(int durationMs) =>
+      durationMs <= 0 ? 0 : (positionMs / durationMs).clamp(0.0, 1.0);
+
+  @override
+  bool operator ==(Object other) =>
+      other is BookProgress &&
+      other.bookId == bookId &&
+      other.positionMs == positionMs &&
+      other.finished == finished &&
+      other.positionBeforeFinishMs == positionBeforeFinishMs &&
+      other.lastPauseAt == lastPauseAt &&
+      other.speed == speed &&
+      other.lastPlayedAt == lastPlayedAt;
+
+  @override
+  int get hashCode => Object.hash(
+    bookId,
+    positionMs,
+    finished,
+    positionBeforeFinishMs,
+    lastPauseAt,
+    speed,
+    lastPlayedAt,
+  );
+
+  @override
+  String toString() =>
+      'BookProgress($bookId, ${positionMs}ms, finished: $finished)';
+}
+
+/// Reads and writes [BookProgress].
+///
+/// Position updates are coalesced (see implementations); every other write is
+/// immediate and also flushes the book's pending position first, so writes
+/// never reorder.
+abstract interface class ProgressStore {
+  /// The progress of [bookId], or null when no such book exists. A book that
+  /// was never played reads as a default (position 0). A pending unwritten
+  /// position is included, and the position is clamped to the current book
+  /// duration.
+  Future<BookProgress?> getProgress(String bookId);
+
+  /// Emits the stored progress of [bookId] whenever it changes (only written
+  /// values, not pending ones); null when the book does not exist.
+  Stream<BookProgress?> watchProgress(String bookId);
+
+  /// Records [positionMs] for [bookId], clamped to 0..duration. The write is
+  /// debounced; call [flush] to force it.
+  Future<void> setPosition(String bookId, int positionMs);
+
+  /// Writes every pending position now (pause, book switch, backgrounding).
+  Future<void> flush();
+
+  /// Marks [bookId] finished, remembering the position before finish and
+  /// moving the position to the end. No change if already finished.
+  Future<void> markFinished(String bookId);
+
+  /// Clears the finished flag and restores the position before finish.
+  Future<void> markUnfinished(String bookId);
+
+  /// Records that playback paused now (also flushes the position).
+  Future<void> recordPause(String bookId);
+
+  /// Records that [bookId] was played now.
+  Future<void> recordPlayed(String bookId);
+
+  /// Sets the per-book speed, or clears it with null. Throws a
+  /// [LibraryException] of kind `invalidSpeed` outside
+  /// [minBookSpeed]..[maxBookSpeed].
+  Future<void> setSpeed(String bookId, double? speed);
+
+  /// The most recently played book that is not finished, or null.
+  Future<LibraryBook?> lastPlayedBook();
+}
