@@ -43,15 +43,34 @@ function fixtureResult(world) {
   return doc.suites[0].results.find((r) => r.scenario === 'Tagged fixture scenario');
 }
 
-// Steps not yet implemented stay pending; their scenarios are tagged @wip with the owning task.
-// Cucumber checks handler arity against the number of expression parameters,
-// so build a pending handler that declares one argument per parameter.
-const pending = (n = 0) => Object.defineProperty(() => 'pending', 'length', { value: n });
+const CHECK_SH = join(REPO, 'tools/check.sh');
+
+function ensureFixture(world) {
+  if (!world.repoDir) world.createFixtureRepo();
+}
+
+const specWithScenario = (cap, name) =>
+  `# ${cap} Specification\n\n## Requirements\n\n### Requirement: Behaviour\nText.\n\n#### Scenario: ${name}\n- **WHEN** x\n- **THEN** y\n`;
 
 // Preconditions (Given)
-Given('a capability of an active change is not listed as in progress', pending());
-Given('that capability has no feature files', pending());
-Given('an implementation task is submitted for a capability that has no feature files', pending());
+// A change spec for a capability that is not listed in tools/trace/in-progress.txt.
+Given('a capability of an active change is not listed as in progress', function () {
+  ensureFixture(this);
+  this.notEnforced = { cap: 'drafted-cap', name: 'Behaviour not yet written as features' };
+  this.writeSpec(this.notEnforced.cap, specWithScenario(this.notEnforced.cap, this.notEnforced.name), {
+    change: 'drafted-change',
+  });
+});
+Given('that capability has no feature files', function () {
+  ensureFixture(this);
+  assert.ok(!existsSync(join(this.repoDir, 'features')), 'the fixture must not have a features/ directory');
+});
+// A change spec listed in-progress with no feature files: the check must fail.
+Given('an implementation task is submitted for a capability that has no feature files', function () {
+  ensureFixture(this);
+  this.writeSpec('build-cap', specWithScenario('build-cap', 'Behaviour without features'), { change: 'build-change' });
+  this.writeInProgress(['build-change:build-cap']);
+});
 // Fixture repo with one @tooling feature whose step fails with a known assertion message.
 // Its step file imports cucumber through a node_modules symlink to tools/node_modules.
 Given('one scenario fails', function () {
@@ -137,14 +156,12 @@ function makeBdd(world, extraEnv = {}) {
   });
 }
 When('{string} runs', function (command) {
-  if (command !== 'make bdd') return 'pending';
+  assert.equal(command, 'make bdd');
   makeBdd(this);
-  return undefined;
 });
 When('{string} runs with GOLPO_IN_CONTAINER=1', function (command) {
-  if (command !== 'make bdd') return 'pending';
+  assert.equal(command, 'make bdd');
   makeBdd(this, { GOLPO_IN_CONTAINER: '1' });
-  return undefined;
 });
 
 // Outcomes (Then)
@@ -182,7 +199,14 @@ Then('the check fails', function () {
   this.assertExitCode(1);
   for (const text of this.expectInOutput ?? []) this.assertOutputContains(text);
 });
-Then('the check does not report its scenarios as missing', pending());
+Then('the check does not report its scenarios as missing', function () {
+  const { cap, name } = this.notEnforced;
+  this.assertExitCode(0);
+  this.assertOutputContains('not yet enforced');
+  this.assertOutputContains(`${cap} (drafted-change)`);
+  this.assertOutputLacks(`${cap}: ${name}`);
+  this.assertOutputLacks('Missing feature scenarios:');
+});
 Then('the traceability report lists the scenario under deferred with the task id {string}', function (taskId) {
   const doc = fixtureResult(this);
   assert.equal(doc.status, 'deferred');
@@ -201,7 +225,12 @@ Then('the report lists the scenario as owner-run', function () {
   assert.equal(fixtureResult(this).status, 'owner-run');
   this.assertOutputContains('Owner-run');
 });
-Then('the task cannot pass {string}', pending(1));
+Then('the task cannot pass {string}', function (command) {
+  assert.equal(command, 'make check');
+  this.run(CHECK_SH, [], { env: { GOLPO_CHECK_STEPS: 'trace', GOLPO_CHECK_ROOT: this.repoDir } });
+  this.assertFailed();
+  assert.match(this.result.stdout, /^FAIL trace$/m, this.result.stdout);
+});
 Then('the summary shows the feature, the scenario, the failing step and the assertion message', function () {
   this.assertFailed();
   this.assertOutputContains('Fixture feature');

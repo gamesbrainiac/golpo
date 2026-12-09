@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: trace help setup bdd format format-fix analyze test run build-android-host install-android run-android test-tools-android
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android-host install-android run-android test-tools-android
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -42,3 +42,6 @@ bdd: ## Run all BDD suites (domain, widget, tooling) and write build/bdd/results
 
 trace: ## Check spec scenarios have feature scenarios
 	node tools/trace/trace.mjs
+
+check: ## Run every local gate (format, analyze, test, bdd, trace)
+	tools/check.sh

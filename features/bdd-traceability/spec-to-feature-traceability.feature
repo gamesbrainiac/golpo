@@ -16,7 +16,6 @@ Feature: Spec to feature traceability
     Then the check exits zero
     And the check prints the covered count per capability
 
-  @wip @FND-208
   Scenario: Capability not yet enforced
     Given a capability of an active change is not listed as in progress
     And that capability has no feature files
