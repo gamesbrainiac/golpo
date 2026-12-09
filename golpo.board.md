@@ -47,6 +47,8 @@ agents:
   fnd-409: { model: sonnet, role: builder }
   lib-105: { model: sonnet, role: builder }
   lib-103: { model: sonnet, role: builder }
+  plg-104: { model: opus, role: builder }
+  fnd-407: { model: haiku, role: builder, tokens: 80864 }
 ---
 
 # Golpo
@@ -658,22 +660,28 @@ Log:
 - 2026-12-09T18:39:04Z fnd-406: done
 
 ### FND-407 Add a reusable empty-state widget and apply it to all four destinations
-status: ready
+status: done
+agent: fnd-407
 depends: FND-404
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, app shell
-updated: 2026-12-09T18:39:40Z
+updated: 2026-12-09T18:45:29Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.7. Model tier: haiku.
 
 Acceptance:
-- [ ] "Empty library" scenario passes and a golden test of the widget passes
-- [ ] `make check` passes
+- [x] "Empty library" scenario passes and a golden test of the widget passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T18:35:15Z lead: moved to ready
 - 2026-12-09T18:39:40Z lead: moved to ready
+- 2026-12-09T18:45:13Z fnd-407: claimed
+- 2026-12-09T18:45:29Z fnd-407: checked acceptance item 1
+- 2026-12-09T18:45:29Z fnd-407: checked acceptance item 2
+- 2026-12-09T18:45:29Z fnd-407: Reusable empty-state widget on all four tabs; Empty library scenario green; goldens added
+- 2026-12-09T18:45:29Z fnd-407: done
 
 ### FND-408 Implement the theme mode setting (System, Dark, Light) with persistence and live system switching
 status: ready
@@ -3204,17 +3212,24 @@ Log:
 - 2026-12-09T18:37:24Z plg-103: done
 
 ### PLG-104 Implement network-permission validation and `DomainAllowlist` matching with a pinned Public Suffix List snapshot, IDNA normalisation and rejection of IP literals, localhost and public-suffix wildcards
-status: backlog
+status: doing
+agent: plg-104
+lease: 2026-12-09T19:30:26Z
 depends: PLG-102
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
+updated: 2026-12-09T18:45:26Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.4. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/plugins/domain_allowlist_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T18:44:47Z lead: moved to ready
+- 2026-12-09T18:45:26Z plg-104: claimed
 
 ### PLG-105 Implement the strict manifest reader (UTF-8 only, duplicate-key rejection) and RFC 8785 canonical JSON encoder with the JCS reference test vectors
 status: done
