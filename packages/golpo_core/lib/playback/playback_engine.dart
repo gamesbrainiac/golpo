@@ -14,6 +14,7 @@ import 'playback_speed.dart';
 import 'playback_state.dart';
 import 'playback_store.dart';
 import 'position_saver.dart';
+import 'skip_interval.dart';
 import 'smart_rewind_policy.dart';
 
 /// Plays books through an [AudioBackend], keeping one book-wide position.
@@ -83,6 +84,17 @@ import 'smart_rewind_policy.dart';
 /// chapter jump that runs while paused cancels the pending rewind: the user
 /// chose where to resume.
 ///
+/// **Skips** ([skipBack], [skipForward]) are relative seeks queued like the
+/// chapter commands: the amount is applied to the position the earlier
+/// commands left, so every press counts (five quick [skipForward] presses
+/// move five intervals, where back-to-back [seek]s keep only the newest).
+/// They clamp to the book, cross files and chapters, keep the play state,
+/// save like a seek and, like a seek, cancel a pending smart rewind when made
+/// while paused. The intervals ([skipBackInterval], [skipForwardInterval],
+/// changed with [setSkipBackInterval] and [setSkipForwardInterval]) are
+/// global, validated against [allowedSkipSeconds] and saved in the settings
+/// store; a change applies to the next press.
+///
 /// Extension points for later tasks: add a command as a method that enqueues
 /// a body with [PlaybackState] fields to extend; skip and chapter navigation
 /// can be expressed as seeks.
@@ -144,6 +156,12 @@ final class PlaybackEngine {
   /// The smart rewind policy in effect.
   SmartRewindPolicy get smartRewind => _rewind;
 
+  /// How far [skipBack] moves; 15 s until changed.
+  Duration get skipBackInterval => _skipBack;
+
+  /// How far [skipForward] moves; 30 s until changed.
+  Duration get skipForwardInterval => _skipForward;
+
   /// At most this much audio is played between periodic position saves.
   final Duration saveInterval;
 
@@ -162,6 +180,10 @@ final class PlaybackEngine {
   bool _boostKnown;
   SmartRewindPolicy _rewind = SmartRewindPolicy.standard();
   bool _rewindKnown;
+  Duration _skipBack = defaultSkipBack;
+  bool _skipBackKnown = false;
+  Duration _skipForward = defaultSkipForward;
+  bool _skipForwardKnown = false;
 
   /// The volume last handed to the backend by the engine.
   double _appliedVolume = 1.0;
@@ -376,6 +398,45 @@ final class PlaybackEngine {
     _rewind = policy;
     _rewindKnown = true;
     return _writeSetting(() => _settings.setSmartRewind(policy));
+  }
+
+  /// Moves back by the skip back interval from the current position, to
+  /// the start of the book at the earliest. A no-op without a book.
+  Future<void> skipBack() => _skipCommand(forward: false);
+
+  /// Moves forward by the skip forward interval from the current position,
+  /// to the end of the book at the latest. A no-op without a book.
+  Future<void> skipForward() => _skipCommand(forward: true);
+
+  /// Sets the skip back interval (global, saved). Throws [ArgumentError]
+  /// unless [interval] is in [allowedSkipSeconds]. Applies to the next press.
+  Future<void> setSkipBackInterval(Duration interval) {
+    checkSkipInterval(interval);
+    if (_disposed) return Future.value();
+    _skipBack = interval;
+    _skipBackKnown = true;
+    return _writeSetting(() => _settings.setSkipBack(interval));
+  }
+
+  /// Sets the skip forward interval (global, saved). Throws [ArgumentError]
+  /// unless [interval] is in [allowedSkipSeconds]. Applies to the next press.
+  Future<void> setSkipForwardInterval(Duration interval) {
+    checkSkipInterval(interval);
+    if (_disposed) return Future.value();
+    _skipForward = interval;
+    _skipForwardKnown = true;
+    return _writeSetting(() => _settings.setSkipForward(interval));
+  }
+
+  /// A press uses the interval in effect when it was made; before the
+  /// settings were read (a press right behind [load]) the interval is
+  /// resolved when the command runs.
+  Future<void> _skipCommand({required bool forward}) {
+    final known = forward ? _skipForwardKnown : _skipBackKnown;
+    final Duration? interval = known
+        ? (forward ? _skipForward : _skipBack)
+        : null;
+    return _command(_Kind.skipBy, (gen) => _runSkipBy(forward, interval, gen));
   }
 
   Future<void> _writeSetting(Future<void> Function() write) {
@@ -606,6 +667,28 @@ final class PlaybackEngine {
         // Keep the standard table.
       }
     }
+    if (!_skipBackKnown) {
+      try {
+        final read = await _settings.skipBack();
+        if (!_skipBackKnown) {
+          _skipBack = read;
+          _skipBackKnown = true;
+        }
+      } on Object {
+        // Keep the default.
+      }
+    }
+    if (!_skipForwardKnown) {
+      try {
+        final read = await _settings.skipForward();
+        if (!_skipForwardKnown) {
+          _skipForward = read;
+          _skipForwardKnown = true;
+        }
+      } on Object {
+        // Keep the default.
+      }
+    }
   }
 
   /// Hands the boost gain to the backend when it differs from what was last
@@ -805,6 +888,18 @@ final class PlaybackEngine {
       gen,
       trigger: SaveTrigger.chapterChange,
     );
+  }
+
+  Future<void> _runSkipBy(bool forward, Duration? interval, int gen) async {
+    final a = _activeFor(gen);
+    if (a == null) return;
+    final by = interval ?? (forward ? _skipForward : _skipBack);
+    // Where the audio is now: earlier commands have finished, so the backend
+    // is the truth (the displayed position may already show a later seek).
+    final position = _backend.status.phase == BackendPhase.idle
+        ? _state.position
+        : a.timeline.fromFilePosition(_backend.currentIndex, _backend.position);
+    await _moveTo(a, forward ? position + by : position - by, gen);
   }
 
   Future<void> _runSeek(Duration requested, int gen) async {
@@ -1087,7 +1182,18 @@ final class PlaybackEngine {
   }
 }
 
-enum _Kind { load, play, pause, seek, chapter, speed, volume, retry, skip }
+enum _Kind {
+  load,
+  play,
+  pause,
+  seek,
+  chapter,
+  speed,
+  volume,
+  retry,
+  skip,
+  skipBy,
+}
 
 enum _ChapterJump { next, previous, toIndex }
 

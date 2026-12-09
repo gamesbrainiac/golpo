@@ -1,5 +1,3 @@
-import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -132,24 +130,6 @@ void main() {
       expect(await store.defaultSpeed(), PlaybackSpeed.normal);
       await store.setDefaultSpeed(PlaybackSpeed.of(1.25));
       expect(await store.defaultSpeed(), PlaybackSpeed.of(1.25));
-    });
-
-    test('on the library settings table: survives a reopen', () async {
-      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-      final db = LibraryDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
-      final store = LibraryPlaybackSettingsStore(db);
-      expect(await store.defaultSpeed(), PlaybackSpeed.normal);
-      await store.setDefaultSpeed(PlaybackSpeed.of(1.35));
-      await store.setDefaultSpeed(PlaybackSpeed.of(1.4));
-      expect(
-        await LibraryPlaybackSettingsStore(db).defaultSpeed(),
-        PlaybackSpeed.of(1.4),
-      );
-      final rows = await db.select(db.settings).get();
-      expect(rows.map((r) => (r.key, r.value)), [
-        (LibraryPlaybackSettingsStore.key, '140'),
-      ]);
     });
   });
 }

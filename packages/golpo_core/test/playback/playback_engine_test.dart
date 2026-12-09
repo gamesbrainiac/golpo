@@ -1982,6 +1982,226 @@ void main() {
     });
   });
 
+  group('skip', () {
+    test('default to 15 s back and 30 s forward', () async {
+      final rig = Rig();
+      expect(rig.engine.skipBackInterval, _s(15));
+      expect(rig.engine.skipForwardInterval, _s(30));
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(10));
+      await rig.engine.skipBack();
+      expect(rig.state.position, _m(10) - _s(15));
+      await rig.engine.skipForward();
+      expect(rig.state.position, _m(10) - _s(15) + _s(30));
+    });
+
+    test('clamp at both ends of the book', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.seek(_s(5));
+      await rig.engine.skipBack();
+      expect(rig.state.position, Duration.zero);
+      await rig.engine.skipBack();
+      expect(rig.state.position, Duration.zero);
+      await rig.engine.seek(_m(60) - _s(10));
+      await rig.engine.skipForward();
+      expect(rig.state.position, _m(60));
+    });
+
+    test('cross file boundaries in both directions', () async {
+      final rig = Rig();
+      await rig.engine.load(_three);
+      await rig.engine.seek(_m(10) + _s(5));
+      expect(rig.state.fileIndex, 1);
+      await rig.engine.skipBack();
+      expect(rig.state.position, _m(10) - _s(10));
+      expect(rig.state.fileIndex, 0);
+      expect(rig.backend.callsNamed('seek').last.args, [0, _m(10) - _s(10)]);
+      await rig.engine.skipForward();
+      expect(rig.state.position, _m(10) + _s(20));
+      expect(rig.state.fileIndex, 1);
+    });
+
+    test('cross chapter boundaries', () async {
+      final rig = Rig();
+      await rig.engine.load(_chap);
+      final start = rig.state.timeline!.chapters[1].start;
+      await rig.engine.seek(start - _s(10));
+      final before = rig.state.chapterIndex;
+      await rig.engine.skipForward();
+      expect(rig.state.position, start + _s(20));
+      expect(rig.state.chapterIndex, before! + 1);
+    });
+
+    test('rapid presses all count', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(10));
+      final presses = [for (var i = 0; i < 5; i++) rig.engine.skipForward()];
+      await Future.wait(presses);
+      expect(rig.state.position, _m(10) + _s(150));
+      final back = [for (var i = 0; i < 4; i++) rig.engine.skipBack()];
+      await Future.wait(back);
+      expect(rig.state.position, _m(10) + _s(90));
+    });
+
+    test('a press behind a seek moves from the seek target', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      final done = [rig.engine.seek(_m(20)), rig.engine.skipForward()];
+      await Future.wait(done);
+      expect(rig.state.position, _m(20) + _s(30));
+    });
+
+    test(
+      'while playing: keeps playing and continues from the target',
+      () async {
+        final rig = Rig();
+        await rig.engine.load(_one);
+        await rig.engine.seek(_m(10));
+        await rig.engine.play();
+        await rig.engine.skipForward();
+        expect(rig.state.status, PlaybackStatus.playing);
+        expect(rig.backend.status.playing, isTrue);
+        expect(rig.state.position, _m(10) + _s(30));
+        await rig.advance(_s(4));
+        expect(rig.state.position, _m(10) + _s(34));
+      },
+    );
+
+    test('while paused: stays paused', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(10));
+      await rig.engine.skipBack();
+      expect(rig.state.status, PlaybackStatus.ready);
+      await rig.engine.play();
+      await rig.engine.pause();
+      await rig.engine.skipBack();
+      expect(rig.state.status, PlaybackStatus.paused);
+      expect(rig.backend.status.playing, isFalse);
+    });
+
+    test('is saved like a seek', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(10));
+      await rig.engine.skipForward();
+      await pumpEventQueue();
+      expect(await rig.storedMs(_one), (_m(10) + _s(30)).inMilliseconds);
+    });
+
+    test('while paused it cancels a pending smart rewind', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(20));
+      await rig.engine.play();
+      await rig.engine.pause();
+      await rig.advance(const Duration(hours: 2));
+      await rig.engine.skipForward();
+      await rig.engine.play();
+      expect(rig.state.position, _m(20) + _s(30));
+    });
+
+    test('while playing it leaves the next pause to rewind', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(20));
+      await rig.engine.play();
+      await rig.engine.skipForward();
+      await rig.engine.pause();
+      await rig.advance(const Duration(hours: 2));
+      await rig.engine.play();
+      expect(rig.state.position, _m(20) + _s(30) - _s(30));
+    });
+
+    test('without a book it does nothing', () async {
+      final rig = Rig();
+      await rig.engine.skipBack();
+      await rig.engine.skipForward();
+      expect(rig.state.status, PlaybackStatus.idle);
+      expect(rig.backend.callsNamed('seek'), isEmpty);
+    });
+
+    test('a changed interval applies to the next press and persists', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(10));
+      await rig.engine.setSkipForwardInterval(_s(45));
+      await rig.engine.setSkipBackInterval(_s(20));
+      await rig.engine.skipForward();
+      expect(rig.state.position, _m(10) + _s(45));
+      await rig.engine.skipBack();
+      expect(rig.state.position, _m(10) + _s(25));
+      expect(await rig.settings.skipForward(), _s(45));
+      expect(await rig.settings.skipBack(), _s(20));
+
+      final again = Rig(
+        settings: rig.settings,
+        clock: rig.clock,
+        store: rig.store,
+      );
+      await again.engine.load(_one);
+      expect(again.engine.skipForwardInterval, _s(45));
+      expect(again.engine.skipBackInterval, _s(20));
+      final at = again.state.position;
+      await again.engine.skipForward();
+      expect(again.state.position, at + _s(45));
+    });
+
+    test(
+      'a press queued behind a change keeps the interval it was made with',
+      () async {
+        final rig = Rig();
+        await rig.engine.load(_one);
+        await rig.engine.seek(_m(10));
+        final press = rig.engine.skipForward();
+        final change = rig.engine.setSkipForwardInterval(_s(60));
+        await Future.wait([press, change]);
+        expect(rig.state.position, _m(10) + _s(30));
+      },
+    );
+
+    test('a press right behind load uses the stored interval', () async {
+      final rig = Rig();
+      await rig.settings.setSkipForward(_s(60));
+      final done = [rig.engine.load(_one), rig.engine.skipForward()];
+      await Future.wait(done);
+      expect(rig.state.position, _s(60));
+    });
+
+    test('rejects an interval that is not offered', () async {
+      final rig = Rig();
+      expect(() => rig.engine.setSkipBackInterval(_s(7)), throwsArgumentError);
+      expect(
+        () => rig.engine.setSkipForwardInterval(Duration.zero),
+        throwsArgumentError,
+      );
+      expect(
+        () => rig.engine.setSkipForwardInterval(
+          const Duration(milliseconds: 15500),
+        ),
+        throwsArgumentError,
+      );
+      expect(rig.engine.skipBackInterval, _s(15));
+      for (final seconds in allowedSkipSeconds) {
+        await rig.engine.setSkipBackInterval(_s(seconds));
+        expect(rig.engine.skipBackInterval, _s(seconds));
+      }
+    });
+
+    test('a failing settings store keeps the defaults', () async {
+      final rig = Rig(settings: _FailingSettings());
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(10));
+      await rig.engine.skipForward();
+      expect(rig.state.position, _m(10) + _s(30));
+      await rig.engine.setSkipBackInterval(_s(60));
+      await rig.engine.skipBack();
+      expect(rig.state.position, _m(10) + _s(30) - _s(60));
+    });
+  });
+
   test('random command sequences keep the invariants', () async {
     final random = Random(20261209);
     final clock = FakeClock();
@@ -2142,6 +2362,21 @@ void main() {
               SmartRewindPolicy.standard().withEnabled(random.nextBool()),
             ),
           );
+        case 17:
+          last = 'skipBack';
+          pending.add(rig.engine.skipBack());
+        case 18:
+          last = 'skipForward';
+          pending.add(rig.engine.skipForward());
+        case 19:
+          last = 'interval';
+          final seconds =
+              allowedSkipSeconds[random.nextInt(allowedSkipSeconds.length)];
+          pending.add(
+            random.nextBool()
+                ? rig.engine.setSkipBackInterval(_s(seconds))
+                : rig.engine.setSkipForwardInterval(_s(seconds)),
+          );
         default:
           last = 'seek';
           lastSeek = Duration(seconds: random.nextInt(8000) - 600);
@@ -2150,7 +2385,7 @@ void main() {
       commands.add(last.split(':').first);
     }
 
-    for (var step = 0; step < 1800; step++) {
+    for (var step = 0; step < 3000; step++) {
       final roll = random.nextInt(10);
       var moved = false;
       if (roll < 4) {
@@ -2159,8 +2394,13 @@ void main() {
             const ['load', 'play', 'pause', 'seek'][random.nextInt(4)],
           );
         }
-        final kind = random.nextInt(17);
-        moved = kind == 0 || (kind >= 3 && kind < 8) || kind == 14;
+        final kind = random.nextInt(20);
+        moved =
+            kind == 0 ||
+            (kind >= 3 && kind < 8) ||
+            kind == 14 ||
+            kind == 17 ||
+            kind == 18;
         if (kind == 1) allowedDrop = const Duration(seconds: 30);
         await issue(kind);
       } else if (roll < 7) {
@@ -2207,6 +2447,9 @@ void main() {
         'skip',
         'toggle',
         'fail',
+        'skipBack',
+        'skipForward',
+        'interval',
       ]),
     );
     expect(errorsSeen, greaterThan(10));
@@ -2268,6 +2511,20 @@ final class _FailingSettings implements PlaybackSettingsStore {
 
   @override
   Future<void> setSmartRewind(SmartRewindPolicy policy) =>
+      Future.error(StateError('gone'));
+
+  @override
+  Future<Duration> skipBack() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setSkipBack(Duration interval) =>
+      Future.error(StateError('gone'));
+
+  @override
+  Future<Duration> skipForward() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setSkipForward(Duration interval) =>
       Future.error(StateError('gone'));
 }
 

@@ -1,0 +1,132 @@
+/// [PlaybackSettingsStore] on the library's `playback_settings` table.
+library;
+
+import 'package:drift/drift.dart';
+
+import '../../library/db/library_database.dart';
+import '../playback_settings_store.dart';
+import '../playback_speed.dart';
+import '../skip_interval.dart';
+import '../smart_rewind_policy.dart';
+
+/// Keys of the `playback_settings` table. Never rename one once shipped.
+abstract final class PlaybackSettingKeys {
+  /// Skip back interval in whole seconds (for example `15`).
+  static const skipBackSeconds = 'skipBackSeconds';
+
+  /// Skip forward interval in whole seconds (for example `30`).
+  static const skipForwardSeconds = 'skipForwardSeconds';
+
+  /// Global default speed in hundredths (for example `125`).
+  static const defaultSpeedHundredths = 'defaultSpeedHundredths';
+
+  /// Volume boost: `1` or `0`.
+  static const volumeBoost = 'volumeBoost';
+
+  /// The smart rewind policy as written by `SmartRewindPolicy.encode`.
+  static const smartRewind = 'smartRewind';
+}
+
+/// Keeps every global playback setting in `playback_settings`, a table the
+/// `playback` library feature creates (see `playbackLibraryFeature`): open
+/// the database with that feature registered before using this store.
+///
+/// Unreadable or out-of-range stored values read as the default, so a bad row
+/// never blocks playback.
+final class DriftPlaybackSettingsStore implements PlaybackSettingsStore {
+  /// Creates the store on [db].
+  const DriftPlaybackSettingsStore(this.db);
+
+  /// The library database.
+  final LibraryDatabase db;
+
+  /// Every stored setting as key to text (for backups), sorted by key.
+  Future<Map<String, String>> all() async => {
+    for (final r
+        in await db
+            .customSelect(
+              'SELECT key, value FROM playback_settings ORDER BY key',
+            )
+            .get())
+      r.read<String>('key'): r.read<String>('value'),
+  };
+
+  Future<String?> _read(String key) async {
+    final rows = await db
+        .customSelect(
+          'SELECT value FROM playback_settings WHERE key = ?',
+          variables: [Variable.withString(key)],
+        )
+        .get();
+    return rows.isEmpty ? null : rows.first.read<String>('value');
+  }
+
+  Future<void> _write(String key, String value) => db.customInsert(
+    'INSERT INTO playback_settings (key, value) VALUES (?, ?) '
+    'ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+    variables: [Variable.withString(key), Variable.withString(value)],
+  );
+
+  Future<Duration> _readSkip(String key, Duration fallback) async {
+    final seconds = int.tryParse(await _read(key) ?? '');
+    if (seconds == null) return fallback;
+    final interval = Duration(seconds: seconds);
+    return isAllowedSkipInterval(interval) ? interval : fallback;
+  }
+
+  Future<void> _writeSkip(String key, Duration interval) =>
+      _write(key, '${checkSkipInterval(interval).inSeconds}');
+
+  @override
+  Future<PlaybackSpeed> defaultSpeed() async {
+    final hundredths = int.tryParse(
+      await _read(PlaybackSettingKeys.defaultSpeedHundredths) ?? '',
+    );
+    return hundredths == null
+        ? PlaybackSpeed.normal
+        : PlaybackSpeed.fromHundredths(hundredths);
+  }
+
+  @override
+  Future<void> setDefaultSpeed(PlaybackSpeed speed) =>
+      _write(PlaybackSettingKeys.defaultSpeedHundredths, '${speed.hundredths}');
+
+  @override
+  Future<bool> volumeBoost() async =>
+      await _read(PlaybackSettingKeys.volumeBoost) == '1';
+
+  @override
+  Future<void> setVolumeBoost({required bool on}) =>
+      _write(PlaybackSettingKeys.volumeBoost, on ? '1' : '0');
+
+  @override
+  Future<SmartRewindPolicy> smartRewind() async {
+    final text = await _read(PlaybackSettingKeys.smartRewind);
+    if (text == null) return SmartRewindPolicy.standard();
+    try {
+      return SmartRewindPolicy.decode(text);
+    } on FormatException {
+      return SmartRewindPolicy.standard();
+    }
+  }
+
+  @override
+  Future<void> setSmartRewind(SmartRewindPolicy policy) =>
+      _write(PlaybackSettingKeys.smartRewind, policy.encode());
+
+  @override
+  Future<Duration> skipBack() =>
+      _readSkip(PlaybackSettingKeys.skipBackSeconds, defaultSkipBack);
+
+  @override
+  Future<void> setSkipBack(Duration interval) =>
+      _writeSkip(PlaybackSettingKeys.skipBackSeconds, interval);
+
+  @override
+  Future<Duration> skipForward() =>
+      _readSkip(PlaybackSettingKeys.skipForwardSeconds, defaultSkipForward);
+
+  @override
+  Future<void> setSkipForward(Duration interval) =>
+      _writeSkip(PlaybackSettingKeys.skipForwardSeconds, interval);
+}
