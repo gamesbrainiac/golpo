@@ -73,7 +73,8 @@ agents:
   lib-303: { model: sonnet, role: builder }
   lib-107: { model: opus, role: builder }
   lib-206: { model: sonnet, role: builder, tokens: 110000 }
-  plg-109: { model: sonnet, role: builder }
+  plg-109: { model: sonnet, role: builder, tokens: 150000 }
+  lib-207: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1400,24 +1401,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-107 Implement migration runner with pre-migration copy, restore on failure, and newer-schema refusal
-status: doing
+status: done
 agent: lib-107
-lease: 2026-12-09T21:25:07Z
 depends: LIB-102
 group: add-library
 priority: urgent
 tags: model:opus, m1, library persistence
-updated: 2026-12-09T20:40:07Z
+updated: 2026-12-09T21:00:02Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.7. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (migration tests using v0 fixture and a failing step pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (migration tests using v0 fixture and a failing step pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:39:55Z lead: moved to ready
 - 2026-12-09T20:40:07Z lib-107: claimed
+- 2026-12-09T20:54:31Z lib-107: heartbeat
+- 2026-12-09T21:00:02Z lib-107: checked acceptance item 1
+- 2026-12-09T21:00:02Z lib-107: checked acceptance item 2
+- 2026-12-09T21:00:02Z lib-107: Migration runner with hashed pre-migration copy, marker-based restore, newer-schema refusal; commit 2d59785
+- 2026-12-09T21:00:02Z lib-107: done
 
 ### LIB-108 Add read-only recovery mode and newer-version message UI in `app/lib/features/library/`
 status: backlog
@@ -1724,12 +1729,14 @@ Log:
 - 2026-12-09T20:51:13Z lib-206: done
 
 ### LIB-207 Implement folder import with natural sort, cover file pickup, nested subfolders to folder of books
-status: ready
+status: doing
+agent: lib-207
+lease: 2026-12-09T21:39:45Z
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-09T20:52:32Z
+updated: 2026-12-09T20:54:45Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.7. Model tier: sonnet.
 
@@ -1739,6 +1746,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T20:52:32Z lead: moved to ready
+- 2026-12-09T20:54:45Z lib-207: claimed
 
 ### LIB-208 Implement zip import with streaming extraction, traversal rejection, free-space check and partial cleanup
 status: backlog
@@ -1942,12 +1950,12 @@ Log:
 ### LIB-303 Build Library tab list with paged provider, empty states and folder navigation
 status: doing
 agent: lib-303
-lease: 2026-12-09T21:22:14Z
+lease: 2026-12-09T21:39:45Z
 depends: LIB-302
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
-updated: 2026-12-09T20:37:14Z
+updated: 2026-12-09T20:54:45Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.3. Model tier: sonnet.
 
@@ -1958,6 +1966,7 @@ Acceptance:
 Log:
 - 2026-12-09T20:34:07Z lead: moved to ready
 - 2026-12-09T20:37:14Z lib-303: claimed
+- 2026-12-09T20:54:45Z lib-303: heartbeat
 
 ### LIB-304 Implement folder create, name-conflict check, move, cycle prevention and manual reorder in core
 status: backlog
@@ -3595,24 +3604,27 @@ Log:
 - 2026-12-09T20:46:52Z plg-108: done
 
 ### PLG-109 Add `tools/plugin-fixtures/` generator for test keys and good/bad packages, and a hostile package corpus (zip slip, decompression bomb, symlink, nested archive, duplicate keys, signature swap, manifest edited after signing, tampered bundle) with a security test that every corpus item is rejected with its expected code
-status: doing
+status: done
 agent: plg-109
-lease: 2026-12-09T21:35:21Z
 depends: PLG-108
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-09T20:50:21Z
+updated: 2026-12-09T20:59:36Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/package_corpus_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/package_corpus_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:48:08Z lead: moved to ready
 - 2026-12-09T20:50:21Z plg-109: claimed
+- 2026-12-09T20:59:36Z plg-109: checked acceptance item 1
+- 2026-12-09T20:59:36Z plg-109: checked acceptance item 2
+- 2026-12-09T20:59:36Z plg-109: fixture generator, 116 hostile + 13 good packages, corpus security test green
+- 2026-12-09T20:59:36Z plg-109: done
 
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
 status: backlog
