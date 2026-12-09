@@ -1,0 +1,15 @@
+name: plugin_fixtures
+description: "Deterministic test keys, good packages and a hostile package corpus for the plugin host (test tooling only)."
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  cryptography: ^2.7.0
+  golpo_bdd: any
+  golpo_core: any
+  golpo_plugin_host: any

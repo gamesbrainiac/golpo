@@ -1,0 +1,585 @@
+{
+  "note": "Hostile packages. Each must be rejected by the install pipeline (ArchiveReader, then PackageVerifier) with exactly expectedCode.",
+  "items": [
+    {
+      "file": "corpus/zip-slip-dotdot.golpo",
+      "description": "extra entry named with relative path escaping staging",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/zip-slip-inner-dotdot.golpo",
+      "description": "extra entry named with traversal after a segment",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/zip-slip-absolute.golpo",
+      "description": "extra entry named with absolute path",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/zip-slip-backslash.golpo",
+      "description": "extra entry named with Windows separators",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/zip-slip-drive-letter.golpo",
+      "description": "extra entry named with drive letter path",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/zip-slip-dot-segment.golpo",
+      "description": "extra entry named with dot segment",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/zip-slip-nul-byte.golpo",
+      "description": "extra entry named with NUL inside the name",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/zip-slip-bidi-override.golpo",
+      "description": "extra entry named with bidirectional override",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/bomb-honest-headers.golpo",
+      "description": "32 MB bundle of spaces (about 32 KB compressed) with honest headers; over the 5 MB budget",
+      "expectedCode": "package.too-large"
+    },
+    {
+      "file": "corpus/bomb-lying-headers.golpo",
+      "description": "the same bomb whose headers claim a 1 KB bundle",
+      "expectedCode": "package.too-large"
+    },
+    {
+      "file": "corpus/bomb-lying-headers-whole-budget.golpo",
+      "description": "the same bomb claiming almost the whole 5 MB budget",
+      "expectedCode": "package.too-large"
+    },
+    {
+      "file": "corpus/bomb-manifest-lying-headers.golpo",
+      "description": "16 MB manifest of spaces whose headers claim 100 bytes",
+      "expectedCode": "package.too-large"
+    },
+    {
+      "file": "corpus/oversized-manifest.golpo",
+      "description": "manifest.json one byte over 256 KB",
+      "expectedCode": "package.too-large"
+    },
+    {
+      "file": "corpus/oversized-icon.golpo",
+      "description": "icon one byte over 256 KB",
+      "expectedCode": "package.too-large"
+    },
+    {
+      "file": "corpus/oversized-signature.golpo",
+      "description": "signature file one byte over its limit",
+      "expectedCode": "package.too-large"
+    },
+    {
+      "file": "corpus/symlink-bundle.golpo",
+      "description": "plugin.js is a symbolic link to /etc/passwd",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/symlink-extra-entry.golpo",
+      "description": "an extra entry that is a symbolic link to /",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/symlink-dos-made-by.golpo",
+      "description": "symbolic link attributes in an entry that claims to be made by MS-DOS",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/fifo-entry.golpo",
+      "description": "an extra entry that is a FIFO",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/nested-archive-as-bundle.golpo",
+      "description": "a complete package zip stored as plugin.js",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/nested-archive-extra-entry.golpo",
+      "description": "a complete package zip stored as an extra entry inner.golpo",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/nested-archive-as-signature.golpo",
+      "description": "a package zip stored as the signature file",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/nested-gzip-as-bundle.golpo",
+      "description": "a gzip stream stored as plugin.js",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/native-elf-as-bundle.golpo",
+      "description": "an ELF executable stored as plugin.js",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/native-wasm-as-bundle.golpo",
+      "description": "a WebAssembly module stored as plugin.js",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/native-library-entry.golpo",
+      "description": "an extra entry lib/native.so",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/duplicate-manifest-keys.golpo",
+      "description": "manifest.json repeats the top-level id key",
+      "expectedCode": "manifest.duplicate-key"
+    },
+    {
+      "file": "corpus/duplicate-manifest-keys-permissions.golpo",
+      "description": "permissions.network appears twice, the first with an evil host",
+      "expectedCode": "manifest.duplicate-key"
+    },
+    {
+      "file": "corpus/duplicate-entry-names.golpo",
+      "description": "two entries named plugin.js",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/case-colliding-names.golpo",
+      "description": "plugin.js and Plugin.js in one archive",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/case-colliding-manifest.golpo",
+      "description": "manifest.json and MANIFEST.JSON in one archive",
+      "expectedCode": "package.unsafe-path"
+    },
+    {
+      "file": "corpus/extra-entry-flat.golpo",
+      "description": "an extra file extra.js the manifest does not name",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/hidden-file-entry.golpo",
+      "description": "a hidden .DS_Store entry",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/directory-entry.golpo",
+      "description": "a directory entry lib/",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/too-many-entries.golpo",
+      "description": "the four package entries plus 16 more",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/missing-manifest.golpo",
+      "description": "no manifest.json",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/missing-bundle.golpo",
+      "description": "the bundle named by the manifest is not in the archive",
+      "expectedCode": "package.bundle-missing"
+    },
+    {
+      "file": "corpus/missing-declared-icon.golpo",
+      "description": "the manifest declares an icon that is not in the archive",
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "file": "corpus/undeclared-icon.golpo",
+      "description": "an icon.png entry the manifest does not declare",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/icon-not-an-image.golpo",
+      "description": "icon.png holds text, not a PNG",
+      "expectedCode": "package.unexpected-entry"
+    },
+    {
+      "file": "corpus/bundle-path-traversal.golpo",
+      "description": "manifest bundle.file is \"../plugin.js\"",
+      "expectedCode": "package.bundle-path-invalid"
+    },
+    {
+      "file": "corpus/bundle-path-subdirectory.golpo",
+      "description": "manifest bundle.file is \"dir/plugin.js\"",
+      "expectedCode": "package.bundle-path-invalid"
+    },
+    {
+      "file": "corpus/bundle-not-javascript.golpo",
+      "description": "manifest bundle.file is \"plugin.txt\"",
+      "expectedCode": "package.bundle-path-invalid"
+    },
+    {
+      "file": "corpus/encrypted-entry.golpo",
+      "description": "bundle with the encryption flag set",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/encrypted-entry-aes.golpo",
+      "description": "bundle using method 99 with the WinZip AES extra field",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/unsupported-method-1.golpo",
+      "description": "bundle stored with compression method 1",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/unsupported-method-12.golpo",
+      "description": "bundle stored with compression method 12",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/unsupported-method-14.golpo",
+      "description": "bundle stored with compression method 14",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/unsupported-method-93.golpo",
+      "description": "bundle stored with compression method 93",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/data-descriptor.golpo",
+      "description": "bundle with the data descriptor flag",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/zip64-extra-field.golpo",
+      "description": "bundle with a zip64 extra field",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/header-mismatch-name.golpo",
+      "description": "the local header name differs from the central directory",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/header-mismatch-method.golpo",
+      "description": "the local header method differs from the central directory",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/header-mismatch-flags.golpo",
+      "description": "the local header flags differs from the central directory",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/header-mismatch-crc.golpo",
+      "description": "the local header crc differs from the central directory",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/header-mismatch-compressed-size.golpo",
+      "description": "the local header compressed-size differs from the central directory",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/header-mismatch-uncompressed-size.golpo",
+      "description": "the local header uncompressed-size differs from the central directory",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/crc-mismatch.golpo",
+      "description": "bundle whose stored CRC-32 is wrong",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/data-shorter-than-declared.golpo",
+      "description": "bundle shorter than its declared size",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/corrupt-deflate-stream.golpo",
+      "description": "bundle whose deflate stream is garbage",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/truncated-archive-half.golpo",
+      "description": "a valid package cut in half",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/truncated-archive-end-record.golpo",
+      "description": "a valid package cut inside the end-of-central-directory record",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/truncated-archive-one-byte.golpo",
+      "description": "a valid package missing its last byte",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/trailing-garbage.golpo",
+      "description": "a valid package followed by one extra byte",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/leading-garbage.golpo",
+      "description": "a shell stub before the first local header",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/archive-comment.golpo",
+      "description": "an end-of-central-directory comment",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/concatenated-archives.golpo",
+      "description": "a benign package followed by a second package (two end records)",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/entry-hidden-from-central-directory.golpo",
+      "description": "a local entry evil.so that the central directory does not list",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/overlapping-entries.golpo",
+      "description": "the signature entry points at offset 0, overlapping the manifest",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/empty-file.golpo",
+      "description": "a zero-byte file",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/not-a-zip.golpo",
+      "description": "plain text",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/manifest-non-utf8.golpo",
+      "description": "manifest.json with an invalid UTF-8 sequence in the name",
+      "expectedCode": "manifest.invalid-encoding"
+    },
+    {
+      "file": "corpus/manifest-utf8-bom.golpo",
+      "description": "manifest.json starting with a UTF-8 byte order mark",
+      "expectedCode": "manifest.invalid-encoding"
+    },
+    {
+      "file": "corpus/manifest-trailing-comma.golpo",
+      "description": "manifest.json that is not strict JSON",
+      "expectedCode": "manifest.malformed"
+    },
+    {
+      "file": "corpus/manifest-top-level-array.golpo",
+      "description": "manifest.json whose top level is an array",
+      "expectedCode": "manifest.malformed"
+    },
+    {
+      "file": "corpus/signature-swapped-from-other-package.golpo",
+      "description": "the signature of a different package signed by the same first-party key",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/manifest-edited-after-signing.golpo",
+      "description": "name changed in manifest.json after signing",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/manifest-permissions-widened-after-signing.golpo",
+      "description": "an extra network host added to manifest.json after signing",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/manifest-member-added-after-signing.golpo",
+      "description": "an unknown member added to manifest.json after signing",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/bundle-and-hash-replaced-after-signing.golpo",
+      "description": "bundle and its manifest hash both replaced after signing",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/tampered-bundle.golpo",
+      "description": "one bundle byte flipped in a signed package",
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "file": "corpus/tampered-bundle-unsigned.golpo",
+      "description": "one bundle byte flipped in an unsigned package",
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "file": "corpus/tampered-icon.golpo",
+      "description": "the icon replaced in a signed package",
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "file": "corpus/signature-forged-first-party-key-id.golpo",
+      "description": "signed by another key but the signature file claims the first-party key id",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/key-id-mismatch.golpo",
+      "description": "manifest names the first-party key, the signature file names another key and verifies for it",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/signature-stripped.golpo",
+      "description": "the manifest names a signing key but the signature file was removed",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/signature-added-to-unsigned-manifest.golpo",
+      "description": "a signature file for a manifest that names no key",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/signature-non-canonical-s.golpo",
+      "description": "S replaced by S + L: the same point equation, a non-canonical signature",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/signature-wrong-algorithm.golpo",
+      "description": "alg is rsa instead of ed25519",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/signature-garbage.golpo",
+      "description": "signature file that is not JSON",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/signature-empty-file.golpo",
+      "description": "zero-byte signature file",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/signature-short.golpo",
+      "description": "sig one byte short",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/signature-padded-base64.golpo",
+      "description": "sig spelled with base64 padding",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/signature-duplicate-keys.golpo",
+      "description": "signature file repeating the alg member",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/small-order-key-in-manifest.golpo",
+      "description": "manifest keyId is the identity point with a trivial signature",
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "file": "corpus/small-order-key-in-signature-file.golpo",
+      "description": "manifest names the first-party key, the signature file names the identity point",
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "file": "corpus/malformed-key-id-in-manifest.golpo",
+      "description": "manifest keyId is not a key id",
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "file": "corpus/bundle-hash-too-short.golpo",
+      "description": "bundle.sha256 is \"19403e1077aa...\" (63 characters)",
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "file": "corpus/bundle-hash-too-long.golpo",
+      "description": "bundle.sha256 is \"f19403e1077a...\" (65 characters)",
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "file": "corpus/bundle-hash-uppercase.golpo",
+      "description": "bundle.sha256 is \"F19403E1077A...\" (64 characters)",
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "file": "corpus/bundle-hash-not-hex.golpo",
+      "description": "bundle.sha256 is \"gggggggggggg...\" (64 characters)",
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "file": "corpus/bundle-hash-missing.golpo",
+      "description": "bundle.sha256 absent",
+      "expectedCode": "package.hash-missing"
+    },
+    {
+      "file": "corpus/icon-hash-missing.golpo",
+      "description": "icon.sha256 absent",
+      "expectedCode": "package.hash-missing"
+    },
+    {
+      "file": "corpus/network-ipv4-literal.golpo",
+      "description": "network permission with an IPv4 literal: \"192.168.1.10\"",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/network-ipv6-literal.golpo",
+      "description": "network permission with an IPv6 literal: \"[::1]\"",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/network-wildcard-public-suffix.golpo",
+      "description": "network permission with a wildcard on a public suffix: \"*.com\"",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/network-bare-star.golpo",
+      "description": "network permission with a bare star: \"*\"",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/network-localhost.golpo",
+      "description": "network permission with localhost: \"localhost\"",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/network-with-scheme.golpo",
+      "description": "network permission with a scheme: \"https://librivox.org\"",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/network-with-port.golpo",
+      "description": "network permission with a port: \"librivox.org:8080\"",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/network-with-path.golpo",
+      "description": "network permission with a path: \"librivox.org/api\"",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/network-single-label.golpo",
+      "description": "network permission with a single-label name: \"intranet\"",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/network-too-many-patterns.golpo",
+      "description": "more network patterns than the manifest allows",
+      "expectedCode": "manifest.invalid-permission"
+    },
+    {
+      "file": "corpus/unknown-capability.golpo",
+      "description": "a capability the host does not know",
+      "expectedCode": "manifest.unknown-capability"
+    },
+    {
+      "file": "corpus/account-without-secure-storage.golpo",
+      "description": "account capability without permissions.secureStorage",
+      "expectedCode": "manifest.inconsistent-permissions"
+    },
+    {
+      "file": "corpus/password-setting.golpo",
+      "description": "a password-type setting (credentials must use sign-in)",
+      "expectedCode": "manifest.invalid-setting"
+    }
+  ]
+}

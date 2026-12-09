@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android-host install-android run-android test-tools-android test-tools-bench bench-cold-start
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android-host install-android run-android test-tools-android test-tools-bench bench-cold-start plugin-fixtures
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -43,6 +43,9 @@ test-tools-bench: ## Test the cold-start bench script against a fake adb
 
 bench-cold-start: ## Owner-run: cold-start benchmark in profile mode on the attached Android device
 	tools/bench/cold-start.sh $(ARGS)
+
+plugin-fixtures: ## Regenerate the TEST ONLY plugin package fixtures and hostile corpus
+	tools/plugin-fixtures.sh
 
 bdd: ## Run all BDD suites (domain, widget, tooling) and write build/bdd/results.json
 	node tools/bdd/run.mjs

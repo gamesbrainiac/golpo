@@ -1,0 +1,70 @@
+{
+  "note": "Packages the install pipeline must accept. expectedTrust is one of first-party, publisher-signed-pinned, publisher-signed-unknown, unsigned.",
+  "items": [
+    {
+      "file": "good/first-party-search.golpo",
+      "description": "search capability, PNG icon, signed by the first-party key",
+      "expectedTrust": "first-party"
+    },
+    {
+      "file": "good/first-party-source-wildcard-network.golpo",
+      "description": "source capability with exact and single-level wildcard network patterns",
+      "expectedTrust": "first-party"
+    },
+    {
+      "file": "good/first-party-account-sign-in.golpo",
+      "description": "account capability with secure storage and sign-in domains",
+      "expectedTrust": "first-party"
+    },
+    {
+      "file": "good/first-party-metadata-no-network.golpo",
+      "description": "metadata capability with an empty network allowlist and no icon",
+      "expectedTrust": "first-party"
+    },
+    {
+      "file": "good/first-party-progress-sync.golpo",
+      "description": "progress-sync capability",
+      "expectedTrust": "first-party"
+    },
+    {
+      "file": "good/first-party-texts-svg-icon.golpo",
+      "description": "texts capability with an SVG icon",
+      "expectedTrust": "first-party"
+    },
+    {
+      "file": "good/first-party-all-capabilities-settings.golpo",
+      "description": "every capability and one setting of every type",
+      "expectedTrust": "first-party"
+    },
+    {
+      "file": "good/first-party-stored-entries.golpo",
+      "description": "every entry stored without compression (method 0)",
+      "expectedTrust": "first-party"
+    },
+    {
+      "file": "good/publisher-signed-unknown-key.golpo",
+      "description": "valid signature by a key the keyring does not list",
+      "expectedTrust": "publisher-signed-unknown"
+    },
+    {
+      "file": "good/publisher-signed-pinned-key.golpo",
+      "description": "valid signature by a key the keyring lists as unverified (pinned)",
+      "expectedTrust": "publisher-signed-pinned"
+    },
+    {
+      "file": "good/unsigned.golpo",
+      "description": "no signature file and no keyId in the manifest",
+      "expectedTrust": "unsigned"
+    },
+    {
+      "file": "good/unsigned-minimal.golpo",
+      "description": "smallest valid package: no icon, no signature",
+      "expectedTrust": "unsigned"
+    },
+    {
+      "file": "good/maximal.golpo",
+      "description": "declared sizes add up to exactly the 5 MB package budget; 64 network patterns, 30 settings, every capability, an icon of exactly 256 KB",
+      "expectedTrust": "first-party"
+    }
+  ]
+}

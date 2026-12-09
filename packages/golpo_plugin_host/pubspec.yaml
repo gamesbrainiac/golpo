@@ -16,4 +16,5 @@ dependencies:
 
 dev_dependencies:
   golpo_bdd: any
+  plugin_fixtures: any
   test: ^1.31.0

@@ -1,0 +1,23 @@
+{
+  "warning": "TEST ONLY: these keys are public and must never be trusted by a real Golpo build.",
+  "keys": [
+    {
+      "label": "golpo TEST ONLY first-party key",
+      "role": "first-party (in the keyring as first-party)",
+      "seedHex": "4600dd8e2d29b9d8d68eacaba9634284c73fedb7c628b8d58ce11bbcf6bb59ea",
+      "keyId": "ed25519:7x9BFvdpmnyzXl-z2mS35NvLYY2j8mvVdLGpidwtB7w"
+    },
+    {
+      "label": "golpo TEST ONLY pinned publisher key",
+      "role": "pinned publisher (in the keyring as unverified)",
+      "seedHex": "906ffe79b6bb217eb5b42f66e0aee98ed5537f54a9fed5f133ab63dd91522a18",
+      "keyId": "ed25519:YzzhAvOr2ZzhgSVz7vhOPMh9uPtO1L9UhVtQNJ5Tonw"
+    },
+    {
+      "label": "golpo TEST ONLY unknown publisher key",
+      "role": "unknown publisher (not in the keyring)",
+      "seedHex": "87ceb43bf62d3b1f7fa26769ff3f7a963c776a42fa9956864ac8de95f31b4821",
+      "keyId": "ed25519:VpTSE6v2WMviQ5guhqhC6jZOvR-NF__NIoTrPU33aKk"
+    }
+  ]
+}

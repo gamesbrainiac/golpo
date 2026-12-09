@@ -1,0 +1,13 @@
+{
+  "warning": "TEST ONLY: these keys are public and must never be trusted by a real Golpo build.",
+  "keys": [
+    {
+      "keyId": "ed25519:7x9BFvdpmnyzXl-z2mS35NvLYY2j8mvVdLGpidwtB7w",
+      "trust": "first-party"
+    },
+    {
+      "keyId": "ed25519:YzzhAvOr2ZzhgSVz7vhOPMh9uPtO1L9UhVtQNJ5Tonw",
+      "trust": "unverified"
+    }
+  ]
+}
