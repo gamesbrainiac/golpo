@@ -64,10 +64,11 @@ agents:
   fnd-411: { model: sonnet, role: builder, tokens: 98646 }
   ply-301: { model: sonnet, role: builder, tokens: 76449 }
   lib-317: { model: sonnet, role: builder, tokens: 87355 }
-  ply-201: { model: sonnet, role: builder }
-  lib-302: { model: haiku, role: builder }
+  ply-201: { model: sonnet, role: builder, tokens: 100048 }
+  lib-302: { model: haiku, role: builder, tokens: 101662 }
   ply-106: { model: sonnet, role: builder, tokens: 95000 }
   lib-205: { model: sonnet, role: builder }
+  ply-107: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1886,37 +1887,45 @@ Log:
 - 2026-12-09T20:11:39Z lib-301: done
 
 ### LIB-302 Build book and folder row widgets with cover, typographic fallback cover, source label and progress
-status: doing
+status: done
 agent: lib-302
-lease: 2026-12-09T21:09:48Z
 depends: LIB-301, LIB-104
 group: add-library
 priority: urgent
 tags: model:haiku, m1, library organization
-updated: 2026-12-09T20:24:48Z
+updated: 2026-12-09T20:31:23Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.2. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget and golden tests in dark and light themes pass)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget and golden tests in dark and light themes pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:22:16Z lead: moved to ready
 - 2026-12-09T20:24:48Z lib-302: claimed
+- 2026-12-09T20:31:22Z lib-302: heartbeat
+- 2026-12-09T20:31:23Z lib-302: checked acceptance item 1
+- 2026-12-09T20:31:23Z lib-302: checked acceptance item 2
+- 2026-12-09T20:31:23Z lib-302: Row widgets and goldens done; 4 LIB-302 @wip scenarios deferred (need real list screen)
+- 2026-12-09T20:31:23Z lib-302: done
 
 ### LIB-303 Build Library tab list with paged provider, empty states and folder navigation
-status: backlog
+status: ready
 depends: LIB-302
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
+updated: 2026-12-09T20:34:07Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget tests for empty, nested and back navigation pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:34:07Z lead: moved to ready
 
 ### LIB-304 Implement folder create, name-conflict check, move, cycle prevention and manual reorder in core
 status: backlog
@@ -2274,12 +2283,14 @@ Log:
 - 2026-12-09T20:26:36Z ply-106: done
 
 ### PLY-107 Add playback speed 0.5x to 4x in 0.05 steps, per-book and global default, and remaining-time calculation
-status: ready
+status: doing
+agent: ply-107
+lease: 2026-12-09T21:15:34Z
 depends: PLY-104
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T20:27:56Z
+updated: 2026-12-09T20:30:34Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.7. Model tier: sonnet.
 
@@ -2289,6 +2300,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T20:27:56Z lead: moved to ready
+- 2026-12-09T20:30:34Z ply-107: claimed
 
 ### PLY-108 Add the Android-only volume boost setting (hidden on iOS) and `SmartRewindPolicy` with configurable step table
 status: backlog
@@ -2408,24 +2420,27 @@ Log:
 - 2026-12-09T19:44:18Z ply-115: done
 
 ### PLY-201 Write `features/playback-background/*.feature` for every playback-background scenario (tag @playback-background) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: ply-201
-lease: 2026-12-09T21:07:58Z
 depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
-updated: 2026-12-09T20:22:58Z
+updated: 2026-12-09T20:32:07Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` shows new scenarios red and none missing in traceability
-- [ ] `make check` passes
+- [x] `make check` shows new scenarios red and none missing in traceability
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:22:16Z lead: moved to ready
 - 2026-12-09T20:22:58Z ply-201: claimed
+- 2026-12-09T20:32:07Z ply-201: checked acceptance item 1
+- 2026-12-09T20:32:07Z ply-201: checked acceptance item 2
+- 2026-12-09T20:32:07Z ply-201: 46 playback-background scenarios written, capability registered, make check green
+- 2026-12-09T20:32:07Z ply-201: done
 
 ### PLY-202 Add iOS audio session and background mode config and Android foreground service and permissions in `app/ios/` and `app/android/`
 status: backlog
@@ -3516,17 +3531,21 @@ Log:
 - 2026-12-09T20:07:17Z plg-107: done
 
 ### PLG-108 Implement SHA-256 bundle/icon hashing and ed25519 signature verification over the canonical manifest against an injected keyring
-status: backlog
+status: ready
 depends: PLG-105, PLG-107
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
+updated: 2026-12-09T20:34:07Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.8. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/signature_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:34:07Z lead: moved to ready
 
 ### PLG-109 Add `tools/plugin-fixtures/` generator for test keys and good/bad packages, and a hostile package corpus (zip slip, decompression bomb, symlink, nested archive, duplicate keys, signature swap, manifest edited after signing, tampered bundle) with a security test that every corpus item is rejected with its expected code
 status: backlog
