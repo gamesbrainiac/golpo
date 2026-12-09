@@ -69,8 +69,10 @@ agents:
   ply-106: { model: sonnet, role: builder, tokens: 95000 }
   lib-205: { model: sonnet, role: builder, tokens: 100000 }
   ply-107: { model: sonnet, role: builder, tokens: 120441 }
-  plg-108: { model: opus, role: builder }
+  plg-108: { model: opus, role: builder, tokens: 150000 }
   lib-303: { model: sonnet, role: builder }
+  lib-107: { model: opus, role: builder }
+  lib-206: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1397,12 +1399,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-107 Implement migration runner with pre-migration copy, restore on failure, and newer-schema refusal
-status: ready
+status: doing
+agent: lib-107
+lease: 2026-12-09T21:25:07Z
 depends: LIB-102
 group: add-library
 priority: urgent
 tags: model:opus, m1, library persistence
-updated: 2026-12-09T20:39:55Z
+updated: 2026-12-09T20:40:07Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.7. Model tier: opus.
 
@@ -1412,6 +1416,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T20:39:55Z lead: moved to ready
+- 2026-12-09T20:40:07Z lib-107: claimed
 
 ### LIB-108 Add read-only recovery mode and newer-version message UI in `app/lib/features/library/`
 status: backlog
@@ -1695,12 +1700,14 @@ Log:
 - 2026-12-09T20:36:26Z lib-205: done
 
 ### LIB-206 Implement duplicate detection and skip, keep both and replace policies, including apply-to-all
-status: ready
+status: doing
+agent: lib-206
+lease: 2026-12-09T21:25:07Z
 depends: LIB-204, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T20:37:54Z
+updated: 2026-12-09T20:40:07Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.6. Model tier: sonnet.
 
@@ -1710,6 +1717,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T20:37:54Z lead: moved to ready
+- 2026-12-09T20:40:07Z lib-206: claimed
 
 ### LIB-207 Implement folder import with natural sort, cover file pickup, nested subfolders to folder of books
 status: backlog
@@ -3555,37 +3563,45 @@ Log:
 - 2026-12-09T20:07:17Z plg-107: done
 
 ### PLG-108 Implement SHA-256 bundle/icon hashing and ed25519 signature verification over the canonical manifest against an injected keyring
-status: doing
+status: done
 agent: plg-108
-lease: 2026-12-09T21:20:11Z
 depends: PLG-105, PLG-107
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-09T20:35:11Z
+updated: 2026-12-09T20:46:52Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.8. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/signature_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/signature_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T20:34:07Z lead: moved to ready
 - 2026-12-09T20:35:11Z plg-108: claimed
+- 2026-12-09T20:44:55Z plg-108: heartbeat
+- 2026-12-09T20:46:50Z plg-108: checked acceptance item 1
+- 2026-12-09T20:46:51Z plg-108: checked acceptance item 2
+- 2026-12-09T20:46:51Z plg-108: PackageVerifier: canonical-manifest ed25519 (strict: small-order/non-canonical rejected), self-certifying key ids, constant-time hashes; commit c519538
+- 2026-12-09T20:46:52Z plg-108: done
 
 ### PLG-109 Add `tools/plugin-fixtures/` generator for test keys and good/bad packages, and a hostile package corpus (zip slip, decompression bomb, symlink, nested archive, duplicate keys, signature swap, manifest edited after signing, tampered bundle) with a security test that every corpus item is rejected with its expected code
-status: backlog
+status: ready
 depends: PLG-108
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
+updated: 2026-12-09T20:48:08Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/package_corpus_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-09T20:48:08Z lead: moved to ready
 
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
 status: backlog
