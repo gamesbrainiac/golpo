@@ -6,3 +6,4 @@ bootstrap-foundation:app-shell
 add-library:library-persistence
 add-library:library-import
 add-playback:playback-engine
+add-playback:player-ui
