@@ -2,6 +2,7 @@
 library;
 
 import 'import_cancel_token.dart';
+import 'import_duplicates.dart';
 import 'import_models.dart';
 import 'import_pipeline.dart';
 import 'import_rejection.dart';
@@ -48,9 +49,14 @@ final class ImportBatchProgress {
 /// ImportPreflight(...).check)` so unsupported and corrupt files are
 /// rejected before anything is copied.
 final class ImportBatch {
-  ImportBatch(this._pipeline);
+  ImportBatch(this._pipeline, {this.duplicateResolver});
 
   final ImportPipeline _pipeline;
+
+  /// Asked about each duplicate (also: skipped when null and the pipeline has
+  /// none, in which case duplicates are imported as new books). A decision
+  /// with "apply to all" answers the rest of one [run] without asking again.
+  final DuplicateResolver? duplicateResolver;
 
   /// Imports [requests] in order. A multi-file request is one book: if any
   /// part is rejected the whole book is (the spec forbids a partial book),
@@ -59,9 +65,16 @@ final class ImportBatch {
     List<ImportRequest> requests, {
     ImportCancelToken? cancelToken,
     void Function(ImportBatchProgress progress)? onProgress,
+    DuplicateResolver? duplicateResolver,
   }) async {
     final token = cancelToken ?? ImportCancelToken();
+    final base =
+        duplicateResolver ??
+        this.duplicateResolver ??
+        _pipeline.duplicateResolver;
+    final resolver = base == null ? null : ApplyToAllResolver(base);
     final imported = <ImportedBookEntry>[];
+    final replaced = <ImportedBookEntry>[];
     final rejected = <RejectedFile>[];
     final skipped = <SkippedItem>[];
     final notAttempted = <String>[];
@@ -74,7 +87,11 @@ final class ImportBatch {
         notAttempted.add(_firstName(request));
         continue;
       }
-      final task = _pipeline.start(request, cancelToken: token);
+      final task = _pipeline.start(
+        request,
+        cancelToken: token,
+        duplicateResolver: resolver,
+      );
       final sub = task.events.listen((event) {
         if (event is ImportProgress) {
           onProgress?.call(
@@ -104,8 +121,17 @@ final class ImportBatch {
         await sub.cancel();
       }
       switch (outcome) {
-        case ImportSucceeded(:final book):
+        case ImportSucceeded(:final book, :final keptBothWith):
           imported.add(
+            ImportedBookEntry(
+              bookId: book.id,
+              title: book.title,
+              requestIndex: i,
+              duplicateOfTitle: keptBothWith?.title,
+            ),
+          );
+        case ImportReplaced(:final book):
+          replaced.add(
             ImportedBookEntry(
               bookId: book.id,
               title: book.title,
@@ -114,12 +140,13 @@ final class ImportBatch {
           );
         case ImportFailed(:final failures):
           rejected.addAll(_rejections(request, failures, i));
-        case ImportSkipped(:final reason):
+        case ImportSkipped(:final reason, :final duplicateOf):
           skipped.add(
             SkippedItem(
               fileName: _firstName(request),
               reason: reason,
               requestIndex: i,
+              existingTitle: duplicateOf?.title,
             ),
           );
         case ImportCancelled():
@@ -137,6 +164,7 @@ final class ImportBatch {
     }
     return ImportSummary(
       imported: imported,
+      replaced: replaced,
       rejected: rejected,
       skipped: skipped,
       notAttempted: notAttempted,

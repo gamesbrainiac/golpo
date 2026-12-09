@@ -12,6 +12,7 @@ import '../storage_root.dart';
 import 'chunked_copy.dart';
 import 'content_hash.dart';
 import 'import_cancel_token.dart';
+import 'import_duplicates.dart';
 import 'import_file_system.dart';
 import 'import_models.dart';
 
@@ -151,6 +152,7 @@ final class StaleImportReport {
     required this.removedBookDirectories,
     required this.removedTempFiles,
     required this.completedBooks,
+    this.removedOrphanFiles = const [],
   });
 
   /// Book directories of imports that never reached the database, removed.
@@ -162,6 +164,11 @@ final class StaleImportReport {
   /// Books whose row was committed but whose marker was still there; the
   /// marker was removed and the files kept.
   final List<String> completedBooks;
+
+  /// Audio files no book row refers to, removed from the directory of a book
+  /// whose replace was interrupted (the new files of a replace that never
+  /// committed, or the old files of one that did).
+  final List<String> removedOrphanFiles;
 }
 
 /// A running import.
@@ -202,8 +209,16 @@ class ImportPipeline {
     this.chunkSize = defaultCopyChunkSize,
     this.progressInterval = defaultProgressInterval,
     this.hooks = const ImportHooks(),
+    this.duplicateResolver,
+    int fullHashChunkSize = 1024 * 1024,
     IdGenerator? idGenerator,
   }) : _repo = repository,
+       _detector = DuplicateDetector(
+         repository: repository,
+         storageRoot: storageRoot,
+         fileSystem: fileSystem,
+         fullHashChunkSize: fullHashChunkSize,
+       ),
        _reader = metadataReader,
        _resolver = StorageResolver(storageRoot),
        _fs = fileSystem,
@@ -216,6 +231,12 @@ class ImportPipeline {
   final ImportFileSystem _fs;
   final CopyEngine _engine;
   final IdGenerator _newId;
+  final DuplicateDetector _detector;
+
+  /// Asked what to do with a duplicate. Duplicate detection is on only when
+  /// a resolver is given here or to [start]; without one every import adds
+  /// a book.
+  final DuplicateResolver? duplicateResolver;
 
   /// Copy chunk size in bytes.
   final int chunkSize;
@@ -229,8 +250,13 @@ class ImportPipeline {
   final Set<String> _activeBookIds = {};
 
   /// Starts importing [request]. Cancel with [cancelToken]; sharing one
-  /// token across several imports cancels the batch.
-  ImportTask start(ImportRequest request, {ImportCancelToken? cancelToken}) {
+  /// token across several imports cancels the batch. [duplicateResolver]
+  /// overrides the pipeline's own for this import.
+  ImportTask start(
+    ImportRequest request, {
+    ImportCancelToken? cancelToken,
+    DuplicateResolver? duplicateResolver,
+  }) {
     final events = StreamController<ImportEvent>.broadcast(sync: false);
     final outcome = Completer<ImportOutcome>();
     final run = _ImportRun(
@@ -238,6 +264,7 @@ class ImportPipeline {
       request,
       cancelToken ?? ImportCancelToken(),
       events,
+      duplicateResolver ?? this.duplicateResolver,
     );
     // Start after the caller had a chance to listen.
     // The outcome completes after every event has been delivered.
@@ -259,7 +286,12 @@ class ImportPipeline {
   Future<ImportOutcome> import(
     ImportRequest request, {
     ImportCancelToken? cancelToken,
-  }) => start(request, cancelToken: cancelToken).outcome;
+    DuplicateResolver? duplicateResolver,
+  }) => start(
+    request,
+    cancelToken: cancelToken,
+    duplicateResolver: duplicateResolver,
+  ).outcome;
 
   /// Removes what crashed imports left behind. Call once on start, before
   /// any import runs (directories of imports running in this pipeline are
@@ -273,6 +305,7 @@ class ImportPipeline {
     final removedDirs = <String>[];
     final removedTemps = <String>[];
     final completed = <String>[];
+    final removedOrphans = <String>[];
     final books = _resolver.resolve(
       RelativePath.parse(ImportLayout.booksDirectory),
     );
@@ -287,16 +320,38 @@ class ImportPipeline {
       if ((await _fs.stat(dir))?.isFile ?? true) continue;
       final entries = await _fs.list(dir);
       if (entries.contains(ImportLayout.inProgressMarker)) {
-        final committed = await _repo.getItem(name) is LibraryBook;
-        if (!committed) {
+        final details = await _repo.getBook(name);
+        if (details == null) {
           await _fs.delete(dir);
           removedDirs.add(dirRel.value);
           continue;
+        }
+        // The book exists: either the crash came after its first commit, or
+        // a replace was interrupted. Remove what the row does not refer to
+        // (temp copies, and audio files of the losing side of a replace)
+        // first, the marker last, so a crash here is repaired next start.
+        final referenced = {
+          for (final f in details.files)
+            f.relativePath.split('/').first.toLowerCase(),
+        };
+        for (final entry in entries) {
+          if (entry == ImportLayout.inProgressMarker) continue;
+          final rel = dirRel.join(entry);
+          if (ImportLayout.isTempName(entry)) {
+            await _fs.delete(_resolver.resolve(rel));
+            removedTemps.add(rel.value);
+          } else if (details.files.isNotEmpty &&
+              AudioFormat.fromExtension(entry) != null &&
+              !referenced.contains(entry.toLowerCase())) {
+            await _fs.delete(_resolver.resolve(rel));
+            removedOrphans.add(rel.value);
+          }
         }
         await _fs.delete(
           _resolver.resolve(dirRel.join(ImportLayout.inProgressMarker)),
         );
         completed.add(name);
+        continue;
       }
       for (final entry in entries) {
         if (ImportLayout.isTempName(entry)) {
@@ -310,6 +365,7 @@ class ImportPipeline {
       removedBookDirectories: removedDirs,
       removedTempFiles: removedTemps,
       completedBooks: completed,
+      removedOrphanFiles: removedOrphans,
     );
   }
 }
@@ -326,18 +382,20 @@ final class _Failed implements Exception {
 }
 
 final class _Skipped implements Exception {
-  const _Skipped(this.reason);
+  const _Skipped(this.reason, [this.duplicateOf]);
   final String reason;
+  final LibraryBook? duplicateOf;
 }
 
 /// The state of one import from start to outcome.
 final class _ImportRun {
-  _ImportRun(this.p, this.request, this.token, this.events);
+  _ImportRun(this.p, this.request, this.token, this.events, this.resolver);
 
   final ImportPipeline p;
   final ImportRequest request;
   final ImportCancelToken token;
   final StreamController<ImportEvent> events;
+  final DuplicateResolver? resolver;
 
   ImportStage stage = ImportStage.validating;
   int fileIndex = 0;
@@ -348,6 +406,17 @@ final class _ImportRun {
 
   /// The book directory, once this import created it.
   String? createdDir;
+
+  /// The existing book whose files this import replaces ("replace" chosen).
+  DuplicateMatch? replacing;
+
+  /// The existing book this one is kept next to ("keep both" chosen).
+  LibraryBook? keptBoth;
+
+  /// Absolute paths a replace created inside the existing book directory
+  /// (marker, temp copies, renamed new files); removed again on any failure
+  /// before the commit. The old files are never in this list.
+  final List<String> replaceCreated = [];
 
   ImportFileSystem get fs => p._fs;
 
@@ -364,12 +433,18 @@ final class _ImportRun {
       return ImportFailed(List.unmodifiable(f.failures), idempotencyKey: key);
     } on _Skipped catch (s) {
       await _cleanUp();
-      return ImportSkipped(s.reason, idempotencyKey: key);
+      return ImportSkipped(
+        s.reason,
+        duplicateOf: s.duplicateOf,
+        idempotencyKey: key,
+      );
     } on Object {
       await _cleanUp();
       rethrow;
     } finally {
       p._activeBookIds.remove(bookId);
+      final r = replacing;
+      if (r != null) p._activeBookIds.remove(r.book.id);
     }
   }
 
@@ -406,10 +481,20 @@ final class _ImportRun {
     await _hash();
     final relPaths = await _copy();
     final imported = await _readMetadata(relPaths);
+    final target = replacing;
+    if (target != null) {
+      final book = await _persistReplace(target, imported);
+      return ImportReplaced(
+        book: book,
+        files: List.unmodifiable(imported),
+        idempotencyKey: request.idempotencyKey,
+      );
+    }
     final book = await _persist(imported);
     return ImportSucceeded(
       book: book,
       files: List.unmodifiable(imported),
+      keptBothWith: keptBoth,
       idempotencyKey: request.idempotencyKey,
     );
   }
@@ -529,15 +614,67 @@ final class _ImportRun {
       }
     }
     files = hashed;
-    final reason = await p.hooks.beforeCopy?.call(
-      ImportPlan(
-        request: request,
-        bookId: bookId,
-        files: List.unmodifiable(files),
-        contentHash: bookContentHash([for (final f in files) f.contentHash!]),
-      ),
+    final plan = ImportPlan(
+      request: request,
+      bookId: bookId,
+      files: List.unmodifiable(files),
+      contentHash: bookContentHash([for (final f in files) f.contentHash!]),
     );
+    final reason = await p.hooks.beforeCopy?.call(plan);
     if (reason != null) throw _Skipped(reason);
+    await _resolveDuplicate(plan);
+  }
+
+  /// Detects a duplicate of [plan] and applies the resolver's decision.
+  Future<void> _resolveDuplicate(ImportPlan plan) async {
+    final resolver = this.resolver;
+    if (resolver == null) return;
+    final DuplicateMatch? match;
+    try {
+      match = await p._detector.find(
+        plan,
+        isCancelled: () => token.isCancelled,
+      );
+    } on LibraryException catch (e) {
+      throw _Failed.one(
+        ImportFailure(kind: ImportFailureKind.persistFailed, message: '$e'),
+      );
+    }
+    _checkCancel();
+    if (match == null) return;
+    final first = plan.files.first;
+    final info = DuplicateInfo(
+      existing: match.book,
+      incomingFileNames: [for (final f in plan.files) f.fileName],
+      incomingTitle:
+          _firstNonEmpty([request.title]) ??
+          (plan.files.length == 1 ? _stem(first.fileName) : first.fileName),
+    );
+    // A cancel while the question is open ends the wait.
+    final decision = await Future.any<DuplicateDecision?>([
+      Future.sync(() => resolver.resolve(info)),
+      token.whenCancelled.then((_) => null),
+    ]);
+    if (decision == null) throw _Cancelled(stage);
+    _checkCancel();
+    switch (decision.choice) {
+      case DuplicateChoice.cancel:
+        throw _Cancelled(stage);
+      case DuplicateChoice.skip:
+        throw _Skipped('duplicate of "${match.book.title}"', match.book);
+      case DuplicateChoice.keepBoth:
+        keptBoth = match.book;
+      case DuplicateChoice.replace:
+        if (!p._activeBookIds.add(match.book.id)) {
+          throw _Failed.one(
+            ImportFailure(
+              kind: ImportFailureKind.destinationCollision,
+              message: 'Book ${match.book.id} is being imported right now.',
+            ),
+          );
+        }
+        replacing = match;
+    }
   }
 
   // ---- copy ---------------------------------------------------------------
@@ -545,7 +682,8 @@ final class _ImportRun {
   Future<List<(RelativePath, CopyStats)>> _copy() async {
     _checkCancel();
     _enter(ImportStage.copying);
-    final dirRel = ImportLayout.bookDirectory(bookId);
+    final target = replacing;
+    final dirRel = ImportLayout.bookDirectory(target?.book.id ?? bookId);
     final books = p._resolver.resolve(
       RelativePath.parse(ImportLayout.booksDirectory),
     );
@@ -561,22 +699,34 @@ final class _ImportRun {
         ),
       );
     }
-    try {
-      await fs.createDirectory(dir);
-    } on ImportIoException catch (e) {
-      throw _Failed.one(_fromIo(e, null, reading: false));
-    }
-    createdDir = dir;
-    final marker = await _io(
-      () => fs.createWrite(
-        p._resolver.resolve(dirRel.join(ImportLayout.inProgressMarker)),
-      ),
-      null,
+    final markerPath = p._resolver.resolve(
+      dirRel.join(ImportLayout.inProgressMarker),
     );
-    await _io(marker.close, null);
+    final taken = <String>{};
+    if (target == null) {
+      try {
+        await fs.createDirectory(dir);
+      } on ImportIoException catch (e) {
+        throw _Failed.one(_fromIo(e, null, reading: false));
+      }
+      createdDir = dir;
+      final marker = await _io(() => fs.createWrite(markerPath), null);
+      await _io(marker.close, null);
+    } else {
+      // Replace: the new files go next to the old ones, under names the old
+      // ones do not use, and the marker tells a crash-recovery that this
+      // directory may hold files the book row does not refer to.
+      if (await _io(() => fs.stat(markerPath), null) == null) {
+        replaceCreated.add(markerPath);
+        final marker = await _io(() => fs.createWrite(markerPath), null);
+        await _io(marker.close, null);
+      }
+      for (final name in await _io(() => fs.list(dir), null)) {
+        taken.add(name.toLowerCase());
+      }
+    }
 
     final importId = p._newId();
-    final taken = <String>{};
     final result = <(RelativePath, CopyStats)>[];
     for (final file in files) {
       _checkCancel();
@@ -588,6 +738,7 @@ final class _ImportRun {
       final tempAbs = p._resolver.resolve(
         dirRel.join(ImportLayout.tempName(importId, file.index)),
       );
+      if (target != null) replaceCreated.add(tempAbs);
       final copied = await p._engine.copy(
         CopyJob(
           source: file.path,
@@ -630,6 +781,11 @@ final class _ImportRun {
             await fs.rename(tempAbs, finalAbs);
           } on ImportIoException catch (e) {
             throw _Failed.one(_fromIo(e, file.path, reading: false));
+          }
+          if (target != null) {
+            replaceCreated
+              ..remove(tempAbs)
+              ..add(finalAbs);
           }
           bytesDone += file.sizeBytes;
           fileBytes = file.sizeBytes;
@@ -689,36 +845,26 @@ final class _ImportRun {
     bytesDone = _bytesTotal;
     _emit(files.first.fileName);
     final dirRel = ImportLayout.bookDirectory(bookId);
-    var offset = 0;
-    final chapters = <NewBookChapter>[];
-    for (final f in imported) {
-      for (final c in f.metadata.chapters) {
-        chapters.add(
-          NewBookChapter(
-            title: c.title,
-            startMs: offset + c.start.inMilliseconds,
-            endMs: offset + c.end.inMilliseconds,
-          ),
-        );
-      }
-      offset += f.metadata.duration.inMilliseconds;
+    final chapters = _chapters(imported);
+    var title = _title(imported);
+    final twin = keptBoth;
+    if (twin != null) {
+      // Keep both: the new book gets a numbered title; the original is
+      // not touched.
+      title = disambiguateTitle(title, [
+        twin.title,
+        for (final s in await p._repo.listChildren(request.parentId)) s.title,
+      ]);
     }
     var draft = NewBook(
       id: bookId,
-      title: _title(imported),
+      title: title,
       parentId: request.parentId,
       author: _firstNonEmpty([for (final f in imported) f.metadata.author]),
       sourceId: request.sourceId,
       sourceUrl: request.sourceUrl,
       contentHash: bookContentHash([for (final f in imported) f.contentHash]),
-      files: [
-        for (final f in imported)
-          NewBookFile(
-            relativePath: f.relativePath.substring(dirRel.value.length + 1),
-            durationMs: f.metadata.duration.inMilliseconds,
-            sizeBytes: f.copy.bytes,
-          ),
-      ],
+      files: _bookFiles(imported, dirRel),
       chapters: chapters,
     );
     LibraryBook book;
@@ -761,6 +907,109 @@ final class _ImportRun {
     return book;
   }
 
+  List<NewBookChapter> _chapters(List<ImportedFile> imported) {
+    var offset = 0;
+    final chapters = <NewBookChapter>[];
+    for (final f in imported) {
+      for (final c in f.metadata.chapters) {
+        chapters.add(
+          NewBookChapter(
+            title: c.title,
+            startMs: offset + c.start.inMilliseconds,
+            endMs: offset + c.end.inMilliseconds,
+          ),
+        );
+      }
+      offset += f.metadata.duration.inMilliseconds;
+    }
+    return chapters;
+  }
+
+  List<NewBookFile> _bookFiles(List<ImportedFile> imported, RelativePath dir) =>
+      [
+        for (final f in imported)
+          NewBookFile(
+            relativePath: f.relativePath.substring(dir.value.length + 1),
+            durationMs: f.metadata.duration.inMilliseconds,
+            sizeBytes: f.copy.bytes,
+          ),
+      ];
+
+  /// Swaps the existing book's content for the copied files, then removes
+  /// the old files. Order, for crash safety: new files are complete in the
+  /// book directory (marker present) -> one database transaction swaps the
+  /// rows -> old files deleted -> marker deleted. A crash before the commit
+  /// leaves the old book whole (recovery removes the new files); a crash
+  /// after it leaves the new book whole (recovery removes the old files).
+  Future<LibraryBook> _persistReplace(
+    DuplicateMatch target,
+    List<ImportedFile> imported,
+  ) async {
+    _checkCancel();
+    // From here on the import is not cancellable.
+    _enter(ImportStage.persisting);
+    bytesDone = _bytesTotal;
+    _emit(files.first.fileName);
+    final id = target.book.id;
+    final dirRel = ImportLayout.bookDirectory(id);
+    final newFiles = _bookFiles(imported, dirRel);
+    final hash = bookContentHash([for (final f in imported) f.contentHash]);
+    LibraryBook book;
+    try {
+      book = await p._repo.replaceBookContent(
+        id,
+        contentHash: hash,
+        files: newFiles,
+        chapters: _chapters(imported),
+      );
+    } on Object catch (e) {
+      // The transaction rolled back, unless the commit went through and the
+      // error came after it.
+      final now = await _committedDetails(id);
+      final committed =
+          now != null &&
+          now.files.length == newFiles.length &&
+          [
+            for (var i = 0; i < newFiles.length; i++)
+              now.files[i].relativePath == newFiles[i].relativePath,
+          ].every((same) => same);
+      if (!committed) {
+        throw _Failed.one(
+          ImportFailure(kind: ImportFailureKind.persistFailed, message: '$e'),
+        );
+      }
+      book = now.book;
+    }
+    // Committed: the new files belong to the book now.
+    replaceCreated.clear();
+    var oldGone = true;
+    for (final old in target.files) {
+      try {
+        await fs.delete(p._resolver.resolve(dirRel.join(old.relativePath)));
+      } on ImportIoException {
+        oldGone = false;
+      }
+    }
+    if (oldGone) {
+      try {
+        await fs.delete(
+          p._resolver.resolve(dirRel.join(ImportLayout.inProgressMarker)),
+        );
+      } on ImportIoException {
+        // Cleared on next start.
+      }
+    }
+    return book;
+  }
+
+  Future<BookDetails?> _committedDetails(String id) async {
+    try {
+      return await p._repo.getBook(id);
+    } on Object {
+      return null;
+    }
+  }
+
   Future<LibraryBook?> _committedBook() async {
     try {
       final item = await p._repo.getItem(bookId);
@@ -782,6 +1031,18 @@ final class _ImportRun {
   // ---- helpers ------------------------------------------------------------
 
   Future<void> _cleanUp() async {
+    // A failed replace removes only what it created; the old book stays.
+    // The marker goes last, so a failure here is repaired on next start.
+    final created = List.of(replaceCreated.reversed);
+    replaceCreated.clear();
+    for (final path in created) {
+      try {
+        await fs.delete(path);
+      } on ImportIoException {
+        // The marker (if this import created it) or the file stays behind
+        // and cleanUpStaleImports removes it later.
+      }
+    }
     final dir = createdDir;
     if (dir == null) return;
     createdDir = null;

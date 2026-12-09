@@ -167,8 +167,13 @@ final class ImportSucceeded extends ImportOutcome {
   const ImportSucceeded({
     required this.book,
     required this.files,
+    this.keptBothWith,
     super.idempotencyKey,
   });
+
+  /// The existing book this one duplicates and was kept next to, when the
+  /// user chose "keep both"; null for an ordinary import.
+  final LibraryBook? keptBothWith;
 
   /// The new book.
   final LibraryBook book;
@@ -199,10 +204,33 @@ final class ImportCancelled extends ImportOutcome {
 
 /// A hook decided not to import (for example a duplicate the user skips).
 final class ImportSkipped extends ImportOutcome {
-  const ImportSkipped(this.reason, {super.idempotencyKey});
+  const ImportSkipped(this.reason, {this.duplicateOf, super.idempotencyKey});
 
   /// Why, for the summary.
   final String reason;
+
+  /// The existing book when this is a skipped duplicate.
+  final LibraryBook? duplicateOf;
+}
+
+/// The incoming files replaced the content of an existing book (the user
+/// chose "replace" on a duplicate). The book keeps its id, progress, title
+/// and place in its folder; no new book was added.
+final class ImportReplaced extends ImportOutcome {
+  const ImportReplaced({
+    required this.book,
+    required this.files,
+    super.idempotencyKey,
+  });
+
+  /// The existing book, now holding the new files.
+  final LibraryBook book;
+
+  /// Its new files in play order.
+  final List<ImportedFile> files;
+
+  /// Id of the replaced book.
+  String get bookId => book.id;
 }
 
 /// Something the import reports while running.

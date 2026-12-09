@@ -12,16 +12,22 @@ bool _listEq<T>(List<T> a, List<T> b) {
   return true;
 }
 
-/// A book that is now in the library.
+/// A book that is now in the library (added, kept next to its duplicate, or
+/// replaced in place).
 final class ImportedBookEntry {
   const ImportedBookEntry({
     required this.bookId,
     required this.title,
     required this.requestIndex,
+    this.duplicateOfTitle,
   });
 
   final String bookId;
   final String title;
+
+  /// For a book kept next to its duplicate ("keep both"): the title of the
+  /// existing book it duplicates. Null otherwise.
+  final String? duplicateOfTitle;
 
   /// Position of the book in the selection.
   final int requestIndex;
@@ -31,10 +37,12 @@ final class ImportedBookEntry {
       other is ImportedBookEntry &&
       other.bookId == bookId &&
       other.title == title &&
+      other.duplicateOfTitle == duplicateOfTitle &&
       other.requestIndex == requestIndex;
 
   @override
-  int get hashCode => Object.hash(bookId, title, requestIndex);
+  int get hashCode =>
+      Object.hash(bookId, title, requestIndex, duplicateOfTitle);
 
   @override
   String toString() => 'ImportedBookEntry($bookId, $title)';
@@ -74,28 +82,33 @@ final class RejectedFile {
   String toString() => 'RejectedFile($description)';
 }
 
-/// An item left out on purpose, such as a duplicate the user skipped
-/// (task 2.6 fills this list).
+/// An item left out on purpose, such as a duplicate the user skipped.
 final class SkippedItem {
   const SkippedItem({
     required this.fileName,
     required this.reason,
     required this.requestIndex,
+    this.existingTitle,
   });
 
   final String fileName;
   final String reason;
   final int requestIndex;
 
+  /// For a skipped duplicate: the title of the book already in the library.
+  final String? existingTitle;
+
   @override
   bool operator ==(Object other) =>
       other is SkippedItem &&
       other.fileName == fileName &&
       other.reason == reason &&
+      other.existingTitle == existingTitle &&
       other.requestIndex == requestIndex;
 
   @override
-  int get hashCode => Object.hash(fileName, reason, requestIndex);
+  int get hashCode =>
+      Object.hash(fileName, reason, requestIndex, existingTitle);
 
   @override
   String toString() => 'SkippedItem($fileName: $reason)';
@@ -105,17 +118,30 @@ final class SkippedItem {
 final class ImportSummary {
   ImportSummary({
     List<ImportedBookEntry> imported = const [],
+    List<ImportedBookEntry> replaced = const [],
     List<RejectedFile> rejected = const [],
     List<SkippedItem> skipped = const [],
     List<String> notAttempted = const [],
     this.cancelled = false,
   }) : imported = List.unmodifiable(imported),
+       replaced = List.unmodifiable(replaced),
        rejected = List.unmodifiable(rejected),
        skipped = List.unmodifiable(skipped),
        notAttempted = List.unmodifiable(notAttempted);
 
   /// Books added.
   final List<ImportedBookEntry> imported;
+
+  /// Existing books whose content was replaced by a duplicate the user chose
+  /// to replace; they keep their id, progress and place. Not counted in
+  /// [imported].
+  final List<ImportedBookEntry> replaced;
+
+  /// Books in [imported] that were kept next to their duplicate.
+  List<ImportedBookEntry> get keptBoth => [
+    for (final b in imported)
+      if (b.duplicateOfTitle != null) b,
+  ];
 
   /// Files that could not be imported.
   final List<RejectedFile> rejected;
@@ -139,6 +165,9 @@ final class ImportSummary {
     String files(int count) => '$count ${count == 1 ? 'file' : 'files'}';
     final parts = <String>[
       '${imported.length} ${imported.length == 1 ? 'book' : 'books'} imported',
+      if (replaced.isNotEmpty)
+        '${replaced.length} ${replaced.length == 1 ? 'book' : 'books'} '
+            'replaced',
       if (rejected.isNotEmpty)
         '${files(rejected.length)} could not be imported',
       if (skipped.isNotEmpty)
@@ -156,6 +185,7 @@ final class ImportSummary {
       other is ImportSummary &&
       other.cancelled == cancelled &&
       _listEq(other.imported, imported) &&
+      _listEq(other.replaced, replaced) &&
       _listEq(other.rejected, rejected) &&
       _listEq(other.skipped, skipped) &&
       _listEq(other.notAttempted, notAttempted);
@@ -164,6 +194,7 @@ final class ImportSummary {
   int get hashCode => Object.hash(
     cancelled,
     Object.hashAll(imported),
+    Object.hashAll(replaced),
     Object.hashAll(rejected),
     Object.hashAll(skipped),
     Object.hashAll(notAttempted),

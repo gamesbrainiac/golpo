@@ -11,6 +11,7 @@ export 'library/import/chunked_copy.dart';
 export 'library/import/content_hash.dart';
 export 'library/import/import_batch.dart';
 export 'library/import/import_cancel_token.dart';
+export 'library/import/import_duplicates.dart';
 export 'library/import/import_file_system.dart';
 export 'library/import/import_models.dart';
 export 'library/import/import_pipeline.dart';

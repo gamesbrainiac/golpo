@@ -58,6 +58,25 @@ abstract interface class LibraryRepository {
   /// Creates a folder at the end of [parentId] (the root when null).
   Future<LibraryFolder> createFolder({required String title, String? parentId});
 
+  /// Books whose stored content hash equals [contentHash], oldest first.
+  /// Used to find duplicate candidates (the hash is a fast, partial one, so
+  /// callers confirm a match before trusting it).
+  Future<List<LibraryBook>> findBooksByContentHash(String contentHash);
+
+  /// Swaps the files and chapters of the book [bookId] for [files] and
+  /// [chapters] and stores [contentHash], in one transaction. The id, title,
+  /// author, cover, folder and position among siblings stay. Progress stays
+  /// too, except that a position beyond the new duration is clamped to it
+  /// (and a finished book's position moves to the new end). Throws
+  /// [LibraryException] (`notFound`) when the book does not exist; the
+  /// library is then unchanged.
+  Future<LibraryBook> replaceBookContent(
+    String bookId, {
+    required String contentHash,
+    required List<NewBookFile> files,
+    required List<NewBookChapter> chapters,
+  });
+
   /// The book or folder with [id], or null.
   Future<LibraryItem?> getItem(String id);
 

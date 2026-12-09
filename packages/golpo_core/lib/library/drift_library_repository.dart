@@ -187,6 +187,103 @@ class DriftLibraryRepository implements LibraryRepository {
   });
 
   @override
+  Future<List<LibraryBook>> findBooksByContentHash(String contentHash) async {
+    final rows =
+        await (_db.select(_db.items)
+              ..where(
+                (t) =>
+                    t.contentHash.equals(contentHash) &
+                    t.kind.equalsValue(ItemKind.book),
+              )
+              ..orderBy([
+                (t) => OrderingTerm.asc(t.addedAt),
+                (t) => OrderingTerm.asc(t.id),
+              ]))
+            .get();
+    return [for (final row in rows) _toItem(row) as LibraryBook];
+  }
+
+  @override
+  Future<LibraryBook> replaceBookContent(
+    String bookId, {
+    required String contentHash,
+    required List<NewBookFile> files,
+    required List<NewBookChapter> chapters,
+  }) => _db.transaction(() async {
+    final row = await _requireRow(bookId);
+    if (row.kind != ItemKind.book) {
+      throw LibraryException(
+        LibraryErrorKind.notFound,
+        'Item $bookId is a folder, not a book.',
+      );
+    }
+    final filePaths = [
+      for (final f in files) RelativePath.parse(f.relativePath).value,
+    ];
+    await (_db.delete(
+      _db.bookParts,
+    )..where((t) => t.bookId.equals(bookId))).go();
+    await (_db.delete(
+      _db.chapters,
+    )..where((t) => t.bookId.equals(bookId))).go();
+    await _step('content-cleared');
+    var duration = 0;
+    for (var i = 0; i < files.length; i++) {
+      duration += files[i].durationMs;
+      await _db
+          .into(_db.bookParts)
+          .insert(
+            BookPartsCompanion.insert(
+              id: _newId(),
+              bookId: bookId,
+              partIndex: i,
+              relativePath: filePaths[i],
+              durationMs: Value(files[i].durationMs),
+              sizeBytes: Value(files[i].sizeBytes),
+            ),
+          );
+    }
+    for (var i = 0; i < chapters.length; i++) {
+      final chapter = chapters[i];
+      await _db
+          .into(_db.chapters)
+          .insert(
+            ChaptersCompanion.insert(
+              id: _newId(),
+              bookId: bookId,
+              chapterIndex: i,
+              title: chapter.title,
+              startMs: chapter.startMs,
+              endMs: chapter.endMs,
+            ),
+          );
+    }
+    await _step('content-inserted');
+    await (_db.update(_db.items)..where((t) => t.id.equals(bookId))).write(
+      ItemsCompanion(contentHash: Value(contentHash)),
+    );
+    final progress = await (_db.select(
+      _db.progress,
+    )..where((t) => t.bookId.equals(bookId))).getSingleOrNull();
+    if (progress != null && duration > 0) {
+      int clamp(int v) => v > duration ? duration : v;
+      final before = progress.positionBeforeFinishMs;
+      await (_db.update(
+        _db.progress,
+      )..where((t) => t.bookId.equals(bookId))).write(
+        ProgressCompanion(
+          positionMs: Value(
+            progress.finished ? duration : clamp(progress.positionMs),
+          ),
+          positionBeforeFinishMs: Value(before == null ? null : clamp(before)),
+        ),
+      );
+    }
+    await _step('progress-clamped');
+    return _toItem((await _row(bookId))!) as LibraryBook;
+  });
+
+  @override
   Future<LibraryItem?> getItem(String id) async {
     final row = await _row(id);
     return row == null ? null : _toItem(row);

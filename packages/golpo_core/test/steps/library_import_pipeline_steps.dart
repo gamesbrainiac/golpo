@@ -78,6 +78,9 @@ final class ImportWorld {
   int? rssGrowth;
   Future<void>? batch;
 
+  /// Books the scenario put in the library before the import under test.
+  int existingBooks = 0;
+
   /// The summary of the last [importBatch].
   ImportSummary? summary;
 

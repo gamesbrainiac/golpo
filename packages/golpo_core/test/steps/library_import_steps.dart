@@ -2,6 +2,7 @@
 /// step throws until the task named by the scenario's `@wip` tag implements it.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:golpo_core/golpo_core.dart';
@@ -26,6 +27,80 @@ void _stageFile(ScenarioContext ctx, String name, String fixture) {
   );
   w.realReader = true;
   w.sources.add(source.copySync('${w.diskSources}/$name').path);
+}
+
+/// A duplicate resolver that waits for the test to answer, like a dialog.
+final class _Interactive implements DuplicateResolver {
+  final List<DuplicateInfo> asked = [];
+  final Completer<void> firstAsked = Completer<void>();
+  final List<Completer<DuplicateDecision>> _pending = [];
+
+  @override
+  Future<DuplicateDecision> resolve(DuplicateInfo info) {
+    asked.add(info);
+    final answer = Completer<DuplicateDecision>();
+    _pending.add(answer);
+    if (!firstAsked.isCompleted) firstAsked.complete();
+    return answer.future;
+  }
+
+  void answer(DuplicateDecision decision) =>
+      _pending.removeAt(0).complete(decision);
+}
+
+_Interactive _interactive(ScenarioContext ctx) =>
+    ctx['interactive']! as _Interactive;
+
+Map<String, String> _books(ScenarioContext ctx) =>
+    (ctx.state['bookIds'] ??= <String, String>{}) as Map<String, String>;
+
+String _bookId(ScenarioContext ctx, String title) =>
+    _books(ctx)[title] ?? (throw StateError('no book "$title" was imported'));
+
+/// Copies the audio fixture to the sources as [name] and tells the fake
+/// metadata reader it is a one-hour book (also under the numbered names a
+/// replaced copy gets).
+String _stageDuplicate(ImportWorld w, String name) {
+  final stem = name.substring(0, name.lastIndexOf('.'));
+  for (final n in [name, '$stem (2).mp3', '$stem (3).mp3']) {
+    w.metadata[n] = AudioMetadata(
+      format: AudioFormat.mp3,
+      duration: const Duration(hours: 1),
+      title: stem,
+    );
+  }
+  final source = File(
+    '${findRepoRoot().path}/packages/golpo_core/test/fixtures/audio/'
+    'tagged.mp3',
+  );
+  return source.copySync('${w.diskSources}/$name').path;
+}
+
+/// Starts importing the world's sources as a batch that asks the test about
+/// every duplicate; the batch runs on in the background.
+void _startBatch(ScenarioContext ctx, ImportWorld w) {
+  final question = _Interactive();
+  ctx['interactive'] = question;
+  final batch = ImportBatch(w.pipeline());
+  w.batch = batch
+      .run(
+        [
+          for (final s in w.sources) ImportRequest(sourcePaths: [s]),
+        ],
+        cancelToken: w.token,
+        duplicateResolver: question,
+      )
+      .then((summary) {
+        w.summary = summary;
+      });
+}
+
+Future<void> _answer(ScenarioContext ctx, DuplicateDecision decision) async {
+  final w = ImportWorld.of(ctx);
+  final question = _interactive(ctx);
+  await question.firstAsked.future.timeout(const Duration(seconds: 10));
+  question.answer(decision);
+  await w.batch;
 }
 
 LibraryBook _book(ScenarioContext ctx) {
@@ -265,64 +340,141 @@ void registerLibraryImportSteps(StepRegistry registry) {
     });
 
   // Duplicates.
-  for (final text in [
-    'the user is asked to skip, keep both or replace',
-    'the user chooses to skip the duplicate',
-    'the user chooses to replace the duplicate',
-    'the user is asked no further duplicate question',
-  ]) {
-    _pending(registry, text, text);
-  }
-  _pending(
-    registry,
-    'the file {string} has been imported',
-    'the file {string} has been imported',
-  );
-  _pending(
-    registry,
-    'the identical file {string} is imported again',
-    'the identical file {string} is imported again',
-  );
-  _pending(
-    registry,
-    'the book {string} has a playback position of {int} minutes',
-    'the book {string} has a playback position of {int} minutes',
-  );
-  _pending(
-    registry,
-    'the playback position of {string} is still {int} minutes',
-    'the playback position of {string} is still {int} minutes',
-  );
-  _pending(
-    registry,
-    'the book {string} is in the folder {string}',
-    'the book {string} is in the folder {string}',
-  );
-  _pending(
-    registry,
-    'the content of the book {string} is the incoming file',
-    'the content of the book {string} is the incoming file',
-  );
-  _pending(
-    registry,
-    'the book {string} is still in the folder {string}',
-    'the book {string} is still in the folder {string}',
-  );
-  _pending(
-    registry,
-    'an import in which {int} files are duplicates',
-    'an import in which {int} files are duplicates',
-  );
-  _pending(
-    registry,
-    'the user applies the choice {string} to all duplicates',
-    'the user applies the choice {string} to all duplicates',
-  );
-  _pending(
-    registry,
-    'the choice is applied to all {int} duplicates',
-    'the choice is applied to all {int} duplicates',
-  );
+  registry
+    ..define('the file {string} has been imported', (ctx, args) async {
+      final w = ImportWorld.of(ctx);
+      final path = _stageDuplicate(w, args[0]! as String);
+      final outcome = await w.pipeline().import(
+        ImportRequest(sourcePaths: [path]),
+      );
+      if (outcome is! ImportSucceeded) {
+        throw StateError('the first import failed: $outcome');
+      }
+      _books(ctx)[outcome.book.title] = outcome.book.id;
+      w.existingBooks++;
+    })
+    ..define('the identical file {string} is imported again', (
+      ctx,
+      args,
+    ) async {
+      final w = ImportWorld.of(ctx);
+      w.sources.add('${w.diskSources}/${args[0]! as String}');
+      _startBatch(ctx, w);
+    })
+    ..define('the user is asked to skip, keep both or replace', (
+      ctx,
+      args,
+    ) async {
+      final question = _interactive(ctx);
+      await question.firstAsked.future.timeout(const Duration(seconds: 10));
+      expect(question.asked, hasLength(1));
+      expect(question.asked.single.existing.title, 'story');
+      expect(question.asked.single.incomingFileNames, ['story.mp3']);
+    })
+    ..define('the user chooses to skip the duplicate', (ctx, args) async {
+      await _answer(ctx, const DuplicateDecision(DuplicateChoice.skip));
+    })
+    ..define('the user chooses to replace the duplicate', (ctx, args) async {
+      await _answer(ctx, const DuplicateDecision(DuplicateChoice.replace));
+    })
+    ..define('the book {string} has a playback position of {int} minutes', (
+      ctx,
+      args,
+    ) async {
+      final w = ImportWorld.of(ctx);
+      final id = _bookId(ctx, args[0]! as String);
+      await w.library.store.setPosition(id, (args[1]! as int) * 60000);
+      await w.library.store.flush();
+    })
+    ..define('the playback position of {string} is still {int} minutes', (
+      ctx,
+      args,
+    ) async {
+      final w = ImportWorld.of(ctx);
+      final progress = await w.library.store.getProgress(
+        _bookId(ctx, args[0]! as String),
+      );
+      expect(progress!.positionMs, (args[1]! as int) * 60000);
+    })
+    ..define('the book {string} is in the folder {string}', (ctx, args) async {
+      final w = ImportWorld.of(ctx);
+      final folder = await w.library.repo.createFolder(
+        title: args[1]! as String,
+      );
+      await w.library.repo.move(
+        _bookId(ctx, args[0]! as String),
+        newParentId: folder.id,
+      );
+    })
+    ..define('the book {string} is still in the folder {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = ImportWorld.of(ctx);
+      final book = await w.library.repo.getItem(
+        _bookId(ctx, args[0]! as String),
+      );
+      final parent = await w.library.repo.getItem(book!.parentId!);
+      expect(parent!.title, args[1]);
+    })
+    ..define('the content of the book {string} is the incoming file', (
+      ctx,
+      args,
+    ) async {
+      final w = ImportWorld.of(ctx);
+      final id = _bookId(ctx, args[0]! as String);
+      final files = (await w.library.repo.getBook(id))!.files;
+      expect(files, hasLength(1));
+      final stored = File(
+        '${w.diskRoot}/Books/$id/${files.single.relativePath}',
+      );
+      expect(stored.readAsBytesSync(), File(w.sources.last).readAsBytesSync());
+      // The replaced copy is the only file left in the book's directory.
+      expect(
+        Directory('${w.diskRoot}/Books/$id').listSync().map((e) => e.path),
+        [stored.path],
+      );
+      expect(w.summary!.replaced.map((r) => r.bookId), [id]);
+    })
+    ..define('an import in which {int} files are duplicates', (
+      ctx,
+      args,
+    ) async {
+      final w = ImportWorld.of(ctx);
+      for (var i = 1; i <= (args[0]! as int); i++) {
+        final path = _stageDuplicate(w, 'story $i.mp3');
+        await w.pipeline().import(ImportRequest(sourcePaths: [path]));
+        w.existingBooks++;
+        w.sources.add(path);
+      }
+    })
+    ..define('the user applies the choice {string} to all duplicates', (
+      ctx,
+      args,
+    ) async {
+      final w = ImportWorld.of(ctx);
+      _startBatch(ctx, w);
+      final choice = DuplicateChoice.values.byName(args[0]! as String);
+      await _answer(ctx, DuplicateDecision(choice, applyToAll: true));
+    })
+    ..define('the choice is applied to all {int} duplicates', (
+      ctx,
+      args,
+    ) async {
+      final summary = ImportWorld.of(ctx).summary!;
+      final decided =
+          summary.skipped.length +
+          summary.replaced.length +
+          summary.keptBoth.length;
+      expect(decided, args[0]);
+      expect(summary.skipped, hasLength(args[0]! as int));
+    })
+    ..define('the user is asked no further duplicate question', (
+      ctx,
+      args,
+    ) async {
+      expect(_interactive(ctx).asked, hasLength(1));
+    });
 
   // Unsupported and corrupt files.
   registry
@@ -392,7 +544,10 @@ void registerLibraryImportSteps(StepRegistry registry) {
       final w = ImportWorld.of(ctx);
       expect(w.outcomes.whereType<ImportSucceeded>(), isEmpty);
       expect(w.summary?.imported ?? const [], isEmpty);
-      expect(await w.library.repo.listChildren(null), isEmpty);
+      expect(
+        await w.library.repo.listChildren(null),
+        hasLength(w.existingBooks),
+      );
     });
 
   // Cancel, large files and storage: real steps in
