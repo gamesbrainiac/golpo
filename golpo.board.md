@@ -17,6 +17,7 @@ agents:
   fnd-102: { model: haiku, role: builder, tokens: 38520 }
   fnd-103: { model: haiku, role: builder, tokens: 44301 }
   fnd-402: { model: haiku, role: builder }
+  fnd-104: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -85,16 +86,25 @@ Log:
 - 2026-12-09T17:44:29Z fnd-103: done
 
 ### FND-104 Create the Flutter app in `app/` with bundle id, iOS 16.1 and Android API 26 minimums, depending on `golpo_core` and joined to the workspace
-status: backlog
+status: done
+agent: fnd-104
 depends: FND-103
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, repository skeleton
+updated: 2026-12-09T17:50:05Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 1.4. Model tier: haiku.
 
 Acceptance:
-- [ ] `flutter pub get && flutter analyze app` is clean and `flutter test app` passes the default test
+- [x] `flutter pub get && flutter analyze app` is clean and `flutter test app` passes the default test
+
+Log:
+- 2026-12-09T17:47:49Z lead: moved to ready
+- 2026-12-09T17:48:31Z fnd-104: claimed
+- 2026-12-09T17:50:05Z fnd-104: checked acceptance item 1
+- 2026-12-09T17:50:05Z fnd-104: Flutter app in app/ (me.nafiulis.golpo, minSdk 26, iOS 16.1), joined workspace; golpo_core test constraint lowered to ^1.31.0 for flutter_test; analyze clean; default test passes from app/ (lead finished after resolution conflict)
+- 2026-12-09T17:50:05Z fnd-104: done
 
 ### FND-105 Add shared `analysis_options.yaml` with strict lints applied to all workspace members
 status: backlog
@@ -396,12 +406,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-402 Add design tokens (colours, spacing, radii, type scale) to `packages/golpo_core/lib/design/tokens.dart` from the mockup values
-status: ready
+status: doing
+agent: fnd-402
+lease: 2026-12-09T18:33:31Z
 depends: FND-103
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, app shell
-updated: 2026-12-09T17:44:54Z
+updated: 2026-12-09T17:48:31Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 4.2. Model tier: haiku.
 
@@ -410,6 +422,7 @@ Acceptance:
 
 Log:
 - 2026-12-09T17:44:54Z lead: moved to ready
+- 2026-12-09T17:48:31Z fnd-402: claimed
 
 ### FND-403 Bundle Sora and Inter font assets with licences and build dark and light `ThemeData` in `app/lib/theme/`
 status: backlog

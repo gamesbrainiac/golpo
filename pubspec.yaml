@@ -5,4 +5,5 @@ environment:
   sdk: ^3.14.0
 
 workspace:
+  - app
   - packages/golpo_core
