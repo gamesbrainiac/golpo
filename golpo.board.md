@@ -84,6 +84,7 @@ agents:
   ply-109: { model: opus, role: builder, tokens: 217114 }
   plg-201: { model: sonnet, role: builder, tokens: 100000 }
   plg-202: { model: sonnet, role: builder }
+  lib-117: { model: sonnet, role: builder, tokens: 149882 }
 ---
 
 # Golpo
@@ -1581,21 +1582,27 @@ Log:
 - 2026-12-09T18:23:00Z lead: done
 
 ### LIB-117 Add the registration API for feature-owned tables, migrations, cascade-on-book-delete and backup sections, with a sample feature table in the tests
-status: ready
+status: done
+agent: lib-117
 depends: LIB-107, LIB-111
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-09T21:42:35Z
+updated: 2026-12-09T21:54:11Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library/registry_test.dart` passes (registered migration runs, failing one restores, deleting a book removes its rows)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library/registry_test.dart` passes (registered migration runs, failing one restores, deleting a book removes its rows)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T21:42:35Z lead: moved to ready
+- 2026-12-09T21:54:11Z lib-117: claimed
+- 2026-12-09T21:54:11Z lib-117: checked acceptance item 1
+- 2026-12-09T21:54:11Z lib-117: checked acceptance item 2
+- 2026-12-09T21:54:11Z lib-117: registration API for feature-owned tables with per-feature versions, cascade hooks and backup sections
+- 2026-12-09T21:54:11Z lib-117: done
 
 ### LIB-118 Adopt the theme mode persisted by bootstrap-foundation/4.8 into the settings store with a one-time import that keeps the user's choice
 status: backlog
@@ -2341,12 +2348,12 @@ Log:
 - 2026-12-09T20:11:51Z ply-104: done
 
 ### PLY-105 Add skip back and forward with configurable intervals and persisted playback settings in a `playback_settings` table registered through the library's registration API
-status: backlog
+status: ready
 depends: PLY-104, LIB-117
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, playback engine
-updated: 2026-12-09T20:39:55Z
+updated: 2026-12-09T21:58:20Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.5. Model tier: sonnet.
 
@@ -2357,6 +2364,7 @@ Acceptance:
 Log:
 - 2026-12-09T20:39:06Z lead: moved to ready
 - 2026-12-09T20:39:55Z lead: moved to backlog
+- 2026-12-09T21:58:20Z lead: moved to ready
 
 ### PLY-106 Add chapter navigation and per-chapter progress including the 3 second previous-chapter rule
 status: done
