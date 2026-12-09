@@ -65,6 +65,12 @@ generate() {
   (
     cd "$APP"
     dart_cmd run build_runner build >/dev/null
+    # The generator writes step imports as '../' when it has just created the step
+    # file and as './../' on later runs. Normalise so the output does not depend on
+    # the build cache (a fresh clone and a warm tree must agree).
+    find test/bdd -name '*_test.dart' -exec \
+      sed -i.bak -E "s#^import '\.\./#import './../#" {} +
+    find test/bdd -name '*.bak' -delete
     dart_cmd format test/bdd test/steps >/dev/null
   )
 }
