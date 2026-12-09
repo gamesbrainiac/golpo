@@ -1,0 +1,97 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/import/import_flow.dart';
+import 'package:golpo/features/library/import/import_lifecycle.dart';
+
+/// Decides what a screen reader is told while an import runs.
+///
+/// Policy (kept small so a listener is never flooded):
+/// - once when the import starts ("Importing 5 files");
+/// - once per quarter of the batch (25, 50 and 75 percent), never per chunk;
+/// - once when cancelling starts;
+/// - while the app is in the background nothing is said; when it returns,
+///   one line states the true current progress.
+/// The final summary is spoken by the summary message itself (a live region)
+/// and carries `ImportSummary.announcement`.
+class ImportAnnouncementPolicy {
+  bool _started = false;
+  bool _cancelling = false;
+  bool _wasAway = false;
+  int _quarter = 0;
+
+  /// What to say for [state] now; call on every flow or lifecycle change.
+  List<String> update(ImportFlowState state, {required bool away}) {
+    if (!state.importing) {
+      _started = false;
+      _cancelling = false;
+      _wasAway = false;
+      _quarter = 0;
+      return const [];
+    }
+    final said = <String>[];
+    final percent = ((state.progress ?? 0) * 100).round();
+    final files = state.fileTotal;
+    final quarter = ((state.progress ?? 0) * 4).floor().clamp(0, 3);
+    final returned = _wasAway && !away;
+    _wasAway = away;
+    if (!_started) {
+      _started = true;
+      if (!away) {
+        said.add(
+          files == null
+              ? 'Importing'
+              : 'Importing $files ${files == 1 ? 'file' : 'files'}',
+        );
+      }
+    } else if (state.cancelling && !_cancelling) {
+      if (!away) said.add('Cancelling import');
+    } else if (returned) {
+      said.add(
+        state.cancelling
+            ? 'Cancelling import'
+            : 'Importing, $percent percent complete',
+      );
+    } else if (quarter > _quarter && !away && !state.cancelling) {
+      said.add('$percent percent complete');
+    }
+    _cancelling = state.cancelling;
+    if (quarter > _quarter) _quarter = quarter;
+    return said;
+  }
+}
+
+/// Speaks the import's progress to a screen reader per
+/// [ImportAnnouncementPolicy]. One instance for the whole app (above the
+/// navigator), so a folder screen over the library does not say it twice.
+class ImportAnnouncer extends ConsumerStatefulWidget {
+  const ImportAnnouncer({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<ImportAnnouncer> createState() => _ImportAnnouncerState();
+}
+
+class _ImportAnnouncerState extends ConsumerState<ImportAnnouncer> {
+  final _policy = ImportAnnouncementPolicy();
+
+  void _speak() {
+    final away = isAway(ref.read(appLifecycleProvider));
+    final lines = _policy.update(ref.read(importFlowProvider), away: away);
+    if (lines.isEmpty) return;
+    final view = View.of(context);
+    final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
+    for (final line in lines) {
+      SemanticsService.sendAnnouncement(view, line, direction);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref
+      ..listen(importFlowProvider, (_, _) => _speak())
+      ..listen(appLifecycleProvider, (_, _) => _speak());
+    return widget.child;
+  }
+}

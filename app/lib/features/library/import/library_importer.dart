@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
@@ -30,6 +31,19 @@ abstract interface class LibraryImporter {
   Future<void> cleanUpStaleImports();
 }
 
+/// Reads tags in a short-lived isolate, so parsing a big file's header and
+/// duration never blocks the UI thread. Wraps [inner] (which must be a const,
+/// sendable object).
+class IsolateMetadataReader implements MetadataReader {
+  const IsolateMetadataReader(this.inner);
+
+  final MetadataReader inner;
+
+  @override
+  Future<AudioMetadata> read(String absolutePath) =>
+      Isolate.run(() => inner.read(absolutePath));
+}
+
 /// The [LibraryImporter] on the core pipeline: preflight validation, the
 /// isolate copy engine and the tag metadata reader.
 ///
@@ -47,7 +61,7 @@ class CoreLibraryImporter implements LibraryImporter {
          storageRoot,
          duplicateResolver,
          const IoImportFileSystem(),
-         const TagMetadataReader(),
+         const IsolateMetadataReader(TagMetadataReader()),
        );
 
   CoreLibraryImporter._(
@@ -55,7 +69,7 @@ class CoreLibraryImporter implements LibraryImporter {
     StorageRoot storageRoot,
     DuplicateResolver duplicateResolver,
     IoImportFileSystem fileSystem,
-    TagMetadataReader reader,
+    MetadataReader reader,
   ) : _fileSystem = fileSystem,
       _pipeline = ImportPipeline(
         repository: repository,

@@ -3,14 +3,12 @@
 Feature: Show import progress
   A progress indicator shows how far an import has come and lets the user cancel.
 
-  @wip
   Scenario: Progress for a large import
     Given the app is running
     When a batch of 5 files is importing
     Then the progress indicator shows "chapter-3.mp3"
     And the progress indicator shows "2 of 5"
 
-  @wip
   Scenario: Progress is accessible
     Given the app is running
     And a batch of 5 files is importing
@@ -18,7 +16,6 @@ Feature: Show import progress
     Then the screen reader announces "40 percent complete"
     And the "Cancel" button tap target is at least 44 points
 
-  @wip
   Scenario: App sent to background
     Given the app is running
     And a batch of 5 files is importing

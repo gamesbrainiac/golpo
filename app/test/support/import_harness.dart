@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/features/library/import/file_picker_gateway.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
+import 'package:golpo/features/library/import/import_lifecycle.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
+import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:path/path.dart' as p;
 
@@ -148,6 +152,29 @@ class ImportTestRig {
     filePickerGatewayProvider.overrideWithValue(picker),
   ];
 
+  /// [overrides] plus an importer that hands imports to [scripted] when it is
+  /// set and to the real pipeline otherwise (for the BDD steps, which decide
+  /// after the app is running).
+  List<Override> get overridesWithScript => [
+    ...overrides,
+    lifecycle.asOverride,
+    libraryImporterProvider.overrideWith((ref) async {
+      final real = CoreLibraryImporter(
+        repository: await ref.watch(libraryRepositoryProvider.future),
+        storageRoot: await ref.watch(storageRootProvider.future),
+      );
+      return SwitchableImporter(real, () => scripted);
+    }),
+  ];
+
+  /// The lifecycle the app sees; the "app is left" and "app opens" steps
+  /// drive it.
+  final lifecycle = FakeLifecycleSource();
+
+  /// When set, imports are driven by this importer (a BDD scenario that
+  /// needs to control progress); otherwise the real pipeline runs.
+  HeldImporter? scripted;
+
   /// Files left in the staging directory.
   List<String> get stagedLeft => [
     for (final e in staging.listSync(recursive: true))
@@ -201,6 +228,45 @@ Future<void> runImport(
   await tester.pumpAndSettle();
 }
 
+/// Sends each import to [scripted] when it returns one, else to [real].
+class SwitchableImporter implements LibraryImporter {
+  SwitchableImporter(this.real, this.scripted);
+
+  final LibraryImporter real;
+  final HeldImporter? Function() scripted;
+
+  LibraryImporter get _target => scripted() ?? real;
+
+  @override
+  Future<ImportSummary> importFiles(
+    List<String> paths, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  }) => _target.importFiles(
+    paths,
+    parentId: parentId,
+    cancelToken: cancelToken,
+    onProgress: onProgress,
+  );
+
+  @override
+  Future<ImportSummary> importFolder(
+    String path, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  }) => _target.importFolder(
+    path,
+    parentId: parentId,
+    cancelToken: cancelToken,
+    onProgress: onProgress,
+  );
+
+  @override
+  Future<void> cleanUpStaleImports() => real.cleanUpStaleImports();
+}
+
 /// An importer that reports progress and finishes when the test says so.
 class HeldImporter implements LibraryImporter {
   final _done = Completer<ImportSummary>();
@@ -221,6 +287,52 @@ class HeldImporter implements LibraryImporter {
 
   void finish(ImportSummary summary) => _done.complete(summary);
 
+  /// How many times an import was started, and the paths of the last one.
+  int importCalls = 0;
+  List<String> lastPaths = const [];
+
+  /// The token of the running import.
+  ImportCancelToken? token;
+
+  /// Reports that [completed] of [total] files are done and file number
+  /// [completed] (zero-based) is [inner] of the way through its [fileBytes].
+  void advance({
+    required int total,
+    required int completed,
+    required String name,
+    double inner = 0,
+    int fileBytes = 4 * 1024 * 1024,
+  }) => _onProgress?.call(
+    ImportBatchProgress(
+      requestIndex: completed,
+      requestCount: total,
+      completedBooks: completed,
+      current: ImportProgress(
+        stage: ImportStage.copying,
+        fileIndex: completed,
+        fileCount: total,
+        fileName: name,
+        fileBytesCopied: (fileBytes * inner).round(),
+        fileBytesTotal: fileBytes,
+        bytesCopied: (fileBytes * inner).round(),
+        bytesTotal: fileBytes,
+      ),
+    ),
+  );
+
+  /// Finishes the import as the pipeline does after a cancel: the first
+  /// [done] files imported, the rest not attempted.
+  void finishCancelled(List<String> names, {required int done}) => finish(
+    ImportSummary(
+      imported: [
+        for (final (i, n) in names.take(done).indexed)
+          ImportedBookEntry(bookId: n, title: n, requestIndex: i),
+      ],
+      notAttempted: names.skip(done).toList(),
+      cancelled: true,
+    ),
+  );
+
   @override
   Future<ImportSummary> importFiles(
     List<String> paths, {
@@ -228,6 +340,9 @@ class HeldImporter implements LibraryImporter {
     ImportCancelToken? cancelToken,
     void Function(ImportBatchProgress progress)? onProgress,
   }) {
+    importCalls++;
+    lastPaths = paths;
+    token = cancelToken;
     _onProgress = onProgress;
     return _done.future;
   }
@@ -269,3 +384,64 @@ Future<List<String>> currentLibraryIds(WidgetTester tester) async {
   );
   return [for (final item in items!) item.id];
 }
+
+/// An [AppLifecycleSource] the test drives.
+class FakeLifecycleSource implements AppLifecycleSource {
+  final _changes = StreamController<AppLifecycleState>.broadcast(sync: true);
+
+  @override
+  AppLifecycleState current = AppLifecycleState.resumed;
+
+  @override
+  Stream<AppLifecycleState> get changes => _changes.stream;
+
+  /// Sends the app to [state] ("paused" is the background).
+  void go(AppLifecycleState state) {
+    current = state;
+    _changes.add(state);
+  }
+
+  Override get asOverride => appLifecycleSourceProvider.overrideWithValue(this);
+}
+
+/// Collects what is announced to a screen reader while the test runs.
+List<String> captureAnnouncements(WidgetTester tester) {
+  final said = <String>[];
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockDecodedMessageHandler<dynamic>(
+    SystemChannels.accessibility,
+    (message) async {
+      final map = message as Map<Object?, Object?>;
+      if (map['type'] == 'announce') {
+        said.add((map['data']! as Map<Object?, Object?>)['message']! as String);
+      }
+      return null;
+    },
+  );
+  addTearDown(
+    () => messenger.setMockDecodedMessageHandler<dynamic>(
+      SystemChannels.accessibility,
+      null,
+    ),
+  );
+  return said;
+}
+
+/// The scripted batch of the current BDD scenario, if one is running.
+class BddBatch {
+  BddBatch(this.importer, this.names);
+
+  final HeldImporter importer;
+  final List<String> names;
+
+  int get total => names.length;
+
+  /// Reports that [completed] files are done and the next one has begun.
+  void advanceTo(int completed) => importer.advance(
+    total: total,
+    completed: completed,
+    name: names[completed],
+  );
+}
+
+BddBatch? bddBatch;

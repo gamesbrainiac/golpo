@@ -10,7 +10,7 @@ import '../support/shell_harness.dart';
 /// is unchanged".
 Future<void> theAppIsRunning(WidgetTester tester) async {
   final rig = importRig()..picker.holdOpen = true;
-  await pumpGolpoApp(tester, overrides: rig.overrides);
+  await pumpGolpoApp(tester, overrides: rig.overridesWithScript);
   libraryBaseline = await currentLibraryIds(tester);
   addTearDown(() => libraryBaseline = null);
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/file_picker_gateway.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:path/path.dart' as path;
 
 /// What the user chose to add.
 enum ImportSource { files, folder }
@@ -59,6 +60,10 @@ class ImportFlowState {
   const ImportFlowState({
     this.phase = ImportPhase.idle,
     this.progress,
+    this.batch,
+    this.total,
+    this.fileName,
+    this.cancelling = false,
     this.report,
   });
 
@@ -68,11 +73,31 @@ class ImportFlowState {
   /// progress event.
   final double? progress;
 
+  /// The latest progress event of the running batch.
+  final ImportBatchProgress? batch;
+
+  /// How many files the batch holds, when known before the first progress
+  /// event (a folder is known only once the pipeline reports).
+  final int? total;
+
+  /// Name (never a path) of the file being imported, kept while the pipeline
+  /// is between files.
+  final String? fileName;
+
+  /// True from the moment the user cancels until the pipeline has stopped.
+  final bool cancelling;
+
   /// The latest finished import; see [ImportReport.id].
   final ImportReport? report;
 
   bool get busy => phase != ImportPhase.idle;
   bool get importing => phase == ImportPhase.importing;
+
+  /// Files finished so far (imported, rejected or skipped).
+  int get completed => batch?.completedBooks ?? 0;
+
+  /// Files in the batch, or null while unknown.
+  int? get fileTotal => batch?.requestCount ?? total;
 }
 
 /// Opens the picker, imports what was chosen and tracks progress.
@@ -133,15 +158,26 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     String? folder,
     String? parentId,
   }) async {
-    state = ImportFlowState(phase: ImportPhase.importing, report: state.report);
+    // The token exists from the start, so a cancel while the importer is
+    // still being prepared is not lost.
+    final token = _cancel = ImportCancelToken();
+    state = ImportFlowState(
+      phase: ImportPhase.importing,
+      total: files?.paths.length,
+      report: state.report,
+    );
     await ref.read(staleImportCleanupProvider.future);
     final importer = await ref.read(libraryImporterProvider.future);
-    final token = _cancel = ImportCancelToken();
     void onProgress(ImportBatchProgress p) {
       if (!ref.mounted) return;
+      final name = p.current?.fileName;
       state = ImportFlowState(
         phase: ImportPhase.importing,
         progress: p.fraction,
+        batch: p,
+        total: state.total,
+        fileName: name == null ? state.fileName : path.basename(name),
+        cancelling: state.cancelling,
         report: state.report,
       );
     }
@@ -175,9 +211,23 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     state = ImportFlowState(report: report);
   }
 
-  /// Stops the running import after the file being copied; for the progress
-  /// sheet of task 2.11.
-  void cancel() => _cancel?.cancel();
+  /// Cancels the running import: the pipeline stops at the next chunk
+  /// boundary and the batch's summary lists what was imported and what was
+  /// not attempted. Idempotent; does nothing when no import is running.
+  void cancel() {
+    final token = _cancel;
+    if (token == null || !state.importing || state.cancelling) return;
+    token.cancel();
+    state = ImportFlowState(
+      phase: ImportPhase.importing,
+      progress: state.progress,
+      batch: state.batch,
+      total: state.total,
+      fileName: state.fileName,
+      cancelling: true,
+      report: state.report,
+    );
+  }
 
   String _describe(Object error) {
     final text = error.toString();

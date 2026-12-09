@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
+import 'package:golpo/features/library/import/import_progress_sheet.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/library_folder_screen.dart';
 import 'package:golpo/features/library/library_screen.dart';
@@ -337,7 +338,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the progress strip is one live region labelled Importing', (
+    testWidgets('the progress strip is a button labelled with the percent', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -353,6 +354,10 @@ void main() {
       await _tap(tester, _addButton);
       await tester.pump();
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      // The progress sheet opens by itself; hide it to see the strip.
+      await tester.tap(find.byKey(importSheetHideKey));
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.byKey(importProgressKey), findsOneWidget);
       expect(find.text('Importing…'), findsOneWidget);
       // The button is disabled while importing and still labelled.
@@ -361,17 +366,15 @@ void main() {
       importer.progress(0.4);
       await tester.pump();
       expect(find.text('Importing… 40%'), findsOneWidget);
-      // The spoken label does not change with the percentage, so a screen
-      // reader says it once.
-      final label = tester.getSemantics(find.byKey(importProgressKey)).label;
-      importer.progress(0.6);
-      await tester.pump();
-      expect(find.text('Importing… 60%'), findsOneWidget);
-      expect(tester.getSemantics(find.byKey(importProgressKey)).label, label);
-      expect(label, 'Importing…');
+      await tester.pumpAndSettle();
       expect(
         tester.getSemantics(find.byKey(importProgressKey)),
-        matchesSemantics(label: 'Importing…', isLiveRegion: true),
+        matchesSemantics(
+          label: 'Importing, 40 percent complete',
+          hint: 'Show import progress',
+          isButton: true,
+          hasTapAction: true,
+        ),
       );
 
       importer.finish(ImportSummary());

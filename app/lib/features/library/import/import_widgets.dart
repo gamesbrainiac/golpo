@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/file_picker_gateway.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
+import 'package:golpo/features/library/import/import_progress_sheet.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -141,37 +142,82 @@ class _ImportChooser extends StatelessWidget {
   }
 }
 
-/// A non-blocking progress line under the header while an import runs.
+/// A non-blocking progress line under the header while an import runs. It is
+/// the way back to the progress sheet: tapping it reopens the sheet.
 ///
-/// A live region with a constant label: a screen reader says "Importing…"
-/// once when it appears, not on every progress tick. Task 2.11 replaces it
-/// with the progress sheet.
-class ImportProgressStrip extends ConsumerWidget {
+/// The sheet opens by itself when an import starts (on the screen that is on
+/// top). Spoken updates come from `ImportAnnouncer`, so this line is a plain
+/// button (not a live region).
+class ImportProgressStrip extends ConsumerStatefulWidget {
   const ImportProgressStrip({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ImportProgressStrip> createState() =>
+      _ImportProgressStripState();
+}
+
+class _ImportProgressStripState extends ConsumerState<ImportProgressStrip> {
+  final _focus = FocusNode(debugLabel: 'import progress strip');
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _open() => showImportProgress(context, returnFocusTo: _focus);
+
+  void _openOnStart() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Only the screen on top opens it, so a folder over the library does
+      // not open a second one.
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      if (!ref.read(importFlowProvider).importing) return;
+      _open();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(importFlowProvider.select((s) => s.importing), (was, now) {
+      if (now && was != true) _openOnStart();
+    });
     final state = ref.watch(importFlowProvider);
     if (!state.importing) return const SizedBox.shrink();
     final progress = state.progress;
-    final percent = progress == null ? '' : ' ${(progress * 100).round()}%';
-    return Semantics(
-      key: importProgressKey,
-      liveRegion: true,
-      label: 'Importing…',
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: ExcludeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Importing…$percent',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 4),
-              LinearProgressIndicator(value: progress),
-            ],
+    final percent = progress == null ? null : (progress * 100).round();
+    final text = percent == null ? 'Importing…' : 'Importing… $percent%';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        key: importProgressKey,
+        button: true,
+        label: state.cancelling
+            ? 'Cancelling import'
+            : percent == null
+            ? 'Importing'
+            : 'Importing, $percent percent complete',
+        hint: 'Show import progress',
+        excludeSemantics: true,
+        onTap: _open,
+        child: InkWell(
+          focusNode: _focus,
+          onTap: _open,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _target),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  state.cancelling ? 'Cancelling…' : text,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 4),
+                LinearProgressIndicator(value: progress),
+              ],
+            ),
           ),
         ),
       ),
@@ -192,17 +238,24 @@ class ImportFeedbackListener extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(importFlowProvider.select((s) => s.report), (previous, report) {
       if (report == null || report.id == previous?.id) return;
-      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-      ScaffoldMessenger.of(context)
-        ..removeCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(report.message),
-            duration: const Duration(seconds: 8),
-            showCloseIcon: true,
-            closeIconColor: Theme.of(context).colorScheme.onInverseSurface,
-          ),
-        );
+      // After the frame, so the progress sheet (closing as the import ends)
+      // is gone and "the screen on top" is the right one.
+      SchedulerBinding.instance
+        ..addPostFrameCallback((_) {
+          if (!context.mounted) return;
+          if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+          ScaffoldMessenger.of(context)
+            ..removeCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(report.message),
+                duration: const Duration(seconds: 8),
+                showCloseIcon: true,
+                closeIconColor: Theme.of(context).colorScheme.onInverseSurface,
+              ),
+            );
+        })
+        ..ensureVisualUpdate();
     });
     return child;
   }

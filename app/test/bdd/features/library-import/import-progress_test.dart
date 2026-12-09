@@ -24,14 +24,14 @@ void main() {
       await aBatchOfFilesIsImporting(tester, 5);
       await theProgressIndicatorShows(tester, 'chapter-3.mp3');
       await theProgressIndicatorShows(tester, '2 of 5');
-    }, tags: ['wip']);
+    });
     testWidgets('''Progress is accessible''', (tester) async {
       await theAppIsRunning(tester);
       await aBatchOfFilesIsImporting(tester, 5);
       await aScreenReaderFocusesTheProgressIndicator(tester);
       await theScreenReaderAnnounces(tester, '40 percent complete');
       await theButtonTapTargetIsAtLeastPoints(tester, 'Cancel', 44);
-    }, tags: ['wip']);
+    });
     testWidgets('''App sent to background''', (tester) async {
       await theAppIsRunning(tester);
       await aBatchOfFilesIsImporting(tester, 5);
@@ -40,6 +40,6 @@ void main() {
       await theAppOpens(tester);
       await theImportContinues(tester);
       await theFinishedFilesAreNotImportedAgain(tester, 2);
-    }, tags: ['wip']);
+    });
   });
 }
