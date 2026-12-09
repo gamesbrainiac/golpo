@@ -178,6 +178,9 @@ context: |
     root, package shader assets are not found and widget tests fail.
   - One lockfile for the workspace means `golpo_core`'s `test` constraint must stay
     compatible with the `test_api` version pinned by the SDK's `flutter_test`.
+  - Deferred scenarios are written `@wip @FND-208` (two tags): Gherkin tags cannot contain
+    whitespace, so the task id is its own tag directly after `@wip`. Wherever the plan says
+    `@wip <task-id>`, read it this way. Tag rules live in `tools/bdd/tags.mjs`.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)

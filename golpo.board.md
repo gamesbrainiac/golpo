@@ -28,7 +28,8 @@ agents:
   fnd-205: { model: sonnet, role: builder, tokens: 60000 }
   fnd-204: { model: sonnet, role: builder, tokens: 65000 }
   fnd-206: { model: sonnet, role: builder, tokens: 70000 }
-  fnd-207: { model: sonnet, role: builder }
+  fnd-207: { model: sonnet, role: builder, tokens: 90000 }
+  fnd-208: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -331,16 +332,20 @@ Log:
 - 2026-12-09T18:10:30Z fnd-207: done
 
 ### FND-208 Add `make check` aggregating format, analyze, test, bdd and trace, and register `bootstrap-foundation:bdd-traceability` in `tools/trace/in-progress.txt` (one `<change>:<capability>` line per capability whose feature task has landed)
-status: backlog
+status: ready
 depends: FND-207
 group: bootstrap-foundation
 priority: urgent
 tags: model:haiku, m1, bdd harness and traceability
+updated: 2026-12-09T18:11:03Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.8. Model tier: haiku.
 
 Acceptance:
 - [ ] `make check` exits 0 and fails when a fixture spec scenario lacks a feature; "Implementation without features" and "Capability not yet enforced" scenarios pass
+
+Log:
+- 2026-12-09T18:11:03Z lead: moved to ready
 
 ### FND-209 Document the BDD workflow in `docs/bdd.md`: tags (`@wip`, `@host`, `@owner-run`, layers), writing steps, traceability failures
 status: backlog
