@@ -62,7 +62,7 @@ agents:
   lib-301: { model: sonnet, role: builder, tokens: 84126 }
   lib-203: { model: sonnet, role: builder, tokens: 171229 }
   fnd-411: { model: sonnet, role: builder, tokens: 98646 }
-  ply-301: { model: sonnet, role: builder }
+  ply-301: { model: sonnet, role: builder, tokens: 76449 }
   lib-317: { model: sonnet, role: builder }
 ---
 
