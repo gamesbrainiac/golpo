@@ -1,6 +1,7 @@
 /// Plugin manifest, versions and package errors (pure Dart).
 library;
 
+export 'canonical_json.dart';
 export 'manifest_parser.dart'
     show
         ManifestParseResult,
@@ -12,4 +13,5 @@ export 'manifest_parser.dart'
 export 'manifest_validators.dart';
 export 'package_error.dart';
 export 'plugin_manifest.dart';
+export 'strict_manifest_reader.dart';
 export 'versions.dart';

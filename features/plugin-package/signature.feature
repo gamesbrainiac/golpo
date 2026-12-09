@@ -32,7 +32,6 @@ Feature: Publisher signature and canonical manifest form
     When the host verifies the signature
     Then the package is attributed to that publisher
 
-  @wip @PLG-105
   Scenario: Duplicate key rejected
     Given a manifest text containing the key "id" twice with different values
     When the host reads the manifest

@@ -8,6 +8,8 @@
 /// and 1.21 of add-plugin-runtime turn them green).
 library;
 
+import 'dart:convert';
+
 import 'package:golpo_core/golpo_core.dart';
 
 import '../support/plugin_package_fixture.dart';
@@ -18,7 +20,6 @@ import 'registry.dart';
 const _pluginPackageSteps = <String>[
   'App Store-safe mode is on',
   'a manifest at {string} that names the bundle {string}',
-  'a manifest text containing the key {string} twice with different values',
   'a package signed by a publisher key the host knows',
   'a package whose bundle has one byte changed after {string} was computed',
   'a package whose bundle hashes to the manifest\'s {string}',
@@ -59,10 +60,8 @@ const _pluginPackageSteps = <String>[
   'the host fetches nothing from {string}',
   'the host fetches {string}',
   'the host reads the archive',
-  'the host reads the manifest',
   'the host refuses it with {string}',
   'the host refuses to load it',
-  'the host rejects the package with error {string}',
   'the host rejects the package with error {string} naming {string}',
   'the host resolves the bundle',
   'the host stages the unpacked package',
@@ -94,6 +93,48 @@ const _pluginPackageSteps = <String>[
 void registerPluginPackageSteps(StepRegistry registry) {
   _registerManifestSteps(registry);
   registry
+    ..define(
+      'a manifest text containing the key {string} twice with different values',
+      (ctx, args) {
+        final key = args[0]! as String;
+        final first = jsonEncode({..._validManifest, key: 'first-value'});
+        // Without the repeat the manifest must be accepted, so a rejection
+        // can only come from the duplicate.
+        final baseline = readManifestBytes(utf8.encode(first));
+        if (!baseline.isValid) {
+          throw StateError('Fixture manifest is invalid: ${baseline.errors}');
+        }
+        // Append the repeated key by hand: no JSON encoder emits a duplicate.
+        final text =
+            '${first.substring(0, first.length - 1)},'
+            '${jsonEncode(key)}:"second-value"}';
+        ctx['manifestBytes'] = utf8.encode(text);
+      },
+    )
+    ..define('the host reads the manifest', (ctx, args) {
+      final manifestBytes = ctx['manifestBytes'];
+      if (manifestBytes is! List<int>) {
+        throw StateError('No manifest bytes to read');
+      }
+      final result = readManifestBytes(manifestBytes);
+      ctx['manifestResult'] = result;
+      ctx['errors'] = result.errors;
+    })
+    ..define('the host rejects the package with error {string}', (ctx, args) {
+      final code = args[0]! as String;
+      if (PackageErrorCode.fromCode(code) == null) {
+        throw StateError('Unknown package error code $code');
+      }
+      final errors = ctx['errors'];
+      if (errors is! List<PackageError>) {
+        throw StateError('No package errors were recorded');
+      }
+      if (!errors.any((e) => e.codeName == code)) {
+        throw StateError(
+          'Expected error $code, got ${errors.map((e) => e.codeName).toList()}',
+        );
+      }
+    })
     ..define('a package rejected with error {string}', (ctx, args) {
       final code = PackageErrorCode.fromCode(args[0]! as String);
       if (code == null) {
@@ -416,3 +457,23 @@ void _registerManifestSteps(StepRegistry registry) {
       );
     });
 }
+
+/// A manifest that passes structural parsing, for steps that alter one entry.
+const _validManifest = <String, Object?>{
+  'id': 'org.example.catalog',
+  'name': 'Example',
+  'version': '1.0.0',
+  'author': {'name': 'Example'},
+  'description': 'An example plugin.',
+  'apiVersion': '1.0',
+  'capabilities': ['search'],
+  'permissions': {
+    'network': ['example.org'],
+    'secureStorage': false,
+  },
+  'bundle': {
+    'file': 'plugin.js',
+    'sha256':
+        '0000000000000000000000000000000000000000000000000000000000000000',
+  },
+};
