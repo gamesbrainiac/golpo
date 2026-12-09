@@ -9,4 +9,7 @@ workspace:
   - packages/golpo_core
 
 dev_dependencies:
+  # Declared here so `dart test` run from the repo root builds sqlite3's native
+  # asset (hooks only apply to the invoking package's dependencies).
+  sqlite3: ^3.9.3
   lints: ^6.1.0
