@@ -31,6 +31,12 @@ enum RejectionReason {
   /// The file exists but cannot be read (permissions, not a regular file).
   unreadableSource('file cannot be read'),
 
+  /// A folder holds no supported audio file anywhere inside.
+  noAudioFound('no audio found'),
+
+  /// A folder is nested too deeply or holds too many entries to import.
+  folderTooLarge('folder too large or too deep'),
+
   /// The device ran out of space.
   storageFull('not enough storage'),
 

@@ -15,7 +15,14 @@ final class ImportRequest {
     this.title,
     this.sourceId,
     this.sourceUrl,
+    this.coverFilePath,
   }) : sourcePaths = List.unmodifiable(sourcePaths);
+
+  /// An image file (JPEG or PNG) to use as the cover when none of the audio
+  /// files carries one. It is re-encoded to the bounded size and stored
+  /// under `Covers/`; the source file is never changed. A missing, oversized
+  /// or unreadable image is ignored: the book then has no cover.
+  final String? coverFilePath;
 
   /// Absolute paths of the audio files, in play order.
   final List<String> sourcePaths;
