@@ -1,0 +1,315 @@
+{
+  "note": "Unpacked packages: each directory holds the files a web host serves beside manifest.json (a missing signature answers not found). Staged with UnpackedSource and validated with UnpackedPackageValidator against keys/keyring.json and the host API, each must give exactly expectedTrust (one of first-party, publisher-signed-pinned, publisher-signed-unknown, unsigned) or expectedCode.",
+  "items": [
+    {
+      "name": "first-party-signed",
+      "description": "Signed by the first-party key; bundle, icon and signature beside it",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedTrust": "first-party"
+    },
+    {
+      "name": "pinned-publisher-signed",
+      "description": "Signed by a publisher key the keyring lists as unverified",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedTrust": "publisher-signed-pinned"
+    },
+    {
+      "name": "unknown-publisher-signed",
+      "description": "Signed by a key the host does not know",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedTrust": "publisher-signed-unknown"
+    },
+    {
+      "name": "unsigned",
+      "description": "No signature (its request answers not found) and no icon",
+      "files": [
+        "manifest.json",
+        "plugin.js"
+      ],
+      "expectedTrust": "unsigned"
+    },
+    {
+      "name": "signed-non-canonical-manifest",
+      "description": "manifest.json served with reversed key order and indentation; the signature covers the canonical form, so it still verifies",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedTrust": "first-party"
+    },
+    {
+      "name": "syntax-error-bundle-matching-hash",
+      "description": "A bundle no JavaScript parser accepts, with its correct hash: validation never parses it, so it passes",
+      "files": [
+        "manifest.json",
+        "plugin.js"
+      ],
+      "expectedTrust": "unsigned"
+    },
+    {
+      "name": "binary-bundle-matching-hash",
+      "description": "A bundle of binary garbage with its correct hash: only hashed, so it passes validation",
+      "files": [
+        "manifest.json",
+        "plugin.js"
+      ],
+      "expectedTrust": "unsigned"
+    },
+    {
+      "name": "hash-missing",
+      "description": "Scenario \"Missing hash is rejected\": bundle.sha256 absent",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png"
+      ],
+      "expectedCode": "package.hash-missing"
+    },
+    {
+      "name": "hash-missing-signed",
+      "description": "A valid first-party signature over a manifest without bundle.sha256",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-missing"
+    },
+    {
+      "name": "hash-null",
+      "description": "bundle.sha256 is JSON null",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png"
+      ],
+      "expectedCode": "package.hash-missing"
+    },
+    {
+      "name": "hash-uppercase",
+      "description": "bundle.sha256 is not 64 lowercase hex digits (signed)",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "name": "hash-not-hex",
+      "description": "bundle.sha256 is not 64 lowercase hex digits (signed)",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "name": "hash-too-short",
+      "description": "bundle.sha256 is not 64 lowercase hex digits (signed)",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "name": "hash-with-prefix",
+      "description": "bundle.sha256 is not 64 lowercase hex digits (signed)",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "manifest.invalid-field"
+    },
+    {
+      "name": "hash-of-other-file",
+      "description": "bundle.sha256 is the hash of the icon, signed",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "name": "bundle-one-byte-modified",
+      "description": "Scenario \"Hash mismatch\": one byte of the signed bundle changed",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "name": "bundle-truncated",
+      "description": "The signed bundle cut short by one byte",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "name": "bundle-extended",
+      "description": "One byte appended to the signed bundle",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "name": "bundle-swapped",
+      "description": "The signature is valid but the host serves another script as bundle",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "name": "syntax-error-bundle-wrong-hash",
+      "description": "A bundle no parser accepts under a signed manifest hashing another",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "name": "binary-bundle-wrong-hash",
+      "description": "Binary garbage served as the bundle of a signed manifest",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "name": "manifest-swapped",
+      "description": "Another validly signed manifest and signature (of another bundle) served with the original bundle",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "name": "icon-modified",
+      "description": "One byte of the signed icon changed",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.hash-mismatch"
+    },
+    {
+      "name": "signature-of-other-manifest",
+      "description": "The bundle matches its hash but the signature is for another manifest",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "name": "manifest-edited-after-signing",
+      "description": "A value of the signed manifest changed",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "name": "signature-stripped",
+      "description": "The manifest names a key but the signature answers not found",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png"
+      ],
+      "expectedCode": "package.bad-signature"
+    },
+    {
+      "name": "api-newer-minor",
+      "description": "Signed manifest declaring apiVersion 1.1 (host API 1.0)",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.api-too-new"
+    },
+    {
+      "name": "api-newer-major",
+      "description": "Signed manifest declaring apiVersion 2.0 (host API 1.0)",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.api-too-new"
+    },
+    {
+      "name": "api-retired-major",
+      "description": "Signed manifest declaring apiVersion 0.9 (host API 1.0)",
+      "files": [
+        "manifest.json",
+        "plugin.js",
+        "icon.png",
+        "signature"
+      ],
+      "expectedCode": "package.api-unsupported"
+    }
+  ]
+}

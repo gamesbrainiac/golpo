@@ -1,9 +1,15 @@
 /// Steps for the unpacked-form scenarios of `features/plugin-package/`
-/// (task 1.14 of add-plugin-runtime): a fake web host serves the files and
-/// the real [UnpackedSource] stages them into a scratch directory per
-/// scenario. The archive steps' "the package proceeds to manifest
-/// validation" and "... naming {string}" read the same context keys
-/// (`staged`, `errors`, `leftovers`, `scratch`).
+/// (tasks 1.14 and 1.15 of add-plugin-runtime): a fake web host serves the
+/// files, the real [UnpackedSource] stages them into a scratch directory per
+/// scenario and the real [UnpackedPackageValidator] validates what was
+/// staged, as the host does before anything else sees the package. The
+/// archive steps' "the package proceeds to manifest validation" and
+/// "... naming {string}" read the same context keys (`staged`, `errors`,
+/// `leftovers`, `scratch`); the signature steps' "the host verifies the
+/// signature", "the package is attributed to that publisher" and "the host
+/// does not parse the bundle", and the API step "compatibility is checked",
+/// run [stageUnpackedPackage] for an unpacked scenario and read
+/// `verifiedPackage`, `signatureSigner`, `signerTrust` and `host`.
 library;
 
 import 'dart:convert';
@@ -15,6 +21,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
 import '../support/package_archive.dart';
+import '../support/package_signer.dart';
 import '../support/unpacked_host.dart';
 import '../support/zip_builder.dart';
 
@@ -23,21 +30,129 @@ import '../support/zip_builder.dart';
 const unpackedStepPhrases = <String>[
   'a manifest at {string} that names the bundle {string}',
   'an unpacked package directory with files:',
+  'an unpacked package signed by a publisher key the host knows',
   'an unpacked package whose bundle response grows past the 5 MB budget',
+  'an unpacked package whose downloaded bundle differs from the manifest\'s {string}',
+  'an unpacked package whose manifest declares apiVersion {string}',
+  'an unpacked package whose manifest has no {string}',
   'an unpacked package whose manifest response exceeds 256 KB',
   'nothing is staged',
   'the bundle cannot be found beside it',
   'the files are staged as an archive would be',
   'the host aborts with error {string}',
+  'the host fails with error {string}',
   'the host fetches nothing from {string}',
   'the host fetches {string}',
   'the host resolves the bundle',
   'the host stages the unpacked package',
 ];
 
-void registerUnpackedSteps(StepRegistry registry) {
+/// [phrase], which must be listed in [unpackedStepPhrases].
+String _p(String phrase) {
+  if (!unpackedStepPhrases.contains(phrase)) {
+    throw StateError('Unlisted unpacked step: $phrase');
+  }
+  return phrase;
+}
+
+/// Whether the scenario's package is an unpacked one (served by a fake
+/// host), so the shared verification steps stage and validate it here.
+bool isUnpackedScenario(ScenarioContext ctx) =>
+    ctx['unpackedHost'] is FakeUnpackedHost;
+
+/// Stages the scenario's unpacked package and validates it, recording the
+/// outcome (see [_stage]); the staged files are removed afterwards, the
+/// verified package stays in the context.
+Future<void> stageUnpackedPackage(ScenarioContext ctx) async {
+  await _stage(ctx);
+  ctx['staged'] = null;
+  _cleanUp(ctx);
+}
+
+const _verifiedKey = 'verifiedPackage';
+const _signerKey = 'signatureSigner';
+const _trustKey = 'signerTrust';
+
+void _registerValidationSteps(StepRegistry registry) {
   registry
-    ..define(unpackedStepPhrases[0], (ctx, args) {
+    ..define(_p('an unpacked package whose manifest has no {string}'), (
+      ctx,
+      args,
+    ) {
+      if (args[0] != 'bundle.sha256') {
+        throw StateError('Only "bundle.sha256" is supported, got ${args[0]}');
+      }
+      final files = _defaultFiles(withSignature: false);
+      final manifest = jsonDecode(
+        utf8.decode(files['manifest.json']!),
+      ) as Map<String, Object?>;
+      (manifest['bundle']! as Map<String, Object?>).remove('sha256');
+      files['manifest.json'] = utf8.encode(jsonEncode(manifest));
+      ctx['unpackedHost'] = FakeUnpackedHost.beside(files);
+    })
+    ..define(
+      _p(
+        'an unpacked package whose downloaded bundle differs from the '
+        'manifest\'s {string}',
+      ),
+      (ctx, args) {
+        if (args[0] != 'bundle.sha256') {
+          throw StateError('Only "bundle.sha256" is supported, got ${args[0]}');
+        }
+        final files = _defaultFiles(withSignature: false);
+        // One byte differs from the bytes the manifest's hash was made of.
+        files['plugin.js'] = [...files['plugin.js']!]..[0] ^= 0x01;
+        ctx['unpackedHost'] = FakeUnpackedHost.beside(files);
+      },
+    )
+    ..define(
+      _p('an unpacked package signed by a publisher key the host knows'),
+      (ctx, args) async {
+        // Generated here, so the host can know it only through the keyring
+        // the scenario injects.
+        final signer = await TestSigningKey.generate();
+        ctx
+          ..[_signerKey] = signer
+          ..['unpackedHost'] = FakeUnpackedHost.beside({
+            for (final e in await signedPackageEntries(signer)) e.name: e.data,
+          });
+      },
+    )
+    ..define(
+      _p('an unpacked package whose manifest declares apiVersion {string}'),
+      (ctx, args) async {
+        final version = args[0]! as String;
+        if (ApiVersion.tryParse(version) == null) {
+          throw StateError('Not an API version: $version');
+        }
+        ctx['unpackedHost'] = FakeUnpackedHost.beside({
+          for (final e in await signedPackageEntries(
+            null,
+            overrides: {'apiVersion': version},
+          ))
+            e.name: e.data,
+        });
+      },
+    )
+    ..define(_p('the host fails with error {string}'), (ctx, args) {
+      final code = args[0]! as String;
+      final errors = ctx['errors'];
+      if (errors is! List<PackageError> || errors.isEmpty) {
+        throw StateError('The host did not fail');
+      }
+      if (errors.first.codeName != code || ctx[_verifiedKey] != null) {
+        throw StateError('Expected $code, got $errors');
+      }
+    });
+}
+
+void registerUnpackedSteps(StepRegistry registry) {
+  _registerValidationSteps(registry);
+  registry
+    ..define(_p('a manifest at {string} that names the bundle {string}'), (
+      ctx,
+      args,
+    ) {
       final url = Uri.parse(args[0]! as String);
       final name = args[1]! as String;
       final bundle = utf8.encode(bundleSource);
@@ -56,7 +171,10 @@ void registerUnpackedSteps(StepRegistry registry) {
         ..['bundleUrl'] = target == null ? null : url.resolveUri(target)
         ..['unpackedHost'] = host;
     })
-    ..define(unpackedStepPhrases[1], (ctx, args) {
+    ..define(_p('an unpacked package directory with files:'), (
+      ctx,
+      args,
+    ) async {
       final names = [for (final row in ctx.table ?? <List<String>>[]) row[0]];
       final bundleName = names.firstWhere(
         (n) => n.endsWith('.js'),
@@ -64,15 +182,25 @@ void registerUnpackedSteps(StepRegistry registry) {
       );
       final iconName = names.where((n) => n.startsWith('icon.')).firstOrNull;
       final bundle = utf8.encode(bundleSource);
+      // A listed signature is a real one (by a key the host does not know),
+      // so the package also passes validation after staging.
+      final signer = names.contains(signatureEntryName)
+          ? await TestSigningKey.fromLabel('bdd unpacked directory key')
+          : null;
+      final manifest = manifestBytes(
+        bundleName: bundleName,
+        bundle: bundle,
+        iconName: iconName,
+        overrides: {'keyId': ?signer?.keyId},
+      );
+      final signature = await signer?.signatureFileFor(
+        jsonDecode(utf8.decode(manifest)) as Map<String, Object?>,
+      );
       final files = <String, List<int>>{
         for (final name in names)
           name: switch (name) {
-            'manifest.json' => manifestBytes(
-              bundleName: bundleName,
-              bundle: bundle,
-              iconName: iconName,
-            ),
-            'signature' => signatureBytes,
+            'manifest.json' => manifest,
+            'signature' => signature!,
             _ when name == bundleName => bundle,
             _ when name == iconName => pngIcon,
             _ => utf8.encode('content of $name'),
@@ -82,12 +210,20 @@ void registerUnpackedSteps(StepRegistry registry) {
         ..['unpackedFiles'] = files
         ..['unpackedHost'] = FakeUnpackedHost.beside(files);
     })
-    ..define(unpackedStepPhrases[2], (ctx, args) {
-      final host = FakeUnpackedHost.beside(_defaultFiles());
-      host.answers[host.beside('plugin.js')] = serveEndless();
-      ctx['unpackedHost'] = host;
-    })
-    ..define(unpackedStepPhrases[3], (ctx, args) {
+    ..define(
+      _p(
+        'an unpacked package whose bundle response grows past the 5 MB budget',
+      ),
+      (ctx, args) {
+        final host = FakeUnpackedHost.beside(_defaultFiles());
+        host.answers[host.beside('plugin.js')] = serveEndless();
+        ctx['unpackedHost'] = host;
+      },
+    )
+    ..define(_p('an unpacked package whose manifest response exceeds 256 KB'), (
+      ctx,
+      args,
+    ) {
       final files = _defaultFiles();
       final manifest = files['manifest.json']!;
       // The same JSON, padded with whitespace to one byte over 256 KB.
@@ -98,7 +234,7 @@ void registerUnpackedSteps(StepRegistry registry) {
       ]);
       ctx['unpackedHost'] = FakeUnpackedHost.beside(files);
     })
-    ..define(unpackedStepPhrases[4], (ctx, args) {
+    ..define(_p('nothing is staged'), (ctx, args) {
       // Generic: whichever step staged (or refused) the package recorded
       // what was left in its staging base under `leftovers`.
       final leftovers = ctx['leftovers'];
@@ -109,12 +245,15 @@ void registerUnpackedSteps(StepRegistry registry) {
         throw StateError('Staging was not cleaned up: $leftovers');
       }
     })
-    ..define(unpackedStepPhrases[5], (ctx, args) {
+    ..define(_p('the bundle cannot be found beside it'), (ctx, args) {
       final url = ctx['bundleUrl'];
       if (url is! Uri) throw StateError('No bundle is named yet');
       _host(ctx).answers.remove(url);
     })
-    ..define(unpackedStepPhrases[6], (ctx, args) async {
+    ..define(_p('the files are staged as an archive would be'), (
+      ctx,
+      args,
+    ) async {
       final staged = ctx['staged'];
       if (staged is! StagedPackage) {
         throw StateError('The package was rejected: ${ctx['errors']}');
@@ -136,7 +275,7 @@ void registerUnpackedSteps(StepRegistry registry) {
         );
       }
     })
-    ..define(unpackedStepPhrases[7], (ctx, args) {
+    ..define(_p('the host aborts with error {string}'), (ctx, args) {
       final code = args[0]! as String;
       final errors = ctx['errors'];
       if (errors is! List<PackageError> || errors.isEmpty) {
@@ -146,19 +285,19 @@ void registerUnpackedSteps(StepRegistry registry) {
         throw StateError('Expected $code, got $errors');
       }
     })
-    ..define(unpackedStepPhrases[8], (ctx, args) {
+    ..define(_p('the host fetches nothing from {string}'), (ctx, args) {
       final host = args[0]! as String;
       final hit = _host(ctx).requested.where((u) => u.host == host).toList();
       if (hit.isNotEmpty) throw StateError('Requested from $host: $hit');
     })
-    ..define(unpackedStepPhrases[9], (ctx, args) {
+    ..define(_p('the host fetches {string}'), (ctx, args) {
       final url = Uri.parse(args[0]! as String);
       final requested = _host(ctx).requested;
       if (!requested.contains(url)) {
         throw StateError('$url was not requested: $requested');
       }
     })
-    ..define(unpackedStepPhrases[10], (ctx, args) async {
+    ..define(_p('the host resolves the bundle'), (ctx, args) async {
       await _stage(ctx);
       // Only the requests and the outcome matter here.
       final staged = ctx['staged'];
@@ -166,11 +305,14 @@ void registerUnpackedSteps(StepRegistry registry) {
       ctx['staged'] = null;
       _cleanUp(ctx);
     })
-    ..define(unpackedStepPhrases[11], (ctx, args) => _stage(ctx));
+    ..define(
+      _p('the host stages the unpacked package'),
+      (ctx, args) => _stage(ctx),
+    );
 }
 
-Map<String, List<int>> _defaultFiles() => {
-  for (final e in packageEntries()) e.name: e.data,
+Map<String, List<int>> _defaultFiles({bool withSignature = true}) => {
+  for (final e in packageEntries(withSignature: withSignature)) e.name: e.data,
 };
 
 FakeUnpackedHost _host(ScenarioContext ctx) {
@@ -179,23 +321,43 @@ FakeUnpackedHost _host(ScenarioContext ctx) {
   return host;
 }
 
-/// Stages from the scenario's host into a fresh scratch directory and
-/// records the outcome, the way "the host reads the archive" does.
+/// Stages from the scenario's host into a fresh scratch directory, validates
+/// what was staged with [UnpackedPackageValidator] (the scenario's signer,
+/// if any, in the keyring with `signerTrust`, default first-party; the
+/// scenario's host API, if any) and records the outcome, the way "the host
+/// reads the archive" does: `staged` and `verifiedPackage` when accepted,
+/// `errors` when refused by either step.
 Future<void> _stage(ScenarioContext ctx) async {
   final scratch = Directory.systemTemp.createTempSync('golpo_bdd_unpacked_');
   final base = Directory('${scratch.path}/staging')..createSync();
   ctx
     ..['scratch'] = scratch
     ..['stagingBase'] = base
-    ..['staged'] = null;
+    ..['staged'] = null
+    ..[_verifiedKey] = null;
   final url = ctx['manifestUrl'];
+  final signer = ctx[_signerKey];
+  final host = ctx['host'];
+  final validator = UnpackedPackageValidator(
+    keyring: signer is TestSigningKey
+        ? InMemoryKeyring([
+            KeyringEntry(
+              signer.key,
+              ctx[_trustKey] as TrustLevel? ?? TrustLevel.firstParty,
+            ),
+          ])
+        : InMemoryKeyring.empty(),
+    hostApi: host is HostApiSupport ? host : hostSupportedApi,
+  );
   try {
     final staged = await UnpackedSource(
       stagingBase: base,
       fetcher: _host(ctx),
     ).stage(url is Uri ? url : testManifestUrl);
+    final validated = await validator.validate(staged);
     ctx
       ..['staged'] = staged
+      ..[_verifiedKey] = validated.package
       ..['errors'] = const <PackageError>[];
   } on PackageException catch (e) {
     ctx['errors'] = e.errors;

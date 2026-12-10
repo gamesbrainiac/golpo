@@ -18,7 +18,14 @@
 /// * `sign-in/manifests.json`: manifests with `permissions.signIn`, valid and
 ///   invalid, each with the validation result expected (task PLG-117);
 /// * `signature-responses/responses.json`: canned answers to the `signature`
-///   request of an unpacked package, each with the outcome expected (PLG-117).
+///   request of an unpacked package, each with the outcome expected (PLG-117);
+///
+/// [generateUnpackedFixtures] returns a second, separate set (its own
+/// directory, so the corpus keeps its size budget): `<name>/*` and
+/// `unpacked.json`, the files of unpacked packages as a web host would serve
+/// them beside `manifest.json`, each with the trust or the error code
+/// staging plus validation must give (task PLG-115), signed with the same
+/// TEST ONLY keys.
 ///
 /// TEST ONLY: the seeds are public in `keys.json`. Never put one of these keys
 /// in a real keyring.
@@ -1778,7 +1785,9 @@ Map<String, Object?> _signInManifests() {
 Map<String, Object?> _signatureResponses() {
   final unavailable = PackageErrorCode.packageSignatureUnavailable.code;
   final signatureBody = base64Encode(signatureBytes);
-  const limit = 5 * 1024 * 1024;
+  // The host's limit for the detached signature (policy.dart); the spec
+  // only bounds the four files together by the 5 MB package budget.
+  const limit = maxSignatureBytes;
   Map<String, Object?> item(
     String name,
     String description,
@@ -1842,7 +1851,7 @@ Map<String, Object?> _signatureResponses() {
         'status': 302,
         'headers': {'location': 'http://plugins.example.test/signature'},
       }, unavailable),
-      item('oversize-declared', 'content-length above the 5 MB limit', {
+      item('oversize-declared', 'content-length above the signature limit', {
         'status': 200,
         'headers': {'content-length': '${limit + 1}'},
         'bodyLength': limit + 1,
@@ -1884,3 +1893,320 @@ Map<String, Object?> _signatureResponses() {
     ],
   };
 }
+
+// ---------------------------------------------------------------------------
+// Unpacked packages (task PLG-115).
+
+/// Generates the unpacked fixture set: `unpacked.json` and `<name>/<file>`
+/// for each package, sorted by path.
+Future<Map<String, Uint8List>> generateUnpackedFixtures() async {
+  final unpacked = await _unpackedPackages(await _Keys.create());
+  final out = <String, Uint8List>{
+    for (final u in unpacked)
+      for (final MapEntry(key: file, value: bytes) in u.files.entries)
+        '${u.name}/$file': Uint8List.fromList(bytes),
+    'unpacked.json': Uint8List.fromList(_json(_unpackedIndex(unpacked))),
+  };
+  return Map.fromEntries(
+    out.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
+  );
+}
+
+class _Unpacked {
+  _Unpacked(this.name, this.description, this.expected, this.files);
+  final String name;
+  final String description;
+
+  /// A trust (as in `good.json`) or an error code.
+  final String expected;
+
+  /// File name -> bytes, in the order a host serves them.
+  final Map<String, List<int>> files;
+
+  bool get good => !expected.contains('.');
+}
+
+Map<String, Object?> _unpackedIndex(List<_Unpacked> items) => {
+  'note':
+      'Unpacked packages: each directory holds the files a web host serves '
+      'beside manifest.json (a missing signature answers not found). Staged '
+      'with UnpackedSource and validated with UnpackedPackageValidator '
+      'against keys/keyring.json and the host API, each must give exactly '
+      'expectedTrust (one of first-party, publisher-signed-pinned, '
+      'publisher-signed-unknown, unsigned) or expectedCode.',
+  'items': [
+    for (final u in items)
+      {
+        'name': u.name,
+        'description': u.description,
+        'files': u.files.keys.toList(),
+        if (u.good) 'expectedTrust': u.expected else 'expectedCode': u.expected,
+      },
+  ],
+};
+
+Map<String, List<int>> _filesOf(List<ZipEntry> entries) => {
+  for (final e in entries) e.name: e.data,
+};
+
+/// A bundle that is not JavaScript at all (no forbidden magic at the start).
+Uint8List _garbageBundle() =>
+    Uint8List.fromList([for (var i = 0; i < 1024; i++) (i * 167 + 13) & 0xFF]);
+
+/// A bundle with a syntax error: any parser would refuse it.
+final List<int> _syntaxErrorBundle = utf8.encode(
+  'globalThis.plugin = { search( { return [; } \u0000 }}}\n',
+);
+
+Future<List<_Unpacked>> _unpackedPackages(_Keys k) async {
+  final fp = k.firstParty;
+  final out = <_Unpacked>[];
+  void add(
+    String name,
+    String description,
+    String expected,
+    List<ZipEntry> entries,
+  ) => out.add(_Unpacked(name, description, expected, _filesOf(entries)));
+
+  final hashMissing = PackageErrorCode.packageHashMissing.code;
+  final mismatch = PackageErrorCode.packageHashMismatch.code;
+  final invalidField = PackageErrorCode.manifestInvalidField.code;
+  final badSignature = PackageErrorCode.packageBadSignature.code;
+  final original = utf8.encode(bundleSource);
+
+  // -- Accepted ---------------------------------------------------------
+  add(
+    'first-party-signed',
+    'Signed by the first-party key; bundle, icon and signature beside it',
+    'first-party',
+    await _entries(signer: fp),
+  );
+  add(
+    'pinned-publisher-signed',
+    'Signed by a publisher key the keyring lists as unverified',
+    'publisher-signed-pinned',
+    await _entries(signer: k.pinned),
+  );
+  add(
+    'unknown-publisher-signed',
+    'Signed by a key the host does not know',
+    'publisher-signed-unknown',
+    await _entries(signer: k.unknown),
+  );
+  add(
+    'unsigned',
+    'No signature (its request answers not found) and no icon',
+    'unsigned',
+    await _entries(iconName: null),
+  );
+  final (canonicalEntries, canonicalManifest) = await _build(signer: fp);
+  add(
+    'signed-non-canonical-manifest',
+    'manifest.json served with reversed key order and indentation; the '
+        'signature covers the canonical form, so it still verifies',
+    'first-party',
+    _replaceData(
+      canonicalEntries,
+      'manifest.json',
+      utf8.encode(
+        const JsonEncoder.withIndent('   ')
+            .convert(_reversedKeys(canonicalManifest)),
+      ),
+    ),
+  );
+  add(
+    'syntax-error-bundle-matching-hash',
+    'A bundle no JavaScript parser accepts, with its correct hash: '
+        'validation never parses it, so it passes',
+    'unsigned',
+    await _entries(bundle: _syntaxErrorBundle, iconName: null),
+  );
+  add(
+    'binary-bundle-matching-hash',
+    'A bundle of binary garbage with its correct hash: only hashed, so it '
+        'passes validation',
+    'unsigned',
+    await _entries(bundle: _garbageBundle(), iconName: null),
+  );
+
+  // -- Hash declaration -------------------------------------------------
+  add(
+    'hash-missing',
+    'Scenario "Missing hash is rejected": bundle.sha256 absent',
+    hashMissing,
+    await _entries(
+      overrides: {
+        'bundle': {'file': 'plugin.js'},
+      },
+    ),
+  );
+  add(
+    'hash-missing-signed',
+    'A valid first-party signature over a manifest without bundle.sha256',
+    hashMissing,
+    await _entries(
+      signer: fp,
+      overrides: {
+        'bundle': {'file': 'plugin.js'},
+      },
+    ),
+  );
+  add(
+    'hash-null',
+    'bundle.sha256 is JSON null',
+    hashMissing,
+    await _entries(
+      overrides: {
+        'bundle': {'file': 'plugin.js', 'sha256': null},
+      },
+    ),
+  );
+  final goodHash = _sha(original);
+  for (final MapEntry(key: name, value: hash) in {
+    'hash-uppercase': goodHash.toUpperCase(),
+    'hash-not-hex': 'z' * 64,
+    'hash-too-short': goodHash.substring(2),
+    'hash-with-prefix': 'sha256:$goodHash',
+  }.entries) {
+    add(
+      name,
+      'bundle.sha256 is not 64 lowercase hex digits (signed)',
+      invalidField,
+      await _entries(
+        signer: fp,
+        overrides: {
+          'bundle': {'file': 'plugin.js', 'sha256': hash},
+        },
+      ),
+    );
+  }
+
+  // -- Hash binding -----------------------------------------------------
+  add(
+    'hash-of-other-file',
+    'bundle.sha256 is the hash of the icon, signed',
+    mismatch,
+    await _entries(
+      signer: fp,
+      overrides: {
+        'bundle': {'file': 'plugin.js', 'sha256': _sha(pngIcon)},
+      },
+    ),
+  );
+  final signed = await _entries(signer: fp);
+  add(
+    'bundle-one-byte-modified',
+    'Scenario "Hash mismatch": one byte of the signed bundle changed',
+    mismatch,
+    _replaceData(signed, 'plugin.js', [...original]..[0] ^= 0x01),
+  );
+  add(
+    'bundle-truncated',
+    'The signed bundle cut short by one byte',
+    mismatch,
+    _replaceData(signed, 'plugin.js', original.sublist(0, original.length - 1)),
+  );
+  add(
+    'bundle-extended',
+    'One byte appended to the signed bundle',
+    mismatch,
+    _replaceData(signed, 'plugin.js', [...original, 0x0A]),
+  );
+  add(
+    'bundle-swapped',
+    'The signature is valid but the host serves another script as bundle',
+    mismatch,
+    _replaceData(
+      signed,
+      'plugin.js',
+      utf8.encode('globalThis.plugin = { search() { return [1]; } };\n'),
+    ),
+  );
+  add(
+    'syntax-error-bundle-wrong-hash',
+    'A bundle no parser accepts under a signed manifest hashing another',
+    mismatch,
+    _replaceData(signed, 'plugin.js', _syntaxErrorBundle),
+  );
+  add(
+    'binary-bundle-wrong-hash',
+    'Binary garbage served as the bundle of a signed manifest',
+    mismatch,
+    _replaceData(signed, 'plugin.js', _garbageBundle()),
+  );
+  final other = await _entries(
+    signer: fp,
+    bundle: utf8.encode('globalThis.plugin = { search() { return []; } };'),
+  );
+  add(
+    'manifest-swapped',
+    'Another validly signed manifest and signature (of another bundle) '
+        'served with the original bundle',
+    mismatch,
+    _replaceData(
+      _replaceData(signed, 'manifest.json', _dataOf(other, 'manifest.json')),
+      'signature',
+      _dataOf(other, 'signature'),
+    ),
+  );
+  add(
+    'icon-modified',
+    'One byte of the signed icon changed',
+    mismatch,
+    _replaceData(signed, 'icon.png', [...pngIcon]..[20] ^= 0x01),
+  );
+
+  // -- Signature --------------------------------------------------------
+  final described = await _entries(
+    signer: fp,
+    overrides: {'description': 'Another manifest by the same key.'},
+  );
+  add(
+    'signature-of-other-manifest',
+    'The bundle matches its hash but the signature is for another manifest',
+    badSignature,
+    _replaceData(signed, 'signature', _dataOf(described, 'signature')),
+  );
+  final edited = _manifestOf(signed)..['description'] = 'Edited.';
+  add(
+    'manifest-edited-after-signing',
+    'A value of the signed manifest changed',
+    badSignature,
+    _replaceData(signed, 'manifest.json', _jsonBytes(edited)),
+  );
+  add(
+    'signature-stripped',
+    'The manifest names a key but the signature '
+        'answers not found',
+    badSignature,
+    [
+      for (final e in signed)
+        if (e.name != 'signature') e,
+    ],
+  );
+
+  // -- API version ------------------------------------------------------
+  for (final (name, version, code) in [
+    ('api-newer-minor', '1.1', PackageErrorCode.packageApiTooNew),
+    ('api-newer-major', '2.0', PackageErrorCode.packageApiTooNew),
+    ('api-retired-major', '0.9', PackageErrorCode.packageApiUnsupported),
+  ]) {
+    add(
+      name,
+      'Signed manifest declaring apiVersion $version (host API '
+      '${hostSupportedApi.major}.${hostSupportedApi.minor})',
+      code.code,
+      await _entries(signer: fp, overrides: {'apiVersion': version}),
+    );
+  }
+  return out;
+}
+
+/// Object members in reverse order at every level.
+Object? _reversedKeys(Object? v) => switch (v) {
+  final Map<String, Object?> m => {
+    for (final key in m.keys.toList().reversed) key: _reversedKeys(m[key]),
+  },
+  final List<Object?> l => [for (final x in l) _reversedKeys(x)],
+  _ => v,
+};

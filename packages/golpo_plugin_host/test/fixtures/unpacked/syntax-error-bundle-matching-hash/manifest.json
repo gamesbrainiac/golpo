@@ -1,0 +1,1 @@
+{"id":"org.librivox.catalog","name":"LibriVox Catalog","version":"1.2.0","author":{"name":"LibriVox","url":"https://librivox.org"},"description":"Search LibriVox.","apiVersion":"1.0","capabilities":["search"],"permissions":{"network":["librivox.org"],"secureStorage":true},"bundle":{"file":"plugin.js","sha256":"15d2170d4c7765c72d3475984509d2527f66e8ddaa077091e6f1faa651ce92e4"}}

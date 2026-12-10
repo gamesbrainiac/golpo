@@ -1,0 +1,29 @@
+{
+   "keyId": "ed25519:7x9BFvdpmnyzXl-z2mS35NvLYY2j8mvVdLGpidwtB7w",
+   "icon": {
+      "sha256": "6501711a91fb5e462a4dc97d7a07a574a37405d07b4b0d59d626908296aee2a2",
+      "file": "icon.png"
+   },
+   "bundle": {
+      "sha256": "f19403e1077aaa8019f17ed6595395719ec6231fdb47fc8364c240a10c04a8f8",
+      "file": "plugin.js"
+   },
+   "permissions": {
+      "secureStorage": true,
+      "network": [
+         "librivox.org"
+      ]
+   },
+   "capabilities": [
+      "search"
+   ],
+   "apiVersion": "1.0",
+   "description": "Search LibriVox.",
+   "author": {
+      "url": "https://librivox.org",
+      "name": "LibriVox"
+   },
+   "version": "1.2.0",
+   "name": "LibriVox Catalog",
+   "id": "org.librivox.catalog"
+}

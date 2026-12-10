@@ -14,6 +14,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import '../support/package_archive.dart';
 import '../support/package_signer.dart';
 import '../support/zip_builder.dart';
+import 'unpacked_steps.dart';
 
 const _entriesKey = 'signatureEntries';
 const _signerKey = 'signatureSigner';
@@ -71,6 +72,8 @@ Object? _reversed(Object? v) => switch (v) {
 /// Stages the scenario's package and verifies it against a keyring holding
 /// the scenario's signer (if any) as a first-party key.
 Future<void> _verify(ScenarioContext ctx) async {
+  // An unpacked package is verified through its own staging (1.15).
+  if (isUnpackedScenario(ctx)) return stageUnpackedPackage(ctx);
   if (ctx[_offlineKey] != true) return _verifyNow(ctx);
   // Offline: the whole pipeline runs under an override that rejects any
   // attempt to create an HTTP client; the attempts are asserted afterwards.

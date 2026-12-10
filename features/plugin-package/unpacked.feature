@@ -69,26 +69,22 @@ Feature: Unpacked package form
     When the host resolves the bundle
     Then the host rejects the package with error "package.bundle-missing" naming "plugin.js"
 
-  @wip @PLG-115
   Scenario: Missing hash is rejected
     Given an unpacked package whose manifest has no "bundle.sha256"
     When the host stages the unpacked package
     Then the host rejects the package with error "package.hash-missing"
 
-  @wip @PLG-115
   Scenario: Hash mismatch
     Given an unpacked package whose downloaded bundle differs from the manifest's "bundle.sha256"
     When the host stages the unpacked package
     Then the host rejects the package with error "package.hash-mismatch"
     And the host does not parse the bundle
 
-  @wip @PLG-115
   Scenario: Signed unpacked package
     Given an unpacked package signed by a publisher key the host knows
     When the host verifies the signature
     Then the package is attributed to that publisher
 
-  @wip @PLG-115
   Scenario: Newer API minor
     Given the host supports API "1.3"
     And an unpacked package whose manifest declares apiVersion "1.4"

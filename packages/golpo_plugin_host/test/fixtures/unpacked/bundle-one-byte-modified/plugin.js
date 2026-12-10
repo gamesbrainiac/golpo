@@ -1,0 +1,1 @@
+flobalThis.plugin = { search() { return []; } };

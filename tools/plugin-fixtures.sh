@@ -11,6 +11,10 @@ cd "$REPO_ROOT"
 dart_cmd run tools/plugin-fixtures/bin/generate.dart \
   --out packages/golpo_plugin_host/test/fixtures/packages
 
+# The unpacked packages (task PLG-115), in a directory of their own.
+dart_cmd run tools/plugin-fixtures/bin/generate_unpacked.dart \
+  --out packages/golpo_plugin_host/test/fixtures/unpacked
+
 # The language-neutral vectors (task PLG-120), which list the fixtures above.
 dart_cmd run tools/plugin-fixtures/bin/generate_vectors.dart \
   --out tools/plugin-fixtures/vectors \
