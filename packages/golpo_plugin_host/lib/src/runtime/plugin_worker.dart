@@ -26,6 +26,7 @@ import 'package:golpo_core/golpo_core.dart';
 import '../install/package_integrity.dart';
 import '../native/quickjs_bindings.dart';
 import '../policy.dart';
+import '../services/host_api.dart' show hostLogMembers;
 import 'quickjs_sandbox.dart';
 import 'runtime_errors.dart';
 import 'worker_protocol.dart';
@@ -113,7 +114,7 @@ void _stallFor(String stage, Duration Function(WorkerStall) which) {
 }
 
 /// The `host.log.*` members, always installed first (indices 0..3).
-const _logMembers = ['log.debug', 'log.info', 'log.warn', 'log.error'];
+const _logMembers = hostLogMembers;
 
 const _pending = GOLPO_QJS_PENDING;
 
@@ -241,7 +242,7 @@ final class _Worker {
         return;
       }
     }
-    final installed = sb.installHost();
+    final installed = sb.installHost(apiVersion: req.apiVersion);
     if (installed.code != GOLPO_QJS_OK) {
       _fail(req.id, _faultOf(sb, installed), fatal: true);
       return;
@@ -607,18 +608,25 @@ String _prefix(String s, int max) {
 
 String _cut(String s) => _prefix(s, maxWorkerErrorChars);
 
-/// The error-taxonomy record of a thrown value (shim API version 4).
+/// The error-taxonomy record of a thrown value (shim API version 5): only a
+/// genuine `host.PluginError` has one (with its `origin`).
 PluginThrown _thrownOf(SandboxResult r) {
   String? code;
   String? reason;
   num? retry;
+  PluginErrorOrigin? origin;
   final json = r.json;
   if (json != null) {
     final d = jsonDecode(json);
     if (d is Map<String, Object?>) {
-      if (d['code'] case final String s) code = s;
-      if (d['reason'] case final String s) reason = s;
-      if (d['retryAfterSeconds'] case final num n) retry = n;
+      if (d['origin'] case final String s) {
+        origin = PluginErrorOrigin.fromWireName(s);
+      }
+      if (origin != null) {
+        if (d['code'] case final String s) code = s;
+        if (d['reason'] case final String s) reason = s;
+        if (d['retryAfterSeconds'] case final num n) retry = n;
+      }
     }
   }
   return PluginThrown(
@@ -627,6 +635,7 @@ PluginThrown _thrownOf(SandboxResult r) {
     code: code,
     reason: reason,
     retryAfterSeconds: retry,
+    origin: origin,
   );
 }
 

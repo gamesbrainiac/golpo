@@ -34,7 +34,9 @@ const _roomy = SandboxLimits(
 );
 
 const _search = {PluginCapability.search};
-const _members = ['fetch', 'storage.get', 'storage.set'];
+
+/// Grants `host.fetch` (the storage members are granted to every plugin).
+const _domains = ['example.org'];
 
 late Directory _dir;
 var _n = 0;
@@ -134,7 +136,7 @@ final class RecordingObserver extends PluginCallObserver {
 
 PluginRuntime _runtime(
   String source, {
-  List<String> hostMembers = _members,
+  HostApiSurface hostApi = HostApiSurface.current,
   HostDispatcher? dispatcher,
   PluginLogSink? sink,
   PluginCallObserver? observer,
@@ -148,9 +150,10 @@ PluginRuntime _runtime(
       capabilities: _search,
       bundlePath: file.path,
       sha256: _sha(file.readAsBytesSync()),
+      networkDomains: _domains,
     ),
     limits: limits,
-    hostMembers: hostMembers,
+    hostApi: hostApi,
     hostDispatcher: dispatcher,
     logSink: sink,
     observer: observer,
@@ -262,7 +265,8 @@ void main() {
       expect(rt.state, PluginRuntimeState.ready);
     });
 
-    test('the error-taxonomy fields of a thrown Error are carried', () async {
+    test('an Error imitating a PluginError carries no taxonomy fields and '
+        'stays a fault', () async {
       final rt = await _loaded('''
         await null;
         const e = new Error('slow down');
@@ -281,10 +285,35 @@ void main() {
             'thrown',
             isA<PluginThrown>()
                 .having((t) => t.name, 'name', 'PluginError')
-                .having((t) => t.code, 'code', 'rate-limited')
-                .having((t) => t.reason, 'reason', 'quota')
-                .having((t) => t.retryAfterSeconds, 'retry', 60),
+                .having((t) => t.isPluginError, 'isPluginError', isFalse)
+                .having((t) => t.code, 'code', isNull)
+                .having((t) => t.reason, 'reason', isNull)
+                .having((t) => t.retryAfterSeconds, 'retry', isNull),
           ),
+        ),
+      );
+    });
+
+    test('the error-taxonomy fields of a thrown host.PluginError are '
+        'carried', () async {
+      final rt = await _loaded('''
+        await null;
+        const e = new host.PluginError('rate-limited', 'slow down',
+            { reason: 'quota', retryAfterSeconds: 60 });
+        throw e;
+      ''');
+      await expectLater(
+        rt.call('search'),
+        throwsA(
+          isA<PluginReportedRateLimit>()
+              .having((e) => e.retryAfterSeconds, 'retry', 60)
+              .having((e) => e.message, 'message', 'slow down')
+              .having((e) => e.origin, 'origin', PluginErrorOrigin.plugin)
+              .having(
+                (e) => e.reason,
+                'reason (not in the vocabulary)',
+                isNull,
+              ),
         ),
       );
     });
@@ -460,7 +489,8 @@ void main() {
       },
     );
 
-    test('an uncaught host error fails the call as an exception', () async {
+    test('an uncaught host error ends the call with its taxonomy code, '
+        'marked as made by the host', () async {
       final d = FakeDispatcher(
         (r) async => throw const HostCallError(
           'auth-required',
@@ -475,13 +505,10 @@ void main() {
       await expectLater(
         rt.call('search'),
         throwsA(
-          _fault(PluginFaultReason.exception).having(
-            (f) => f.thrown,
-            'thrown',
-            isA<PluginThrown>()
-                .having((t) => t.code, 'code', 'auth-required')
-                .having((t) => t.reason, 'reason', 'expired'),
-          ),
+          isA<PluginAuthRequired>()
+              .having((e) => e.origin, 'origin', PluginErrorOrigin.host)
+              .having((e) => e.reason, 'reason', 'expired')
+              .having((e) => e.message, 'message', 'sign in'),
         ),
       );
     });
@@ -991,7 +1018,14 @@ void main() {
         'same': true,
         'frozen': true,
         'proto': true,
-        'keys': ['log', 'fetch', 'storage'],
+        'keys': [
+          'log',
+          'fetch',
+          'storage',
+          'settings',
+          'apiVersion',
+          'PluginError',
+        ],
         'answer': ['still works'],
       });
     });
@@ -1325,33 +1359,43 @@ void main() {
   });
 
   group('construction', () {
-    test('host members are validated', () {
+    test('a host API table with bad members is refused', () {
+      HostApiMember async(String name) => HostApiMember(
+        name,
+        kind: HostMemberKind.async,
+        since: const ApiVersion(1, 0),
+      );
       for (final bad in [
-        ['log.info'],
-        ['log'],
-        ['fetch', 'fetch'],
-        ['bad name'],
-        ['a.b.c'],
-        ['1fetch'],
-        List.generate(29, (i) => 'm$i'),
+        [async('log.info')],
+        [async('log')],
+        [async('fetch')],
+        [async('bad name')],
+        [async('a.b.c')],
+        [async('1fetch')],
+        [async('apiVersion')],
+        [async('PluginError')],
+        List.generate(29, (i) => async('m$i')),
       ]) {
         expect(
-          () => _runtime('', hostMembers: bad),
-          throwsArgumentError,
-          reason: '$bad',
+          () => _runtime(
+            '',
+            hostApi: HostApiSurface(members: [...hostApiMembers, ...bad]),
+          ),
+          throwsStateError,
+          reason: '${bad.map((m) => m.name)}',
         );
       }
     });
   });
 
-  group('shim host bridge (API version 4)', () {
+  group('shim host bridge (API version 5)', () {
     QuickJsSandbox sandbox({List<(String, int)> members = const []}) {
       final sb = QuickJsSandbox.create(memoryLimit: 16 << 20);
       addTearDown(sb.free);
       for (final (name, kind) in members) {
         expect(sb.defineHost(name, kind), GOLPO_QJS_OK, reason: name);
       }
-      expect(sb.installHost().code, GOLPO_QJS_OK);
+      expect(sb.installHost(apiVersion: '1.0').code, GOLPO_QJS_OK);
       return sb;
     }
 
@@ -1360,12 +1404,12 @@ void main() {
       addTearDown(sb.free);
       expect(sb.eval('1').code, GOLPO_QJS_OK);
       expect(sb.defineHost('fetch', GOLPO_QJS_HOST_ASYNC), GOLPO_QJS_E_STATE);
-      expect(sb.installHost().code, GOLPO_QJS_E_STATE);
+      expect(sb.installHost(apiVersion: '1.0').code, GOLPO_QJS_E_STATE);
     });
 
     test('install happens once; define after install is refused', () {
       final sb = sandbox(members: [('fetch', GOLPO_QJS_HOST_ASYNC)]);
-      expect(sb.installHost().code, GOLPO_QJS_E_STATE);
+      expect(sb.installHost(apiVersion: '1.0').code, GOLPO_QJS_E_STATE);
       expect(sb.defineHost('more', GOLPO_QJS_HOST_ASYNC), GOLPO_QJS_E_STATE);
     });
 
@@ -1510,7 +1554,7 @@ void main() {
         final sb = QuickJsSandbox.create(memoryLimit: 16 << 20);
         sb
           ..defineHost('fetch', GOLPO_QJS_HOST_ASYNC)
-          ..installHost()
+          ..installHost(apiVersion: '1.0')
           ..eval('for (let i = 0; i < 10; i++) host.fetch({ i }); 0')
           ..nextHostRequest();
         expect(sb.hostOutstanding, 10);

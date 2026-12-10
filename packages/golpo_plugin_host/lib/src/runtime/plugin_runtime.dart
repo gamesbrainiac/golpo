@@ -24,9 +24,11 @@
 /// [PluginCallObserver.faulted] and decides when to [PluginRuntime.suspend];
 /// 2.9 calls [PluginRuntime.unload] for idle and least-recently-used
 /// runtimes; 2.19 pauses and resumes [PluginRuntime.deadlineOf];
-/// 2.10/2.11 implement [PluginLogSink]; group 3 implements [HostDispatcher]
-/// and decides the granted `hostMembers` (version and capability gating,
-/// task 3.2).
+/// 2.10/2.11 implement [PluginLogSink]; group 3 implements [HostDispatcher].
+/// The granted host members come from the bundle's verified facts through
+/// [HostApiSurface.grant] (task 3.2), never from the caller, and a call
+/// that fails with a genuine `host.PluginError` of a non-fault code ends
+/// with the matching [PluginReportedError] (`normalizePluginFailure`).
 library;
 
 import 'dart:async';
@@ -39,6 +41,8 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../native/quickjs_bindings.dart';
 import '../policy.dart';
+import '../services/host_api.dart';
+import '../services/plugin_errors.dart';
 import 'host_bridge.dart';
 import 'plugin_worker.dart';
 import 'runtime_errors.dart';
@@ -46,20 +50,51 @@ import 'runtime_state.dart';
 import 'watchdog.dart';
 import 'worker_protocol.dart';
 
-/// What a runtime loads: the installed plugin's verified facts.
+/// What a runtime loads: the installed plugin's verified facts. The host
+/// API members the plugin sees are computed from [apiVersion],
+/// [capabilities], [networkDomains] and [secureStorage]
+/// ([HostApiSurface.grant]); the defaults grant the least (API 1.0, no
+/// network domain, no secure storage).
 final class PluginBundle {
   const PluginBundle({
     required this.pluginId,
     required this.capabilities,
     required this.bundlePath,
     required this.sha256,
+    this.apiVersion = const ApiVersion(1, 0),
+    this.networkDomains = const [],
+    this.secureStorage = false,
   });
+
+  /// The facts of a verified, installed [manifest] whose bundle is stored at
+  /// [bundlePath].
+  factory PluginBundle.fromManifest(
+    PluginManifest manifest, {
+    required String bundlePath,
+  }) => PluginBundle(
+    pluginId: manifest.id,
+    capabilities: Set.unmodifiable(manifest.capabilities),
+    bundlePath: bundlePath,
+    sha256: manifest.bundle.sha256,
+    apiVersion: manifest.apiVersion,
+    networkDomains: manifest.permissions.network,
+    secureStorage: manifest.permissions.secureStorage,
+  );
 
   /// The verified manifest id.
   final String pluginId;
 
   /// The declared capabilities; each one's entry points must exist.
   final Set<PluginCapability> capabilities;
+
+  /// The declared (and negotiated) plugin API version (`apiVersion`).
+  final ApiVersion apiVersion;
+
+  /// The declared network domains (`permissions.network`).
+  final List<String> networkDomains;
+
+  /// Whether the manifest declares `permissions.secureStorage`.
+  final bool secureStorage;
 
   /// The stored bundle file (`plugins/<id>/<version>/<bundle>`, design D6).
   final String bundlePath;
@@ -85,11 +120,12 @@ const defaultSandboxLimits = SandboxLimits(
 /// [PluginRuntimeException], also when the worker dies or the runtime is
 /// disposed meanwhile.
 final class PluginRuntime {
-  /// [hostMembers] are the async host members the plugin may call (`fetch`,
-  /// `storage.get`, ...; `host.log.*` is always present), at most 28
-  /// well-formed names, none under `log`; requests go to [hostDispatcher]
-  /// (without one every request is refused). Log entries go to [logSink];
-  /// [observer] sees calls, host waits and faults.
+  /// The host members the plugin sees are granted by [hostApi] (the app's
+  /// table by default; tests pass another to prove version gating) from
+  /// [bundle]'s verified facts: [ArgumentError] when its API version is not
+  /// supported. Requests go to [hostDispatcher] (without one every request
+  /// is refused). Log entries go to [logSink]; [observer] sees calls, host
+  /// waits and faults.
   ///
   /// The watchdog's timing ([callDeadline], [loadDeadline], [cancelGrace],
   /// [abandonedKillDelay]) defaults to `policy.dart` and is measured on
@@ -98,7 +134,7 @@ final class PluginRuntime {
     this.bundle, {
     this.limits = defaultSandboxLimits,
     this.exitGrace = pluginWorkerExitGrace,
-    List<String> hostMembers = const [],
+    HostApiSurface hostApi = HostApiSurface.current,
     this.hostDispatcher,
     this.logSink,
     this.observer,
@@ -108,18 +144,26 @@ final class PluginRuntime {
     this.cancelGrace = pluginCancelGrace,
     this.abandonedKillDelay = pluginAbandonedWorkerKillDelay,
   }) : entryPoints = requiredEntryPoints(bundle.capabilities),
-       hostMembers = List.unmodifiable(hostMembers),
+       hostApi = hostApi.grant(
+         declared: bundle.apiVersion,
+         capabilities: bundle.capabilities,
+         networkDomains: bundle.networkDomains,
+         secureStorage: bundle.secureStorage,
+       ),
        clock = clock ?? SystemWatchdogClock() {
+    hostMembers = List.unmodifiable(this.hostApi.asyncMembers);
+    // Defence in depth: the table is checked by grant; these are the
+    // worker's and the shim's own bounds.
     final seen = <String>{};
-    for (final m in this.hostMembers) {
+    for (final m in hostMembers) {
       final head = m.split('.').first;
-      if (!isHostMemberName(m) || head == 'log' || !seen.add(m)) {
-        throw ArgumentError.value(m, 'hostMembers', 'not a valid host member');
+      if (!isHostMemberName(m) ||
+          const {'log', 'apiVersion', 'PluginError'}.contains(head) ||
+          !seen.add(m)) {
+        throw StateError('$m is not a valid host member');
       }
     }
-    if (this.hostMembers.length > 28) {
-      throw ArgumentError.value(hostMembers, 'hostMembers', 'too many');
-    }
+    if (hostMembers.length > 28) throw StateError('too many host members');
   }
 
   final PluginBundle bundle;
@@ -133,8 +177,12 @@ final class PluginRuntime {
   /// The entry points every load checks, from the declared capabilities.
   final List<String> entryPoints;
 
-  /// The async host members installed in every runtime.
-  final List<String> hostMembers;
+  /// What the plugin was granted: its negotiated API version and every
+  /// member of its `host` object.
+  final HostApiGrant hostApi;
+
+  /// The async host members installed in every runtime (from [hostApi]).
+  late final List<String> hostMembers;
   final HostDispatcher? hostDispatcher;
   final PluginLogSink? logSink;
   final PluginCallObserver? observer;
@@ -347,6 +395,7 @@ final class PluginRuntime {
         expectedSha256: bundle.sha256,
         entryPoints: entryPoints,
         hostMembers: hostMembers,
+        apiVersion: '${hostApi.apiVersion}',
         limits: limits,
         cancelFlagAddress: conn.cancelFlag.address,
       ),
@@ -392,8 +441,11 @@ final class PluginRuntime {
   ///
   /// An entry point returning a promise keeps the call open until it
   /// settles; meanwhile host requests are dispatched to [hostDispatcher]
-  /// and answered. Fails with [PluginFault] (reason `exception` for a throw
-  /// or rejection, with [PluginFault.thrown]; `output-limit` /
+  /// and answered. Fails with a [PluginReportedError] when the plugin threw
+  /// (or rejected with) a `host.PluginError` of code `auth-required`,
+  /// `not-entitled`, `rate-limited` or `network`; otherwise with
+  /// [PluginFault] (reason `exception` for any other throw or rejection,
+  /// with [PluginFault.thrown]; `output-limit` /
   /// `invalid-output` for a refused result; `timeout` for a promise that can
   /// never settle or when the wall-clock deadline for [entryPoint] passes,
   /// host waits included; limit reasons), [PluginCallCancelled] (or the outcome
@@ -429,7 +481,12 @@ final class PluginRuntime {
     _notify((o) => o.callStarted(call.id, entryPoint));
     try {
       return await _complete(conn, call, argsJson);
-    } on PluginFault catch (fault) {
+    } on PluginFault catch (failure) {
+      // The error taxonomy: a deliberate host.PluginError with a non-fault
+      // code is not a fault (not reported, never counted).
+      final outcome = normalizePluginFailure(failure);
+      if (outcome is! PluginFault) throw outcome;
+      final fault = outcome;
       if (_state != PluginRuntimeState.disposed) {
         _reportFault(
           PluginFaultEvent(

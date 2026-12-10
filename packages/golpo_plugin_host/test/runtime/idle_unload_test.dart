@@ -136,11 +136,10 @@ final class _Harness {
     scheduler = PluginScheduler(
       clock: clock,
       wallClock: () => DateTime.utc(2026, 12, 10),
-      runtimeFactory: (bundle, members, observer) {
+      runtimeFactory: (bundle, observer) {
         final rt = PluginRuntime(
           bundle,
           limits: _fast,
-          hostMembers: members,
           hostDispatcher: dispatcher,
           observer: observer,
           clock: clock,
@@ -157,8 +156,7 @@ final class _Harness {
   final loads = <String, int>{};
   late final PluginScheduler scheduler;
 
-  Future<void> install(String id) =>
-      scheduler.register(_bundle(id), hostMembers: const ['fetch']);
+  Future<void> install(String id) => scheduler.register(_bundle(id));
 
   Future<void> installAll(Iterable<String> ids) async {
     for (final id in ids) {
@@ -211,6 +209,8 @@ PluginBundle _bundle(String id) {
     capabilities: const {PluginCapability.search, PluginCapability.source},
     bundlePath: file.path,
     sha256: _sha(file.readAsBytesSync()),
+    // Grants `host.fetch`.
+    networkDomains: const ['example.org'],
   );
 }
 

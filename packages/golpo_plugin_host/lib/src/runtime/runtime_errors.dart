@@ -74,9 +74,10 @@ final class PluginFault extends PluginRuntimeException {
   final String message;
 
   /// For [PluginFaultReason.exception]: what the plugin threw or rejected
-  /// with. Its fields are plugin-controlled and unvalidated; the error
-  /// taxonomy (task 3.2) maps them to `auth-required`, `not-entitled`,
-  /// `rate-limited`, `network` or keeps `plugin-fault`.
+  /// with. Its fields are plugin-controlled and unvalidated; the runtime
+  /// passes every such fault through `normalizePluginFailure` (task 3.2),
+  /// which turns a genuine `host.PluginError` with a non-fault code into a
+  /// [PluginReportedError] and leaves everything else a `plugin-fault`.
   final PluginThrown? thrown;
 
   /// The host-api error code.
@@ -89,10 +90,32 @@ final class PluginFault extends PluginRuntimeException {
       '${message.isEmpty ? '' : ': $message'})';
 }
 
+/// Who created a thrown `host.PluginError`.
+enum PluginErrorOrigin {
+  /// Plugin code called `host.PluginError(...)`.
+  plugin('plugin'),
+
+  /// The host created it: a rejected host call (for example `network`
+  /// reason `offline` from `host.fetch`) or a refusal by the shim, which
+  /// the plugin rethrew.
+  host('host');
+
+  const PluginErrorOrigin(this.wireName);
+
+  final String wireName;
+
+  static PluginErrorOrigin? fromWireName(String? name) {
+    for (final o in values) {
+      if (o.wireName == name) return o;
+    }
+    return null;
+  }
+}
+
 /// The value a plugin threw, or rejected its entry point's promise with,
 /// read by the shim without running plugin code. Every field is
 /// plugin-controlled text, bounded by the shim (name 128 bytes, message 4096
-/// bytes, code and reason within a 1 KB record).
+/// bytes, code and reason at most 64 bytes each).
 final class PluginThrown {
   const PluginThrown({
     this.name = '',
@@ -100,25 +123,137 @@ final class PluginThrown {
     this.code,
     this.reason,
     this.retryAfterSeconds,
+    this.origin,
   });
 
-  /// The Error's `name` ('' for a thrown non-Error value).
+  /// The Error's `name` ('' for a thrown non-Error value; "PluginError" for
+  /// a `host.PluginError`).
   final String name;
 
   /// The Error's `message`, or the string form of a thrown primitive.
   final String message;
 
-  /// Own `code`, `reason` and `retryAfterSeconds` data properties of a
-  /// thrown Error (as `host.PluginError` will set them, task 3.2).
+  /// The `code`, `reason` and `retryAfterSeconds` of a thrown
+  /// `host.PluginError`, from the record the shim fixed when the instance
+  /// was made (never from properties). Null for anything else, including
+  /// an Error that merely has a `code` property.
   final String? code;
   final String? reason;
   final num? retryAfterSeconds;
+
+  /// Who created the thrown `host.PluginError`, or null when the thrown
+  /// value is not one (the shim's class brand decides, not its shape).
+  final PluginErrorOrigin? origin;
+
+  /// Whether the thrown value is a genuine `host.PluginError`.
+  bool get isPluginError => origin != null;
 
   @override
   String toString() =>
       'PluginThrown($name: $message'
       '${code == null ? '' : ', code: $code'}'
-      '${reason == null ? '' : ', reason: $reason'})';
+      '${reason == null ? '' : ', reason: $reason'}'
+      '${origin == null ? '' : ', origin: ${origin!.wireName}'})';
+}
+
+/// A failure a plugin reported deliberately by throwing (or rejecting
+/// with) a `host.PluginError` whose code is one of the non-fault codes of
+/// the error taxonomy (plugin-host-api spec, "Error taxonomy"). Not a
+/// plugin fault: it is never reported to `PluginCallObserver.faulted` and
+/// never counts toward suspension. Built only by `normalizePluginFailure`,
+/// which validates and bounds every field.
+sealed class PluginReportedError extends PluginRuntimeException {
+  const PluginReportedError({
+    required this.message,
+    required this.origin,
+    this.reason,
+    this.entryPoint,
+  });
+
+  /// The plugin's message as plain text: at most 200 characters, control
+  /// and bidirectional-override characters replaced by spaces. Still
+  /// plugin-controlled: show it as text, attributed to the plugin.
+  final String message;
+
+  /// For a plugin-made error, a reason of the spec's plugin vocabulary for
+  /// [code] (`not-found` for `not-entitled`, `cancelled` for
+  /// `auth-required`); for a host-made error the plugin rethrew, the
+  /// host's reason (such as `offline`). Null otherwise.
+  final String? reason;
+
+  /// Who created the error (a plugin may rethrow a host call's rejection).
+  final PluginErrorOrigin origin;
+
+  /// The entry point that failed.
+  final String? entryPoint;
+
+  /// The host-api error code.
+  String get code;
+
+  @override
+  String toString() =>
+      '$runtimeType($code${reason == null ? '' : '/$reason'}'
+      '${entryPoint == null ? '' : ', $entryPoint'}, ${origin.wireName}: '
+      '$message)';
+}
+
+/// `auth-required`: the plugin's account needs signing in again.
+final class PluginAuthRequired extends PluginReportedError {
+  const PluginAuthRequired({
+    required super.message,
+    required super.origin,
+    super.reason,
+    super.entryPoint,
+  });
+
+  @override
+  String get code => 'auth-required';
+}
+
+/// `not-entitled`: the user does not own the title (or it is not found).
+final class PluginNotEntitled extends PluginReportedError {
+  const PluginNotEntitled({
+    required super.message,
+    required super.origin,
+    super.reason,
+    super.entryPoint,
+  });
+
+  @override
+  String get code => 'not-entitled';
+}
+
+/// `rate-limited`, reported by the plugin (its store refused): the caller
+/// should not call the same entry point again for [retryAfterSeconds]
+/// (null: the caller's default back-off). Unlike [PluginRateLimited] (the
+/// scheduler's own refusal), the plugin was called.
+final class PluginReportedRateLimit extends PluginReportedError {
+  const PluginReportedRateLimit({
+    required super.message,
+    required super.origin,
+    super.reason,
+    super.entryPoint,
+    this.retryAfterSeconds,
+  });
+
+  /// A whole number of seconds in 0..`maxPluginRetryAfterSeconds`, or null.
+  final int? retryAfterSeconds;
+
+  @override
+  String get code => 'rate-limited';
+}
+
+/// `network`: the plugin could not reach its service.
+final class PluginNetworkError extends PluginReportedError {
+  const PluginNetworkError({
+    required super.message,
+    required super.origin,
+    super.reason,
+    super.entryPoint,
+  });
+
+  @override
+  String get code => 'network';
 }
 
 /// The call was cancelled by the host (plugin-sandbox spec, "Cancellation")

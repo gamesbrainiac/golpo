@@ -41,7 +41,8 @@ const _endless = SandboxLimits(
   cpuBudget: Duration(seconds: 120),
 );
 
-const _members = ['fetch'];
+/// Grants `host.fetch`.
+const _domains = ['example.org'];
 
 late Directory _dir;
 var _n = 0;
@@ -233,9 +234,9 @@ PluginRuntime _runtime(
       capabilities: capabilities,
       bundlePath: file.path,
       sha256: _sha(file.readAsBytesSync()),
+      networkDomains: _domains,
     ),
     limits: limits,
-    hostMembers: _members,
     hostDispatcher: dispatcher,
     observer: observer,
     clock: clock ?? FakeClock(),

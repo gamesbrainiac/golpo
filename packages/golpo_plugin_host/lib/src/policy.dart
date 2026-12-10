@@ -209,3 +209,13 @@ const int logFlushBatchEntries = 100;
 /// How long the log store waits after the first buffered entry before it
 /// writes the buffer in one transaction.
 const Duration logFlushDelay = Duration(milliseconds: 250);
+
+/// Longest plugin error message kept in a `PluginReportedError`, in UTF-16
+/// code units (plugin-host-api spec, "Plugin message is not trusted as
+/// markup": "truncated to 200 characters").
+const int maxPluginErrorMessageChars = 200;
+
+/// Largest `retryAfterSeconds` honoured from a plugin's `rate-limited`
+/// error: 1 hour. The spec sets no number; a larger value is clamped so a
+/// plugin cannot shut one of its entry points out for days by mistake.
+const int maxPluginRetryAfterSeconds = 3600;

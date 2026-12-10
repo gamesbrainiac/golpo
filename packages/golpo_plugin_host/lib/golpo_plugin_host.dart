@@ -18,3 +18,5 @@ export 'src/runtime/runtime_errors.dart';
 export 'src/runtime/runtime_state.dart';
 export 'src/runtime/watchdog.dart';
 export 'src/runtime/worker_protocol.dart' show SandboxLimits;
+export 'src/services/host_api.dart';
+export 'src/services/plugin_errors.dart';

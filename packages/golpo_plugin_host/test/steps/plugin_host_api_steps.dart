@@ -3,12 +3,13 @@
 /// the plugin host package's domain suite (`domainSuiteOf` in `golpo_bdd`).
 ///
 /// Every phrase is a stub that throws [UnimplementedError] until the task that
-/// implements its scenarios (PLG-302 to PLG-308, PLG-313, PLG-408) replaces it,
+/// implements its scenarios (PLG-303 to PLG-308, PLG-313, PLG-408) replaces it,
 /// so a scenario that loses its `@wip` tag early fails loudly instead of
 /// reporting "undefined". Steps that already exist in the plugin-package or
 /// plugin-sandbox files ("the plugin is loaded", "the host supports API
 /// {string}", "a plugin declares apiVersion {string}") are reused, not
-/// redefined.
+/// redefined. The host-object steps of PLG-302 are real and live in
+/// `host_object_steps.dart`.
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
@@ -16,14 +17,9 @@ import 'package:golpo_bdd/golpo_bdd.dart';
 /// Every new step phrase used by the host-services features, with `{string}`
 /// and `{int}` marking parameters. Keywords are not part of a match.
 const _pluginHostApiSteps = <String>[
-  // Host object and versioning.
-  'the plugin assigns {string} or adds a property to the host object',
-  'the assignment has no effect',
-  'the host\'s own calls are unaffected',
+  // Host object and versioning (the rest are in host_object_steps.dart).
   'a plugin without the {string} permission',
   'a plugin that does not declare the {string} capability',
-  'the plugin reads {string}',
-  'it reads {string}',
   'it is undefined',
   'no sign-in sheet can be opened by that plugin',
   // Fetch.
