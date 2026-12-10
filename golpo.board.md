@@ -7896,25 +7896,28 @@ Log:
 - 2026-12-10T19:56:47Z ref-202: done
 
 ### REF-203 Record fixtures for search, empty search, details, archive metadata, a download redirect to an `ia*.us.archive.org` host, 429, 500 and malformed responses with the SDK record mode
-status: doing
+status: done
 agent: ref-203
-lease: 2026-12-10T21:20:05Z
 depends: REF-202, REF-112
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-10T20:35:05Z
+updated: 2026-12-10T21:03:34Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.3. Model tier: haiku.
 
 Acceptance:
-- [ ] ls plugins/org.golpo.librivox/fixtures shows every case and a grep finds no cookies or tokens
-- [ ] `make check` passes
+- [x] ls plugins/org.golpo.librivox/fixtures shows every case and a grep finds no cookies or tokens
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T20:21:20Z lead: moved to ready
 - 2026-12-10T20:24:30Z ref-203: claimed
 - 2026-12-10T20:35:05Z ref-203: heartbeat
+- 2026-12-10T21:03:33Z ref-203: checked acceptance item 1
+- 2026-12-10T21:03:33Z ref-203: checked acceptance item 2
+- 2026-12-10T21:03:34Z ref-203: fixtures recorded (9 real GETs, 2 more real metadata/search) plus synthetic cases; merged main clean; gate green at 48eb9a9
+- 2026-12-10T21:03:34Z ref-203: done
 
 ### REF-204 Implement `search` with title and author queries, opaque paging, empty-result mapping and malformed-record dropping
 status: backlog
@@ -8324,12 +8327,12 @@ Log:
 ### REF-410 Implement per-purchase key derivation, AES-256-CTR file encryption, ciphertext digests, HMAC-signed expiring URLs and range responses
 status: doing
 agent: ref-410
-lease: 2026-12-10T21:38:57Z
+lease: 2026-12-10T21:46:32Z
 depends: REF-404, REF-409
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T20:53:57Z
+updated: 2026-12-10T21:01:32Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.10. Model tier: opus.
 
@@ -8343,6 +8346,7 @@ Log:
 - 2026-12-10T20:38:20Z ref-410: heartbeat
 - 2026-12-10T20:44:58Z ref-410: heartbeat
 - 2026-12-10T20:53:57Z ref-410: heartbeat
+- 2026-12-10T21:01:32Z ref-410: heartbeat
 
 ### REF-411 Implement the licence endpoint with per-file IVs, fresh URLs on repeat, scheme header and a log-scrubbing test for key material
 status: backlog
