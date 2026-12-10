@@ -129,6 +129,9 @@ agents:
   ply-502: { model: sonnet, role: builder }
   ply-206: { model: sonnet, role: builder }
   ref-101: { model: sonnet, role: builder }
+  ply-211: { model: sonnet, role: builder }
+  plg-303: { model: opus, role: builder }
+  ref-102: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -2954,12 +2957,14 @@ Log:
 - 2026-12-10T04:28:07Z ply-210: done
 
 ### PLY-211 Implement the Android media notification content and actions (title, "Chapter N · Author", cover, output kind icon described by the device name, seek bar, previous, rewind, play or pause, forward, next, with add bookmark in the overflow) with interval-aware labels and tap-to-open in `app/lib/platform/audio/` and `app/android/`
-status: ready
+status: doing
+agent: ply-211
+lease: 2026-12-10T06:43:23Z
 depends: PLY-210, PLY-203, PLY-206, PLY-502
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
-updated: 2026-12-10T05:52:10Z
+updated: 2026-12-10T05:58:23Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.11. Model tier: sonnet.
 
@@ -2969,6 +2974,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T05:52:10Z lead: moved to ready
+- 2026-12-10T05:58:23Z ply-211: claimed
 
 ### PLY-212 Implement the iOS lock-screen and Control Centre card with scrubber, rewind, play or pause, forward following the configured intervals, no output icon, and chapter remote commands only while a Bluetooth or wired route is current
 status: backlog
@@ -4709,17 +4715,24 @@ Log:
 - 2026-12-10T05:50:45Z plg-302: done
 
 ### PLG-303 Implement the secure HTTP client: HTTPS only, allowlist check, Dart-side DNS resolution with private/loopback/link-local/CGNAT/multicast/unspecified blocking (also inside IPv4-mapped IPv6 and NAT64 addresses), connection to the vetted IP with SNI, manual redirects re-checked per hop (max 5) that drop `Authorization`, `Proxy-Authorization` and caller-set `Cookie` when the host changes
-status: backlog
+status: doing
+agent: plg-303
+lease: 2026-12-10T06:43:29Z
 depends: PLG-302, PLG-104
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
+updated: 2026-12-10T05:58:29Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.3. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/services/secure_http_client_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T05:56:14Z lead: moved to ready
+- 2026-12-10T05:58:29Z plg-303: claimed
 
 ### PLG-304 Implement `host.fetch` on top of the client: request/response mapping, `responseType` text/json/bytes, 10 MB cap, 20 s timeout, 6 concurrent requests, forbidden header stripping, plugin-set User-Agent pass-through with the default `Golpo/<version> (plugin <id>)`, offline detection
 status: backlog
@@ -6804,17 +6817,27 @@ Log:
 - 2026-12-10T05:42:39Z ref-101: done
 
 ### REF-102 Scaffold `packages/plugin_sdk/` (package.json, tsconfig, vitest, eslint, bin entry `golpo-plugin`) and wire it into `make check`
-status: backlog
+status: done
+agent: ref-102
 depends: REF-101
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T06:07:10Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.2. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm ci && npm test passes with the placeholder test
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm ci && npm test passes with the placeholder test
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T05:56:14Z lead: moved to ready
+- 2026-12-10T05:58:40Z ref-102: claimed
+- 2026-12-10T06:07:10Z ref-102: checked acceptance item 1
+- 2026-12-10T06:07:10Z ref-102: checked acceptance item 2
+- 2026-12-10T06:07:10Z ref-102: scaffolded packages/plugin_sdk (commit ce93a46): exact devDeps, lockfile, make check runs SDK lint/typecheck/test
+- 2026-12-10T06:07:10Z ref-102: done
 
 ### REF-103 Write `types/host.d.ts` for host API 1.0 (apiVersion, fetch with User-Agent pass-through, storage, secureStorage, auth with `callbackUrl` and only for `account`, settings, log, PluginError) from `host-api-v1.md`, with type tests
 status: backlog
