@@ -22,7 +22,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "check:policy": "node scripts/check-policy.mjs",
-    "check": "npm run lint && npm run typecheck && npm run check:policy && npm test"
+    "check:psl": "node scripts/export-psl.mjs --check",
+    "check": "npm run lint && npm run typecheck && npm run check:policy && npm run check:psl && npm test"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

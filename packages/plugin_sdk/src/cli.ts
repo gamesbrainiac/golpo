@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runValidate } from './commands/validate.js';
 
 /** Exit codes: 0 success, 2 usage or not-yet-implemented command. */
 export const EXIT_OK = 0;
@@ -31,7 +32,7 @@ export function usage(): string {
   return [
     'Usage: golpo-plugin <command> [options]',
     '',
-    'Commands (not implemented yet):',
+    'Commands (not implemented yet, except validate):',
     ...COMMANDS.map((name) => `  ${name}`),
     '',
     'Options:',
@@ -56,6 +57,7 @@ export function run(argv: readonly string[], io: Output = consoleOutput): number
     io.out(`${readVersion()}\n`);
     return EXIT_OK;
   }
+  if (first === 'validate') return runValidate(argv.slice(1), io);
   if ((COMMANDS as readonly string[]).includes(first)) {
     io.err(`command not implemented yet: ${first}\n`);
     return EXIT_USAGE;
