@@ -1,10 +1,12 @@
-/// The `playback` library feature: the `playback_settings` table.
+/// The `playback` library feature: the `playback_settings` table (version 1)
+/// and the `playback_bookmarks` table (version 2).
 library;
 
 import '../../library/backup/backup_section.dart';
 import '../../library/db/library_database.dart';
 import '../../library/db/library_feature.dart';
 import '../../library/db/migrations/library_migration.dart';
+import 'drift_bookmark_store.dart';
 import 'drift_playback_settings_store.dart';
 
 /// The feature id (also the prefix of its tables and its backup section).
@@ -13,6 +15,11 @@ const String playbackFeatureId = 'playback';
 /// Name of the step that creates `playback_settings` and moves the settings
 /// the first builds kept in the library's `settings` table.
 const String playbackSettingsStepName = 'playback_m0001_settings';
+
+/// Name of the version 2 step that creates `playback_bookmarks` (book id with
+/// `ON DELETE CASCADE` to `items`, position in ms, created time in ms, note,
+/// kind, and an index on book id and position).
+const String playbackBookmarksStepName = 'playback_m0002_bookmarks';
 
 /// The library's old `settings` keys (written by the earlier
 /// `LibraryPlaybackSettingsStore`) and the `playback_settings` keys they
@@ -53,7 +60,8 @@ const Map<String, String> legacyPlaybackSettingKeys = {
 LibraryFeature playbackLibraryFeature({LibraryDatabase Function()? database}) =>
     LibraryFeature(
       id: playbackFeatureId,
-      tables: const ['playback_settings'],
+      tables: const ['playback_settings', bookmarksTable],
+      bookTables: const {bookmarksTable: 'book_id'},
       steps: [
         LibraryMigrationStep(
           toVersion: 1,
@@ -77,6 +85,26 @@ LibraryFeature playbackLibraryFeature({LibraryDatabase Function()? database}) =>
               );
               await db.execute('DELETE FROM settings WHERE key = ?', [old]);
             }
+          },
+        ),
+        LibraryMigrationStep(
+          toVersion: 2,
+          name: playbackBookmarksStepName,
+          apply: (db) async {
+            await db.execute(
+              'CREATE TABLE $bookmarksTable ('
+              'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+              'book_id TEXT NOT NULL REFERENCES items (id) '
+              'ON DELETE CASCADE, '
+              'position_ms INTEGER NOT NULL CHECK (position_ms >= 0), '
+              'created_at INTEGER NOT NULL, '
+              'note TEXT, '
+              "kind TEXT NOT NULL CHECK (kind IN ('manual', 'automatic')))",
+            );
+            await db.execute(
+              'CREATE INDEX playback_bookmarks_book_position '
+              'ON $bookmarksTable (book_id, position_ms)',
+            );
           },
         ),
       ],
