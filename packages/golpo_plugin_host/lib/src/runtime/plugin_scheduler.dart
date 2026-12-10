@@ -13,7 +13,10 @@
 /// - **Deadlines.** A call's wall-clock deadline (the watchdog's, inside the
 ///   runtime) starts when the call starts running; queued time does not
 ///   count against it. Queued time is bounded separately by
-///   [pluginQueueWaitLimit] ([PluginRateLimited] reason `queue-wait`).
+///   [pluginQueueWaitLimit] ([PluginRateLimited] reason `queue-wait`),
+///   which keeps running while the running call's deadline is paused for
+///   a host-owned sheet (task 2.19): the design pauses only that call's
+///   deadline, and a queue behind a sheet must not grow or wait unbounded.
 /// - **Concurrent across plugins.** Each runtime has its own worker isolate
 ///   and queue; nothing here waits on another plugin. There is no global cap
 ///   on concurrent calls (the spec gives none); the cap of 6 loaded
@@ -279,8 +282,9 @@ final class PluginScheduler {
   int queuedCalls(String pluginId) => _slots[pluginId]?.queue.length ?? 0;
 
   /// The wall-clock deadline of [pluginId]'s call [callId] while it runs
-  /// (task 2.19 pauses it while a host-owned sheet waits for the user).
-  CallDeadline? deadlineOf(String pluginId, int callId) =>
+  /// (frozen while a host-owned sheet waits for the user, through
+  /// `HostRequest.pauseForUser`, task 2.19).
+  DeadlineStatus? deadlineOf(String pluginId, int callId) =>
       _slots[pluginId]?.runtime.deadlineOf(callId);
 
   // -------------------------------------------------------------------------
@@ -914,6 +918,22 @@ final class _SlotObserver extends PluginCallObserver {
   @override
   void hostWaitEnded(int callId, int requestId) =>
       _extra?.hostWaitEnded(callId, requestId);
+
+  @override
+  void userWaitStarted(int callId, int requestId, Duration deadlineRemaining) =>
+      _extra?.userWaitStarted(callId, requestId, deadlineRemaining);
+
+  @override
+  void userWaitEnded(
+    int callId,
+    int requestId,
+    Duration waited,
+    Duration callTotal,
+  ) => _extra?.userWaitEnded(callId, requestId, waited, callTotal);
+
+  @override
+  void userWaitCapReached(int callId, Duration callTotal) =>
+      _extra?.userWaitCapReached(callId, callTotal);
 
   @override
   void callEnded(int callId) => _extra?.callEnded(callId);

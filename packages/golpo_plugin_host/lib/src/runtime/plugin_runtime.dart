@@ -16,14 +16,17 @@
 /// confirm a cancel within [PluginRuntime.cancelGrace] is abandoned, and a
 /// limit fault leaves the runtime unloaded so that [PluginRuntime.run]
 /// recreates it for the next call. The CPU budget is the shim's (per call,
-/// host waits excluded).
+/// host waits excluded). While host-owned sheets wait for the user the
+/// deadline is frozen (task 2.19, see `_syncUserWait`), for at most
+/// [pluginUserWaitCap] per call.
 ///
 /// Seams for later tasks: `PluginScheduler` (2.8, `plugin_scheduler.dart`)
 /// queues calls in front of the runtime (one call at a time here: a second
 /// call while busy is an [IllegalTransition]), counts the faults reported to
 /// [PluginCallObserver.faulted] and decides when to [PluginRuntime.suspend];
 /// 2.9 calls [PluginRuntime.unload] for idle and least-recently-used
-/// runtimes; 2.19 pauses and resumes [PluginRuntime.deadlineOf];
+/// runtimes; host services pause a call's deadline while a host-owned
+/// sheet waits for the user through [HostRequest.pauseForUser] (2.19);
 /// 2.10/2.11 implement [PluginLogSink]; group 3 implements [HostDispatcher].
 /// The granted host members come from the bundle's verified facts through
 /// [HostApiSurface.grant] (task 3.2), never from the caller, and a call
@@ -258,8 +261,8 @@ final class PluginRuntime {
   int get loadCount => _loads;
 
   /// The wall-clock deadline of call [callId] while it is in flight, else
-  /// null. Task 2.19 pauses it while a host-owned sheet waits for the user.
-  CallDeadline? deadlineOf(int callId) {
+  /// null. Read only: it is paused only through [HostRequest.pauseForUser].
+  DeadlineStatus? deadlineOf(int callId) {
     final call = _active;
     return call != null && call.id == callId ? call.deadline : null;
   }
@@ -709,6 +712,8 @@ final class PluginRuntime {
     call.deadline?.stop();
     call.grace?.cancel();
     _abortHostRequests(call);
+    call.userWaitCap?.cancel();
+    call.userWaitCap = null;
     if (identical(_active, call)) _active = null;
     _notify((o) => o.callEnded(call.id));
   }
@@ -718,9 +723,114 @@ final class PluginRuntime {
     final ops = [...call.ops.values];
     call.ops.clear();
     for (final op in ops) {
+      _endUserWaits(call, op);
+    }
+    _syncUserWait(call);
+    for (final op in ops) {
       op.cancellation.cancel();
       _notify((o) => o.hostWaitEnded(call.id, op.id));
     }
+  }
+
+  // ---------------------------------------------------------------------
+  // Waiting for the user (task 2.19; design D7 "Time").
+  //
+  // A host service pauses the deadline of the call it serves through
+  // [HostRequest.pauseForUser]. Each pause is a token on its [_HostOp]; the
+  // call is "waiting for the user" while any op in flight holds one. Rules:
+  //
+  // - The deadline is frozen only while the call waits for the user and
+  //   every op in flight is paused: another host request in flight means
+  //   the plugin is still working, and that time counts. Plugin code runs
+  //   only when a call starts or a host request settles (the sandbox has no
+  //   timers), so code that runs while the deadline is frozen is bounded by
+  //   the call's CPU budget, which pauses never touch.
+  // - Waiting time is counted per call (overlapping waits once) and capped
+  //   at [pluginUserWaitCap]: then the call is cancelled with
+  //   [PluginCallCancelled], which aborts its host requests (every sheet's
+  //   cancellation fires, so the sheets close) and is not a plugin fault.
+  // - A pause ends with its op: answered, failed or aborted (cancel,
+  //   timeout, dispose, worker lost), so none outlives its request.
+
+  /// Starts a pause for [op] of [call]; returns how to end it, or null when
+  /// [op] is no longer in flight.
+  void Function()? _startUserWait(_ActiveCall call, _HostOp op) {
+    if (!identical(_active, call) ||
+        !identical(call.ops[op.id], op) ||
+        call.cancelOutcome != null) {
+      return null;
+    }
+    final token = Object();
+    if (op.waits.isEmpty) {
+      op.waitingSince = clock.now;
+      final left = call.deadline?.remaining ?? Duration.zero;
+      _notify((o) => o.userWaitStarted(call.id, op.id, left));
+    }
+    op.waits.add(token);
+    _syncUserWait(call);
+    return () {
+      if (!op.waits.remove(token) || op.waits.isNotEmpty) return;
+      _userWaitEnded(call, op);
+      _syncUserWait(call);
+    };
+  }
+
+  /// Ends every pause of [op] (it left [call]'s ops); the caller syncs.
+  void _endUserWaits(_ActiveCall call, _HostOp op) {
+    if (op.waits.isEmpty) return;
+    op.waits.clear();
+    _userWaitEnded(call, op);
+  }
+
+  void _userWaitEnded(_ActiveCall call, _HostOp op) {
+    final since = op.waitingSince;
+    op.waitingSince = null;
+    if (since == null) return;
+    final waited = clock.now - since;
+    final total = _userWaitTotal(call);
+    _notify((o) => o.userWaitEnded(call.id, op.id, waited, total));
+  }
+
+  /// [call]'s waiting time so far, overlapping waits counted once.
+  Duration _userWaitTotal(_ActiveCall call) {
+    final since = call.userWaitSince;
+    return since == null
+        ? call.userWaited
+        : call.userWaited + (clock.now - since);
+  }
+
+  /// Brings [call]'s deadline and cap timer in line with its pauses.
+  void _syncUserWait(_ActiveCall call) {
+    final waiting = call.ops.values.any((op) => op.waits.isNotEmpty);
+    final since = call.userWaitSince;
+    if (waiting && since == null) {
+      call.userWaitSince = clock.now;
+      final left = pluginUserWaitCap - call.userWaited;
+      call.userWaitCap = clock.timer(
+        left.isNegative ? Duration.zero : left,
+        () => _userWaitCapReached(call),
+      );
+    } else if (!waiting && since != null) {
+      call.userWaited += clock.now - since;
+      call.userWaitSince = null;
+      call.userWaitCap?.cancel();
+      call.userWaitCap = null;
+    }
+    final deadline = call.deadline;
+    if (deadline == null) return;
+    if (waiting && call.ops.values.every((op) => op.waits.isNotEmpty)) {
+      deadline.pause();
+    } else {
+      deadline.resume();
+    }
+  }
+
+  void _userWaitCapReached(_ActiveCall call) {
+    call.userWaitCap = null;
+    if (!identical(_active, call) || call.cancelOutcome != null) return;
+    final total = _userWaitTotal(call);
+    _notify((o) => o.userWaitCapReached(call.id, total));
+    cancel(call.id);
   }
 
   /// A `host` or `log` message from [conn]'s worker. Throws
@@ -765,6 +875,8 @@ final class PluginRuntime {
     if (call.cancelOutcome != null) return;
     final op = _HostOp(m.id);
     call.ops[m.id] = op;
+    // An unpaused request in flight: the deadline runs.
+    _syncUserWait(call);
     _notify((o) => o.hostWaitStarted(call.id, m.id, m.member));
     final request = HostRequest(
       pluginId: bundle.pluginId,
@@ -774,6 +886,7 @@ final class PluginRuntime {
       member: m.member,
       args: List.unmodifiable(args),
       cancellation: op.cancellation,
+      startUserWait: () => _startUserWait(call, op),
     );
     final dispatcher = hostDispatcher;
     final Future<Object?> outcome = dispatcher == null
@@ -803,6 +916,8 @@ final class PluginRuntime {
   ) {
     if (!identical(call.ops[op.id], op)) return;
     call.ops.remove(op.id);
+    _endUserWaits(call, op);
+    _syncUserWait(call);
     _notify((o) => o.hostWaitEnded(call.id, op.id));
     if (!identical(_active, call) ||
         !identical(_worker, conn) ||
@@ -951,6 +1066,15 @@ final class _ActiveCall {
 
   /// Whether the worker was abandoned during this call.
   bool abandoned = false;
+
+  /// Time waited for the user in earlier stretches (task 2.19).
+  Duration userWaited = Duration.zero;
+
+  /// When the current stretch of waiting for the user began, or null.
+  Duration? userWaitSince;
+
+  /// Fires at [pluginUserWaitCap] of waiting, while waiting.
+  Timer? userWaitCap;
 }
 
 /// Process-wide (per main isolate) counts of abandoned plugin workers, for
@@ -987,6 +1111,12 @@ final class _HostOp {
 
   final int id;
   final cancellation = HostCallCancellation();
+
+  /// Active pauses from [HostRequest.pauseForUser] (task 2.19).
+  final waits = <Object>{};
+
+  /// When [waits] became non-empty, or null.
+  Duration? waitingSince;
 }
 
 /// One worker isolate and its ports. Owns the native cancel flag, which is
