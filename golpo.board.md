@@ -160,6 +160,9 @@ agents:
   plg-506: { model: opus, role: builder }
   plg-505: { model: sonnet, role: builder }
   plg-312: { model: sonnet, role: builder }
+  plg-309: { model: opus, role: builder }
+  plg-508: { model: sonnet, role: builder }
+  plg-509: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4924,17 +4927,23 @@ Log:
 - 2026-12-10T07:16:50Z plg-308: done
 
 ### PLG-309 Network security tests: undeclared domain, HTTP, redirect off allowlist, DNS rebinding to private addresses, IPv6 loopback, IPv4-mapped and NAT64 embedded private addresses, Authorization on a cross-host redirect, Host/Proxy header smuggling, cross-plugin cookie isolation, oversized and slow-loris responses
-status: backlog
+status: doing
+agent: plg-309
+lease: 2026-12-10T09:53:01Z
 depends: PLG-305
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
+updated: 2026-12-10T09:08:01Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.9. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/network_policy_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T09:08:01Z plg-309: claimed
 
 ### PLG-310 Storage isolation security tests: cross-plugin KV and secure-storage reads, plugin id spoofing via arguments, quota exhaustion
 status: done
@@ -5218,24 +5227,27 @@ Log:
 - 2026-12-10T08:23:29Z plg-410: done
 
 ### PLG-411 Add a well-behaved conformance fixture plugin implementing every entry point, and a conformance test that drives it through the gateway
-status: doing
+status: done
 agent: plg-411
-lease: 2026-12-10T09:28:35Z
 depends: PLG-406, PLG-407, PLG-410
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-10T08:43:35Z
+updated: 2026-12-10T09:08:33Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/gateway/conformance_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/gateway/conformance_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T08:42:20Z lead: moved to ready
 - 2026-12-10T08:43:35Z plg-411: claimed
+- 2026-12-10T09:08:32Z plg-411: checked acceptance item 1
+- 2026-12-10T09:08:32Z plg-411: checked acceptance item 2
+- 2026-12-10T09:08:32Z plg-411: conformance fixture plugin and conformance_test: 19 tests in about 2s; make check passes
+- 2026-12-10T09:08:33Z plg-411: done
 
 ### PLG-412 Contract security tests: off-allowlist file URL, custom cipher or function in descriptor, acquire without confirmation, token reuse on retry, ownership claimed from search results, price availability or non-credit acquire method, markup in error messages, script injection attempts during sign-in
 status: backlog
