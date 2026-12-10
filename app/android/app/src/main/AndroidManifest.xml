@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Plugin network access and the sign-in web view (PLG-408). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
 
     <application
         android:label="Golpo"
@@ -32,6 +34,27 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Plugin sign-in callback (add-plugin-runtime design D7, PLG-408):
+             a Custom Tab returns to this activity on the flavour's own scheme
+             only (golpo-plugin in the store flavour, golpo-open-plugin in the
+             open one, from build.gradle.kts), host "callback". It delivers
+             only while a sign-in is waiting; the host then accepts only the
+             exact address of the plugin that opened it. Another app can
+             register the same scheme: plugins must use OAuth state and PKCE
+             (packages/golpo_plugin_host/doc/host-api-v1.md, 3.6). -->
+        <activity
+            android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter android:label="flutter_web_auth_2">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="${golpoCallbackScheme}"
+                    android:host="callback"/>
             </intent-filter>
         </activity>
         <service

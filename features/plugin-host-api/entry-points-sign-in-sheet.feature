@@ -2,7 +2,6 @@
 Feature: Sign-in sheet
   What the listener sees in the host-owned sign-in sheet.
 
-  @wip @PLG-408
   Scenario: Navigation leaves the sign-in domains
     Given an account plugin "Mock Store" with the sign-in domain "accounts.example.org"
     And its sign-in sheet is open

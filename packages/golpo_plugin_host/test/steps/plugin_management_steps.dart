@@ -6,7 +6,8 @@
 /// that loses its `@wip` tag early fails loudly instead of reporting
 /// "undefined". Steps that already exist elsewhere ("the device is offline",
 /// "the app restarts", "App Store-safe mode is on", "the host supports API
-/// {string}") are reused, not redefined.
+/// {string}", and "nothing is staged", real in `unpacked_steps.dart`) are
+/// reused, not redefined.
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
@@ -47,7 +48,6 @@ const _pluginManagementSteps = <String>[
   'no plugin that the last verified list revokes is loaded',
   'no request is made to {string}',
   'no request is made to any plugin directory or package host',
-  'nothing is staged',
   'the add-plugin sources are resolved',
   'the app launches for the first time',
   'the bundled version is installed again',

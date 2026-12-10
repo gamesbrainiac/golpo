@@ -1,0 +1,364 @@
+/// `host.auth.openSignIn` (task 4.8 of add-plugin-runtime; plugin-host-api
+/// spec, "Host-mediated sign-in flow"; design D7).
+///
+/// `host.auth.openSignIn({ url, captureCookies })` opens the host-owned
+/// sign-in sheet through the app's [SignInPresenter] and resolves with
+/// `{ callbackUrl, cookies }` once the page navigates to the plugin's own
+/// `host.auth.callbackUrl` ([SignInCallbackAddress]).
+///
+/// **Arguments** (checked before any UI appears; a wrong shape is
+/// `plugin-fault` reason `invalid-argument`):
+///
+/// - exactly one argument, an object whose only keys are `url` and
+///   `captureCookies`;
+/// - `url`: a string of at most [signInMaxUrlChars] characters. It must be
+///   `https`, port 443, without userinfo, on one of the manifest's
+///   `permissions.signIn` hosts exactly ([SignInDomains.checkedUri], the
+///   rules of PLG-118); otherwise `plugin-fault` reason
+///   `sign-in-domain-not-allowed` and no sheet opens;
+/// - `captureCookies` (optional; absent, null or a list): at most
+///   [signInMaxCookieNames] distinct cookie names, each an RFC 6265 token
+///   of at most [signInMaxCookieNameChars] characters. The names apply to
+///   every declared sign-in domain (the manifest declares hosts, not
+///   cookie names: "any account plugin may capture named cookies").
+///
+/// **Modes.** No cookie requested: the platform's authentication session
+/// ([SignInMode.systemSession]); otherwise the isolated web view.
+///
+/// **Result** (the only data that ever leaves the sheet):
+///
+/// - `callbackUrl`: the callback navigation's URL as the presenter saw it,
+///   query and fragment included, only if [SignInCallbackAddress.accepts]
+///   it for this plugin (so at most [signInMaxCallbackUrlChars]
+///   characters). Anything else is a refused presenter result and the
+///   call ends as cancelled.
+/// - `cookies`: a list of `{ name, value, domain }` (domain: the sign-in
+///   host it was read for), only for requested names on declared hosts,
+///   with a value of at most [cookieMaxNameValueBytes] UTF-8 bytes of
+///   cookie-value characters, one per name and host, at most
+///   [signInMaxCapturedCookies]; always empty in the system session.
+///   `HttpOnly` and `Secure` cookies are included (reading them is why the
+///   host captures cookies; the plugin asked for them by name and the user
+///   was told at consent). `__Host-` and `__Secure-` names are names like
+///   any other. The cookies are also stored in the plugin's own cookie jar
+///   when one is given, so `host.fetch` sends them.
+///
+/// **Errors** besides the argument ones: the user closed the sheet, or the
+/// call was cancelled meanwhile (cancelled, timed out, reached
+/// [pluginUserWaitCap]): `auth-required` reason `cancelled`. No sheet could
+/// be shown: `auth-required` reason `sign-in-unavailable`. Another sheet is
+/// open (one at a time in the whole app; a second request is refused, not
+/// queued, so a plugin cannot stack sheets): `rate-limited` reason
+/// `sign-in-busy` with a retry hint of [pluginQueueRetryAfterSeconds].
+/// None of these is a plugin fault.
+///
+/// **Time.** The sheet runs inside [HostRequest.whileUserWaits], so the
+/// call's deadline is paused from the moment the sheet opens until it
+/// closes, capped by [pluginUserWaitCap]; when the request's cancellation
+/// fires the presenter is told to close the sheet.
+///
+/// **Secrets.** Every captured cookie value, the callback URL, its query
+/// and fragment and each of their parameter values are registered with the
+/// [SecretRegistry] before the result reaches the plugin. Nothing here logs
+/// a URL's query, a cookie value or anything of the page.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:golpo_core/golpo_core.dart';
+
+import '../logging/secret_registry.dart';
+import '../policy.dart';
+import '../runtime/host_bridge.dart';
+import 'host_service_router.dart';
+import 'plugin_cookie_jar.dart';
+import 'sign_in_callback.dart';
+import 'sign_in_presenter.dart';
+
+/// The installed manifest of [pluginId], or null when none is installed.
+typedef SignInManifestLookup = PluginManifest? Function(String pluginId);
+
+/// RFC 6265 cookie-name token (RFC 7230 `tchar`).
+final _token = RegExp(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$");
+
+/// RFC 6265 cookie-value characters (no quotes accepted around it here).
+final _cookieValue = RegExp(r'^[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]*$');
+
+/// The `auth.openSignIn` handler of one app.
+final class SignInService {
+  SignInService({
+    required this.presenter,
+    required this.manifests,
+    this.flavour = SignInFlavour.current,
+    this.secrets,
+    this.cookieStore,
+  });
+
+  /// Shows the sheets.
+  final SignInPresenter presenter;
+
+  /// The installed manifests (name, capabilities, sign-in domains).
+  final SignInManifestLookup manifests;
+
+  /// The build's flavour, which picks the callback scheme.
+  final SignInFlavour flavour;
+
+  /// Where captured values are registered for log redaction.
+  final SecretRegistry? secrets;
+
+  /// The plugins' cookie jars; captured cookies are stored in the
+  /// plugin's jar too when given.
+  final PluginCookieStore? cookieStore;
+
+  bool _open = false;
+
+  /// Whether a sign-in sheet is open now.
+  bool get isOpen => _open;
+
+  /// The handler of `auth.openSignIn`, for a [HostServiceRouter].
+  Map<String, HostMemberHandler> get hostMembers => {
+    'auth.openSignIn': openSignIn,
+  };
+
+  /// The callback address of [pluginId] in this build.
+  SignInCallbackAddress callbackFor(String pluginId) =>
+      SignInCallbackAddress(pluginId, flavour: flavour);
+
+  /// Performs `host.auth.openSignIn` for [request]; see the library
+  /// comment.
+  Future<Object?> openSignIn(HostRequest request) async {
+    final (:url, :cookieNames) = _arguments(request.args);
+    final manifest = manifests(request.pluginId);
+    if (manifest == null ||
+        manifest.id != request.pluginId ||
+        !manifest.capabilities.contains(PluginCapability.account)) {
+      // host.auth is granted only to account plugins; reaching here without
+      // one means the plugin is gone (removed meanwhile).
+      throw const HostCallError(
+        'plugin-fault',
+        'the host member is not available',
+        reason: 'unknown-member',
+      );
+    }
+    final SignInDomains domains;
+    try {
+      domains = SignInDomains.fromManifest(manifest);
+    } on ArgumentError {
+      throw _notAllowed;
+    }
+    final start = domains.allowsUrl(url)
+        ? domains.checkedUri(Uri.parse(url))
+        : null;
+    if (start == null) throw _notAllowed;
+    if (request.cancellation.isCancelled) throw _cancelled;
+    if (_open) {
+      throw const HostCallError(
+        'rate-limited',
+        'another sign-in is open; try again when it is closed',
+        reason: 'sign-in-busy',
+        retryAfterSeconds: pluginQueueRetryAfterSeconds,
+      );
+    }
+    final callback = callbackFor(request.pluginId);
+    final sheet = SignInSheetRequest(
+      pluginId: request.pluginId,
+      pluginName: manifest.name,
+      startUrl: start,
+      callback: callback,
+      domains: domains,
+      cookieNames: cookieNames,
+    );
+
+    _open = true;
+    // A presenter that throws is a sheet that could not be shown. The
+    // sheet counts as open until the presenter says it closed, even if the
+    // request ends first: one sheet at a time.
+    final shown =
+        Future.sync(
+          () => presenter.present(
+            sheet,
+            close: request.cancellation.whenCancelled,
+          ),
+        ).then<SignInSheetResult>(
+          (r) => r,
+          onError: (Object _) =>
+              const SignInSheetUnavailable('the presenter failed'),
+        );
+    unawaited(shown.whenComplete(() => _open = false));
+    final result = await request.whileUserWaits(
+      () => Future.any<SignInSheetResult>([
+        shown,
+        request.cancellation.whenCancelled.then(
+          (_) => const SignInSheetCancelled(),
+        ),
+      ]),
+    );
+    if (request.cancellation.isCancelled) throw _cancelled;
+    return switch (result) {
+      SignInSheetCompleted() => await _completed(sheet, result),
+      SignInSheetCancelled() => throw _cancelled,
+      SignInSheetUnavailable() => throw const HostCallError(
+        'auth-required',
+        'the sign-in sheet could not be shown',
+        reason: 'sign-in-unavailable',
+      ),
+    };
+  }
+
+  Future<Map<String, Object?>> _completed(
+    SignInSheetRequest sheet,
+    SignInSheetCompleted result,
+  ) async {
+    final callbackUrl = result.callbackUrl;
+    if (!sheet.callback.accepts(callbackUrl)) {
+      // A presenter must never complete on anything else; treat it as the
+      // sheet closing without a result.
+      throw _cancelled;
+    }
+    final pluginId = sheet.pluginId;
+    final registry = secrets;
+    if (registry != null) {
+      registry.add(pluginId, callbackUrl);
+      final q = callbackUrl.indexOf('?');
+      final h = callbackUrl.indexOf('#');
+      if (q >= 0) registry.add(pluginId, callbackUrl.substring(q + 1));
+      if (h >= 0) registry.add(pluginId, callbackUrl.substring(h + 1));
+      for (final v in SignInCallbackAddress.parameterValues(callbackUrl)) {
+        registry.add(pluginId, v);
+      }
+    }
+    final cookies = sheet.mode == SignInMode.systemSession
+        ? const <SignInCapturedCookie>[]
+        : filterCapturedCookies(sheet, result.cookies);
+    for (final c in cookies) {
+      registry?.add(pluginId, c.value);
+    }
+    final store = cookieStore;
+    if (store != null && cookies.isNotEmpty) {
+      final jar = store.jarFor(pluginId);
+      for (final host in {for (final c in cookies) c.host}) {
+        try {
+          await jar.setFromSignIn(Uri.https(host, '/'), [
+            for (final c in cookies)
+              if (c.host == host)
+                CapturedCookie(
+                  name: c.name,
+                  value: c.value,
+                  secure: c.secure,
+                  httpOnly: c.httpOnly,
+                  path: c.path,
+                ),
+          ]);
+        } on Exception {
+          // The plugin still gets the values; the jar copy is a convenience.
+        }
+      }
+    }
+    return {
+      'callbackUrl': callbackUrl,
+      'cookies': [
+        for (final c in cookies)
+          {'name': c.name, 'value': c.value, 'domain': c.host},
+      ],
+    };
+  }
+}
+
+/// The cookies of [captured] the plugin may receive for [sheet]: requested
+/// names only, on its declared sign-in domains only, with a valid value of
+/// at most [cookieMaxNameValueBytes] bytes; the first per (host, name); at
+/// most [signInMaxCapturedCookies]. Hosts are reported canonically.
+List<SignInCapturedCookie> filterCapturedCookies(
+  SignInSheetRequest sheet,
+  Iterable<SignInCapturedCookie> captured,
+) {
+  final names = sheet.cookieNames.toSet();
+  final seen = <String>{};
+  final out = <SignInCapturedCookie>[];
+  for (final c in captured) {
+    if (out.length >= signInMaxCapturedCookies) break;
+    if (!names.contains(c.name)) continue;
+    final host = normalizeHostName(c.host);
+    if (host == null || !sheet.domains.allowsHost(host)) continue;
+    if (!_cookieValue.hasMatch(c.value) ||
+        utf8.encode(c.name).length + utf8.encode(c.value).length >
+            cookieMaxNameValueBytes) {
+      continue;
+    }
+    if (!seen.add('$host\u0000${c.name}')) continue;
+    out.add(
+      SignInCapturedCookie(
+        host: host,
+        name: c.name,
+        value: c.value,
+        domain: c.domain,
+        path: c.path,
+        secure: c.secure,
+        httpOnly: c.httpOnly,
+      ),
+    );
+  }
+  return out;
+}
+
+const _notAllowed = HostCallError(
+  'plugin-fault',
+  'the sign-in URL must be https on one of the declared sign-in domains',
+  reason: 'sign-in-domain-not-allowed',
+);
+
+const _cancelled = HostCallError(
+  'auth-required',
+  'sign-in was cancelled',
+  reason: 'cancelled',
+);
+
+HostCallError _invalid(String message) =>
+    HostCallError('plugin-fault', message, reason: 'invalid-argument');
+
+({String url, List<String> cookieNames}) _arguments(List<Object?> args) {
+  if (args.length != 1) {
+    throw _invalid('openSignIn takes one argument, { url, captureCookies }');
+  }
+  final options = args[0];
+  if (options is! Map<String, Object?>) {
+    throw _invalid('openSignIn takes an object { url, captureCookies }');
+  }
+  for (final key in options.keys) {
+    if (key != 'url' && key != 'captureCookies') {
+      throw _invalid(
+        'openSignIn takes only the options url and captureCookies',
+      );
+    }
+  }
+  final url = options['url'];
+  if (url is! String || url.isEmpty) {
+    throw _invalid('url must be a non-empty string');
+  }
+  if (url.length > signInMaxUrlChars) {
+    throw _invalid('url is longer than $signInMaxUrlChars characters');
+  }
+  final raw = options['captureCookies'];
+  final names = <String>[];
+  if (raw != null) {
+    if (raw is! List<Object?>) {
+      throw _invalid('captureCookies must be a list of cookie names');
+    }
+    if (raw.length > signInMaxCookieNames) {
+      throw _invalid('captureCookies lists more than $signInMaxCookieNames');
+    }
+    for (final name in raw) {
+      if (name is! String ||
+          name.length > signInMaxCookieNameChars ||
+          !_token.hasMatch(name)) {
+        throw _invalid('captureCookies must list valid cookie names');
+      }
+      if (names.contains(name)) {
+        throw _invalid('captureCookies lists a name twice');
+      }
+      names.add(name);
+    }
+  }
+  return (url: url, cookieNames: names);
+}

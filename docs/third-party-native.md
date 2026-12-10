@@ -48,3 +48,19 @@ than on 64-bit devices, as on the app's armeabi-v7a build), the CPU budget
 is measured with the thread CPU clock where Node has one (Node 23.9 and
 later) and with the monotonic clock otherwise (the shim's documented
 fallback), and `Date` has no local time zone (UTC).
+
+## Plugin sign-in (add-plugin-runtime design D7, PLG-408)
+
+Flutter packages with native code added for `host.auth.openSignIn` (app `app/lib/features/plugins/sign_in/`). Pinned exactly in `app/pubspec.yaml`; every release was at least 14 days old when added (2026-12-10). Reviewed for: maintenance (releases in 2026), licence (all permissive, compatible with distribution in both flavours), what the native side does, and what it registers.
+
+| Package | Version (published) | Licence | Native code | Review notes |
+| --- | --- | --- | --- | --- |
+| `webview_flutter` | 4.14.1 (2026-07-07) | BSD-3-Clause (Flutter authors) | none (Dart front) | First-party. The sheet never calls `addJavaScriptChannel`, `runJavaScript*`, `setOnConsoleMessage` (it injects a user script on iOS), `loadHtmlString` or a dialog/download hook (`app/test/features/plugins/sign_in/sign_in_source_test.dart` checks `app/lib`). |
+| `webview_flutter_android` | 4.14.1 (2026-08-28) | BSD-3-Clause | Kotlin/Java over `android.webkit.WebView`; `androidx.webkit` 1.15.0 | One process-wide cookie store and data directory (no per-view profile in this API): the app has no other WebView and wipes it before and after each sheet (`SignInStore.kt`). |
+| `webview_flutter_wkwebview` | 3.27.2 (2026-10-20) | BSD-3-Clause | Swift over `WKWebView` | Uses `WKWebsiteDataStore.default()`; the package offers no non-persistent store, so the app wipes every data type of the default store before and after each sheet (`AppDelegate.swift`). Pop-ups load in the same view through the navigation delegate. |
+| `flutter_web_auth_2` | 6.1.0 (2026-11-22) | MIT | Swift (`ASWebAuthenticationSession`, `prefersEphemeralWebBrowserSession`); Kotlin (Auth Tab, else Custom Tab via `androidx.browser` 1.10.0; `CallbackActivity`) | The app registers `CallbackActivity` for its flavour's scheme with host `callback` only. The 5.x line does not build against `material_ui`. `CallbackActivity` hands any URL of the scheme to a waiting call; the host service then accepts only the exact address of the plugin that opened the sheet. No programmatic cancel of the iOS sheet (see the sign-in doc). |
+| `flutter_web_auth_2_platform_interface` | 6.0.0 (2026-11-19) | MIT | none | Direct dependency only for `clearAllDanglingCalls` (ends a waiting Android session when the host cancels). |
+| `url_launcher` / `url_launcher_android` / `url_launcher_ios` | 6.3.3 / 6.3.35 (2026-11-17) / 6.4.2 (2026-08-28) | BSD-3-Clause | Kotlin / Swift | Transitive (flutter_web_auth_2); the app never calls it. |
+| `flutter_web_auth_2_desktop_webview`, `desktop_webview_window`, `window_to_front` | 6.0.1 / 0.4.3 (Apache-2.0) / 1.0.0 (MIT) | as listed | desktop only | Transitive; no Android or iOS code is built. |
+
+The app's own native code for sign-in is the `me.nafiulis.golpo/sign_in_store` channel (`wipe`, `cookies`) in `app/ios/Runner/AppDelegate.swift` and `app/android/app/src/main/kotlin/me/nafiulis/golpo/SignInStore.kt`.

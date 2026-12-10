@@ -78,6 +78,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../policy.dart';
 import 'crc32.dart';
+import 'package_staging.dart';
 
 /// A rejected package: one or more [PackageError]s, the first being the one
 /// that stopped the read.
@@ -242,7 +243,7 @@ class ArchiveReader {
     try {
       return await _extract(archive, plan, staging);
     } catch (_) {
-      await _removeQuietly(staging);
+      await removeStagingQuietly(staging);
       rethrow;
     }
   }
@@ -260,9 +261,9 @@ class ArchiveReader {
     for (final e in entries) {
       if (e.name != manifestEntryName &&
           e.name != signatureEntryName &&
-          !_isFlatFileName(e.name)) {
+          !isFlatPackageFileName(e.name)) {
         throw PackageException.single(
-          _unexpected(e.name, 'not a file the package layout allows'),
+          unexpectedEntryError(e.name, 'not a file the package layout allows'),
         );
       }
     }
@@ -295,8 +296,9 @@ class ArchiveReader {
     }
     _checkDeclaredSize(manifestEntry, maxManifestBytes);
     final manifestBytes = _inflateToMemory(archive, manifestEntry);
-    _checkContent(manifestEntry.name, manifestBytes, StagedRole.manifest);
-    final names = _manifestFileNames(manifestBytes);
+    checkStagedContent(manifestEntry.name, manifestBytes, StagedRole.manifest);
+    final names = readManifestFileNames(manifestBytes);
+    checkPackageFileNames(names);
 
     // Allowlist, final pass, now that the manifest names the bundle and icon.
     final allowed = <String, StagedRole>{
@@ -308,7 +310,7 @@ class ArchiveReader {
     for (final e in entries) {
       if (!allowed.containsKey(e.name)) {
         throw PackageException.single(
-          _unexpected(e.name, 'not named by the manifest'),
+          unexpectedEntryError(e.name, 'not named by the manifest'),
         );
       }
     }
@@ -362,97 +364,6 @@ class ArchiveReader {
     }
   }
 
-  /// The bundle and icon names from the manifest, read strictly.
-  ({String bundle, String? icon}) _manifestFileNames(Uint8List bytes) {
-    final Object? json;
-    try {
-      json = decodeStrictJson(bytes);
-    } on StrictJsonException catch (e) {
-      throw PackageException.single(e.error);
-    }
-    if (json is! Map<String, Object?>) {
-      throw PackageException.single(
-        const PackageError(
-          PackageErrorCode.manifestMalformed,
-          detail: 'top level is not an object',
-        ),
-      );
-    }
-    final bundle = _fileField(json, 'bundle', required: true)!;
-    if (!_isFlatFileName(bundle) ||
-        !bundle.endsWith('.js') ||
-        _isReservedName(bundle)) {
-      throw PackageException.single(
-        PackageError(
-          PackageErrorCode.packageBundlePathInvalid,
-          field: 'bundle.file',
-          value: bundle,
-          detail:
-              'the bundle must be a single file name ending in .js beside '
-              'the manifest',
-        ),
-      );
-    }
-    final icon = _fileField(json, 'icon', required: false);
-    if (icon != null &&
-        (!_isFlatFileName(icon) ||
-            !(icon.endsWith('.png') || icon.endsWith('.svg')) ||
-            _isReservedName(icon) ||
-            icon.toLowerCase() == bundle.toLowerCase())) {
-      throw PackageException.single(
-        PackageError(
-          PackageErrorCode.manifestInvalidField,
-          field: 'icon.file',
-          value: icon,
-          detail:
-              'the icon must be a single file name ending in .png or .svg, '
-              'different from the bundle',
-        ),
-      );
-    }
-    return (bundle: bundle, icon: icon);
-  }
-
-  String? _fileField(
-    Map<String, Object?> json,
-    String section, {
-    required bool required,
-  }) {
-    if (!json.containsKey(section)) {
-      if (!required) return null;
-      throw PackageException.single(
-        PackageError(PackageErrorCode.manifestMissingField, field: section),
-      );
-    }
-    final map = json[section];
-    if (map is! Map<String, Object?>) {
-      throw PackageException.single(
-        PackageError(
-          PackageErrorCode.manifestInvalidField,
-          field: section,
-          detail: 'expected an object',
-        ),
-      );
-    }
-    final field = '$section.file';
-    if (!map.containsKey('file')) {
-      throw PackageException.single(
-        PackageError(PackageErrorCode.manifestMissingField, field: field),
-      );
-    }
-    final file = map['file'];
-    if (file is! String) {
-      throw PackageException.single(
-        PackageError(
-          PackageErrorCode.manifestInvalidField,
-          field: field,
-          detail: 'expected a string',
-        ),
-      );
-    }
-    return file;
-  }
-
   /// Inflates [e] into memory (used for the manifest only, at most 256 KB).
   Uint8List _inflateToMemory(Uint8List archive, _Entry e) {
     final out = BytesBuilder(copy: true);
@@ -480,7 +391,7 @@ class ArchiveReader {
     var total = 0;
 
     // The manifest was inflated and checked while planning.
-    final manifestFile = await _createStagedFile(
+    final manifestFile = await createStagedFile(
       stagingReal,
       plan.manifest.name,
     );
@@ -503,7 +414,7 @@ class ArchiveReader {
     );
 
     for (final (role, entry) in plan.ordered) {
-      final file = await _createStagedFile(stagingReal, entry.name);
+      final file = await createStagedFile(stagingReal, entry.name);
       final sink = await file.open(mode: FileMode.writeOnly);
       final crc = Crc32();
       final hash = const DartSha256().newHashSink();
@@ -546,7 +457,7 @@ class ArchiveReader {
         await sink.close();
       }
       _checkFinished(entry, written, crc.value);
-      _checkContent(entry.name, head.takeBytes(), role);
+      checkStagedContent(entry.name, head.takeBytes(), role);
       hash.close();
       files.add(
         StagedFile(
@@ -560,42 +471,13 @@ class ArchiveReader {
     }
 
     // Final audit: the staging directory holds exactly the staged files.
-    final listed = await Directory(stagingReal)
-        .list(followLinks: false)
-        .map((e) => e.path)
-        .toList();
-    final expected = {for (final f in files) f.path};
-    if (listed.length != expected.length || !listed.every(expected.contains)) {
-      throw StateError('staging directory content changed during extraction');
-    }
+    await auditStagingDirectory(stagingReal, files);
 
     return StagedPackage(
       directory: Directory(stagingReal),
       files: files,
       manifestBytes: plan.manifestBytes,
     );
-  }
-
-  /// Creates `<staging>/<name>` exclusively and re-checks that it resolves to
-  /// a regular file directly inside the staging directory.
-  Future<File> _createStagedFile(String stagingReal, String name) async {
-    // Names were checked to be flat, but check again at the point of use.
-    if (!_isFlatFileName(name)) {
-      throw PackageException.single(
-        _unsafe(name, 'not a single file name at staging time'),
-      );
-    }
-    final file = File('$stagingReal${Platform.pathSeparator}$name');
-    await file.create(exclusive: true);
-    final type = await FileSystemEntity.type(file.path, followLinks: false);
-    final real = await file.resolveSymbolicLinks();
-    if (type != FileSystemEntityType.file ||
-        File(real).parent.path != stagingReal) {
-      throw PackageException.single(
-        _unsafe(name, 'staged file does not resolve inside staging'),
-      );
-    }
-    return File(real);
   }
 
   void _checkFinished(_Entry e, int produced, int crc) {
@@ -614,38 +496,9 @@ class ArchiveReader {
       );
     }
   }
-
-  /// Content checks on the first bytes of an entry: no nested archives or
-  /// native binaries anywhere, and icons must be PNG or SVG.
-  void _checkContent(String name, Uint8List head, StagedRole role) {
-    final kind = _embeddedFormat(head);
-    if (kind != null) {
-      throw PackageException.single(
-        _unexpected(name, 'the entry is a $kind, which a package cannot hold'),
-      );
-    }
-    if (role == StagedRole.icon) {
-      final ok = name.endsWith('.png') ? _isPng(head) : _isSvgStart(head);
-      if (!ok) {
-        throw PackageException.single(
-          _unexpected(name, 'the icon is not a PNG or SVG image'),
-        );
-      }
-    }
-  }
 }
 
 // ------------------------------------------------------------------ helpers
-
-final _flatFileName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
-
-bool _isFlatFileName(String name) =>
-    name.length <= maxPackageFileNameLength && _flatFileName.hasMatch(name);
-
-bool _isReservedName(String name) {
-  final lower = name.toLowerCase();
-  return lower == manifestEntryName || lower == signatureEntryName;
-}
 
 String _hex(List<int> bytes) {
   final b = StringBuffer();
@@ -655,43 +508,9 @@ String _hex(List<int> bytes) {
   return b.toString();
 }
 
-/// Renders a name for an error field: control and invisible characters are
-/// escaped so a hostile name cannot forge log lines or UI text.
-String _printable(String name) {
-  final b = StringBuffer();
-  for (final r in name.runes) {
-    if (_isForbiddenRune(r)) {
-      b.write('\\u{${r.toRadixString(16)}}');
-    } else {
-      b.writeCharCode(r);
-    }
-  }
-  return b.toString();
-}
-
-bool _isForbiddenRune(int r) =>
-    r < 0x20 ||
-    (r >= 0x7F && r <= 0x9F) ||
-    (r >= 0x200B && r <= 0x200F) ||
-    (r >= 0x202A && r <= 0x202E) ||
-    (r >= 0x2066 && r <= 0x2069) ||
-    r == 0xFEFF;
-
-PackageError _unsafe(String name, String why) => PackageError(
-  PackageErrorCode.packageUnsafePath,
-  field: _printable(name),
-  detail: why,
-);
-
-PackageError _unexpected(String name, String why) => PackageError(
-  PackageErrorCode.packageUnexpectedEntry,
-  field: _printable(name),
-  detail: why,
-);
-
 PackageError _unreadable(String why, {String? field}) => PackageError(
   PackageErrorCode.packageUnreadable,
-  field: field == null ? null : _printable(field),
+  field: field == null ? null : printablePackageName(field),
   detail: why,
 );
 
@@ -702,77 +521,11 @@ PackageError _tooLargeArchive(int length) => PackageError(
 
 PackageError _inflatesPastDeclared(_Entry e) => PackageError(
   PackageErrorCode.packageTooLarge,
-  field: _printable(e.name),
+  field: printablePackageName(e.name),
   detail:
       '${e.name} expands past its declared ${e.uncompressedSize} bytes; '
       'extraction stopped',
 );
-
-Future<void> _removeQuietly(Directory dir) async {
-  try {
-    if (await dir.exists()) await dir.delete(recursive: true);
-  } on FileSystemException {
-    // Nothing more can be done; the caller still gets the original error.
-  }
-}
-
-bool _startsWith(Uint8List head, List<int> magic, [int at = 0]) {
-  if (head.length < at + magic.length) return false;
-  for (var i = 0; i < magic.length; i++) {
-    if (head[at + i] != magic[i]) return false;
-  }
-  return true;
-}
-
-const _pngMagic = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-
-bool _isPng(Uint8List head) => _startsWith(head, _pngMagic);
-
-bool _isSvgStart(Uint8List head) {
-  var i = _startsWith(head, const [0xEF, 0xBB, 0xBF]) ? 3 : 0;
-  while (i < head.length &&
-      (head[i] == 0x20 ||
-          head[i] == 0x09 ||
-          head[i] == 0x0A ||
-          head[i] == 0x0D)) {
-    i++;
-  }
-  return i < head.length && head[i] == 0x3C; // '<'
-}
-
-/// Archive, compressed-stream and native-binary signatures that must never
-/// appear at the start of a package entry.
-const _forbiddenMagic = <(String, List<int>, int)>[
-  ('zip archive', [0x50, 0x4B, 0x03, 0x04], 0),
-  ('zip archive', [0x50, 0x4B, 0x05, 0x06], 0),
-  ('zip archive', [0x50, 0x4B, 0x07, 0x08], 0),
-  ('gzip stream', [0x1F, 0x8B], 0),
-  ('bzip2 stream', [0x42, 0x5A, 0x68], 0),
-  ('xz stream', [0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00], 0),
-  ('7z archive', [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C], 0),
-  ('rar archive', [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07], 0),
-  ('zstd stream', [0x28, 0xB5, 0x2F, 0xFD], 0),
-  ('lz4 stream', [0x04, 0x22, 0x4D, 0x18], 0),
-  ('cab archive', [0x4D, 0x53, 0x43, 0x46], 0),
-  ('ar archive', [0x21, 0x3C, 0x61, 0x72, 0x63, 0x68, 0x3E, 0x0A], 0),
-  // not-a-limit: offset of the ustar magic in a tar header (POSIX)
-  ('tar archive', [0x75, 0x73, 0x74, 0x61, 0x72], 257),
-  ('ELF binary', [0x7F, 0x45, 0x4C, 0x46], 0),
-  ('Mach-O binary', [0xFE, 0xED, 0xFA, 0xCE], 0),
-  ('Mach-O binary', [0xFE, 0xED, 0xFA, 0xCF], 0),
-  ('Mach-O binary', [0xCE, 0xFA, 0xED, 0xFE], 0),
-  ('Mach-O binary', [0xCF, 0xFA, 0xED, 0xFE], 0),
-  ('Mach-O universal binary', [0xCA, 0xFE, 0xBA, 0xBE], 0),
-  ('WebAssembly module', [0x00, 0x61, 0x73, 0x6D], 0),
-  ('Dalvik executable', [0x64, 0x65, 0x78, 0x0A], 0),
-];
-
-String? _embeddedFormat(Uint8List head) {
-  for (final (kind, magic, at) in _forbiddenMagic) {
-    if (_startsWith(head, magic, at)) return kind;
-  }
-  return null;
-}
 
 // --------------------------------------------------------------- zip model
 
@@ -938,7 +691,7 @@ class _ZipParser {
       _checkAttributes(name, external);
       if (name.endsWith('/')) {
         throw PackageException.single(
-          _unexpected(name, 'directory entries are not allowed'),
+          unexpectedEntryError(name, 'directory entries are not allowed'),
         );
       }
       entries.add(
@@ -962,11 +715,11 @@ class _ZipParser {
 
   String _decodeName(Uint8List nameBytes, int flags) {
     if (nameBytes.isEmpty) {
-      throw PackageException.single(_unsafe('', 'empty entry name'));
+      throw PackageException.single(unsafePathError('', 'empty entry name'));
     }
     if (nameBytes.length > maxEntryNameBytes) {
       throw PackageException.single(
-        _unsafe(
+        unsafePathError(
           latin1.decode(nameBytes.sublist(0, archiveDiagnosticNameBytes)),
           'entry name longer than $maxEntryNameBytes bytes',
         ),
@@ -977,7 +730,10 @@ class _ZipParser {
         return const Utf8Decoder(allowMalformed: false).convert(nameBytes);
       } on FormatException {
         throw PackageException.single(
-          _unsafe(latin1.decode(nameBytes), 'entry name is not valid UTF-8'),
+          unsafePathError(
+            latin1.decode(nameBytes),
+            'entry name is not valid UTF-8',
+          ),
         );
       }
     }
@@ -985,7 +741,7 @@ class _ZipParser {
       // Without the UTF-8 flag the name is CP437 to some readers and UTF-8
       // to others; refuse the ambiguity.
       throw PackageException.single(
-        _unsafe(
+        unsafePathError(
           latin1.decode(nameBytes),
           'non-ASCII entry name without the UTF-8 flag',
         ),
@@ -996,31 +752,35 @@ class _ZipParser {
 
   void _checkPath(String name) {
     for (final r in name.runes) {
-      if (_isForbiddenRune(r)) {
+      if (isForbiddenNameRune(r)) {
         throw PackageException.single(
-          _unsafe(name, 'control or invisible character in the name'),
+          unsafePathError(name, 'control or invisible character in the name'),
         );
       }
     }
     if (name.startsWith('/')) {
-      throw PackageException.single(_unsafe(name, 'absolute path'));
+      throw PackageException.single(unsafePathError(name, 'absolute path'));
     }
     if (name.contains(r'\')) {
-      throw PackageException.single(_unsafe(name, 'backslash in the name'));
+      throw PackageException.single(
+        unsafePathError(name, 'backslash in the name'),
+      );
     }
     if (name.contains(':')) {
       throw PackageException.single(
-        _unsafe(name, 'drive letter or stream separator in the name'),
+        unsafePathError(name, 'drive letter or stream separator in the name'),
       );
     }
     final path = name.endsWith('/') ? name.substring(0, name.length - 1) : name;
     for (final segment in path.split('/')) {
       if (segment.isEmpty) {
-        throw PackageException.single(_unsafe(name, 'empty path segment'));
+        throw PackageException.single(
+          unsafePathError(name, 'empty path segment'),
+        );
       }
       if (segment == '.' || segment == '..') {
         throw PackageException.single(
-          _unsafe(name, 'relative path segment "$segment"'),
+          unsafePathError(name, 'relative path segment "$segment"'),
         );
       }
     }
@@ -1073,26 +833,31 @@ class _ZipParser {
     if (mode != 0) {
       final type = mode & 0xF000;
       if (type == 0xA000) {
-        throw PackageException.single(_unsafe(name, 'symbolic link'));
+        throw PackageException.single(unsafePathError(name, 'symbolic link'));
       }
       if (type == 0x4000) {
         throw PackageException.single(
-          _unexpected(name, 'directory entries are not allowed'),
+          unexpectedEntryError(name, 'directory entries are not allowed'),
         );
       }
       if (type != 0x8000 && type != 0) {
         throw PackageException.single(
-          _unsafe(name, 'special file (mode 0${mode.toRadixString(8)})'),
+          unsafePathError(
+            name,
+            'special file (mode 0${mode.toRadixString(8)})',
+          ),
         );
       }
     }
     final dos = external & 0xFF;
     if ((dos & 0x08) != 0) {
-      throw PackageException.single(_unsafe(name, 'volume label entry'));
+      throw PackageException.single(
+        unsafePathError(name, 'volume label entry'),
+      );
     }
     if ((dos & 0x10) != 0) {
       throw PackageException.single(
-        _unexpected(name, 'directory entries are not allowed'),
+        unexpectedEntryError(name, 'directory entries are not allowed'),
       );
     }
   }
@@ -1102,13 +867,15 @@ class _ZipParser {
     final folded = <String, String>{};
     for (final e in entries) {
       if (!seen.add(e.name)) {
-        throw PackageException.single(_unsafe(e.name, 'duplicate entry name'));
+        throw PackageException.single(
+          unsafePathError(e.name, 'duplicate entry name'),
+        );
       }
       final key = e.name.toLowerCase();
       final other = folded[key];
       if (other != null) {
         throw PackageException.single(
-          _unsafe(e.name, 'differs only by case from "$other"'),
+          unsafePathError(e.name, 'differs only by case from "$other"'),
         );
       }
       folded[key] = e.name;

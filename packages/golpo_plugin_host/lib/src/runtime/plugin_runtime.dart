@@ -46,6 +46,7 @@ import '../native/quickjs_bindings.dart';
 import '../policy.dart';
 import '../services/host_api.dart';
 import '../services/plugin_errors.dart';
+import '../services/sign_in_callback.dart';
 import 'host_bridge.dart';
 import 'plugin_worker.dart';
 import 'runtime_errors.dart';
@@ -146,6 +147,7 @@ final class PluginRuntime {
     this.loadDeadline = pluginLoadDeadline,
     this.cancelGrace = pluginCancelGrace,
     this.abandonedKillDelay = pluginAbandonedWorkerKillDelay,
+    this.signInFlavour = SignInFlavour.current,
   }) : entryPoints = requiredEntryPoints(bundle.capabilities),
        hostApi = hostApi.grant(
          declared: bundle.apiVersion,
@@ -155,6 +157,15 @@ final class PluginRuntime {
        ),
        clock = clock ?? SystemWatchdogClock() {
     hostMembers = List.unmodifiable(this.hostApi.asyncMembers);
+    hostValues = Map.unmodifiable({
+      for (final m in this.hostApi.valueMembers)
+        m.name: switch (m.value!) {
+          HostValue.signInCallbackUrl => SignInCallbackAddress(
+            bundle.pluginId,
+            flavour: signInFlavour,
+          ).url,
+        },
+    });
     // Defence in depth: the table is checked by grant; these are the
     // worker's and the shim's own bounds.
     final seen = <String>{};
@@ -166,7 +177,12 @@ final class PluginRuntime {
         throw StateError('$m is not a valid host member');
       }
     }
-    if (hostMembers.length > maxAsyncHostMembers) {
+    for (final m in hostValues.keys) {
+      if (!isHostMemberName(m) || !m.contains('.') || !seen.add(m)) {
+        throw StateError('$m is not a valid host value');
+      }
+    }
+    if (hostMembers.length + hostValues.length > maxAsyncHostMembers) {
       throw StateError('too many host members');
     }
   }
@@ -188,6 +204,14 @@ final class PluginRuntime {
 
   /// The async host members installed in every runtime (from [hostApi]).
   late final List<String> hostMembers;
+
+  /// The read-only string members installed in every runtime besides
+  /// `apiVersion` (from [hostApi]): `auth.callbackUrl` of an account
+  /// plugin.
+  late final Map<String, String> hostValues;
+
+  /// The flavour whose callback scheme `host.auth.callbackUrl` uses.
+  final SignInFlavour signInFlavour;
   final HostDispatcher? hostDispatcher;
   final PluginLogSink? logSink;
   final PluginCallObserver? observer;
@@ -400,6 +424,7 @@ final class PluginRuntime {
         expectedSha256: bundle.sha256,
         entryPoints: entryPoints,
         hostMembers: hostMembers,
+        hostValues: hostValues,
         apiVersion: '${hostApi.apiVersion}',
         limits: limits,
         cancelFlagAddress: conn.cancelFlag.address,

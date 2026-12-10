@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateCommand } from './commands/validate.js';
 import { keygenCommand, signCommand } from './sign/commands.js';
 
 /** Exit codes: 0 success, 1 the command failed, 2 usage or not-yet-implemented command. */
@@ -14,6 +15,7 @@ export const COMMANDS = ['init', 'validate', 'build', 'keygen', 'sign', 'pack', 
 /** Commands that exist so far, with their handlers. */
 const IMPLEMENTED: Readonly<Record<string, typeof keygenCommand>> = {
   keygen: keygenCommand,
+  validate: validateCommand,
   sign: signCommand,
 };
 

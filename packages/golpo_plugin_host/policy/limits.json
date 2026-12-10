@@ -210,6 +210,13 @@
       "creditLateBillingWindowMs": 3600000,
       "maxCreditAlertsPerPlugin": 20
     },
+    "signIn": {
+      "signInMaxUrlChars": 4096,
+      "signInMaxCallbackUrlChars": 8192,
+      "signInMaxCookieNames": 16,
+      "signInMaxCookieNameChars": 256,
+      "signInMaxCapturedCookies": 64
+    },
     "installer": {
       "installConsentTimeoutMs": 900000,
       "maxInstallOriginChars": 2048,

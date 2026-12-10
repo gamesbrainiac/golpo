@@ -70,10 +70,13 @@
 /* ------------------------------------------------------------------------ */
 /* Sandbox */
 
-/* A host member defined with golpo_qjs_host_define. */
+/* A host member defined with golpo_qjs_host_define or, for a
+ * GOLPO_QJS_HOST_VALUE member, golpo_qjs_host_define_value (`value`). */
 typedef struct host_member {
   char name[GOLPO_QJS_MAX_HOST_NAME_BYTES + 1];
   int32_t kind;
+  char value[GOLPO_QJS_MAX_HOST_VALUE_BYTES + 1];
+  size_t value_len;
 } host_member;
 
 /* One host request made by plugin code and not yet finished. An async
@@ -2977,6 +2980,9 @@ static JSValue host_member_fn(JSContext *ctx, JSValueConst this_val, int argc,
     return JS_ThrowTypeError(ctx, "host member unavailable");
   }
   if (sb->fault != GOLPO_QJS_OK) return host_fault(ctx);
+  if (sb->members[magic].kind == GOLPO_QJS_HOST_VALUE) {
+    return JS_ThrowTypeError(ctx, "host member unavailable");
+  }
   return sb->members[magic].kind == GOLPO_QJS_HOST_NOTIFY
              ? host_notify(sb, magic, argc, argv)
              : host_async(sb, magic, argc, argv);
@@ -3021,16 +3027,30 @@ static int32_t untouch(golpo_qjs_sandbox *sb, int32_t code) {
   return code;
 }
 
-GOLPO_QJS_EXPORT int32_t golpo_qjs_host_define(golpo_qjs_sandbox *sb,
-                                               const char *name,
-                                               size_t name_len, int32_t kind) {
+/* Defines a member of `kind`; `value` (`value_len` bytes) only for
+ * GOLPO_QJS_HOST_VALUE. */
+static int32_t define_member(golpo_qjs_sandbox *sb, const char *name,
+                             size_t name_len, int32_t kind, const char *value,
+                             size_t value_len) {
   int32_t code = touch(sb);
   if (code != GOLPO_QJS_OK) return code;
   if (sb->host_installed || sb->ran_code) return untouch(sb, GOLPO_QJS_E_STATE);
   size_t head = member_name_ok(name, name_len);
   if (head == 0 || sb->member_count >= GOLPO_QJS_MAX_HOST_MEMBERS ||
-      (kind != GOLPO_QJS_HOST_ASYNC && kind != GOLPO_QJS_HOST_NOTIFY)) {
+      (kind != GOLPO_QJS_HOST_ASYNC && kind != GOLPO_QJS_HOST_NOTIFY &&
+       kind != GOLPO_QJS_HOST_VALUE)) {
     return untouch(sb, GOLPO_QJS_E_INVALID_ARGUMENT);
+  }
+  if (kind == GOLPO_QJS_HOST_VALUE) {
+    /* Printable ASCII only: never markup-free text the host did not mean. */
+    if (value == NULL || value_len > GOLPO_QJS_MAX_HOST_VALUE_BYTES) {
+      return untouch(sb, GOLPO_QJS_E_INVALID_ARGUMENT);
+    }
+    for (size_t i = 0; i < value_len; i++) {
+      if (value[i] < 0x20 || value[i] > 0x7E) {
+        return untouch(sb, GOLPO_QJS_E_INVALID_ARGUMENT);
+      }
+    }
   }
   bool spaced = head != name_len;
   /* Installed by golpo_qjs_host_install itself (API version 5). */
@@ -3053,7 +3073,33 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_host_define(golpo_qjs_sandbox *sb,
   memcpy(m->name, name, name_len);
   m->name[name_len] = '\0';
   m->kind = kind;
+  m->value_len = 0;
+  m->value[0] = '\0';
+  if (kind == GOLPO_QJS_HOST_VALUE) {
+    memcpy(m->value, value, value_len);
+    m->value[value_len] = '\0';
+    m->value_len = value_len;
+  }
   return untouch(sb, GOLPO_QJS_OK);
+}
+
+GOLPO_QJS_EXPORT int32_t golpo_qjs_host_define(golpo_qjs_sandbox *sb,
+                                               const char *name,
+                                               size_t name_len, int32_t kind) {
+  if (kind == GOLPO_QJS_HOST_VALUE) {
+    if (!sandbox_valid(sb)) return GOLPO_QJS_E_INVALID_HANDLE;
+    return GOLPO_QJS_E_INVALID_ARGUMENT;
+  }
+  return define_member(sb, name, name_len, kind, NULL, 0);
+}
+
+GOLPO_QJS_EXPORT int32_t golpo_qjs_host_define_value(golpo_qjs_sandbox *sb,
+                                                     const char *name,
+                                                     size_t name_len,
+                                                     const char *value,
+                                                     size_t value_len) {
+  return define_member(sb, name, name_len, GOLPO_QJS_HOST_VALUE, value,
+                       value_len);
 }
 
 /* Freezes `obj` (ours: no proxy, no plugin code runs). */
@@ -3169,6 +3215,18 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_host_install(golpo_qjs_sandbox *sb,
         if (!ok) break;
       }
       target = spaces[k];
+    }
+    if (sb->members[i].kind == GOLPO_QJS_HOST_VALUE) {
+      /* API version 7: a read-only string (a primitive: nothing to freeze). */
+      JSValue text = JS_NewStringLen(ctx, sb->members[i].value,
+                                     sb->members[i].value_len);
+      if (JS_IsException(text)) {
+        ok = false;
+        break;
+      }
+      ok = JS_DefinePropertyValueStr(ctx, target, leaf, text,
+                                     JS_PROP_ENUMERABLE) >= 0;
+      continue;
     }
     JSValue fn = JS_NewCFunctionData2(ctx, host_member_fn, leaf, 0, i, 0, NULL);
     if (JS_IsException(fn) || !freeze(ctx, fn)) {

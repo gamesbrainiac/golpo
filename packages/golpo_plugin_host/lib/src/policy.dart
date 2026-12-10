@@ -684,6 +684,35 @@ const Duration creditLateBillingWindow = Duration(hours: 1);
 const int maxCreditAlertsPerPlugin = 20;
 
 // ==========================================================================
+// Sign-in
+// ==========================================================================
+// `host.auth.openSignIn` and its sheet (design D7, task 4.8). How long a
+// sheet may stay open is [pluginUserWaitCap].
+
+/// Longest sign-in start URL a plugin may pass, in characters. The spec sets
+/// no number; a login URL with an OAuth query (client id, redirect, scope,
+/// state, PKCE challenge) is well under 2 KiB.
+const int signInMaxUrlChars = 4096;
+
+/// Longest callback URL (with its query and fragment) the sheet hands back,
+/// in characters: the `host.fetch` URL limit. A longer callback does not
+/// complete the sheet (the navigation is refused, the user can cancel).
+const int signInMaxCallbackUrlChars = fetchMaxUrlLength;
+
+/// Most cookie names one `openSignIn` may ask to capture. The spec sets no
+/// number; a store session needs a handful.
+const int signInMaxCookieNames = 16;
+
+/// Longest cookie name a plugin may ask to capture, in characters (the
+/// longest name redaction reads).
+const int signInMaxCookieNameChars = redactionCookieNameMaxChars;
+
+/// Most cookies one sign-in returns: one per requested name and sign-in
+/// domain, bounded again here so a misbehaving presenter cannot return
+/// more.
+const int signInMaxCapturedCookies = 64;
+
+// ==========================================================================
 // Installer, trust and revocation
 // ==========================================================================
 // Install, removal, bundled index, key pinning, rotation and revocation
