@@ -140,6 +140,10 @@ final class MockStore {
   /// Progress by plugin book id.
   final progress = <String, ({double position, bool finished, DateTime at})>{};
 
+  /// Fields replacing those of a title's `/books/<id>` answer (a hostile or
+  /// broken store: an off-allowlist sample, a negative size).
+  final detailOverrides = <String, Map<String, Object?>>{};
+
   /// The query parameters of the latest `/search` request.
   Map<String, String> lastSearchQuery = const {};
 
@@ -302,7 +306,10 @@ final class MockStore {
     });
     for (final book in mockCatalog) {
       _route('/books/${book.id}', (r, _) {
-        return _reply(r, 200, _bookJson(book, signedIn: _signedIn(r)));
+        return _reply(r, 200, {
+          ..._bookJson(book, signedIn: _signedIn(r)),
+          ...?detailOverrides[book.id],
+        });
       });
       _route('/books/${book.id}/acquire', (r, _) {
         if (!_signedIn(r)) return _reply(r, 401, {'error': 'unauthorized'});

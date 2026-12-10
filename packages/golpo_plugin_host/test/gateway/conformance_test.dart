@@ -504,6 +504,17 @@ void main() {
       // directly.
       final key = _store.acquireRequests.single.key;
       expect(key, isNotEmpty);
+      // The fixture's signature is acquire(id, method, { confirmationToken })
+      // and it forwards that token, unchanged, as the idempotency key.
+      expect(
+        _bundleSource,
+        contains('async function acquire(id, method, options)'),
+      );
+      expect(_bundleSource, contains('options.confirmationToken'));
+      expect(
+        _bundleSource,
+        contains("headers: { 'Idempotency-Key': confirmation }"),
+      );
       final replay = await _scheduler.call(
         _pluginId,
         'acquire',
@@ -889,5 +900,41 @@ void main() {
       }
     }
     expect(missing, isEmpty, reason: missing.join('; '));
+  });
+
+  test('details with an off-allowlist sample and a negative size keep the '
+      'rest, drop only those two fields and fault nothing', () async {
+    _store.detailOverrides['B002'] = {
+      'sampleUrl': 'https://evil.example/samples/B002.mp3',
+      'sizeBytes': -5,
+    };
+    addTearDown(() => _store.detailOverrides.remove('B002'));
+    final faultsBefore = _observer.faults.length;
+
+    final result = await _gateway.getDetails(_pluginId, 'B002');
+    expect(result, isA<GatewaySuccess<PluginBookDetails>>(), reason: '$result');
+    final success = result as GatewaySuccess<PluginBookDetails>;
+    final d = success.value;
+    expect(success.issueCount, 2, reason: 'exactly the sample and the size');
+    expect(d.id, 'B002');
+    expect(d.item.title, 'Dracula Dramatized');
+    expect(d.description, 'Dracula Dramatized, read aloud.');
+    expect(d.chapters, hasLength(3));
+    expect(d.acquireMethods, [AcquireMethod.credit]);
+    expect(d.sampleUrl, isNull);
+    expect(d.sizeBytes, isNull);
+
+    expect(_observer.faults, hasLength(faultsBefore));
+    expect(_scheduler.suspensionOf(_pluginId), isNull);
+    final logs = await _logs.export(_pluginId);
+    final dropped = logs.where(
+      (l) => l.fromHost && l.message.startsWith('getDetails result'),
+    );
+    expect(dropped, hasLength(1));
+    expect(dropped.single.message, contains('2 item(s) or field(s)'));
+    final text = '${dropped.single.message} ${dropped.single.fieldsJson}';
+    expect(text, contains('sampleUrl'));
+    expect(text, contains('sizeBytes'));
+    expect(text, isNot(contains('evil.example')));
   });
 }

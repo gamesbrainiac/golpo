@@ -750,6 +750,59 @@ void main() {
           expect(_issues(r).single.path, 'sampleUrl');
         });
       }
+      test('the fragment is dropped from the kept URL', () {
+        final d = _accepted(
+          _details({'sampleUrl': 'https://librivox.org/s.mp3#t=10'}),
+        );
+        expect(d.sampleUrl, Uri.parse('https://librivox.org/s.mp3'));
+        expect(d.sampleUrl!.hasFragment, isFalse);
+      });
+      test('a wildcard-covered host keeps its own name', () {
+        final d = _accepted(
+          _details({'sampleUrl': 'https://ia800.archive.org/s.mp3'}),
+        );
+        expect(d.sampleUrl!.host, 'ia800.archive.org');
+      });
+      test('an over-long URL is dropped with too-long', () {
+        final r = _details({
+          'sampleUrl': 'https://librivox.org/${_unit(5000)}.mp3',
+        });
+        expect(_accepted(r).sampleUrl, isNull);
+        expect(_issues(r).single.path, 'sampleUrl');
+        expect(_issues(r).single.reason, ContractReason.tooLong);
+      });
+      test('a non-string is dropped as the wrong type', () {
+        for (final bad in <Object>[
+          5,
+          true,
+          ['https://librivox.org/s.mp3'],
+        ]) {
+          final r = _details({'sampleUrl': bad});
+          expect(_accepted(r).sampleUrl, isNull, reason: '$bad');
+          expect(_issues(r).single.path, 'sampleUrl');
+          expect(_issues(r).single.reason, ContractReason.wrongType);
+        }
+      });
+      test('null is absent: no value and no issue', () {
+        final r = _details({'sampleUrl': null, 'sizeBytes': null});
+        expect(_accepted(r).sampleUrl, isNull);
+        expect(_accepted(r).sizeBytes, isNull);
+        expect(_issues(r), isEmpty);
+      });
+      test('an invalid sample leaves every other field unchanged', () {
+        final extra = <String, Object?>{
+          'description': 'kept',
+          'publisher': 'P',
+          'sizeBytes': 7,
+          'acquireMethods': ['free'],
+        };
+        final base = _accepted(_details(extra));
+        for (final bad in ['http://librivox.org/s.mp3', 'x', 5]) {
+          final r = _details({...extra, 'sampleUrl': bad});
+          expect(_accepted(r), base, reason: '$bad');
+          expect(_issues(r), hasLength(1));
+        }
+      });
       test('an empty allowlist allows nothing', () {
         final r = validateDetails(
           _item({'sampleUrl': 'https://librivox.org/s.mp3'}),
@@ -781,6 +834,39 @@ void main() {
           final r = _details({'sizeBytes': bad});
           expect(_accepted(r).sizeBytes, isNull, reason: '$bad');
           expect(_issues(r).single.path, 'sizeBytes');
+        }
+      });
+
+      test('an invalid size leaves every other field unchanged', () {
+        final extra = <String, Object?>{
+          'description': 'kept',
+          'sampleUrl': 'https://librivox.org/s.mp3',
+        };
+        final base = _accepted(_details(extra));
+        for (final bad in <Object>[
+          -1,
+          1.5,
+          '5',
+          double.nan,
+          9007199254740992,
+        ]) {
+          final r = _details({...extra, 'sizeBytes': bad});
+          expect(_accepted(r), base, reason: '$bad');
+          expect(_issues(r), hasLength(1));
+        }
+      });
+
+      test('reasons: wrong type for a string, out of range for numbers', () {
+        expect(
+          _issues(_details({'sizeBytes': '5'})).single.reason,
+          ContractReason.wrongType,
+        );
+        for (final bad in <Object>[-1, 3.5, double.nan, 9007199254740992]) {
+          expect(
+            _issues(_details({'sizeBytes': bad})).single.reason,
+            ContractReason.outOfRange,
+            reason: '$bad',
+          );
         }
       });
     });
