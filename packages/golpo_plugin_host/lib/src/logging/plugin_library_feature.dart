@@ -5,6 +5,8 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../gateway/credit_ledger.dart'
+    show createCreditAlertsTableSql, createCreditLedgerTableSql;
 import '../install/bundled_plugins.dart' show createBundledSeededTableSql;
 import '../install/installed_plugins.dart' show createPluginInstallsTableSql;
 import '../trust/plugin_locks.dart' show addRevocationLockColumnsSql;
@@ -56,6 +58,14 @@ const String pluginRevocationLocksStepName = 'plugin_m0008_revocation_locks';
 /// The feature version whose step adds the revocation lock columns.
 const int pluginRevocationLocksVersion = 8;
 
+/// Name of the step that creates `plugin_credit_ledger` and
+/// `plugin_credit_alerts` (feature version 9), the state and alerts of the
+/// credit ledger (`LibraryCreditLedgerStore`, design D16).
+const String pluginCreditLedgerStepName = 'plugin_m0009_credit_ledger';
+
+/// The feature version whose step creates the credit ledger tables.
+const int pluginCreditLedgerVersion = 9;
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -74,7 +84,9 @@ const int pluginRevocationLocksVersion = 8;
 /// the last verified revocation list (`RevocationService`); version 7 creates
 /// `plugin_bundled_seeded` for the bundled-plugin seeding markers
 /// (`BundledSeedStore`); version 8 adds the `revoked_*` lock columns to
-/// `plugin_installs` (`PluginLockStore`). Later plugin
+/// `plugin_installs` (`PluginLockStore`); version 9 creates
+/// `plugin_credit_ledger` and `plugin_credit_alerts` for the credit ledger
+/// (`LibraryCreditLedgerStore`). Later plugin
 /// tables
 /// (`plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
@@ -95,6 +107,8 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
     'plugin_installs',
     'plugin_revocation_state',
     'plugin_bundled_seeded',
+    'plugin_credit_ledger',
+    'plugin_credit_alerts',
   ],
   steps: [
     LibraryMigrationStep(
@@ -187,6 +201,14 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
         for (final sql in addRevocationLockColumnsSql) {
           await db.execute(sql);
         }
+      },
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginCreditLedgerVersion,
+      name: pluginCreditLedgerStepName,
+      apply: (db) async {
+        await db.execute(createCreditLedgerTableSql);
+        await db.execute(createCreditAlertsTableSql);
       },
     ),
   ],

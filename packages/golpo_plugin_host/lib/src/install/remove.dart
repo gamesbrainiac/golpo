@@ -67,6 +67,7 @@ import 'package:drift/drift.dart' show UpdateKind, Variable;
 import 'package:golpo_core/golpo_core.dart';
 
 import '../gateway/account_service.dart';
+import '../gateway/credit_ledger.dart';
 import '../gateway/gateway_result.dart';
 import '../gateway/progress_sync.dart';
 import '../logging/log_store.dart';
@@ -106,6 +107,7 @@ List<RemovalWipe> standardWipes({
   required PluginLogStore logs,
   ProgressSyncState? progressSync,
   SecretRegistry? secrets,
+  CreditLedger? credits,
 }) => [
   RemovalWipe(removeStepSecureStorage, secureStorage.deleteForPlugin),
   RemovalWipe(removeStepStorage, (id) async {
@@ -119,6 +121,7 @@ List<RemovalWipe> standardWipes({
     RemovalWipe(removeStepProgressSync, progressSync.deleteForPlugin),
   if (secrets != null)
     RemovalWipe(removeStepSecrets, (id) async => secrets.clearPlugin(id)),
+  if (credits != null) RemovalWipe(removeStepCreditLedger, credits.forget),
   RemovalWipe(removeStepLogs, logs.deleteForPlugin),
 ];
 
@@ -128,6 +131,7 @@ const String removeStepCookies = 'cookies';
 const String removeStepSettings = 'settings';
 const String removeStepProgressSync = 'progress-sync-state';
 const String removeStepSecrets = 'secret-registry';
+const String removeStepCreditLedger = 'credit-ledger';
 const String removeStepLogs = 'logs';
 const String removeStepRuntime = 'runtime';
 const String removeStepFiles = 'files';

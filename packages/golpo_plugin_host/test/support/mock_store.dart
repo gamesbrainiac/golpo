@@ -147,6 +147,35 @@ final class MockStore {
   /// The query parameters of the latest `/search` request.
   Map<String, String> lastSearchQuery = const {};
 
+  /// Credits each acquisition charges on top of the title's price (a store
+  /// or plugin that charges more than the user was shown).
+  int overcharge = 0;
+
+  /// When set, `/account` reports this balance instead of the real one (a
+  /// lying plugin or store).
+  int? reportedCredits;
+
+  /// When true, the next acquisition makes the following `/account` request
+  /// answer 500 (the balance read right after an acquire fails).
+  bool failAccountAfterNextAcquire = false;
+
+  /// Refunds made: book and credits.
+  final refunds = <({String bookId, int credits})>[];
+
+  /// Spends [n] credits without any acquisition through the host (the
+  /// plugin calling a purchase endpoint itself, or the user buying on the
+  /// store's website).
+  void spendOutOfBand(int n) => credits -= n;
+
+  /// Refunds every charge of [bookId].
+  void refund(String bookId) {
+    for (final c in charges.where((c) => c.bookId == bookId)) {
+      credits += c.credits;
+      refunds.add(c);
+    }
+    owned.remove(bookId);
+  }
+
   final _limits = <String, int>{};
   final _failures = <String, int>{};
   var _tokenCounter = 0;
@@ -278,7 +307,7 @@ final class MockStore {
       if (!_signedIn(r)) return _reply(r, 401, {'error': 'unauthorized'});
       return _reply(r, 200, {
         'name': 'Ann Reader',
-        'credits': credits,
+        'credits': reportedCredits ?? credits,
         'owned': owned.length,
       });
     });
@@ -318,16 +347,21 @@ final class MockStore {
           return _reply(r, 400, {'error': 'idempotency-key-required'});
         }
         acquireRequests.add((bookId: book.id, key: key));
+        if (failAccountAfterNextAcquire) {
+          failAccountAfterNextAcquire = false;
+          failNext('/v1/account', 500);
+        }
         if (_acquired[key] == book.id || owned.contains(book.id)) {
           return _reply(r, 200, {'status': 'owned'});
         }
-        if (credits < book.credits) {
+        final cost = book.credits + overcharge;
+        if (credits < cost) {
           return _reply(r, 402, {'error': 'insufficient-credits'});
         }
-        credits -= book.credits;
+        credits -= cost;
         owned.add(book.id);
         _acquired[key] = book.id;
-        charges.add((bookId: book.id, credits: book.credits));
+        charges.add((bookId: book.id, credits: cost));
         return _reply(r, 200, {'status': 'owned'});
       });
       _route('/books/${book.id}/download', (r, _) {

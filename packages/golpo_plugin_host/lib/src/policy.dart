@@ -666,6 +666,24 @@ const Duration spendConfirmationLifetime = Duration(seconds: 60);
 const int spendConfirmationTokenBytes = 16;
 
 // ==========================================================================
+// Credit ledger
+// ==========================================================================
+// Credit balance monitoring around `acquire` (design D16, task 4.22).
+
+/// How long a confirmed spend that the balance did not (fully) show right
+/// after its `acquire` may still explain a later drop (a store that bills
+/// late): 1 hour. D16 sets no number. Longer would let an unused
+/// confirmation hide an unconfirmed spend of up to the same amount for
+/// longer; shorter would suspend a plugin whose store bills a few minutes
+/// late.
+const Duration creditLateBillingWindow = Duration(hours: 1);
+
+/// Most credit alerts kept per plugin; the oldest go first. Each alert
+/// suspends the plugin until the user turns it back on, so this only bounds
+/// storage.
+const int maxCreditAlertsPerPlugin = 20;
+
+// ==========================================================================
 // Installer, trust and revocation
 // ==========================================================================
 // Install, removal, bundled index, key pinning, rotation and revocation

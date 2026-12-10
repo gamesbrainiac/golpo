@@ -115,6 +115,8 @@ void main() {
       'plugin_installs',
       'plugin_revocation_state',
       'plugin_bundled_seeded',
+      'plugin_credit_ledger',
+      'plugin_credit_alerts',
     ]);
     expect(registry.features.single.backupSections, isEmpty);
   });
