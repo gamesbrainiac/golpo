@@ -1,0 +1,101 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+
+/// Who signed a plugin, as far as the UI cares. Mirrors the host's
+/// `TrustLevel` so widgets never import the host package.
+enum PluginTrust { firstParty, unverified }
+
+/// What the installed-plugin record says about a plugin, apart from its
+/// run state: the inputs of the list and detail screens.
+final class PluginInstallInfo {
+  const PluginInstallInfo({
+    required this.pluginId,
+    required this.name,
+    required this.version,
+    required this.trust,
+    required this.publisher,
+    required this.capabilities,
+    this.signerKeyId,
+    this.iconPath,
+  });
+
+  final String pluginId;
+
+  /// The manifest name, as the host validated it.
+  final String name;
+  final String version;
+  final PluginTrust trust;
+
+  /// The manifest author's name.
+  final String publisher;
+  final String? signerKeyId;
+  final Set<PluginCapability> capabilities;
+
+  /// Absolute path of the installed icon file, when the plugin ships one.
+  final String? iconPath;
+}
+
+/// The one seam between the plugin screens and the plugin host.
+///
+/// The providers in this folder read the host only through this interface,
+/// so a widget test fakes it and the screens need no knowledge of the host
+/// package's constructors. The production implementation (an adapter over
+/// `PluginStateService`, `InstalledPluginStore`, `PluginAccountService`,
+/// `CreditLedger`, `PluginRemover`, the bundled catalog and seeder) is
+/// created by the composition root, which is not wired yet: until it is,
+/// [pluginHostPortProvider] throws.
+///
+/// Stream contract (the providers re-read on every event, so events carry no
+/// payload): [pluginChanges] fires after any change of an installed plugin's
+/// record, state or suspension (the host's `PluginStateService.changes`
+/// merged with `PluginScheduler.suspensionChanges`, which the state service
+/// does not republish); [creditAlertChanges] fires after an alert is raised
+/// AND after one is acknowledged (the ledger's own `changes` stream only
+/// covers raised alerts).
+abstract interface class PluginHostPort {
+  /// Whether this is the App Store-safe build (only bundled plugins can be
+  /// installed). `golpoStoreSafe` in production.
+  bool get storeSafe;
+
+  Stream<void> get pluginChanges;
+  Future<List<PluginInstallInfo>> installedPlugins();
+  Future<List<PluginStatus>> statuses();
+
+  Stream<PluginAccountChange> get accountChanges;
+  Future<PluginAccountSnapshot> account(String pluginId);
+  Future<GatewayResult<PluginAccountSnapshot>> refreshAccount(String pluginId);
+
+  Stream<void> get creditAlertChanges;
+  Future<List<CreditAlert>> creditAlerts({
+    String? pluginId,
+    bool includeAcknowledged = false,
+  });
+  Future<bool> acknowledgeCreditAlert(int id);
+
+  /// The packages the app ships, as the bundled catalog lists them.
+  Future<List<BundledPluginPackage>> bundledPackages();
+
+  /// Ids of bundled plugins that were installed once (so one that is not
+  /// installed now was removed by the user).
+  Future<Set<String>> seededBundledIds();
+  Future<BundledSeedReport> restoreBuiltIns();
+
+  Future<EnableOutcome> enable(String pluginId);
+  Future<DisableOutcome> disable(String pluginId);
+  Future<RemoveOutcome> remove(String pluginId);
+}
+
+/// The plugin host as the screens see it.
+///
+/// Deferred wiring (what remains for the composition-root task): construct
+/// the host in the order of `startPluginHost` (installer `recover()`,
+/// remover `finishPendingRemovals()`, revocation load and enforce, state
+/// `reconcile()`), wrap it in a [PluginHostPort] adapter and override this
+/// provider with it in `main`. Until then reading it throws.
+final pluginHostPortProvider = Provider<PluginHostPort>(
+  (ref) => throw UnimplementedError(
+    'The plugin host is not wired into the app yet: override '
+    'pluginHostPortProvider with a PluginHostPort at the composition root.',
+  ),
+);
