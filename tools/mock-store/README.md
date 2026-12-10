@@ -13,7 +13,7 @@ on every licence response.
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
 Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases, the library, content protection with encrypted downloads and the licence endpoint, and fault injection (tasks REF-402, REF-404 to REF-412). The podman image is
-described under "Running in a container". Packages arrive in tasks REF-413 onward (openspec change
+described under "Running in a container". Packages arrive in later tasks (openspec change
 `add-reference-plugins`, group 4).
 
 ## Run
