@@ -7692,12 +7692,12 @@ Log:
 ### REF-114 Implement the per-capability conformance suite and `golpo-plugin test --conformance` against the runtime's well-behaved fixture plugin
 status: doing
 agent: ref-114
-lease: 2026-12-10T17:59:11Z
+lease: 2026-12-10T18:30:21Z
 depends: REF-113, PLG-411
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T17:14:11Z
+updated: 2026-12-10T17:45:21Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.14. Model tier: sonnet.
 
@@ -7708,6 +7708,7 @@ Acceptance:
 Log:
 - 2026-12-10T17:11:09Z lead: moved to ready
 - 2026-12-10T17:14:11Z ref-114: claimed
+- 2026-12-10T17:45:21Z ref-114: heartbeat
 
 ### REF-115 Write author docs and the build-a-search-plugin walkthrough, the docs-match-types check and a CI runner that executes the walkthrough commands
 status: backlog
@@ -7801,24 +7802,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-201 Write `features/plugin-librivox/*.feature` mirroring every plugin-librivox spec scenario except the journey (tagged `@plugin-librivox`) with failing step definitions on the SDK harness
-status: doing
+status: done
 agent: ref-201
-lease: 2026-12-10T17:59:11Z
 depends: FND-208
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-10T17:14:11Z
+updated: 2026-12-10T17:43:27Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @plugin-librivox scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @plugin-librivox scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T17:11:09Z lead: moved to ready
 - 2026-12-10T17:14:11Z ref-201: claimed
+- 2026-12-10T17:43:26Z ref-201: checked acceptance item 1
+- 2026-12-10T17:43:26Z ref-201: checked acceptance item 2
+- 2026-12-10T17:43:27Z ref-201: plugin-librivox features (23 scenarios, all deferred) and SDK-harness steps; journey left to REF-601
+- 2026-12-10T17:43:27Z ref-201: done
 
 ### REF-202 Scaffold the plugin project with manifest (id, capabilities, network domains `librivox.org`, `archive.org`, `*.archive.org` and `*.us.archive.org`, no secure storage) and development signing script
 status: backlog
