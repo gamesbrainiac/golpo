@@ -3625,12 +3625,12 @@ Acceptance:
 ### PLY-603 Prepare the first human test on the Samsung Galaxy Tab S8 (SM-X700): write the test script in `docs/first-device-test.md` (install, import files from the tablet, library in portrait and landscape, play, chapters, speed, skip, scrub, background audio, media notification, rotate while playing, resume after closing the app), build and install with `make install-android`, and record the owner's results and issues as new board tasks
 status: doing
 agent: ply-603
-lease: 2026-12-10T07:15:12Z
+lease: 2026-12-10T07:22:57Z
 depends: PLY-312, PLY-313, PLY-303, PLY-304, PLY-305, PLY-204, PLY-211, PLY-207, PLY-109, LIB-303, LIB-212, LIB-203, LIB-217, LIB-314, FND-107, FND-409, FND-408
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, integration
-updated: 2026-12-10T06:30:12Z
+updated: 2026-12-10T06:37:57Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.3. Model tier: sonnet.
 
@@ -3640,6 +3640,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T06:30:12Z ply-603: claimed
+- 2026-12-10T06:37:57Z ply-603: heartbeat
 
 ### PLY-701 Write `features/audio-output/*.feature` for the requirements from "Supported outputs" to "Automatic route changes" (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions and a fake Cast client (the fake route source comes from 2.6)
 status: backlog
@@ -4228,17 +4229,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-117 Write the "Declared sign-in domains" and "Signature fetch errors fail the install" scenarios into `features/plugin-package/` tagged `@plugin-package` and `@wip <task-id>`, with fixtures for sign-in manifests and signature responses
-status: backlog
+status: ready
 depends: PLG-101, PLG-113
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
+updated: 2026-12-10T06:37:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.17. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports both requirements' scenarios covered or deferred and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T06:37:47Z lead: moved to ready
 
 ### PLG-118 Implement `permissions.signIn` validation in `packages/golpo_core/lib/src/plugins/`: required and non-empty with `account`, forbidden without it, exact host names each matched by the network allowlist, recorded for consent and the sign-in service
 status: backlog
@@ -4728,25 +4733,28 @@ Log:
 - 2026-12-10T05:50:45Z plg-302: done
 
 ### PLG-303 Implement the secure HTTP client: HTTPS only, allowlist check, Dart-side DNS resolution with private/loopback/link-local/CGNAT/multicast/unspecified blocking (also inside IPv4-mapped IPv6 and NAT64 addresses), connection to the vetted IP with SNI, manual redirects re-checked per hop (max 5) that drop `Authorization`, `Proxy-Authorization` and caller-set `Cookie` when the host changes
-status: doing
+status: done
 agent: plg-303
-lease: 2026-12-10T07:13:35Z
 depends: PLG-302, PLG-104
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T06:28:35Z
+updated: 2026-12-10T06:37:36Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.3. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/services/secure_http_client_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/services/secure_http_client_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T05:56:14Z lead: moved to ready
 - 2026-12-10T05:58:29Z plg-303: claimed
 - 2026-12-10T06:28:35Z plg-303: heartbeat
+- 2026-12-10T06:37:35Z plg-303: checked acceptance item 1
+- 2026-12-10T06:37:36Z plg-303: checked acceptance item 2
+- 2026-12-10T06:37:36Z plg-303: SecureHttpClient (7b20a52, merge c47436e clean): allowlist, DNS vetting, pinned TLS with abortable handshake, 5-hop redirects; 209 tests, 2 @PLG-303 scenarios green
+- 2026-12-10T06:37:36Z plg-303: done
 
 ### PLG-304 Implement `host.fetch` on top of the client: request/response mapping, `responseType` text/json/bytes, 10 MB cap, 20 s timeout, 6 concurrent requests, forbidden header stripping, plugin-set User-Agent pass-through with the default `Golpo/<version> (plugin <id>)`, offline detection
 status: backlog
@@ -4775,11 +4783,12 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-306 Implement `host.storage` (`get`, `set`, `remove`, `keys`) over `plugin_kv` with 1 MB quota and 256-character keys
-status: backlog
+status: ready
 depends: PLG-302
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
+updated: 2026-12-10T06:37:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.6. Model tier: sonnet.
 
@@ -4787,18 +4796,25 @@ Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/services/storage_test.dart
 - [ ] `make check` passes
 
+Log:
+- 2026-12-10T06:37:47Z lead: moved to ready
+
 ### PLG-307 Implement `host.secureStorage` (`get`, `set`, `remove`) over the keychain/keystore with `golpo.plugin.<id>.` namespacing, this-device-only accessibility, backup exclusion and 32 x 8 KB quota
-status: backlog
+status: ready
 depends: PLG-302
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
+updated: 2026-12-10T06:37:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.7. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/services/secure_storage_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T06:37:47Z lead: moved to ready
 
 ### PLG-308 Implement `host.settings.get`/`all` with declared defaults and `host.log.debug|info|warn|error` wired to the log store
 status: backlog
