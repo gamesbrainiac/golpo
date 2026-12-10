@@ -5539,25 +5539,28 @@ Log:
 - 2026-12-10T08:53:36Z plg-505: claimed
 
 ### PLG-506 Implement the update path shared by bundled-version, link and same-id installs: pinned-key match, unsigned never replacing signed, downgrade refusal, and permission-diff computation (including sign-in domains) that holds the old version until re-consent
-status: doing
+status: done
 agent: plg-506
-lease: 2026-12-10T09:45:18Z
 depends: PLG-502, PLG-504
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-10T09:00:18Z
+updated: 2026-12-10T09:16:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.6. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/update_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/update_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T08:42:20Z lead: moved to ready
 - 2026-12-10T08:44:17Z plg-506: claimed
 - 2026-12-10T09:00:18Z plg-506: heartbeat
+- 2026-12-10T09:16:24Z plg-506: checked acceptance item 1
+- 2026-12-10T09:16:24Z plg-506: checked acceptance item 2
+- 2026-12-10T09:16:24Z plg-506: PluginUpdater + PermissionDiff: pin rules, downgrade/same-version refusal, re-consent holding old version, atomic version replace; 81 tests; commits 44d1b4c + merge 8f13eb1 + fix ecb7a54
+- 2026-12-10T09:16:24Z plg-506: done
 
 ### PLG-507 Apply revocations from the shipped list at launch, persist them, and lock the plugin as disabled with the reason
 status: backlog
