@@ -66,3 +66,16 @@ bundle-plugins: ## Bundle first-party plugins into app/assets/plugins (refuses w
 	tools/guardrails/gutenberg-policy-signoff.sh
 	@if [ -x tools/bundle-plugins.sh ]; then tools/bundle-plugins.sh; else echo "no plugin bundling script yet (add-reference-plugins 2.9 adds tools/bundle-plugins.sh)"; fi
 # --- TXT-412: Project Gutenberg release gate (end) ---
+
+# --- mock store containers (REF-403, podman only) BEGIN ---
+.PHONY: mock-store-up mock-store-kube mock-store-down
+
+mock-store-up: ## Build the mock store image and run it with podman on https://127.0.0.1:8443
+	sh tools/mock-store/container.sh up
+
+mock-store-kube: ## Build the image and start the mock store with podman kube play (127.0.0.1:8443)
+	sh tools/mock-store/container.sh kube
+
+mock-store-down: ## Stop and remove the mock store container or pod (whichever runs)
+	sh tools/mock-store/container.sh down
+# --- mock store containers (REF-403, podman only) END ---

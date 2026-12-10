@@ -218,6 +218,10 @@ agents:
   txt-402: { model: sonnet, role: builder }
   ref-403: { model: haiku, role: builder }
   ref-204: { model: sonnet, role: builder }
+  ref-301: { model: sonnet, role: builder }
+  ref-412: { model: sonnet, role: builder }
+  txt-412: { model: sonnet, role: builder }
+  ref-714: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8039,17 +8043,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
-status: backlog
+status: doing
+agent: ref-301
+lease: 2026-12-10T22:42:33Z
 depends: FND-208
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, open library plugin (`plugins/org.golpo.openlibrary/`)
+updated: 2026-12-10T21:57:33Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports every @plugin-open-library scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T21:55:06Z lead: moved to ready
+- 2026-12-10T21:57:33Z ref-301: claimed
 
 ### REF-302 Scaffold the plugin project with a metadata-only manifest and record fixtures for ISBN, text, empty, 429 and 503 responses
 status: backlog
@@ -8189,24 +8200,28 @@ Log:
 - 2026-12-10T16:08:10Z ref-402: done
 
 ### REF-403 Add the `Containerfile`, kube YAML, `make mock-store-up`, `mock-store-kube` and `mock-store-down` targets and the `tools/guardrails/no-docker.sh` check wired into `make check`
-status: doing
+status: done
 agent: ref-403
-lease: 2026-12-10T22:10:32Z
 depends: REF-402
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T21:25:32Z
+updated: 2026-12-10T22:07:41Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.3. Model tier: haiku.
 
 Acceptance:
-- [ ] make mock-store-up && curl -s http://127.0.0.1:8443/healthz answers within 10 seconds and the guardrail fails on a planted Dockerfile
-- [ ] `make check` passes
+- [x] make mock-store-up && curl -s http://127.0.0.1:8443/healthz answers within 10 seconds and the guardrail fails on a planted Dockerfile
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T21:17:08Z lead: moved to ready
 - 2026-12-10T21:25:32Z ref-403: claimed
+- 2026-12-10T22:07:29Z ref-403: heartbeat
+- 2026-12-10T22:07:34Z ref-403: checked acceptance item 1
+- 2026-12-10T22:07:35Z ref-403: checked acceptance item 2
+- 2026-12-10T22:07:40Z ref-403: merged branch passes make check; container targets verified over TLS; planted Dockerfile fails the guard
+- 2026-12-10T22:07:41Z ref-403: done
 
 ### REF-404 Add the seeded catalogue of at least 12 public-domain titles with per-marketplace availability and no prices, generated standard and high quality chapter audio, search with paging and marketplace, and the unauthenticated sample endpoint
 status: done
@@ -8397,17 +8412,24 @@ Log:
 - 2026-12-10T21:44:00Z ref-411: done
 
 ### REF-412 Implement the token-protected admin interface for expired-token, 429, slow-response, corrupt-file and insufficient-credit faults, per account or global
-status: backlog
+status: doing
+agent: ref-412
+lease: 2026-12-10T22:42:38Z
 depends: REF-411
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T21:57:38Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/mock-store && npm test -- faults passes each fault and the 401 without token
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T21:55:05Z lead: moved to ready
+- 2026-12-10T21:57:38Z ref-412: claimed
 
 ### REF-413 Serve the development-signed reference plugin package at `/plugins/org.golpo.mockstore.golpo` and its unpacked form under `/plugins/org.golpo.mockstore/` for link installs (no registry in v1)
 status: backlog
@@ -9094,17 +9116,21 @@ Log:
 - 2026-12-10T21:45:29Z ref-713: done
 
 ### REF-714 Implement the entry-point reference generator from `types/entry-points.d.ts` (arguments, results, descriptors, capability gating) with the drift check
-status: backlog
+status: ready
 depends: REF-702, REF-104
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-10T21:55:06Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run docs:gen:entry-points && git diff --exit-code docs/plugins/reference/entry-points.md
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T21:55:06Z lead: moved to ready
 
 ### REF-715 Implement the error code reference generator (host error codes and validation error codes with the host behaviour each triggers) and the troubleshooting-entry-per-code check
 status: backlog
@@ -10429,17 +10455,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-412 Record the Project Gutenberg robot and mirror policy review in `plugins/org.golpo.gutenberg/POLICY.md` before any plugin code is built: policy URL, retrieval date, endpoints used, rate limits and the decision between the direct catalogue and the signed catalogue snapshot fallback, with the owner's sign-off as a release gate
-status: backlog
+status: doing
+agent: txt-412
+lease: 2026-12-10T22:42:41Z
 depends: TXT-401
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
+updated: 2026-12-10T21:57:41Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] `test -f plugins/org.golpo.gutenberg/POLICY.md` and `make bundle-plugins` refuses to bundle while the owner-run sign-off line is missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T21:55:06Z lead: moved to ready
+- 2026-12-10T21:57:41Z txt-412: claimed
 
 ### TXT-413 Run the texts conformance suite offline, add the plugin to `make bundle-plugins` and bundled seeding as enabled by default, and add the Restore built-in test
 status: backlog
