@@ -124,6 +124,8 @@ agents:
   ply-310: { model: sonnet, role: builder }
   ply-210: { model: sonnet, role: builder }
   ply-501: { model: sonnet, role: builder }
+  plg-302: { model: opus, role: builder }
+  plg-213: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4482,26 +4484,29 @@ Log:
 - 2026-12-10T04:00:01Z plg-210: done
 
 ### PLG-211 Implement secret redaction applied before storage and export (secure-storage values, Authorization/Cookie/Set-Cookie, token-like query parameters, content keys)
-status: doing
+status: done
 agent: plg-211
-lease: 2026-12-10T05:14:19Z
 depends: PLG-210
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-10T04:29:19Z
+updated: 2026-12-10T04:33:05Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.11. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/logging/redaction_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/logging/redaction_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T04:03:56Z lead: moved to ready
 - 2026-12-10T04:04:08Z plg-211: claimed
 - 2026-12-10T04:25:37Z plg-211: heartbeat
 - 2026-12-10T04:29:19Z plg-211: heartbeat
+- 2026-12-10T04:33:05Z plg-211: checked acceptance item 1
+- 2026-12-10T04:33:05Z plg-211: checked acceptance item 2
+- 2026-12-10T04:33:05Z plg-211: SecretRegistry + SecretRedactor (value encodings via Aho-Corasick; header/cookie/param/JSON-key/userinfo/curl/Bearer/JWT rules); store always redacts; commit 35ec595
+- 2026-12-10T04:33:05Z plg-211: done
 
 ### PLG-212 Sandbox-escape security tests: enumerate all reachable globals against an allowlist snapshot, attempt fs/module/network/eval escalation, cross-plugin globals and prototype pollution
 status: backlog
@@ -4517,17 +4522,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-213 Resource-abuse security tests with hostile fixtures: infinite loop (call and top level), allocation bomb, deep recursion, 3 MB output, deep nesting, looping getter, cyclic result, never-resolving promise
-status: backlog
+status: doing
+agent: plg-213
+lease: 2026-12-10T05:16:54Z
 depends: PLG-209
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-10T04:31:54Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/resource_abuse_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T04:31:36Z lead: moved to ready
+- 2026-12-10T04:31:54Z plg-213: claimed
 
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
 status: backlog
@@ -4641,17 +4653,24 @@ Log:
 - 2026-12-09T22:36:03Z plg-301: done
 
 ### PLG-302 Install the frozen, version-gated `host` object with `apiVersion` and `PluginError`, and normalise any thrown value to the error taxonomy (`auth-required`, `not-entitled`, `rate-limited`, `network`, `plugin-fault`)
-status: backlog
+status: doing
+agent: plg-302
+lease: 2026-12-10T05:16:52Z
 depends: PLG-301, PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
+updated: 2026-12-10T04:31:52Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.2. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/services/host_object_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T04:31:36Z lead: moved to ready
+- 2026-12-10T04:31:52Z plg-302: claimed
 
 ### PLG-303 Implement the secure HTTP client: HTTPS only, allowlist check, Dart-side DNS resolution with private/loopback/link-local/CGNAT/multicast/unspecified blocking (also inside IPv4-mapped IPv6 and NAT64 addresses), connection to the vetted IP with SNI, manual redirects re-checked per hop (max 5) that drop `Authorization`, `Proxy-Authorization` and caller-set `Cookie` when the host changes
 status: backlog
