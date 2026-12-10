@@ -6113,17 +6113,21 @@ Log:
 - 2026-12-10T06:40:03Z plg-601: done
 
 ### PLG-602 Add Riverpod providers exposing installed plugins, status, account summaries, credit alerts and built-in plugin entries to `app/lib/features/plugins/`
-status: backlog
+status: ready
 depends: PLG-601, PLG-508
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin management ui
+updated: 2026-12-10T13:34:06Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/providers_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T13:34:06Z lead: moved to ready
 
 ### PLG-603 Build the Plugins list screen under Settings with status labels, trust badge, capability chips, toggle and empty state, per the mockups
 status: backlog
@@ -7480,17 +7484,21 @@ Log:
 - 2026-12-10T12:26:44Z ref-108: done
 
 ### REF-109 Implement `golpo-plugin pack` and `verify` producing and checking the `.golpo` layout with the app's error codes and the `--allow-unsigned` flag
-status: backlog
+status: ready
 depends: REF-107, REF-108, PLG-107
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T13:34:06Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npx vitest run test/pack.test.ts covers round trip, tampered bundle and unsigned package
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T13:34:06Z lead: moved to ready
 
 ### REF-110 Implement `golpo-plugin init` with the project template, sample fixture and passing test
 status: backlog
@@ -7530,17 +7538,21 @@ Log:
 - 2026-12-10T13:19:24Z ref-111: done
 
 ### REF-112 Implement the mock host `fetch` with fixture replay, unmatched-request failure and record mode with secret redaction
-status: backlog
+status: ready
 depends: REF-111
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T13:34:06Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npx vitest run test/mock-fetch.test.ts
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T13:34:06Z lead: moved to ready
 
 ### REF-113 Add permission enforcement to the mock host (allowlist, HTTPS, redirects, limits, absent secureStorage) plus fake storage, secure storage, settings with quotas and a controllable clock, driven by the shared network and storage vectors
 status: backlog
@@ -7907,17 +7919,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-401 Write `features/mock-store/*.feature` mirroring every mock-store spec scenario (tagged `@mock-store`) with failing step definitions that call the service over HTTP
-status: backlog
+status: ready
 depends: FND-208
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T13:34:06Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports every @mock-store scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T13:34:06Z lead: moved to ready
 
 ### REF-402 Scaffold the TypeScript service with in-memory state loaded from `seed/`, the `/healthz` and `/about` endpoints (including the own-scheme and no-third-party-DRM statement) and the reset function
 status: backlog
