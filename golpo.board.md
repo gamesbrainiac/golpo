@@ -208,6 +208,11 @@ agents:
   ref-118: { model: sonnet, role: builder }
   ref-409: { model: sonnet, role: builder }
   ref-202: { model: haiku, role: builder }
+  ref-410: { model: opus, role: builder }
+  ref-119: { model: sonnet, role: builder }
+  txt-401: { model: sonnet, role: builder }
+  ref-203: { model: haiku, role: builder }
+  ref-703: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7796,17 +7801,24 @@ Log:
 - 2026-12-10T19:49:51Z ref-118: done
 
 ### REF-119 Implement `golpo-plugin pack --unpacked` (with optional `--sign`) and directory support in `verify`, filling `bundle.sha256` and rejecting non-relative bundle names
-status: backlog
+status: doing
+agent: ref-119
+lease: 2026-12-10T21:09:27Z
 depends: REF-118, REF-109, PLG-115
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T20:24:27Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.19. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npx vitest run test/pack-unpacked.test.ts covers round trip, edited bundle and signed output
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T20:21:20Z lead: moved to ready
+- 2026-12-10T20:24:27Z ref-119: claimed
 
 ### REF-120 Extend the sdk-interop CI job so unpacked directories from the SDK validate in the Dart installer and fixtures from `tools/plugin-fixtures/` verify in the SDK
 status: backlog
@@ -7881,17 +7893,25 @@ Log:
 - 2026-12-10T19:56:47Z ref-202: done
 
 ### REF-203 Record fixtures for search, empty search, details, archive metadata, a download redirect to an `ia*.us.archive.org` host, 429, 500 and malformed responses with the SDK record mode
-status: backlog
+status: doing
+agent: ref-203
+lease: 2026-12-10T21:20:05Z
 depends: REF-202, REF-112
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-10T20:35:05Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.3. Model tier: haiku.
 
 Acceptance:
 - [ ] ls plugins/org.golpo.librivox/fixtures shows every case and a grep finds no cookies or tokens
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T20:21:20Z lead: moved to ready
+- 2026-12-10T20:24:30Z ref-203: claimed
+- 2026-12-10T20:35:05Z ref-203: heartbeat
 
 ### REF-204 Implement `search` with title and author queries, opaque paging, empty-result mapping and malformed-record dropping
 status: backlog
@@ -8299,17 +8319,25 @@ Log:
 - 2026-12-10T20:06:07Z ref-409: done
 
 ### REF-410 Implement per-purchase key derivation, AES-256-CTR file encryption, ciphertext digests, HMAC-signed expiring URLs and range responses
-status: backlog
+status: doing
+agent: ref-410
+lease: 2026-12-10T21:23:20Z
 depends: REF-404, REF-409
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T20:38:20Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.10. Model tier: opus.
 
 Acceptance:
 - [ ] cd tools/mock-store && npm test -- crypto passes decrypt-round-trip, per-purchase difference, expiry and range cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T20:21:20Z lead: moved to ready
+- 2026-12-10T20:24:24Z ref-410: claimed
+- 2026-12-10T20:38:20Z ref-410: heartbeat
 
 ### REF-411 Implement the licence endpoint with per-file IVs, fresh URLs on repeat, scheme header and a log-scrubbing test for key material
 status: backlog
@@ -8861,17 +8889,25 @@ Log:
 - 2026-12-10T20:15:32Z ref-702: done
 
 ### REF-703 Implement the sample extractor and runner: sample marks (`run`, `typecheck`, `illustrative`), compile against the SDK types, run on the harness with fixtures, fail on unmarked blocks
-status: backlog
+status: done
 depends: REF-702, REF-104, REF-111, REF-112
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-10T20:41:33Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/docs-samples.test.ts covers a passing sample, a broken sample and an unmarked block
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/docs-samples.test.ts covers a passing sample, a broken sample and an unmarked block
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T20:21:20Z lead: moved to ready
+- 2026-12-10T20:41:32Z ref-703: checked acceptance item 1
+- 2026-12-10T20:41:32Z ref-703: checked acceptance item 2
+- 2026-12-10T20:41:33Z ref-703: sample extractor and runner, test:docs wired into check; commit 013d8ca
+- 2026-12-10T20:41:33Z ref-703: done
 
 ### REF-704 Write the getting-started tutorial (install, `init`, implement `search`, test, build, keygen, pack, sign, verify, install in the app) as runnable commands with expected output, and extend the walkthrough runner to execute it
 status: backlog
@@ -10176,17 +10212,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-401 Write `features/plugin-gutenberg/*.feature` mirroring every plugin-gutenberg spec scenario (tagged `@plugin-gutenberg`) with failing step definitions, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: txt-401
+lease: 2026-12-10T21:09:29Z
 depends: FND-208
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
+updated: 2026-12-10T20:24:29Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows every @plugin-gutenberg scenario red, none undefined, and the traceability check passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T20:21:20Z lead: moved to ready
+- 2026-12-10T20:24:29Z txt-401: claimed
 
 ### TXT-402 Add `texts` types (`searchTexts`, `getTextDownload`, item, format and descriptor shapes) to `packages/plugin_sdk/types/` and the `definePlugin` gating for the capability
 status: backlog
