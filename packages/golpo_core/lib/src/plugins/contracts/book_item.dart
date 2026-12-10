@@ -160,7 +160,7 @@ ContractResult<PluginSearchPage> validateSearchResult(
     );
   }
   final log = IssueLog();
-  final nextPage = _pageToken(root.raw('nextPage'), log);
+  final nextPage = readPageToken(root.raw('nextPage'), log);
   final items = <PluginBookItem>[];
   final seen = <String>{};
   for (var i = 0; i < rawItems.length; i++) {
@@ -192,7 +192,8 @@ ContractResult<PluginSearchPage> validateSearchResult(
   );
 }
 
-String? _pageToken(Object? raw, IssueLog log) {
+/// Reads an optional opaque page token; an invalid one is dropped with an issue.
+String? readPageToken(Object? raw, IssueLog log) {
   if (raw == null) return null;
   if (raw is String &&
       isValidOpaqueId(raw, maxLength: ContractLimits.pageTokenMaxLength)) {
@@ -274,8 +275,8 @@ PluginBookItem? readBookItem(ObjectReader r, ContractContext context) {
     maxLength: ContractLimits.titleMaxLength,
     required: true,
   );
-  final authors = _people(r, 'authors', required: true);
-  final narrators = _people(r, 'narrators', required: false);
+  final authors = readPeople(r, 'authors', required: true);
+  final narrators = readPeople(r, 'narrators', required: false);
   final duration = r.integer(
     'durationSeconds',
     max: ContractLimits.maxDurationSeconds,
@@ -303,7 +304,9 @@ PluginBookItem? readBookItem(ObjectReader r, ContractContext context) {
   );
 }
 
-List<String>? _people(ObjectReader r, String key, {required bool required}) {
+/// Reads a list of display names under [key]; bad entries are dropped with an
+/// issue and at most `ContractLimits.maxPeople` are kept.
+List<String>? readPeople(ObjectReader r, String key, {required bool required}) {
   final list = r.list(key, required: required);
   if (list == null) return null;
   final out = <String>[];

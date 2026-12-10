@@ -573,8 +573,8 @@ DownloadFile? _readFile(
     required: true,
   );
   final mimeType = _mimeType(f);
-  final sha256 = _sha256(f);
-  final headers = _headers(f);
+  final sha256 = readSha256(f);
+  final headers = readDownloadHeaders(f);
   final iv = _fileIv(f, key);
   if (f.fatal != null ||
       url == null ||
@@ -622,7 +622,7 @@ String? _mimeType(ObjectReader f) {
   return v.toLowerCase();
 }
 
-String? _sha256(ObjectReader f) {
+String? readSha256(ObjectReader f) {
   final v = f.raw('sha256');
   if (v == null) return null;
   if (v is! String) {
@@ -636,8 +636,9 @@ String? _sha256(ObjectReader f) {
   return v.toLowerCase();
 }
 
-/// The validated headers (empty when absent), or null after a failure.
-Map<String, String>? _headers(ObjectReader f) {
+/// The validated headers (empty when absent), or null after a failure; shared
+/// with the text descriptor.
+Map<String, String>? readDownloadHeaders(ObjectReader f) {
   final v = f.raw('headers');
   if (v == null) return const {};
   final map = asJsonObject(v);
