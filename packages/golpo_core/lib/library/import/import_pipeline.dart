@@ -946,10 +946,34 @@ final class _ImportRun {
     return book;
   }
 
+  /// The book's chapters on its own timeline: each file's embedded chapters
+  /// shifted by the length of the files before it. When some files have
+  /// chapters and others do not, each file without chapters becomes one
+  /// chapter named by its title tag, else its file name, so every part of
+  /// the book is reachable. A book with no embedded chapters at all stores
+  /// none and playback derives them (one per file, or one for the book).
   List<NewBookChapter> _chapters(List<ImportedFile> imported) {
+    if (imported.every((f) => f.metadata.chapters.isEmpty)) return const [];
     var offset = 0;
     final chapters = <NewBookChapter>[];
     for (final f in imported) {
+      final durationMs = f.metadata.duration.inMilliseconds;
+      if (f.metadata.chapters.isEmpty) {
+        if (durationMs > 0) {
+          chapters.add(
+            NewBookChapter(
+              title:
+                  _firstNonEmpty([
+                    f.metadata.title,
+                    _stem(_baseName(f.sourcePath)),
+                  ]) ??
+                  'Part ${imported.indexOf(f) + 1}',
+              startMs: offset,
+              endMs: offset + durationMs,
+            ),
+          );
+        }
+      }
       for (final c in f.metadata.chapters) {
         chapters.add(
           NewBookChapter(
@@ -959,7 +983,7 @@ final class _ImportRun {
           ),
         );
       }
-      offset += f.metadata.duration.inMilliseconds;
+      offset += durationMs;
     }
     return chapters;
   }

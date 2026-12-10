@@ -247,29 +247,45 @@ void registerLibraryImportSteps(StepRegistry registry) {
   );
 
   // Embedded metadata.
-  for (final text in [
-    'the book uses the embedded cover',
+  _pending(
+    registry,
     'the book uses the supplied cover',
-  ]) {
-    _pending(registry, text, text);
-  }
-  _pending(
-    registry,
-    'an m4b file with the title {string}, the author {string}, a cover image '
-        'and {int} chapter markers',
-    'an m4b file with the title {string}, the author {string}, a cover image '
-        'and {int} chapter markers',
+    'the book uses the supplied cover',
   );
-  _pending(
-    registry,
-    'the book author is {string}',
-    'the book author is {string}',
-  );
-  _pending(
-    registry,
-    'the book exposes {int} chapters',
-    'the book exposes {int} chapters',
-  );
+  registry
+    ..define(
+      'an m4b file with the title {string}, the author {string}, a cover '
+      'image and {int} chapter markers',
+      (ctx, args) {
+        // chapters.m4b (made by generate-chapters.sh) is the one such file.
+        expect(
+          (args[0], args[1], args[2]),
+          ('The Hobbit', 'J. R. R. Tolkien', 3),
+          reason: 'only the chapters.m4b fixture is available',
+        );
+        _stageFile(ctx, 'The Hobbit.m4b', 'chapters.m4b');
+      },
+    )
+    ..define('the book author is {string}', (ctx, args) {
+      expect(_book(ctx).author, args[0]);
+    })
+    ..define('the book uses the embedded cover', (ctx, args) {
+      final cover = _book(ctx).coverPath;
+      expect(cover, isNotNull, reason: 'no cover stored');
+      final w = ImportWorld.of(ctx);
+      expect(File('${w.rootPath}/$cover').existsSync(), isTrue);
+    })
+    ..define('the book exposes {int} chapters', (ctx, args) async {
+      final w = ImportWorld.of(ctx);
+      final book = _book(ctx);
+      // What the player gets for the book, straight from the library.
+      final playable = await LibraryBookSource(
+        w.library.repo,
+        StorageResolver(FixedStorageRoot(w.rootPath)),
+      ).open(book.id);
+      expect(playable.chapters, hasLength(args[0]! as int));
+      expect(playable.chapters.map((c) => c.title), everyElement(isNotEmpty));
+    });
   registry
     ..define('the file {string} has no tags', (ctx, args) {
       _stageFile(ctx, args[0]! as String, 'untagged.mp3');

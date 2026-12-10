@@ -203,6 +203,9 @@ void main() {
       expect(details.chapters.map((c) => (c.title, c.startMs, c.endMs)), [
         ('One', 0, 2000),
         ('Two', 2000, 5000),
+        // A part without chapters in a book with chapters is one chapter
+        // named after its file (LIB-217).
+        ('same', 5000, 6000),
       ]);
       expect(details.book.contentHash, startsWith('v1m:${2473 + 2 * 2384}:'));
       expect(env.booksTree(), hasLength(4));

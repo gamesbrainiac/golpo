@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart' as tags;
 
+import 'chapters/chapter_reader.dart';
 import 'cover_reencoder.dart';
 import 'metadata_reader.dart';
 import 'stream_duration.dart';
@@ -22,7 +23,8 @@ import 'stream_duration.dart';
 /// the composer tag where the container has one. Text that is empty or not
 /// valid in its declared encoding is reported as absent, and a file whose tags
 /// cannot be read at all but whose audio can still be measured is returned
-/// without tags rather than rejected. Chapters are not read here.
+/// without tags rather than rejected. Chapters come from
+/// [readEmbeddedChapters]; unreadable chapter data gives no chapters.
 ///
 /// All reads are synchronous file I/O; call [read] from a background isolate
 /// when importing large files.
@@ -59,7 +61,8 @@ final class TagMetadataReader implements MetadataReader {
           'no playable audio found in $absolutePath',
         );
       }
-      return _build(format, duration, tag);
+      final chapters = readEmbeddedChapters(absolutePath, format, duration);
+      return _build(format, duration, tag, chapters);
     } on MetadataReadException {
       rethrow;
     } on FileSystemException catch (e) {
@@ -113,12 +116,18 @@ final class TagMetadataReader implements MetadataReader {
     }
   }
 
-  AudioMetadata _build(AudioFormat format, Duration duration, Object? tag) {
+  AudioMetadata _build(
+    AudioFormat format,
+    Duration duration,
+    Object? tag,
+    List<EmbeddedChapter> chapters,
+  ) {
     switch (tag) {
       case final tags.Mp3Metadata m:
         return AudioMetadata(
           format: format,
           duration: duration,
+          chapters: chapters,
           title: _text(m.songName),
           author:
               _text(m.leadPerformer) ??
@@ -135,6 +144,7 @@ final class TagMetadataReader implements MetadataReader {
         return AudioMetadata(
           format: format,
           duration: duration,
+          chapters: chapters,
           title: _text(m.title),
           author: _text(m.artist),
           album: _text(m.album),
@@ -147,6 +157,7 @@ final class TagMetadataReader implements MetadataReader {
         return AudioMetadata(
           format: format,
           duration: duration,
+          chapters: chapters,
           title: _first(m.title),
           author: _first(m.artist) ?? _first(m.albumArtist),
           narrator: _first(m.composer),
@@ -160,6 +171,7 @@ final class TagMetadataReader implements MetadataReader {
         return AudioMetadata(
           format: format,
           duration: duration,
+          chapters: chapters,
           title: _text(m.title),
           author: _text(m.artist),
           album: _text(m.album),
@@ -176,6 +188,7 @@ final class TagMetadataReader implements MetadataReader {
         return AudioMetadata(
           format: format,
           duration: duration,
+          chapters: chapters,
           title: _text(m.title),
           author: _text(m.artist) ?? _text(m.albumArtist),
           narrator: _text(m.composer),
@@ -186,7 +199,11 @@ final class TagMetadataReader implements MetadataReader {
           cover: _cover(m.pictures),
         );
       default:
-        return AudioMetadata(format: format, duration: duration);
+        return AudioMetadata(
+          format: format,
+          duration: duration,
+          chapters: chapters,
+        );
     }
   }
 

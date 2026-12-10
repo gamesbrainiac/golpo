@@ -12,7 +12,7 @@ final _audioDir = Directory(
 );
 
 /// Files in the fixtures folder that are not audio fixtures.
-const _notFixtures = {'generate.sh', 'manifest.json'};
+const _notFixtures = {'generate.sh', 'generate-chapters.sh', 'manifest.json'};
 
 List<Map<String, Object?>> _fixtures() {
   final manifest = jsonDecode(
@@ -86,14 +86,16 @@ void main() {
       }
     });
 
-    test('expected durations are about one second, except corrupt files', () {
+    test('expected durations are about one second (three for the chapter '
+        'fixtures), except corrupt files', () {
       for (final entry in _fixtures()) {
         final expected = entry['expected'];
         if (expected == null) continue;
         final durationMs =
             (expected as Map<String, Object?>)['durationMs']! as int;
+        final targetMs = _fileName(entry).startsWith('chapters') ? 3000 : 1000;
         expect(
-          (durationMs - 1000).abs(),
+          (durationMs - targetMs).abs(),
           lessThanOrEqualTo(150),
           reason: _fileName(entry),
         );

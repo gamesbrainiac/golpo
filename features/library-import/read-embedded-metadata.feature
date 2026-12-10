@@ -2,7 +2,6 @@
 Feature: Read embedded metadata
   Title, author, cover, chapters and duration are read from imported files and stored with the book.
 
-  @wip @LIB-217
   Scenario: Tagged file
     Given an m4b file with the title "The Hobbit", the author "J. R. R. Tolkien", a cover image and 3 chapter markers
     When the file is imported

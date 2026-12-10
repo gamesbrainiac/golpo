@@ -361,6 +361,83 @@
       "sizeBytes": 20,
       "sha256": "60365d6a5c6085bbe847678473adc580c4ab0defbf19a57bff96c89ac24e4c6f",
       "expectedError": "corruptFile"
+    },
+    {
+      "file": "chapters.m4b",
+      "format": "m4b",
+      "sizeBytes": 2222,
+      "sha256": "33499c6cb18de0dc83027cf156a67ed347874d773011d691c776dc874623698c",
+      "expected": {
+        "title": "The Hobbit",
+        "author": "J. R. R. Tolkien",
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 3000,
+        "hasCover": true,
+        "chapterCount": 3,
+        "coverWidth": 64,
+        "coverHeight": 64
+      }
+    },
+    {
+      "file": "chapters.mp3",
+      "format": "mp3",
+      "sizeBytes": 6663,
+      "sha256": "6bc276af17a62c90b2651240d74c7f5e859960dd318dd271e68e94b5107fdb56",
+      "expected": {
+        "title": "The Hobbit",
+        "author": "J. R. R. Tolkien",
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 3000,
+        "hasCover": false,
+        "chapterCount": 3
+      }
+    },
+    {
+      "file": "chapters-v23.mp3",
+      "format": "mp3",
+      "sizeBytes": 6639,
+      "sha256": "4f789779a0b127c32ba9636425b4abf9c1fd8b3e1a3f03bf3a28fd45b13af333",
+      "expected": {
+        "title": "The Hobbit",
+        "author": "J. R. R. Tolkien",
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 3000,
+        "hasCover": false,
+        "chapterCount": 3
+      }
+    },
+    {
+      "file": "chapters.flac",
+      "format": "flac",
+      "sizeBytes": 8978,
+      "sha256": "4f3e00f02c4b76fa15459323c3184c5788eebced03e4a81336f3388e0d0c33e4",
+      "expected": {
+        "title": "The Hobbit",
+        "author": "J. R. R. Tolkien",
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 3000,
+        "hasCover": false,
+        "chapterCount": 3
+      }
+    },
+    {
+      "file": "chapters.opus",
+      "format": "opus",
+      "sizeBytes": 2889,
+      "sha256": "2172e12e667874a18c7cbfba0e43993372d70472d94480027c989087c2249384",
+      "expected": {
+        "title": "The Hobbit",
+        "author": "J. R. R. Tolkien",
+        "album": null,
+        "trackNumber": null,
+        "durationMs": 3007,
+        "hasCover": false,
+        "chapterCount": 3
+      }
     }
   ]
 }
