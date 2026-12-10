@@ -4235,12 +4235,12 @@ Log:
 ### PLG-114 Implement the unpacked-source adapter in `packages/golpo_plugin_host/lib/src/install/unpacked_source.dart`: relative-bundle-name rules (`package.bundle-path-invalid`, `package.bundle-other-host`, `package.bundle-missing`), shared 5 MB / 256 KB budgets, and staging output identical to the archive reader
 status: doing
 agent: plg-114
-lease: 2026-12-10T13:22:39Z
+lease: 2026-12-10T13:26:19Z
 depends: PLG-113, PLG-107
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-10T12:37:39Z
+updated: 2026-12-10T12:41:19Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.14. Model tier: opus.
 
@@ -4251,6 +4251,7 @@ Acceptance:
 Log:
 - 2026-12-10T12:11:10Z lead: moved to ready
 - 2026-12-10T12:37:39Z plg-114: claimed
+- 2026-12-10T12:41:19Z plg-114: heartbeat
 
 ### PLG-115 Enforce the mandatory `bundle.sha256` (`package.hash-missing`, `package.hash-mismatch`) and run signature, canonical-form and API-version checks on unpacked staging before any bundle parse, with fixtures in `tools/plugin-fixtures/`
 status: backlog
@@ -5416,25 +5417,29 @@ Log:
 - 2026-12-10T10:46:50Z plg-416: done
 
 ### PLG-417 Contract security tests for texts: descriptor with a content key, off-allowlist URL, mismatched or unknown format, two files, oversize size, price on a text item, and a hostile `searchTexts` (loop, 3 MB output, 10,000 items)
-status: doing
+status: done
 agent: plg-417
-lease: 2026-12-10T13:18:45Z
 depends: PLG-416, PLG-213
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T12:33:45Z
+updated: 2026-12-10T12:42:21Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.17. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/texts_abuse_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/texts_abuse_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T12:11:10Z lead: moved to ready
 - 2026-12-10T12:12:51Z plg-417: claimed
 - 2026-12-10T12:33:45Z plg-417: heartbeat
+- 2026-12-10T12:42:20Z plg-417: heartbeat
+- 2026-12-10T12:42:21Z plg-417: checked acceptance item 1
+- 2026-12-10T12:42:21Z plg-417: checked acceptance item 2
+- 2026-12-10T12:42:21Z plg-417: 259 texts abuse tests (031e3cd + merge db15c79); no attack succeeded; make check green; observations in report
+- 2026-12-10T12:42:21Z plg-417: done
 
 ### PLG-418 Document `searchTexts` and `getTextDownload` in `packages/golpo_plugin_host/doc/host-api-v1.md` and turn the texts @plugin-host-api scenarios green
 status: backlog
