@@ -7415,25 +7415,28 @@ Log:
 - 2026-12-10T06:07:10Z ref-102: done
 
 ### REF-103 Write `types/host.d.ts` for host API 1.0 (apiVersion, fetch with User-Agent pass-through, storage, secureStorage, auth with `callbackUrl` and only for `account`, settings, log, PluginError) from `host-api-v1.md`, with type tests
-status: doing
+status: done
 agent: ref-103
-lease: 2026-12-10T17:34:10Z
 depends: REF-102, PLG-413, PLG-423
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T16:49:10Z
+updated: 2026-12-10T17:00:39Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:types passes the valid and wrong-shape fixtures
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:types passes the valid and wrong-shape fixtures
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T16:32:14Z lead: moved to ready
 - 2026-12-10T16:34:48Z ref-103: claimed
 - 2026-12-10T16:49:10Z ref-103: heartbeat
+- 2026-12-10T17:00:38Z ref-103: checked acceptance item 1
+- 2026-12-10T17:00:38Z ref-103: checked acceptance item 2
+- 2026-12-10T17:00:39Z ref-103: host.d.ts, contracts.d.ts, test:types (195 wrong uses), drift guard; merged main, make check green
+- 2026-12-10T17:00:39Z ref-103: done
 
 ### REF-104 Write `types/entry-points.d.ts` and the `definePlugin` helper that gates entry points by declared capabilities and `apiVersion`, including the manifest's `permissions.signIn`, details `sampleUrl` and `sizeBytes`, `acquire(id, method, { confirmationToken })`, descriptors and `contentKey`
 status: backlog
