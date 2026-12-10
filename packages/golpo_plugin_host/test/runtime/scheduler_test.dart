@@ -60,6 +60,7 @@ async function search(mode, arg) {
     case 'throw': throw new Error('boom');
     case 'reject': return Promise.reject(new Error('nope'));
     case 'code': { const e = new Error('coded'); e.code = arg; e.retryAfterSeconds = 5; throw e; }
+    case 'pluginError': throw host.PluginError(arg, 'coded', { retryAfterSeconds: 5 });
     case 'wait': return await host.fetch('w');
     case 'waitThenThrow': { await host.fetch('t'); throw new Error('late boom'); }
   }
@@ -262,11 +263,10 @@ final class _Harness {
       wallClock: () => DateTime.utc(2026, 12, 10),
       observerFor: (id) => observers.putIfAbsent(id, RecordingObserver.new),
       onSuspended: suspended.add,
-      runtimeFactory: (bundle, members, observer) {
+      runtimeFactory: (bundle, observer) {
         final rt = PluginRuntime(
           bundle,
           limits: limits[bundle.pluginId] ?? _fast,
-          hostMembers: members,
           hostDispatcher: dispatcher,
           observer: observer,
           clock: clock,
@@ -300,7 +300,7 @@ final class _Harness {
   }) async {
     final bundle = _bundle(source, capabilities: capabilities, id: id);
     if (sandbox != null) limits[bundle.pluginId] = sandbox;
-    await scheduler.register(bundle, hostMembers: const ['fetch']);
+    await scheduler.register(bundle);
     return bundle.pluginId;
   }
 
@@ -326,6 +326,8 @@ PluginBundle _bundle(
     capabilities: capabilities,
     bundlePath: file.path,
     sha256: _sha(file.readAsBytesSync()),
+    // Grants `host.fetch`.
+    networkDomains: const ['example.org'],
   );
 }
 
@@ -631,52 +633,31 @@ void main() {
   });
 
   group('fault counting', () {
-    test('countsAsFault: every plugin-fault except the non-fault codes of '
-        'the error taxonomy', () {
-      PluginFaultEvent event(PluginFault fault) => PluginFaultEvent(
-        pluginId: 'p',
-        fault: fault,
-        runtimeDiscarded: false,
-        workerAbandoned: false,
-        callId: 1,
-        entryPoint: 'search',
-      );
-      for (final reason in PluginFaultReason.values) {
-        expect(countsAsFault(event(PluginFault(reason))), isTrue);
-      }
-      for (final code in [
-        'auth-required',
-        'not-entitled',
-        'rate-limited',
-        'network',
-      ]) {
+    test('an Error that only imitates a taxonomy error is a fault and '
+        'counts', () async {
+      final h = _Harness();
+      final id = await h.install(_modes);
+      for (var i = 0; i < pluginFaultSuspendThreshold; i++) {
         expect(
-          countsAsFault(
-            event(
-              PluginFault(
-                PluginFaultReason.exception,
-                thrown: PluginThrown(code: code),
-              ),
-            ),
-          ),
-          isFalse,
-          reason: code,
+          await h.call(id, 'code', arg: 'network'),
+          _fault(PluginFaultReason.exception),
         );
       }
-      for (final code in ['plugin-fault', 'made-up', null]) {
+      expect(h.scheduler.suspensionOf(id), isNotNull);
+      expect(h.obs(id).faults, hasLength(pluginFaultSuspendThreshold));
+    });
+
+    test('a host.PluginError with code plugin-fault or an unknown code is a '
+        'fault and counts', () async {
+      final h = _Harness();
+      final id = await h.install(_modes);
+      for (var i = 0; i < pluginFaultSuspendThreshold; i++) {
         expect(
-          countsAsFault(
-            event(
-              PluginFault(
-                PluginFaultReason.exception,
-                thrown: PluginThrown(code: code),
-              ),
-            ),
-          ),
-          isTrue,
-          reason: '$code',
+          await h.call(id, 'pluginError', arg: i.isEven ? 'plugin-fault' : 'x'),
+          _fault(PluginFaultReason.exception),
         );
       }
+      expect(h.scheduler.suspensionOf(id), isNotNull);
     });
 
     test('4 faults, then one exactly 10 minutes after the first, do not '
@@ -761,7 +742,10 @@ void main() {
         'network',
       ]) {
         for (var i = 0; i < 2; i++) {
-          await h.call(id, 'code', arg: code);
+          expect(
+            await h.call(id, 'pluginError', arg: code),
+            isA<PluginReportedError>().having((e) => e.code, 'code', code),
+          );
         }
       }
       for (var i = 0; i < pluginFaultSuspendThreshold; i++) {
@@ -774,7 +758,7 @@ void main() {
         expect(await call, isA<PluginCallCancelled>());
         await Future.wait(more);
       }
-      expect(h.obs(id).faults, hasLength(8), reason: 'reported, not counted');
+      expect(h.obs(id).faults, isEmpty, reason: 'not faults at all');
       expect(h.scheduler.suspensionOf(id), isNull);
       expect(await h.call(id, 'count'), isA<int>());
     });
@@ -866,14 +850,8 @@ void main() {
 
       // The app restarts with the same store.
       final restarted = _Harness(store: store);
-      await restarted.scheduler.register(
-        _bundle(_modes, id: faulty),
-        hostMembers: const ['fetch'],
-      );
-      await restarted.scheduler.register(
-        _bundle(_modes, id: spender),
-        hostMembers: const ['fetch'],
-      );
+      await restarted.scheduler.register(_bundle(_modes, id: faulty));
+      await restarted.scheduler.register(_bundle(_modes, id: spender));
       expect(restarted.scheduler.suspensionOf(faulty), isNull);
       expect(await restarted.call(faulty, 'count'), 1);
       expect(
@@ -957,7 +935,7 @@ void main() {
       final req = await h.dispatcher.waitFor(id);
       final queued = [h.call(id, 'count'), h.call(id, 'count')];
       final v2 = _bundle(_modes.replaceAll("'v1:'", "'v2:'"), id: id);
-      final replaced = h.scheduler.replace(v2, hostMembers: const ['fetch']);
+      final replaced = h.scheduler.replace(v2);
       for (final q in queued) {
         expect(await q, isA<PluginReplaced>());
       }

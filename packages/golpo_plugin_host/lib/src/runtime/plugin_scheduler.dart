@@ -31,10 +31,23 @@
 ///   waiting in its own plugin's queue (so [pluginQueueWaitLimit] still
 ///   bounds it, with `queue-wait`) until a slot frees. Plugins wait for a
 ///   slot in FIFO order of their arrival, so none is starved.
-/// - **Fault counting.** Every [PluginFaultEvent] that [countsAsFault]
-///   accepts is counted in a sliding [pluginFaultWindow] on the injected
-///   clock; the [pluginFaultSuspendThreshold]th suspends the plugin
-///   ([SuspensionReason.repeatedFaults]).
+/// - **Fault counting.** Every [PluginFaultEvent] is counted in a sliding
+///   [pluginFaultWindow] on the injected clock; the
+///   [pluginFaultSuspendThreshold]th suspends the plugin
+///   ([SuspensionReason.repeatedFaults]). Faults are every `plugin-fault`
+///   of a load or call (limits, timeouts, refused output, runtime errors,
+///   missing entry points, uncaught exceptions, as the spec's "Crash
+///   containment" lists), including a thrown value that only looks like a
+///   taxonomy error (an `Error` with a `code` property) and a
+///   `host.PluginError` with code `plugin-fault` or an unknown code. A
+///   genuine `host.PluginError` with code `auth-required`, `not-entitled`,
+///   `rate-limited` or `network` is not a fault: the runtime turns it into
+///   a [PluginReportedError] and never reports it here (task 3.2). Host
+///   refusals ([PluginRateLimited]), cancellations, disposal and damaged
+///   bundles are not faults either.
+/// - **Host API.** Each runtime grants its plugin the host members its
+///   verified facts allow ([PluginBundle], `HostApiSurface.grant`); callers
+///   do not pass member lists.
 /// - **Suspension.** Queued calls fail with [PluginSuspended], a call still
 ///   running is cancelled with it (the faulting call itself ends with its
 ///   own fault), new calls are refused with it, the runtime is freed and
@@ -79,28 +92,6 @@ final class CallCancellation {
     if (!_done.isCompleted) _done.complete();
   }
 }
-
-/// Whether [event] counts toward suspension: every `plugin-fault` of a load
-/// or call (limits, timeouts, refused output, runtime errors, missing entry
-/// points, uncaught exceptions, as the spec's "Crash containment" lists),
-/// except a plugin's deliberate `host.PluginError` with one of the
-/// non-fault codes of the error taxonomy (`auth-required`, `not-entitled`,
-/// `rate-limited`, `network`), which the gateway (task 3.2) maps to those
-/// codes. Host refusals ([PluginRateLimited]), cancellations, disposal and
-/// damaged bundles never reach here: they are not faults.
-bool countsAsFault(PluginFaultEvent event) {
-  final fault = event.fault;
-  if (fault.reason != PluginFaultReason.exception) return true;
-  final code = fault.thrown?.code;
-  return !_nonFaultCodes.contains(code);
-}
-
-const _nonFaultCodes = {
-  'auth-required',
-  'not-entitled',
-  'rate-limited',
-  'network',
-};
 
 /// A plugin taken out of service.
 final class PluginSuspension {
@@ -203,10 +194,10 @@ final class PluginRuntimeStatus {
 }
 
 /// Creates the runtime of [bundle]; it must use [observer] and should
-/// measure time on the scheduler's clock.
+/// measure time on the scheduler's clock. The runtime grants the host
+/// members itself, from [bundle].
 typedef PluginRuntimeFactory = PluginRuntime Function(
   PluginBundle bundle,
-  List<String> hostMembers,
   PluginCallObserver observer,
 );
 
@@ -232,9 +223,8 @@ final class PluginScheduler {
        _wallClock = wallClock ?? DateTime.now {
     _factory =
         runtimeFactory ??
-        (bundle, members, observer) => PluginRuntime(
+        (bundle, observer) => PluginRuntime(
           bundle,
-          hostMembers: members,
           hostDispatcher: hostDispatcher,
           logSink: logSink,
           observer: observer,
@@ -292,11 +282,9 @@ final class PluginScheduler {
   /// Installs [bundle]'s plugin: from now on [call] reaches it. A
   /// suspension kept in [store] (one that survives restarts) applies at
   /// once. Throws [StateError] when the id is already installed (use
-  /// [replace]) or the scheduler is disposed.
-  Future<void> register(
-    PluginBundle bundle, {
-    List<String> hostMembers = const [],
-  }) async {
+  /// [replace]) or the scheduler is disposed. The plugin's host members
+  /// follow from [bundle] (its API version, capabilities and permissions).
+  Future<void> register(PluginBundle bundle) async {
     _checkOpen();
     final id = bundle.pluginId;
     void checkNew() {
@@ -311,8 +299,7 @@ final class PluginScheduler {
     // applies.
     final stored = await store.read(id);
     checkNew();
-    final slot = _Slot(id, clock.now, List.unmodifiable(hostMembers))
-      ..extra = observerFor?.call(id);
+    final slot = _Slot(id, clock.now)..extra = observerFor?.call(id);
     slot.runtime = _newRuntime(slot, bundle);
     _slots[id] = slot;
     if (stored != null) {
@@ -327,11 +314,11 @@ final class PluginScheduler {
   /// delivered to neither); calls made from now on run on the new version.
   /// A suspension and the fault window carry over (an update does not
   /// re-enable a paused plugin). Completes when the old runtime is disposed.
-  Future<void> replace(PluginBundle bundle, {List<String>? hostMembers}) async {
+  /// The new version's host members follow from [bundle].
+  Future<void> replace(PluginBundle bundle) async {
     _checkOpen();
     final slot = _slots[bundle.pluginId];
     if (slot == null) throw StateError('plugin ${bundle.pluginId} unknown');
-    if (hostMembers != null) slot.hostMembers = List.unmodifiable(hostMembers);
     _failQueue(slot, PluginReplaced(slot.id));
     final old = slot.runtime;
     slot.runtime = _newRuntime(slot, bundle);
@@ -386,7 +373,9 @@ final class PluginScheduler {
   /// [PluginRateLimited] (queue full, or waited too long), [PluginSuspended],
   /// [PluginNotInstalled], [PluginReplaced], [PluginCallCancelled] (through
   /// [cancellation]), [PluginRuntimeDisposed], or what the runtime fails
-  /// with ([PluginFault], [PluginDamaged]). An undeclared [entryPoint]
+  /// with ([PluginReportedError] for the plugin's own `auth-required`,
+  /// `not-entitled`, `rate-limited` or `network`; [PluginFault] for a
+  /// `plugin-fault`; [PluginDamaged]). An undeclared [entryPoint]
   /// ([ArgumentError]) or arguments that are not JSON
   /// ([JsonUnsupportedObjectError]) fail before anything is queued.
   Future<Object?> call(
@@ -531,7 +520,6 @@ final class PluginScheduler {
 
   void _onFault(_Slot slot, PluginFaultEvent event) {
     if (slot.removed || slot.suspension != null) return;
-    if (!countsAsFault(event)) return;
     final now = clock.now;
     slot.faults.add((now, event));
     while (slot.faults.isNotEmpty &&
@@ -783,7 +771,7 @@ final class PluginScheduler {
   // -------------------------------------------------------------------------
 
   PluginRuntime _newRuntime(_Slot slot, PluginBundle bundle) =>
-      _factory(bundle, slot.hostMembers, _SlotObserver(this, slot));
+      _factory(bundle, _SlotObserver(this, slot));
 
   void _failQueue(_Slot slot, PluginRuntimeException error) {
     final waiting = [...slot.queue];
@@ -802,11 +790,10 @@ final class PluginScheduler {
 
 /// One installed plugin.
 final class _Slot {
-  _Slot(this.id, this.lastUsed, this.hostMembers);
+  _Slot(this.id, this.lastUsed);
 
   final String id;
   late PluginRuntime runtime;
-  List<String> hostMembers;
   final queue = Queue<_PendingCall>();
   _PendingCall? running;
   bool pumping = false;

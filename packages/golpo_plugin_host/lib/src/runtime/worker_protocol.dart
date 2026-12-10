@@ -8,7 +8,7 @@
 /// | Direction | `t` | `id` | Other fields |
 /// | --- | --- | --- | --- |
 /// | worker → main | `hello` | 0 | `port` |
-/// | main → worker | `load` | request id | `bundlePath`, `sha256`, `entryPoints`, `hostMembers`, limits, `cancelFlag` |
+/// | main → worker | `load` | request id | `bundlePath`, `sha256`, `entryPoints`, `hostMembers`, `apiVersion`, limits, `cancelFlag` |
 /// | main → worker | `call` | call id | `entryPoint`, `args` (JSON array) |
 /// | worker → main | `host` | host request id (chosen by the shim) | `call`, `member`, `args` (JSON array) |
 /// | main → worker | `hostResult` | host request id | `call`, `json` (JSON array of one value) |
@@ -152,6 +152,7 @@ sealed class WorkerMessage {
         expectedSha256: field<String>('sha256'),
         entryPoints: field<List<Object?>>('entryPoints').cast<String>(),
         hostMembers: field<List<Object?>>('hostMembers').cast<String>(),
+        apiVersion: field<String>('apiVersion'),
         limits: SandboxLimits(
           memoryBytes: field<int>('memoryBytes'),
           stackBytes: field<int>('stackBytes'),
@@ -246,7 +247,8 @@ final class WorkerHello extends WorkerMessage {
 
 /// Main to worker: read the bundle at [bundlePath], check its SHA-256
 /// against [expectedSha256], create the sandbox under [limits], install the
-/// frozen `host` object (the `log.*` members plus [hostMembers]), evaluate
+/// frozen `host` object (the `log.*` members plus [hostMembers], with
+/// `host.apiVersion` [apiVersion] and `host.PluginError`), evaluate
 /// the bundle once and check that every one of [entryPoints] is a function.
 /// [cancelFlagAddress] is the native int32 cancel flag the main isolate owns
 /// (design D4: native memory shared across isolates); it is freed only
@@ -259,6 +261,7 @@ final class LoadRequest extends WorkerMessage {
     required this.entryPoints,
     required this.limits,
     required this.cancelFlagAddress,
+    required this.apiVersion,
     this.hostMembers = const [],
   });
 
@@ -269,6 +272,10 @@ final class LoadRequest extends WorkerMessage {
   /// The async host members granted to the plugin (`fetch`,
   /// `storage.get`, ...), in the order the worker defines them.
   final List<String> hostMembers;
+
+  /// The plugin's negotiated API version (`major.minor`), shown to it as
+  /// `host.apiVersion`.
+  final String apiVersion;
   final SandboxLimits limits;
   final int cancelFlagAddress;
 
@@ -281,6 +288,7 @@ final class LoadRequest extends WorkerMessage {
     'sha256': expectedSha256,
     'entryPoints': entryPoints,
     'hostMembers': hostMembers,
+    'apiVersion': apiVersion,
     'memoryBytes': limits.memoryBytes,
     'stackBytes': limits.stackBytes,
     'cpuBudgetUs': limits.cpuBudget.inMicroseconds,
@@ -531,6 +539,7 @@ final class ErrorReply extends WorkerMessage {
                   'code': thrown.code,
                   'reason': thrown.reason,
                   'retryAfterSeconds': thrown.retryAfterSeconds,
+                  'origin': thrown.origin?.wireName,
                 },
         },
       PluginDamaged(error: final e) => {
@@ -559,16 +568,21 @@ PluginThrown? _thrownFromWire(Object? wire) {
   final code = wire['code'];
   final reason = wire['reason'];
   final retry = wire['retryAfterSeconds'];
+  final originName = wire['origin'];
+  final origin = PluginErrorOrigin.fromWireName(
+    originName is String ? originName : null,
+  );
   if (name is! String ||
       name.length > 256 ||
       message is! String ||
       message.length > maxWorkerErrorChars ||
       code is! String? ||
-      (code != null && code.length > 1024) ||
+      (code != null && code.length > 64) ||
       reason is! String? ||
-      (reason != null && reason.length > 1024) ||
+      (reason != null && reason.length > 64) ||
       retry is! num? ||
-      (retry != null && !retry.isFinite)) {
+      (retry != null && !retry.isFinite) ||
+      (originName != null && origin == null)) {
     throw const FormatException('bad thrown value');
   }
   return PluginThrown(
@@ -577,6 +591,7 @@ PluginThrown? _thrownFromWire(Object? wire) {
     code: code,
     reason: reason,
     retryAfterSeconds: retry,
+    origin: origin,
   );
 }
 

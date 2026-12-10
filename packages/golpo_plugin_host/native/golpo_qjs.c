@@ -57,6 +57,9 @@
 #define ERROR_MESSAGE_CAP 4096
 #define ERROR_STACK_CAP 16384
 #define PROTO_WALK_MAX 32
+/* JS_ARENA_SIZE of the vendored quickjs-ng (quickjs-amalgam.c): the largest
+ * single allocation its arena allocator makes for small blocks. */
+#define ENGINE_ARENA_BYTES ((size_t)4096)
 
 /* ------------------------------------------------------------------------ */
 /* Sandbox */
@@ -153,7 +156,36 @@ struct golpo_qjs_sandbox {
   size_t host_bytes; /* JSON bytes of queued (not yet taken) entries */
   uint32_t host_last_id;
   uint32_t host_dropped;
+
+  /* Class of `host.PluginError` instances (API version 5), registered by
+   * golpo_qjs_host_install; 0 before. Only the shim creates objects of this
+   * class, so the class id is the brand the host reads thrown values by. */
+  JSClassID class_plugin_error;
 };
+
+/* The fields of one `host.PluginError` instance (API version 5), kept as
+ * the object's opaque data, outside anything plugin code can reach or
+ * change. Allocated with the runtime's (counting) allocator; the values are
+ * strings or JS_UNDEFINED, which need no GC marking. */
+typedef struct plugin_error_rec {
+  JSValue code;
+  JSValue message;
+  JSValue reason;
+  JSValue stack;
+  bool has_retry;
+  double retry;
+  /* Created by the host (a rejected host call or a shim refusal), never by
+   * plugin code. */
+  bool from_host;
+} plugin_error_rec;
+
+/* The record of `v` when it is a PluginError created by this shim (never
+ * through a proxy), else NULL. Runs no JS. */
+static plugin_error_rec *plugin_error_of(const golpo_qjs_sandbox *sb,
+                                         JSValueConst v) {
+  if (sb->class_plugin_error == 0 || !JS_IsObject(v)) return NULL;
+  return JS_GetOpaque(v, sb->class_plugin_error);
+}
 
 static void host_clear(golpo_qjs_sandbox *sb);
 
@@ -552,7 +584,21 @@ static int32_t finish_thrown(golpo_qjs_sandbox *sb, JSValue exc,
     return result_code(out, sb->fault, fault_message(sb->fault));
   }
 
-  if (JS_IsError(exc)) {
+  plugin_error_rec *rec = plugin_error_of(sb, exc);
+  if (rec != NULL) {
+    /* Everything from the record fixed at construction: no property of the
+     * object (or of a prototype the plugin may have changed) is read. */
+    copy_text("PluginError", &out->error_name, &out->error_name_len);
+    if (JS_IsString(rec->message)) {
+      copy_js_string(ctx, rec->message, ERROR_MESSAGE_CAP, &out->error_message,
+                     &out->error_message_len);
+    }
+    if (JS_IsString(rec->stack)) {
+      copy_js_string(ctx, rec->stack, ERROR_STACK_CAP, &out->error_stack,
+                     &out->error_stack_len);
+    }
+    thrown_details(sb, exc, out);
+  } else if (JS_IsError(exc)) {
     error_name(ctx, exc, &out->error_name, &out->error_name_len);
     own_string(ctx, exc, "message", ERROR_MESSAGE_CAP, &out->error_message,
                &out->error_message_len);
@@ -567,7 +613,6 @@ static int32_t finish_thrown(golpo_qjs_sandbox *sb, JSValue exc,
       }
       JS_FreeValue(ctx, st);
     }
-    thrown_details(sb, exc, out);
   } else if (JS_IsString(exc) || JS_IsNumber(exc) || JS_IsBool(exc) ||
              JS_IsNull(exc) || JS_IsUndefined(exc) || JS_IsBigInt(exc)) {
     /* Primitives convert without running JS. */
@@ -1057,7 +1102,13 @@ static int ser_object(ser *s, JSValueConst obj) {
    * holding undefined (omitted from the output) are charged too. */
   size_t remaining = s->limit - s->len;
   size_t left = remaining >= 1 ? (remaining - 1) / 5 : 0;
-  sb->soft_cap = (left + 1) * sizeof(JSPropertyEnum);
+  /* Never below one engine arena chunk: quickjs-ng serves small
+   * allocations from arenas of ENGINE_ARENA_BYTES and allocates a new chunk
+   * whenever one fills up, which can happen inside the key listing (task
+   * 3.2 found such a spurious refusal). A table that size or smaller is
+   * harmless to build; the count check below still refuses it. */
+  size_t cap = (left + 1) * sizeof(JSPropertyEnum);
+  sb->soft_cap = cap > ENGINE_ARENA_BYTES ? cap : ENGINE_ARENA_BYTES;
   sb->soft_refused = false;
   int r = JS_GetOwnPropertyNames(
       ctx, &tab, &n, obj,
@@ -1287,57 +1338,95 @@ static int own_data(JSContext *ctx, JSValueConst obj, const char *name,
   return 1;
 }
 
-/* (API version 4) The error-taxonomy fields of a thrown Error, as a small
- * JSON object in out->json: own data properties `code` and `reason`
- * (strings) and `retryAfterSeconds` (a finite number), read without running
- * plugin code. Nothing is written when none is present or the record would
- * exceed GOLPO_QJS_MAX_THROWN_DETAIL_BYTES. */
-static void thrown_details(golpo_qjs_sandbox *sb, JSValueConst exc,
-                           golpo_qjs_result *out) {
-  JSContext *ctx = sb->ctx;
-  static const char *const names[] = {"code", "reason", "retryAfterSeconds"};
-  JSValue rec = JS_UNDEFINED;
-  for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
-    JSValue v = JS_UNDEFINED;
-    if (own_data(ctx, exc, names[i], &v) != 1) continue;
-    bool usable = i < 2 ? JS_IsString(v) : JS_IsNumber(v);
-    if (usable && i == 2) {
-      double d = 0;
-      usable = JS_ToFloat64(ctx, &d, v) == 0 && isfinite(d);
-    }
-    if (!usable) {
-      JS_FreeValue(ctx, v);
-      continue;
-    }
-    if (JS_IsUndefined(rec)) {
-      rec = JS_NewObjectProto(ctx, sb->object_proto);
-      if (JS_IsException(rec)) {
-        clear_exception(ctx);
-        JS_FreeValue(ctx, v);
-        return;
-      }
-    }
-    if (JS_DefinePropertyValueStr(ctx, rec, names[i], v, JS_PROP_C_W_E) < 0) {
-      clear_exception(ctx);
-    }
-  }
-  if (JS_IsUndefined(rec)) return;
+/* Longest `code` or `reason` (UTF-8 bytes) carried in the error-taxonomy
+ * record; a longer one is left out (it cannot be a valid value). */
+#define THROWN_FIELD_CAP 64
+
+/* Serialises `rec` (consumed) into out->json under
+ * GOLPO_QJS_MAX_THROWN_DETAIL_BYTES; false when it does not fit or is
+ * refused. */
+static bool thrown_record_json(golpo_qjs_sandbox *sb, JSValue rec,
+                               golpo_qjs_result *out) {
   path_seg path[GOLPO_QJS_MAX_VALUE_DEPTH + 1];
   ser s;
   memset(&s, 0, sizeof s);
   s.sb = sb;
-  s.ctx = ctx;
+  s.ctx = sb->ctx;
   s.path = path;
   s.limit = GOLPO_QJS_MAX_THROWN_DETAIL_BYTES;
   int st = ser_value(&s, rec);
-  JS_FreeValue(ctx, rec);
-  if (st == ST_OK) {
-    s.buf[s.len] = '\0';
-    free(out->json);
-    out->json = s.buf;
-    out->json_len = s.len;
-  } else {
+  JS_FreeValue(sb->ctx, rec);
+  if (st != ST_OK) {
     free(s.buf);
+    return false;
+  }
+  s.buf[s.len] = '\0';
+  free(out->json);
+  out->json = s.buf;
+  out->json_len = s.len;
+  return true;
+}
+
+/* Adds the string `v` to `rec` as `name` when it is at most
+ * THROWN_FIELD_CAP bytes of UTF-8. */
+static void thrown_text(JSContext *ctx, JSValueConst rec, const char *name,
+                        JSValueConst v) {
+  if (!JS_IsString(v)) return;
+  size_t len = 0;
+  const char *c = JS_ToCStringLen(ctx, &len, v);
+  if (c == NULL) {
+    clear_exception(ctx);
+    return;
+  }
+  JS_FreeCString(ctx, c);
+  if (len > THROWN_FIELD_CAP) return;
+  if (JS_DefinePropertyValueStr(ctx, rec, name, JS_DupValue(ctx, v),
+                                JS_PROP_C_W_E) < 0) {
+    clear_exception(ctx);
+  }
+}
+
+/* (API version 5) The error-taxonomy record of a thrown `host.PluginError`,
+ * as a small JSON object in out->json: `origin` ("plugin" or "host") always,
+ * and `code` and `reason` (strings of at most THROWN_FIELD_CAP bytes) and
+ * `retryAfterSeconds` (a finite number) when the instance has them. Read
+ * from the record fixed at construction, never from properties, so no
+ * plugin code runs and nothing the plugin changed afterwards matters. Any
+ * other thrown value, including an Error with own `code` properties or an
+ * object imitating a PluginError, gets no record (json NULL). */
+static void thrown_details(golpo_qjs_sandbox *sb, JSValueConst exc,
+                           golpo_qjs_result *out) {
+  JSContext *ctx = sb->ctx;
+  plugin_error_rec *pe = plugin_error_of(sb, exc);
+  if (pe == NULL) return;
+  const char *origin = pe->from_host ? "host" : "plugin";
+  for (int round = 0; round < 2; round++) {
+    JSValue rec = JS_NewObjectProto(ctx, sb->object_proto);
+    if (JS_IsException(rec)) {
+      clear_exception(ctx);
+      return;
+    }
+    /* Enumerable: the serializer reads only enumerable properties. */
+    if (JS_DefinePropertyValueStr(ctx, rec, "origin",
+                                  JS_NewString(ctx, origin),
+                                  JS_PROP_C_W_E) < 0) {
+      clear_exception(ctx);
+      JS_FreeValue(ctx, rec);
+      return;
+    }
+    /* Second round: the origin alone (a field was refused, for example a
+     * string with a lone surrogate). */
+    if (round == 0) {
+      thrown_text(ctx, rec, "code", pe->code);
+      thrown_text(ctx, rec, "reason", pe->reason);
+      if (pe->has_retry && isfinite(pe->retry) &&
+          JS_DefinePropertyValueStr(ctx, rec, "retryAfterSeconds",
+                                    JS_NewFloat64(ctx, pe->retry),
+                                    JS_PROP_C_W_E) < 0) {
+        clear_exception(ctx);
+      }
+    }
+    if (thrown_record_json(sb, rec, out)) return;
   }
 }
 
@@ -2492,31 +2581,215 @@ static int args_to_json(golpo_qjs_sandbox *sb, int argc, JSValueConst *argv,
   return st;
 }
 
-/* Defines a string data property (writable, configurable). */
-static int define_text(JSContext *ctx, JSValueConst obj, const char *name,
-                       const char *text) {
-  JSValue v = JS_NewString(ctx, text);
-  if (JS_IsException(v)) return -1;
-  return JS_DefinePropertyValueStr(ctx, obj, name, v,
-                                   JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
+/* ---- host.PluginError (API version 5) ----------------------------------
+ *
+ * `host.PluginError(code, message, { reason, retryAfterSeconds })` (with or
+ * without `new`) creates an object of a class only this shim can create:
+ * its prototype is a frozen `PluginError.prototype` whose prototype is the
+ * realm's intrinsic Error.prototype (taken before any plugin code ran), so
+ * `instanceof host.PluginError` and `instanceof Error` hold. The fields are
+ * copied, at construction, into a record kept as the object's opaque data;
+ * the object shows them as non-writable, non-configurable own properties
+ * and is frozen. The host reads only the record (finish_thrown,
+ * thrown_details): replacing Error, Error.prototype, Object.prototype or
+ * Symbol.hasInstance, or defining accessors, cannot change what the host
+ * sees, and an object that merely looks like a PluginError (a plain object,
+ * an Error with a `code`, Object.create(PluginError.prototype), a Proxy
+ * around a real one) has no record and is not one.
+ *
+ * Arguments: `code` must be a string; `message` a string or undefined;
+ * `options` undefined, null or an object whose OWN DATA properties
+ * `reason` (a string) and `retryAfterSeconds` (a number) are read
+ * (accessors are ignored and never called; a proxy is refused). Anything
+ * else throws a TypeError. Validating the code and bounding the fields is
+ * the host's job (it normalises what it reads), so an unknown code is
+ * accepted here and reported by the host as `plugin-fault`.
+ *
+ * Rejections of host calls (golpo_qjs_host_settle with ok 0, and the
+ * shim's own refusals) are PluginError instances too, marked as created by
+ * the host, so plugin code can test `e.code` and rethrow them unchanged. */
+
+static void plugin_error_finalizer(JSRuntime *rt, JSValueConst val) {
+  JSClassID cid = 0;
+  plugin_error_rec *rec = JS_GetAnyOpaque(val, &cid);
+  if (rec == NULL) return;
+  JS_FreeValueRT(rt, rec->code);
+  JS_FreeValueRT(rt, rec->message);
+  JS_FreeValueRT(rt, rec->reason);
+  JS_FreeValueRT(rt, rec->stack);
+  js_free_rt(rt, rec);
 }
 
-/* A promise rejected with an Error carrying the error-taxonomy fields
- * `code` ("plugin-fault"), `reason` and `message` (name "PluginError"),
- * created from the realm's intrinsics. Used for refusals the shim decides
- * itself, before anything reaches the host. */
+static const JSClassDef plugin_error_class = {
+    .class_name = "PluginError",
+    .finalizer = plugin_error_finalizer,
+};
+
+/* Defines a read-only, non-enumerable own property (consumes `v`). */
+static int define_fixed(JSContext *ctx, JSValueConst obj, const char *name,
+                        JSValue v) {
+  return JS_DefinePropertyValueStr(ctx, obj, name, v, 0);
+}
+
+/* Creates a PluginError. `code`, `message` and `reason` are strings or
+ * JS_UNDEFINED and are consumed. Returns the new object or JS_EXCEPTION. */
+static JSValue plugin_error_new(golpo_qjs_sandbox *sb, JSValue code,
+                                JSValue message, JSValue reason,
+                                bool has_retry, double retry, bool from_host) {
+  JSContext *ctx = sb->ctx;
+  JSValue stack = JS_UNDEFINED;
+  /* The stack of an engine Error made here: the plugin's call site. The
+   * intrinsic getter returns the engine's own text and runs no JS. */
+  JSValue probe = JS_NewError(ctx);
+  if (!JS_IsException(probe)) {
+    stack = JS_Call(ctx, sb->stack_getter, probe, 0, NULL);
+    if (JS_IsException(stack)) clear_exception(ctx);
+    if (!JS_IsString(stack)) {
+      JS_FreeValue(ctx, stack);
+      stack = JS_UNDEFINED;
+    }
+    JS_FreeValue(ctx, probe);
+  } else {
+    clear_exception(ctx);
+  }
+  if (JS_IsUndefined(message)) message = JS_NewString(ctx, "");
+  JSValue obj = JS_UNDEFINED;
+  plugin_error_rec *rec = NULL;
+  if (sb->fault != GOLPO_QJS_OK || JS_IsException(message)) goto fail;
+  rec = js_mallocz(ctx, sizeof(*rec));
+  if (rec == NULL) goto fail;
+  obj = JS_NewObjectClass(ctx, sb->class_plugin_error);
+  if (JS_IsException(obj)) {
+    obj = JS_UNDEFINED;
+    goto fail;
+  }
+  if (define_fixed(ctx, obj, "message", JS_DupValue(ctx, message)) < 0 ||
+      (JS_IsString(code) &&
+       define_fixed(ctx, obj, "code", JS_DupValue(ctx, code)) < 0) ||
+      (JS_IsString(reason) &&
+       define_fixed(ctx, obj, "reason", JS_DupValue(ctx, reason)) < 0) ||
+      (has_retry && define_fixed(ctx, obj, "retryAfterSeconds",
+                                 JS_NewFloat64(ctx, retry)) < 0) ||
+      (JS_IsString(stack) &&
+       define_fixed(ctx, obj, "stack", JS_DupValue(ctx, stack)) < 0)) {
+    goto fail;
+  }
+  rec->code = code;
+  rec->message = message;
+  rec->reason = reason;
+  rec->stack = stack;
+  rec->has_retry = has_retry;
+  rec->retry = retry;
+  rec->from_host = from_host;
+  JS_SetOpaque(obj, rec);
+  if (JS_FreezeObject(ctx, obj) != 1) {
+    JS_FreeValue(ctx, obj); /* the finalizer frees the record */
+    if (!JS_HasException(ctx)) JS_ThrowInternalError(ctx, "out of memory");
+    return JS_EXCEPTION;
+  }
+  return obj;
+
+fail:
+  if (rec != NULL) js_free(ctx, rec);
+  JS_FreeValue(ctx, obj);
+  JS_FreeValue(ctx, code);
+  JS_FreeValue(ctx, message);
+  JS_FreeValue(ctx, reason);
+  JS_FreeValue(ctx, stack);
+  if (!JS_HasException(ctx)) JS_ThrowInternalError(ctx, "out of memory");
+  return JS_EXCEPTION;
+}
+
+static JSValue host_fault(JSContext *ctx);
+
+/* The `host.PluginError` function (called with or without `new`; a
+ * subclass's new.target is ignored: instances always have the intrinsic
+ * PluginError.prototype). */
+static JSValue plugin_error_ctor(JSContext *ctx, JSValueConst new_target,
+                                 int argc, JSValueConst *argv) {
+  (void)new_target;
+  golpo_qjs_sandbox *sb = JS_GetContextOpaque(ctx);
+  if (!sandbox_valid(sb) || sb->class_plugin_error == 0) {
+    return JS_ThrowTypeError(ctx, "PluginError unavailable");
+  }
+  if (sb->fault != GOLPO_QJS_OK) return host_fault(ctx);
+  JSValueConst code = argc > 0 ? argv[0] : JS_UNDEFINED;
+  JSValueConst message = argc > 1 ? argv[1] : JS_UNDEFINED;
+  JSValueConst options = argc > 2 ? argv[2] : JS_UNDEFINED;
+  if (!JS_IsString(code)) {
+    return JS_ThrowTypeError(ctx, "PluginError: code must be a string");
+  }
+  if (!JS_IsString(message) && !JS_IsUndefined(message)) {
+    return JS_ThrowTypeError(ctx, "PluginError: message must be a string");
+  }
+  JSValue reason = JS_UNDEFINED;
+  bool has_retry = false;
+  double retry = 0;
+  if (!JS_IsUndefined(options) && !JS_IsNull(options)) {
+    if (!JS_IsObject(options) || JS_IsProxy(options) ||
+        JS_IsFunction(ctx, options)) {
+      return JS_ThrowTypeError(ctx, "PluginError: options must be an object");
+    }
+    JSValue v = JS_UNDEFINED;
+    if (own_data(ctx, options, "reason", &v) == 1) {
+      if (JS_IsString(v)) {
+        reason = v;
+      } else {
+        bool undef = JS_IsUndefined(v);
+        JS_FreeValue(ctx, v);
+        if (!undef) {
+          return JS_ThrowTypeError(ctx,
+                                   "PluginError: reason must be a string");
+        }
+      }
+    }
+    v = JS_UNDEFINED;
+    if (own_data(ctx, options, "retryAfterSeconds", &v) == 1) {
+      bool number = JS_IsNumber(v);
+      bool undef = JS_IsUndefined(v);
+      if (number) has_retry = JS_ToFloat64(ctx, &retry, v) == 0;
+      JS_FreeValue(ctx, v);
+      if (!number && !undef) {
+        JS_FreeValue(ctx, reason);
+        return JS_ThrowTypeError(
+            ctx, "PluginError: retryAfterSeconds must be a number");
+      }
+    }
+    if (sb->fault != GOLPO_QJS_OK) {
+      JS_FreeValue(ctx, reason);
+      return host_fault(ctx);
+    }
+  }
+  return plugin_error_new(sb, JS_DupValue(ctx, code),
+                          JS_DupValue(ctx, message), reason, has_retry, retry,
+                          false);
+}
+
+/* A host-created PluginError with code "plugin-fault", `reason` and
+ * `message`. */
+static JSValue host_refusal_error(golpo_qjs_sandbox *sb, const char *reason,
+                                  const char *message) {
+  JSContext *ctx = sb->ctx;
+  JSValue code = JS_NewString(ctx, "plugin-fault");
+  JSValue r = JS_NewString(ctx, reason);
+  JSValue m = JS_NewString(ctx, message);
+  if (JS_IsException(code) || JS_IsException(r) || JS_IsException(m)) {
+    JS_FreeValue(ctx, code);
+    JS_FreeValue(ctx, r);
+    JS_FreeValue(ctx, m);
+    return JS_EXCEPTION;
+  }
+  return plugin_error_new(sb, code, m, r, false, 0, true);
+}
+
+/* A promise rejected with a host-created PluginError (code "plugin-fault",
+ * `reason`, `message`). Used for refusals the shim decides itself, before
+ * anything reaches the host. */
 static JSValue host_refusal(golpo_qjs_sandbox *sb, const char *reason,
                             const char *message) {
   JSContext *ctx = sb->ctx;
-  JSValue err = JS_NewError(ctx);
+  JSValue err = host_refusal_error(sb, reason, message);
   if (JS_IsException(err)) return err;
-  if (define_text(ctx, err, "name", "PluginError") < 0 ||
-      define_text(ctx, err, "message", message) < 0 ||
-      define_text(ctx, err, "code", "plugin-fault") < 0 ||
-      define_text(ctx, err, "reason", reason) < 0) {
-    JS_FreeValue(ctx, err);
-    return JS_EXCEPTION;
-  }
   JSValue funcs[2];
   JSValue promise = JS_NewPromiseCapability(ctx, funcs);
   if (JS_IsException(promise)) {
@@ -2731,6 +3004,11 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_host_define(golpo_qjs_sandbox *sb,
     return untouch(sb, GOLPO_QJS_E_INVALID_ARGUMENT);
   }
   bool spaced = head != name_len;
+  /* Installed by golpo_qjs_host_install itself (API version 5). */
+  if ((head == 10 && memcmp(name, "apiVersion", 10) == 0) ||
+      (head == 11 && memcmp(name, "PluginError", 11) == 0)) {
+    return untouch(sb, GOLPO_QJS_E_INVALID_ARGUMENT);
+  }
   for (int i = 0; i < sb->member_count; i++) {
     const char *other = sb->members[i].name;
     size_t olen = strlen(other);
@@ -2754,10 +3032,79 @@ static bool freeze(JSContext *ctx, JSValueConst obj) {
   return JS_FreezeObject(ctx, obj) == 1;
 }
 
+/* Registers the PluginError class and defines the frozen `PluginError`
+ * function on `host` (API version 5). No plugin code has run, so the
+ * global `Error` is still the intrinsic one. */
+static bool install_plugin_error(golpo_qjs_sandbox *sb, JSValueConst host) {
+  JSContext *ctx = sb->ctx;
+  JSClassID id = 0;
+  JS_NewClassID(sb->rt, &id);
+  if (id == 0 || JS_NewClass(sb->rt, id, &plugin_error_class) != 0) {
+    return false;
+  }
+  JSValue global = JS_GetGlobalObject(ctx);
+  JSValue error = JS_GetPropertyStr(ctx, global, "Error");
+  JSValue error_proto = JS_IsObject(error)
+                            ? JS_GetPropertyStr(ctx, error, "prototype")
+                            : JS_UNDEFINED;
+  JS_FreeValue(ctx, error);
+  JS_FreeValue(ctx, global);
+  if (!JS_IsObject(error_proto)) {
+    JS_FreeValue(ctx, error_proto);
+    return false;
+  }
+  JSValue proto = JS_NewObjectProto(ctx, error_proto);
+  JS_FreeValue(ctx, error_proto);
+  if (JS_IsException(proto)) return false;
+  JSValue ctor = JS_NewCFunction2(ctx, plugin_error_ctor, "PluginError", 3,
+                                  JS_CFUNC_constructor_or_func, 0);
+  bool ok = !JS_IsException(ctor) &&
+            define_fixed(ctx, proto, "name",
+                         JS_NewString(ctx, "PluginError")) >= 0 &&
+            JS_SetConstructor(ctx, ctor, proto) >= 0;
+  if (ok) {
+    /* Instances get this prototype (JS_NewObjectClass). */
+    JS_SetClassProto(ctx, id, JS_DupValue(ctx, proto));
+    ok = freeze(ctx, proto) && freeze(ctx, ctor) &&
+         JS_DefinePropertyValueStr(ctx, host, "PluginError",
+                                   JS_DupValue(ctx, ctor),
+                                   JS_PROP_ENUMERABLE) >= 0;
+  }
+  JS_FreeValue(ctx, ctor);
+  JS_FreeValue(ctx, proto);
+  if (ok) sb->class_plugin_error = id;
+  return ok;
+}
+
+/* Whether `v` (`len` bytes) is an API version: digits '.' digits, each part
+ * 1 to 5 digits. */
+static bool api_version_ok(const char *v, size_t len) {
+  if (v == NULL || len < 3 || len > 11) return false;
+  size_t digits = 0;
+  int dots = 0;
+  for (size_t i = 0; i < len; i++) {
+    if (v[i] >= '0' && v[i] <= '9') {
+      if (++digits > 5) return false;
+    } else if (v[i] == '.' && digits > 0 && dots == 0) {
+      dots = 1;
+      digits = 0;
+    } else {
+      return false;
+    }
+  }
+  return dots == 1 && digits > 0;
+}
+
 GOLPO_QJS_EXPORT int32_t golpo_qjs_host_install(golpo_qjs_sandbox *sb,
+                                                const char *api_version,
+                                                size_t api_version_len,
                                                 golpo_qjs_result *out) {
   int32_t code = enter(sb, out);
   if (code != GOLPO_QJS_OK) return code;
+  if (!api_version_ok(api_version, api_version_len)) {
+    return leave(sb, result_code(out, GOLPO_QJS_E_INVALID_ARGUMENT,
+                                 "invalid API version"));
+  }
   if (sb->host_installed || sb->ran_code) {
     return leave(sb, result_code(out, GOLPO_QJS_E_STATE,
                                  "host is installed once, before any code"));
@@ -2807,6 +3154,14 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_host_install(golpo_qjs_sandbox *sb,
     ok = ok && freeze(ctx, spaces[k]);
     JS_FreeValue(ctx, spaces[k]);
   }
+  /* API version 5: the negotiated version and the error constructor. */
+  if (ok) {
+    JSValue version = JS_NewStringLen(ctx, api_version, api_version_len);
+    ok = !JS_IsException(version) &&
+         JS_DefinePropertyValueStr(ctx, host, "apiVersion", version,
+                                   JS_PROP_ENUMERABLE) >= 0;
+  }
+  ok = ok && install_plugin_error(sb, host);
   ok = ok && freeze(ctx, host);
   if (ok) {
     JSValue global = JS_GetGlobalObject(ctx);
@@ -2872,44 +3227,41 @@ GOLPO_QJS_EXPORT int64_t golpo_qjs_host_take_dropped(golpo_qjs_sandbox *sb) {
 }
 
 /* Builds the rejection value of a host error from the parsed object `info`
- * (consumed): an Error from the realm's intrinsic Error.prototype holding
- * a copy of the object's own properties, named "PluginError" unless the
- * object names it. */
+ * (consumed, built by the strict reader: data properties only): a
+ * PluginError created by the host, from `info`'s `code` (a string, else
+ * "plugin-fault"), `message` (a string, else ""), `reason` (a string) and
+ * `retryAfterSeconds` (a number). Other properties are ignored. */
 static JSValue host_error_value(golpo_qjs_sandbox *sb, JSValue info) {
   JSContext *ctx = sb->ctx;
-  JSValue err = JS_NewError(ctx);
-  JSPropertyEnum *tab = NULL;
-  uint32_t n = 0;
-  bool ok = !JS_IsException(err) &&
-            JS_GetOwnPropertyNames(ctx, &tab, &n, info,
-                                   JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) == 0;
-  bool named = false;
-  JSAtom name_atom = JS_NewAtom(ctx, "name");
-  ok = ok && name_atom != JS_ATOM_NULL;
-  for (uint32_t i = 0; ok && i < n; i++) {
-    JSPropertyDescriptor d;
-    /* `info` was built by the strict reader: data properties only. */
-    int r = JS_GetOwnProperty(ctx, &d, info, tab[i].atom);
-    if (r != 1) {
-      ok = r == 0;
-      continue;
-    }
-    JS_FreeValue(ctx, d.getter);
-    JS_FreeValue(ctx, d.setter);
-    if (tab[i].atom == name_atom) named = true;
-    ok = JS_DefinePropertyValue(ctx, err, tab[i].atom, d.value,
-                                JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE) >= 0;
-  }
-  if (name_atom != JS_ATOM_NULL) JS_FreeAtom(ctx, name_atom);
-  if (tab != NULL) JS_FreePropertyEnum(ctx, tab, n);
+  JSValue code = JS_UNDEFINED, message = JS_UNDEFINED, reason = JS_UNDEFINED,
+          retry_v = JS_UNDEFINED;
+  own_data(ctx, info, "code", &code);
+  own_data(ctx, info, "message", &message);
+  own_data(ctx, info, "reason", &reason);
+  own_data(ctx, info, "retryAfterSeconds", &retry_v);
   JS_FreeValue(ctx, info);
-  if (ok && !named) ok = define_text(ctx, err, "name", "PluginError") >= 0;
-  if (!ok) {
-    JS_FreeValue(ctx, err);
-    if (!JS_HasException(ctx)) JS_ThrowInternalError(ctx, "no host error");
+  if (!JS_IsString(code)) {
+    JS_FreeValue(ctx, code);
+    code = JS_NewString(ctx, "plugin-fault");
+  }
+  if (!JS_IsString(message)) {
+    JS_FreeValue(ctx, message);
+    message = JS_UNDEFINED;
+  }
+  if (!JS_IsString(reason)) {
+    JS_FreeValue(ctx, reason);
+    reason = JS_UNDEFINED;
+  }
+  double retry = 0;
+  bool has_retry = JS_IsNumber(retry_v) &&
+                   JS_ToFloat64(ctx, &retry, retry_v) == 0 && isfinite(retry);
+  JS_FreeValue(ctx, retry_v);
+  if (JS_IsException(code)) {
+    JS_FreeValue(ctx, message);
+    JS_FreeValue(ctx, reason);
     return JS_EXCEPTION;
   }
-  return err;
+  return plugin_error_new(sb, code, message, reason, has_retry, retry, true);
 }
 
 GOLPO_QJS_EXPORT int32_t golpo_qjs_host_settle(golpo_qjs_sandbox *sb,

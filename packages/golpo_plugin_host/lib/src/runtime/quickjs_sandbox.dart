@@ -295,10 +295,19 @@ final class QuickJsSandbox implements Finalizable {
     }
   }
 
-  /// Installs the frozen `host` global with the defined members; before
-  /// any plugin code runs.
-  SandboxResult installHost() =>
-      _run((out) => golpo_qjs_host_install(handle, out));
+  /// Installs the frozen `host` global with the defined members,
+  /// `host.apiVersion` ([apiVersion], the plugin's negotiated API version
+  /// such as `1.0`) and `host.PluginError`; before any plugin code runs.
+  SandboxResult installHost({required String apiVersion}) {
+    final v = NativeBytes(apiVersion);
+    try {
+      return _run(
+        (out) => golpo_qjs_host_install(handle, v.chars, v.length, out),
+      );
+    } finally {
+      v.free();
+    }
+  }
 
   /// Takes the oldest queued host request, or null when there is none (or
   /// the sandbox is unusable).

@@ -3,14 +3,12 @@ Feature: Host API surface and versioning
   Each plugin sees one frozen host object that holds only the members its
   declared API minor, permissions and capabilities allow.
 
-  @wip @PLG-302
   Scenario: Host object is frozen
     Given the plugin is loaded
     When the plugin assigns "host.fetch = myFetch" or adds a property to the host object
     Then the assignment has no effect
     And the host's own calls are unaffected
 
-  @wip @PLG-302
   Scenario: Plugin sees its negotiated version
     Given the host supports API "1.2"
     And a plugin declares apiVersion "1.0"

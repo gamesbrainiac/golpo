@@ -489,10 +489,21 @@ static golpo_qjs_sandbox *host_sandbox(uint64_t budget_us) {
   CHECK(golpo_qjs_host_define(sb, "storage", 7, GOLPO_QJS_HOST_ASYNC) ==
             GOLPO_QJS_E_INVALID_ARGUMENT,
         "namespace clash");
+  CHECK(golpo_qjs_host_define(sb, "PluginError", 11, GOLPO_QJS_HOST_ASYNC) ==
+            GOLPO_QJS_E_INVALID_ARGUMENT,
+        "reserved PluginError");
+  CHECK(golpo_qjs_host_define(sb, "apiVersion.x", 12, GOLPO_QJS_HOST_ASYNC) ==
+            GOLPO_QJS_E_INVALID_ARGUMENT,
+        "reserved apiVersion");
   golpo_qjs_result r;
-  CHECK(golpo_qjs_host_install(sb, &r) == GOLPO_QJS_OK, "install");
+  CHECK(golpo_qjs_host_install(sb, "1.x", 3, &r) ==
+            GOLPO_QJS_E_INVALID_ARGUMENT,
+        "bad api version");
   golpo_qjs_result_free(&r);
-  CHECK(golpo_qjs_host_install(sb, &r) == GOLPO_QJS_E_STATE, "install twice");
+  CHECK(golpo_qjs_host_install(sb, "1.0", 3, &r) == GOLPO_QJS_OK, "install");
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_host_install(sb, "1.0", 3, &r) == GOLPO_QJS_E_STATE,
+        "install twice");
   golpo_qjs_result_free(&r);
   return sb;
 }
@@ -639,9 +650,139 @@ static void test_host_bridge(void) {
   CHECK(golpo_qjs_host_define(sb, "fetch", 5, GOLPO_QJS_HOST_ASYNC) ==
             GOLPO_QJS_E_STATE,
         "late define");
-  CHECK(golpo_qjs_host_install(sb, &r) == GOLPO_QJS_E_STATE, "late install");
+  CHECK(golpo_qjs_host_install(sb, "1.0", 3, &r) == GOLPO_QJS_E_STATE,
+        "late install");
   golpo_qjs_result_free(&r);
   golpo_qjs_sandbox_free(sb);
+}
+
+/* host.PluginError (API version 5): construction, the record read on a
+ * throw and a rejection, tampering, look-alikes, host-made rejections,
+ * many instances collected by the GC, and a sandbox freed while instances
+ * are alive. */
+static void expect_thrown(golpo_qjs_sandbox *sb, const char *what,
+                          const char *src, const char *want_json,
+                          const char *want_message) {
+  golpo_qjs_result r;
+  int32_t code = eval(sb, src, &r);
+  CHECK(code == GOLPO_QJS_E_EXCEPTION, "%s: code %d (%s)", what, code,
+        r.error_message ? r.error_message : "");
+  if (want_json == NULL) {
+    CHECK(r.json == NULL, "%s: json %s", what, r.json ? r.json : "");
+  } else {
+    CHECK(r.json != NULL && strcmp(r.json, want_json) == 0, "%s: json %s",
+          what, r.json ? r.json : "(null)");
+  }
+  if (want_message != NULL) {
+    CHECK(r.error_message != NULL && strcmp(r.error_message, want_message) == 0,
+          "%s: message %s", what, r.error_message ? r.error_message : "(null)");
+  }
+  golpo_qjs_result_free(&r);
+}
+
+static void test_plugin_error(void) {
+  trace("plugin error");
+  golpo_qjs_sandbox *sb = host_sandbox(10000000);
+  if (sb == NULL) return;
+  golpo_qjs_result r;
+  CHECK(eval(sb, "host.apiVersion", &r) == GOLPO_QJS_OK && r.json != NULL &&
+            strcmp(r.json, "\"1.0\"") == 0,
+        "apiVersion %s", r.json ? r.json : "(null)");
+  golpo_qjs_result_free(&r);
+  expect_thrown(sb, "plain",
+                "throw host.PluginError('network', 'down', {reason: 'r',"
+                " retryAfterSeconds: 2.5})",
+                "{\"origin\":\"plugin\",\"code\":\"network\","
+                "\"reason\":\"r\",\"retryAfterSeconds\":2.5}",
+                "down");
+  expect_thrown(sb, "tampered",
+                "const e = new host.PluginError('not-entitled', 'gone');"
+                "Error.prototype.message = 'x';"
+                "Object.defineProperty(Object.prototype, 'code',"
+                " {get() { for (;;) {} }});"
+                "try { e.code = 'network'; } catch (_) {}"
+                "throw e",
+                "{\"origin\":\"plugin\",\"code\":\"not-entitled\"}",
+                "gone");
+  expect_thrown(sb, "look-alike",
+                "const f = new Error('m'); f.code = 'network'; throw f", NULL,
+                NULL);
+  expect_thrown(sb, "from prototype",
+                "throw Object.create(host.PluginError.prototype)", NULL, NULL);
+  expect_thrown(sb, "proxy",
+                "throw new Proxy(host.PluginError('network', 'p'), {})", NULL,
+                NULL);
+  expect_thrown(sb, "long code",
+                "throw host.PluginError('n'.repeat(5000), 'm'.repeat(10000),"
+                " {reason: '\\ud800'})",
+                "{\"origin\":\"plugin\"}", NULL);
+  expect_thrown(sb, "bad argument", "host.PluginError(1, 'm')", NULL, NULL);
+  expect_thrown(sb, "accessor option",
+                "throw host.PluginError('network', 'm',"
+                " {get reason() { for (;;) {} }})",
+                "{\"origin\":\"plugin\",\"code\":\"network\"}", "m");
+  /* Many instances: the finalizer releases every record. */
+  CHECK(eval(sb,
+             "for (let i = 0; i < 20000; i++) host.PluginError('network',"
+             " 'm' + i, {reason: 'r' + i}); 0",
+             &r) == GOLPO_QJS_OK,
+        "many");
+  golpo_qjs_result_free(&r);
+
+  /* A host-made rejection is a PluginError marked as the host's. */
+  CHECK(eval(sb,
+             "globalThis.seen = null;"
+             "async function run() {"
+             "  try { await host.fetch('x'); }"
+             "  catch (e) { seen = e instanceof host.PluginError; throw e; }"
+             "}",
+             &r) == GOLPO_QJS_OK,
+        "host setup");
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_call(sb, "run", 3, "[]", 2, &r) == GOLPO_QJS_PENDING,
+        "run pending");
+  golpo_qjs_result_free(&r);
+  golpo_qjs_host_request q;
+  CHECK(golpo_qjs_host_next(sb, &q) == GOLPO_QJS_OK, "take");
+  CHECK(settle(sb, q.id, 0,
+               "[{\"code\":\"network\",\"message\":\"off\","
+               "\"reason\":\"offline\",\"extra\":[1]}]") == GOLPO_QJS_OK,
+        "reject");
+  golpo_qjs_host_request_free(&q);
+  golpo_qjs_run_pending_jobs(sb, 1000, NULL, &r);
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_poll_result(sb, &r) == GOLPO_QJS_E_EXCEPTION &&
+            r.json != NULL &&
+            strcmp(r.json, "{\"origin\":\"host\",\"code\":\"network\","
+                           "\"reason\":\"offline\"}") == 0,
+        "host rejection %s", r.json ? r.json : "(null)");
+  golpo_qjs_result_free(&r);
+  CHECK(eval(sb, "seen", &r) == GOLPO_QJS_OK && r.json != NULL &&
+            strcmp(r.json, "true") == 0,
+        "instanceof");
+  golpo_qjs_result_free(&r);
+
+  /* Freed with live instances (also held in a cycle). */
+  CHECK(eval(sb,
+             "globalThis.keep = [];"
+             "for (let i = 0; i < 100; i++) keep.push(host.PluginError('x'));"
+             "const o = {e: keep[0]}; o.self = o; keep.push(o); 0",
+             &r) == GOLPO_QJS_OK,
+        "keep");
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_sandbox_free(sb) == GOLPO_QJS_OK, "plugin error free");
+
+  /* Under memory pressure: refused allocations fault, never crash. */
+  trace("plugin error memory");
+  sb = host_sandbox(10000000);
+  if (sb == NULL) return;
+  int32_t code = eval(sb,
+                      "const a = []; for (;;) a.push(host.PluginError('n',"
+                      " 'm'.repeat(64)));",
+                      &r);
+  CHECK(code == GOLPO_QJS_E_MEMORY, "memory: code %d", code);
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_sandbox_free(sb) == GOLPO_QJS_OK, "memory free");
 }
 
 int main(void) {
@@ -652,6 +793,7 @@ int main(void) {
   test_serializer();
   test_arguments();
   test_host_bridge();
+  test_plugin_error();
   if (failures != 0) {
     fprintf(stderr, "%d check(s) failed\n", failures);
     return 1;

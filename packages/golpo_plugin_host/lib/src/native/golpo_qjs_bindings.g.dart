@@ -83,11 +83,15 @@ external int golpo_qjs_host_define(
 @ffi.Native<
   ffi.Int32 Function(
     ffi.Pointer<golpo_qjs_sandbox>,
+    ffi.Pointer<ffi.Char>,
+    ffi.Size,
     ffi.Pointer<golpo_qjs_result>,
   )
 >()
 external int golpo_qjs_host_install(
   ffi.Pointer<golpo_qjs_sandbox> sandbox,
+  ffi.Pointer<ffi.Char> api_version,
+  int api_version_len,
   ffi.Pointer<golpo_qjs_result> out,
 );
 
@@ -208,7 +212,7 @@ external int golpo_qjs_set_cpu_budget(
   int budget_us,
 );
 
-const int GOLPO_QJS_API_VERSION = 4;
+const int GOLPO_QJS_API_VERSION = 5;
 
 const int GOLPO_QJS_DETAIL_ARRAY_HOLE = 7;
 

@@ -7,6 +7,7 @@ library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
 
+import 'host_object_steps.dart';
 import 'plugin_host_api_entry_points_steps.dart';
 import 'plugin_host_api_steps.dart';
 import 'plugin_package_steps.dart';
@@ -15,6 +16,7 @@ import 'plugin_sandbox_steps.dart';
 /// Builds the registry used to run this package's `@domain` features.
 StepRegistry buildHostDomainRegistry() {
   final registry = StepRegistry();
+  registerHostObjectSteps(registry);
   registerPluginHostApiEntryPointSteps(registry);
   registerPluginHostApiSteps(registry);
   registerPluginPackageSteps(registry);

@@ -114,7 +114,7 @@ extern "C" {
 #endif
 
 /* Version of this C API; bump on any change to a signature or code. */
-#define GOLPO_QJS_API_VERSION 4
+#define GOLPO_QJS_API_VERSION 5
 
 /* Status codes (returned by entry points and stored in golpo_qjs_result.code). */
 #define GOLPO_QJS_OK 0
@@ -222,7 +222,7 @@ extern "C" {
 /* One notify entry's arguments, serialised, and its message text. */
 #define GOLPO_QJS_MAX_NOTIFY_BYTES ((size_t)16 << 10)
 #define GOLPO_QJS_NOTIFY_TEXT_BYTES ((size_t)8 << 10)
-/* The error-taxonomy record of a thrown Error (golpo_qjs_result.json). */
+/* The error-taxonomy record of a thrown PluginError (golpo_qjs_result.json). */
 #define GOLPO_QJS_MAX_THROWN_DETAIL_BYTES ((size_t)1 << 10)
 
 /* Host member kinds. */
@@ -253,10 +253,15 @@ typedef struct golpo_qjs_result {
   /* Same value the entry point returned. */
   int32_t code;
   /* GOLPO_QJS_OK: the value as compact UTF-8 JSON, or NULL (length 0) when
-   * the value is undefined. GOLPO_QJS_E_EXCEPTION (API version 4): for a
-   * thrown Error with own data properties `code`/`reason` (strings) or
-   * `retryAfterSeconds` (finite number), a JSON object of those, else
-   * NULL. */
+   * the value is undefined. GOLPO_QJS_E_EXCEPTION (API version 5): for a
+   * thrown `host.PluginError` (see "PluginError" below), a JSON object
+   * with `origin` ("plugin", or "host" for an error the host created) and,
+   * when present, `code` and `reason` (strings of at most 64 bytes; longer
+   * ones are left out) and `retryAfterSeconds` (a finite number), read from
+   * the instance's record and never from its properties; NULL for every
+   * other thrown value, including Errors with their own `code`. For a
+   * PluginError, error_name is "PluginError" and error_message and
+   * error_stack come from the record too. */
   char *json;
   size_t json_len;
   /* Errors: the thrown Error's `name` ("" for non-Error values and for
@@ -429,9 +434,9 @@ void golpo_qjs_result_free(golpo_qjs_result *result);
  * Calling an async member: the arguments are serialised as a JSON array by
  * the structural serializer (same rules and limits as values leaving the
  * sandbox; trailing undefined arguments are dropped, others become null);
- * a refusal returns a promise rejected with an Error {name: "PluginError",
- * code: "plugin-fault", reason: "output-limit" | "invalid-output", message}
- * without reaching the host. Beyond GOLPO_QJS_MAX_HOST_PENDING outstanding
+ * a refusal returns a promise rejected with a host-created PluginError
+ * {code: "plugin-fault", reason: "output-limit" | "invalid-output",
+ * message} without reaching the host. Beyond GOLPO_QJS_MAX_HOST_PENDING outstanding
  * requests or GOLPO_QJS_MAX_HOST_QUEUED_BYTES waiting bytes the promise is
  * rejected the same way with reason "host-call-limit". Otherwise a request
  * is queued and a pending promise (the realm's intrinsic Promise) returned.
@@ -448,6 +453,25 @@ void golpo_qjs_result_free(golpo_qjs_result *result);
  * point, settles each async one at most once with golpo_qjs_host_settle,
  * and drops everything outstanding with golpo_qjs_abandon when a call ends
  * or is cancelled. golpo_qjs_sandbox_free drops everything too.
+ *
+ * PluginError (API version 5). `host.PluginError(code, message, options)`,
+ * with or without `new`, is how plugin code signals a failure of the error
+ * taxonomy. `code` must be a string, `message` a string or undefined, and
+ * `options` undefined, null or a non-proxy object whose own DATA
+ * properties `reason` (a string) and `retryAfterSeconds` (a number) are
+ * read (accessors are never called); anything else throws a TypeError.
+ * The instance belongs to a class only the shim creates, inherits from a
+ * frozen PluginError.prototype (name "PluginError") whose prototype is the
+ * intrinsic Error.prototype, shows its fields as read-only own properties
+ * (`code`, `message`, `reason`, `retryAfterSeconds`, `stack`) and is
+ * frozen. The fields are also copied into a record outside the plugin's
+ * reach when the instance is made, and that record is all the host reads
+ * of a thrown PluginError: what the plugin does afterwards to Error,
+ * prototypes, Symbol.hasInstance or accessors changes nothing, and a look-
+ * alike (a plain object, an Error with a `code`, an object made from
+ * PluginError.prototype, a proxy) is not a PluginError. The host validates
+ * the code and bounds the fields when it reads them. A subclass's
+ * new.target is ignored.
  */
 
 /* Defines member `name` (`name_len` bytes: one or two segments joined by
@@ -456,16 +480,24 @@ void golpo_qjs_result_free(golpo_qjs_result *result);
  * GOLPO_QJS_HOST_NOTIFY. Its index is the number of members defined
  * before it. GOLPO_QJS_E_INVALID_ARGUMENT for a bad name or kind, a
  * duplicate, a name that is both a function and a namespace, or more than
- * GOLPO_QJS_MAX_HOST_MEMBERS; GOLPO_QJS_E_STATE after install or once
- * plugin code ran. Runs no JS. */
+ * GOLPO_QJS_MAX_HOST_MEMBERS, and for the names `apiVersion` and
+ * `PluginError` (or namespaces of those names), which install defines
+ * itself; GOLPO_QJS_E_STATE after install or once plugin code ran. Runs no
+ * JS. */
 int32_t golpo_qjs_host_define(golpo_qjs_sandbox *sandbox, const char *name,
                               size_t name_len, int32_t kind);
 
-/* Installs `host` with the defined members (possibly none). Once per
- * sandbox and before any golpo_qjs_eval or golpo_qjs_call
- * (GOLPO_QJS_E_STATE otherwise). Runs no plugin code. */
+/* Installs `host` with the defined members (possibly none) and, since API
+ * version 5, `host.apiVersion` (the `api_version_len` bytes of
+ * `api_version`, the plugin's negotiated API version: two groups of 1 to 5
+ * ASCII digits joined by '.', else GOLPO_QJS_E_INVALID_ARGUMENT) and
+ * `host.PluginError` (see "PluginError" below), all enumerable,
+ * non-writable and non-configurable. Once per sandbox and before any
+ * golpo_qjs_eval or golpo_qjs_call (GOLPO_QJS_E_STATE otherwise). Runs no
+ * plugin code. */
 int32_t golpo_qjs_host_install(golpo_qjs_sandbox *sandbox,
-                               golpo_qjs_result *out);
+                               const char *api_version,
+                               size_t api_version_len, golpo_qjs_result *out);
 
 /* Takes the oldest request not yet taken: GOLPO_QJS_OK with *out filled,
  * or GOLPO_QJS_E_NOT_FOUND when there is none. A taken async request waits
@@ -489,9 +521,10 @@ int64_t golpo_qjs_host_take_dropped(golpo_qjs_sandbox *sandbox);
  * Settles the taken async request `id`. With `ok` 1, `json` (`len` bytes)
  * is a JSON array holding exactly the result value, and the promise is
  * resolved with it; with `ok` 0 it is a JSON array holding one object, and
- * the promise is rejected with an Error (the realm's intrinsic
- * Error.prototype) carrying that object's properties, named "PluginError"
- * unless the object has a `name`. Values are built by the strict JSON
+ * the promise is rejected with a host-created PluginError built from that
+ * object's `code` (a string, else "plugin-fault"), `message` (a string,
+ * else ""), `reason` (a string) and `retryAfterSeconds` (a finite number);
+ * other properties are ignored. Values are built by the strict JSON
  * reader (see "Values entering the sandbox"), so refusals give
  * GOLPO_QJS_E_INVALID_ARGUMENT with a reason and leave the request
  * waiting (settle it again, for example with an error). The request is
