@@ -2221,12 +2221,12 @@ Acceptance:
 ### LIB-312 Implement delete with confirmation that always removes the files, folder counts, unloading a loaded book through `BookLauncher`, and failure handling
 status: doing
 agent: lib-312
-lease: 2026-12-10T04:05:51Z
+lease: 2026-12-10T04:18:59Z
 depends: LIB-303, LIB-103, LIB-317, LIB-318
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-10T03:20:51Z
+updated: 2026-12-10T03:33:59Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.12. Model tier: sonnet.
 
@@ -2237,6 +2237,7 @@ Acceptance:
 Log:
 - 2026-12-10T03:19:49Z lead: moved to ready
 - 2026-12-10T03:20:51Z lib-312: claimed
+- 2026-12-10T03:33:59Z lib-312: heartbeat
 
 ### LIB-313 Implement multi-select mode with bulk move, bind, mark finished and delete, accessible announcements
 status: backlog
@@ -4348,24 +4349,28 @@ Log:
 - 2026-12-10T03:14:58Z plg-207: done
 
 ### PLG-208 Implement the per-plugin serial call queue (4 queued, then `rate-limited`), cross-plugin concurrency, and fault counting that suspends a plugin after 5 faults in 10 minutes
-status: doing
+status: done
 agent: plg-208
-lease: 2026-12-10T04:05:50Z
 depends: PLG-207
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T03:20:50Z
+updated: 2026-12-10T03:38:59Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.8. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/runtime/scheduler_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/runtime/scheduler_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:19:48Z lead: moved to ready
 - 2026-12-10T03:20:50Z plg-208: claimed
+- 2026-12-10T03:32:09Z plg-208: heartbeat
+- 2026-12-10T03:38:59Z plg-208: checked acceptance item 1
+- 2026-12-10T03:38:59Z plg-208: checked acceptance item 2
+- 2026-12-10T03:38:59Z plg-208: PluginScheduler: serial queue 1+4 then rate-limited, 5 faults/10 min suspension, SuspensionStore, abandoned bound per plugin id; commit 43e93e9
+- 2026-12-10T03:38:59Z plg-208: done
 
 ### PLG-209 Implement idle unload after 5 minutes and an LRU cap of 6 loaded runtimes
 status: backlog
