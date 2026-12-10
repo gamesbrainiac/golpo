@@ -785,6 +785,95 @@ static void test_plugin_error(void) {
   CHECK(golpo_qjs_sandbox_free(sb) == GOLPO_QJS_OK, "memory free");
 }
 
+/* A stack overflow is an uncatchable, sticky fault (API version 6, patched
+ * engine): every shape, caught or not, at load, in a promise executor, a
+ * promise callback, an async function or around a finally block, ends with
+ * GOLPO_QJS_E_STACK, and only the `before` log reaches the host. */
+static void test_stack_overflow(void) {
+  const char *shapes[] = {
+      "function f(n) { return f(n + 1) + 1; } return f(0);",
+      "function e(n) { return o(n + 1); } function o(n) { return e(n + 1); }"
+      " return e(0);",
+      "const o = { get x() { return o.x; } }; return o.x;",
+      "const o = { toString() { return '' + o; } }; return '' + o;",
+      "const o = { valueOf() { return +o; } }; return +o;",
+      "const o = { [Symbol.toPrimitive]() { return `${o}`; } }; return `${o}`;",
+      "function C() { return new C(); } return new C();",
+      "const p = new Proxy({}, { get(t, k) { return p[k]; } }); return p.x;",
+      "const o = { toJSON() { return JSON.stringify(o); } };"
+      " return JSON.stringify(o);",
+      "return JSON.parse('['.repeat(1e5) + ']'.repeat(1e5));",
+      "let a = []; for (let i = 0; i < 1e5; i++) a = [a]; return String(a);",
+      "return new RegExp('(?:'.repeat(1e5) + 'a' + ')'.repeat(1e5));",
+  };
+  const char *settings[] = {
+      "host.log.info('before'); overflow(); host.log.info('after');",
+      "host.log.info('before');"
+      " try { overflow(); } catch (e) { host.log.info('caught'); }"
+      " host.log.info('after');",
+      "host.log.info('before');"
+      " try { overflow(); } finally { host.log.info('finally'); }",
+      "host.log.info('before'); new Promise(() => overflow());"
+      " host.log.info('after');",
+      "host.log.info('before'); Promise.resolve().then(() => overflow())"
+      ".catch(() => host.log.info('caught'));",
+      "host.log.info('before'); (async () => {"
+      " try { await null; overflow(); } catch (e) { host.log.info('caught'); }"
+      " })();",
+  };
+  size_t stacks[] = {64 << 10, 512 << 10, 4 << 20};
+  char src[2048];
+  for (size_t i = 0; i < sizeof(shapes) / sizeof(shapes[0]); i++) {
+    for (size_t j = 0; j < sizeof(settings) / sizeof(settings[0]); j++) {
+      for (size_t k = 0; k < sizeof(stacks) / sizeof(stacks[0]); k++) {
+        /* The trailing `undefined` keeps a promise out of the result. */
+        snprintf(src, sizeof src, "function overflow() { %s }\n%s\nundefined;",
+                 shapes[i], settings[j]);
+        trace(src);
+        golpo_qjs_sandbox *sb = new_sandbox(32 << 20, stacks[k], NULL, 10000000);
+        if (sb == NULL) continue;
+        CHECK(golpo_qjs_host_define(sb, "log.info", 8, GOLPO_QJS_HOST_NOTIFY) ==
+                  GOLPO_QJS_OK,
+              "define log");
+        golpo_qjs_result r;
+        CHECK(golpo_qjs_host_install(sb, "1.0", 3, &r) == GOLPO_QJS_OK,
+              "install");
+        golpo_qjs_result_free(&r);
+        int32_t code = eval(sb, src, &r);
+        golpo_qjs_result_free(&r);
+        if (code == GOLPO_QJS_OK) {
+          int32_t executed = 0;
+          code = golpo_qjs_run_pending_jobs(sb, 1000, &executed, &r);
+          golpo_qjs_result_free(&r);
+        }
+        CHECK(code == GOLPO_QJS_E_STACK, "%s @ %zu: code %d", src, stacks[k],
+              code);
+        CHECK(golpo_qjs_sandbox_fault(sb) == GOLPO_QJS_E_STACK, "%s: fault",
+              src);
+        CHECK(eval(sb, "1", &r) == GOLPO_QJS_E_FAULTED, "%s: sticky", src);
+        golpo_qjs_result_free(&r);
+        int logs = 0;
+        golpo_qjs_host_request q;
+        while (golpo_qjs_host_next(sb, &q) == GOLPO_QJS_OK) {
+          CHECK(q.args_json != NULL && strcmp(q.args_json, "[\"before\"]") == 0,
+                "%s: logged %s", src, q.args_json ? q.args_json : "(null)");
+          logs++;
+          golpo_qjs_host_request_free(&q);
+        }
+        CHECK(logs == 1, "%s: %d logs", src, logs);
+        CHECK(golpo_qjs_sandbox_free(sb) == GOLPO_QJS_OK, "free");
+      }
+    }
+  }
+  /* Errors that are not limit breaches stay catchable. */
+  expect_code("string too long",
+              "try { 'ab'.repeat(2 ** 29) } catch (e) {} 1", GOLPO_QJS_OK,
+              16 << 20, 1000000);
+  expect_code("forged overflow",
+              "throw new RangeError('Maximum call stack size exceeded')",
+              GOLPO_QJS_E_EXCEPTION, 16 << 20, 1000000);
+}
+
 int main(void) {
   test_lifecycle();
   test_limits();
@@ -794,6 +883,7 @@ int main(void) {
   test_arguments();
   test_host_bridge();
   test_plugin_error();
+  test_stack_overflow();
   if (failures != 0) {
     fprintf(stderr, "%d check(s) failed\n", failures);
     return 1;

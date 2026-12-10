@@ -604,7 +604,7 @@ void main() {
       'proxy',
     ];
     for (final shape in shapes) {
-      for (final guarded in [false]) {
+      for (final guarded in [false, true]) {
         test('$shape${guarded ? ' inside try/catch' : ''}: memory-limit, '
             'runtime discarded, next call on fresh globals', () async {
           final lab = _Lab();
@@ -621,31 +621,25 @@ void main() {
       }
     }
 
-    // DEFECT (reported with PLG-213): an overflowed stack surfaces as a
-    // catchable RangeError, unlike the heap limit, so a plugin that wraps
-    // its recursion in try/catch carries on and the call succeeds, where
-    // the spec says exceeding the stack limit MUST abort the call with
-    // memory-limit and dispose of the runtime.
-    test(
-      'a plugin cannot swallow a stack overflow by catching it',
-      () async {
-        for (final shape in ['plain', 'mutual', 'to-string', 'getter']) {
-          final lab = _Lab();
-          final id = await lab.install('abuse-deep-recursion.js');
-          await _abuse(
-            lab,
-            id,
-            shape,
-            PluginFaultReason.memoryLimit,
-            discarded: true,
-            extra: [true],
-          );
-        }
-      },
-      skip:
-          'defect: stack overflow is a catchable RangeError; a try/catch '
-          'plugin survives instead of memory-limit (spec: Memory limit)',
-    );
+    // Found by PLG-213: an overflowed stack used to surface as a catchable
+    // RangeError. It is now uncatchable like the heap limit (patched engine,
+    // see test/native/stack_overflow_test.dart), so wrapping the recursion
+    // in try/catch changes nothing: the call fails with memory-limit and
+    // the runtime is discarded.
+    test('a plugin cannot swallow a stack overflow by catching it', () async {
+      for (final shape in ['plain', 'mutual', 'to-string', 'getter']) {
+        final lab = _Lab();
+        final id = await lab.install('abuse-deep-recursion.js');
+        await _abuse(
+          lab,
+          id,
+          shape,
+          PluginFaultReason.memoryLimit,
+          discarded: true,
+          extra: [true],
+        );
+      }
+    });
   });
 
   group('oversized results (output-limit)', () {

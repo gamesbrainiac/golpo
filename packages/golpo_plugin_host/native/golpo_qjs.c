@@ -360,6 +360,22 @@ static int interrupt_handler(JSContext *ctx, void *opaque) {
   return limits_tripped(opaque) ? 1 : 0;
 }
 
+/* Called by the (locally patched, see tools/quickjs/patches) engine each
+ * time it raises its stack-overflow error, wherever that happens: a JS call,
+ * a getter, toString or valueOf, a proxy trap, JSON, the parser at load,
+ * the regexp compiler or any builtin that recurses natively. The engine has
+ * already made the error uncatchable (no catch or finally block runs) and
+ * asked for an interrupt poll at the next call or loop iteration; the
+ * sticky fault set here makes that poll stop the script, so code resumed by
+ * a builtin that turns exceptions into rejections (a promise executor, an
+ * async function) cannot carry on, and every host member refuses. Exceeding
+ * the stack limit is therefore the same uncatchable fault as exceeding the
+ * heap limit. */
+static void stack_overflow_handler(JSContext *ctx, void *opaque) {
+  (void)ctx;
+  set_fault(opaque, GOLPO_QJS_E_STACK);
+}
+
 /* ------------------------------------------------------------------------ */
 /* Stack anchoring. QuickJS measures its stack limit from the stack pointer
  * recorded by JS_UpdateStackTop. A Dart isolate may run successive FFI calls
@@ -556,26 +572,24 @@ static void thrown_details(golpo_qjs_sandbox *sb, JSValueConst exc,
                            golpo_qjs_result *out);
 
 /* Describes a thrown value in `out` (code GOLPO_QJS_E_EXCEPTION), or turns
- * it into a fault when it is the engine's stack-overflow or out-of-memory
- * error. Consumes `exc`. */
+ * it into a fault when it is the engine's out-of-memory error or a limit
+ * already faulted the sandbox. Consumes `exc`. */
 static int32_t finish_thrown(golpo_qjs_sandbox *sb, JSValue exc,
                              golpo_qjs_result *out) {
   JSContext *ctx = sb->ctx;
   if (sb->fault == GOLPO_QJS_OK && JS_IsError(exc)) {
-    /* The engine reports stack overflow as an ordinary RangeError (or a
-     * SyntaxError from the regexp parser), and its own memory limit (the
-     * second line behind the counting allocator) as an InternalError, which
-     * quickjs-ng makes uncatchable like every InternalError. A script can
-     * forge these texts, but only to fault itself. Any other uncatchable
-     * error (a script can `throw new InternalError()`) is reported as an
-     * ordinary exception. */
-    if (is_engine_error(ctx, exc, "RangeError",
-                        "Maximum call stack size exceeded") ||
-        is_engine_error(ctx, exc, "SyntaxError", "stack overflow")) {
-      set_fault(sb, GOLPO_QJS_E_STACK);
-    } else if (is_engine_error(ctx, exc, "InternalError", "out of memory") ||
-               is_engine_error(ctx, exc, "InternalError",
-                               "out of memory in regexp execution")) {
+    /* The engine reports its own memory limit (the second line behind the
+     * counting allocator) as an InternalError, which quickjs-ng makes
+     * uncatchable like every InternalError. A script can forge these texts,
+     * but only to fault itself. Any other uncatchable error (a script can
+     * `throw new InternalError()`) is reported as an ordinary exception.
+     * A stack overflow needs no text match: stack_overflow_handler has
+     * already faulted the sandbox when the engine raised it, so a forged
+     * "Maximum call stack size exceeded" RangeError is an ordinary
+     * exception. */
+    if (is_engine_error(ctx, exc, "InternalError", "out of memory") ||
+        is_engine_error(ctx, exc, "InternalError",
+                        "out of memory in regexp execution")) {
       set_fault(sb, GOLPO_QJS_E_MEMORY);
     }
   }
@@ -2149,6 +2163,7 @@ GOLPO_QJS_EXPORT golpo_qjs_sandbox *golpo_qjs_sandbox_new(
   JS_SetMemoryLimit(sb->rt, memory_limit + memory_limit / 4);
   JS_SetCanBlock(sb->rt, false);
   JS_SetInterruptHandler(sb->rt, interrupt_handler, sb);
+  JS_SetStackOverflowHandler(sb->rt, stack_overflow_handler, sb);
   /* No JS_SetModuleLoaderFunc: import() rejects, and only scripts are ever
    * evaluated, so static import is a syntax error. */
   if (!anchor_stack(sb)) goto fail;

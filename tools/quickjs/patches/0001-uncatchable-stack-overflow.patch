@@ -1,0 +1,124 @@
+golpo local patch 0001: make the engine's stack overflow an uncatchable
+resource-limit fault.
+
+Upstream quickjs-ng (v0.18.0) raises "Maximum call stack size exceeded" as
+an ordinary RangeError (and the regexp parser's depth limit as a
+SyntaxError "stack overflow"), so sandboxed plugin code could catch it and
+carry on. The plugin-sandbox spec ("Memory limit") requires exceeding the
+stack limit to abort the call like the heap limit. This patch:
+
+1. adds JS_SetStackOverflowHandler (quickjs.h and its copy inside the
+   amalgam, a JSRuntime field pair and the setter);
+2. JS_ThrowStackOverflow marks its error uncatchable (no catch or finally
+   block runs), forces an interrupt poll at the next call or loop
+   iteration, and calls the handler (the shim faults the sandbox there);
+3. js_compile_regexp reports the regexp parser's "stack overflow" through
+   JS_ThrowStackOverflow;
+4. __js_poll_interrupts keeps polling at every opportunity once the
+   interrupt handler has tripped, so code resumed after a builtin swallowed
+   the uncatchable error (a promise executor, for example) stops at once.
+
+Re-apply after a quickjs-ng upgrade (tools/quickjs/update.sh does it
+automatically), from the repository root:
+  git apply tools/quickjs/patches/0001-uncatchable-stack-overflow.patch
+Guarded by packages/golpo_plugin_host/test/native/stack_overflow_test.dart
+(behaviour, plus `git apply --check --reverse` of this file) and by the
+shim, which calls JS_SetStackOverflowHandler and so no longer builds
+without the patch.
+
+diff --git a/packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c b/packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c
+index feb5083..9afdffb 100644
+--- a/packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c
++++ b/packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c
+@@ -8896,6 +8896,10 @@ JS_EXTERN void JS_SetHostPromiseRejectionTracker(JSRuntime *rt, JSHostPromiseRej
+ /* return != 0 if the JS code needs to be interrupted */
+ typedef int JSInterruptHandler(JSContext *ctx, void *opaque);
+ JS_EXTERN void JS_SetInterruptHandler(JSRuntime *rt, JSInterruptHandler *cb, void *opaque);
++/* golpo local patch (tools/quickjs/patches): called each time the engine
++   raises its stack-overflow error, which is then uncatchable */
++typedef void JSStackOverflowHandler(JSContext *ctx, void *opaque);
++JS_EXTERN void JS_SetStackOverflowHandler(JSRuntime *rt, JSStackOverflowHandler *cb, void *opaque);
+ /* if can_block is true, Atomics.wait() can be used */
+ JS_EXTERN void JS_SetCanBlock(JSRuntime *rt, bool can_block);
+ /* set the [IsHTMLDDA] internal slot */
+@@ -9600,6 +9604,9 @@ struct JSRuntime {
+ 
+     JSInterruptHandler *interrupt_handler;
+     void *interrupt_opaque;
++    /* golpo local patch */
++    JSStackOverflowHandler *stack_overflow_handler;
++    void *stack_overflow_opaque;
+ 
+     JSPromiseHook *promise_hook;
+     void *promise_hook_opaque;
+@@ -13383,6 +13390,13 @@ void JS_SetInterruptHandler(JSRuntime *rt, JSInterruptHandler *cb, void *opaque)
+     rt->interrupt_opaque = opaque;
+ }
+ 
++/* golpo local patch */
++void JS_SetStackOverflowHandler(JSRuntime *rt, JSStackOverflowHandler *cb, void *opaque)
++{
++    rt->stack_overflow_handler = cb;
++    rt->stack_overflow_opaque = opaque;
++}
++
+ void JS_SetCanBlock(JSRuntime *rt, bool can_block)
+ {
+     rt->can_block = can_block;
+@@ -19483,7 +19497,19 @@ JSValue JS_ThrowOutOfMemory(JSContext *ctx)
+ 
+ static JSValue JS_ThrowStackOverflow(JSContext *ctx)
+ {
+-    return JS_ThrowRangeError(ctx, "Maximum call stack size exceeded");
++    /* golpo local patch: a stack overflow is a resource-limit breach. The
++       error is uncatchable (no catch or finally block runs), the embedder's
++       handler is told at once, and the next interrupt poll happens at the
++       first opportunity, so code resumed by a builtin that swallows
++       exceptions (a promise executor, for example) is stopped before its
++       next call or loop iteration. */
++    JSRuntime *rt = ctx->rt;
++    JS_ThrowRangeError(ctx, "Maximum call stack size exceeded");
++    JS_SetUncatchableError(ctx, rt->current_exception);
++    ctx->interrupt_counter = 0;
++    if (rt->stack_overflow_handler)
++        rt->stack_overflow_handler(ctx, rt->stack_overflow_opaque);
++    return JS_EXCEPTION;
+ }
+ 
+ static JSValue JS_ThrowTypeErrorNotAConstructor(JSContext *ctx,
+@@ -19570,6 +19596,10 @@ static no_inline __exception int __js_poll_interrupts(JSContext *ctx)
+     ctx->interrupt_counter = JS_INTERRUPT_COUNTER_INIT;
+     if (rt->interrupt_handler) {
+         if (rt->interrupt_handler(ctx, rt->interrupt_opaque)) {
++            /* golpo local patch: poll again at the next opportunity, so
++               code resumed after a builtin swallowed the uncatchable
++               error is stopped at once */
++            ctx->interrupt_counter = 0;
+             JS_ThrowInterrupted(ctx);
+             return -1;
+         }
+@@ -61746,6 +61776,9 @@ static JSValue js_compile_regexp(JSContext *ctx, JSValueConst pattern,
+                                   sizeof(error_msg), str, len, re_flags, ctx);
+     JS_FreeCString(ctx, str);
+     if (!re_bytecode_buf) {
++        /* golpo local patch: the parser's depth limit is the stack limit */
++        if (!strcmp(error_msg, "stack overflow"))
++            return JS_ThrowStackOverflow(ctx);
+         JS_ThrowSyntaxError(ctx, "%s", error_msg);
+         return JS_EXCEPTION;
+     }
+diff --git a/packages/golpo_plugin_host/native/quickjs/quickjs.h b/packages/golpo_plugin_host/native/quickjs/quickjs.h
+index 1324066..611d03a 100644
+--- a/packages/golpo_plugin_host/native/quickjs/quickjs.h
++++ b/packages/golpo_plugin_host/native/quickjs/quickjs.h
+@@ -1191,6 +1191,10 @@ JS_EXTERN void JS_SetHostPromiseRejectionTracker(JSRuntime *rt, JSHostPromiseRej
+ /* return != 0 if the JS code needs to be interrupted */
+ typedef int JSInterruptHandler(JSContext *ctx, void *opaque);
+ JS_EXTERN void JS_SetInterruptHandler(JSRuntime *rt, JSInterruptHandler *cb, void *opaque);
++/* golpo local patch (tools/quickjs/patches): called each time the engine
++   raises its stack-overflow error, which is then uncatchable */
++typedef void JSStackOverflowHandler(JSContext *ctx, void *opaque);
++JS_EXTERN void JS_SetStackOverflowHandler(JSRuntime *rt, JSStackOverflowHandler *cb, void *opaque);
+ /* if can_block is true, Atomics.wait() can be used */
+ JS_EXTERN void JS_SetCanBlock(JSRuntime *rt, bool can_block);
+ /* set the [IsHTMLDDA] internal slot */

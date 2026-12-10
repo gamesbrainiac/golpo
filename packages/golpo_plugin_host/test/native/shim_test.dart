@@ -638,15 +638,15 @@ void main() {
       _expectFault(r, GOLPO_QJS_E_STACK, sb);
     });
 
-    test('a caught stack overflow is harmless and the CPU budget still '
-        'ends the loop around it', () {
+    test('a caught stack overflow still faults the sandbox: the overflow is '
+        'uncatchable (stack_overflow_test.dart covers every shape)', () {
       final sb = _sandbox(budget: const Duration(milliseconds: 100));
       final r = sb.eval('''
         function r(n) { return r(n + 1) + 1; }
         let caught = 0;
         for (;;) { try { r(0); } catch (e) { caught++; } }
       ''');
-      _expectFault(r, GOLPO_QJS_E_CPU_BUDGET, sb);
+      _expectFault(r, GOLPO_QJS_E_STACK, sb);
     });
 
     test('native recursion never overflows the native stack', () {

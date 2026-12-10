@@ -212,7 +212,7 @@ external int golpo_qjs_set_cpu_budget(
   int budget_us,
 );
 
-const int GOLPO_QJS_API_VERSION = 5;
+const int GOLPO_QJS_API_VERSION = 6;
 
 const int GOLPO_QJS_DETAIL_ARRAY_HOLE = 7;
 

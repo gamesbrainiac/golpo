@@ -8896,6 +8896,10 @@ JS_EXTERN void JS_SetHostPromiseRejectionTracker(JSRuntime *rt, JSHostPromiseRej
 /* return != 0 if the JS code needs to be interrupted */
 typedef int JSInterruptHandler(JSContext *ctx, void *opaque);
 JS_EXTERN void JS_SetInterruptHandler(JSRuntime *rt, JSInterruptHandler *cb, void *opaque);
+/* golpo local patch (tools/quickjs/patches): called each time the engine
+   raises its stack-overflow error, which is then uncatchable */
+typedef void JSStackOverflowHandler(JSContext *ctx, void *opaque);
+JS_EXTERN void JS_SetStackOverflowHandler(JSRuntime *rt, JSStackOverflowHandler *cb, void *opaque);
 /* if can_block is true, Atomics.wait() can be used */
 JS_EXTERN void JS_SetCanBlock(JSRuntime *rt, bool can_block);
 /* set the [IsHTMLDDA] internal slot */
@@ -9600,6 +9604,9 @@ struct JSRuntime {
 
     JSInterruptHandler *interrupt_handler;
     void *interrupt_opaque;
+    /* golpo local patch */
+    JSStackOverflowHandler *stack_overflow_handler;
+    void *stack_overflow_opaque;
 
     JSPromiseHook *promise_hook;
     void *promise_hook_opaque;
@@ -13381,6 +13388,13 @@ void JS_SetInterruptHandler(JSRuntime *rt, JSInterruptHandler *cb, void *opaque)
 {
     rt->interrupt_handler = cb;
     rt->interrupt_opaque = opaque;
+}
+
+/* golpo local patch */
+void JS_SetStackOverflowHandler(JSRuntime *rt, JSStackOverflowHandler *cb, void *opaque)
+{
+    rt->stack_overflow_handler = cb;
+    rt->stack_overflow_opaque = opaque;
 }
 
 void JS_SetCanBlock(JSRuntime *rt, bool can_block)
@@ -19483,7 +19497,19 @@ JSValue JS_ThrowOutOfMemory(JSContext *ctx)
 
 static JSValue JS_ThrowStackOverflow(JSContext *ctx)
 {
-    return JS_ThrowRangeError(ctx, "Maximum call stack size exceeded");
+    /* golpo local patch: a stack overflow is a resource-limit breach. The
+       error is uncatchable (no catch or finally block runs), the embedder's
+       handler is told at once, and the next interrupt poll happens at the
+       first opportunity, so code resumed by a builtin that swallows
+       exceptions (a promise executor, for example) is stopped before its
+       next call or loop iteration. */
+    JSRuntime *rt = ctx->rt;
+    JS_ThrowRangeError(ctx, "Maximum call stack size exceeded");
+    JS_SetUncatchableError(ctx, rt->current_exception);
+    ctx->interrupt_counter = 0;
+    if (rt->stack_overflow_handler)
+        rt->stack_overflow_handler(ctx, rt->stack_overflow_opaque);
+    return JS_EXCEPTION;
 }
 
 static JSValue JS_ThrowTypeErrorNotAConstructor(JSContext *ctx,
@@ -19570,6 +19596,10 @@ static no_inline __exception int __js_poll_interrupts(JSContext *ctx)
     ctx->interrupt_counter = JS_INTERRUPT_COUNTER_INIT;
     if (rt->interrupt_handler) {
         if (rt->interrupt_handler(ctx, rt->interrupt_opaque)) {
+            /* golpo local patch: poll again at the next opportunity, so
+               code resumed after a builtin swallowed the uncatchable
+               error is stopped at once */
+            ctx->interrupt_counter = 0;
             JS_ThrowInterrupted(ctx);
             return -1;
         }
@@ -61746,6 +61776,9 @@ static JSValue js_compile_regexp(JSContext *ctx, JSValueConst pattern,
                                   sizeof(error_msg), str, len, re_flags, ctx);
     JS_FreeCString(ctx, str);
     if (!re_bytecode_buf) {
+        /* golpo local patch: the parser's depth limit is the stack limit */
+        if (!strcmp(error_msg, "stack overflow"))
+            return JS_ThrowStackOverflow(ctx);
         JS_ThrowSyntaxError(ctx, "%s", error_msg);
         return JS_EXCEPTION;
     }

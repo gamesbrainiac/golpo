@@ -8,13 +8,21 @@ sha256:     6c05066a6b62b483e2ba0f83d7a16688c6958182b214bfd693529434cef84a9e  (q
 licence-url: https://raw.githubusercontent.com/quickjs-ng/quickjs/v0.18.0/LICENSE
 vendored:   2026-12-09 with tools/quickjs/update.sh v0.18.0
 
-files kept (copied unchanged from the release archive; LICENSE from the tag):
+files kept (copied from the release archive, then patched as listed below; LICENSE from the tag):
   quickjs-amalgam.c   the whole engine in one translation unit (no std/os code unless QJS_BUILD_LIBC is defined)
   quickjs.h           public C API
   LICENSE
 files dropped: quickjs-libc.h (the std and os modules are never compiled)
 
-local patches: none
+local patches (applied in order by tools/quickjs/update.sh; each file explains itself):
+  tools/quickjs/patches/0001-uncatchable-stack-overflow.patch
+                           quickjs.h and quickjs-amalgam.c: JS_SetStackOverflowHandler; the
+                           stack-overflow error (also the regexp parser's) is uncatchable and
+                           reported to the shim at once; interrupt polls repeat once tripped.
+                           Reason: the plugin-sandbox spec makes exceeding the stack limit an
+                           uncatchable memory-limit fault (defect found by PLG-213).
+                           Guard: test/native/stack_overflow_test.dart (behaviour and
+                           `git apply --check --reverse`); the shim does not build without it.
 
 compile-time defines set by hook/build.dart:
   NDEBUG                   (release builds, added by native_toolchain_c)

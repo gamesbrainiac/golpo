@@ -44,6 +44,9 @@
  *     uncatchable in quickjs-ng and is also reported as GOLPO_QJS_E_MEMORY).
  *   stack: JS_SetMaxStackSize, re-anchored at the calling thread's stack on
  *     every entry and clamped to that thread's real remaining stack.
+ *     Exceeding it marks the sandbox faulted (GOLPO_QJS_E_STACK) the moment
+ *     the engine raises its error, which a local engine patch makes
+ *     uncatchable (tools/quickjs/patches): no catch or finally block runs.
  *   CPU: an interrupt handler polled by the interpreter (and the regexp
  *     engine) faults the sandbox when the cancel flag is non-zero or the CPU
  *     budget is spent. Once a sandbox has faulted, the handler interrupts all
@@ -114,7 +117,7 @@ extern "C" {
 #endif
 
 /* Version of this C API; bump on any change to a signature or code. */
-#define GOLPO_QJS_API_VERSION 5
+#define GOLPO_QJS_API_VERSION 6
 
 /* Status codes (returned by entry points and stored in golpo_qjs_result.code). */
 #define GOLPO_QJS_OK 0
@@ -128,7 +131,13 @@ extern "C" {
 #define GOLPO_QJS_E_CANCELLED 3  /* the cancel flag was set */
 #define GOLPO_QJS_E_CPU_BUDGET 4 /* the CPU budget was spent */
 #define GOLPO_QJS_E_MEMORY 5     /* an allocation was refused */
-#define GOLPO_QJS_E_STACK 6      /* stack overflow reached the host */
+/* The engine's stack limit was exceeded anywhere (a call, a getter, a
+ * conversion, a proxy trap, JSON, the parser, the regexp compiler). Since
+ * API version 6 this is uncatchable, like the memory fault: plugin code
+ * cannot catch it, no finally block runs, and an overflow a builtin turns
+ * into a rejection still faults the sandbox. golpo_qjs_sandbox_new's
+ * max_stack_size is that limit (clamped to the thread's free stack). */
+#define GOLPO_QJS_E_STACK 6
 /* The sandbox faulted earlier; nothing ran. golpo_qjs_sandbox_fault tells
  * which fault. */
 #define GOLPO_QJS_E_FAULTED 7

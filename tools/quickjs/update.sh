@@ -33,6 +33,15 @@ curl -fsSL "$LICENSE_URL" -o "$WORK/LICENSE"
 mkdir -p "$DEST"
 cp "$WORK/x/quickjs-amalgam.c" "$WORK/x/quickjs.h" "$WORK/LICENSE" "$DEST/"
 
+# Local patches (see docs/third-party-native.md), in file-name order. A patch
+# that no longer applies stops the update: port it by hand, regenerate it
+# with git diff and rerun test/native/stack_overflow_test.dart.
+for p in "$ROOT"/tools/quickjs/patches/*.patch; do
+  [[ -e "$p" ]] || continue
+  git -C "$ROOT" apply "$p"
+  echo "applied $(basename "$p")"
+done
+
 COMMIT="$(git ls-remote "https://github.com/$REPO" "refs/tags/$TAG^{}" "refs/tags/$TAG" | tail -1 | cut -f1)"
 echo "tag $TAG commit $COMMIT"
 echo "Now update $DEST/VERSION (tag, commit, sha256, date, file list)."
