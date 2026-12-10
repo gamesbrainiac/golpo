@@ -136,6 +136,9 @@ agents:
   plg-501: { model: sonnet, role: builder }
   plg-601: { model: sonnet, role: builder }
   ply-603: { model: sonnet, role: builder }
+  plg-306: { model: sonnet, role: builder }
+  plg-117: { model: sonnet, role: builder }
+  plg-307: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -4229,12 +4232,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-117 Write the "Declared sign-in domains" and "Signature fetch errors fail the install" scenarios into `features/plugin-package/` tagged `@plugin-package` and `@wip <task-id>`, with fixtures for sign-in manifests and signature responses
-status: ready
+status: doing
+agent: plg-117
+lease: 2026-12-10T07:24:22Z
 depends: PLG-101, PLG-113
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-10T06:37:47Z
+updated: 2026-12-10T06:39:22Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.17. Model tier: sonnet.
 
@@ -4244,6 +4249,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T06:37:47Z lead: moved to ready
+- 2026-12-10T06:39:22Z plg-117: claimed
 
 ### PLG-118 Implement `permissions.signIn` validation in `packages/golpo_core/lib/src/plugins/`: required and non-empty with `account`, forbidden without it, exact host names each matched by the network allowlist, recorded for consent and the sign-in service
 status: backlog
@@ -4783,12 +4789,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-306 Implement `host.storage` (`get`, `set`, `remove`, `keys`) over `plugin_kv` with 1 MB quota and 256-character keys
-status: ready
+status: doing
+agent: plg-306
+lease: 2026-12-10T07:24:16Z
 depends: PLG-302
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
-updated: 2026-12-10T06:37:47Z
+updated: 2026-12-10T06:39:16Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.6. Model tier: sonnet.
 
@@ -4798,6 +4806,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T06:37:47Z lead: moved to ready
+- 2026-12-10T06:39:16Z plg-306: claimed
 
 ### PLG-307 Implement `host.secureStorage` (`get`, `set`, `remove`) over the keychain/keystore with `golpo.plugin.<id>.` namespacing, this-device-only accessibility, backup exclusion and 32 x 8 KB quota
 status: ready
@@ -5629,24 +5638,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-601 Write the UI `features/plugin-management/*.feature` scenarios (list, detail, add, consent, permission diff, log viewer, accessibility) as bdd_widget_test features with failing steps
-status: doing
+status: done
 agent: plg-601
-lease: 2026-12-10T07:10:25Z
 depends: FND-409
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin management ui
-updated: 2026-12-10T06:25:25Z
+updated: 2026-12-10T06:40:03Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every UI @plugin-management scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every UI @plugin-management scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T06:25:11Z lead: moved to ready
 - 2026-12-10T06:25:25Z plg-601: claimed
+- 2026-12-10T06:40:02Z plg-601: checked acceptance item 1
+- 2026-12-10T06:40:03Z plg-601: checked acceptance item 2
+- 2026-12-10T06:40:03Z plg-601: 16 UI plugin-management widget scenarios in 5 features with deferred steps; capability not registered, 33 scenarios owned by PLG-514/522/529
+- 2026-12-10T06:40:03Z plg-601: done
 
 ### PLG-602 Add Riverpod providers exposing installed plugins, status, account summaries, credit alerts and built-in plugin entries to `app/lib/features/plugins/`
 status: backlog
