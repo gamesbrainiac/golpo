@@ -178,6 +178,10 @@ agents:
   ref-106: { model: sonnet, role: builder }
   plg-114: { model: opus, role: builder }
   ref-111: { model: opus, role: builder }
+  plg-115: { model: opus, role: builder }
+  plg-421: { model: opus, role: builder }
+  ref-107: { model: sonnet, role: builder }
+  plg-418: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -4258,17 +4262,24 @@ Log:
 - 2026-12-10T12:48:10Z plg-114: done
 
 ### PLG-115 Enforce the mandatory `bundle.sha256` (`package.hash-missing`, `package.hash-mismatch`) and run signature, canonical-form and API-version checks on unpacked staging before any bundle parse, with fixtures in `tools/plugin-fixtures/`
-status: backlog
+status: doing
+agent: plg-115
+lease: 2026-12-10T13:41:26Z
 depends: PLG-114, PLG-108, PLG-109
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
+updated: 2026-12-10T12:56:26Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.15. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/unpacked_validation_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T12:54:08Z lead: moved to ready
+- 2026-12-10T12:56:26Z plg-115: claimed
 
 ### PLG-116 Turn the unpacked-form @plugin-package step definitions green
 status: backlog
@@ -5446,17 +5457,23 @@ Log:
 - 2026-12-10T12:42:21Z plg-417: done
 
 ### PLG-418 Document `searchTexts` and `getTextDownload` in `packages/golpo_plugin_host/doc/host-api-v1.md` and turn the texts @plugin-host-api scenarios green
-status: backlog
+status: ready
 depends: PLG-417, PLG-413
 group: add-plugin-runtime
 priority: urgent
 tags: model:haiku, m1, entry-point contracts and gateway
+updated: 2026-12-10T13:13:26Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.18. Model tier: haiku.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, every @plugin-host-api scenario green and `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host passes
-- [ ] `make check` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T12:54:08Z lead: moved to ready
+- 2026-12-10T13:13:22Z plg-418: checked acceptance item 2
+- 2026-12-10T13:13:26Z plg-418: commit 018ccc3 on worktree-agent-aac17bf6e45808d72: 18 of 19 @wip @PLG-418 scenarios green; 'Format not offered' stays tagged (step 'the host shows the message' has no product counterpart); claim refused, doing column at WIP limit
 
 ### PLG-419 Write the new host API 1.0 scenarios (sign-in absent without account, sign-in domains and per-flavour callback address, unverified warning before every sign-in, sample and size in details, acquisition with the token parameter, credit balance monitoring) into `features/plugin-host-api/` tagged `@wip <task-id>`
 status: done
@@ -5504,17 +5521,24 @@ Log:
 - 2026-12-10T11:11:52Z plg-420: done
 
 ### PLG-421 Add the host-owned warning shown before every sign-in of an unverified account plugin, reject sign-in URLs outside `permissions.signIn`, ignore callbacks for another plugin's address, pause the call deadline through the watchdog while the sheet waits, and remove `@wip` from the 2.18 scenario
-status: backlog
+status: doing
+agent: plg-421
+lease: 2026-12-10T13:41:28Z
 depends: PLG-419, PLG-408, PLG-219, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
+updated: 2026-12-10T12:56:28Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.21. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/sign_in/ && cd ../packages/golpo_plugin_host && dart test test/security/sign_in_policy_test.dart && make bdd shows the 2.18 scenario green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T12:54:08Z lead: moved to ready
+- 2026-12-10T12:56:28Z plg-421: claimed
 
 ### PLG-422 Implement `CreditLedger` (design D16): balances from every `getAccount`, fresh reads around each `acquire`, expected drops from confirmed costs, suspension, audit entry and host alert on an unexplained or larger drop
 status: done
@@ -7401,17 +7425,24 @@ Log:
 - 2026-12-10T12:32:41Z ref-106: done
 
 ### REF-107 Implement `golpo-plugin build`: deterministic esbuild single-file bundle, banned-import and eval checks, size limit, `bundle.sha256` update
-status: backlog
+status: doing
+agent: ref-107
+lease: 2026-12-10T13:41:30Z
 depends: REF-106
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T12:56:30Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npx vitest run test/build.test.ts covers reproducibility, node:fs rejection and the 5 MB limit
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T12:54:08Z lead: moved to ready
+- 2026-12-10T12:56:30Z ref-107: claimed
 
 ### REF-108 Implement RFC 8785 canonical JSON, ed25519 `keygen` and `sign` with owner-only key files, env-secret input and no key echo
 status: done
@@ -7467,12 +7498,12 @@ Acceptance:
 ### REF-111 Build the quickjs-ng WebAssembly engine from `packages/golpo_plugin_host/native/` and the harness runner enforcing the shared limits, global allowlist and structural serializer
 status: doing
 agent: ref-111
-lease: 2026-12-10T13:18:33Z
+lease: 2026-12-10T13:44:39Z
 depends: REF-105, PLG-203, PLG-204, PLG-213
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T12:33:33Z
+updated: 2026-12-10T12:59:39Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.11. Model tier: opus.
 
@@ -7483,6 +7514,7 @@ Acceptance:
 Log:
 - 2026-12-10T12:32:44Z lead: moved to ready
 - 2026-12-10T12:33:33Z ref-111: claimed
+- 2026-12-10T12:59:39Z ref-111: heartbeat
 
 ### REF-112 Implement the mock host `fetch` with fixture replay, unmatched-request failure and record mode with secret redaction
 status: backlog
