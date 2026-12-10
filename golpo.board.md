@@ -204,6 +204,10 @@ agents:
   ref-501: { model: sonnet, role: builder }
   ref-408: { model: sonnet, role: builder }
   ref-110: { model: haiku, role: builder }
+  ref-502: { model: haiku, role: builder }
+  ref-118: { model: sonnet, role: builder }
+  ref-409: { model: sonnet, role: builder }
+  ref-202: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -7769,17 +7773,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-118 Add `features/plugin-sdk/unpacked.feature` for the unpacked-output scenarios with failing steps
-status: backlog
+status: done
+agent: ref-118
 depends: FND-208, REF-101
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T19:49:51Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every unpacked @plugin-sdk scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every unpacked @plugin-sdk scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T19:35:55Z lead: moved to ready
+- 2026-12-10T19:38:23Z ref-118: claimed
+- 2026-12-10T19:49:51Z ref-118: checked acceptance item 1
+- 2026-12-10T19:49:51Z ref-118: checked acceptance item 2
+- 2026-12-10T19:49:51Z ref-118: unpacked.feature, 3 scenarios @wip @REF-119; plugin-sdk registered
+- 2026-12-10T19:49:51Z ref-118: done
 
 ### REF-119 Implement `golpo-plugin pack --unpacked` (with optional `--sign`) and directory support in `verify`, filling `bundle.sha256` and rejecting non-relative bundle names
 status: backlog
@@ -7844,17 +7858,21 @@ Log:
 - 2026-12-10T17:43:27Z ref-201: done
 
 ### REF-202 Scaffold the plugin project with manifest (id, capabilities, network domains `librivox.org`, `archive.org`, `*.archive.org` and `*.us.archive.org`, no secure storage) and development signing script
-status: backlog
+status: ready
 depends: REF-201, REF-110
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-10T19:35:55Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.2. Model tier: haiku.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.librivox && npx golpo-plugin validate passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T19:35:55Z lead: moved to ready
 
 ### REF-203 Record fixtures for search, empty search, details, archive metadata, a download redirect to an `ia*.us.archive.org` host, 429, 500 and malformed responses with the SDK record mode
 status: backlog
@@ -8252,17 +8270,24 @@ Log:
 - 2026-12-10T18:26:25Z ref-408: done
 
 ### REF-409 Implement the account summary, library listing and entitlement checks with per-account isolation
-status: backlog
+status: doing
+agent: ref-409
+lease: 2026-12-10T20:23:29Z
 depends: REF-408
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T19:38:29Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/mock-store && npm test -- library
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T19:35:55Z lead: moved to ready
+- 2026-12-10T19:38:29Z ref-409: claimed
 
 ### REF-410 Implement per-purchase key derivation, AES-256-CTR file encryption, ciphertext digests, HMAC-signed expiring URLs and range responses
 status: backlog
@@ -8457,17 +8482,24 @@ Log:
 - 2026-12-10T18:26:40Z ref-501: done
 
 ### REF-502 Scaffold the plugin project with the manifest (capabilities, network and sign-in domain, secureStorage, settings `marketplace` and `quality`) and a development publisher key
-status: backlog
+status: doing
+agent: ref-502
+lease: 2026-12-10T20:23:26Z
 depends: REF-501, REF-110
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-10T19:38:26Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.2. Model tier: haiku.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.mockstore && npx golpo-plugin validate passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T19:35:55Z lead: moved to ready
+- 2026-12-10T19:38:26Z ref-502: claimed
 
 ### REF-503 Record fixtures from the running mock store for sign-in exchange, refresh, account, search, details, purchase, licence and each fault
 status: backlog
@@ -8792,17 +8824,24 @@ Log:
 - 2026-12-10T18:26:01Z ref-701: done
 
 ### REF-702 Scaffold `docs/plugins/` (README index, STYLE.md, page front matter with `targets`) and the static HTML generator in `packages/plugin_sdk/src/docs/` with an `npm run docs:build` command that fails on missing includes
-status: backlog
+status: doing
+agent: ref-702
+lease: 2026-12-10T20:23:28Z
 depends: REF-701, REF-102
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-10T19:38:28Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.2. Model tier: haiku.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run docs:build produces docs-dist and fails on a page with a missing include
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T19:35:55Z lead: moved to ready
+- 2026-12-10T19:38:28Z ref-702: claimed
 
 ### REF-703 Implement the sample extractor and runner: sample marks (`run`, `typecheck`, `illustrative`), compile against the SDK types, run on the harness with fixtures, fail on unmarked blocks
 status: backlog
