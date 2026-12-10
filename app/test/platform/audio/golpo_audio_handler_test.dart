@@ -16,6 +16,7 @@ import 'package:golpo_core/playback/testing.dart';
 
 Duration _s(int s) => Duration(seconds: s);
 Duration _m(int m) => Duration(minutes: m);
+const _window = Duration(milliseconds: 400);
 
 const _chaptered = 'chaptered'; // one 30:00 file, three 10:00 chapters
 const _plain = 'plain'; // one 1:00:00 file, no chapters
@@ -155,11 +156,57 @@ void main() {
     test('a media button click toggles through the same commands', () async {
       rig = _Rig();
       await rig.play(_plain);
-      await rig.handler.click();
+      final first = rig.handler.click();
+      rig.clock.advance(_window);
+      await first;
       expect(rig.engine.state.status, PlaybackStatus.paused);
-      await rig.handler.click();
+      final second = rig.handler.click();
+      rig.clock.advance(_window);
+      await second;
       await pumpEventQueue();
       expect(rig.engine.state.status, PlaybackStatus.playing);
+    });
+
+    test('two clicks inside the window are next chapter', () async {
+      rig = _Rig();
+      await rig.play(_chaptered, at: _m(12));
+      final first = rig.handler.click();
+      rig.clock.advance(const Duration(milliseconds: 399));
+      final second = rig.handler.click();
+      rig.clock.advance(_window);
+      await Future.wait([first, second]);
+      expect(rig.engine.state.position, _m(20));
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+    });
+
+    test('next and previous buttons are chapter commands', () async {
+      rig = _Rig();
+      await rig.load(_chaptered, at: _m(12));
+      await rig.handler.click(svc.MediaButton.next);
+      expect(rig.engine.state.position, _m(20));
+      await rig.handler.click(svc.MediaButton.previous);
+      expect(rig.engine.state.position, _m(10));
+    });
+
+    test('play with no book loaded starts the last played book', () async {
+      rig = _Rig();
+      await rig.handler.attach(rig.engine);
+      var opened = 0;
+      rig.handler.openLastPlayed = () async {
+        opened++;
+        await rig.engine.load(_plain);
+        await rig.engine.play();
+      };
+      await rig.handler.play();
+      expect(opened, 1);
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+    });
+
+    test('a click without an attached engine is ignored', () async {
+      rig = _Rig();
+      await rig.handler.click();
+      await rig.handler.click(svc.MediaButton.next);
+      expect(rig.engine.state.status, PlaybackStatus.idle);
     });
 
     test('seek is relative to the current chapter', () async {
@@ -549,6 +596,28 @@ void main() {
       expect(rig.engine.state.status, PlaybackStatus.playing);
       expect(rig.state.playing, isTrue);
       expect(rig.item!.id, _chaptered);
+    });
+
+    test('the session starts the last played book for a play button', () async {
+      rig = _Rig();
+      final container = ProviderContainer(
+        overrides: [
+          playbackEngineProvider.overrideWith((ref) async => rig.engine),
+          playbackStoreProvider.overrideWith((ref) async => rig.store),
+          mediaSessionConnectorProvider.overrideWithValue((engine) async {
+            await rig.handler.attach(engine);
+            return rig.handler;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(playBookProvider)(_plain);
+      await rig.engine.pause();
+      expect(rig.handler.openLastPlayed, isNotNull);
+      await rig.handler.openLastPlayed!();
+      await pumpEventQueue();
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+      expect(rig.item!.id, _plain);
     });
 
     // Drawing the artwork needs the engine's rasteriser (Picture.toImage),

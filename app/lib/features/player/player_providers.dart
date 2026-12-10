@@ -125,7 +125,12 @@ final mediaSessionConnectorProvider = Provider<MediaSessionConnector>(
 final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   final engine = await ref.watch(playbackEngineProvider.future);
   final handler = await ref.watch(mediaSessionConnectorProvider)(engine);
-  ref.onDispose(() => unawaited(handler?.detach()));
+  // Task 2.5: a play button with no book loaded starts the last listened one.
+  handler?.openLastPlayed = ref.read(playLastPlayedBookProvider);
+  ref.onDispose(() {
+    handler?.openLastPlayed = null;
+    unawaited(handler?.detach());
+  });
   return handler;
 });
 
@@ -175,6 +180,16 @@ final notificationPermissionAskProvider = Provider<Future<void> Function()>((
     } on Object catch (error, stack) {
       debugPrint('Notification permission unavailable: $error\n$stack');
     }
+  };
+});
+
+/// What a play button with no book loaded does (task 2.5): open the most
+/// recently listened book and play it; nothing when there is none.
+final playLastPlayedBookProvider = Provider<Future<void> Function()>((ref) {
+  return () async {
+    final store = await ref.read(playbackStoreProvider.future);
+    final id = await store.lastPlayedBookId();
+    if (id != null) await playBook(ref, id);
   };
 });
 

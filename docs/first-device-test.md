@@ -96,7 +96,7 @@ What to expect since the audio_service handler (task 2.3):
   notification.
 - Still missing: tapping the notification opens the app but not yet the player screen
   (2.11); "Chapter N · Author" line, output icon and Add bookmark action (2.11);
-  double-press headset next (2.5); resuming from the notification after Android killed
+  resuming from the notification after Android killed
   the app (2.8); the switch for mixing with other audio (settings screen, 3.10).
 - Interruptions follow Golpo's own rules (2.4), listed under "Interruptions" below.
 - If a file is missing or cannot be decoded the bar shows a one-line error with Retry
@@ -125,6 +125,24 @@ With a book playing (screen locked is fine):
 7. Mixing on: there is no switch yet (settings screen, task 3.10); when it exists, turn it
    on, start music, then play a book. Expected: both play (the music may get quieter on
    Android), and starting the music again does not pause the book. A call still pauses it.
+
+### Headset and Bluetooth buttons (2.5; not yet verified on a device)
+
+On-device behaviour is unverified: the policy is tested with a fake clock only.
+With a headset or Bluetooth earbuds connected:
+
+1. Single press: with a book playing, press the headset button once. Expected: it
+   pauses about half a second after the press (the press window is 400 ms); press
+   again and it plays.
+2. Double press: press twice quickly while playing. Expected: it moves to the next
+   chapter and keeps playing, without pausing first. Three quick presses go to the
+   previous chapter.
+3. Bluetooth next and previous keys (earbud long press, car stereo, remote): Expected:
+   next and previous chapter, at once.
+4. No book loaded: after the app was started and a book played, stop it from the
+   notification (Stop), then press play on the headset. Expected: the most recently
+   listened book starts. With a fresh install and nothing ever played nothing happens.
+   Starting after Android killed the app is task 2.8, not this step.
 
 ### Notification permission (2.7; not yet verified on a device)
 

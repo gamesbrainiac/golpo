@@ -32,9 +32,11 @@ bool _fileExists(String path) => File(path).existsSync();
 /// **Commands**: play, pause, seek, rewind and fast forward (the engine's
 /// skip intervals), skip to next and previous (chapters), stop, task
 /// removed and notification dismissed go to the controller. Media buttons
-/// ([click]) keep audio_service's default mapping (toggle, next, previous),
-/// which lands in the same overrides; the double press rule belongs to task
-/// 2.5. Without an attached engine every command is ignored.
+/// ([click]) and [play] go through golpo_core's [MediaButtonController]
+/// (task 2.5: a single hook press toggles after the press window, a double
+/// press is next chapter, next and previous are chapters, and play with no
+/// book loaded starts [openLastPlayed]). Without an attached engine every
+/// command is ignored.
 class GolpoAudioHandler extends svc.BaseAudioHandler
     implements MediaSessionPort {
   /// Creates the handler; nothing is published before [attach].
@@ -44,6 +46,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     this.clock = const SystemClock(),
     this.coverExists = _fileExists,
     this.bookmarks = false,
+    this.pressWindow = const Duration(milliseconds: 400),
   });
 
   /// Which action set is published.
@@ -62,6 +65,21 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   final bool bookmarks;
 
   MediaSessionController? _controller;
+  MediaButtonController? _buttons;
+
+  /// Starts the most recently listened book when a play button is pressed
+  /// with no book loaded (null: nothing happens). Applies to the current and
+  /// to later attachments.
+  Future<void> Function()? get openLastPlayed => _openLastPlayed;
+  set openLastPlayed(Future<void> Function()? value) {
+    _openLastPlayed = value;
+    _buttons?.openLastPlayed = value;
+  }
+
+  Future<void> Function()? _openLastPlayed;
+
+  /// The press window of the headset hook (default 400 ms).
+  final Duration pressWindow;
 
   /// The controller of the attached engine, or null.
   MediaSessionController? get controller => _controller;
@@ -74,7 +92,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   Future<void> attach(PlaybackEngine engine) async {
     if (identical(_controller?.engine, engine)) return;
     await detach();
-    _controller = MediaSessionController(
+    final controller = _controller = MediaSessionController(
       engine: engine,
       port: this,
       clock: clock,
@@ -82,6 +100,12 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
       defaultArtwork: defaultArtwork,
       coverExists: coverExists,
     )..start();
+    _buttons = MediaButtonController(
+      controller: controller,
+      clock: clock,
+      openLastPlayed: _openLastPlayed,
+      pressWindow: pressWindow,
+    );
   }
 
   /// Stops following the engine (the scope is going away). Publishes the
@@ -90,6 +114,8 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     final controller = _controller;
     if (controller == null) return;
     _controller = null;
+    _buttons?.dispose();
+    _buttons = null;
     await controller.dispose();
     publishState(MediaSessionState.idle(clock.now()));
   }
@@ -109,7 +135,21 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
       _controller?.handle(command, position: position) ?? Future.value();
 
   @override
-  Future<void> play() => _run(MediaSessionCommand.play);
+  Future<void> play() =>
+      _buttons?.press(MediaButtonEvent.play) ?? Future.value();
+
+  /// A headset or Bluetooth button: the hook ([svc.MediaButton.media]) is
+  /// counted by the press window, next and previous are chapters.
+  @override
+  Future<void> click([svc.MediaButton button = svc.MediaButton.media]) {
+    final buttons = _buttons;
+    if (buttons == null) return Future.value();
+    return buttons.press(switch (button) {
+      svc.MediaButton.media => MediaButtonEvent.hook,
+      svc.MediaButton.next => MediaButtonEvent.next,
+      svc.MediaButton.previous => MediaButtonEvent.previous,
+    });
+  }
 
   @override
   Future<void> pause() => _run(MediaSessionCommand.pause);

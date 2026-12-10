@@ -3,13 +3,15 @@
 /// implements them. Steps shared with `playback-engine` (for example `a book
 /// is playing`) are defined once in `playback_world.dart` and
 /// `playback_engine_steps.dart`. The media session steps (PLY-203) are in
-/// `playback_media_session_steps.dart`; the interruption, becoming-noisy and
+/// `playback_media_session_steps.dart`; the headset button steps (PLY-205) in
+/// `playback_media_button_steps.dart`; the interruption, becoming-noisy and
 /// mixing steps (PLY-204) in `playback_audio_session_steps.dart`; the
 /// notification permission steps (PLY-207) in
 /// `playback_notification_permission_steps.dart`.
 library;
 
 import 'playback_audio_session_steps.dart';
+import 'playback_media_button_steps.dart';
 import 'playback_media_session_steps.dart';
 import 'playback_notification_permission_steps.dart';
 import 'registry.dart';
@@ -18,6 +20,7 @@ import 'registry.dart';
 void registerPlaybackBackgroundSteps(StepRegistry registry) {
   registerPlaybackMediaSessionSteps(registry);
   registerPlaybackAudioSessionSteps(registry);
+  registerPlaybackMediaButtonSteps(registry);
   registerPlaybackNotificationPermissionSteps(registry);
   for (final text in [
     'chapter 3 of a book by {string} plays on a Bluetooth device {string}',
@@ -34,14 +37,6 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
     'the notification shows the Bluetooth icon for {string}',
     'audio moves to the phone speaker',
     'the notification shows the phone icon',
-    'a book is playing and a headset is connected',
-    'the user presses the headset button once',
-    'a Bluetooth remote with a next button',
-    'the user presses next',
-    'playback moves to the next chapter',
-    'no book has ever played',
-    'a play button is pressed on a headset',
-    'the most recently listened book starts, or nothing happens when there is none',
     'a book is playing on iOS',
     'Control Centre is opened',
     'it shows cover, title, chapter and author, a scrubber, rewind, play or pause and forward',
