@@ -109,6 +109,7 @@ agents:
   lib-318: { model: sonnet, role: builder }
   ply-205: { model: sonnet, role: builder }
   ply-313: { model: sonnet, role: builder }
+  ply-208: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2820,17 +2821,24 @@ Log:
 - 2026-12-10T02:07:20Z ply-207: done
 
 ### PLY-208 Implement headless restore after process death on Android and restore on open on iOS, of the last book, position and speed (not the sleep timer)
-status: backlog
+status: doing
+agent: ply-208
+lease: 2026-12-10T03:20:19Z
 depends: PLY-203, PLY-114
 group: add-playback
 priority: low
 tags: model:opus, background playback
+updated: 2026-12-10T02:35:19Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.8. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags playback-background` passes (restore scenarios); owner-run: kill the process and press play on the Android notification, logged in the checklist
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T02:34:36Z lead: moved to ready
+- 2026-12-10T02:35:19Z ply-208: claimed
 
 ### PLY-209 Document the background architecture and the manual device checklist in `docs/playback-device-checklist.md`
 status: backlog
@@ -3112,24 +3120,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-313 Add the landscape player layout (cover or text left, controls right) preserving playback on rotation
-status: doing
+status: done
 agent: ply-313
-lease: 2026-12-10T03:10:15Z
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
-updated: 2026-12-10T02:25:15Z
+updated: 2026-12-10T02:38:00Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (landscape layout scenario)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (landscape layout scenario)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:24:35Z lead: moved to ready
 - 2026-12-10T02:25:15Z ply-313: claimed
+- 2026-12-10T02:37:57Z ply-313: checked acceptance item 1
+- 2026-12-10T02:37:57Z ply-313: checked acceptance item 2
+- 2026-12-10T02:37:59Z ply-313: landscape player layout, rotation preserved, goldens added
+- 2026-12-10T02:38:00Z ply-313: done
 
 ### PLY-314 Make the chapter list, speed picker, sleep timer sheet, bookmark sheet and mini player fit landscape (mini player beside the rail) and rotate without closing
 status: backlog
