@@ -5528,12 +5528,12 @@ Log:
 ### PLG-421 Add the host-owned warning shown before every sign-in of an unverified account plugin, reject sign-in URLs outside `permissions.signIn`, ignore callbacks for another plugin's address, pause the call deadline through the watchdog while the sheet waits, and remove `@wip` from the 2.18 scenario
 status: doing
 agent: plg-421
-lease: 2026-12-10T14:07:23Z
+lease: 2026-12-10T14:15:19Z
 depends: PLG-419, PLG-408, PLG-219, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T13:22:23Z
+updated: 2026-12-10T13:30:19Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.21. Model tier: opus.
 
@@ -5545,6 +5545,7 @@ Log:
 - 2026-12-10T12:54:08Z lead: moved to ready
 - 2026-12-10T12:56:28Z plg-421: claimed
 - 2026-12-10T13:22:23Z plg-421: heartbeat
+- 2026-12-10T13:30:19Z plg-421: heartbeat
 
 ### PLG-422 Implement `CreditLedger` (design D16): balances from every `getAccount`, fresh reads around each `acquire`, expected drops from confirmed costs, suspension, audit entry and host alert on an unexplained or larger drop
 status: done
