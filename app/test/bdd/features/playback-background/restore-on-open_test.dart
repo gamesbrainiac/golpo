@@ -18,11 +18,11 @@ void main() {
       await theProcessWasKilled(tester);
       await theAppIsOpened(tester);
       await theMiniPlayerShowsTheLastBookAtItsSavedPositionPaused(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Last book was deleted''', (tester) async {
       await theLastPlayedBookWasDeleted(tester);
       await theAppRestoresState(tester);
       await noBookIsLoadedAndTheMiniPlayerIsHidden(tester);
-    }, tags: ['wip']);
+    });
   });
 }

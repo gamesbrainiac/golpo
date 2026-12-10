@@ -36,7 +36,9 @@ bool _fileExists(String path) => File(path).existsSync();
 /// (task 2.5: a single hook press toggles after the press window, a double
 /// press is next chapter, next and previous are chapters, and play with no
 /// book loaded starts [openLastPlayed]). Without an attached engine every
-/// command is ignored.
+/// command is ignored, except play and button presses before the first
+/// [attach], which wait for [deliverPending] (task 2.8: the press that
+/// started a killed app).
 class GolpoAudioHandler extends svc.BaseAudioHandler
     implements MediaSessionPort {
   /// Creates the handler; nothing is published before [attach].
@@ -92,6 +94,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   Future<void> attach(PlaybackEngine engine) async {
     if (identical(_controller?.engine, engine)) return;
     await detach();
+    _wasAttached = true;
     final controller = _controller = MediaSessionController(
       engine: engine,
       port: this,
@@ -131,25 +134,64 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
 
   // Platform commands.
 
+  /// Play and button presses that arrived before [attach] (task 2.8), oldest
+  /// first, at most [maxPendingPresses].
+  ///
+  /// After a cold start by the media service (Android: a press on the
+  /// paused notification or a headset after the process was killed),
+  /// audio_service queues the press natively until `AudioService.init` and
+  /// hands it to this handler as soon as `init` created it, which is before
+  /// the app could [attach] the engine. Such presses are kept here and run by
+  /// [deliverPending] once the engine is attached (and the last book
+  /// restored), so the press that woke the app is not lost. Other commands
+  /// (pause, seek, skips) mean nothing without an engine and are ignored.
+  final List<MediaButtonEvent> _pending = [];
+  bool _wasAttached = false;
+
+  /// How many presses are kept before [attach]; older ones are dropped.
+  static const int maxPendingPresses = 4;
+
+  /// Runs the presses that arrived before [attach], in order, through the
+  /// button policy (so a play with no book loaded opens the last played
+  /// book through [openLastPlayed]). Does nothing while detached. The app
+  /// calls it after [attach] and after setting [openLastPlayed].
+  Future<void> deliverPending() async {
+    while (_pending.isNotEmpty) {
+      final buttons = _buttons;
+      if (buttons == null) return;
+      await buttons.press(_pending.removeAt(0));
+    }
+  }
+
+  Future<void> _press(MediaButtonEvent event) {
+    final buttons = _buttons;
+    if (buttons != null) return buttons.press(event);
+    // Only a handler that never had an engine waits for one; after [detach]
+    // (the scope went away) presses are ignored as before.
+    if (_wasAttached) return Future.value();
+    if (_pending.length == maxPendingPresses) _pending.removeAt(0);
+    _pending.add(event);
+    return Future.value();
+  }
+
   Future<void> _run(MediaSessionCommand command, {Duration? position}) =>
       _controller?.handle(command, position: position) ?? Future.value();
 
+  /// Play from the notification, the lock screen or a play key. Kept until
+  /// [attach] when no engine is attached yet (see [deliverPending]).
   @override
-  Future<void> play() =>
-      _buttons?.press(MediaButtonEvent.play) ?? Future.value();
+  Future<void> play() => _press(MediaButtonEvent.play);
 
   /// A headset or Bluetooth button: the hook ([svc.MediaButton.media]) is
-  /// counted by the press window, next and previous are chapters.
+  /// counted by the press window, next and previous are chapters. Kept
+  /// until [attach] when no engine is attached yet.
   @override
-  Future<void> click([svc.MediaButton button = svc.MediaButton.media]) {
-    final buttons = _buttons;
-    if (buttons == null) return Future.value();
-    return buttons.press(switch (button) {
-      svc.MediaButton.media => MediaButtonEvent.hook,
-      svc.MediaButton.next => MediaButtonEvent.next,
-      svc.MediaButton.previous => MediaButtonEvent.previous,
-    });
-  }
+  Future<void> click([svc.MediaButton button = svc.MediaButton.media]) =>
+      _press(switch (button) {
+        svc.MediaButton.media => MediaButtonEvent.hook,
+        svc.MediaButton.next => MediaButtonEvent.next,
+        svc.MediaButton.previous => MediaButtonEvent.previous,
+      });
 
   @override
   Future<void> pause() => _run(MediaSessionCommand.pause);

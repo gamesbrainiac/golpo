@@ -7,13 +7,15 @@
 /// `playback_media_button_steps.dart`; the interruption, becoming-noisy and
 /// mixing steps (PLY-204) in `playback_audio_session_steps.dart`; the
 /// notification permission steps (PLY-207) in
-/// `playback_notification_permission_steps.dart`.
+/// `playback_notification_permission_steps.dart`; the restore steps (PLY-208)
+/// in `playback_restore_steps.dart`.
 library;
 
 import 'playback_audio_session_steps.dart';
 import 'playback_media_button_steps.dart';
 import 'playback_media_session_steps.dart';
 import 'playback_notification_permission_steps.dart';
+import 'playback_restore_steps.dart';
 import 'registry.dart';
 
 /// Registers the steps of `features/playback-background` tagged `@domain`.
@@ -22,6 +24,7 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
   registerPlaybackAudioSessionSteps(registry);
   registerPlaybackMediaButtonSteps(registry);
   registerPlaybackNotificationPermissionSteps(registry);
+  registerPlaybackRestoreSteps(registry);
   for (final text in [
     'chapter 3 of a book by {string} plays on a Bluetooth device {string}',
     'the media notification is expanded',
@@ -66,12 +69,6 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
     'the lock-screen controls still show and work for play, pause, seek and skip',
     'iOS and notification permission was never granted',
     'the lock screen card works and no permission prompt is shown for it',
-    'Android and the process was killed while paused at 10:00',
-    'the user presses play on a headset or the notification',
-    'the last book plays from 10:00',
-    'a sleep timer was running when the process was killed',
-    'the app restores state',
-    'no sleep timer is active',
     'the iOS ring/silent switch is on silent',
     'audio is heard',
   ]) {

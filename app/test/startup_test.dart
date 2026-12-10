@@ -118,9 +118,11 @@ void main() {
             events.add('database-opened');
             return testLibrary.db;
           }),
-          // The player (and with it the just_audio player and the audio
-          // session, which the backend creates at its first load) waits for
-          // a book tap: it must not appear in the events at all.
+          // The player waits for the first frame: the restore of the last
+          // book (task 2.8) creates the engine from a post-frame callback,
+          // and the backend (with the just_audio player and the audio
+          // session it creates at its first load) only through the engine,
+          // which never completes here.
           audioBackendProvider.overrideWith((ref) {
             events.add('audio-backend-created');
             return FakeAudioBackend(FakeClock());
@@ -134,8 +136,10 @@ void main() {
       ),
     );
     // The first frame, with no settling: it must already be the Library.
+    // Nothing of the player or the database ran before it; the restore
+    // started right after it, without anything waiting for it.
     expect(screenHeading('Library'), findsOneWidget);
-    expect(events, isNot(contains('database-opened')));
+    expect(events, ['first-frame-drawn', 'playback-engine-created']);
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.dark,
@@ -154,6 +158,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(events, [
       'first-frame-drawn',
+      'playback-engine-created',
       'storage-root-read',
       'database-opened',
     ]);

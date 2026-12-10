@@ -127,6 +127,9 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   final handler = await ref.watch(mediaSessionConnectorProvider)(engine);
   // Task 2.5: a play button with no book loaded starts the last listened one.
   handler?.openLastPlayed = ref.read(playLastPlayedBookProvider);
+  // Task 2.8: a press that started the app (queued before the engine was
+  // attached) runs now.
+  unawaited(handler?.deliverPending());
   ref.onDispose(() {
     handler?.openLastPlayed = null;
     unawaited(handler?.detach());

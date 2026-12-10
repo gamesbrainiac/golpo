@@ -23,7 +23,7 @@ The audio session (iOS category `playback`, mode `spokenAudio`; Android usage me
 
 ## Media notification (task 2.3)
 
-Set from Dart in `app/lib/platform/audio/audio_service_setup.dart` (`playbackServiceConfig`), not in the manifest. `AudioService.init` runs lazily at the first book played, never before the first frame.
+Set from Dart in `app/lib/platform/audio/audio_service_setup.dart` (`playbackServiceConfig`), not in the manifest. `AudioService.init` runs lazily, never before the first frame: when the last book is restored after the first frame (PLY-208), else at the first book played. A media button or notification press that starts a killed app is queued by audio_service until `init` and kept by the handler until the engine is attached, so it needs no change to the manifest (the existing `MediaButtonReceiver` and the `MediaBrowserService` filter of `AudioService` are what deliver it).
 
 | Setting | Value | Why |
 |---|---|---|

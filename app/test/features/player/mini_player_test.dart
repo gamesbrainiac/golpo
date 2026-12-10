@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/mini_player.dart';
+import 'package:golpo/features/player/playback_restore.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -62,14 +63,22 @@ PlaybackEngine _engine(WidgetTester tester) =>
         .requireValue;
 
 void main() {
-  testWidgets('no bar and no engine until a book is tapped', (tester) async {
+  testWidgets('no bar and nothing loaded until a book is tapped', (
+    tester,
+  ) async {
+    // Never played, so the restore at launch (task 2.8) has nothing to load:
+    // the engine exists after the first frame but the backend is untouched.
     await testLibrary.addBook('Dune');
     await pumpGolpoApp(tester);
     expect(_bar, findsNothing);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(MaterialApp)),
     );
-    expect(container.read(playbackEngineProvider.exists), isFalse);
+    expect(
+      container.read(playbackRestoreProvider).value,
+      RestoreOutcome.noLastBook,
+    );
+    expect(_engine(tester).loadRequested, isFalse);
     expect(_backend.calls, isEmpty);
   });
 

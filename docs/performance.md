@@ -72,6 +72,13 @@ The rule for later work: anything slow (opening the library database, loading pl
 scanning the library, any network call) starts after the first frame, behind a loading
 state.
 
+The restore of the last book (PLY-208) follows the rule: it starts from a post-frame
+callback of the first frame (`PlaybackRestoreHook`), nothing awaits it, and the startup
+test checks that the playback engine is created only after the first frame. It adds no
+time before the first frame; after it, it competes with the Library's first queries for a
+few store reads, the book's load into the player and, when a book was restored, the
+media session's `AudioService.init`.
+
 ### Results
 
 | Date | Device | Build | Runs | Median (ms) | Max (ms) | Budget (ms) | Result |

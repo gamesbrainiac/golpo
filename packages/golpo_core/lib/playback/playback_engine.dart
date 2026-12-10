@@ -254,6 +254,13 @@ final class PlaybackEngine {
   /// on [dispose].
   Stream<PlaybackState> get states => _states.stream;
 
+  /// Whether a [load] was ever requested of this engine (or it was
+  /// disposed). True from the moment [load] is called, before the load
+  /// shows in [state], so a caller that must not replace the user's choice
+  /// (the restore after process death, `PlaybackRestorer`) checks it in the
+  /// same synchronous step as its own [load].
+  bool get loadRequested => _generation != 0;
+
   /// Opens [bookId], restores its saved position and speed and prepares the
   /// backend paused ([PlaybackStatus.ready]). The current book, if any, is
   /// paused and its position saved first. Supersedes earlier commands.

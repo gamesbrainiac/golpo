@@ -96,8 +96,8 @@ What to expect since the audio_service handler (task 2.3):
   notification.
 - Still missing: tapping the notification opens the app but not yet the player screen
   (2.11); "Chapter N · Author" line, output icon and Add bookmark action (2.11);
-  resuming from the notification after Android killed
-  the app (2.8); the switch for mixing with other audio (settings screen, 3.10).
+  the switch for mixing with other audio (settings screen, 3.10). Resuming after
+  Android killed the app is 2.8, below.
 - Interruptions follow Golpo's own rules (2.4), listed under "Interruptions" below.
 - If a file is missing or cannot be decoded the bar shows a one-line error with Retry
   (and Skip file when a later file exists).
@@ -142,7 +142,48 @@ With a headset or Bluetooth earbuds connected:
 4. No book loaded: after the app was started and a book played, stop it from the
    notification (Stop), then press play on the headset. Expected: the most recently
    listened book starts. With a fresh install and nothing ever played nothing happens.
-   Starting after Android killed the app is task 2.8, not this step.
+   Starting after Android killed the app is in the next section.
+
+### Restore after the app was killed (2.8; owner-run, not yet verified on a device)
+
+Only tested with fakes on the Mac: the Android path below has never run on a device. Use
+a book with chapters, and note its position before each kill. `adb` is
+`~/Library/Android/sdk/platform-tools/adb`.
+
+When a notification is left to press: pausing keeps the media notification (it can then
+be swiped away), and if Android later kills the paused app in the background the
+notification stays behind. `adb shell am kill me.nafiulis.golpo` does the same kill as
+Android does under memory pressure (it only kills an app that is in the background).
+These leave nothing to press: swiping the paused notification away, swiping Golpo away
+from recents while paused (both stop the service and remove the notification),
+"Force stop" in Settings (removes the app's notifications), and a crash while playing (a
+playing notification belongs to the service and goes with the process).
+
+1. Notification after a kill: play a book for a minute at 1.5x, pause from the
+   notification at a position you note (say 10:00), press Home, then run
+   `adb shell am kill me.nafiulis.golpo` and check it is gone with
+   `adb shell pidof me.nafiulis.golpo` (no output). The notification is still shown.
+   Press its play button. Expected: within a few seconds the book plays from about
+   10:00 (a few seconds earlier if more than 10 seconds passed: smart rewind) at 1.5x,
+   without the app opening, and the notification shows the playing state. Then open
+   Golpo: the mini player shows the same book playing.
+2. Headset after a kill: repeat the kill, then press play (or the single button) on a
+   Bluetooth or wired headset instead. Expected: the same as step 1. If nothing happens,
+   note whether the notification was still shown.
+3. Reopen after a kill: pause at a noted position, kill as above, then open Golpo from
+   the launcher. Expected: the mini player shows the book at that position, paused
+   (play icon), and nothing plays until you tap play. On iOS this is the only restore
+   (a killed iOS app gets no lock-screen or headset commands).
+4. Sleep timer (once the sleep timer exists, 4.x): start a 15-minute timer, kill as
+   above, open Golpo. Expected: the book is restored paused and no timer is running.
+5. Deleted book: delete the last played book in the Library, kill as above and open
+   Golpo. Expected: no mini player.
+
+Please report for each step: whether a notification was there to press after the kill,
+whether sound started and from which position and speed, how long it took, and anything
+in `adb logcat | grep -i -E "audioservice|golpo|ForegroundService"` around the press (a
+`ForegroundServiceStartNotAllowedException` would mean Android 12+ refused to start
+playback from the background).
 
 ### Notification permission (2.7; not yet verified on a device)
 

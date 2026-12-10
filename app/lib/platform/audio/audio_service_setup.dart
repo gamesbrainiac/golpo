@@ -81,16 +81,19 @@ Future<GolpoAudioHandler>? _registered;
 
 /// The default [MediaSessionConnector].
 ///
-/// **Where `AudioService.init` runs and why.** Lazily, here, at the first
-/// book played in the process (from `playBook`, after the book is loaded so
-/// the skip intervals are known), and never before the first frame. The
-/// package allows a late call: `init` binds the already running
-/// `AudioServiceActivity` to the service and waits for that connection
-/// (a platform round trip, plus drawing the default artwork once), which is
-/// work the startup path must not pay for. The package's README calls it
-/// from `main` so that a media button can wake a killed app ("cold
-/// restart"); that headless restore is task 2.8, which should call this
-/// from its entry point (still after the first frame for the UI path).
+/// **Where `AudioService.init` runs and why.** Lazily, here, through
+/// `mediaSessionProvider`, at whichever comes first in the process: the
+/// restore of the last book after the first frame (task 2.8,
+/// `playback_restore.dart`; only when a book was restored), or the first
+/// book played (`playBook`). Both run after a book is loaded, so the skip
+/// intervals are known, and never before the first frame: `init` binds the
+/// service (a platform round trip, plus drawing the default artwork once),
+/// which is work the startup path must not pay for. The package's README
+/// calls it from `main` so that a media button can wake a killed app; that
+/// is not needed for the press to arrive: when the media service starts the
+/// process, audio_service queues the press natively until `init`, and
+/// `GolpoAudioHandler` keeps it until the engine is attached (see
+/// `GolpoAudioHandler.deliverPending`).
 ///
 /// `init` may only run once per process, so the registration is memoised;
 /// if it fails it stays failed (logged) and playback goes on without media

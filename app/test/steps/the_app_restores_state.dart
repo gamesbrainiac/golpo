@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/restore_harness.dart';
+
 /// Usage: the app restores state
 Future<void> theAppRestoresState(WidgetTester tester) async {
-  throw UnimplementedError('Step not implemented: the app restores state');
+  await openAppAndAwaitRestore(tester);
 }
