@@ -15,6 +15,10 @@ dart_cmd analyze --fatal-infos
 # Every plugin limit is a named constant in policy.dart (task 2.17, design D17).
 bash "$REPO_ROOT/packages/golpo_plugin_host/tool/check_no_inline_limits.sh"
 
+# Containers are podman only: no docker command or Docker file in tracked files (REF-403).
+sh "$REPO_ROOT/tools/guardrails/no-docker.sh"
+sh "$REPO_ROOT/tools/guardrails/test/no-docker_test.sh"
+
 plugin_sdk_ensure_deps
 npm --prefix "$PLUGIN_SDK_DIR" run lint
 npm --prefix "$PLUGIN_SDK_DIR" run typecheck

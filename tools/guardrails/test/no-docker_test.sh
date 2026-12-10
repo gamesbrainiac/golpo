@@ -1,0 +1,66 @@
+#!/bin/sh
+# Tests tools/guardrails/no-docker.sh in throwaway git repositories. Needs no podman and no network.
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+guard=$here/../no-docker.sh
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+fail() {
+  echo "no-docker test: FAIL: $*" >&2
+  exit 1
+}
+
+# Planted offenders are written with printf so that this file itself never holds a docker command
+# at the start of a line (the guard scans this file too; see no-docker.allow).
+docker_cmd='docker'
+new_repo() {
+  rm -rf "$1"
+  mkdir -p "$1/tools/mock-store" "$1/tools/guardrails" "$1/openspec/changes/x"
+  git -C "$1" init -q
+}
+
+# Planted repository: a Dockerfile, a script calling the docker command, a Makefile recipe and a
+# compose file. Prose that states the rule and openspec text must not be reported.
+planted="$tmp/planted"
+new_repo "$planted"
+printf 'FROM node:24\n' > "$planted/tools/mock-store/Dockerfile"
+printf '#!/bin/sh\n%s run -p 8443:8443 mock-store\n' "$docker_cmd" > "$planted/tools/mock-store/run.sh"
+printf 'start:\n\t%s build -t x .\n' "$docker_cmd" > "$planted/Makefile"
+printf 'services: {}\n' > "$planted/docker-compose.yml"
+printf 'Never use %s; Docker is never used here.\n' "$docker_cmd" > "$planted/README.md"
+printf 'only mentioned: %s build\n' "$docker_cmd" > "$planted/openspec/changes/x/notes.md"
+git -C "$planted" add -A
+
+set +e
+out=$(cd "$planted" && sh "$guard" 2>&1)
+code=$?
+set -e
+[ "$code" -eq 1 ] || fail "planted repository: expected exit 1, got $code. output: $out"
+for needle in tools/mock-store/Dockerfile tools/mock-store/run.sh Makefile docker-compose.yml; do
+  case $out in
+    *"$needle"*) ;;
+    *) fail "planted repository: output does not name $needle. output: $out" ;;
+  esac
+done
+case $out in
+  *"command: README.md"* | *"command: openspec/"*) fail "prose or openspec text was reported. output: $out" ;;
+esac
+
+# Clean repository: a Containerfile and podman commands pass.
+clean="$tmp/clean"
+new_repo "$clean"
+printf 'FROM node:24\n' > "$clean/tools/mock-store/Containerfile"
+printf '#!/bin/sh\npodman run -d golpo-mock-store\n' > "$clean/tools/mock-store/run.sh"
+printf 'start:\n\tpodman build -t x .\n' > "$clean/Makefile"
+printf 'The image name docker.io/library/node is a registry path, not a command.\n' > "$clean/NOTES.md"
+git -C "$clean" add -A
+
+set +e
+out=$(cd "$clean" && sh "$guard" 2>&1)
+code=$?
+set -e
+[ "$code" -eq 0 ] || fail "clean repository: expected exit 0, got $code. output: $out"
+
+echo "no-docker test: PASS (planted offenders fail, clean repository passes)"

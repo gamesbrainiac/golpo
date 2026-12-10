@@ -25,7 +25,6 @@ Feature: Runs with podman only
     Then the service starts without podman and answers its health endpoint within 10 seconds
     And the seeded catalogue can be queried
 
-  @wip @REF-403
   Scenario: Docker is not used
     Given a mock store tree containing a docker command and a "Dockerfile"
     When the repository guardrail scans the mock store, its scripts and workflows
