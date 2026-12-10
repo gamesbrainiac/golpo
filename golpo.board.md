@@ -3446,24 +3446,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-501 Write `features/bookmarks/*.feature` for every bookmarks scenario (tag @bookmarks) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: ply-501
-lease: 2026-12-10T05:06:50Z
 depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, bookmarks
-updated: 2026-12-10T04:21:50Z
+updated: 2026-12-10T04:34:30Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` shows new scenarios red and traceability complete
-- [ ] `make check` passes
+- [x] `make check` shows new scenarios red and traceability complete
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T04:20:44Z lead: moved to ready
 - 2026-12-10T04:21:50Z ply-501: claimed
+- 2026-12-10T04:34:30Z ply-501: checked acceptance item 1
+- 2026-12-10T04:34:30Z ply-501: checked acceptance item 2
+- 2026-12-10T04:34:30Z ply-501: 21 bookmarks scenarios in features/bookmarks (8 files), deferred to PLY-502..508, registered add-playback:bookmarks; make check green
+- 2026-12-10T04:34:30Z ply-501: done
 
 ### PLY-502 Add the Drift bookmarks table with a cascade on book delete, its migration registered through the library registration API and `BookmarkService` with add, edit, delete and duplicate guard
 status: backlog
