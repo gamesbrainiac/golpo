@@ -8325,20 +8325,19 @@ Log:
 - 2026-12-10T20:06:07Z ref-409: done
 
 ### REF-410 Implement per-purchase key derivation, AES-256-CTR file encryption, ciphertext digests, HMAC-signed expiring URLs and range responses
-status: doing
+status: done
 agent: ref-410
-lease: 2026-12-10T21:46:32Z
 depends: REF-404, REF-409
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T21:01:32Z
+updated: 2026-12-10T21:07:13Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.10. Model tier: opus.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- crypto passes decrypt-round-trip, per-purchase difference, expiry and range cases
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test -- crypto passes decrypt-round-trip, per-purchase difference, expiry and range cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T20:21:20Z lead: moved to ready
@@ -8347,6 +8346,10 @@ Log:
 - 2026-12-10T20:44:58Z ref-410: heartbeat
 - 2026-12-10T20:53:57Z ref-410: heartbeat
 - 2026-12-10T21:01:32Z ref-410: heartbeat
+- 2026-12-10T21:07:12Z ref-410: checked acceptance item 1
+- 2026-12-10T21:07:13Z ref-410: checked acceptance item 2
+- 2026-12-10T21:07:13Z ref-410: 35770f3 (+merge addf98d): HKDF per-purchase keys, structured CTR IVs, signed /v1/downloads with ranges, ContentProtection API, shared vectors; download scenarios stay with REF-411 (need licence)
+- 2026-12-10T21:07:13Z ref-410: done
 
 ### REF-411 Implement the licence endpoint with per-file IVs, fresh URLs on repeat, scheme header and a log-scrubbing test for key material
 status: backlog
