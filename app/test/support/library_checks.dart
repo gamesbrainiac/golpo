@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
+
+import 'library_harness.dart';
+import 'shell_harness.dart';
 
 /// The row of the book titled [title].
 Finder bookRowFinder(String title) =>
@@ -36,4 +40,16 @@ void expectRowsLaidOutCleanly(WidgetTester tester) {
       );
     }
   }
+}
+
+/// Opens the app on the Library tab with the fake launcher as the player,
+/// unless a step did already, and lets it settle.
+Future<void> ensureLibraryWithFakeLauncher(WidgetTester tester) async {
+  if (!golpoAppPumped) {
+    await pumpGolpoApp(
+      tester,
+      overrides: [bookLauncherProvider.overrideWithValue(testLauncher)],
+    );
+  }
+  await tester.pumpAndSettle();
 }

@@ -14,6 +14,7 @@ import 'package:golpo/platform/audio/golpo_audio_handler.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 
+import '../../support/library_checks.dart';
 import '../../support/player_harness.dart';
 import '../../support/player_ui_harness.dart';
 import '../../support/restore_harness.dart';
@@ -270,7 +271,8 @@ void main() {
       expect(find.byKey(miniPlayerKey), findsNothing);
       expect(testPlayer.backend.calls, isEmpty);
 
-      await tester.tap(find.text('Dune'));
+      // The book is also on the continue-listening card; tap its row.
+      await tester.tap(bookRowFinder('Dune'));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 10));
       }
@@ -293,7 +295,7 @@ void main() {
       expect(await openAppAndAwaitRestore(tester), RestoreOutcome.storeFailed);
       expect(find.byKey(miniPlayerKey), findsNothing);
       expect(screenHeading('Library'), findsOneWidget);
-      expect(find.text('Dune'), findsOneWidget);
+      expect(bookRowFinder('Dune'), findsOneWidget);
       expect(find.byKey(libraryEmptyStateKey), findsNothing);
     });
 

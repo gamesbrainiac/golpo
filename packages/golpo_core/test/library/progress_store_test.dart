@@ -380,6 +380,42 @@ void main() {
     });
   });
 
+  group('watchLastPlayedBook', () {
+    test('follows plays, finishing and deletion', () async {
+      final a = await book('A');
+      final b = await book('B');
+      final seen = <String?>[];
+      final sub = store.watchLastPlayedBook().distinct().listen(
+        (book) => seen.add(book?.id),
+      );
+      Future<void> settle() => Future<void>.delayed(Duration.zero);
+      await settle();
+      expect(seen, [null]);
+
+      now = DateTime(2026, 12, 9, 9);
+      await store.recordPlayed(b);
+      await settle();
+      now = DateTime(2026, 12, 9, 10);
+      await store.recordPlayed(a);
+      await settle();
+      expect(seen, [null, b, a]);
+
+      await store.setPosition(a, 1000);
+      await store.flush();
+      await settle();
+      expect(seen, [null, b, a], reason: 'progress alone changes nothing');
+
+      await store.markFinished(a);
+      await settle();
+      expect(seen.last, b);
+
+      await repo.delete(b);
+      await settle();
+      expect(seen.last, isNull);
+      await sub.cancel();
+    });
+  });
+
   group('delete', () {
     test('deleting a book removes its progress', () async {
       final id = await book('A');

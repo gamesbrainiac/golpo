@@ -24,7 +24,7 @@ void main() {
     testWidgets('''Resume from the continue card''', (tester) async {
       await theUserTapsTheResumeControlOnTheContinuelisteningCard(tester);
       await playbackStartsFromTheSavedPosition(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Book deleted while loaded''', (tester) async {
       await aBookIsPlaying(tester);
       await theLibraryDeletesIt(tester);

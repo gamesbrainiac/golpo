@@ -30,11 +30,16 @@ const missingFileRemoveKey = ValueKey('missing-file-remove');
 /// whose files are all missing gets the recovery dialog instead, and the
 /// player is not asked. A partly missing book opens (the player skips or
 /// retries the absent parts).
+///
+/// With [resume] (the continue-listening card) the launcher is asked to
+/// resume instead: a book that is loaded already only starts playing; the
+/// rest of the flow is the same, so the card and the row behave alike.
 Future<void> openBook(
   BuildContext context,
   WidgetRef ref,
-  LibraryBook book,
-) async {
+  LibraryBook book, {
+  bool resume = false,
+}) async {
   final launcher = ref.read(bookLauncherProvider);
   final status = await _checkedStatus(ref, book.id);
   if (!context.mounted) return;
@@ -42,7 +47,9 @@ Future<void> openBook(
     await _showRecovery(context, ref, book);
     return;
   }
-  final result = await launcher.open(book.id);
+  final result = await (resume
+      ? launcher.resume(book.id)
+      : launcher.open(book.id));
   if (!context.mounted) return;
   switch (result) {
     case BookLaunchResult.opened:

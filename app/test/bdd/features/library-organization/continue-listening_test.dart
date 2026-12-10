@@ -30,12 +30,12 @@ void main() {
       await theContinuelisteningCardShowsTheText(tester, 'Dune');
       await theContinuelisteningCardShowsTheText(tester, '42%');
       await theContinuelisteningCardHasAResumeControl(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''No unfinished book played''', (tester) async {
       await theLibraryHasTheBookAtProgress(tester, 'Dune', 100);
       await theLibraryIsOpened(tester);
       await theContinuelisteningCardIsNotShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Last played book deleted''', (tester) async {
       await theLastPlayedBookIsAndTheBookWasPlayedBeforeIt(
         tester,
@@ -44,18 +44,18 @@ void main() {
       );
       await theBookIsDeleted(tester, 'Dune');
       await theContinuelisteningCardShowsTheText(tester, 'Emma');
-    }, tags: ['wip']);
+    });
     testWidgets('''Resume starts playback''', (tester) async {
       await theLastPlayedBookIsAtProgress(tester, 'Dune', 42);
       await theUserTapsTheResumeControl(tester);
       await thePlayerIsAskedToPlayFromItsSavedPosition(tester, 'Dune');
       await thePlayerOpens(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Resume control labelled''', (tester) async {
       await theLastPlayedBookIsAtProgress(tester, 'Dune', 42);
       await aScreenReaderFocusesTheResumeControl(tester);
       await theScreenReaderAnnounces(tester, 'Resume Dune');
       await theResumeControlIsAtLeastPointsHighAndWide(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }
