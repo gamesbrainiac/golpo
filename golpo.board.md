@@ -5319,17 +5319,26 @@ Log:
 - 2026-12-10T07:39:44Z plg-415: done
 
 ### PLG-416 Add capability-gated `PluginGateway.searchTexts` and `getTextDownload` with error mapping, rate-limit back-off, offline short-circuit and descriptor refresh on `expiresAt`, plus a texts entry in the conformance fixture plugin
-status: backlog
+status: done
+agent: plg-416
 depends: PLG-415, PLG-404, PLG-411
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
+updated: 2026-12-10T10:46:50Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/gateway/texts_gateway_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/gateway/texts_gateway_test.dart
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T09:26:03Z plg-416: claimed
+- 2026-12-10T10:46:50Z plg-416: checked acceptance item 1
+- 2026-12-10T10:46:50Z plg-416: checked acceptance item 2
+- 2026-12-10T10:46:50Z plg-416: searchTexts, getTextDownload, freshTextDownload with back-off and offline; make check green
+- 2026-12-10T10:46:50Z plg-416: done
 
 ### PLG-417 Contract security tests for texts: descriptor with a content key, off-allowlist URL, mismatched or unknown format, two files, oversize size, price on a text item, and a hostile `searchTexts` (loop, 3 MB output, 10,000 items)
 status: backlog
@@ -5587,23 +5596,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-508 Implement enable/disable with in-flight cancellation, and the "Needs update" state for plugins made incompatible by an app update
-status: doing
+status: done
 agent: plg-508
-lease: 2026-12-10T10:05:40Z
 depends: PLG-504, PLG-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
-updated: 2026-12-10T09:20:40Z
+updated: 2026-12-10T10:46:55Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/state_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/state_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T09:20:40Z plg-508: claimed
+- 2026-12-10T10:46:51Z plg-508: checked acceptance item 1
+- 2026-12-10T10:46:52Z plg-508: checked acceptance item 2
+- 2026-12-10T10:46:53Z plg-508: state service: enable/disable with cancellation, needs-update derived, gateway directory adapter
+- 2026-12-10T10:46:55Z plg-508: done
 
 ### PLG-509 Implement removal: bounded `signOut`, then wipe bundle, KV, secure storage, cookies, settings and logs while keeping downloaded books
 status: backlog
