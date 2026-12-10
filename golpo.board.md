@@ -128,6 +128,7 @@ agents:
   plg-213: { model: sonnet, role: builder }
   ply-502: { model: sonnet, role: builder }
   ply-206: { model: sonnet, role: builder }
+  ref-101: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3479,12 +3480,12 @@ Log:
 ### PLY-502 Add the Drift bookmarks table with a cascade on book delete, its migration registered through the library registration API and `BookmarkService` with add, edit, delete and duplicate guard
 status: doing
 agent: ply-502
-lease: 2026-12-10T05:24:25Z
+lease: 2026-12-10T06:27:18Z
 depends: PLY-501, PLY-102, LIB-117
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, bookmarks
-updated: 2026-12-10T04:39:25Z
+updated: 2026-12-10T05:42:18Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.2. Model tier: sonnet.
 
@@ -3495,6 +3496,7 @@ Acceptance:
 Log:
 - 2026-12-10T04:39:10Z lead: moved to ready
 - 2026-12-10T04:39:25Z ply-502: claimed
+- 2026-12-10T05:42:18Z ply-502: heartbeat
 
 ### PLY-503 Add automatic bookmarks on play and long skip with the 20 item cap and settings
 status: backlog
@@ -4542,12 +4544,12 @@ Acceptance:
 ### PLG-213 Resource-abuse security tests with hostile fixtures: infinite loop (call and top level), allocation bomb, deep recursion, 3 MB output, deep nesting, looping getter, cyclic result, never-resolving promise
 status: doing
 agent: plg-213
-lease: 2026-12-10T05:16:54Z
+lease: 2026-12-10T06:27:20Z
 depends: PLG-209
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
-updated: 2026-12-10T04:31:54Z
+updated: 2026-12-10T05:42:20Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -4558,6 +4560,7 @@ Acceptance:
 Log:
 - 2026-12-10T04:31:36Z lead: moved to ready
 - 2026-12-10T04:31:54Z plg-213: claimed
+- 2026-12-10T05:42:20Z plg-213: heartbeat
 
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
 status: backlog
@@ -4673,12 +4676,12 @@ Log:
 ### PLG-302 Install the frozen, version-gated `host` object with `apiVersion` and `PluginError`, and normalise any thrown value to the error taxonomy (`auth-required`, `not-entitled`, `rate-limited`, `network`, `plugin-fault`)
 status: doing
 agent: plg-302
-lease: 2026-12-10T05:16:52Z
+lease: 2026-12-10T06:27:48Z
 depends: PLG-301, PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T04:31:52Z
+updated: 2026-12-10T05:42:48Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.2. Model tier: opus.
 
@@ -4689,6 +4692,8 @@ Acceptance:
 Log:
 - 2026-12-10T04:31:36Z lead: moved to ready
 - 2026-12-10T04:31:52Z plg-302: claimed
+- 2026-12-10T04:50:50Z plg-302: heartbeat
+- 2026-12-10T05:42:48Z plg-302: heartbeat
 
 ### PLG-303 Implement the secure HTTP client: HTTPS only, allowlist check, Dart-side DNS resolution with private/loopback/link-local/CGNAT/multicast/unspecified blocking (also inside IPv4-mapped IPv6 and NAT64 addresses), connection to the vetted IP with SNI, manual redirects re-checked per hop (max 5) that drop `Authorization`, `Proxy-Authorization` and caller-set `Cookie` when the host changes
 status: backlog
@@ -6762,17 +6767,28 @@ Acceptance:
 ## add-reference-plugins
 
 ### REF-101 Write `features/plugin-sdk/*.feature` mirroring every plugin-sdk spec scenario (tagged `@plugin-sdk`) with failing step definitions that shell out to the CLI
-status: backlog
+status: done
+agent: ref-101
 depends: FND-208
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T05:42:39Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @plugin-sdk scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @plugin-sdk scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T04:46:39Z lead: moved to ready
+- 2026-12-10T04:47:07Z ref-101: claimed
+- 2026-12-10T05:42:20Z ref-101: heartbeat
+- 2026-12-10T05:42:35Z ref-101: checked acceptance item 1
+- 2026-12-10T05:42:36Z ref-101: checked acceptance item 2
+- 2026-12-10T05:42:39Z ref-101: 34 plugin-sdk scenarios deferred to REF-104..117; commit 3a73249
+- 2026-12-10T05:42:39Z ref-101: done
 
 ### REF-102 Scaffold `packages/plugin_sdk/` (package.json, tsconfig, vitest, eslint, bin entry `golpo-plugin`) and wire it into `make check`
 status: backlog
