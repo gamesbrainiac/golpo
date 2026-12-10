@@ -5586,24 +5586,27 @@ Log:
 - 2026-12-10T11:59:57Z plg-422: done
 
 ### PLG-423 Document `host.auth.callbackUrl`, `permissions.signIn`, the sign-in warning, `sampleUrl`, `sizeBytes`, the `acquire` token parameter, User-Agent pass-through and balance monitoring in `doc/host-api-v1.md`, remove `@wip` from the 4.19 scenarios and turn them green
-status: doing
+status: done
 agent: plg-423
-lease: 2026-12-10T16:41:18Z
 depends: PLG-420, PLG-421, PLG-422, PLG-418, PLG-313
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-10T15:56:18Z
+updated: 2026-12-10T16:18:09Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.23. Model tier: sonnet.
 
 Acceptance:
-- [ ] `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host passes and make bdd shows the 4.19 scenarios green
-- [ ] `make check` passes
+- [x] `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host passes and make bdd shows the 4.19 scenarios green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T15:53:28Z lead: moved to ready
 - 2026-12-10T15:56:18Z plg-423: claimed
+- 2026-12-10T16:18:09Z plg-423: checked acceptance item 1
+- 2026-12-10T16:18:09Z plg-423: checked acceptance item 2
+- 2026-12-10T16:18:09Z plg-423: doc sections added, 9 scenarios green, make check passes after merging main
+- 2026-12-10T16:18:09Z plg-423: done
 
 ### PLG-501 Write the non-UI `features/plugin-management/*.feature` scenarios (bundled plugins, trust, API incompatibility, updates, revocation list, removal, safe mode) with failing steps
 status: done
