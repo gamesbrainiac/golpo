@@ -212,6 +212,13 @@ class _ImportProgressPanelState extends ConsumerState<ImportProgressPanel> {
                     [?percent == null ? null : '$percent%', ?bytes].join(' · '),
                     style: theme.textTheme.bodyMedium,
                   ),
+                  if (state.duplicate != null && !state.cancelling) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Waiting for your choice on a duplicate',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
                   if (state.cancelling) ...[
                     const SizedBox(height: 8),
                     Text('Cancelling…', style: theme.textTheme.bodyMedium),

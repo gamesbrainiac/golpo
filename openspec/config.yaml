@@ -182,6 +182,17 @@ context: |
     whitespace, so the task id is its own tag directly after `@wip`. Wherever the plan says
     `@wip <task-id>`, read it this way. Tag rules live in `tools/bdd/tags.mjs`.
 
+  Owner decisions of 2026-12-10, binding:
+  - `file_picker`: pin the release before 13.6.1 (13.6.1 was published the day it was added);
+    re-verify the import flow and builds after pinning.
+  - Playback speed label uses the multiplication sign ("1.2×"), not a plain x; update the
+    spec wording and the label function.
+  - Smart rewind defaults stay: under 10 s paused no rewind; under 1 min 5 s; under 10 min
+    10 s; under 1 h 15 s; longer 30 s.
+  - Cover fallback: title initials on a coloured tile (as built). Online cover lookup by
+    title and author stays with the Open Library metadata plugin after M1; it is not pulled
+    into the M1 build.
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports

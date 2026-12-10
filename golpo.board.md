@@ -87,12 +87,12 @@ agents:
   lib-117: { model: sonnet, role: builder, tokens: 149882 }
   ply-105: { model: sonnet, role: builder, tokens: 152276 }
   ply-111: { model: sonnet, role: builder, tokens: 159543 }
-  plg-203: { model: opus, role: builder }
-  lib-304: { model: sonnet, role: builder }
+  plg-203: { model: opus, role: builder, tokens: 324529 }
+  lib-304: { model: sonnet, role: builder, tokens: 103086 }
   ply-113: { model: opus, role: builder }
-  lib-212: { model: sonnet, role: builder }
-  plg-218: { model: haiku, role: builder }
-  plg-301: { model: sonnet, role: builder }
+  lib-212: { model: sonnet, role: builder, tokens: 188673 }
+  plg-218: { model: haiku, role: builder, tokens: 60721 }
+  plg-301: { model: sonnet, role: builder, tokens: 82993 }
   plg-401: { model: sonnet, role: builder }
 ---
 
@@ -1871,24 +1871,27 @@ Log:
 - 2026-12-09T22:15:23Z lib-211: done
 
 ### LIB-212 Add import summary and duplicate-choice dialogs
-status: doing
+status: done
 agent: lib-212
-lease: 2026-12-09T23:05:52Z
 depends: LIB-205, LIB-206, LIB-211, LIB-216
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library import
-updated: 2026-12-09T22:20:52Z
+updated: 2026-12-09T22:42:45Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget tests pass at 200% text scale)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget tests pass at 200% text scale)
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T22:17:47Z lead: moved to ready
 - 2026-12-09T22:20:52Z lib-212: claimed
+- 2026-12-09T22:42:45Z lib-212: checked acceptance item 1
+- 2026-12-09T22:42:45Z lib-212: checked acceptance item 2
+- 2026-12-09T22:42:45Z lib-212: duplicate-choice and summary dialogs done
+- 2026-12-09T22:42:45Z lib-212: done
 
 ### LIB-213 Add iOS document types and Android intent filters with `app/lib/platform/incoming_files/` share and open-in handling
 status: backlog
@@ -2544,14 +2547,12 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
-status: doing
-agent: ply-113
-lease: 2026-12-09T23:26:55Z
+status: ready
 depends: PLY-105, PLY-106, PLY-107, PLY-108
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T22:41:55Z
+updated: 2026-12-09T22:51:06Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.13. Model tier: opus.
 
@@ -2564,6 +2565,8 @@ Log:
 - 2026-12-09T22:20:38Z ply-113: claimed
 - 2026-12-09T22:33:40Z ply-113: heartbeat
 - 2026-12-09T22:41:55Z ply-113: heartbeat
+- 2026-12-09T22:51:06Z ply-113: Paused by lead on 2026-12-09 (user token limit); partial uncommitted work is in the agent worktree under .claude/worktrees
+- 2026-12-09T22:51:06Z ply-113: released
 
 ### PLY-114 Implement `PlaybackStore` and the library side of `BookSource` over `LibraryRepository` in `packages/golpo_core/lib/playback/store/` (position, pause time, speed, finished flag, last played book, files and chapters, folder display order) with contract tests shared with the fake
 status: backlog
@@ -4002,7 +4005,7 @@ depends: PLG-202
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-09T22:41:26Z
+updated: 2026-12-09T22:51:06Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.3. Model tier: opus.
 
@@ -4019,6 +4022,7 @@ Log:
 - 2026-12-09T22:41:26Z plg-203: checked acceptance item 2
 - 2026-12-09T22:41:26Z plg-203: Hardened shim golpo_qjs.{h,c}: golpo_qjs_* only exports, selective intrinsics, counting allocator, stack anchor, sticky cancel/CPU interrupt; ffigen bindings; shim_test 59 green x5; ASan+UBSan driver clean; commit 624a854
 - 2026-12-09T22:41:26Z plg-203: done
+- 2026-12-09T22:51:06Z lead: Known flake found after merge: shim_test 'memory limit: process memory stays bounded across repeated bombs' fails about one run in two under load and makes make bdd/check fail; needs a follow-up fix
 
 ### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
 status: backlog
@@ -4418,14 +4422,12 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-401 Write `features/plugin-host-api/entry_points.feature` for capability gating, search, details, account, acquisition, download descriptors, content keys, metadata, progress sync, error taxonomy and sign-in scenarios with failing steps
-status: doing
-agent: plg-401
-lease: 2026-12-09T23:24:13Z
+status: ready
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-09T22:39:13Z
+updated: 2026-12-09T22:51:06Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.1. Model tier: sonnet.
 
@@ -4436,6 +4438,8 @@ Acceptance:
 Log:
 - 2026-12-09T22:38:24Z lead: moved to ready
 - 2026-12-09T22:39:13Z plg-401: claimed
+- 2026-12-09T22:51:06Z plg-401: Paused by lead on 2026-12-09 (user token limit); partial uncommitted work is in the agent worktree under .claude/worktrees
+- 2026-12-09T22:51:06Z plg-401: released
 
 ### PLG-402 Add value types and validators in `packages/golpo_core/lib/src/plugins/contracts/` for search items, details, account summary, availability, metadata candidates and progress entries, with per-item drop semantics
 status: backlog

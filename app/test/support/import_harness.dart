@@ -162,8 +162,10 @@ class ImportTestRig {
       final real = CoreLibraryImporter(
         repository: await ref.watch(libraryRepositoryProvider.future),
         storageRoot: await ref.watch(storageRootProvider.future),
+        duplicateResolver: ref.read(duplicateResolverProvider),
       );
-      return SwitchableImporter(real, () => scripted);
+      final resolver = ref.read(duplicateResolverProvider);
+      return SwitchableImporter(real, () => scripted?..bind(resolver));
     }),
   ];
 
@@ -272,8 +274,25 @@ class HeldImporter implements LibraryImporter {
   final _done = Completer<ImportSummary>();
   void Function(ImportBatchProgress)? _onProgress;
 
-  Override get asOverride =>
-      libraryImporterProvider.overrideWith((ref) async => this);
+  Override get asOverride => libraryImporterProvider.overrideWith((ref) async {
+    bind(ref.read(duplicateResolverProvider));
+    return this;
+  });
+
+  DuplicateResolver? _base;
+  ApplyToAllResolver? _batchResolver;
+
+  /// The app's duplicate resolver, which the pipeline would ask.
+  void bind(DuplicateResolver resolver) => _base = resolver;
+
+  /// The pipeline finds a duplicate: asks the app like the real pipeline does
+  /// (through one apply-to-all wrapper per batch). Completes with the user's
+  /// decision, or never when the batch is cancelled first.
+  Future<DuplicateDecision> duplicate(DuplicateInfo info) =>
+      (_batchResolver ??= ApplyToAllResolver(_base!)).resolve(info);
+
+  /// How many duplicates the user was asked about in the current batch.
+  int get asked => _batchResolver?.asked ?? 0;
 
   /// Reports [fraction] of the batch done.
   void progress(double fraction) => _onProgress?.call(
@@ -341,6 +360,7 @@ class HeldImporter implements LibraryImporter {
     void Function(ImportBatchProgress progress)? onProgress,
   }) {
     importCalls++;
+    _batchResolver = null;
     lastPaths = paths;
     token = cancelToken;
     _onProgress = onProgress;
@@ -445,3 +465,7 @@ class BddBatch {
 }
 
 BddBatch? bddBatch;
+
+/// Set by a step that turned the semantics tree on only for the announcement
+/// check: "the screen reader announces" releases the handle after looking.
+bool releaseHandleAfterAnnounce = false;

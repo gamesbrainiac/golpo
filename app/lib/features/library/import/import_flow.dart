@@ -29,7 +29,24 @@ class ImportReport {
     required this.announcement,
     required this.problems,
     this.isError = false,
+    this.summary,
   });
+
+  /// The batch's result, when the import ran (null for an error report).
+  final ImportSummary? summary;
+
+  /// Whether this report is shown as the summary dialog: anything beyond a
+  /// plain "N books imported" (rejected files, duplicates, replaced or kept
+  /// books, a cancel). A plain success stays a lightweight snackbar.
+  bool get showsDialog {
+    final s = summary;
+    if (s == null || isError) return false;
+    return s.hasProblems ||
+        s.cancelled ||
+        s.skipped.isNotEmpty ||
+        s.replaced.isNotEmpty ||
+        s.keptBoth.isNotEmpty;
+  }
 
   /// Increases with each report, so a listener shows each one once.
   final int id;
@@ -55,6 +72,17 @@ class ImportReport {
   }
 }
 
+/// A duplicate the import is waiting on the user to decide.
+class DuplicateQuestion {
+  const DuplicateQuestion({required this.id, required this.info});
+
+  /// Increases with each question, so a dialog is shown once per question.
+  final int id;
+
+  /// The incoming book and the existing one it duplicates.
+  final DuplicateInfo info;
+}
+
 /// The state of the add-books flow.
 class ImportFlowState {
   const ImportFlowState({
@@ -65,7 +93,11 @@ class ImportFlowState {
     this.fileName,
     this.cancelling = false,
     this.report,
+    this.duplicate,
   });
+
+  /// The duplicate the import is paused on, until the user decides.
+  final DuplicateQuestion? duplicate;
 
   final ImportPhase phase;
 
@@ -108,6 +140,8 @@ class ImportFlowState {
 class ImportFlowController extends Notifier<ImportFlowState> {
   int _reports = 0;
   ImportCancelToken? _cancel;
+  Completer<DuplicateDecision>? _pendingAnswer;
+  int _questions = 0;
 
   @override
   ImportFlowState build() => const ImportFlowState();
@@ -179,6 +213,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
         fileName: name == null ? state.fileName : path.basename(name),
         cancelling: state.cancelling,
         report: state.report,
+        duplicate: state.duplicate,
       );
     }
 
@@ -201,12 +236,14 @@ class ImportFlowController extends Notifier<ImportFlowState> {
         id: ++_reports,
         announcement: summary.announcement,
         problems: [for (final r in summary.rejected) r.description],
+        summary: summary,
       ),
     );
   }
 
   void _finish(ImportReport report) {
     _cancel = null;
+    _pendingAnswer = null;
     if (!ref.mounted) return;
     state = ImportFlowState(report: report);
   }
@@ -218,6 +255,12 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     final token = _cancel;
     if (token == null || !state.importing || state.cancelling) return;
     token.cancel();
+    // A question still open is answered with "cancel", so nothing waits.
+    final pending = _pendingAnswer;
+    _pendingAnswer = null;
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(const DuplicateDecision(DuplicateChoice.cancel));
+    }
     state = ImportFlowState(
       phase: ImportPhase.importing,
       progress: state.progress,
@@ -229,10 +272,66 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     );
   }
 
+  /// Pauses the import on [info] until [answerDuplicate] (or [cancel]) ends
+  /// the wait. This is what the pipeline's [DuplicateResolver] calls.
+  Future<DuplicateDecision> askDuplicate(DuplicateInfo info) {
+    final answer = Completer<DuplicateDecision>();
+    _pendingAnswer = answer;
+    state = ImportFlowState(
+      phase: state.phase,
+      progress: state.progress,
+      batch: state.batch,
+      total: state.total,
+      fileName: state.fileName,
+      cancelling: state.cancelling,
+      report: state.report,
+      duplicate: DuplicateQuestion(id: ++_questions, info: info),
+    );
+    return answer.future;
+  }
+
+  /// The user's answer to question [id]. Ignored when that question is no
+  /// longer open (a late second tap). A "cancel" answer cancels the batch.
+  void answerDuplicate(int id, DuplicateDecision decision) {
+    final open = state.duplicate;
+    final answer = _pendingAnswer;
+    if (open == null || open.id != id || answer == null) return;
+    if (decision.choice == DuplicateChoice.cancel) {
+      cancel();
+      return;
+    }
+    _pendingAnswer = null;
+    state = ImportFlowState(
+      phase: state.phase,
+      progress: state.progress,
+      batch: state.batch,
+      total: state.total,
+      fileName: state.fileName,
+      cancelling: state.cancelling,
+      report: state.report,
+    );
+    answer.complete(decision);
+  }
+
   String _describe(Object error) {
     final text = error.toString();
     return text.length > 120 ? '${text.substring(0, 120)}...' : text;
   }
+}
+
+/// The duplicate resolver the importer asks: pauses the flow on a dialog.
+final duplicateResolverProvider = Provider<DuplicateResolver>(
+  (ref) => _FlowDuplicateResolver(ref.read(importFlowProvider.notifier)),
+);
+
+class _FlowDuplicateResolver implements DuplicateResolver {
+  _FlowDuplicateResolver(this._flow);
+
+  final ImportFlowController _flow;
+
+  @override
+  Future<DuplicateDecision> resolve(DuplicateInfo info) =>
+      _flow.askDuplicate(info);
 }
 
 /// The add-books flow.
