@@ -3626,24 +3626,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-603 Prepare the first human test on the Samsung Galaxy Tab S8 (SM-X700): write the test script in `docs/first-device-test.md` (install, import files from the tablet, library in portrait and landscape, play, chapters, speed, skip, scrub, background audio, media notification, rotate while playing, resume after closing the app), build and install with `make install-android`, and record the owner's results and issues as new board tasks
-status: doing
-agent: ply-603
-lease: 2026-12-10T07:22:57Z
+status: ready
 depends: PLY-312, PLY-313, PLY-303, PLY-304, PLY-305, PLY-204, PLY-211, PLY-207, PLY-109, LIB-303, LIB-212, LIB-203, LIB-217, LIB-314, FND-107, FND-409, FND-408
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, integration
-updated: 2026-12-10T06:37:57Z
+updated: 2026-12-10T06:45:31Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` passes on the commit that is installed, the script lists every step with its expected result, and the owner-run results are recorded in the document
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T06:30:12Z ply-603: claimed
 - 2026-12-10T06:37:57Z ply-603: heartbeat
+- 2026-12-10T06:45:26Z ply-603: checked acceptance item 2
+- 2026-12-10T06:45:27Z ply-603: Script ready: docs/first-device-test.md rewritten as 17 ordered sections, 162 steps (commit 7bcc4d4 on worktree-agent-ab624e98f26c30694, merge 946b599). make check, make build-android-host and make test-tools-android pass. WAITING ON OWNER: run on the Tab S8, fill tables and results summary; lead then files failed steps as tasks. Item 1 left unticked, task not done.
+- 2026-12-10T06:45:31Z ply-603: released
 
 ### PLY-701 Write `features/audio-output/*.feature` for the requirements from "Supported outputs" to "Automatic route changes" (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions and a fake Cast client (the fake route source comes from 2.6)
 status: backlog
