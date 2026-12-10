@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildCommand } from './commands/build.js';
 import { validateCommand } from './commands/validate.js';
-import { keygenCommand, signCommand } from './sign/commands.js';
+import { type CommandContext, keygenCommand, signCommand } from './sign/commands.js';
 
 /** Exit codes: 0 success, 1 the command failed, 2 usage or not-yet-implemented command. */
 export const EXIT_OK = 0;
@@ -17,6 +18,11 @@ const IMPLEMENTED: Readonly<Record<string, typeof keygenCommand>> = {
   keygen: keygenCommand,
   validate: validateCommand,
   sign: signCommand,
+};
+
+/** Commands that need to wait for I/O (esbuild plugins are asynchronous); started with `runAsync`. */
+const ASYNC_IMPLEMENTED: Readonly<Record<string, (args: readonly string[], context: CommandContext) => Promise<number>>> = {
+  build: buildCommand,
 };
 
 export interface Output {
@@ -42,7 +48,7 @@ export function usage(): string {
     'Usage: golpo-plugin <command> [options]',
     '',
     'Commands:',
-    ...COMMANDS.map((name) => `  ${name}${name in IMPLEMENTED ? '' : ' (not implemented yet)'}`),
+    ...COMMANDS.map((name) => `  ${name}${Object.hasOwn(IMPLEMENTED, name) || Object.hasOwn(ASYNC_IMPLEMENTED, name) ? '' : ' (not implemented yet)'}`),
     '',
     'Options:',
     '  -h, --help     show this help and exit',
@@ -73,7 +79,11 @@ export function run(argv: readonly string[], io: Output = consoleOutput, options
     io.out(`${readVersion()}\n`);
     return EXIT_OK;
   }
-  const command = IMPLEMENTED[first];
+  if (Object.hasOwn(ASYNC_IMPLEMENTED, first)) {
+    io.err(`${first} runs asynchronously: start it with runAsync() (the golpo-plugin bin does)\n`);
+    return EXIT_USAGE;
+  }
+  const command = Object.hasOwn(IMPLEMENTED, first) ? IMPLEMENTED[first] : undefined;
   if (command !== undefined) {
     return command(argv.slice(1), { io, env: options.env ?? process.env, cwd: options.cwd ?? process.cwd() });
   }
@@ -83,4 +93,16 @@ export function run(argv: readonly string[], io: Output = consoleOutput, options
   }
   io.err(`unknown command: ${first}\n${usage()}`);
   return EXIT_USAGE;
+}
+
+/**
+ * Like `run`, and also able to run the commands that wait for I/O (`build`). The
+ * `golpo-plugin` bin uses this; `run` stays synchronous for the commands that are.
+ */
+export async function runAsync(argv: readonly string[], io: Output = consoleOutput, options: RunOptions = {}): Promise<number> {
+  const [first] = argv;
+  if (first === undefined || !Object.hasOwn(ASYNC_IMPLEMENTED, first)) return run(argv, io, options);
+  const command = ASYNC_IMPLEMENTED[first];
+  if (command === undefined) return run(argv, io, options);
+  return command(argv.slice(1), { io, env: options.env ?? process.env, cwd: options.cwd ?? process.cwd() });
 }
