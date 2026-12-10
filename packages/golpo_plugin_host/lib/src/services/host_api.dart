@@ -16,6 +16,8 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../policy.dart';
+
 /// How a member exists in the sandbox.
 enum HostMemberKind {
   /// A read-only value (`host.apiVersion`), installed by the shim.
@@ -242,7 +244,7 @@ final class HostApiSurface {
     final first = ApiVersion(supported.major, 0);
     final name = RegExp(r'^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)?$');
     for (final m in members) {
-      if (!name.hasMatch(m.name) || m.name.length > 64) {
+      if (!name.hasMatch(m.name) || m.name.length > maxHostMemberChars) {
         out.add('${m.name}: malformed name');
       }
       if (!seen.add(m.name)) out.add('${m.name}: listed twice');
@@ -287,8 +289,8 @@ final class HostApiSurface {
     final asyncCount = members
         .where((m) => m.kind == HostMemberKind.async)
         .length;
-    if (asyncCount + hostLogMembers.length > 32) {
-      out.add('more members than the shim allows (32)');
+    if (asyncCount + hostLogMembers.length > maxHostMembers) {
+      out.add('more members than the shim allows ($maxHostMembers)');
     }
     return out;
   }

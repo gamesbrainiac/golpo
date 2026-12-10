@@ -11,8 +11,6 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
-import '../runtime/worker_protocol.dart'
-    show PluginLogLevel, maxHostMemberChars;
 import 'redaction.dart';
 import 'secret_registry.dart';
 
@@ -320,7 +318,7 @@ final class PluginLogStore implements PluginLogSink {
     Set<PluginLogLevel>? levels,
     int? callId,
     int? beforeId,
-    int limit = 100,
+    int limit = logQueryDefaultLimit,
   }) async {
     await flush();
     return _select(
@@ -389,7 +387,7 @@ final class PluginLogStore implements PluginLogSink {
     String pluginId, {
     Set<PluginLogLevel>? levels,
     int? callId,
-    int limit = 100,
+    int limit = logQueryDefaultLimit,
   }) {
     late final StreamController<List<StoredPluginLog>> controller;
     StreamSubscription<String>? sub;

@@ -13,6 +13,7 @@ import 'manifest_parser.dart';
 import 'package_error.dart';
 import 'plugin_manifest.dart';
 import 'sign_in_domains.dart';
+import 'strict_manifest_reader.dart' as strict;
 
 /// Limits of the manifest rules. Lengths count Unicode code points.
 abstract final class ManifestLimits {
@@ -29,7 +30,7 @@ abstract final class ManifestLimits {
   static const stringDefaultMaxLength = 500;
 
   /// Integers must survive a round trip through JSON doubles.
-  static const maxSafeInteger = 9007199254740991;
+  static const maxSafeInteger = strict.maxSafeInteger;
 }
 
 /// The validators every manifest goes through, in reporting order. Later
@@ -346,7 +347,10 @@ class SettingsSchemaValidator implements ManifestValidator {
       final o = options[j];
       if (o.value.isEmpty ||
           _length(o.value) > ManifestLimits.optionValueMaxLength) {
-        bad('options[$j].value', 'must be 1 to 100 characters');
+        bad(
+          'options[$j].value',
+          'must be 1 to ${ManifestLimits.optionValueMaxLength} characters',
+        );
       } else if (!values.add(o.value)) {
         bad('options[$j].value', 'option value is declared more than once');
       }

@@ -10,6 +10,9 @@ cd "$REPO_ROOT"
 
 dart_cmd analyze --fatal-infos
 
+# Every plugin limit is a named constant in policy.dart (task 2.17, design D17).
+bash "$REPO_ROOT/packages/golpo_plugin_host/tool/check_no_inline_limits.sh"
+
 plugin_sdk_ensure_deps
 npm --prefix "$PLUGIN_SDK_DIR" run lint
 npm --prefix "$PLUGIN_SDK_DIR" run typecheck

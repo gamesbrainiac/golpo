@@ -17,7 +17,7 @@ library;
 
 import 'dart:typed_data';
 
-import '../trust/key_rotation.dart';
+import '../policy.dart';
 import 'install_source.dart';
 
 /// [source] together with the raw rotation statement files that go with

@@ -699,12 +699,13 @@ void main() {
             // Nothing destructive had happened: still installed, no marker.
             expect(finished, isEmpty);
             expect(await restarted.installed.contains(id), isTrue);
+            // Awaited: the removal below deletes the files this check reads.
             expect(
-              restarted.installed.checkFiles(
+              await restarted.installed.checkFiles(
                 (await restarted.installed.byId(id))!,
                 restarted.installer.layout,
               ),
-              completion(isA<InstalledFilesIntact>()),
+              isA<InstalledFilesIntact>(),
             );
             expect(await restarted.remover.remove(id), isA<Removed>());
           } else {

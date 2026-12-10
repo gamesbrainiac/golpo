@@ -29,14 +29,16 @@ const ed25519PublicKeyLength = 32;
 /// Length of an Ed25519 signature in bytes.
 const ed25519SignatureLength = 64;
 
+// not-a-limit: Ed25519 field prime 2^255 - 19 (RFC 8032)
 final BigInt _p = (BigInt.one << 255) - BigInt.from(19);
 
 /// Group order L = 2^252 + 27742317777372353535851937790883648493.
 final BigInt _l =
-    (BigInt.one << 252) +
+    (BigInt.one << 252) + // not-a-limit: Ed25519 group order (RFC 8032)
     BigInt.parse('27742317777372353535851937790883648493');
 
 final BigInt _d =
+    // not-a-limit: Ed25519 curve constant d = -121665/121666 (RFC 8032)
     (BigInt.from(-121665) * BigInt.from(121666).modInverse(_p)) % _p;
 
 final BigInt _sqrtMinusOne = BigInt.two.modPow(
@@ -58,7 +60,7 @@ BigInt _littleEndian(List<int> bytes) {
 /// Decodes a 32-byte point encoding per RFC 8032 section 5.1.3, or null when
 /// it is not a canonical encoding of a curve point.
 _Point? _decode(List<int> encoded) {
-  if (encoded.length != 32) return null;
+  if (encoded.length != ed25519PublicKeyLength) return null;
   final bytes = Uint8List.fromList(encoded);
   final sign = bytes[31] >> 7;
   bytes[31] &= 0x7F;
@@ -120,9 +122,11 @@ Future<bool> verifyEd25519Strict({
     return false;
   }
   if (!isAcceptableEd25519PublicKey(publicKey)) return false;
-  final r = _decode(signature.sublist(0, 32));
+  final r = _decode(signature.sublist(0, ed25519PublicKeyLength));
   if (r == null || _hasSmallOrder(r)) return false;
-  if (_littleEndian(signature.sublist(32)) >= _l) return false;
+  if (_littleEndian(signature.sublist(ed25519PublicKeyLength)) >= _l) {
+    return false;
+  }
   try {
     return await DartEd25519().verify(
       Uint8List.fromList(message),

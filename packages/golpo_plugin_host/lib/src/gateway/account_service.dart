@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../policy.dart';
 import '../runtime/plugin_scheduler.dart';
 import 'gateway_result.dart';
 import 'plugin_gateway.dart';
@@ -159,7 +160,7 @@ final class PluginAccountService {
     this.wipers = const [],
     PluginAccountCache? cache,
     DateTime Function()? now,
-    this.minRefreshInterval = const Duration(minutes: 1),
+    this.minRefreshInterval = accountMinRefreshInterval,
   }) : _cache = cache ?? InMemoryPluginAccountCache(),
        _now = now ?? DateTime.now;
 

@@ -38,8 +38,9 @@
 ///   private call path.
 /// - 4.7 / 4.8 (account and sign-in): [signIn] and [signOut] only invoke the
 ///   entry points. The sign-in sheet is opened by the plugin through
-///   `host.auth.openSignIn` while the call runs; the watchdog pause for the
-///   sheet is PLG-219 (`PluginScheduler.deadlineOf`). Wiping secure storage
+///   `host.auth.openSignIn` while the call runs; its service pauses the
+///   call's deadline through `HostRequest.pauseForUser` (PLG-219), and
+///   `PluginScheduler.deadlineOf` reports it frozen. Wiping secure storage
 ///   after `signOut` and caching the account summary belong to 4.7.
 /// - 4.9 (back-off): the gateway reports `rate-limited` with its
 ///   `retryAfterSeconds` and does not remember it, except for the two text
@@ -60,9 +61,6 @@ import 'gateway_plugins.dart';
 import 'gateway_result.dart';
 import 'progress_sync.dart' show SyncConnectivity;
 import 'spend_confirmation.dart';
-
-/// How many issue paths a dropped-items log entry lists.
-const int gatewayLoggedIssuePaths = 5;
 
 /// Typed, capability-gated access to plugins.
 final class PluginGateway {
@@ -355,7 +353,10 @@ final class PluginGateway {
     pluginId,
     'pullProgress',
     PluginCapability.progressSync,
-    problem: since != null && (since.year < 1000 || since.year > 2999)
+    problem:
+        since != null &&
+            (since.year < ContractLimits.minYear ||
+                since.year > ContractLimits.maxYear)
         ? const ArgumentProblem('since')
         : null,
     args: () => [since == null ? null : encodeTimestamp(since)],
@@ -483,7 +484,9 @@ final class PluginGateway {
             pluginId: pluginId,
             entryPoint: entryPoint,
             reason: 'back-off',
-            retryAfterSeconds: (remaining.inMilliseconds / 1000).ceil(),
+            retryAfterSeconds:
+                (remaining.inMilliseconds / Duration.millisecondsPerSecond)
+                    .ceil(),
             pluginSuspended: scheduler.suspensionOf(pluginId) != null,
             suspensionReason: scheduler.suspensionOf(pluginId)?.reason,
           ),

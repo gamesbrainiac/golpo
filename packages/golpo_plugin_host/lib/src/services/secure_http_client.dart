@@ -465,6 +465,7 @@ const Set<String> allowedMethods = {
   'PUT',
 };
 
+// not-a-limit: HTTP redirect statuses (RFC 9110)
 const Set<int> _redirectStatuses = {301, 302, 303, 307, 308};
 
 /// Headers describing a body, dropped when a redirect turns the request
@@ -487,8 +488,8 @@ final _headerValue = RegExp(r'^[\t\x20-\x7E]*$');
 /// [DomainAllowlist.allowsUrl]).
 final _ambiguousUrlText = RegExp(r'[\\\s\x00-\x1F\x7F]');
 
+// not-a-limit: the HTTPS port
 const _httpsPort = 443;
-const _gzipSlice = 4096;
 
 /// A secure HTTP client for one plugin: every request it sends is limited
 /// to [allowlist]. Holds no connection or state between requests.
@@ -591,7 +592,9 @@ final class SecureHttpClient {
         );
       }
       final next = _checkRedirectTarget(uri, locations.single);
+      // not-a-limit: HTTP redirect statuses that switch the method to GET
       if ((status == 303 && method != 'GET' && method != 'HEAD') ||
+          // not-a-limit: HTTP statuses 301 and 302 switch POST to GET
           ((status == 301 || status == 302) && method == 'POST')) {
         method = 'GET';
         body = null;
@@ -776,7 +779,9 @@ final class SecureHttpClient {
     // HEAD, 204 and 304 responses have no body whatever Content-Length says.
     final bodiless =
         method == 'HEAD' ||
+        // not-a-limit: HTTP statuses without a body (RFC 9110)
         response.statusCode == 204 ||
+        // not-a-limit: HTTP statuses without a body (RFC 9110)
         response.statusCode == 304;
     if (encodings.isEmpty) {
       gzipped = false;
@@ -1265,8 +1270,9 @@ final class _Body {
 /// Output is delivered while decoding (the body is never buffered), so a
 /// stream listener may see chunks before the failure; `host.fetch` reads
 /// the whole body first and delivers only the error. Input is fed in
-/// [_gzipSlice] byte slices and every output chunk is counted against the
-/// limit as it is produced, so a decompression bomb stops near the limit.
+/// [fetchGzipInputSliceBytes] byte slices and every output chunk is
+/// counted against the limit as it is produced, so a decompression bomb
+/// stops near the limit.
 final class _GzipBody {
   _GzipBody(this._deliver) {
     _decoder = gzip.decoder.startChunkedConversion(_GzipOutput(this));
@@ -1287,8 +1293,14 @@ final class _GzipBody {
   void add(List<int> data, bool Function() stopped) {
     _header.add(data);
     _keepTail(data);
-    for (var i = 0; i < data.length && !stopped(); i += _gzipSlice) {
-      final end = i + _gzipSlice < data.length ? i + _gzipSlice : data.length;
+    for (
+      var i = 0;
+      i < data.length && !stopped();
+      i += fetchGzipInputSliceBytes
+    ) {
+      final end = i + fetchGzipInputSliceBytes < data.length
+          ? i + fetchGzipInputSliceBytes
+          : data.length;
       _decoder.addSlice(data, i, end, false);
     }
   }

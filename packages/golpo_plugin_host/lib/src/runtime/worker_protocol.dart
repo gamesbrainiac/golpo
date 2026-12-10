@@ -66,14 +66,6 @@ typedef WireMessage = Map<String, Object?>;
 /// services"); the wire name is the member name after `log.`.
 enum PluginLogLevel { debug, info, warn, error }
 
-/// Longest diagnostic text an `error` message may carry (the shim bounds
-/// the thrown name at 128 bytes and the message at 4,096; a refused value
-/// adds a path of at most 512).
-const int maxWorkerErrorChars = 8192;
-
-/// Longest host member name (`GOLPO_QJS_MAX_HOST_NAME_BYTES`).
-const int maxHostMemberChars = 64;
-
 final _memberName = RegExp(r'^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)?$');
 
 /// Whether [name] is a well-formed host member name (`fetch`,
@@ -483,7 +475,7 @@ final class ErrorReply extends WorkerMessage {
         message is! String ||
         message.length > maxWorkerErrorChars ||
         entryPoint is! String? ||
-        (entryPoint != null && entryPoint.length > 64)) {
+        (entryPoint != null && entryPoint.length > maxEntryPointNameChars)) {
       throw const FormatException('bad error message');
     }
     final PluginRuntimeException error;
@@ -573,13 +565,13 @@ PluginThrown? _thrownFromWire(Object? wire) {
     originName is String ? originName : null,
   );
   if (name is! String ||
-      name.length > 256 ||
+      name.length > maxPluginErrorNameChars ||
       message is! String ||
       message.length > maxWorkerErrorChars ||
       code is! String? ||
-      (code != null && code.length > 64) ||
+      (code != null && code.length > maxPluginErrorCodeChars) ||
       reason is! String? ||
-      (reason != null && reason.length > 64) ||
+      (reason != null && reason.length > maxPluginErrorCodeChars) ||
       retry is! num? ||
       (retry != null && !retry.isFinite) ||
       (originName != null && origin == null)) {

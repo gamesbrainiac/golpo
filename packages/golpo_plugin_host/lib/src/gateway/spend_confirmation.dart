@@ -172,7 +172,7 @@ final class SpendConfirmationIssuer {
   String _newToken() {
     final bytes = [
       for (var i = 0; i < spendConfirmationTokenBytes; i++)
-        _random.nextInt(256),
+        _random.nextInt(256), // not-a-limit: the range of a byte
     ];
     return base64Url.encode(bytes).replaceAll('=', '');
   }

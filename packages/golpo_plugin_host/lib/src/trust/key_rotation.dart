@@ -66,6 +66,7 @@ import 'package:golpo_core/golpo_core.dart';
 import '../install/ed25519_strict.dart';
 import '../install/publisher_keys.dart';
 import '../install/signature_file.dart';
+import '../policy.dart';
 
 /// The `type` member of a statement.
 const rotationStatementType = 'golpo-key-rotation';
@@ -75,19 +76,6 @@ const rotationStatementVersion = 1;
 
 /// Bytes signed before the canonical statement (domain separation).
 const rotationSignaturePrefix = 'golpo-key-rotation-v1\n';
-
-/// Largest accepted statement file.
-const maxRotationStatementBytes = 4 * 1024;
-
-/// Most statements one package may chain.
-const maxRotationChainLength = 8;
-
-/// Largest accepted `sequence`.
-const maxRotationSequence = 0x7fffffff;
-
-/// Most keys a pin remembers as retired; a pin with this many cannot rotate
-/// again (the plugin must be removed and installed afresh).
-const maxRetiredKeys = 64;
 
 final _notAfterPattern = RegExp(
   r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$',

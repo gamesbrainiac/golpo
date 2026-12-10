@@ -169,6 +169,9 @@ agents:
   plg-507: { model: sonnet, role: builder }
   plg-219: { model: opus, role: builder }
   plg-217: { model: sonnet, role: builder }
+  ref-105: { model: sonnet, role: builder }
+  plg-313: { model: opus, role: builder }
+  plg-422: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -4696,21 +4699,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-217 Collect every limit (sandbox, fetch, storage, secure storage, package, manifest, icon, text download, logs) as constants in `packages/golpo_plugin_host/lib/src/policy.dart` next to `GOLPO_STORE_SAFE` and make all code read them from there
-status: ready
+status: done
+agent: plg-217
 depends: PLG-209, PLG-210, PLG-304, PLG-306, PLG-307, PLG-415, PLG-510
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
-updated: 2026-12-10T10:55:09Z
+updated: 2026-12-10T11:23:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/policy_test.dart && tool/check_no_inline_limits.sh, added by this task, finds no limit literal outside policy.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/policy_test.dart && tool/check_no_inline_limits.sh, added by this task, finds no limit literal outside policy.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T10:55:09Z lead: moved to ready
+- 2026-12-10T11:23:16Z plg-217: claimed
+- 2026-12-10T11:23:23Z plg-217: checked acceptance item 1
+- 2026-12-10T11:23:24Z plg-217: checked acceptance item 2
+- 2026-12-10T11:23:24Z plg-217: policy.dart regrouped, policy_table + limits.json export, check_no_inline_limits.sh wired into analyze; make check green
+- 2026-12-10T11:23:24Z plg-217: done
 
 ### PLG-218 Write the "Time waiting for the user is not counted" scenario into `features/plugin-sandbox/` tagged `@plugin-sandbox` and `@wip 4.21`
 status: done
@@ -4736,25 +4745,29 @@ Log:
 - 2026-12-09T22:27:17Z plg-218: done
 
 ### PLG-219 Add a watchdog API that pauses and resumes a call's wall-clock deadline while a host-owned sheet waits for the user, with a 15 minute cap on the sheet
-status: doing
+status: done
 agent: plg-219
-lease: 2026-12-10T12:04:12Z
 depends: PLG-218, PLG-207
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T11:19:12Z
+updated: 2026-12-10T11:32:21Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.19. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_pause_test.dart with a fake clock
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_pause_test.dart with a fake clock
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T10:55:09Z lead: moved to ready
 - 2026-12-10T10:57:18Z plg-219: claimed
 - 2026-12-10T11:19:12Z plg-219: heartbeat
+- 2026-12-10T11:28:49Z plg-219: heartbeat
+- 2026-12-10T11:32:21Z plg-219: checked acceptance item 1
+- 2026-12-10T11:32:21Z plg-219: checked acceptance item 2
+- 2026-12-10T11:32:21Z plg-219: HostRequest.pauseForUser/whileUserWaits freeze the call deadline while sheets wait; 15 min per-call cap ends the call with PluginCallCancelled (no fault); 19 tests; commit 538ed44, merge 650c863
+- 2026-12-10T11:32:21Z plg-219: done
 
 ### PLG-301 Write `features/plugin-host-api/host_services.feature` for the host API surface, fetch, storage, secure storage, settings and logging scenarios with failing steps
 status: done
@@ -5026,17 +5039,24 @@ Log:
 - 2026-12-10T09:03:12Z plg-312: done
 
 ### PLG-313 Write the fetch-safety vectors `tools/plugin-fixtures/vectors/fetch-safety.json` (addresses including IPv4-mapped and NAT64, redirect chains, header cases, User-Agent values) consumed by the network policy tests, remove `@wip` from the 3.12 scenarios and turn them green
-status: backlog
+status: doing
+agent: plg-313
+lease: 2026-12-10T12:17:21Z
 depends: PLG-312, PLG-309, PLG-120
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
+updated: 2026-12-10T11:32:21Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.13. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/network_policy_test.dart && make bdd shows the 3.12 scenarios green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T11:30:32Z lead: moved to ready
+- 2026-12-10T11:32:21Z plg-313: claimed
 
 ### PLG-401 Write `features/plugin-host-api/entry_points.feature` for capability gating, search, details, account, acquisition, download descriptors, content keys, metadata, progress sync, error taxonomy and sign-in scenarios with failing steps
 status: done
@@ -5448,17 +5468,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-422 Implement `CreditLedger` (design D16): balances from every `getAccount`, fresh reads around each `acquire`, expected drops from confirmed costs, suspension, audit entry and host alert on an unexplained or larger drop
-status: backlog
+status: doing
+agent: plg-422
+lease: 2026-12-10T12:17:22Z
 depends: PLG-419, PLG-406, PLG-407, PLG-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
+updated: 2026-12-10T11:32:22Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.22. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/gateway/credit_ledger_test.dart covers confirmed spend, unexplained drop, larger drop and refund
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T11:30:32Z lead: moved to ready
+- 2026-12-10T11:32:22Z plg-422: claimed
 
 ### PLG-423 Document `host.auth.callbackUrl`, `permissions.signIn`, the sign-in warning, `sampleUrl`, `sizeBytes`, the `acquire` token parameter, User-Agent pass-through and balance monitoring in `doc/host-api-v1.md`, remove `@wip` from the 4.19 scenarios and turn them green
 status: backlog
@@ -7275,17 +7302,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-105 Generate `policy/limits.json` from `packages/golpo_plugin_host/lib/src/policy.dart` and add the CI drift check plus the shared-vector loader for `tools/plugin-fixtures/vectors/`
-status: backlog
+status: doing
+agent: ref-105
+lease: 2026-12-10T12:17:19Z
 depends: REF-102, PLG-217, PLG-120
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T11:32:19Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run check:policy fails when the JSON is edited by hand
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T11:30:32Z lead: moved to ready
+- 2026-12-10T11:32:19Z ref-105: claimed
 
 ### REF-106 Implement `golpo-plugin validate` with the app's manifest rules, error codes and one-pass reporting, running the shared manifest and allowlist vectors
 status: backlog

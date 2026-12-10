@@ -435,7 +435,9 @@ bool isSensitiveName(String name, {required bool json}) {
 }
 
 String _normalise(String name) {
-  final n = name.length > 128 ? name.substring(name.length - 128) : name;
+  final n = name.length > redactionNormalisedNameChars
+      ? name.substring(name.length - redactionNormalisedNameChars)
+      : name;
   final out = StringBuffer();
   for (var i = 0; i < n.length; i++) {
     final c = n.codeUnitAt(i);
@@ -660,7 +662,9 @@ void _jsonKeys(String t, List<int> spans, RedactionWork w) {
     }
     final escaped = q == 0x22 && i > 0 && t.codeUnitAt(i - 1) == 0x5C;
     var j = i + 1;
-    while (j < t.length && j - i <= 64 && _isJsonNameChar(t.codeUnitAt(j))) {
+    while (j < t.length &&
+        j - i <= redactionJsonNameScanChars &&
+        _isJsonNameChar(t.codeUnitAt(j))) {
       w.spend();
       j++;
     }
@@ -777,7 +781,9 @@ void _params(String t, List<int> spans, RedactionWork w) {
       continue;
     }
     var s = i;
-    while (s > 0 && i - s < 128 && _isParamNameChar(t.codeUnitAt(s - 1))) {
+    while (s > 0 &&
+        i - s < redactionParamNameScanChars &&
+        _isParamNameChar(t.codeUnitAt(s - 1))) {
       w.spend();
       s--;
     }
@@ -831,7 +837,7 @@ void _userinfo(String t, List<int> spans, RedactionWork w) {
     final a = idx + 3;
     var e = a;
     var at = -1;
-    while (e < t.length && e - a < 1024) {
+    while (e < t.length && e - a < redactionUserinfoScanChars) {
       w.spend();
       final c = t.codeUnitAt(e);
       if (c == 0x2F ||
@@ -1079,7 +1085,7 @@ void _cookiePart(bool isCookie, String t, int start, int end, List<int> spans) {
   while (nameEnd > a && _isSpace(t.codeUnitAt(nameEnd - 1))) {
     nameEnd--;
   }
-  var validName = nameEnd > a && nameEnd - a <= 256;
+  var validName = nameEnd > a && nameEnd - a <= redactionCookieNameMaxChars;
   for (var k = a; validName && k < nameEnd; k++) {
     if (!_isCookieNameChar(t.codeUnitAt(k))) validName = false;
   }
@@ -1121,7 +1127,7 @@ bool _attributeValueOk(String attr, String v) {
   bool all(bool Function(int c) ok) => v.codeUnits.every(ok);
   switch (attr) {
     case 'expires':
-      return v.length <= 40 &&
+      return v.length <= redactionCookieExpiresMaxChars &&
           _lowerAscii(v).endsWith('gmt') &&
           all(
             (c) =>
@@ -1130,14 +1136,14 @@ bool _attributeValueOk(String attr, String v) {
     case 'max-age':
       final digits = v.startsWith('-') ? v.substring(1) : v;
       return digits.isNotEmpty &&
-          digits.length <= 12 &&
+          digits.length <= redactionCookieMaxAgeMaxDigits &&
           digits.codeUnits.every((c) => c >= 0x30 && c <= 0x39);
     case 'domain':
-      return v.length <= 253 &&
+      return v.length <= redactionCookieDomainMaxChars &&
           all((c) => _isAlnum(c) || c == 0x2E || c == 0x2D);
     case 'path':
       return v.startsWith('/') &&
-          v.length <= 1024 &&
+          v.length <= redactionCookiePathMaxChars &&
           all(
             (c) =>
                 c >= 0x21 &&

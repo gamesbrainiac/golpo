@@ -61,12 +61,6 @@ const firstPartyKeysFormat = 'golpo-first-party-keys';
 /// The only supported `version` of the key file.
 const firstPartyKeysVersion = 1;
 
-/// Largest accepted key file.
-const maxFirstPartyKeysBytes = 4 * 1024;
-
-/// Most keys the file may list.
-const maxFirstPartyKeys = 4;
-
 /// Key ids of the TEST ONLY fixture keys (`tools/plugin-fixtures/`): their
 /// seeds are public, so no release build may trust them. The first one is
 /// the development placeholder shipped in the asset until the owner provides

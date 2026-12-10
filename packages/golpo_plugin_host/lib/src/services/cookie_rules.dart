@@ -171,7 +171,9 @@ final _maxAge = RegExp(r'^-?[0-9]+$');
 /// Parses one `Set-Cookie` header value; null when it must be ignored
 /// (malformed, oversized). Never throws.
 RawCookie? parseSetCookie(String header) {
-  if (header.length > cookieMaxNameValueBytes + 16 * 1024) return null;
+  if (header.length > cookieMaxNameValueBytes + cookieSetCookieSlackBytes) {
+    return null;
+  }
   if (_ctl.hasMatch(header)) return null;
   final parts = header.split(';');
   final pair = parts.first;
@@ -232,7 +234,7 @@ RawCookie? parseSetCookie(String header) {
 }
 
 int _clampSeconds(String digits) {
-  const limit = 1 << 40;
+  const limit = cookieMaxAgeClampSeconds;
   final n = int.tryParse(digits);
   if (n == null) return digits.startsWith('-') ? -limit : limit;
   return n.clamp(-limit, limit);
@@ -416,8 +418,11 @@ DateTime? parseCookieDate(String text) {
       year == null) {
     return null;
   }
+  // not-a-limit: RFC 6265 section 5.1.1 date algorithm (two-digit year pivot)
   if (year >= 70 && year <= 99) year += 1900;
+  // not-a-limit: RFC 6265 section 5.1.1 date algorithm (two-digit year pivot)
   if (year >= 0 && year <= 69) year += 2000;
+  // not-a-limit: RFC 6265 section 5.1.1 (day of month, earliest year)
   if (day < 1 || day > 31 || year < 1601) return null;
   if (hour > 23 || minute > 59 || second > 59) return null;
   final date = DateTime.utc(year, month, day, hour, minute, second);

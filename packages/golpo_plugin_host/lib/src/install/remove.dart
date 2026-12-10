@@ -85,10 +85,6 @@ import 'installer.dart';
 /// Directory (under the install root) of pending-removal tombstones.
 const String removalsDirectoryName = 'removals';
 
-/// Extra time on top of the call deadline that [PluginRemover] waits for a
-/// remote sign-out (queueing behind a running call included).
-const Duration removeSignOutGrace = Duration(seconds: 5);
-
 /// One store [PluginRemover] wipes for a removed plugin. [name] is host-made
 /// and shown in the report; [wipe] must be idempotent and may throw.
 final class RemovalWipe {

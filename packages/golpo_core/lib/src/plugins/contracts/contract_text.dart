@@ -199,7 +199,7 @@ final _timestamp = RegExp(
 /// outside `ContractLimits.minYear..maxYear`, impossible dates and times
 /// (`24:00`, second 60) are refused. Shared with the descriptor `expiresAt`.
 DateTime? parseContractTimestamp(String text) {
-  if (text.length > 40) return null;
+  if (text.length > ContractLimits.timestampMaxLength) return null;
   final m = _timestamp.firstMatch(text);
   if (m == null) return null;
   final year = int.parse(m[1]!);

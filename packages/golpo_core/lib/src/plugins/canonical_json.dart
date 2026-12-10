@@ -22,6 +22,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'strict_manifest_reader.dart' show maxSafeInteger;
+
 /// Thrown when a value has no RFC 8785 representation.
 class CanonicalJsonException implements Exception {
   const CanonicalJsonException(this.message);
@@ -31,9 +33,6 @@ class CanonicalJsonException implements Exception {
   @override
   String toString() => 'CanonicalJsonException: $message';
 }
-
-/// Largest integer magnitude accepted for an `int` (2^53 - 1).
-const int _maxSafeInteger = 9007199254740991;
 
 /// The RFC 8785 canonical form of [value] as UTF-8 bytes.
 ///
@@ -58,7 +57,7 @@ void _write(StringBuffer out, Object? value, String path) {
     case false:
       out.write('false');
     case int():
-      if (value > _maxSafeInteger || value < -_maxSafeInteger) {
+      if (value > maxSafeInteger || value < -maxSafeInteger) {
         throw CanonicalJsonException(
           'integer $value at ${_where(path)} is outside the exactly '
           'representable range',
