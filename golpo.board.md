@@ -4396,24 +4396,27 @@ Log:
 - 2026-12-10T03:38:59Z plg-208: done
 
 ### PLG-209 Implement idle unload after 5 minutes and an LRU cap of 6 loaded runtimes
-status: doing
+status: done
 agent: plg-209
-lease: 2026-12-10T04:30:17Z
 depends: PLG-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
-updated: 2026-12-10T03:45:17Z
+updated: 2026-12-10T04:03:35Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/runtime/idle_unload_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/runtime/idle_unload_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:43:57Z lead: moved to ready
 - 2026-12-10T03:45:17Z plg-209: claimed
+- 2026-12-10T04:03:34Z plg-209: checked acceptance item 1
+- 2026-12-10T04:03:35Z plg-209: checked acceptance item 2
+- 2026-12-10T04:03:35Z plg-209: idle unload (5 min) and LRU cap 6 in scheduler; commit 8978381, merge 828b84e
+- 2026-12-10T04:03:35Z plg-209: done
 
 ### PLG-210 Add the bounded per-plugin log store (`plugin_logs` Drift table, 1,000 entries / 512 KB per plugin) with call id and entry point fields
 status: done
@@ -4437,17 +4440,21 @@ Log:
 - 2026-12-10T04:00:01Z plg-210: done
 
 ### PLG-211 Implement secret redaction applied before storage and export (secure-storage values, Authorization/Cookie/Set-Cookie, token-like query parameters, content keys)
-status: backlog
+status: ready
 depends: PLG-210
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
+updated: 2026-12-10T04:03:56Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.11. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/logging/redaction_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T04:03:56Z lead: moved to ready
 
 ### PLG-212 Sandbox-escape security tests: enumerate all reachable globals against an allowlist snapshot, attempt fs/module/network/eval escalation, cross-plugin globals and prototype pollution
 status: backlog
