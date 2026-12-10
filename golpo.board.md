@@ -7605,26 +7605,29 @@ Log:
 - 2026-12-10T15:53:16Z lead: moved to done
 
 ### REF-110 Implement `golpo-plugin init` with the project template, sample fixture and passing test
-status: doing
+status: done
 agent: ref-110
-lease: 2026-12-10T19:03:41Z
 depends: REF-104, REF-109
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T18:18:41Z
+updated: 2026-12-10T18:26:53Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.10. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/init.test.ts scaffolds into a temp directory then builds and tests it offline
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/init.test.ts scaffolds into a temp directory then builds and tests it offline
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T17:59:27Z lead: moved to ready
 - 2026-12-10T18:08:41Z ref-110: claimed
 - 2026-12-10T18:18:41Z ref-110: heartbeat
 - 2026-12-10T18:18:41Z ref-110: init, template, init.test.ts and REF-110 BDD scenarios done; running make check after merge of main (no-op)
+- 2026-12-10T18:26:47Z ref-110: checked acceptance item 1
+- 2026-12-10T18:26:48Z ref-110: checked acceptance item 2
+- 2026-12-10T18:26:53Z ref-110: init done: template, init.test.ts, 3 BDD scenarios green; make check PASS on 8a5420a
+- 2026-12-10T18:26:53Z ref-110: done
 
 ### REF-111 Build the quickjs-ng WebAssembly engine from `packages/golpo_plugin_host/native/` and the harness runner enforcing the shared limits, global allowlist and structural serializer
 status: done
@@ -8431,24 +8434,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-501 Write `features/plugin-mock-store/*.feature` mirroring every plugin-mock-store spec scenario except the journey scenarios (tagged `@plugin-mock-store`) with failing step definitions on the SDK harness against recorded fixtures
-status: doing
+status: done
 agent: ref-501
-lease: 2026-12-10T18:46:18Z
 depends: FND-208
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-10T18:01:18Z
+updated: 2026-12-10T18:26:40Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @plugin-mock-store scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @plugin-mock-store scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T17:59:27Z lead: moved to ready
 - 2026-12-10T18:01:18Z ref-501: claimed
+- 2026-12-10T18:26:40Z ref-501: checked acceptance item 1
+- 2026-12-10T18:26:40Z ref-501: checked acceptance item 2
+- 2026-12-10T18:26:40Z ref-501: 39 plugin-mock-store scenarios deferred; journeys left to REF-601; make check green
+- 2026-12-10T18:26:40Z ref-501: done
 
 ### REF-502 Scaffold the plugin project with the manifest (capabilities, network and sign-in domain, secureStorage, settings `marketplace` and `quality`) and a development publisher key
 status: backlog
