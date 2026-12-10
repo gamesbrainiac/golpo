@@ -8,6 +8,7 @@ import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
+import 'package:golpo/features/player/speed_sheet.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -225,7 +226,8 @@ class _PlayerBody extends ConsumerWidget {
           const SizedBox(height: GolpoSpacing.huge),
           _ControlRow(
             speedLabel: PlaybackSpeed.of(state.speed).label,
-            onOpenSpeed: onOpenSpeed,
+            onOpenSpeed:
+                onOpenSpeed ?? () => unawaited(showSpeedSheet(context)),
             onOpenSleepTimer: onOpenSleepTimer,
             onOpenBookmarks: onOpenBookmarks,
             onOpenOutput: onOpenOutput,

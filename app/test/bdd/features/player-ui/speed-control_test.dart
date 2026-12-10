@@ -16,11 +16,11 @@ void main() {
     testWidgets('''Change speed from the picker''', (tester) async {
       await theUserPicks(tester, 1.75);
       await playbackSpeedChangesAndTheControlShows(tester, 1.75);
-    }, tags: ['wip']);
+    });
     testWidgets('''Save as default''', (tester) async {
       await theSpeedPickerIsOpen(tester);
       await theUserChooses(tester, 'Use for all books');
       await theGlobalDefaultBecomesTheChosenSpeed(tester);
-    }, tags: ['wip']);
+    });
   });
 }
