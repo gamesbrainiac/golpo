@@ -1,0 +1,1437 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.org/v1/token",
+        "body": {
+          "json": {
+            "code": "code-abc",
+            "redirectUri": "golpo-plugin://callback/test.conformance.store"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "accessToken": "conformance-token"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/account"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "name": "Ann Reader",
+            "credits": 3,
+            "owned": 1
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.org/v1/books/B002/acquire",
+        "headers": {
+          "idempotency-key": "conformance_token_0001"
+        },
+        "body": {
+          "json": {
+            "method": "credit"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "status": "owned"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.org/v1/books/B002/acquire",
+        "headers": {
+          "idempotency-key": "conformance_token_0002"
+        },
+        "body": {
+          "json": {
+            "method": "credit"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "status": "owned"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/search?q=mock&size=10&region=us&adult=0"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "id": "B006",
+                "title": "Mock Tale 1",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36360,
+                "cover": "https://cdn.example.org/covers/B006.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 1, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12120
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12120
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12120
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B006.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B007",
+                "title": "Mock Tale 2",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36420,
+                "cover": "https://cdn.example.org/covers/B007.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 2, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12140
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12140
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12140
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B007.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B008",
+                "title": "Mock Tale 3",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36480,
+                "cover": "https://cdn.example.org/covers/B008.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 3, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12160
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12160
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12160
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B008.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B009",
+                "title": "Mock Tale 4",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36540,
+                "cover": "https://cdn.example.org/covers/B009.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 4, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12180
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12180
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12180
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B009.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B010",
+                "title": "Mock Tale 5",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36600,
+                "cover": "https://cdn.example.org/covers/B010.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 5, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12200
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12200
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12200
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B010.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B011",
+                "title": "Mock Tale 6",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36660,
+                "cover": "https://cdn.example.org/covers/B011.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 6, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12220
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12220
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12220
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B011.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B012",
+                "title": "Mock Tale 7",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36720,
+                "cover": "https://cdn.example.org/covers/B012.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 7, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12240
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12240
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12240
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B012.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B013",
+                "title": "Mock Tale 8",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36780,
+                "cover": "https://cdn.example.org/covers/B013.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 8, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12260
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12260
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12260
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B013.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B014",
+                "title": "Mock Tale 9",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36840,
+                "cover": "https://cdn.example.org/covers/B014.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 9, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12280
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12280
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12280
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B014.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B015",
+                "title": "Mock Tale 10",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36900,
+                "cover": "https://cdn.example.org/covers/B015.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 10, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12300
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12300
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12300
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B015.mp3",
+                "sizeBytes": 3000003
+              }
+            ],
+            "next": "p2"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/search?q=mock&size=10&region=us&adult=0&page=p2"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "id": "B016",
+                "title": "Mock Tale 11",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36960,
+                "cover": "https://cdn.example.org/covers/B016.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 11, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12320
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12320
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12320
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B016.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B017",
+                "title": "Mock Tale 12",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37020,
+                "cover": "https://cdn.example.org/covers/B017.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 12, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12340
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12340
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12340
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B017.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B018",
+                "title": "Mock Tale 13",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37080,
+                "cover": "https://cdn.example.org/covers/B018.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 13, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12360
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12360
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12360
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B018.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B019",
+                "title": "Mock Tale 14",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37140,
+                "cover": "https://cdn.example.org/covers/B019.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 14, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12380
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12380
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12380
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B019.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B020",
+                "title": "Mock Tale 15",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37200,
+                "cover": "https://cdn.example.org/covers/B020.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 15, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12400
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12400
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12400
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B020.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B021",
+                "title": "Mock Tale 16",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37260,
+                "cover": "https://cdn.example.org/covers/B021.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 16, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12420
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12420
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12420
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B021.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B022",
+                "title": "Mock Tale 17",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37320,
+                "cover": "https://cdn.example.org/covers/B022.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 17, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12440
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12440
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12440
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B022.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B023",
+                "title": "Mock Tale 18",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37380,
+                "cover": "https://cdn.example.org/covers/B023.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 18, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12460
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12460
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12460
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B023.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B024",
+                "title": "Mock Tale 19",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37440,
+                "cover": "https://cdn.example.org/covers/B024.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 19, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12480
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12480
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12480
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B024.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B025",
+                "title": "Mock Tale 20",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37500,
+                "cover": "https://cdn.example.org/covers/B025.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 20, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12500
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12500
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12500
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B025.mp3",
+                "sizeBytes": 3000003
+              }
+            ],
+            "next": "p3"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/search?q=mock&size=10&region=us&adult=0&page=p3"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "id": "B026",
+                "title": "Mock Tale 21",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37560,
+                "cover": "https://cdn.example.org/covers/B026.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 21, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12520
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12520
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12520
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B026.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B027",
+                "title": "Mock Tale 22",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37620,
+                "cover": "https://cdn.example.org/covers/B027.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 22, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12540
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12540
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12540
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B027.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B028",
+                "title": "Mock Tale 23",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37680,
+                "cover": "https://cdn.example.org/covers/B028.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 23, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12560
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12560
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12560
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B028.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B029",
+                "title": "Mock Tale 24",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37740,
+                "cover": "https://cdn.example.org/covers/B029.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 24, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12580
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12580
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12580
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B029.mp3",
+                "sizeBytes": 3000003
+              },
+              {
+                "id": "B030",
+                "title": "Mock Tale 25",
+                "authors": [
+                  "Mock Author"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 37800,
+                "cover": "https://cdn.example.org/covers/B030.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Mock Tale 25, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12600
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12600
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12600
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B030.mp3",
+                "sizeBytes": 3000003
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/books/B001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "id": "B001",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "narrators": [
+              "Alan Smith"
+            ],
+            "durationSeconds": 36060,
+            "cover": "https://cdn.example.org/covers/B001.jpg",
+            "credits": 1,
+            "owned": false,
+            "description": "Dracula, read aloud.",
+            "publisher": "Mock Audio",
+            "releaseDate": "2020-05-17",
+            "language": "en",
+            "chapters": [
+              {
+                "title": "Part 1",
+                "seconds": 12020
+              },
+              {
+                "title": "Part 2",
+                "seconds": 12020
+              },
+              {
+                "title": "Part 3",
+                "seconds": 12020
+              }
+            ],
+            "sampleUrl": "https://cdn.example.org/samples/B001.mp3",
+            "sizeBytes": 3000003
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/books/B999"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/search?q=throttled&size=10&region=us&adult=0"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "retry-after": "7"
+        },
+        "body": {
+          "json": {
+            "error": "rate-limited"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/search?q=unavailable&size=10&region=us&adult=0"
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/books/B003/download?quality=high"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "files": [
+              {
+                "url": "https://cdn.example.org/audio/B003/part1.mp3",
+                "size": 1000001,
+                "mime": "audio/mpeg",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+              },
+              {
+                "url": "https://cdn.example.org/audio/B003/part2.mp3",
+                "size": 1000001,
+                "mime": "audio/mpeg",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              {
+                "url": "https://cdn.example.org/audio/B003/part3.mp3",
+                "size": 1000001,
+                "mime": "audio/mpeg",
+                "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+              }
+            ],
+            "chapters": [
+              {
+                "title": "Part 1",
+                "seconds": 12060
+              },
+              {
+                "title": "Part 2",
+                "seconds": 12060
+              },
+              {
+                "title": "Part 3",
+                "seconds": 12060
+              }
+            ],
+            "expiresAt": "2026-01-01T01:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/metadata?title=Dracula&author=Bram%20Stoker"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "matches": [
+              {
+                "id": "B001",
+                "title": "Dracula",
+                "authors": [
+                  "Bram Stoker"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36060,
+                "cover": "https://cdn.example.org/covers/B001.jpg",
+                "credits": 1,
+                "owned": false,
+                "description": "Dracula, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12020
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12020
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12020
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B001.mp3",
+                "sizeBytes": 3000003,
+                "score": 0.9500000000000001
+              },
+              {
+                "id": "B002",
+                "title": "Dracula Dramatized",
+                "authors": [
+                  "Bram Stoker"
+                ],
+                "narrators": [
+                  "Alan Smith"
+                ],
+                "durationSeconds": 36120,
+                "cover": "https://cdn.example.org/covers/B002.jpg",
+                "credits": 2,
+                "owned": false,
+                "description": "Dracula Dramatized, read aloud.",
+                "publisher": "Mock Audio",
+                "releaseDate": "2020-05-17",
+                "language": "en",
+                "chapters": [
+                  {
+                    "title": "Part 1",
+                    "seconds": 12040
+                  },
+                  {
+                    "title": "Part 2",
+                    "seconds": 12040
+                  },
+                  {
+                    "title": "Part 3",
+                    "seconds": 12040
+                  }
+                ],
+                "sampleUrl": "https://cdn.example.org/samples/B002.mp3",
+                "sizeBytes": 3000003,
+                "score": 0.65
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "url": "https://api.example.org/v1/progress",
+        "body": {
+          "json": {
+            "entries": [
+              {
+                "bookId": "B001",
+                "position": 120.5,
+                "finished": false,
+                "updatedAt": "2026-01-01T00:00:00.000Z"
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "accepted": 1
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/progress"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "entries": [
+              {
+                "bookId": "B001",
+                "position": 120.5,
+                "finished": false,
+                "updatedAt": "2026-01-01T00:00:00.000Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/progress?since=2025-12-31T00%3A00%3A00.000Z"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "entries": [
+              {
+                "bookId": "B001",
+                "position": 120.5,
+                "finished": false,
+                "updatedAt": "2026-01-01T00:00:00.000Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/texts?q=a"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "id": "pg345",
+                "title": "Dracula",
+                "authors": [
+                  "Bram Stoker"
+                ],
+                "language": "en",
+                "formats": [
+                  {
+                    "format": "epub",
+                    "size": 600000,
+                    "label": "EPUB"
+                  },
+                  {
+                    "format": "txt",
+                    "size": 800000,
+                    "label": "TXT"
+                  }
+                ]
+              },
+              {
+                "id": "pg84",
+                "title": "Frankenstein",
+                "authors": [
+                  "Mary Shelley"
+                ],
+                "language": "en",
+                "formats": [
+                  {
+                    "format": "epub",
+                    "size": 450000,
+                    "label": "EPUB"
+                  }
+                ]
+              }
+            ],
+            "next": "p2"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/texts?q=a&page=p2"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "id": "pg1342",
+                "title": "Pride and Prejudice",
+                "authors": [
+                  "Jane Austen"
+                ],
+                "language": "en",
+                "formats": [
+                  {
+                    "format": "epub",
+                    "size": 700000,
+                    "label": "EPUB"
+                  },
+                  {
+                    "format": "mobi",
+                    "size": 720000,
+                    "label": "MOBI"
+                  },
+                  {
+                    "format": "txt",
+                    "size": 730000,
+                    "label": "TXT"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.org/v1/texts/pg345/download?format=epub"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "url": "https://cdn.example.org/texts/pg345.epub",
+            "size": 600000,
+            "expiresAt": "2026-01-01T01:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.org/v1/session/revoke"
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        }
+      }
+    }
+  ]
+}

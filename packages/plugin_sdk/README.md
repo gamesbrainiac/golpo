@@ -2,8 +2,8 @@
 
 Tools for writing Golpo plugins: types, a test harness and the `golpo-plugin` CLI.
 
-This package is being built task by task. `--help`, `--version`, `build`, `keygen`, `sign`, `validate`, `pack` and `verify` work; the
-other commands (`init`, `test`) exit with code 2 and
+This package is being built task by task. `--help`, `--version`, `build`, `keygen`, `sign`, `validate`, `pack`, `verify` and
+`test --conformance` work; the other commands (`init`, and `test` without `--conformance`) exit with code 2 and
 "command not implemented yet" until their tasks land. Exit codes: 0 success, 1 the command failed,
 2 usage error.
 
@@ -21,6 +21,42 @@ node bin/golpo-plugin.js --version   # the bin runs dist/, so build first
 ```
 
 `npm run check` runs lint, typecheck, `check:policy`, `check:psl`, `check:engine` and the tests; `make check` runs the same steps.
+
+## Conformance suite (`golpo-plugin test --conformance`)
+
+`golpo-plugin test --conformance [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>]` tells you, before you
+install a plugin in the app, whether it behaves the way the app's gateway requires for each capability its manifest
+declares (and only those). It builds the plugin (unless `--no-build`), loads the bundle in the harness engine with the mock
+host, calls the entry points the way the gateway does (`search(query, null)` for the first page, `acquire(id, 'credit',
+{ confirmationToken })`, `pullProgress(null)`) and judges the answers with ports of the app's own rules.
+
+Per capability (`search`, `source`, `account`, `metadata`, `progress-sync`, `texts`) the checks have stable ids:
+
+| Check | What it holds the plugin to |
+| --- | --- |
+| `<capability>.entry-points` | every entry point of the capability is exported |
+| `<capability>.result-shape` | each result passes the app's contract validator; a rejection (`invalid-output`, `invalid-descriptor`, `unsupported-cipher`) fails, data the app would drop or cut (a bad field, an item without a title, a list over its limit) is a warning |
+| `<capability>.error-taxonomy` | failures are `host.PluginError` with `auth-required`, `not-entitled`, `rate-limited` or `network`; a thrown string or `Error`, an unknown code or the `plugin-fault` code are what the app records as `plugin-fault` reason `exception`; reasons and `retryAfterSeconds` the app discards warn |
+| `<capability>.limits` | no CPU, deadline, heap or result-size fault |
+| `search.stable-ids`, `search.paging`, `texts.paging` | the same query gives the same ids; a page token returns the next page, never a repeat or a loop |
+| `source.fresh-descriptor` | a descriptor does not expire inside the app's 60 s refresh margin |
+| `account.sign-in`, `account.sign-out` | `signIn` opens the sheet on a `permissions.signIn` host and leaves the account signed in; after `signOut` and the wipe of secure storage the app performs, `getAccount` says signed out |
+| `account.acquire-idempotency`, `account.acquire-requires-token` | repeating `acquire` with one confirmation token sends the same charging request; a call with no token does not charge |
+| `bundle.load`, `bundle.fixtures`, `bundle.host-members` | the bundle evaluates; every `host.fetch` request is answered by a fixture; no host member is used that the manifest does not grant |
+
+Inputs: the plugin directory (`manifest.json` and its bundle), `fixtures/` for the answers to `host.fetch` (the suite never uses
+the network) and an optional `conformance.json` beside the manifest with sample queries, ids and expected errors (format in
+`src/conformance/config.ts`; without it generic samples are used). Output: a report on stdout, one line per check (`PASS`, `FAIL`,
+`SKIP`) with what to fix, or `--json`. Exit code 0 when every check passed (warnings do not fail), 1 when a check failed, 2
+when the suite could not run (usage, invalid manifest, build failure, stale bundle, unreadable fixtures or configuration).
+What it cannot check: cancellation (the harness has no cancel), the app's per-entry-point back-off and the
+offline short-circuit (they happen before the plugin is called), the sign-in sheet's page and cookies, a real
+store's idempotency (fixtures answer the same way each time, so the suite compares the charging requests the plugin
+sends, not what a store does with them), secrets in logs (the mock log redacts registered secrets, as the app does, so
+a leak cannot show), data a plugin hides from its sample calls (only the calls the samples and fixtures reach are
+judged) and wall-clock deadlines beyond the first fault of a call.
+The same suite is the API `runConformance`; the result validators are `validateSearchResult` and friends, held to the app's by the shared
+vectors `tools/plugin-fixtures/vectors/contracts.json`.
 
 ## Types for plugin authors (`types/`)
 
