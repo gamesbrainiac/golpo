@@ -1,13 +1,17 @@
-/// Step definitions for the `playback-background` domain features. Every step
-/// throws until the task named by its scenario's `@wip` tag implements it.
-/// Steps shared with `playback-engine` (for example `a book is playing`) are
-/// defined once in `playback_world.dart` and `playback_engine_steps.dart`.
+/// Step definitions for the `playback-background` domain features. Steps of
+/// scenarios still tagged `@wip` throw until the task named by the tag
+/// implements them. Steps shared with `playback-engine` (for example `a book
+/// is playing`) are defined once in `playback_world.dart` and
+/// `playback_engine_steps.dart`. The media session steps (PLY-203) are in
+/// `playback_media_session_steps.dart`.
 library;
 
+import 'playback_media_session_steps.dart';
 import 'registry.dart';
 
 /// Registers the steps of `features/playback-background` tagged `@domain`.
 void registerPlaybackBackgroundSteps(StepRegistry registry) {
+  registerPlaybackMediaSessionSteps(registry);
   for (final text in [
     'chapter 3 of a book by {string} plays on a Bluetooth device {string}',
     'the media notification is expanded',
@@ -33,13 +37,6 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
     'playback pauses and does not resume by itself',
     'a notification sound requests transient ducking',
     'the volume lowers briefly and then returns to normal',
-    'the user locks the device',
-    'audio continues without interruption',
-    'the user opens another app that does not take audio focus',
-    'audio continues',
-    'a book is playing on Android',
-    'the app is swiped from recents',
-    'playback continues and the media notification remains',
     'a book is playing through wired headphones',
     'the headphones are unplugged',
     'playback pauses',
@@ -102,23 +99,6 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
     'audio is heard',
     'mixing with other audio is enabled and music is playing',
     'both play and the book is not paused by the music app',
-    'a book with cover art is playing',
-    'the lock screen is opened',
-    'it shows title, author, chapter, cover and a scrubber',
-    'skip forward is set to 30 seconds',
-    'the user taps skip forward on the lock screen',
-    'the position advances 30 seconds',
-    'the user changed skip back to 20 seconds in settings',
-    'the user taps skip back on the media controls',
-    'the position moves back 20 seconds and the control label says 20',
-    'a book with no cover',
-    'the media controls are shown',
-    'a default Golpo artwork is used',
-    'playback crosses into the next chapter',
-    'the chapter changes',
-    'the media controls update the chapter title and times',
-    'the app is connected to a car head unit',
-    'it behaves as an ordinary Bluetooth audio source',
   ]) {
     registry.define(text, (ctx, args) {
       throw UnimplementedError(text);

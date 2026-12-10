@@ -1,6 +1,6 @@
 # Platform configuration
 
-Native configuration for background audio (task PLY-202). Configured for `audio_service` 0.18.19 and `just_audio` 0.10.6 (both declared in `app/pubspec.yaml`). The just_audio backend is `app/lib/platform/audio/just_audio_backend.dart` (PLY-113); the audio_service handler is task 2.3. Asserted by `app/test/platform/config_assertions_test.dart`.
+Native configuration for background audio (task PLY-202). Configured for `audio_service` 0.18.19 and `just_audio` 0.10.6 (both declared in `app/pubspec.yaml`). The just_audio backend is `app/lib/platform/audio/just_audio_backend.dart` (PLY-113); the audio_service handler is `app/lib/platform/audio/golpo_audio_handler.dart` (PLY-203). Asserted by `app/test/platform/config_assertions_test.dart`.
 
 ## Declared
 
@@ -13,11 +13,30 @@ Native configuration for background audio (task PLY-202). Configured for `audio_
 | Android manifest | `<service com.ryanheise.audioservice.AudioService>` with `foregroundServiceType="mediaPlayback"`, `exported="true"`, `MediaBrowserService` intent filter | Media session and foreground service | audio_service |
 | Android manifest | `<receiver ...MediaButtonReceiver>` with `MEDIA_BUTTON` filter, exported | Headset and Bluetooth buttons | audio_service |
 | `MainActivity.kt` | extends `AudioServiceActivity` | UI and service share one Flutter engine | audio_service |
+| `res/drawable/ic_stat_golpo.xml` | White headphones vector | Status bar icon of the playback notification (task 2.3) | `AudioServiceConfig.androidNotificationIcon` |
+| `res/raw/keep.xml` | `tools:keep="@drawable/ic_stat_golpo"` | audio_service looks the icon up by name, so the release resource shrinker must keep it | release builds |
 | `build.gradle.kts` | `minSdk = 26` | Project minimum | config.yaml |
 | iOS `Info.plist` | `UIBackgroundModes` = `audio` | Keep playing in the background and with the screen locked | audio_service, just_audio |
 | iOS project | deployment target 16.1 | Project minimum | config.yaml |
 
 The audio session (iOS category `playback`, mode `spokenAudio`; Android usage media, content speech) is set from Dart with `audio_session` 0.2.4 at the first load (`app/lib/platform/audio/spoken_audio_session.dart`), not natively. AirPlay needs no key.
+
+## Media notification (task 2.3)
+
+Set from Dart in `app/lib/platform/audio/audio_service_setup.dart` (`playbackServiceConfig`), not in the manifest. `AudioService.init` runs lazily at the first book played, never before the first frame.
+
+| Setting | Value | Why |
+|---|---|---|
+| Channel id | `me.nafiulis.golpo.playback` | Never change it: Android keeps a channel's settings per id |
+| Channel name / description | "Playback" / "Shows the book that is playing, with play, pause and skip controls" | What the user sees in the system notification settings |
+| Importance | low (audio_service's choice) | No sound, no pop-up |
+| `androidStopForegroundOnPause` | true | Foreground service only while playing; the paused notification can be swiped away (which stops the session) |
+| `androidNotificationOngoing` | false | Required with the line above |
+| Small icon | `drawable/ic_stat_golpo` | See the table above |
+| Artwork | `file:` URI of the stored cover, else a generated default (`default_artwork_v1.png` in the app support directory), downscaled to 512 x 512 | audio_service reads `file:` art directly |
+| Rewind / forward intervals | the engine's skip intervals at registration | iOS uses them as the skip buttons' labels |
+
+No manifest value or permission changed in task 2.3.
 
 ## Deliberately absent
 
@@ -26,4 +45,4 @@ The audio session (iOS category `playback`, mode `spokenAudio`; Android usage me
 ## Open items for later tasks
 
 - `INTERNET` is not declared in the main manifest (Flutter adds it to debug builds only). Release builds need it for any network audio or plugin traffic; add it, plus cleartext handling for just_audio's localhost proxy (`network_security_config`) and the iOS `NSAppTransportSecurity` setting, in the task that first streams or caches audio.
-- Android 12+ may refuse to restart the foreground service from the background; handle through `AudioServiceConfig` in task 2.3.
+- Android 12+ may refuse to start a foreground service from the background. With `androidStopForegroundOnPause` the service leaves the foreground on pause; resuming from the notification, the lock screen or a headset is allowed because it comes through the media session. Resuming after the process was killed is task 2.8.

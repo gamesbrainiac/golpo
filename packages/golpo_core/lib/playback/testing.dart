@@ -6,4 +6,5 @@ library;
 export 'testing/fake_audio_backend.dart';
 export 'testing/fake_book_source.dart';
 export 'testing/fake_clock.dart';
+export 'testing/fake_media_session_port.dart';
 export 'testing/fake_playback_store.dart';

@@ -143,6 +143,20 @@ void main() {
             'the service share one Flutter engine.',
       );
     });
+
+    // PLY-203: the playback notification's small icon (named in
+    // playbackServiceConfig as drawable/ic_stat_golpo).
+    test('notification icon exists and is kept in release builds', () {
+      final icon = _read('android/app/src/main/res/drawable/ic_stat_golpo.xml');
+      expect(icon, contains('<vector'));
+      expect(
+        _read('android/app/src/main/res/raw/keep.xml'),
+        contains('@drawable/ic_stat_golpo'),
+        reason:
+            'audio_service looks the icon up by name; res/raw/keep.xml must '
+            'keep it from the resource shrinker.',
+      );
+    });
   });
 
   group('Android Gradle', () {

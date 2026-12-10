@@ -1,0 +1,259 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:audio_service/audio_service.dart' as svc;
+import 'package:golpo_core/golpo_core.dart';
+
+bool _fileExists(String path) => File(path).existsSync();
+
+/// The audio_service handler: the single bridge between the platform media
+/// session (Android media notification and `MediaSession`, iOS lock screen,
+/// Control Centre and remote commands, headset buttons) and the one
+/// [PlaybackEngine].
+///
+/// **Ownership.** The handler owns neither the player nor the engine. The
+/// Riverpod scope owns both (`audioBackendProvider` holds the one
+/// just_audio player, `playbackEngineProvider` the engine); the handler is
+/// [attach]ed to that engine when the first book is played and forwards
+/// every platform command to it. So playback started in the UI and commands
+/// from the notification, a headset or the lock screen drive the same
+/// engine, also when no UI is visible (the Flutter engine, and with it the
+/// provider scope, stays alive with the service on Android because
+/// `MainActivity` is an `AudioServiceActivity`).
+///
+/// **What it publishes** comes from golpo_core's [MediaSessionController]
+/// (the mapping and the throttling live there, platform-neutral): the item
+/// goes to [mediaItem] and the state to [playbackState], converted by
+/// [toMediaItem] and [toPlaybackState]. The cover is a `file:` URI of the
+/// stored cover, or of the default artwork when the book has none or the
+/// file is gone; audio_service reads `file:` art directly (no download,
+/// no cache) and Android downscales it (`artDownscaleWidth`).
+///
+/// **Commands**: play, pause, seek, rewind and fast forward (the engine's
+/// skip intervals), skip to next and previous (chapters), stop, task
+/// removed and notification dismissed go to the controller. Media buttons
+/// ([click]) keep audio_service's default mapping (toggle, next, previous),
+/// which lands in the same overrides; the double press rule belongs to task
+/// 2.5. Without an attached engine every command is ignored.
+class GolpoAudioHandler extends svc.BaseAudioHandler
+    implements MediaSessionPort {
+  /// Creates the handler; nothing is published before [attach].
+  GolpoAudioHandler({
+    required this.platform,
+    this.defaultArtwork,
+    this.clock = const SystemClock(),
+    this.coverExists = _fileExists,
+    this.bookmarks = false,
+  });
+
+  /// Which action set is published.
+  final MediaSessionPlatform platform;
+
+  /// The artwork for books without a cover.
+  final Uri? defaultArtwork;
+
+  /// Wall time for update times.
+  final Clock clock;
+
+  /// Tells whether a cover file still exists.
+  final bool Function(String path) coverExists;
+
+  /// Whether Add bookmark is offered (off until the bookmarks task).
+  final bool bookmarks;
+
+  MediaSessionController? _controller;
+
+  /// The controller of the attached engine, or null.
+  MediaSessionController? get controller => _controller;
+
+  /// The attached engine, or null.
+  PlaybackEngine? get engine => _controller?.engine;
+
+  /// Drives [engine] from now on and publishes its state. Attaching the
+  /// engine already attached does nothing; another engine replaces it.
+  Future<void> attach(PlaybackEngine engine) async {
+    if (identical(_controller?.engine, engine)) return;
+    await detach();
+    _controller = MediaSessionController(
+      engine: engine,
+      port: this,
+      clock: clock,
+      options: MediaSessionOptions(platform: platform, bookmarks: bookmarks),
+      defaultArtwork: defaultArtwork,
+      coverExists: coverExists,
+    )..start();
+  }
+
+  /// Stops following the engine (the scope is going away). Publishes the
+  /// idle state so the notification does not outlive the engine.
+  Future<void> detach() async {
+    final controller = _controller;
+    if (controller == null) return;
+    _controller = null;
+    await controller.dispose();
+    publishState(MediaSessionState.idle(clock.now()));
+  }
+
+  // MediaSessionPort.
+
+  @override
+  void publishItem(MediaSessionItem item) => mediaItem.add(toMediaItem(item));
+
+  @override
+  void publishState(MediaSessionState state) =>
+      playbackState.add(toPlaybackState(state));
+
+  // Platform commands.
+
+  Future<void> _run(MediaSessionCommand command, {Duration? position}) =>
+      _controller?.handle(command, position: position) ?? Future.value();
+
+  @override
+  Future<void> play() => _run(MediaSessionCommand.play);
+
+  @override
+  Future<void> pause() => _run(MediaSessionCommand.pause);
+
+  @override
+  Future<void> seek(Duration position) =>
+      _run(MediaSessionCommand.seek, position: position);
+
+  @override
+  Future<void> rewind() => _run(MediaSessionCommand.rewind);
+
+  @override
+  Future<void> fastForward() => _run(MediaSessionCommand.fastForward);
+
+  @override
+  Future<void> skipToNext() => _run(MediaSessionCommand.nextChapter);
+
+  @override
+  Future<void> skipToPrevious() => _run(MediaSessionCommand.previousChapter);
+
+  /// Saves, pauses and removes the notification (Android ends the service).
+  @override
+  Future<void> stop() async {
+    final controller = _controller;
+    if (controller == null) return super.stop();
+    await controller.stop();
+  }
+
+  /// Swiped from recents: a playing book goes on with its notification; a
+  /// paused one is saved and the service stops (spec: "Android notification
+  /// keeps the service alive").
+  @override
+  Future<void> onTaskRemoved() async {
+    await _controller?.onTaskRemoved();
+  }
+
+  /// The paused notification was swiped away: stop (the default).
+  @override
+  Future<void> onNotificationDeleted() => stop();
+
+  /// No browse tree (Android Auto and car head units are deferred): the
+  /// default empty children stay.
+  @override
+  Future<List<svc.MediaItem>> getChildren(
+    String parentMediaId, [
+    Map<String, dynamic>? options,
+  ]) async => const [];
+}
+
+/// The audio_service item for [item].
+svc.MediaItem toMediaItem(MediaSessionItem item) => svc.MediaItem(
+  id: item.id,
+  title: item.title,
+  artist: item.artist,
+  album: item.album,
+  artUri: item.artwork,
+  duration: item.duration,
+  extras: {
+    'chapterIndex': ?item.chapterIndex,
+    'chapterCount': item.chapterCount,
+    'chapterScoped': item.chapterScoped,
+  },
+);
+
+/// The audio_service processing state for [processing].
+svc.AudioProcessingState toProcessingState(MediaSessionProcessing processing) =>
+    switch (processing) {
+      MediaSessionProcessing.idle => svc.AudioProcessingState.idle,
+      MediaSessionProcessing.loading => svc.AudioProcessingState.loading,
+      MediaSessionProcessing.buffering => svc.AudioProcessingState.buffering,
+      MediaSessionProcessing.ready => svc.AudioProcessingState.ready,
+      MediaSessionProcessing.completed => svc.AudioProcessingState.completed,
+      MediaSessionProcessing.error => svc.AudioProcessingState.error,
+    };
+
+/// The audio_service control for [control], or null for a command that has
+/// no platform control yet (Add bookmark: task 2.11 adds its custom action
+/// and icon).
+///
+/// The icons are audio_service's own drawables. On Android 13 and later
+/// audio_service turns rewind and fast forward into custom actions, so the
+/// system media controls show previous, rewind, play or pause, forward and
+/// next.
+svc.MediaControl? toMediaControl(MediaSessionControl control) {
+  final (icon, action) = switch (control.command) {
+    MediaSessionCommand.play => ('play_arrow', svc.MediaAction.play),
+    MediaSessionCommand.pause => ('pause', svc.MediaAction.pause),
+    MediaSessionCommand.rewind => ('fast_rewind', svc.MediaAction.rewind),
+    MediaSessionCommand.fastForward => (
+      'fast_forward',
+      svc.MediaAction.fastForward,
+    ),
+    MediaSessionCommand.previousChapter => (
+      'skip_previous',
+      svc.MediaAction.skipToPrevious,
+    ),
+    MediaSessionCommand.nextChapter => (
+      'skip_next',
+      svc.MediaAction.skipToNext,
+    ),
+    MediaSessionCommand.stop => ('stop', svc.MediaAction.stop),
+    MediaSessionCommand.seek || MediaSessionCommand.addBookmark => (null, null),
+  };
+  if (icon == null || action == null) return null;
+  return svc.MediaControl(
+    androidIcon: 'drawable/audio_service_$icon',
+    label: control.label,
+    action: action,
+  );
+}
+
+/// The audio_service action for a system command.
+svc.MediaAction? _systemAction(MediaSessionCommand command) =>
+    switch (command) {
+      MediaSessionCommand.seek => svc.MediaAction.seek,
+      MediaSessionCommand.stop => svc.MediaAction.stop,
+      _ => null,
+    };
+
+/// The audio_service state for [state]. Disabled controls are left out
+/// (the platforms have no disabled look), so the compact indices refer to
+/// the enabled ones. The overflow is not published yet (see
+/// [toMediaControl]). Play/pause toggling is always accepted, for headset
+/// buttons.
+svc.PlaybackState toPlaybackState(MediaSessionState state) {
+  final controls = [
+    for (final c in state.controls)
+      if (c.enabled) ?toMediaControl(c),
+  ];
+  return svc.PlaybackState(
+    processingState: toProcessingState(state.processing),
+    playing: state.playing,
+    controls: controls,
+    androidCompactActionIndices: state.compactIndices.isEmpty
+        ? null
+        : state.compactIndices,
+    systemActions: {
+      svc.MediaAction.playPause,
+      for (final c in state.systemCommands) ?_systemAction(c),
+    },
+    updatePosition: state.position,
+    bufferedPosition: state.bufferedPosition,
+    speed: state.speed,
+    updateTime: state.updateTime,
+    errorMessage: state.errorMessage,
+  );
+}

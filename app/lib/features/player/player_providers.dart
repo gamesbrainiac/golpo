@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/platform/audio/audio_service_setup.dart';
+import 'package:golpo/platform/audio/golpo_audio_handler.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -14,12 +16,19 @@ import 'package:golpo_core/golpo_core.dart';
 // disposes the backend. Nothing here runs before the first frame: the engine
 // waits for the library database, which waits for the first frame, and the
 // just_audio player and the audio session are created only by the first
-// load (see JustAudioBackend). Task 2.3 (audio_service handler) is expected
-// to move the backend and engine into the handler and make these providers
-// read them from there.
+// load (see JustAudioBackend).
+//
+// Media session (task 2.3): the scope keeps owning the one player and the
+// one engine; the audio_service handler (GolpoAudioHandler) is attached to
+// that engine by mediaSessionProvider when the first book is played, and
+// forwards notification, lock-screen and headset commands to it. The
+// Flutter engine (and this scope) outlives the activity while the service
+// plays, so the UI and the media controls always drive the same engine.
 //
 // Tests override audioBackendProvider (FakeAudioBackend),
-// playbackClockProvider (FakeClock) and playbackFileExistsProvider.
+// playbackClockProvider (FakeClock), playbackFileExistsProvider and, to
+// observe the media session, mediaSessionConnectorProvider. On the host the
+// default connector does nothing.
 
 /// The platform audio backend: just_audio. Disposed with the scope.
 final audioBackendProvider = Provider<AudioBackend>((ref) {
@@ -94,11 +103,35 @@ final playbackStateProvider = StreamProvider<PlaybackState>((ref) async* {
   yield* engine.states;
 });
 
-/// Opens [bookId] in the player and starts it: `load` then `play`. Errors
-/// end up in the engine's state, never thrown.
+/// How the media session is connected to the engine (overridable in tests).
+final mediaSessionConnectorProvider = Provider<MediaSessionConnector>(
+  (ref) => connectAudioService,
+);
+
+/// The audio_service handler attached to the engine, or null where there is
+/// no media session. Created by [playBook] at the first book played (never
+/// at startup); detached when the scope goes away.
+final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
+  final engine = await ref.watch(playbackEngineProvider.future);
+  final handler = await ref.watch(mediaSessionConnectorProvider)(engine);
+  ref.onDispose(() => unawaited(handler?.detach()));
+  return handler;
+});
+
+/// How long [playBook] waits for the media session before it plays anyway.
+const mediaSessionConnectTimeout = Duration(seconds: 3);
+
+/// Opens [bookId] in the player and starts it: `load`, connect the media
+/// session (once; so the first `playing` state starts the foreground
+/// service and the notification), then `play`. Errors end up in the
+/// engine's state, never thrown; a media session that is slow or failing
+/// never keeps the book from playing.
 Future<void> playBook(Ref ref, String bookId) async {
   final engine = await ref.read(playbackEngineProvider.future);
   await engine.load(bookId);
+  await ref
+      .read(mediaSessionProvider.future)
+      .timeout(mediaSessionConnectTimeout, onTimeout: () => null);
   await engine.play();
 }
 

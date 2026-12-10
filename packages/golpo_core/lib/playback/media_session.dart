@@ -1,0 +1,558 @@
+/// What Golpo publishes to the platform media session (Android
+/// `MediaSession` and its notification, iOS `MPNowPlayingInfoCenter` and
+/// remote commands), as platform-neutral values, and the pure mapping from
+/// the engine's [PlaybackState] to them.
+///
+/// The app adapts these values to `audio_service`
+/// (`app/lib/platform/audio/golpo_audio_handler.dart`); the
+/// `MediaSessionController` decides when to publish and turns platform
+/// commands into engine commands.
+library;
+
+import 'playback_state.dart';
+
+/// The platform whose media controls are published. The action sets differ
+/// (see [mediaSessionControls]).
+enum MediaSessionPlatform {
+  /// Android: `MediaStyle` notification and media session.
+  android,
+
+  /// iOS: lock screen and Control Centre card, remote commands.
+  ios,
+}
+
+/// The processing state shown by the platform.
+enum MediaSessionProcessing {
+  /// Nothing loaded (or the session was stopped): no notification, no card.
+  idle,
+
+  /// A book is being opened.
+  loading,
+
+  /// Waiting for data while play is wanted.
+  buffering,
+
+  /// Loaded; [MediaSessionState.playing] tells whether sound is produced.
+  ready,
+
+  /// The end of the book was reached.
+  completed,
+
+  /// The book or a file failed; see [MediaSessionState.errorMessage].
+  error,
+}
+
+/// A command the media controls can send (and the published controls carry).
+enum MediaSessionCommand {
+  /// Start or resume.
+  play,
+
+  /// Pause.
+  pause,
+
+  /// Seek to a position on the published scrubber (see
+  /// [MediaSessionItem.duration] for its scope).
+  seek,
+
+  /// Skip back by the engine's skip back interval.
+  rewind,
+
+  /// Skip forward by the engine's skip forward interval.
+  fastForward,
+
+  /// Previous chapter (restarts the chapter when well into it).
+  previousChapter,
+
+  /// Next chapter.
+  nextChapter,
+
+  /// Stop: save, pause and remove the notification.
+  stop,
+
+  /// Add a bookmark at the current position. Reserved: the bookmarks task
+  /// enables it (Android overflow); it is not published before.
+  addBookmark,
+}
+
+/// One control button of the media controls.
+final class MediaSessionControl {
+  /// Creates a control.
+  const MediaSessionControl(this.command, this.label, {this.enabled = true});
+
+  /// What the button sends.
+  final MediaSessionCommand command;
+
+  /// The label (content description), including the interval for skips:
+  /// "Skip back 15 seconds".
+  final String label;
+
+  /// Whether the button works now (for example next chapter is disabled in
+  /// the last chapter). Platforms without a disabled look omit it.
+  final bool enabled;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MediaSessionControl &&
+      other.command == command &&
+      other.label == label &&
+      other.enabled == enabled;
+
+  @override
+  int get hashCode => Object.hash(command, label, enabled);
+
+  @override
+  String toString() =>
+      'MediaSessionControl(${command.name}, "$label"${enabled ? '' : ', off'})';
+}
+
+/// The single item of the session: the current book (there is no queue).
+///
+/// The scrubber covers the current chapter when the book has more than one
+/// chapter ([chapterScoped]), else the whole book: an audiobook chapter is a
+/// usable scrubber length where a 20-hour book is not, and the spec has the
+/// controls "update the chapter title and times" on a chapter change.
+final class MediaSessionItem {
+  /// Creates an item.
+  const MediaSessionItem({
+    required this.id,
+    required this.title,
+    required this.duration,
+    this.artist,
+    this.album,
+    this.artwork,
+    this.chapterIndex,
+    this.chapterCount = 0,
+    this.chapterScoped = false,
+  });
+
+  /// The book id.
+  final String id;
+
+  /// The book title.
+  final String title;
+
+  /// The author, when known.
+  final String? artist;
+
+  /// The current chapter title (shown as the third line), when known.
+  final String? album;
+
+  /// The artwork: a `file:` URI of the stored cover, or of the default
+  /// Golpo artwork when the book has none; null when neither is available.
+  final Uri? artwork;
+
+  /// Length of the scrubber: the current chapter when [chapterScoped], else
+  /// the book.
+  final Duration duration;
+
+  /// Zero-based index of the current chapter, when the book has chapters.
+  final int? chapterIndex;
+
+  /// Number of chapters (zero or one: no chapter navigation).
+  final int chapterCount;
+
+  /// Whether [duration] and published positions are relative to the
+  /// current chapter.
+  final bool chapterScoped;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MediaSessionItem &&
+      other.id == id &&
+      other.title == title &&
+      other.artist == artist &&
+      other.album == album &&
+      other.artwork == artwork &&
+      other.duration == duration &&
+      other.chapterIndex == chapterIndex &&
+      other.chapterCount == chapterCount &&
+      other.chapterScoped == chapterScoped;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    artist,
+    album,
+    artwork,
+    duration,
+    chapterIndex,
+    chapterCount,
+    chapterScoped,
+  );
+
+  @override
+  String toString() =>
+      'MediaSessionItem($id, "$title", $artist, "$album", $duration, '
+      'chapter $chapterIndex/$chapterCount, $artwork)';
+}
+
+/// The published playback state.
+///
+/// The platform extrapolates the shown position from [position],
+/// [updateTime] and [speed] while [playing] in [MediaSessionProcessing.ready],
+/// so the state is published on changes only, never per position tick.
+final class MediaSessionState {
+  /// Creates a state.
+  const MediaSessionState({
+    required this.processing,
+    required this.playing,
+    required this.position,
+    required this.bufferedPosition,
+    required this.speed,
+    required this.updateTime,
+    this.controls = const [],
+    this.overflow = const [],
+    this.compactIndices = const [],
+    this.systemCommands = const {},
+    this.errorMessage,
+  });
+
+  /// The idle state: no book, nothing shown.
+  factory MediaSessionState.idle(DateTime now) => MediaSessionState(
+    processing: MediaSessionProcessing.idle,
+    playing: false,
+    position: Duration.zero,
+    bufferedPosition: Duration.zero,
+    speed: 1,
+    updateTime: now,
+  );
+
+  /// The processing state.
+  final MediaSessionProcessing processing;
+
+  /// Whether sound is wanted (playing or buffering). On Android this is
+  /// what keeps the foreground service (and so background playback) alive.
+  final bool playing;
+
+  /// Position on the scrubber at [updateTime] (see
+  /// [MediaSessionItem.chapterScoped]).
+  final Duration position;
+
+  /// How far the media is available. Books are local files, so this is the
+  /// scrubber's whole length.
+  final Duration bufferedPosition;
+
+  /// Playback speed, so the platform advances the scrubber at that rate.
+  final double speed;
+
+  /// When [position] was true.
+  final DateTime updateTime;
+
+  /// The buttons, in display order (Android: at most five).
+  final List<MediaSessionControl> controls;
+
+  /// Controls that do not fit (Android: Add bookmark).
+  final List<MediaSessionControl> overflow;
+
+  /// Indices into the enabled [controls] shown in the compact notification
+  /// (Android only).
+  final List<int> compactIndices;
+
+  /// Commands accepted without a button (the scrubber's seek).
+  final Set<MediaSessionCommand> systemCommands;
+
+  /// Shown in [MediaSessionProcessing.error].
+  final String? errorMessage;
+
+  /// Whether this state shows the notification or card.
+  bool get visible => processing != MediaSessionProcessing.idle;
+
+  /// The commands accepted now: enabled controls plus [systemCommands].
+  Set<MediaSessionCommand> get commands => {
+    for (final c in controls)
+      if (c.enabled) c.command,
+    ...systemCommands,
+  };
+
+  /// The control for [command], or null.
+  MediaSessionControl? control(MediaSessionCommand command) {
+    for (final c in [...controls, ...overflow]) {
+      if (c.command == command) return c;
+    }
+    return null;
+  }
+
+  /// Where the platform shows the scrubber at [now], extrapolated like the
+  /// platform does (capped at [bufferedPosition] when that is known).
+  Duration positionAt(DateTime now) {
+    if (!playing || processing != MediaSessionProcessing.ready) {
+      return position;
+    }
+    final elapsed = now.difference(updateTime);
+    final moved = Duration(
+      microseconds: (elapsed.inMicroseconds * speed).round(),
+    );
+    final at = position + moved;
+    return bufferedPosition > Duration.zero && at > bufferedPosition
+        ? bufferedPosition
+        : at;
+  }
+
+  /// Whether [other] differs in anything but the position and its time.
+  bool sameShapeAs(MediaSessionState other) =>
+      other.processing == processing &&
+      other.playing == playing &&
+      other.speed == speed &&
+      other.bufferedPosition == bufferedPosition &&
+      other.errorMessage == errorMessage &&
+      _listEquals(other.controls, controls) &&
+      _listEquals(other.overflow, overflow) &&
+      _listEquals(other.compactIndices, compactIndices) &&
+      other.systemCommands.length == systemCommands.length &&
+      other.systemCommands.containsAll(systemCommands);
+
+  @override
+  String toString() =>
+      'MediaSessionState(${processing.name}, '
+      '${playing ? 'playing' : 'not playing'}, $position @ $updateTime, '
+      '${speed}x, $controls${overflow.isEmpty ? '' : ' + $overflow'}'
+      '${errorMessage == null ? '' : ', $errorMessage'})';
+}
+
+bool _listEquals<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Where the session's values go: the platform media session (the
+/// audio_service handler in the app, a fake in tests).
+abstract interface class MediaSessionPort {
+  /// Publishes the item; called when the book, chapter, artwork or scrubber
+  /// length changes, and never with an equal item twice in a row.
+  void publishItem(MediaSessionItem item);
+
+  /// Publishes the state; called on changes only (see
+  /// `MediaSessionController`).
+  void publishState(MediaSessionState state);
+}
+
+/// What the controls offer besides the engine state.
+final class MediaSessionOptions {
+  /// Creates options.
+  const MediaSessionOptions({
+    required this.platform,
+    this.chapterCommandsOnIos = false,
+    this.bookmarks = false,
+  });
+
+  /// Android or iOS.
+  final MediaSessionPlatform platform;
+
+  /// iOS: publish previous and next chapter (which replace the skip buttons
+  /// on the card). The spec enables them only while a Bluetooth or wired
+  /// output is current; the route observation (tasks 2.6 and 2.12) sets it.
+  /// Off by default, so the card keeps its skip buttons.
+  final bool chapterCommandsOnIos;
+
+  /// Whether "Add bookmark" is offered (Android overflow). Off until the
+  /// bookmarks task implements the command.
+  final bool bookmarks;
+
+  /// A copy with the given fields replaced.
+  MediaSessionOptions copyWith({bool? chapterCommandsOnIos, bool? bookmarks}) =>
+      MediaSessionOptions(
+        platform: platform,
+        chapterCommandsOnIos: chapterCommandsOnIos ?? this.chapterCommandsOnIos,
+        bookmarks: bookmarks ?? this.bookmarks,
+      );
+}
+
+/// The most buttons an Android media notification shows.
+const int androidMaxControls = 5;
+
+/// "Skip back 15 seconds".
+String skipBackLabel(Duration interval) =>
+    'Skip back ${interval.inSeconds} seconds';
+
+/// "Skip forward 30 seconds".
+String skipForwardLabel(Duration interval) =>
+    'Skip forward ${interval.inSeconds} seconds';
+
+/// Whether [state]'s book has chapters to move between.
+bool hasChapterNavigation(PlaybackState state) => state.chapterCount > 1;
+
+/// The controls for [state] in display order, and the overflow.
+///
+/// - Android: previous chapter, rewind, play or pause, forward, next chapter
+///   (at most [androidMaxControls]); the chapter buttons only when the book
+///   has more than one chapter, next disabled in the last chapter. Add
+///   bookmark goes to the overflow when [MediaSessionOptions.bookmarks].
+/// - iOS: rewind, play or pause, forward; previous and next chapter only
+///   with [MediaSessionOptions.chapterCommandsOnIos] (they replace the skip
+///   buttons on the card). No overflow, no output icon.
+///
+/// Rewind and forward are labelled with the engine's intervals.
+(List<MediaSessionControl>, List<MediaSessionControl>) mediaSessionControls(
+  PlaybackState state, {
+  required MediaSessionOptions options,
+  required Duration skipBack,
+  required Duration skipForward,
+}) {
+  final playPause = state.isPlaying
+      ? const MediaSessionControl(MediaSessionCommand.pause, 'Pause')
+      : const MediaSessionControl(MediaSessionCommand.play, 'Play');
+  final rewind = MediaSessionControl(
+    MediaSessionCommand.rewind,
+    skipBackLabel(skipBack),
+  );
+  final forward = MediaSessionControl(
+    MediaSessionCommand.fastForward,
+    skipForwardLabel(skipForward),
+  );
+  final chapters = hasChapterNavigation(state);
+  final index = state.chapterIndex ?? 0;
+  const previous = MediaSessionControl(
+    MediaSessionCommand.previousChapter,
+    'Previous chapter',
+  );
+  final next = MediaSessionControl(
+    MediaSessionCommand.nextChapter,
+    'Next chapter',
+    enabled: index < state.chapterCount - 1,
+  );
+  switch (options.platform) {
+    case MediaSessionPlatform.android:
+      final controls = [
+        if (chapters) previous,
+        rewind,
+        playPause,
+        forward,
+        if (chapters) next,
+      ];
+      assert(controls.length <= androidMaxControls, 'five actions at most');
+      return (
+        controls,
+        [
+          if (options.bookmarks)
+            const MediaSessionControl(
+              MediaSessionCommand.addBookmark,
+              'Add bookmark',
+            ),
+        ],
+      );
+    case MediaSessionPlatform.ios:
+      final withChapters = chapters && options.chapterCommandsOnIos;
+      return (
+        [
+          if (withChapters) previous,
+          rewind,
+          playPause,
+          forward,
+          if (withChapters) next,
+        ],
+        const [],
+      );
+  }
+}
+
+/// Android compact view: rewind, play or pause and forward, as indices into
+/// the enabled [controls]. Empty on iOS.
+List<int> compactIndicesFor(
+  List<MediaSessionControl> controls,
+  MediaSessionPlatform platform,
+) {
+  if (platform != MediaSessionPlatform.android) return const [];
+  const compact = {
+    MediaSessionCommand.rewind,
+    MediaSessionCommand.play,
+    MediaSessionCommand.pause,
+    MediaSessionCommand.fastForward,
+  };
+  final enabled = [
+    for (final c in controls)
+      if (c.enabled) c,
+  ];
+  return [
+    for (var i = 0; i < enabled.length; i++)
+      if (compact.contains(enabled[i].command)) i,
+  ];
+}
+
+/// The processing state and play flag the platform shows for [status].
+(MediaSessionProcessing, bool) mediaSessionProcessing(PlaybackStatus status) =>
+    switch (status) {
+      PlaybackStatus.idle => (MediaSessionProcessing.idle, false),
+      PlaybackStatus.loading => (MediaSessionProcessing.loading, false),
+      PlaybackStatus.ready => (MediaSessionProcessing.ready, false),
+      PlaybackStatus.playing => (MediaSessionProcessing.ready, true),
+      PlaybackStatus.paused => (MediaSessionProcessing.ready, false),
+      PlaybackStatus.buffering => (MediaSessionProcessing.buffering, true),
+      PlaybackStatus.completed => (MediaSessionProcessing.completed, false),
+      PlaybackStatus.error => (MediaSessionProcessing.error, false),
+    };
+
+/// The user-facing message for an error state.
+String mediaSessionErrorMessage(PlaybackError? error) {
+  final file = error?.fileName;
+  return switch (error?.kind) {
+    PlaybackErrorKind.fileMissing || PlaybackErrorKind.missingFiles =>
+      file == null ? 'A file of this book is missing' : '$file is missing',
+    PlaybackErrorKind.decode =>
+      file == null
+          ? 'A file of this book cannot be played'
+          : '$file cannot be played',
+    _ => 'Playback stopped because of an error',
+  };
+}
+
+/// The item for [state], or null when no book is open. [artwork] is the
+/// cover (or default artwork) URI chosen by the caller.
+MediaSessionItem? mediaSessionItem(PlaybackState state, {Uri? artwork}) {
+  final book = state.book;
+  final id = state.bookId;
+  if (id == null) return null;
+  final scoped = hasChapterNavigation(state);
+  return MediaSessionItem(
+    id: id,
+    title: book?.title ?? state.error?.bookTitle ?? '',
+    artist: book?.author,
+    album: state.chapterTitle,
+    artwork: artwork,
+    duration: scoped ? state.chapterDuration : state.total,
+    chapterIndex: state.chapterIndex,
+    chapterCount: state.chapterCount,
+    chapterScoped: scoped,
+  );
+}
+
+/// The state published for [state] at [now].
+MediaSessionState mediaSessionState(
+  PlaybackState state, {
+  required MediaSessionOptions options,
+  required Duration skipBack,
+  required Duration skipForward,
+  required DateTime now,
+}) {
+  if (state.status == PlaybackStatus.idle) return MediaSessionState.idle(now);
+  final (processing, playing) = mediaSessionProcessing(state.status);
+  final (controls, overflow) = mediaSessionControls(
+    state,
+    options: options,
+    skipBack: skipBack,
+    skipForward: skipForward,
+  );
+  final scoped = hasChapterNavigation(state);
+  final length = scoped ? state.chapterDuration : state.total;
+  return MediaSessionState(
+    processing: processing,
+    playing: playing,
+    position: scoped ? state.positionInChapter : state.position,
+    bufferedPosition: length,
+    speed: state.speed,
+    updateTime: now,
+    controls: controls,
+    overflow: overflow,
+    compactIndices: compactIndicesFor(controls, options.platform),
+    systemCommands: {
+      if (length > Duration.zero) MediaSessionCommand.seek,
+      MediaSessionCommand.stop,
+    },
+    errorMessage: processing == MediaSessionProcessing.error
+        ? mediaSessionErrorMessage(state.error)
+        : null,
+  );
+}

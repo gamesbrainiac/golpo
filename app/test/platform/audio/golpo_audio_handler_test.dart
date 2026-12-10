@@ -1,0 +1,570 @@
+// Unit tests of the audio_service handler (PLY-203): what it publishes to
+// the platform (MediaItem, PlaybackState) for each engine state and platform,
+// and which engine command each platform action runs. The engine is the real
+// golpo_core engine on the core fakes; no platform channel is involved.
+import 'dart:io';
+
+import 'package:audio_service/audio_service.dart' as svc;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/platform/audio/audio_service_setup.dart';
+import 'package:golpo/platform/audio/default_artwork.dart';
+import 'package:golpo/platform/audio/golpo_audio_handler.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing.dart';
+
+Duration _s(int s) => Duration(seconds: s);
+Duration _m(int m) => Duration(minutes: m);
+
+const _chaptered = 'chaptered'; // one 30:00 file, three 10:00 chapters
+const _plain = 'plain'; // one 1:00:00 file, no chapters
+const _broken = 'broken'; // two 10:00 files, the second missing
+const _cover = '/storage/Covers/chaptered.jpg';
+final _default = Uri.file('/support/media/default_artwork_v1.png');
+
+PlayableBook _book(
+  String id, {
+  int files = 1,
+  Duration length = const Duration(hours: 1),
+  List<PlayableChapter> chapters = const [],
+  String? cover,
+}) => PlayableBook(
+  id: id,
+  title: 'Title $id',
+  author: 'Author $id',
+  coverLocation: cover,
+  files: [
+    for (var i = 0; i < files; i++)
+      PlayableFile(
+        index: i,
+        location: '/books/$id/${i + 1}.mp3',
+        duration: length,
+      ),
+  ],
+  chapters: chapters,
+);
+
+final class _Rig {
+  _Rig({
+    MediaSessionPlatform platform = MediaSessionPlatform.android,
+    Set<String> existingCovers = const {_cover},
+  }) {
+    source
+      ..add(
+        _book(
+          _chaptered,
+          length: _m(30),
+          cover: _cover,
+          chapters: [
+            for (var i = 0; i < 3; i++)
+              PlayableChapter(
+                index: i,
+                title: 'Chapter ${i + 1}',
+                start: _m(10 * i),
+                end: _m(10 * (i + 1)),
+              ),
+          ],
+        ),
+      )
+      ..add(_book(_plain))
+      ..add(_book(_broken, files: 2, length: _m(10)));
+    backend = FakeAudioBackend(
+      clock,
+      durations: {
+        '/books/$_chaptered/1.mp3': _m(30),
+        '/books/$_plain/1.mp3': const Duration(hours: 1),
+      },
+      missingLocations: {'/books/$_broken/2.mp3'},
+    );
+    engine = PlaybackEngine(
+      backend: backend,
+      store: store,
+      source: source,
+      clock: clock,
+    );
+    handler = GolpoAudioHandler(
+      platform: platform,
+      defaultArtwork: _default,
+      clock: clock,
+      coverExists: existingCovers.contains,
+    );
+    handler.playbackState.listen(states.add);
+  }
+
+  final clock = FakeClock();
+  final source = FakeBookSource();
+  late final store = FakePlaybackStore(clock, {
+    _chaptered: _m(30).inMilliseconds,
+    _plain: const Duration(hours: 1).inMilliseconds,
+    _broken: _m(20).inMilliseconds,
+  });
+  late final FakeAudioBackend backend;
+  late final PlaybackEngine engine;
+  late final GolpoAudioHandler handler;
+  final List<svc.PlaybackState> states = [];
+
+  svc.PlaybackState get state => handler.playbackState.value;
+  svc.MediaItem? get item => handler.mediaItem.value;
+  List<svc.MediaAction> get actions => [
+    for (final c in state.controls) c.action,
+  ];
+
+  Future<void> load(String id, {Duration? at}) async {
+    await handler.attach(engine);
+    await engine.load(id);
+    if (at != null) await engine.seek(at);
+    await pumpEventQueue();
+  }
+
+  Future<void> play(String id, {Duration at = Duration.zero}) async {
+    await load(id, at: at);
+    await handler.play();
+    await pumpEventQueue();
+  }
+
+  Future<void> advance(Duration by) async {
+    final end = clock.now().add(by);
+    while (clock.now().isBefore(end)) {
+      final step = end.difference(clock.now());
+      clock.advance(step < _s(1) ? step : _s(1));
+      await pumpEventQueue(times: 2);
+    }
+  }
+
+  Future<void> dispose() async {
+    await handler.detach();
+    await engine.dispose();
+  }
+}
+
+void main() {
+  late _Rig rig;
+  tearDown(() => rig.dispose());
+
+  group('platform actions run engine commands', () {
+    test('play and pause', () async {
+      rig = _Rig();
+      await rig.load(_plain);
+      await rig.handler.play();
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+      await rig.handler.pause();
+      expect(rig.engine.state.status, PlaybackStatus.paused);
+    });
+
+    test('a media button click toggles through the same commands', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      await rig.handler.click();
+      expect(rig.engine.state.status, PlaybackStatus.paused);
+      await rig.handler.click();
+      await pumpEventQueue();
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+    });
+
+    test('seek is relative to the current chapter', () async {
+      rig = _Rig();
+      await rig.load(_chaptered, at: _m(12));
+      await rig.handler.seek(_m(4));
+      expect(rig.engine.state.position, _m(14));
+    });
+
+    test('seek covers the book when it has no chapters', () async {
+      rig = _Rig();
+      await rig.load(_plain);
+      await rig.handler.seek(_m(42));
+      expect(rig.engine.state.position, _m(42));
+    });
+
+    test('rewind and fast forward use the configured intervals', () async {
+      rig = _Rig();
+      await rig.load(_plain, at: _m(10));
+      await rig.handler.fastForward();
+      expect(rig.engine.state.position, _m(10) + _s(30));
+      await rig.handler.rewind();
+      expect(rig.engine.state.position, _m(10) + _s(15));
+      await rig.engine.setSkipBackInterval(_s(20));
+      await rig.engine.setSkipForwardInterval(_s(45));
+      await rig.handler.fastForward();
+      expect(rig.engine.state.position, _m(10) + _s(60));
+      await rig.handler.rewind();
+      expect(rig.engine.state.position, _m(10) + _s(40));
+    });
+
+    test('next and previous move chapters', () async {
+      rig = _Rig();
+      await rig.load(_chaptered, at: _m(12));
+      await rig.handler.skipToNext();
+      expect(rig.engine.state.position, _m(20));
+      await rig.handler.skipToPrevious();
+      expect(rig.engine.state.position, _m(10));
+    });
+
+    test('next and previous are ignored without chapters', () async {
+      rig = _Rig();
+      await rig.load(_plain, at: _m(12));
+      await rig.handler.skipToNext();
+      await rig.handler.skipToPrevious();
+      expect(rig.engine.state.position, _m(12));
+    });
+
+    test('nothing happens before an engine is attached', () async {
+      rig = _Rig();
+      await rig.handler.play();
+      await rig.handler.skipToNext();
+      expect(rig.engine.state.status, PlaybackStatus.idle);
+      expect(rig.item, isNull);
+    });
+
+    test('no browse tree for car head units', () async {
+      rig = _Rig();
+      // Nothing: Android Auto is deferred.
+      final children = await rig.handler.getChildren(
+        svc.AudioService.browsableRootId,
+      );
+      expect(children, isEmpty);
+    });
+  });
+
+  group('published MediaItem', () {
+    test('title, author, chapter, cover and chapter length', () async {
+      rig = _Rig();
+      await rig.play(_chaptered, at: _m(12));
+      final item = rig.item!;
+      expect(item.id, _chaptered);
+      expect(item.title, 'Title $_chaptered');
+      expect(item.artist, 'Author $_chaptered');
+      expect(item.album, 'Chapter 2');
+      expect(item.artUri, Uri.file(_cover));
+      expect(item.artUri!.scheme, 'file');
+      expect(item.duration, _m(10));
+      expect(item.extras, {
+        'chapterIndex': 1,
+        'chapterCount': 3,
+        'chapterScoped': true,
+      });
+    });
+
+    test('the default artwork when the book has no cover', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      expect(rig.item!.artUri, _default);
+      expect(rig.item!.duration, const Duration(hours: 1));
+      expect(rig.item!.album, isNotNull); // the file's fallback chapter
+    });
+
+    test('the default artwork when the cover file is gone', () async {
+      rig = _Rig(existingCovers: {});
+      await rig.play(_chaptered);
+      expect(rig.item!.artUri, _default);
+    });
+
+    test('a chapter change updates the title and length', () async {
+      rig = _Rig();
+      await rig.play(_chaptered, at: _m(10) - _s(2));
+      expect(rig.item!.album, 'Chapter 1');
+      await rig.advance(_s(3));
+      expect(rig.item!.album, 'Chapter 2');
+      expect(rig.state.updatePosition, lessThan(_s(2)));
+    });
+  });
+
+  group('published PlaybackState', () {
+    test('playing', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(5));
+      final s = rig.state;
+      expect(s.processingState, svc.AudioProcessingState.ready);
+      expect(s.playing, isTrue);
+      expect(s.updatePosition, _m(5));
+      expect(s.bufferedPosition, const Duration(hours: 1));
+      expect(s.speed, 1.0);
+      expect(s.updateTime, rig.clock.now());
+      expect(
+        s.systemActions,
+        containsAll([svc.MediaAction.seek, svc.MediaAction.playPause]),
+      );
+    });
+
+    test('paused', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      await rig.handler.pause();
+      await pumpEventQueue();
+      expect(rig.state.processingState, svc.AudioProcessingState.ready);
+      expect(rig.state.playing, isFalse);
+      expect(rig.actions, contains(svc.MediaAction.play));
+    });
+
+    test('buffering', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      rig.backend.simulateBuffering(true);
+      await pumpEventQueue();
+      expect(rig.state.processingState, svc.AudioProcessingState.buffering);
+      expect(rig.state.playing, isTrue);
+    });
+
+    test('completed', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: const Duration(hours: 1) - _s(2));
+      await rig.advance(_s(4));
+      expect(rig.state.processingState, svc.AudioProcessingState.completed);
+      expect(rig.state.playing, isFalse);
+    });
+
+    test('error', () async {
+      rig = _Rig();
+      await rig.play(_broken, at: _m(10) - _s(2));
+      await rig.advance(_s(4));
+      expect(rig.state.processingState, svc.AudioProcessingState.error);
+      expect(rig.state.playing, isFalse);
+      expect(rig.state.errorMessage, '2.mp3 is missing');
+    });
+
+    test('a speed change is published', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      await rig.engine.setSpeed(1.75);
+      await pumpEventQueue();
+      expect(rig.state.speed, 1.75);
+    });
+
+    test('ten minutes of playback publish no per-tick states', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      final count = rig.states.length;
+      await rig.advance(_m(10));
+      expect(rig.engine.state.position, _m(10));
+      expect(rig.states.length, count);
+    });
+  });
+
+  group('action sets', () {
+    test('Android: previous, rewind, play/pause, forward, next', () async {
+      rig = _Rig();
+      await rig.play(_chaptered, at: _m(12));
+      expect(rig.actions, [
+        svc.MediaAction.skipToPrevious,
+        svc.MediaAction.rewind,
+        svc.MediaAction.pause,
+        svc.MediaAction.fastForward,
+        svc.MediaAction.skipToNext,
+      ]);
+      expect(rig.state.controls, hasLength(lessThanOrEqualTo(5)));
+      expect(rig.state.androidCompactActionIndices, [1, 2, 3]);
+      expect(
+        [for (final c in rig.state.controls) c.label],
+        [
+          'Previous chapter',
+          'Skip back 15 seconds',
+          'Pause',
+          'Skip forward 30 seconds',
+          'Next chapter',
+        ],
+      );
+      expect([
+        for (final c in rig.state.controls) c.androidIcon,
+      ], everyElement(startsWith('drawable/audio_service_')));
+    });
+
+    test('Android: next chapter is left out in the last chapter', () async {
+      rig = _Rig();
+      await rig.play(_chaptered, at: _m(25));
+      expect(rig.actions, [
+        svc.MediaAction.skipToPrevious,
+        svc.MediaAction.rewind,
+        svc.MediaAction.pause,
+        svc.MediaAction.fastForward,
+      ]);
+      expect(rig.state.androidCompactActionIndices, [1, 2, 3]);
+    });
+
+    test('Android: no chapter actions without chapters', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      expect(rig.actions, [
+        svc.MediaAction.rewind,
+        svc.MediaAction.pause,
+        svc.MediaAction.fastForward,
+      ]);
+      expect(rig.state.androidCompactActionIndices, [0, 1, 2]);
+    });
+
+    test('iOS: rewind, play/pause, forward', () async {
+      rig = _Rig(platform: MediaSessionPlatform.ios);
+      await rig.play(_chaptered, at: _m(12));
+      expect(rig.actions, [
+        svc.MediaAction.rewind,
+        svc.MediaAction.pause,
+        svc.MediaAction.fastForward,
+      ]);
+      expect(rig.state.androidCompactActionIndices, isNull);
+    });
+
+    test('the skip labels follow a changed interval', () async {
+      rig = _Rig();
+      await rig.load(_plain, at: _m(10));
+      await rig.engine.setSkipBackInterval(_s(20));
+      await rig.handler.rewind();
+      expect(rig.state.controls[0].label, 'Skip back 20 seconds');
+    });
+
+    test('Add bookmark has no platform control yet', () {
+      rig = _Rig();
+      expect(
+        toMediaControl(
+          const MediaSessionControl(
+            MediaSessionCommand.addBookmark,
+            'Add bookmark',
+          ),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('service lifecycle', () {
+    test('playing keeps the service in the foreground; paused leaves the '
+        'notification', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      expect(rig.state.playing, isTrue);
+      await rig.handler.pause();
+      await pumpEventQueue();
+      expect(rig.state.playing, isFalse);
+      expect(rig.state.processingState, isNot(svc.AudioProcessingState.idle));
+    });
+
+    test('stop saves and ends the session; playing again restores '
+        'it', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(3));
+      await rig.advance(_s(9));
+      await rig.handler.stop();
+      expect(rig.engine.state.status, PlaybackStatus.paused);
+      expect(rig.state.processingState, svc.AudioProcessingState.idle);
+      expect(
+        rig.store.durablePositions[_plain],
+        (_m(3) + _s(9)).inMilliseconds,
+      );
+      await rig.engine.play();
+      await pumpEventQueue();
+      expect(rig.state.processingState, svc.AudioProcessingState.ready);
+      expect(rig.state.playing, isTrue);
+    });
+
+    test('dismissing the paused notification stops', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      await rig.handler.pause();
+      await rig.handler.onNotificationDeleted();
+      expect(rig.state.processingState, svc.AudioProcessingState.idle);
+    });
+
+    test('task removed while playing: playback and notification '
+        'stay', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(2));
+      await rig.handler.onTaskRemoved();
+      await rig.advance(_s(30));
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+      expect(rig.state.playing, isTrue);
+      expect(rig.state.processingState, svc.AudioProcessingState.ready);
+      // Saved at the removal and every 5 s of audio since.
+      expect(
+        rig.store.durablePositions[_plain],
+        (_m(2) + _s(30)).inMilliseconds,
+      );
+    });
+
+    test('task removed while paused: saved and stopped', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(2));
+      await rig.advance(_s(6));
+      await rig.handler.pause();
+      await rig.handler.onTaskRemoved();
+      expect(rig.state.processingState, svc.AudioProcessingState.idle);
+      expect(
+        rig.store.durablePositions[_plain],
+        (_m(2) + _s(6)).inMilliseconds,
+      );
+    });
+
+    test('detach publishes idle and stops forwarding', () async {
+      rig = _Rig();
+      await rig.play(_plain);
+      await rig.handler.detach();
+      expect(rig.state.processingState, svc.AudioProcessingState.idle);
+      await rig.handler.pause();
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+    });
+  });
+
+  group('configuration', () {
+    test('notification channel and foreground settings', () {
+      rig = _Rig();
+      final config = playbackServiceConfig(
+        skipBack: _s(20),
+        skipForward: _s(45),
+      );
+      expect(config.androidNotificationChannelName, 'Playback');
+      expect(config.androidNotificationChannelId, playbackChannelId);
+      expect(config.androidNotificationChannelDescription, isNotEmpty);
+      expect(config.androidNotificationIcon, 'drawable/ic_stat_golpo');
+      expect(config.androidStopForegroundOnPause, isTrue);
+      expect(config.androidNotificationOngoing, isFalse);
+      expect(config.androidShowNotificationBadge, isFalse);
+      expect(config.androidNotificationClickStartsActivity, isTrue);
+      expect(config.artDownscaleWidth, defaultArtworkSize);
+      expect(config.artDownscaleHeight, defaultArtworkSize);
+      expect(config.rewindInterval, _s(20));
+      expect(config.fastForwardInterval, _s(45));
+    });
+
+    test('no media session on the host', () async {
+      rig = _Rig();
+      expect(mediaSessionSupported, isFalse);
+      expect(await connectAudioService(rig.engine), isNull);
+    });
+
+    test('playBook connects the session after load, before play', () async {
+      rig = _Rig();
+      final seen = <PlaybackStatus>[];
+      final container = ProviderContainer(
+        overrides: [
+          playbackEngineProvider.overrideWith((ref) async => rig.engine),
+          mediaSessionConnectorProvider.overrideWithValue((engine) async {
+            seen.add(engine.state.status);
+            await rig.handler.attach(engine);
+            return rig.handler;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(playBookProvider)(_plain);
+      await container.read(playBookProvider)(_chaptered);
+      await pumpEventQueue();
+      expect(seen, [PlaybackStatus.ready], reason: 'connected once');
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+      expect(rig.state.playing, isTrue);
+      expect(rig.item!.id, _chaptered);
+    });
+
+    // Drawing the artwork needs the engine's rasteriser (Picture.toImage),
+    // which does not complete in the host test environment; the device run
+    // covers it. Here: an existing file is reused, never redrawn.
+    test('the default artwork file is reused once written', () async {
+      rig = _Rig();
+      final dir = Directory.systemTemp.createTempSync('golpo_artwork');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final existing = File('${dir.path}/media/$defaultArtworkFileName')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([1, 2, 3]);
+      final file = await ensureDefaultArtwork(dir);
+      expect(file.path, existing.path);
+      expect(file.readAsBytesSync(), [1, 2, 3]);
+      expect(file.uri.scheme, 'file');
+    });
+  });
+}

@@ -68,26 +68,45 @@ content beside the rail in landscape) once a book is playing.
    should be no gap or click between files.
 6. Tap another book: the first stops and the new one starts. Tap the first one again: it
    resumes where you left it (smart rewind may move it back a few seconds after a pause).
-7. Lock the screen while it plays, wait a minute, unlock.
+7. Lock the screen while it plays, wait at least two minutes, unlock.
+8. Pull down the notification shade: a "Golpo" media notification shows the book title,
+   the author, the chapter title (for a book with chapters), the cover (or a gold "G" on
+   dark blue when the book has no cover) and a seek bar. Try its buttons: previous
+   chapter, skip back 15 s, play/pause, skip forward 30 s, next chapter (the chapter
+   buttons appear only for books with more than one chapter or file; next chapter
+   disappears in the last chapter). The seek bar covers the current chapter for such
+   books, the whole book otherwise. On the lock screen the same card appears.
+9. While it plays, swipe Golpo away from recents: sound and notification continue. Pause
+   from the notification, then swipe the notification away: it disappears and the sound
+   stays stopped.
 
-What to expect until the background task lands (audio_service handler, task 2.3, with
-the media notification and lock-screen controls in 2.11 and 2.12):
+What to expect since the audio_service handler (task 2.3):
 
-- There is no media notification and no lock-screen or headset controls yet.
-- With the screen off, audio is played by the app without a foreground service. It
-  usually keeps playing for a while, but Android may stop or freeze the app after some
-  minutes in the background, especially with battery optimisation on. Treat background
-  playback as unsupported for now; note what happened.
-- Swiping Golpo away from recents stops the sound. The position is saved every 5 seconds
-  of listening and when the app goes to the background, so reopening and tapping the book
-  continues close to where it stopped.
+- Audio continues with the screen off and in other apps: playback runs in an Android
+  foreground service while playing. On Android 13 and later, allow notifications when
+  asked by the system (Settings, Apps, Golpo, Notifications if it never asked); the
+  in-app prompt is task 2.7. Without the permission sound still continues and the
+  lock-screen controls still work.
+- The notification's play/pause, skip and chapter buttons, its seek bar, the lock screen
+  and headset play/pause, next and previous all drive the same player as the app.
+- When paused, the notification can be swiped away; Android may then end the app in the
+  background after a while. The position is saved on pause and every 5 seconds of
+  listening, so reopening and tapping the book continues where it stopped.
+- Swiping Golpo away from recents while playing keeps playing; while paused it stops the
+  notification.
+- Still missing: tapping the notification opens the app but not yet the player screen
+  (2.11); "Chapter N · Author" line, output icon and Add bookmark action (2.11);
+  double-press headset next (2.5); resuming from the notification after Android killed
+  the app (2.8); refined audio focus, ducking and mixing rules (2.4).
 - Phone calls, another app starting music, and unplugging headphones pause playback
   (just_audio's built-in handling; task 2.4 replaces it). After a call it resumes by itself.
 - If a file is missing or cannot be decoded the bar shows a one-line error with Retry
   (and Skip file when a later file exists).
 
 Please report: the file type, whether sound started, any gap between files, whether
-pause, skip and resume worked, and how long audio continued with the screen locked.
+pause, skip and resume worked, whether audio continued for the whole time with the screen
+locked, what the notification and lock screen showed (title, author, chapter, cover, seek
+bar, which buttons), and whether each of their buttons and a headset button worked.
 
 ## Troubleshooting
 
