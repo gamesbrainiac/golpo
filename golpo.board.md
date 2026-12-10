@@ -5043,12 +5043,12 @@ Log:
 ### PLG-313 Write the fetch-safety vectors `tools/plugin-fixtures/vectors/fetch-safety.json` (addresses including IPv4-mapped and NAT64, redirect chains, header cases, User-Agent values) consumed by the network policy tests, remove `@wip` from the 3.12 scenarios and turn them green
 status: doing
 agent: plg-313
-lease: 2026-12-10T12:17:21Z
+lease: 2026-12-10T12:33:49Z
 depends: PLG-312, PLG-309, PLG-120
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T11:32:21Z
+updated: 2026-12-10T11:48:49Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.13. Model tier: opus.
 
@@ -5059,6 +5059,7 @@ Acceptance:
 Log:
 - 2026-12-10T11:30:32Z lead: moved to ready
 - 2026-12-10T11:32:21Z plg-313: claimed
+- 2026-12-10T11:48:49Z plg-313: heartbeat
 
 ### PLG-401 Write `features/plugin-host-api/entry_points.feature` for capability gating, search, details, account, acquisition, download descriptors, content keys, metadata, progress sync, error taxonomy and sign-in scenarios with failing steps
 status: done
@@ -5224,12 +5225,12 @@ Log:
 ### PLG-408 Implement `host.auth.openSignIn` with the `SignInPresenter` interface: system auth session when no cookies are requested, otherwise an isolated non-persistent in-app web view with domain bar, no script channels, callback interception and named-cookie capture limited to the manifest's `permissions.signIn` hosts; `host.auth` installed only for account plugins; per-flavour, per-plugin `host.auth.callbackUrl`; accessible sheet
 status: doing
 agent: plg-408
-lease: 2026-12-10T12:24:40Z
+lease: 2026-12-10T12:44:48Z
 depends: PLG-407, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T11:39:40Z
+updated: 2026-12-10T11:59:48Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.8. Model tier: opus.
 
@@ -5240,6 +5241,8 @@ Acceptance:
 Log:
 - 2026-12-10T11:38:38Z lead: moved to ready
 - 2026-12-10T11:39:40Z plg-408: claimed
+- 2026-12-10T11:53:11Z plg-408: heartbeat
+- 2026-12-10T11:59:48Z plg-408: heartbeat
 
 ### PLG-409 Implement rate-limit back-off per entry point and mapping of each error code to host behaviour and plain-text, truncated, attributed user messages
 status: backlog
@@ -5477,24 +5480,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-422 Implement `CreditLedger` (design D16): balances from every `getAccount`, fresh reads around each `acquire`, expected drops from confirmed costs, suspension, audit entry and host alert on an unexplained or larger drop
-status: doing
+status: done
 agent: plg-422
-lease: 2026-12-10T12:17:22Z
 depends: PLG-419, PLG-406, PLG-407, PLG-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T11:32:22Z
+updated: 2026-12-10T11:59:57Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.22. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/gateway/credit_ledger_test.dart covers confirmed spend, unexplained drop, larger drop and refund
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/gateway/credit_ledger_test.dart covers confirmed spend, unexplained drop, larger drop and refund
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T11:30:32Z lead: moved to ready
 - 2026-12-10T11:32:22Z plg-422: claimed
+- 2026-12-10T11:50:03Z plg-422: heartbeat
+- 2026-12-10T11:59:56Z plg-422: checked acceptance item 1
+- 2026-12-10T11:59:57Z plg-422: checked acceptance item 2
+- 2026-12-10T11:59:57Z plg-422: CreditLedger + gateway wiring, feature v9 tables, 33 tests; commits e5c070d, 5e4bf64 (post-merge limits regen)
+- 2026-12-10T11:59:57Z plg-422: done
 
 ### PLG-423 Document `host.auth.callbackUrl`, `permissions.signIn`, the sign-in warning, `sampleUrl`, `sizeBytes`, the `acquire` token parameter, User-Agent pass-through and balance monitoring in `doc/host-api-v1.md`, remove `@wip` from the 4.19 scenarios and turn them green
 status: backlog
