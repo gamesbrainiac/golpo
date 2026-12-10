@@ -5041,25 +5041,28 @@ Log:
 - 2026-12-10T09:03:12Z plg-312: done
 
 ### PLG-313 Write the fetch-safety vectors `tools/plugin-fixtures/vectors/fetch-safety.json` (addresses including IPv4-mapped and NAT64, redirect chains, header cases, User-Agent values) consumed by the network policy tests, remove `@wip` from the 3.12 scenarios and turn them green
-status: doing
+status: done
 agent: plg-313
-lease: 2026-12-10T12:33:49Z
 depends: PLG-312, PLG-309, PLG-120
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T11:48:49Z
+updated: 2026-12-10T12:01:29Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.13. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/network_policy_test.dart && make bdd shows the 3.12 scenarios green
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/network_policy_test.dart && make bdd shows the 3.12 scenarios green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T11:30:32Z lead: moved to ready
 - 2026-12-10T11:32:21Z plg-313: claimed
 - 2026-12-10T11:48:49Z plg-313: heartbeat
+- 2026-12-10T12:01:28Z plg-313: checked acceptance item 1
+- 2026-12-10T12:01:28Z plg-313: checked acceptance item 2
+- 2026-12-10T12:01:29Z plg-313: fetch-safety.json (8 sections, 267 cases) + strict loader; 4 @PLG-313 scenarios green; commits a448078, 18ae2a3 (after merge of main)
+- 2026-12-10T12:01:29Z plg-313: done
 
 ### PLG-401 Write `features/plugin-host-api/entry_points.feature` for capability gating, search, details, account, acquisition, download descriptors, content keys, metadata, progress sync, error taxonomy and sign-in scenarios with failing steps
 status: done
@@ -5225,12 +5228,12 @@ Log:
 ### PLG-408 Implement `host.auth.openSignIn` with the `SignInPresenter` interface: system auth session when no cookies are requested, otherwise an isolated non-persistent in-app web view with domain bar, no script channels, callback interception and named-cookie capture limited to the manifest's `permissions.signIn` hosts; `host.auth` installed only for account plugins; per-flavour, per-plugin `host.auth.callbackUrl`; accessible sheet
 status: doing
 agent: plg-408
-lease: 2026-12-10T12:44:48Z
+lease: 2026-12-10T12:48:53Z
 depends: PLG-407, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T11:59:48Z
+updated: 2026-12-10T12:03:53Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.8. Model tier: opus.
 
@@ -5243,6 +5246,7 @@ Log:
 - 2026-12-10T11:39:40Z plg-408: claimed
 - 2026-12-10T11:53:11Z plg-408: heartbeat
 - 2026-12-10T11:59:48Z plg-408: heartbeat
+- 2026-12-10T12:03:53Z plg-408: heartbeat
 
 ### PLG-409 Implement rate-limit back-off per entry point and mapping of each error code to host behaviour and plain-text, truncated, attributed user messages
 status: backlog
