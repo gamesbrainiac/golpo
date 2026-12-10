@@ -15,6 +15,7 @@ import 'plugin_package_steps.dart';
 import 'plugin_sandbox_steps.dart';
 import 'secure_fetch_steps.dart';
 import 'secure_storage_steps.dart';
+import 'settings_log_steps.dart';
 import 'storage_steps.dart';
 
 /// Builds the registry used to run this package's `@domain` features.
@@ -28,6 +29,7 @@ StepRegistry buildHostDomainRegistry() {
   registerPluginSandboxSteps(registry);
   registerSecureFetchSteps(registry);
   registerSecureStorageSteps(registry);
+  registerSettingsLogSteps(registry);
   registerStorageSteps(registry);
   return registry;
 }

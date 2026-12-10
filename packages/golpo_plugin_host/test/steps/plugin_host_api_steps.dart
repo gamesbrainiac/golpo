@@ -38,12 +38,7 @@ const _pluginHostApiSteps = <String>[
   'the request from plugin {string} carries no cookie from plugin {string}',
   // Key-value and secure storage: see storage_steps.dart and
   // secure_storage_steps.dart.
-  // Settings.
-  'a plugin that declares the setting {string} with the default {string}',
-  'the user has never changed {string}',
-  'the plugin reads the setting {string}',
-  'it receives {string}',
-  'it receives undefined',
+  // Settings: see settings_log_steps.dart.
 ];
 
 /// Registers the plugin-host-api host-services steps, all failing stubs for
