@@ -100,6 +100,7 @@ agents:
   ply-302: { model: sonnet, role: builder }
   lib-217: { model: opus, role: builder }
   ply-303: { model: sonnet, role: builder }
+  ply-204: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -1962,26 +1963,29 @@ Log:
 - 2026-12-09T18:29:41Z lib-216: done
 
 ### LIB-217 Implement chapter reading for m4b chapter tracks, ID3 CHAP frames and Opus or FLAC chapter tags, native where no Dart package reads them
-status: doing
+status: done
 agent: lib-217
-lease: 2026-12-10T02:12:52Z
 depends: LIB-203
 group: add-library
 priority: urgent
 tags: model:opus, m1, library import
-updated: 2026-12-10T01:27:52Z
+updated: 2026-12-10T01:33:04Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.17. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library/chapters_test.dart` passes (golden chapter lists per format)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library/chapters_test.dart` passes (golden chapter lists per format)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T01:11:00Z lead: moved to ready
 - 2026-12-10T01:11:09Z lib-217: claimed
 - 2026-12-10T01:24:24Z lib-217: heartbeat
 - 2026-12-10T01:27:52Z lib-217: heartbeat
+- 2026-12-10T01:33:03Z lib-217: checked acceptance item 1
+- 2026-12-10T01:33:03Z lib-217: checked acceptance item 2
+- 2026-12-10T01:33:03Z lib-217: 6df880b on worktree-agent-af3d1a864915a2e6a (merge e1e5478): pure Dart MP4/ID3/Vorbis chapter readers wired into TagMetadataReader; Tagged file un-deferred; make check green
+- 2026-12-10T01:33:04Z lib-217: done
 
 ### LIB-218 Add the Android watched-folder chooser in Settings with persisted access, the revoked-access state and accessible labels
 status: backlog
@@ -2710,17 +2714,24 @@ Log:
 - 2026-12-10T01:28:06Z ply-203: done
 
 ### PLY-204 Implement focus and interruption handling, becoming-noisy pause and silent-switch and mixing settings via audio_session
-status: backlog
+status: doing
+agent: ply-204
+lease: 2026-12-10T02:16:33Z
 depends: PLY-203
 group: add-playback
 priority: urgent
 tags: model:opus, m1, background playback
+updated: 2026-12-10T01:31:33Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.4. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags playback-background` passes (interruption scenarios green with a fake session)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T01:30:58Z lead: moved to ready
+- 2026-12-10T01:31:33Z ply-204: claimed
 
 ### PLY-205 Handle headset and Bluetooth buttons including double-press next and no-book-loaded press
 status: backlog
