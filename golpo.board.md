@@ -6187,24 +6187,27 @@ Log:
 - 2026-12-10T16:15:59Z plg-603: done
 
 ### PLG-604 Build the plugin detail screen: account card with offline last-known values, "What this plugin can access", version/publisher, log link and Remove with confirmation
-status: doing
+status: done
 agent: plg-604
-lease: 2026-12-10T17:19:42Z
 depends: PLG-603, PLG-407
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin management ui
-updated: 2026-12-10T16:34:42Z
+updated: 2026-12-10T17:06:10Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/plugin_detail_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/plugin_detail_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T16:32:14Z lead: moved to ready
 - 2026-12-10T16:34:42Z plg-604: claimed
+- 2026-12-10T17:06:09Z plg-604: checked acceptance item 1
+- 2026-12-10T17:06:09Z plg-604: checked acceptance item 2
+- 2026-12-10T17:06:10Z plg-604: detail screen built; make check green after merge
+- 2026-12-10T17:06:10Z plg-604: done
 
 ### PLG-605 Generate settings rows from the manifest settings schema (string, boolean, enum, integer) and persist edits
 status: backlog
