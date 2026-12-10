@@ -85,7 +85,18 @@
 /// reading). Only gzip is asked for and decoded, fed to the decoder in
 /// small slices so a decompression bomb cannot expand far beyond the limit
 /// in memory; any other `Content-Encoding` fails with
-/// [SecureHttpFailure.protocolError]. A response head larger than
+/// [SecureHttpFailure.protocolError]. A gzip body must be exactly one
+/// complete member whose trailer matches the CRC-32 and length of the
+/// decoded bytes: a body cut short (anywhere, header included), without
+/// its trailer, with a wrong trailer, with data after it, or of several
+/// concatenated members fails with [SecureHttpFailure.protocolError]
+/// ([_GzipBody] says precisely what is checked). An empty gzip body is
+/// accepted only where no body is expected (HEAD, 204, 304) or
+/// `Content-Length: 0` is declared. A non-gzip body shorter than its
+/// `Content-Length`, or a chunked body without its last chunk, fails with
+/// [SecureHttpFailure.protocolError] too (`dart:io` raises); a body
+/// delimited only by the connection closing cannot be checked. A response
+/// head larger than
 /// [fetchMaxResponseHeaderBytes] fails with `response-too-large`. Each
 /// phase has its own timeout ([SecureHttpTimeouts]); a body that stalls
 /// for [SecureHttpTimeouts.idle] is aborted. The caller's `cancelled`
@@ -113,6 +124,7 @@ import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../install/crc32.dart';
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
 import 'address_policy.dart';
@@ -776,7 +788,11 @@ final class SecureHttpClient {
       }
     } else if (encodings.length == 1 &&
         (encodings.single == 'gzip' || encodings.single == 'x-gzip')) {
-      gzipped = true;
+      // Zero bytes are not a gzip stream, but where the response has no
+      // body or declares `Content-Length: 0` there is nothing to decode
+      // (and nothing that could have been cut). Any other gzip body,
+      // including an empty one of unknown length, must be a whole member.
+      gzipped = !bodiless && response.contentLength != 0;
     } else {
       throw SecureHttpException(
         SecureHttpFailure.protocolError,
@@ -1071,6 +1087,7 @@ final class _Body {
       onResume: _resume,
       onCancel: _cancel,
     );
+    if (_gzipped) _decoder = _GzipBody(_deliver);
     attempt.onAbort(_fail);
     _armIdle();
   }
@@ -1082,7 +1099,7 @@ final class _Body {
   final Duration _idle;
   late final StreamController<List<int>> _out;
   StreamSubscription<List<int>>? _subscription;
-  ByteConversionSink? _decoder;
+  _GzipBody? _decoder;
   Timer? _idleTimer;
   var count = 0;
   var _closed = false;
@@ -1151,13 +1168,7 @@ final class _Body {
     _armIdle();
     try {
       if (_gzipped) {
-        _decoder ??= gzip.decoder.startChunkedConversion(_CountingSink(this));
-        for (var i = 0; i < data.length && !_closed; i += _gzipSlice) {
-          final end = i + _gzipSlice < data.length
-              ? i + _gzipSlice
-              : data.length;
-          _decoder!.addSlice(data, i, end, false);
-        }
+        _decoder!.add(data, () => _closed);
       } else {
         _deliver(data);
       }
@@ -1215,16 +1226,242 @@ final class _Body {
   }
 }
 
-/// Receives decoded gzip output and enforces the limit while the decoder is
-/// still producing it.
-final class _CountingSink implements Sink<List<int>> {
-  _CountingSink(this._body);
+/// A `Content-Encoding: gzip` body (RFC 1952), decoded as it streams and
+/// accepted only if it is one complete, intact gzip member. Every failure
+/// is a [SecureHttpFailure.protocolError].
+///
+/// `dart:io`'s gzip decoder checks a member's CRC-32 and length (ISIZE)
+/// when its trailer arrives, rejects bytes after a trailer that do not
+/// start another member, and decodes concatenated members, but closing it
+/// raises nothing when the input ends early: inside the header, inside the
+/// deflate data, or before or inside the trailer. Neither it nor
+/// [RawZLibFilter] (raw or not) tells where the deflate stream ended or
+/// whether it did, and a raw filter ignores whatever follows the end. So
+/// this class adds two checks of its own around that decoder:
+///
+/// * The first member's header is parsed here ([_GzipHeader]): magic,
+///   method 8, no reserved flag; FEXTRA, FNAME and FCOMMENT are skipped
+///   and FHCRC is verified; the whole header is bounded by
+///   [fetchMaxGzipHeaderBytes]. A body that ends inside it fails.
+/// * At the end, the last 8 bytes of the body must be the CRC-32 and the
+///   length modulo 2^32 of everything decoded, computed here over the
+///   output as it is delivered.
+///
+/// What that detects: a body cut anywhere (in the header always; in the
+/// deflate data or the trailer, unless the last 8 bytes received happen to
+/// equal the CRC-32 and the exact length of the output decoded so far,
+/// about 2^-64 for a cut at a random place); a missing trailer; a wrong
+/// CRC-32 or ISIZE (also caught by the decoder); trailing bytes (the
+/// decoder rejects ones that cannot start a member; any others leave the
+/// last 8 bytes describing something else). Concatenated members are
+/// refused: the decoder verifies each member's trailer, the last of which
+/// describes the last member only, so the check above fails unless every
+/// earlier member decodes to nothing (then the output would be exactly the
+/// verified last member and nothing lost; `dart:io`'s decoder refuses an
+/// empty member followed by another anyway). Members after the first get
+/// their headers checked by zlib, which skips optional fields without
+/// storing them.
+///
+/// Output is delivered while decoding (the body is never buffered), so a
+/// stream listener may see chunks before the failure; `host.fetch` reads
+/// the whole body first and delivers only the error. Input is fed in
+/// [_gzipSlice] byte slices and every output chunk is counted against the
+/// limit as it is produced, so a decompression bomb stops near the limit.
+final class _GzipBody {
+  _GzipBody(this._deliver) {
+    _decoder = gzip.decoder.startChunkedConversion(_GzipOutput(this));
+  }
 
-  final _Body _body;
+  /// Delivers and counts decoded bytes; throws past the limit.
+  final void Function(List<int>) _deliver;
+  late final ByteConversionSink _decoder;
+  final _header = _GzipHeader();
+  final _crc = Crc32();
+  var _length = 0;
+
+  /// The last (up to) 8 body bytes received.
+  final _tail = Uint8List(_gzipTrailerBytes);
+  var _tailLength = 0;
+
+  /// Feeds [data]; stops between slices once [stopped] returns true.
+  void add(List<int> data, bool Function() stopped) {
+    _header.add(data);
+    _keepTail(data);
+    for (var i = 0; i < data.length && !stopped(); i += _gzipSlice) {
+      final end = i + _gzipSlice < data.length ? i + _gzipSlice : data.length;
+      _decoder.addSlice(data, i, end, false);
+    }
+  }
+
+  void _output(List<int> chunk) {
+    if (chunk.isEmpty) return;
+    _crc.add(chunk);
+    _length += chunk.length;
+    _deliver(chunk);
+  }
+
+  void _keepTail(List<int> data) {
+    final n = data.length;
+    if (n >= _gzipTrailerBytes) {
+      _tail.setRange(0, _gzipTrailerBytes, data, n - _gzipTrailerBytes);
+      _tailLength = _gzipTrailerBytes;
+      return;
+    }
+    final kept = _tailLength + n > _gzipTrailerBytes
+        ? _gzipTrailerBytes - n
+        : _tailLength;
+    _tail
+      ..setRange(0, kept, _tail, _tailLength - kept)
+      ..setRange(kept, kept + n, data);
+    _tailLength = kept + n;
+  }
+
+  int _tailWord(int at) =>
+      _tail[at] |
+      _tail[at + 1] << 8 |
+      _tail[at + 2] << 16 |
+      _tail[at + 3] << 24;
+
+  /// The body ended: fails unless it was one whole, intact member.
+  void close() {
+    _decoder.close();
+    if (!_header.complete) {
+      throw SecureHttpException(
+        SecureHttpFailure.protocolError,
+        'gzip body ends inside its header',
+      );
+    }
+    if (_tailLength < _gzipTrailerBytes ||
+        _tailWord(0) != _crc.value ||
+        _tailWord(4) != _length & 0xFFFFFFFF) {
+      throw SecureHttpException(
+        SecureHttpFailure.protocolError,
+        'gzip body is cut short, lacks its trailer, has data after it or '
+        'is more than one member',
+      );
+    }
+  }
+}
+
+/// Receives decoded gzip output for a [_GzipBody].
+final class _GzipOutput implements Sink<List<int>> {
+  _GzipOutput(this._body);
+
+  final _GzipBody _body;
 
   @override
-  void add(List<int> data) => _body._deliver(data);
+  void add(List<int> data) => _body._output(data);
 
   @override
   void close() {}
+}
+
+const _gzipTrailerBytes = 8;
+
+/// The parts of a gzip member header (RFC 1952 section 2.3) in order, with
+/// the flag that makes an optional part present.
+enum _GzipHeaderPart {
+  fixed(0),
+  extraLength(0x04),
+  extra(0),
+  name(0x08),
+  comment(0x10),
+  headerCrc(0x02),
+  done(0);
+
+  const _GzipHeaderPart(this.flag);
+
+  final int flag;
+}
+
+/// Checks the first gzip member header as it arrives, byte by byte, and
+/// keeps nothing of it but a running CRC and a few counters. FTEXT, MTIME,
+/// XFL and OS are ignored; FEXTRA, FNAME and FCOMMENT are skipped; FHCRC is
+/// compared with the low 16 bits of the CRC-32 of the header bytes before
+/// it. Reserved flags, another magic or method, and a header longer than
+/// [fetchMaxGzipHeaderBytes] fail.
+final class _GzipHeader {
+  var _part = _GzipHeaderPart.fixed;
+  var _flags = 0;
+  var _size = 0;
+  final _crc = Crc32();
+
+  /// Bytes of the current fixed-size field (the 10 fixed bytes, XLEN or
+  /// the header CRC).
+  final _field = Uint8List(10);
+  var _fieldLength = 0;
+
+  /// FEXTRA bytes still to skip.
+  var _extraLeft = 0;
+
+  bool get complete => _part == _GzipHeaderPart.done;
+
+  void add(List<int> data) {
+    for (var i = 0; i < data.length && !complete; i++) {
+      _byte(data, i);
+    }
+  }
+
+  void _byte(List<int> data, int at) {
+    if (++_size > fetchMaxGzipHeaderBytes) {
+      throw _bad('gzip header longer than $fetchMaxGzipHeaderBytes bytes');
+    }
+    final b = data[at];
+    final part = _part;
+    switch (part) {
+      case _GzipHeaderPart.fixed:
+        if (_collect(b, 10)) {
+          if (_field[0] != 0x1f || _field[1] != 0x8b) throw _bad('not gzip');
+          if (_field[2] != 8) throw _bad('gzip method ${_field[2]}');
+          _flags = _field[3];
+          if (_flags & 0xE0 != 0) throw _bad('reserved gzip header flags');
+          _advance();
+        }
+      case _GzipHeaderPart.extraLength:
+        if (_collect(b, 2)) {
+          _extraLeft = _field[0] | _field[1] << 8;
+          if (_extraLeft > 0) {
+            _part = _GzipHeaderPart.extra;
+          } else {
+            _advance();
+          }
+        }
+      case _GzipHeaderPart.extra:
+        if (--_extraLeft == 0) _advance();
+      case _GzipHeaderPart.name || _GzipHeaderPart.comment:
+        if (b == 0) _advance();
+      case _GzipHeaderPart.headerCrc:
+        if (_collect(b, 2)) {
+          if ((_field[0] | _field[1] << 8) != _crc.value & 0xFFFF) {
+            throw _bad('gzip header CRC mismatch');
+          }
+          _advance();
+        }
+      case _GzipHeaderPart.done:
+        return;
+    }
+    if (part != _GzipHeaderPart.headerCrc) _crc.add(data, at, at + 1);
+  }
+
+  /// Adds [b] to the current field; true (and the field reset for the next
+  /// one) once it holds [length] bytes, which stay readable in [_field].
+  bool _collect(int b, int length) {
+    _field[_fieldLength++] = b;
+    if (_fieldLength < length) return false;
+    _fieldLength = 0;
+    return true;
+  }
+
+  /// Moves to the next part the flags make present.
+  void _advance() {
+    for (final next in _GzipHeaderPart.values.skip(_part.index + 1)) {
+      if (next == _GzipHeaderPart.done || _flags & next.flag != 0) {
+        _part = next;
+        return;
+      }
+    }
+  }
+
+  static SecureHttpException _bad(String detail) =>
+      SecureHttpException(SecureHttpFailure.protocolError, detail);
 }
