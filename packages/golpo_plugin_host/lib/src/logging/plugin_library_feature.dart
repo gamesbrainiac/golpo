@@ -5,6 +5,7 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../install/bundled_plugins.dart' show createBundledSeededTableSql;
 import '../install/installed_plugins.dart' show createPluginInstallsTableSql;
 import '../trust/revocation_service.dart' show createRevocationStateTableSql;
 import '../trust/trust_store.dart' show createKeyPinsTableSql;
@@ -38,6 +39,14 @@ const String pluginRevocationStepName = 'plugin_m0006_revocation';
 /// The feature version whose step creates `plugin_revocation_state`.
 const int pluginRevocationVersion = 6;
 
+/// Name of the step that creates `plugin_bundled_seeded` (feature version
+/// 7), the per-plugin marker that a bundled plugin was seeded
+/// (`BundledSeedStore`).
+const String pluginBundledSeededStepName = 'plugin_m0007_bundled_seeded';
+
+/// The feature version whose step creates `plugin_bundled_seeded`.
+const int pluginBundledSeededVersion = 7;
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -53,7 +62,9 @@ const int pluginRevocationVersion = 6;
 /// like logs they are not in the library backup); version 5 creates
 /// `plugin_installs` for the installer's records (`PluginInstaller`,
 /// `InstalledPluginStore`); version 6 creates `plugin_revocation_state` for
-/// the last verified revocation list (`RevocationService`). Later plugin
+/// the last verified revocation list (`RevocationService`); version 7 creates
+/// `plugin_bundled_seeded` for the bundled-plugin seeding markers
+/// (`BundledSeedStore`). Later plugin
 /// tables
 /// (`plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
@@ -73,6 +84,7 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
     'plugin_cookies',
     'plugin_installs',
     'plugin_revocation_state',
+    'plugin_bundled_seeded',
   ],
   steps: [
     LibraryMigrationStep(
@@ -152,6 +164,11 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
       toVersion: pluginRevocationVersion,
       name: pluginRevocationStepName,
       apply: (db) => db.execute(createRevocationStateTableSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginBundledSeededVersion,
+      name: pluginBundledSeededStepName,
+      apply: (db) => db.execute(createBundledSeededTableSql),
     ),
   ],
 );

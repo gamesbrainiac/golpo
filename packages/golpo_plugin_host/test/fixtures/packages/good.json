@@ -62,6 +62,16 @@
       "expectedTrust": "unsigned"
     },
     {
+      "file": "good/first-party-conformance.golpo",
+      "description": "the conformance fixture plugin (TEST ONLY): every capability, every entry point, signed by the first-party key",
+      "expectedTrust": "first-party"
+    },
+    {
+      "file": "good/unsigned-conformance.golpo",
+      "description": "the conformance fixture plugin (TEST ONLY), unsigned",
+      "expectedTrust": "unsigned"
+    },
+    {
       "file": "good/maximal.golpo",
       "description": "declared sizes add up to exactly the 5 MB package budget; 64 network patterns, 30 settings, every capability, an icon of exactly 256 KB",
       "expectedTrust": "first-party"

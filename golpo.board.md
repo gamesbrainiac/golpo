@@ -160,6 +160,11 @@ agents:
   plg-506: { model: opus, role: builder }
   plg-505: { model: sonnet, role: builder }
   plg-312: { model: sonnet, role: builder }
+  plg-309: { model: opus, role: builder }
+  plg-508: { model: sonnet, role: builder }
+  plg-509: { model: sonnet, role: builder }
+  plg-413: { model: haiku, role: builder }
+  plg-416: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4924,17 +4929,23 @@ Log:
 - 2026-12-10T07:16:50Z plg-308: done
 
 ### PLG-309 Network security tests: undeclared domain, HTTP, redirect off allowlist, DNS rebinding to private addresses, IPv6 loopback, IPv4-mapped and NAT64 embedded private addresses, Authorization on a cross-host redirect, Host/Proxy header smuggling, cross-plugin cookie isolation, oversized and slow-loris responses
-status: backlog
+status: doing
+agent: plg-309
+lease: 2026-12-10T09:53:01Z
 depends: PLG-305
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
+updated: 2026-12-10T09:08:01Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.9. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/network_policy_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T09:08:01Z plg-309: claimed
 
 ### PLG-310 Storage isolation security tests: cross-plugin KV and secure-storage reads, plugin id spoofing via arguments, quota exhaustion
 status: done
@@ -5218,24 +5229,27 @@ Log:
 - 2026-12-10T08:23:29Z plg-410: done
 
 ### PLG-411 Add a well-behaved conformance fixture plugin implementing every entry point, and a conformance test that drives it through the gateway
-status: doing
+status: done
 agent: plg-411
-lease: 2026-12-10T09:28:35Z
 depends: PLG-406, PLG-407, PLG-410
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-10T08:43:35Z
+updated: 2026-12-10T09:08:33Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/gateway/conformance_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/gateway/conformance_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T08:42:20Z lead: moved to ready
 - 2026-12-10T08:43:35Z plg-411: claimed
+- 2026-12-10T09:08:32Z plg-411: checked acceptance item 1
+- 2026-12-10T09:08:32Z plg-411: checked acceptance item 2
+- 2026-12-10T09:08:32Z plg-411: conformance fixture plugin and conformance_test: 19 tests in about 2s; make check passes
+- 2026-12-10T09:08:33Z plg-411: done
 
 ### PLG-412 Contract security tests: off-allowlist file URL, custom cipher or function in descriptor, acquire without confirmation, token reuse on retry, ownership claimed from search results, price availability or non-credit acquire method, markup in error messages, script injection attempts during sign-in
 status: backlog
@@ -5251,17 +5265,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-413 Document host API 1.0 (host members, entry points, data shapes, error codes, limits, versioning rules) in `packages/golpo_plugin_host/doc/host-api-v1.md`
-status: backlog
+status: doing
+agent: plg-413
+lease: 2026-12-10T10:06:59Z
 depends: PLG-411
 group: add-plugin-runtime
 priority: urgent
 tags: model:haiku, m1, entry-point contracts and gateway
+updated: 2026-12-10T09:21:59Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.13. Model tier: haiku.
 
 Acceptance:
 - [ ] `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host, added by this task, finds every host member and entry point named in specs/plugin-host-api in the doc
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T09:21:59Z plg-413: claimed
 
 ### PLG-414 Turn the entry-point @plugin-host-api steps green
 status: backlog
@@ -5507,45 +5527,51 @@ Log:
 - 2026-12-10T08:35:42Z plg-504: done
 
 ### PLG-505 Implement bundled first-party plugin seeding on first launch and "Restore built-in plugins", using a fixture plugin until `add-reference-plugins` supplies real ones
-status: doing
+status: done
 agent: plg-505
-lease: 2026-12-10T09:38:36Z
 depends: PLG-504
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
-updated: 2026-12-10T08:53:36Z
+updated: 2026-12-10T09:24:13Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/bundled_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/bundled_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T08:42:20Z lead: moved to ready
 - 2026-12-10T08:53:36Z plg-505: claimed
+- 2026-12-10T09:24:12Z plg-505: checked acceptance item 1
+- 2026-12-10T09:24:12Z plg-505: checked acceptance item 2
+- 2026-12-10T09:24:13Z plg-505: bundled seeding and restore done, commit 0964c9d
+- 2026-12-10T09:24:13Z plg-505: done
 
 ### PLG-506 Implement the update path shared by bundled-version, link and same-id installs: pinned-key match, unsigned never replacing signed, downgrade refusal, and permission-diff computation (including sign-in domains) that holds the old version until re-consent
-status: doing
+status: done
 agent: plg-506
-lease: 2026-12-10T09:45:18Z
 depends: PLG-502, PLG-504
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-10T09:00:18Z
+updated: 2026-12-10T09:16:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.6. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/update_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/update_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T08:42:20Z lead: moved to ready
 - 2026-12-10T08:44:17Z plg-506: claimed
 - 2026-12-10T09:00:18Z plg-506: heartbeat
+- 2026-12-10T09:16:24Z plg-506: checked acceptance item 1
+- 2026-12-10T09:16:24Z plg-506: checked acceptance item 2
+- 2026-12-10T09:16:24Z plg-506: PluginUpdater + PermissionDiff: pin rules, downgrade/same-version refusal, re-consent holding old version, atomic version replace; 81 tests; commits 44d1b4c + merge 8f13eb1 + fix ecb7a54
+- 2026-12-10T09:16:24Z plg-506: done
 
 ### PLG-507 Apply revocations from the shipped list at launch, persist them, and lock the plugin as disabled with the reason
 status: backlog
@@ -5561,17 +5587,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-508 Implement enable/disable with in-flight cancellation, and the "Needs update" state for plugins made incompatible by an app update
-status: backlog
+status: doing
+agent: plg-508
+lease: 2026-12-10T10:05:40Z
 depends: PLG-504, PLG-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
+updated: 2026-12-10T09:20:40Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/state_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T09:20:40Z plg-508: claimed
 
 ### PLG-509 Implement removal: bounded `signOut`, then wipe bundle, KV, secure storage, cookies, settings and logs while keeping downloaded books
 status: backlog

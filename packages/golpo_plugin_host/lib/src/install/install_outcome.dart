@@ -7,6 +7,7 @@ import 'package:golpo_core/golpo_core.dart';
 import '../trust/trust_store.dart';
 import 'install_source.dart';
 import 'installed_plugins.dart';
+import 'permission_diff.dart';
 import 'publisher_keys.dart';
 
 /// Spec text for a package that fails integrity or signature checks
@@ -313,4 +314,122 @@ final class InstallFailed extends InstallOutcome {
 
   @override
   String toString() => 'InstallFailed(${failure.name} at ${stage.name})';
+}
+
+/// Spec text for an unsigned release of a signed plugin found by an update
+/// check (spec, "Unsigned release of a signed plugin").
+const String unsignedUpdateMessage =
+    "This update is not signed by the plugin's publisher";
+
+/// An installed plugin was updated (task 5.6): the new version's files,
+/// row and pin are committed and [plugin] is what runs from now on.
+final class Updated extends InstallOutcome {
+  Updated({
+    required this.previous,
+    required this.plugin,
+    required this.diff,
+    required this.consentAsked,
+    required List<String> failedHooks,
+    required this.previousFilesRemoved,
+  }) : failedHooks = List.unmodifiable(failedHooks);
+
+  /// The record that was replaced.
+  final InstalledPlugin previous;
+
+  /// The record now installed.
+  final InstalledPlugin plugin;
+
+  /// What changed in permissions, trust and signer.
+  final PermissionDiff diff;
+
+  /// Whether the consent hook was asked (and accepted).
+  final bool consentAsked;
+
+  /// Names of the after-commit hooks that threw (the update is committed
+  /// regardless; see `PluginUpdateHook`).
+  final List<String> failedHooks;
+
+  /// Whether the previous version's directory was deleted (otherwise the
+  /// next `recover()` deletes it).
+  final bool previousFilesRemoved;
+
+  @override
+  String toString() =>
+      'Updated(${plugin.pluginId} ${previous.version} -> ${plugin.version})';
+}
+
+/// Why the update path refused a package (task 5.6).
+enum UpdateRefusal {
+  /// The package's version is lower than the installed one.
+  downgrade,
+
+  /// The package's version has the same precedence as the installed one
+  /// (whatever its build metadata or content).
+  sameVersion,
+
+  /// The version differs from the installed one only in letter case, so
+  /// both would share one directory on a case-insensitive file system.
+  versionCollision,
+
+  /// An update check offered an unsigned package for a signed plugin.
+  unsignedRelease,
+
+  /// Signed by another key, without a valid rotation.
+  differentPublisher,
+
+  /// The signer, or the pinned key, is revoked.
+  revokedPublisher,
+
+  /// An update of one plugin delivered a package with another id.
+  otherPlugin,
+
+  /// An update was asked for a plugin that is not installed.
+  notInstalled,
+}
+
+/// The update path refused the package; the installed plugin, its files
+/// and its data are unchanged and it keeps running.
+final class UpdateRefused extends InstallRefused {
+  const UpdateRefused(
+    this.reason, {
+    required this.pluginId,
+    this.installedVersion,
+    this.packageVersion,
+    this.pin,
+  });
+
+  final UpdateRefusal reason;
+
+  /// The plugin the update was for.
+  final String pluginId;
+
+  /// The installed version; null when not installed.
+  final String? installedVersion;
+
+  /// The offered package's version; null when not read.
+  final String? packageVersion;
+
+  /// The pin decision, for the publisher refusals.
+  final PinRefused? pin;
+
+  @override
+  String get userMessage => switch (reason) {
+    UpdateRefusal.downgrade =>
+      'This update is older than the installed version',
+    UpdateRefusal.sameVersion =>
+      'This version of the plugin is already installed',
+    UpdateRefusal.versionCollision =>
+      PackageErrorCode.manifestInvalidField.userMessage,
+    UpdateRefusal.unsignedRelease => unsignedUpdateMessage,
+    UpdateRefusal.differentPublisher => differentPublisherUpdateMessage,
+    UpdateRefusal.revokedPublisher =>
+      'This plugin has been withdrawn because its publisher key is unsafe.',
+    UpdateRefusal.otherPlugin => 'This update is for a different plugin',
+    UpdateRefusal.notInstalled => 'This plugin is not installed',
+  };
+
+  @override
+  String toString() =>
+      'UpdateRefused(${reason.name}: $pluginId $installedVersion -> '
+      '$packageVersion)';
 }
