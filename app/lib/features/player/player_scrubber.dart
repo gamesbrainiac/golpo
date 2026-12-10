@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,11 @@ const playerBookRemainingKey = ValueKey('player-book-remaining');
 
 /// Height of the touch target of the scrubber (at least 44 pt).
 const double scrubberTouchHeight = 48;
+
+/// While audio plays the spoken position only changes every this many
+/// seconds, so a screen reader that has the scrubber focused is not read a new
+/// value every second. Paused, dragging and after an adjustment it is exact.
+const int spokenValueBucketSeconds = 10;
 
 const double _thumbRadius = 8;
 const double _trackHeight = 4;
@@ -31,6 +37,13 @@ String formatClock(Duration d) {
 /// still shows as one second, so 0:00 means the end has been reached.
 String formatRemaining(Duration d) => formatClock(_ceilToSecond(d));
 
+Duration _ceilToMinute(Duration d) {
+  if (d.isNegative) return Duration.zero;
+  final micros = d.inMicroseconds;
+  const minute = 60 * 1000000;
+  return Duration(minutes: (micros + minute - 1) ~/ minute);
+}
+
 Duration _ceilToSecond(Duration d) {
   if (d.isNegative) return Duration.zero;
   final micros = d.inMicroseconds;
@@ -50,6 +63,16 @@ String spokenDuration(Duration d) {
     if (s > 0) unit(s, 'second'),
   ];
   return parts.isEmpty ? unit(0, 'second') : parts.join(' ');
+}
+
+/// The scrubber's spoken value: `12 minutes 3 seconds of 40 minutes`.
+String spokenPosition(Duration elapsed, Duration length) =>
+    '${spokenDuration(elapsed)} of ${spokenDuration(length)}';
+
+/// [d] rounded down to a multiple of [seconds] whole seconds.
+Duration _floorTo(Duration d, int seconds) {
+  final total = d.isNegative ? 0 : d.inSeconds;
+  return Duration(seconds: total - total % seconds);
 }
 
 /// Wall-clock time for [audio] at [speed]: audio divided by speed.
@@ -94,7 +117,59 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
   Duration? _settling;
   int _seekSerial = 0;
 
+  final _focus = FocusNode(debugLabel: 'player scrubber');
+  bool _focused = false;
+
   PlaybackState get _state => widget.state;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// Moves the position by the skip interval (forward or back), inside the
+  /// current chapter, with one seek. Does nothing at the ends, where the
+  /// position cannot move further. Works from the position on show, so
+  /// adjustments that follow one another add up before the engine catches up.
+  void _nudge({required bool forward}) {
+    if (!_enabled || _dragging) return;
+    final length = _settling != null
+        ? _dragChapterLength
+        : _state.chapterDuration;
+    final chapterStart = _settling != null
+        ? _dragChapterStart
+        : _state.chapterStart;
+    final from = _settling ?? _state.positionInChapter;
+    final target = _stepped(from, length, forward: forward);
+    if (target == from) return;
+    unawaited(_seek(chapterStart, target));
+  }
+
+  Duration _stepped(Duration from, Duration length, {required bool forward}) {
+    final step = forward
+        ? widget.engine.skipForwardInterval
+        : widget.engine.skipBackInterval;
+    final raw = forward ? from + step : from - step;
+    if (raw < Duration.zero) return Duration.zero;
+    return raw > length ? length : raw;
+  }
+
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.arrowUp) {
+      _nudge(forward: true);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowDown) {
+      _nudge(forward: false);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
 
   bool get _enabled =>
       _state.timeline != null &&
@@ -186,29 +261,62 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
         LayoutBuilder(
           builder: (context, box) {
             final width = box.maxWidth;
-            return Semantics(
-              label: 'Position',
-              value: '${spokenDuration(elapsed)} of ${spokenDuration(length)}',
-              slider: true,
-              child: Listener(
-                onPointerCancel: (_) => _pointerCancelled = true,
-                child: GestureDetector(
-                  key: playerScrubberKey,
-                  behavior: HitTestBehavior.opaque,
-                  onHorizontalDragStart: (d) => _start(d, width),
-                  onHorizontalDragUpdate: (d) => _update(d, width),
-                  onHorizontalDragEnd: (_) => _end(),
-                  onHorizontalDragCancel: _cancel,
-                  onTapUp: (d) => _tap(d, width),
-                  child: SizedBox(
-                    height: scrubberTouchHeight,
-                    width: width,
-                    child: CustomPaint(
-                      painter: _BarPainter(
-                        fraction: fraction,
-                        active: palette.accent,
-                        track: palette.outline,
-                        enlarged: _dragging,
+            // Keyboard and switch access: arrow keys step by the skip
+            // interval; the ring shows where the focus is (keyboard only).
+            final ring =
+                _focused &&
+                FocusManager.instance.highlightMode ==
+                    FocusHighlightMode.traditional;
+            // Held (dragging or settling) and paused values are exact; while
+            // playing they move in coarse steps (see
+            // [spokenValueBucketSeconds]).
+            final coarse = state.isPlaying && !held;
+            final spoken = coarse
+                ? _floorTo(elapsed, spokenValueBucketSeconds)
+                : elapsed;
+            return Focus(
+              focusNode: _focus,
+              canRequestFocus: _enabled,
+              onKeyEvent: _key,
+              onFocusChange: (focused) => setState(() => _focused = focused),
+              child: Semantics(
+                slider: true,
+                enabled: _enabled,
+                label: 'Position',
+                value: spokenPosition(spoken, length),
+                increasedValue: spokenPosition(
+                  _stepped(elapsed, length, forward: true),
+                  length,
+                ),
+                decreasedValue: spokenPosition(
+                  _stepped(elapsed, length, forward: false),
+                  length,
+                ),
+                onIncrease: _enabled ? () => _nudge(forward: true) : null,
+                onDecrease: _enabled ? () => _nudge(forward: false) : null,
+                excludeSemantics: true,
+                child: Listener(
+                  onPointerCancel: (_) => _pointerCancelled = true,
+                  child: GestureDetector(
+                    key: playerScrubberKey,
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragStart: (d) => _start(d, width),
+                    onHorizontalDragUpdate: (d) => _update(d, width),
+                    onHorizontalDragEnd: (_) => _end(),
+                    onHorizontalDragCancel: _cancel,
+                    onTapUp: (d) => _tap(d, width),
+                    child: SizedBox(
+                      height: scrubberTouchHeight,
+                      width: width,
+                      child: CustomPaint(
+                        painter: _BarPainter(
+                          fraction: fraction,
+                          active: palette.accent,
+                          track: palette.outline,
+                          enlarged: _dragging,
+                          ring: ring,
+                          ringColor: palette.text,
+                        ),
                       ),
                     ),
                   ),
@@ -225,25 +333,36 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
             alignment: WrapAlignment.spaceBetween,
             spacing: GolpoSpacing.xxl,
             children: [
-              Text(
-                formatClock(elapsed),
-                key: playerElapsedKey,
-                style: timeStyle,
+              // The scrubber's spoken value already says where the listener is
+              // in the chapter, so the two clocks are not read again.
+              ExcludeSemantics(
+                child: Text(
+                  formatClock(elapsed),
+                  key: playerElapsedKey,
+                  style: timeStyle,
+                ),
               ),
-              Text(
-                '-${formatRemaining(chapterLeft)}',
-                key: playerChapterRemainingKey,
-                style: timeStyle,
+              ExcludeSemantics(
+                child: Text(
+                  '-${formatRemaining(chapterLeft)}',
+                  key: playerChapterRemainingKey,
+                  style: timeStyle,
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: GolpoSpacing.xs),
-        Text(
-          '${formatRemaining(bookLeft)} left in book',
-          key: playerBookRemainingKey,
-          textAlign: TextAlign.center,
-          style: timeStyle,
+        // Spoken to the whole minute, so it does not change every second.
+        Semantics(
+          label: '${spokenDuration(_ceilToMinute(bookLeft))} left in book',
+          excludeSemantics: true,
+          child: Text(
+            '${formatRemaining(bookLeft)} left in book',
+            key: playerBookRemainingKey,
+            textAlign: TextAlign.center,
+            style: timeStyle,
+          ),
         ),
       ],
     );
@@ -256,12 +375,18 @@ class _BarPainter extends CustomPainter {
     required this.active,
     required this.track,
     required this.enlarged,
+    required this.ring,
+    required this.ringColor,
   });
 
   final double fraction;
   final Color active;
   final Color track;
   final bool enlarged;
+
+  /// A focus ring around the thumb, in [ringColor].
+  final bool ring;
+  final Color ringColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -280,6 +405,16 @@ class _BarPainter extends CustomPainter {
         enlarged ? _thumbRadius * 1.4 : _thumbRadius,
         Paint()..color = active,
       );
+    if (ring) {
+      canvas.drawCircle(
+        Offset(x, y),
+        _thumbRadius + 6,
+        Paint()
+          ..color = ringColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
   }
 
   @override
@@ -287,5 +422,7 @@ class _BarPainter extends CustomPainter {
       old.fraction != fraction ||
       old.active != active ||
       old.track != track ||
-      old.enlarged != enlarged;
+      old.enlarged != enlarged ||
+      old.ring != ring ||
+      old.ringColor != ringColor;
 }

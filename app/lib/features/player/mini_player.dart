@@ -107,6 +107,7 @@ class MiniPlayer extends ConsumerWidget {
                         label:
                             'Open player: $title'
                             '${subtitle == null ? '' : ', $subtitle'}',
+                        onTap: () => unawaited(context.push(playerRoutePath)),
                         excludeSemantics: true,
                         child: InkWell(
                           key: miniPlayerOpenKey,
@@ -156,14 +157,14 @@ class MiniPlayer extends ConsumerWidget {
                       ),
                     ),
                     _MiniButton(
-                      key: miniPlayerPlayPauseKey,
+                      buttonKey: miniPlayerPlayPauseKey,
                       icon: playing ? Icons.pause : Icons.play_arrow,
                       label: playing ? 'Pause' : 'Play',
                       onPressed: () =>
                           unawaited(playing ? engine.pause() : engine.play()),
                     ),
                     _MiniButton(
-                      key: miniPlayerSkipForwardKey,
+                      buttonKey: miniPlayerSkipForwardKey,
                       icon: Icons.forward_30,
                       label: 'Skip forward $forward seconds',
                       onPressed: () => unawaited(engine.skipForward()),
@@ -184,25 +185,32 @@ String? _nonEmpty(String? text) => (text == null || text.isEmpty) ? null : text;
 
 class _MiniButton extends StatelessWidget {
   const _MiniButton({
-    super.key,
+    required this.buttonKey,
     required this.icon,
     required this.label,
     required this.onPressed,
   });
 
+  /// The key of the button itself, so a finder lands on the node that is read.
+  final Key buttonKey;
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      icon: Icon(icon),
-      tooltip: label,
-      onPressed: onPressed,
-      constraints: const BoxConstraints(
-        minWidth: GolpoSizes.minTapTarget,
-        minHeight: GolpoSizes.minTapTarget,
+    // One label: the icon's; the tooltip is for long-press and hover only.
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: IconButton(
+        key: buttonKey,
+        icon: Icon(icon, semanticLabel: label),
+        onPressed: onPressed,
+        constraints: const BoxConstraints(
+          minWidth: GolpoSizes.minTapTarget,
+          minHeight: GolpoSizes.minTapTarget,
+        ),
       ),
     );
   }
@@ -226,10 +234,14 @@ class _ErrorLine extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: GolpoSpacing.md,
         children: [
-          Text(
-            playbackErrorText(error),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.error,
+          // A live region: the error is announced when it appears.
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              playbackErrorText(error),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
             ),
           ),
           for (final action in error.actions)

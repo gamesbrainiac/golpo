@@ -18,11 +18,11 @@ void main() {
       await aScreenReaderIsOn(tester);
       await theScrubberIsFocused(tester);
       await itSpeaksTheElapsedAndTotalChapterTime(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Adjust by swipe''', (tester) async {
       await theScrubberIsFocusedAndTheForwardIntervalIsSeconds(tester, 30);
       await theUserSwipesUp(tester);
       await thePositionMovesSecondsForward(tester, 30);
-    }, tags: ['wip']);
+    });
   });
 }
