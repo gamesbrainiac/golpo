@@ -4905,24 +4905,27 @@ Log:
 - 2026-12-10T00:46:31Z plg-401: done
 
 ### PLG-402 Add value types and validators in `packages/golpo_core/lib/src/plugins/contracts/` for search items, details, account summary, availability, metadata candidates and progress entries, with per-item drop semantics
-status: doing
+status: done
 agent: plg-402
-lease: 2026-12-10T07:09:08Z
 depends: PLG-401
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-10T06:24:08Z
+updated: 2026-12-10T06:30:25Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/contracts_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/contracts_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T06:11:30Z plg-402: claimed
 - 2026-12-10T06:24:08Z plg-402: heartbeat
+- 2026-12-10T06:30:25Z plg-402: checked acceptance item 1
+- 2026-12-10T06:30:25Z plg-402: checked acceptance item 2
+- 2026-12-10T06:30:25Z plg-402: contracts, validators and 254 tests in golpo_core/plugins/contracts; make check green
+- 2026-12-10T06:30:25Z plg-402: done
 
 ### PLG-403 Add `DownloadDescriptor` and `ContentKey` types with validation: allowlisted HTTPS file URLs, cipher scheme set `aes-128-ctr`/`aes-256-ctr`/`aes-256-gcm`, key and IV lengths
 status: backlog
