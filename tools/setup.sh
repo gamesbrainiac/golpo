@@ -10,6 +10,9 @@ cd "$REPO_ROOT"
 echo "Using $(toolchain_label)"
 flutter_cmd pub get
 
+# Plugin SDK dev dependencies (exact versions from packages/plugin_sdk/package-lock.json).
+npm --prefix packages/plugin_sdk ci
+
 # Android SDK (warn only: the container path has its own SDK).
 # shellcheck disable=SC1091 # resolved at runtime
 if (source "$SCRIPT_DIR/android/env.sh") 2>/dev/null; then

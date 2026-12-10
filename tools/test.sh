@@ -4,6 +4,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # sourced via SCRIPT_DIR, resolved at runtime
 source "$SCRIPT_DIR/lib/toolchain.sh"
+# shellcheck disable=SC1091 # sourced via SCRIPT_DIR, resolved at runtime
+source "$SCRIPT_DIR/lib/plugin-sdk.sh"
 cd "$REPO_ROOT"
 
 status=0
@@ -28,6 +30,14 @@ if (cd "$REPO_ROOT/app" && flutter_cmd test); then
   echo "app (flutter test): PASS"
 else
   echo "app (flutter test): FAIL"
+  status=1
+fi
+
+plugin_sdk_ensure_deps
+if npm --prefix "$PLUGIN_SDK_DIR" test; then
+  echo "plugin_sdk (vitest): PASS"
+else
+  echo "plugin_sdk (vitest): FAIL"
   status=1
 fi
 
