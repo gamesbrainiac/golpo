@@ -151,6 +151,8 @@ agents:
   plg-419: { model: sonnet, role: builder }
   plg-406: { model: opus, role: builder }
   plg-407: { model: sonnet, role: builder }
+  plg-504: { model: opus, role: builder }
+  plg-410: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -5099,12 +5101,12 @@ Log:
 ### PLG-406 Implement the `SpendConfirmation` type, confirmation controller and accessible confirmation sheet in `app/lib/features/plugins/confirm/`, single-use idempotency tokens, and `PluginGateway.acquire` requiring a confirmation and passing its token as `acquire(id, method, { confirmationToken })`
 status: doing
 agent: plg-406
-lease: 2026-12-10T08:40:08Z
+lease: 2026-12-10T08:50:53Z
 depends: PLG-404
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T07:55:08Z
+updated: 2026-12-10T08:05:53Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.6. Model tier: opus.
 
@@ -5115,23 +5117,30 @@ Acceptance:
 Log:
 - 2026-12-10T07:53:56Z lead: moved to ready
 - 2026-12-10T07:55:08Z plg-406: claimed
+- 2026-12-10T08:05:53Z plg-406: heartbeat
 
 ### PLG-407 Implement account orchestration: sign-in, sign-out with secure-storage wipe, cached account summary with last-updated time, `auth-required` handling
-status: ready
+status: done
+agent: plg-407
 depends: PLG-404, PLG-307
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-10T07:53:56Z
+updated: 2026-12-10T08:06:37Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/gateway/account_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/gateway/account_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T07:53:56Z lead: moved to ready
+- 2026-12-10T08:06:33Z plg-407: claimed
+- 2026-12-10T08:06:36Z plg-407: checked acceptance item 1
+- 2026-12-10T08:06:36Z plg-407: checked acceptance item 2
+- 2026-12-10T08:06:37Z plg-407: PluginAccountService done, ab4c071
+- 2026-12-10T08:06:37Z plg-407: done
 
 ### PLG-408 Implement `host.auth.openSignIn` with the `SignInPresenter` interface: system auth session when no cookies are requested, otherwise an isolated non-persistent in-app web view with domain bar, no script channels, callback interception and named-cookie capture limited to the manifest's `permissions.signIn` hosts; `host.auth` installed only for account plugins; per-flavour, per-plugin `host.auth.callbackUrl`; accessible sheet
 status: backlog
@@ -5160,12 +5169,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-410 Implement metadata lookup truncation to 10 candidates and progress sync restricted to the plugin's own books with latest-wins conflict resolution and offline deferral
-status: ready
+status: doing
+agent: plg-410
+lease: 2026-12-10T08:50:20Z
 depends: PLG-404, LIB-104
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-10T07:53:56Z
+updated: 2026-12-10T08:05:20Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.10. Model tier: sonnet.
 
@@ -5175,6 +5186,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T07:53:56Z lead: moved to ready
+- 2026-12-10T08:05:20Z plg-410: claimed
 
 ### PLG-411 Add a well-behaved conformance fixture plugin implementing every entry point, and a conformance test that drives it through the gateway
 status: backlog
@@ -5423,17 +5435,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-504 Implement the installer pipeline (source → staging → validate → classify trust → consent hook → atomic commit to `plugin_installs` and `plugins/<id>/<version>/`) with zero residue on cancel
-status: backlog
+status: doing
+agent: plg-504
+lease: 2026-12-10T08:50:13Z
 depends: PLG-502, PLG-111
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, trust revocation and install pipeline
+updated: 2026-12-10T08:05:13Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.4. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/installer_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T08:03:58Z lead: moved to ready
+- 2026-12-10T08:05:13Z plg-504: claimed
 
 ### PLG-505 Implement bundled first-party plugin seeding on first launch and "Restore built-in plugins", using a fixture plugin until `add-reference-plugins` supplies real ones
 status: backlog
