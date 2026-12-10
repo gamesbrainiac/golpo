@@ -15,6 +15,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 
 import '../../support/player_harness.dart';
+import '../../support/player_ui_harness.dart';
 import '../../support/restore_harness.dart';
 import '../../support/shell_harness.dart';
 
@@ -310,7 +311,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 10));
       }
       expect(testPlayer.backend.status.isSounding, isTrue);
-      expect(find.byTooltip('Pause'), findsOneWidget);
+      expect(byTooltipMessage('Pause'), findsOneWidget);
     });
   });
 }

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 
+import '../support/player_ui_harness.dart';
+
 /// Usage: an inline error with retry and skip actions replaces the play button state
 ///
 /// The error sits with the transport controls (above the play button), offers
@@ -17,6 +19,6 @@ Future<void> anInlineErrorWithRetryAndSkipActionsReplacesThePlayButtonState(
     lessThanOrEqualTo(tester.getRect(find.byKey(playerPlayPauseKey)).top),
     reason: 'the error sits above the transport controls',
   );
-  expect(find.byTooltip('Play'), findsOneWidget);
-  expect(find.byTooltip('Pause'), findsNothing);
+  expect(byTooltipMessage('Play'), findsOneWidget);
+  expect(byTooltipMessage('Pause'), findsNothing);
 }

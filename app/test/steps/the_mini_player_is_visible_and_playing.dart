@@ -9,5 +9,5 @@ Future<void> theMiniPlayerIsVisibleAndPlaying(WidgetTester tester) async {
   await ensureBookLoaded(tester);
   expect(find.byKey(miniPlayerKey), findsOneWidget);
   expect(testPlayer.backend.status.isSounding, isTrue);
-  expect(find.byTooltip('Pause'), findsOneWidget);
+  expect(byTooltipMessage('Pause'), findsOneWidget);
 }

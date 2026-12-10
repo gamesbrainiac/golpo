@@ -9,6 +9,7 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/features/player/speed_sheet.dart';
@@ -134,7 +135,7 @@ class FullScreenPlayer extends ConsumerWidget {
     final close = Padding(
       padding: const EdgeInsets.all(GolpoSpacing.md),
       child: _IconTap(
-        key: playerCloseKey,
+        buttonKey: playerCloseKey,
         icon: Icons.keyboard_arrow_down,
         label: 'Close player',
         onPressed: () {
@@ -248,13 +249,16 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            title,
-            key: playerTitleKey,
-            textAlign: TextAlign.center,
-            maxLines: largeText ? 4 : 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.headlineSmall,
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              key: playerTitleKey,
+              textAlign: TextAlign.center,
+              maxLines: largeText ? 4 : 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.headlineSmall,
+            ),
           ),
           if (author != null && author.isNotEmpty) ...[
             const SizedBox(height: GolpoSpacing.xs),
@@ -273,6 +277,8 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             const SizedBox(height: GolpoSpacing.lg),
             _ChapterButton(
               title: chapterTitle,
+              position: (state.chapterIndex ?? 0) + 1,
+              count: state.chapterCount,
               onPressed:
                   widget.onOpenChapters ??
                   () => unawaited(showChapterListSheet(context)),
@@ -526,11 +532,8 @@ class _CoverSection extends StatelessWidget {
           room = box.maxHeight;
         }
         final side = room.clamp(0.0, maxSide);
-        return Semantics(
-          container: true,
-          image: true,
-          label: 'Cover of $title',
-          excludeSemantics: true,
+        // Decorative: the title right after it already names the book.
+        return ExcludeSemantics(
           child: SizedBox(
             key: playerCoverKey,
             width: side,
@@ -635,9 +638,16 @@ class _LandscapeArrangement extends StatelessWidget {
 }
 
 class _ChapterButton extends StatelessWidget {
-  const _ChapterButton({required this.title, required this.onPressed});
+  const _ChapterButton({
+    required this.title,
+    required this.position,
+    required this.count,
+    required this.onPressed,
+  });
 
   final String title;
+  final int position;
+  final int count;
   final VoidCallback? onPressed;
 
   @override
@@ -646,7 +656,9 @@ class _ChapterButton extends StatelessWidget {
         Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
     return Semantics(
       button: true,
-      label: 'Chapters, current chapter $title',
+      label: 'Chapter $position of $count, $title',
+      hint: 'Opens the chapter list',
+      onTap: onPressed,
       excludeSemantics: true,
       child: Material(
         color: palette.raised,
@@ -656,10 +668,8 @@ class _ChapterButton extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: onPressed ?? () {},
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: GolpoSizes.minTapTarget,
-              minWidth: GolpoSizes.minTapTarget,
-            ),
+            // 48 points, the Android guideline, not just the 44 of the spec.
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: GolpoSpacing.xxl),
               child: Row(
@@ -725,16 +735,18 @@ class _Transport extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _IconTap(
-          key: playerPreviousChapterKey,
+          buttonKey: playerPreviousChapterKey,
           compact: tier > 0,
           icon: Icons.skip_previous,
           label: 'Previous chapter',
           onPressed: hasChapters
-              ? () => unawaited(engine.previousChapter())
+              ? () => unawaited(
+                  jumpAndAnnounce(context, engine, engine.previousChapter),
+                )
               : null,
         ),
         _SkipButton(
-          key: playerSkipBackKey,
+          buttonKey: playerSkipBackKey,
           size: secondary,
           seconds: back,
           forward: false,
@@ -743,9 +755,11 @@ class _Transport extends StatelessWidget {
         ),
         Tooltip(
           message: playing ? 'Pause' : 'Play',
+          excludeFromSemantics: true,
           child: Semantics(
             button: true,
             label: playing ? 'Pause' : 'Play',
+            onTap: () => unawaited(playing ? engine.pause() : engine.play()),
             excludeSemantics: true,
             child: Material(
               color: palette.accent,
@@ -768,7 +782,7 @@ class _Transport extends StatelessWidget {
           ),
         ),
         _SkipButton(
-          key: playerSkipForwardKey,
+          buttonKey: playerSkipForwardKey,
           size: secondary,
           seconds: forward,
           forward: true,
@@ -776,11 +790,15 @@ class _Transport extends StatelessWidget {
           onPressed: () => unawaited(engine.skipForward()),
         ),
         _IconTap(
-          key: playerNextChapterKey,
+          buttonKey: playerNextChapterKey,
           compact: tier > 0,
           icon: Icons.skip_next,
           label: 'Next chapter',
-          onPressed: hasNext ? () => unawaited(engine.nextChapter()) : null,
+          onPressed: hasNext
+              ? () => unawaited(
+                  jumpAndAnnounce(context, engine, engine.nextChapter),
+                )
+              : null,
         ),
       ],
     );
@@ -790,7 +808,7 @@ class _Transport extends StatelessWidget {
 /// A skip button: a circular arrow with the interval in seconds in it.
 class _SkipButton extends StatelessWidget {
   const _SkipButton({
-    super.key,
+    required this.buttonKey,
     required this.size,
     required this.seconds,
     required this.forward,
@@ -798,6 +816,9 @@ class _SkipButton extends StatelessWidget {
     required this.onPressed,
   });
 
+  /// The key of the button's semantics, so a finder by key lands on the node
+  /// that is read.
+  final Key buttonKey;
   final double size;
   final int seconds;
   final bool forward;
@@ -810,9 +831,12 @@ class _SkipButton extends StatelessWidget {
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     return Tooltip(
       message: label,
+      excludeFromSemantics: true,
       child: Semantics(
+        key: buttonKey,
         button: true,
         label: label,
+        onTap: onPressed,
         excludeSemantics: true,
         child: InkResponse(
           onTap: onPressed,
@@ -876,28 +900,28 @@ class _ControlRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final controls = [
       _LabelledControl(
-        key: playerSpeedKey,
+        buttonKey: playerSpeedKey,
         icon: Icons.speed,
         text: speedLabel,
-        label: 'Playback speed, $speedLabel',
+        label: 'Speed, ${speedLabel.replaceAll('×', '')} times',
         onPressed: onOpenSpeed,
       ),
       _LabelledControl(
-        key: playerSleepTimerKey,
+        buttonKey: playerSleepTimerKey,
         icon: Icons.bedtime_outlined,
         text: 'Sleep',
         label: 'Sleep timer',
         onPressed: onOpenSleepTimer,
       ),
       _LabelledControl(
-        key: playerBookmarksKey,
+        buttonKey: playerBookmarksKey,
         icon: Icons.bookmark_border,
         text: 'Bookmarks',
         label: 'Bookmarks',
         onPressed: onOpenBookmarks,
       ),
       _LabelledControl(
-        key: playerOutputKey,
+        buttonKey: playerOutputKey,
         icon: Icons.smartphone,
         text: 'Phone',
         label: 'Audio output, Phone',
@@ -944,13 +968,16 @@ class _ControlRow extends StatelessWidget {
 
 class _LabelledControl extends StatelessWidget {
   const _LabelledControl({
-    super.key,
+    required this.buttonKey,
     required this.icon,
     required this.text,
     required this.label,
     required this.onPressed,
   });
 
+  /// The key of the button's semantics, so a finder by key lands on the node
+  /// that is read.
+  final Key buttonKey;
   final IconData icon;
   final String text;
   final String label;
@@ -962,9 +989,12 @@ class _LabelledControl extends StatelessWidget {
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     return Tooltip(
       message: label,
+      excludeFromSemantics: true,
       child: Semantics(
+        key: buttonKey,
         button: true,
         label: label,
+        onTap: onPressed ?? () {},
         excludeSemantics: true,
         child: InkWell(
           borderRadius: BorderRadius.circular(GolpoRadii.md),
@@ -1093,13 +1123,16 @@ class _ErrorPanel extends StatelessWidget {
 
 class _IconTap extends StatelessWidget {
   const _IconTap({
-    super.key,
+    required this.buttonKey,
     required this.icon,
     required this.label,
     required this.onPressed,
     this.compact = false,
   });
 
+  /// The key of the button itself (not of this widget), so that a finder
+  /// by key lands on the node a screen reader reads.
+  final Key buttonKey;
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
@@ -1109,20 +1142,26 @@ class _IconTap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      icon: Icon(icon),
-      iconSize: compact ? 28 : 32,
-      // The default tap target padding would make the button 48 points.
-      style: compact
-          ? IconButton.styleFrom(
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            )
-          : null,
-      tooltip: label,
-      onPressed: onPressed,
-      constraints: const BoxConstraints(
-        minWidth: GolpoSizes.minTapTarget,
-        minHeight: GolpoSizes.minTapTarget,
+    // The label is the icon's semantic label and the tooltip is for sighted
+    // long-press and hover only, so there is one label and not two.
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: IconButton(
+        key: buttonKey,
+        icon: Icon(icon, semanticLabel: label),
+        iconSize: compact ? 28 : 32,
+        // The default tap target padding would make the button 48 points.
+        style: compact
+            ? IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              )
+            : null,
+        onPressed: onPressed,
+        constraints: const BoxConstraints(
+          minWidth: GolpoSizes.minTapTarget,
+          minHeight: GolpoSizes.minTapTarget,
+        ),
       ),
     );
   }

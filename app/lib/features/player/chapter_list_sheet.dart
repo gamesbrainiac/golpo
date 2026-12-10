@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -55,9 +56,13 @@ class _ChapterListSheetState extends ConsumerState<ChapterListSheet> {
 
   Future<void> _jump(PlaybackEngine engine, int index) async {
     final wasPlaying = ref.read(playbackStateProvider).value?.isPlaying ?? true;
+    final announce = announcerFor(context);
     Navigator.of(context).pop();
     await engine.seekToChapter(index);
     if (!wasPlaying) await engine.play();
+    // The tapped row is gone with the sheet; say where the jump landed.
+    final text = chapterAnnouncement(engine.state);
+    if (text != null) announce(text);
   }
 
   @override
@@ -177,6 +182,7 @@ class _ChapterRow extends StatelessWidget {
       button: true,
       selected: isCurrent,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         key: chapterRowKey(index),

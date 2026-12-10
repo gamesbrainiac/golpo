@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -64,8 +65,15 @@ class _SpeedSheetState extends ConsumerState<SpeedSheet> {
     if (engine != null) unawaited(engine.setSpeed(speed.value));
   }
 
-  Future<void> _useForAll(PlaybackEngine? engine, PlaybackSpeed speed) async {
+  /// Closes the sheet on a choice and says what was chosen: the focused
+  /// button goes away with the sheet, so nothing else would tell the user.
+  void _close(PlaybackSpeed speed, String scope) {
+    announcerFor(context)('Speed ${_spoken(speed)} times, $scope');
     Navigator.of(context).pop();
+  }
+
+  Future<void> _useForAll(PlaybackEngine? engine, PlaybackSpeed speed) async {
+    _close(speed, 'for all books');
     await engine?.setDefaultSpeed(speed.value);
   }
 
@@ -165,7 +173,7 @@ class _SpeedSheetState extends ConsumerState<SpeedSheet> {
                   constraints: const BoxConstraints(minHeight: _minTarget),
                   child: FilledButton(
                     key: speedUseForBookKey,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => _close(speed, 'for this book'),
                     child: const Text('Use for this book'),
                   ),
                 ),

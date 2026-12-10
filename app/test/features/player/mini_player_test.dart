@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/device_fixtures.dart';
 import '../../support/library_harness.dart';
 import '../../support/player_harness.dart';
+import '../../support/player_ui_harness.dart';
 import '../../support/shell_harness.dart';
 
 final _bar = find.byKey(miniPlayerKey);
@@ -108,8 +109,8 @@ void main() {
       find.descendant(of: _bar, matching: find.text('Dune')),
       findsAtLeast(1),
     );
-    expect(find.byTooltip('Skip forward 30 seconds'), findsOneWidget);
-    expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(byTooltipMessage('Skip forward 30 seconds'), findsOneWidget);
+    expect(byTooltipMessage('Pause'), findsOneWidget);
   });
 
   testWidgets('the progress line follows the position', (tester) async {
@@ -136,17 +137,17 @@ void main() {
     await _settle(tester);
     expect(_backend.callsNamed('pause'), isNotEmpty);
     expect(_backend.status.playing, isFalse);
-    expect(find.byTooltip('Play'), findsOneWidget);
+    expect(byTooltipMessage('Play'), findsOneWidget);
 
     await tester.tap(_skipForward);
     await _settle(tester);
     expect(_backend.position, const Duration(seconds: 90));
-    expect(find.byTooltip('Skip forward 30 seconds'), findsOneWidget);
+    expect(byTooltipMessage('Skip forward 30 seconds'), findsOneWidget);
 
     await tester.tap(_playPause);
     await _settle(tester);
     expect(_backend.status.isSounding, isTrue);
-    expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(byTooltipMessage('Pause'), findsOneWidget);
   });
 
   testWidgets('app lifecycle: paused and detached save the position', (

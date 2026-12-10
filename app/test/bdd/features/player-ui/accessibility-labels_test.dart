@@ -19,15 +19,15 @@ void main() {
       await aScreenReaderIsOn(tester);
       await focusMovesOverTheTransportControls(tester);
       await eachIsReadWithItsActionAndInterval(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Target size''', (tester) async {
       await theLayoutIsMeasured(tester);
       await everyInteractiveControlIsAtLeastByPoints(tester, 44, 44);
-    }, tags: ['wip']);
+    });
     testWidgets('''Play state is announced''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theUserActivatesPlay(tester);
       await theControlLabelChangesTo(tester, 'Pause');
-    }, tags: ['wip']);
+    });
   });
 }
