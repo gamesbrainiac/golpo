@@ -2,16 +2,18 @@
 
 Test vectors for the rules that the Dart host (`golpo_core`,
 `golpo_plugin_host`) and the plugin SDK (`packages/plugin_sdk`, TypeScript)
-must apply identically: manifest validation, the network domain allowlist and
-package checks. The same input must give the same verdict in both. Task
-PLG-120 of `add-plugin-runtime`; the SDK loads them in `add-reference-plugins`
-1.5 and 1.6.
+must apply identically: manifest validation, the network domain allowlist,
+package checks and fetch safety. The same input must give the same verdict in
+both. Tasks PLG-120 and PLG-313 of `add-plugin-runtime`; the SDK loads them in
+`add-reference-plugins` 1.5 and 1.6, and its mock host runs `fetch-safety.json`
+in 1.13.
 
 | File | Rules | Dart loader |
 | --- | --- | --- |
 | `manifest.json` | strict manifest reading, every manifest field rule, capability and permission consistency, sign-in domains, API compatibility | `packages/golpo_core/test/plugins/vectors_test.dart` |
 | `allowlist.json` | pattern grammar and canonical form, list rules, host and URL matching | the same test |
 | `package.json` | archive layout, entry names, sizes, hashes, signatures, manifest errors seen through the install pipeline | `packages/golpo_plugin_host/test/install/vectors_test.dart` |
+| `fetch-safety.json` | `host.fetch`: refused and equivalent URLs, resolved-address classification, redirect targets and chains, request headers, methods, User-Agent | `packages/golpo_plugin_host/test/security/network_policy_test.dart` (loader `test/support/fetch_safety_vectors.dart`) and the plugin-host-api BDD steps |
 
 Everything here is plain UTF-8 JSON. A case has a unique `name`, a
 `description` that says what it checks and where the spec states it, an input
@@ -35,9 +37,10 @@ make plugin-fixtures
 ```
 
 The cases are written in Dart, by hand and from the spec, in
-`tools/plugin-fixtures/lib/vectors_manifest.dart`, `vectors_allowlist.dart` and
-`vectors_package.dart`; `bin/generate_vectors.dart` only serialises them
-(deterministically, two-space indent, trailing newline). Expected verdicts are
+`tools/plugin-fixtures/lib/vectors_manifest.dart`, `vectors_allowlist.dart`,
+`vectors_package.dart` and `vectors_fetch_safety.dart`;
+`bin/generate_vectors.dart` only serialises them (deterministically, two-space
+indent, trailing newline; `fetch-safety.json` is pure ASCII, see below). Expected verdicts are
 never computed by running the code under test. `package.json` also lists every
 package of the committed fixture set. `vectors_test.dart` in `golpo_plugin_host`
 fails when a committed file differs from what the generator writes, when a
@@ -216,9 +219,90 @@ unpacked form, which has no archive; `package.api-too-new` and
 `package.api-unsupported` are decided by the API compatibility check
 (`manifest.json`, `apiCompatibility`), not by reading an archive.
 
+## fetch-safety.json
+
+```
+{ format, note, limits{...}, world{...}, urlCases[...], equivalentUrlCases[...],
+  addressCases[...], redirectCases[...], redirectChainCases[...],
+  headerCases[...], methodCases[...], userAgentCases[...] }
+```
+
+The rules of `host.fetch` (plugin-host-api spec: "Allowlisted fetch",
+"Plugin-set User-Agent", "Fetch redirect and address safety", "Fetch limits
+and isolation"; design D5). The pipeline under test is a plugin calling
+`host.fetch(url, { method, headers, body })` against a fake resolver and
+HTTPS servers for every name in the file: nothing touches the real network.
+
+**Encoding.** Every value is text and the file is pure ASCII: control
+characters, NUL, DEL, U+2028 and every non-ASCII character are written as
+JSON `\uXXXX` escapes (UTF-16 code units), so a look-alike letter is visible
+and no tool can alter it. No case needs bytes JSON cannot carry; raw-byte
+inputs (a non-UTF-8 `Location`) stay in the Dart test. A future case that
+needs them uses a content object (above) in a member whose name says so.
+
+**Outcomes.** A refusal is `{ "ok": false, "code": "network",
+"reason": "domain-not-allowed" }`: the `code` and `reason` of the error
+plugin code sees (`plugin-fault`/`invalid-request` for a malformed request).
+Messages are not part of the contract. Success is `{ "ok": true }` plus the
+section's result.
+
+**`limits`** are the host's, named as in `policy.dart` and the SDK's `policy/limits.json`: `fetchMaxRedirects` 5,
+`fetchMaxResolvedAddresses` 16, `fetchMaxRequestHeaders` 64, `fetchMaxRequestHeaderBytes`
+32768 (names plus values), `fetchMaxUrlLength` 8192 (UTF-16 code units),
+`fetchMaxUserAgentChars` 256. A test fails if the host changes them.
+
+**`world`** is the fixed setting:
+
+- `allowlist`: the plugin's `permissions.network`, for every section except
+  the two URL sections, which use `urlAllowlist`.
+- `publicAddress`: what every name resolves to unless a case says otherwise.
+- `appVersion`, `pluginId`: the app and the plugin; `defaultUserAgent` is
+  `Golpo/<appVersion> (plugin <pluginId>)`.
+- `addressUrl`, `redirectUrl`, `headerRequest` (`url`, `method`, `body`),
+  `methodUrl`, `userAgentUrl`: the request each section makes.
+
+Every case is `{ name, description, ..., expected }`; names are unique per
+section and stable (they are the test's names).
+
+- `urlCases`: `{ url, expected }`, a first URL that is refused before any DNS
+  question or connection (`domain-not-allowed`, or `insecure-scheme` for
+  another scheme or a relative URL).
+- `equivalentUrlCases`: `{ url, expected: { ok, host } }`, another spelling
+  of an allowed URL: exactly `host` is resolved, sent as SNI and as `Host`,
+  and nothing else is reached.
+- `addressCases`: `{ addresses, expected }`, the DNS answer (address texts,
+  in order; empty means no address) for the host of `addressUrl`, which is
+  then fetched. Refused: no connection is made. `ok`: the first address is
+  connected. Every address of an answer is vetted, also those past
+  `fetchMaxResolvedAddresses`; an empty answer is `dns-failed`.
+- `redirectCases`: `{ location, expected, reaches }`, the `Location` of a 302
+  answered by `redirectUrl`. Nothing but the host of `redirectUrl` and
+  `reaches` (a host or `null`) is resolved or requested.
+- `redirectChainCases`: `{ request, server, expected, received }`. `request`
+  is `{ url, method?, headers?, body? }`. `server` scripts URLs:
+  `{ url, status, location }` redirects, `{ url, status, body }` answers;
+  anything else answers 404. `received` is the complete, ordered list of
+  requests the servers must see: `{ url, method, body?, headers? }`, where
+  `headers` maps lowercase names to the value that must arrive or `null` for
+  "absent" (other headers are not checked) and a missing `body` is not
+  checked. On success the response is the last hop's `status` and `body`.
+- `headerCases`: `{ headers, expected }`, plugin headers on `headerRequest`.
+  Refused: before any DNS question. Otherwise `expected` is `{ ok, header,
+  received: "sent" | "stripped" }`: `sent` means `header` arrives with the
+  given value trimmed, `stripped` that it does not arrive with the given
+  value (it may carry the host's own) and no `Proxy-*` header arrives. In
+  both, the server gets one request with the host's framing
+  (`Content-Length` of the body, no `Transfer-Encoding`,
+  `Accept-Encoding: gzip`) and no injected header.
+- `methodCases`: `{ method, expected }`, refused or `{ ok, received }`, the
+  method the server sees.
+- `userAgentCases`: `{ userAgent, expected: { ok, received } }`, a plugin
+  `User-Agent` (`null`: none set); `received` is `sent` (unchanged) or
+  `default` (`world.defaultUserAgent`).
+
 ## Using the files from another language
 
-1. Read the three files; reject unknown `format` values.
+1. Read the files; reject unknown `format` values.
 2. For each case, build the input exactly as described (content objects,
    archive entries), run the real validation, and compare the verdict as
    described above.

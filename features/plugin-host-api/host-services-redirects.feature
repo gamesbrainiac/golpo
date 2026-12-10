@@ -16,7 +16,6 @@ Feature: Fetch redirect and address safety
     When the plugin fetches "https://example.org/"
     Then the promise rejects with network reason "address-not-allowed"
 
-  @wip @PLG-313
   Scenario: Embedded private address is blocked
     Given a plugin allowed to fetch from "example.org"
     And the host name "example.org" resolves only to "::ffff:127.0.0.1" or "64:ff9b::a00:5"
@@ -24,7 +23,6 @@ Feature: Fetch redirect and address safety
     Then the promise rejects with network reason "address-not-allowed"
     And no connection is made
 
-  @wip @PLG-313
   Scenario: Authorization is not forwarded to another host
     Given a plugin allowed to fetch from "api.example.org" and "cdn.example.org"
     And the server at "https://api.example.org/file" redirects to "https://cdn.example.org/file"
