@@ -114,6 +114,7 @@ void main() {
       'plugin_cookies',
       'plugin_installs',
       'plugin_revocation_state',
+      'plugin_bundled_seeded',
     ]);
     expect(registry.features.single.backupSections, isEmpty);
   });

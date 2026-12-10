@@ -461,3 +461,10 @@ const int maxInstallOriginChars = 2048;
 /// `plugins/<id>/<version>/` (task 5.4; manifest ids are at most 100
 /// characters).
 const int maxInstallPathSegmentChars = 128;
+
+/// Largest bundled-plugin index file (`assets/bundled/index.json`) the host
+/// parses (task 5.5).
+const int maxBundledIndexBytes = 64 * 1024;
+
+/// Most packages a bundled-plugin index may list (task 5.5).
+const int maxBundledPlugins = 64;

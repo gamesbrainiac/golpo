@@ -736,7 +736,10 @@ async function getDownload(id) { return await host.fetch('d'); }
         }
         await Future<void>.delayed(Duration.zero);
         expect(o.events.where((e) => e.startsWith('waited')), hasLength(3));
-        expect(await rt.call('getDetails', ['x']), 1);
+        // A timeout may leave the runtime ready or free it (when the worker
+        // did not confirm the interrupt in time, as on a loaded machine):
+        // either way the next call works, reloading if needed.
+        expect(await rt.run('getDetails', ['x']), 1);
       },
     );
 

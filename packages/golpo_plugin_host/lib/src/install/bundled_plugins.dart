@@ -1,0 +1,492 @@
+/// Bundled first-party plugins: the catalog port, the install source, the
+/// seeding marker and the seeder (task 5.5 of add-plugin-runtime; design
+/// "Bundled plugins"; plugin-management spec, "Bundled first-party
+/// plugins", "Restore built-in plugins", "App Store-safe mode").
+///
+/// **Where the packages come from.** This package is pure Dart and never
+/// reads Flutter assets. The app supplies a [BundledPluginCatalog] (the app
+/// adapter reads `assets/bundled/index.json`, parsed by
+/// [BundledPluginIndex], and the `.golpo` files it lists). Adding the real
+/// reference plugins is a data change: more entries in the index.
+///
+/// **Nothing the catalog says is trusted.** A [BundledPluginPackage]'s id
+/// and version are only the names the seeder uses to decide whether to
+/// install. The package goes through the installer like any other (archive
+/// limits, hashes, signature, API version, pin, revocation), and the
+/// consent hook the seeder passes accepts only a package whose verified
+/// manifest has the listed id and version AND is classified first-party. A
+/// bundled package that is not first-party signed is refused, never
+/// auto-consented. In App Store-safe mode the installer already allows
+/// bundled sources, so seeding and restoring work there.
+///
+/// **First launch.** [BundledPluginSeeder.seedOnFirstLaunch] installs every
+/// bundled plugin that was never seeded. "Seeded" is remembered per plugin
+/// id in `plugin_bundled_seeded` (library feature `plugin`, version 7), so
+/// a plugin the user removed stays removed on later launches, and a newly
+/// added bundled plugin (an app update) is installed once. The call is
+/// idempotent and safe on every launch. The marker is written after the
+/// install commits; a crash between the two is repaired on the next call
+/// (a row without a marker gets its marker), and a crash before the commit
+/// leaves nothing (installer recovery) and the plugin is seeded again.
+/// One bad package never stops the others; each result is reported.
+///
+/// **Restore.** [BundledPluginSeeder.restoreBuiltIns] installs every bundled
+/// plugin that is not installed now, whatever its marker. It never touches
+/// an installed plugin (no reset, never a downgrade of a newer sideloaded
+/// version). Removal wipes a plugin's data (task 5.9), so a restored plugin
+/// starts with fresh, empty data.
+///
+/// **Newer bundled version.** When a plugin is installed at an older
+/// version than the bundled one, the seeder runs the package through the
+/// installer, which hands it to the installer's `onUpdate` handler (the
+/// shared update path, task 5.6). Without a handler the result is
+/// [BundledSeedStatus.updateAvailable] and nothing changes. An update is
+/// never auto-consented: the seeder's `updateConsent` hook (default:
+/// decline) is what the update path may ask. The same or an older bundled
+/// version is a no-op.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:golpo_core/golpo_core.dart';
+
+import '../policy.dart';
+import 'consent_request.dart';
+import 'install_outcome.dart';
+import 'install_source.dart';
+import 'installer.dart';
+import 'publisher_keys.dart';
+
+/// The `plugin_bundled_seeded` table (library feature `plugin`, version 7):
+/// one row per bundled plugin id that was seeded once.
+const String bundledSeededTable = 'plugin_bundled_seeded';
+
+/// The SQL of the seeding marker table.
+const String createBundledSeededTableSql =
+    'CREATE TABLE plugin_bundled_seeded ('
+    'plugin_id TEXT NOT NULL PRIMARY KEY, '
+    'seeded_at_us INTEGER NOT NULL'
+    ') WITHOUT ROWID';
+
+/// Path of the bundled-plugin index inside `packages/golpo_plugin_host/`.
+const bundledIndexAssetPath = 'assets/bundled/index.json';
+
+/// The Flutter asset key of the index.
+const bundledIndexAssetKey =
+    'packages/golpo_plugin_host/$bundledIndexAssetPath';
+
+/// The `format` member of the index.
+const bundledIndexFormat = 'golpo-bundled-plugins';
+
+/// The only supported `version` of the index.
+const bundledIndexVersion = 1;
+
+/// One bundled package: its listed id and version and a way to read it.
+final class BundledPluginPackage {
+  const BundledPluginPackage({
+    required this.id,
+    required this.version,
+    required this.open,
+  });
+
+  /// The plugin id the index lists (checked against the verified manifest).
+  final String id;
+
+  /// The version the index lists (checked against the verified manifest).
+  final String version;
+
+  /// The package archive's bytes.
+  final Stream<List<int>> Function() open;
+}
+
+/// The bundled packages of this app build (the app implements it over its
+/// asset bundle).
+abstract interface class BundledPluginCatalog {
+  /// Every bundled package. May throw when the catalog cannot be read; the
+  /// seeder reports that instead of failing.
+  Future<List<BundledPluginPackage>> packages();
+}
+
+/// One entry of the index file.
+final class BundledIndexEntry {
+  const BundledIndexEntry({
+    required this.id,
+    required this.version,
+    required this.file,
+    required this.placeholder,
+  });
+
+  final String id;
+  final String version;
+
+  /// Path of the package relative to the folder of the index.
+  final String file;
+
+  /// A TEST ONLY fixture shipped until the real plugins exist
+  /// (`add-reference-plugins`): never listed in a product build.
+  final bool placeholder;
+}
+
+/// The parsed `assets/bundled/index.json`:
+///
+/// ```json
+/// {"format":"golpo-bundled-plugins","version":1,
+///  "plugins":[{"id":"x.y","version":"1.2.0","file":"x.golpo",
+///              "placeholder":true}]}
+/// ```
+final class BundledPluginIndex {
+  BundledPluginIndex._(List<BundledIndexEntry> entries)
+    : entries = List.unmodifiable(entries);
+
+  /// Parses [bytes]; throws [FormatException] for anything unexpected.
+  factory BundledPluginIndex.parse(List<int> bytes) {
+    if (bytes.length > maxBundledIndexBytes) {
+      throw const FormatException('bundled plugin index is too large');
+    }
+    final Object? json;
+    try {
+      json = jsonDecode(utf8.decode(bytes));
+    } on FormatException {
+      throw const FormatException('bundled plugin index is not valid JSON');
+    }
+    if (json is! Map<String, Object?> ||
+        json['format'] != bundledIndexFormat ||
+        json['version'] != bundledIndexVersion ||
+        json['plugins'] is! List<Object?>) {
+      throw const FormatException('bundled plugin index has the wrong shape');
+    }
+    final list = json['plugins']! as List<Object?>;
+    if (list.length > maxBundledPlugins) {
+      throw const FormatException('bundled plugin index lists too many');
+    }
+    final entries = <BundledIndexEntry>[];
+    final ids = <String>{};
+    for (final item in list) {
+      if (item is! Map<String, Object?>) {
+        throw const FormatException('bundled plugin entry is not an object');
+      }
+      final id = item['id'];
+      final version = item['version'];
+      final file = item['file'];
+      final placeholder = item['placeholder'] ?? false;
+      if (id is! String ||
+          id.isEmpty ||
+          version is! String ||
+          SemanticVersion.tryParse(version) == null ||
+          file is! String ||
+          file.isEmpty ||
+          file.startsWith('/') ||
+          file.contains('..') ||
+          placeholder is! bool) {
+        throw const FormatException('bundled plugin entry is invalid');
+      }
+      if (!ids.add(id)) {
+        throw FormatException('bundled plugin $id is listed twice');
+      }
+      entries.add(
+        BundledIndexEntry(
+          id: id,
+          version: version,
+          file: file,
+          placeholder: placeholder,
+        ),
+      );
+    }
+    return BundledPluginIndex._(entries);
+  }
+
+  final List<BundledIndexEntry> entries;
+}
+
+/// A bundled package as an install source (kind `bundled`).
+final class BundledPluginSource implements InstallSource {
+  BundledPluginSource(this.package) : origin = boundedOrigin(package.id);
+
+  final BundledPluginPackage package;
+
+  @override
+  InstallSourceKind get kind => InstallSourceKind.bundled;
+
+  /// The listed plugin id.
+  @override
+  final String origin;
+
+  @override
+  Stream<List<int>> open() => package.open();
+}
+
+/// Reads and writes `plugin_bundled_seeded`.
+final class BundledSeedStore {
+  BundledSeedStore(this._db, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  final LibraryDatabase _db;
+  final DateTime Function() _clock;
+
+  /// Whether [pluginId] was seeded once.
+  Future<bool> isSeeded(String pluginId) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT 1 FROM plugin_bundled_seeded WHERE plugin_id = ?',
+          variables: [Variable<String>(pluginId)],
+        )
+        .get();
+    return rows.isNotEmpty;
+  }
+
+  /// Records that [pluginId] was seeded (idempotent).
+  Future<void> markSeeded(String pluginId) => _db.customInsert(
+    'INSERT OR IGNORE INTO plugin_bundled_seeded (plugin_id, seeded_at_us) '
+    'VALUES (?, ?)',
+    variables: [
+      Variable<String>(pluginId),
+      Variable<int>(_clock().toUtc().microsecondsSinceEpoch),
+    ],
+    updates: const {},
+  );
+
+  /// Every seeded plugin id.
+  Future<Set<String>> all() async {
+    final rows = await _db
+        .customSelect('SELECT plugin_id FROM plugin_bundled_seeded')
+        .get();
+    return {for (final r in rows) r.read<String>('plugin_id')};
+  }
+}
+
+/// What happened to one bundled plugin.
+enum BundledSeedStatus {
+  /// Installed now.
+  installed,
+
+  /// Already installed at the bundled version or newer: nothing done.
+  current,
+
+  /// Seeded before and not installed now (the user removed it): left alone
+  /// by [BundledPluginSeeder.seedOnFirstLaunch].
+  removedByUser,
+
+  /// Installed at an older version, a newer one is bundled and the
+  /// installer has no update handler: nothing changed.
+  updateAvailable,
+
+  /// The update handler took the newer bundled version; see
+  /// [BundledSeedResult.outcome].
+  updateHandled,
+
+  /// The package is not signed by a first-party key (or not at all): never
+  /// installed from the bundle.
+  notFirstParty,
+
+  /// The verified package's id or version differs from the catalog entry.
+  mismatch,
+
+  /// The installer refused or failed; see [BundledSeedResult.outcome].
+  failed,
+
+  /// The catalog entry itself is unusable (bad version).
+  invalidEntry,
+
+  /// The catalog could not be read ([BundledSeedReport.catalogError]).
+  catalogUnavailable,
+}
+
+/// The result for one bundled plugin.
+final class BundledSeedResult {
+  const BundledSeedResult(
+    this.pluginId,
+    this.version,
+    this.status, {
+    this.outcome,
+  });
+
+  final String pluginId;
+  final String version;
+  final BundledSeedStatus status;
+
+  /// The installer's outcome when it ran.
+  final InstallOutcome? outcome;
+
+  /// Whether this result needs attention (a refusal or failure).
+  bool get isProblem => switch (status) {
+    BundledSeedStatus.notFirstParty ||
+    BundledSeedStatus.mismatch ||
+    BundledSeedStatus.failed ||
+    BundledSeedStatus.invalidEntry ||
+    BundledSeedStatus.catalogUnavailable => true,
+    _ => false,
+  };
+
+  @override
+  String toString() =>
+      'BundledSeedResult($pluginId $version ${status.name}'
+      '${outcome == null ? '' : ', $outcome'})';
+}
+
+/// All results of one seeding or restore run.
+final class BundledSeedReport {
+  BundledSeedReport(List<BundledSeedResult> results, {this.catalogError})
+    : results = List.unmodifiable(results);
+
+  final List<BundledSeedResult> results;
+
+  /// Why the catalog could not be read, if it could not.
+  final Object? catalogError;
+
+  /// The results with [BundledSeedResult.isProblem].
+  List<BundledSeedResult> get problems => [
+    for (final r in results)
+      if (r.isProblem) r,
+  ];
+
+  /// The result for [pluginId], or null.
+  BundledSeedResult? of(String pluginId) {
+    for (final r in results) {
+      if (r.pluginId == pluginId) return r;
+    }
+    return null;
+  }
+
+  @override
+  String toString() => 'BundledSeedReport($results)';
+}
+
+/// Seeds and restores the bundled first-party plugins.
+final class BundledPluginSeeder {
+  BundledPluginSeeder({
+    required this.installer,
+    required this.catalog,
+    required this.store,
+    this.updateConsent = _declineUpdates,
+  });
+
+  final PluginInstaller installer;
+  final BundledPluginCatalog catalog;
+  final BundledSeedStore store;
+
+  /// The consent hook the update path may use for a newer bundled version
+  /// (a permission change needs the user's approval; the default declines).
+  /// Fresh installs never use it: they accept a first-party package without
+  /// a sheet.
+  final ConsentHook updateConsent;
+
+  Future<void> _queue = Future.value();
+
+  /// Installs every bundled plugin that was never seeded, and offers newer
+  /// bundled versions of installed ones to the update path. Idempotent.
+  Future<BundledSeedReport> seedOnFirstLaunch() =>
+      _serialized(() => _run(restore: false));
+
+  /// Installs every bundled plugin that is not installed now ("Restore
+  /// built-in plugins"). Never resets or downgrades an installed plugin.
+  Future<BundledSeedReport> restoreBuiltIns() =>
+      _serialized(() => _run(restore: true));
+
+  Future<T> _serialized<T>(Future<T> Function() body) {
+    final run = _queue.then((_) => body());
+    _queue = run.then<void>((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  Future<BundledSeedReport> _run({required bool restore}) async {
+    final List<BundledPluginPackage> packages;
+    try {
+      packages = await catalog.packages();
+    } on Object catch (e) {
+      return BundledSeedReport(const [
+        BundledSeedResult('', '', BundledSeedStatus.catalogUnavailable),
+      ], catalogError: e);
+    }
+    final results = <BundledSeedResult>[];
+    for (final package in packages) {
+      try {
+        results.add(await _one(package, restore: restore));
+      } on Object catch (_) {
+        // A damaged record or storage error for one plugin must not stop
+        // the others.
+        results.add(
+          BundledSeedResult(
+            package.id,
+            package.version,
+            BundledSeedStatus.failed,
+          ),
+        );
+      }
+    }
+    return BundledSeedReport(results);
+  }
+
+  Future<BundledSeedResult> _one(
+    BundledPluginPackage package, {
+    required bool restore,
+  }) async {
+    BundledSeedResult result(BundledSeedStatus s, [InstallOutcome? o]) =>
+        BundledSeedResult(package.id, package.version, s, outcome: o);
+
+    final bundled = SemanticVersion.tryParse(package.version);
+    if (bundled == null) return result(BundledSeedStatus.invalidEntry);
+
+    final rows = {
+      for (final (id, v) in await installer.installed.idsAndVersions()) id: v,
+    };
+    final installedVersion = rows[package.id];
+    if (installedVersion != null) {
+      // Installed (by us, earlier, or by hand): remember it was seeded so a
+      // later removal sticks, and repair a crash between commit and marker.
+      await store.markSeeded(package.id);
+      final have = SemanticVersion.tryParse(installedVersion);
+      if (restore || have == null || bundled.compareTo(have) <= 0) {
+        return result(BundledSeedStatus.current);
+      }
+      final outcome = await installer.install(
+        BundledPluginSource(package),
+        consent: updateConsent,
+      );
+      return switch (outcome) {
+        AlreadyInstalled() => result(BundledSeedStatus.updateAvailable),
+        _ => result(BundledSeedStatus.updateHandled, outcome),
+      };
+    }
+
+    if (!restore && await store.isSeeded(package.id)) {
+      return result(BundledSeedStatus.removedByUser);
+    }
+
+    BundledSeedStatus? declined;
+    final outcome = await installer.install(
+      BundledPluginSource(package),
+      consent: (request) async {
+        if (request.trust != TrustLevel.firstParty) {
+          declined = BundledSeedStatus.notFirstParty;
+          return ConsentDecision.decline;
+        }
+        if (request.pluginId != package.id ||
+            request.version != package.version) {
+          declined = BundledSeedStatus.mismatch;
+          return ConsentDecision.decline;
+        }
+        return ConsentDecision.accept;
+      },
+    );
+    switch (outcome) {
+      case Installed():
+        await store.markSeeded(package.id);
+        return result(BundledSeedStatus.installed, outcome);
+      case InstallConflict():
+        // Another install of the id won the race.
+        await store.markSeeded(package.id);
+        return result(BundledSeedStatus.current, outcome);
+      case TrustNotAllowed():
+        return result(BundledSeedStatus.notFirstParty, outcome);
+      case InstallCancelled() when declined != null:
+        return result(declined!, outcome);
+      default:
+        return result(BundledSeedStatus.failed, outcome);
+    }
+  }
+}
+
+Future<ConsentDecision> _declineUpdates(ConsentRequest _) async =>
+    ConsentDecision.decline;

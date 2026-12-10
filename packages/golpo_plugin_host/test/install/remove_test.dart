@@ -871,9 +871,16 @@ void main() {
         'plugin_kv',
         'plugin_logs',
       };
+      // The one documented exception: the bundled-seeding marker records
+      // that a bundled plugin was seeded once, so a REMOVED bundled plugin
+      // stays removed until the user restores it. Removal keeps it.
+      const retained = {'plugin_bundled_seeded'};
+      await world.db.customStatement(
+        "INSERT INTO plugin_bundled_seeded VALUES ('$id', 1)",
+      );
       expect(
         await pluginIdTables(world.db),
-        seeded.toList()..sort(),
+        [...seeded, ...retained]..sort(),
         reason:
             'a plugin_* table with a plugin_id column is not covered by '
             'the removal completeness test',
@@ -904,9 +911,14 @@ void main() {
 
       expect(await proc.remover.remove(id), isA<Removed>());
 
+      final marker = await world.db
+          .customSelect('SELECT plugin_id FROM plugin_bundled_seeded')
+          .get();
+      expect(marker.map((r) => r.read<String>('plugin_id')), [id]);
+      // Cleared only here, so the generic no-trace check below sees the rest.
+      await world.db.customStatement('DELETE FROM plugin_bundled_seeded');
       await expectGone(proc, id);
       expect(world.keychain.items, isEmpty);
-      // The remaining text of every plugin_* table never mentions the id.
       for (final table in await pluginIdTables(world.db)) {
         final rows = await world.db.customSelect('SELECT * FROM $table').get();
         expect(rows, isEmpty, reason: table);
