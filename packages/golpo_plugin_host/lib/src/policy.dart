@@ -301,6 +301,20 @@ const int fetchMaxResponseHeaderBytes = 64 * 1024;
 /// request, whether or not it would have been tried.
 const int fetchMaxResolvedAddresses = 16;
 
+/// Overall deadline of one `host.fetch`, redirects, queueing behind the
+/// concurrency limit and the body included: 20 seconds (plugin-host-api
+/// spec, "Fetch limits and isolation"). Expiry fails with `network` reason
+/// `timeout`.
+const Duration fetchDeadline = Duration(seconds: 20);
+
+/// Most `host.fetch` requests of one plugin in flight at once: 6 (spec,
+/// "Fetch limits and isolation"). Further requests wait for a free slot.
+const int fetchMaxConcurrent = 6;
+
+/// Longest `User-Agent` a plugin may set, in printable ASCII characters
+/// (spec, "Plugin-set User-Agent"): 256.
+const int fetchMaxUserAgentChars = 256;
+
 /// Most bytes one plugin may keep in `host.storage`: 1 MB (plugin-host-api
 /// spec, "Private key-value storage"). An entry counts the UTF-8 length of
 /// its key, plus the UTF-8 length of its value as compact JSON text, plus

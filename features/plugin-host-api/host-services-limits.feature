@@ -3,7 +3,6 @@ Feature: Fetch limits and isolation
   Responses are size-limited, cookies are private to each plugin and a
   missing connection fails cleanly.
 
-  @wip @PLG-304
   Scenario: Oversized response is cut off
     Given a plugin allowed to fetch from "example.org"
     And an allowed server streams a 50 MB body
@@ -18,7 +17,6 @@ Feature: Fetch limits and isolation
     When plugin "b" fetches "https://example.org/"
     Then the request from plugin "b" carries no cookie from plugin "a"
 
-  @wip @PLG-304
   Scenario: Offline fetch fails cleanly
     Given a plugin allowed to fetch from "example.org"
     And the device has no connectivity
