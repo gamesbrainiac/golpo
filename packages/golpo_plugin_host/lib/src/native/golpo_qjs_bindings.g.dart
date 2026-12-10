@@ -116,7 +116,29 @@ external int golpo_qjs_set_cpu_budget(
   int budget_us,
 );
 
-const int GOLPO_QJS_API_VERSION = 1;
+const int GOLPO_QJS_API_VERSION = 2;
+
+const int GOLPO_QJS_DETAIL_ARRAY_HOLE = 7;
+
+const int GOLPO_QJS_DETAIL_BIGINT = 5;
+
+const int GOLPO_QJS_DETAIL_EXOTIC = 8;
+
+const int GOLPO_QJS_DETAIL_FUNCTION = 2;
+
+const int GOLPO_QJS_DETAIL_NONE = 0;
+
+const int GOLPO_QJS_DETAIL_NON_FINITE = 6;
+
+const int GOLPO_QJS_DETAIL_PROTOTYPE = 9;
+
+const int GOLPO_QJS_DETAIL_SYMBOL = 3;
+
+const int GOLPO_QJS_DETAIL_SYMBOL_KEY = 4;
+
+const int GOLPO_QJS_DETAIL_UNDEFINED = 1;
+
+const int GOLPO_QJS_DETAIL_UNLISTABLE = 10;
 
 const int GOLPO_QJS_EVAL_STRICT = 1;
 
@@ -138,21 +160,31 @@ const int GOLPO_QJS_E_MEMORY = 5;
 
 const int GOLPO_QJS_E_NOT_FOUND = 10;
 
+const int GOLPO_QJS_E_REJECTED = 13;
+
 const int GOLPO_QJS_E_STACK = 6;
 
 const int GOLPO_QJS_E_STATE = 11;
 
 const int GOLPO_QJS_MAX_ARGS = 64;
 
-const int GOLPO_QJS_MAX_ARGS_BYTES = 67108864;
+const int GOLPO_QJS_MAX_ARGS_BYTES = 2097152;
 
 const int GOLPO_QJS_MAX_MEMORY_LIMIT = 1073741824;
 
 const int GOLPO_QJS_MAX_NAME_BYTES = 256;
 
+const int GOLPO_QJS_MAX_PATH_BYTES = 512;
+
 const int GOLPO_QJS_MAX_SOURCE_BYTES = 67108864;
 
 const int GOLPO_QJS_MAX_STACK_SIZE = 8388608;
+
+const int GOLPO_QJS_MAX_VALUE_BYTES = 2097152;
+
+const int GOLPO_QJS_MAX_VALUE_DEPTH = 32;
+
+const int GOLPO_QJS_MAX_VALUE_ITEMS = 5000;
 
 const int GOLPO_QJS_MIN_MEMORY_LIMIT = 1048576;
 
@@ -161,6 +193,28 @@ const int GOLPO_QJS_MIN_STACK_SIZE = 32768;
 const int GOLPO_QJS_OK = 0;
 
 const int GOLPO_QJS_PENDING = 1;
+
+const int GOLPO_QJS_REASON_ACCESSOR = 1;
+
+const int GOLPO_QJS_REASON_CYCLE = 4;
+
+const int GOLPO_QJS_REASON_DUPLICATE_KEY = 10;
+
+const int GOLPO_QJS_REASON_INVALID_STRING = 8;
+
+const int GOLPO_QJS_REASON_MALFORMED_JSON = 9;
+
+const int GOLPO_QJS_REASON_NONE = 0;
+
+const int GOLPO_QJS_REASON_PROXY = 2;
+
+const int GOLPO_QJS_REASON_TOO_DEEP = 5;
+
+const int GOLPO_QJS_REASON_TOO_LARGE = 7;
+
+const int GOLPO_QJS_REASON_TOO_MANY_ITEMS = 6;
+
+const int GOLPO_QJS_REASON_UNSUPPORTED_TYPE = 3;
 
 final class golpo_qjs_result extends ffi.Struct {
   @ffi.Int32()
@@ -186,6 +240,17 @@ final class golpo_qjs_result extends ffi.Struct {
   @ffi.Size()
   external int error_stack_len;
 
+  @ffi.Int32()
+  external int reason;
+
+  @ffi.Int32()
+  external int detail;
+
+  external ffi.Pointer<ffi.Char> error_path;
+
+  @ffi.Size()
+  external int error_path_len;
+
   static ffi.Pointer<golpo_qjs_result> $allocate(
     ffi.Allocator $allocator, {
     required int code,
@@ -197,6 +262,10 @@ final class golpo_qjs_result extends ffi.Struct {
     required int error_message_len,
     required ffi.Pointer<ffi.Char> error_stack,
     required int error_stack_len,
+    required int reason,
+    required int detail,
+    required ffi.Pointer<ffi.Char> error_path,
+    required int error_path_len,
   }) => $allocator<golpo_qjs_result>()
     ..ref.code = code
     ..ref.json = json
@@ -206,7 +275,11 @@ final class golpo_qjs_result extends ffi.Struct {
     ..ref.error_message = error_message
     ..ref.error_message_len = error_message_len
     ..ref.error_stack = error_stack
-    ..ref.error_stack_len = error_stack_len;
+    ..ref.error_stack_len = error_stack_len
+    ..ref.reason = reason
+    ..ref.detail = detail
+    ..ref.error_path = error_path
+    ..ref.error_path_len = error_path_len;
 }
 
 final class golpo_qjs_sandbox extends ffi.Opaque {}

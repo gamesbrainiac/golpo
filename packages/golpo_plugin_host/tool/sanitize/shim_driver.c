@@ -177,7 +177,7 @@ static void test_calls_and_jobs(void) {
       "function echo(...a) { return a; }"
       "async function later(x) { await null; return x * 2; }"
       "async function fails() { await null; throw new TypeError('no'); }"
-      "import('fs').catch((e) => { globalThis.importError = e.name; });";
+      "import('fs').catch((e) => { globalThis.importError = e.name; }); 0";
   CHECK(eval(sb, setup, &r) == GOLPO_QJS_OK, "setup %s",
         r.error_message ? r.error_message : "");
   golpo_qjs_result_free(&r);
@@ -244,11 +244,187 @@ static void test_calls_and_jobs(void) {
   trace("calls free"); golpo_qjs_sandbox_free(sb);
 }
 
+/* The structural serializer (task 2.4) on hostile values: every outcome is
+ * a clean OK or REJECTED with the expected reason, never a fault. */
+static void expect_value(golpo_qjs_sandbox *sb, const char *src, int32_t code,
+                         int32_t reason) {
+  trace(src);
+  golpo_qjs_result r;
+  int32_t got = eval(sb, src, &r);
+  CHECK(got == code && r.reason == reason, "%s: code %d reason %d (%s) at %s",
+        src, got, r.reason, r.error_message ? r.error_message : "",
+        r.error_path ? r.error_path : "");
+  CHECK(got != GOLPO_QJS_E_REJECTED ||
+            (r.error_path != NULL && r.error_path_len <= GOLPO_QJS_MAX_PATH_BYTES &&
+             strlen(r.error_path) == r.error_path_len),
+        "%s: path", src);
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_sandbox_fault(sb) == GOLPO_QJS_OK, "%s: faulted", src);
+}
+
+static void test_serializer(void) {
+  golpo_qjs_sandbox *sb = new_sandbox(128 << 20, 512 << 10, NULL, 60000000);
+  if (sb == NULL) return;
+  golpo_qjs_result r;
+  CHECK(eval(sb,
+             "globalThis.hits = 0;"
+             "const h = { get() { hits++; }, set(v) { hits++; } };"
+             "Object.defineProperty(Object.prototype, 'x', h);"
+             "Object.defineProperty(Array.prototype, '1', h);"
+             "globalThis.big = {}; for (let i = 0; i < 2e5; i++) big[i] = i;"
+             "function id(x) { return x; }"
+             "function echo(...a) { return a; }"
+             "0",
+             &r) == GOLPO_QJS_OK,
+        "serializer setup %s", r.error_message ? r.error_message : "");
+  golpo_qjs_result_free(&r);
+
+  const int32_t ok = GOLPO_QJS_OK, rej = GOLPO_QJS_E_REJECTED;
+  expect_value(sb, "({a: [1, 'two', {b: null}], c: 1.5, d: -0})", ok, 0);
+  expect_value(sb, "({get g() { hits++; }})", rej, GOLPO_QJS_REASON_ACCESSOR);
+  expect_value(sb, "new Proxy({}, { ownKeys() { hits++; return []; } })", rej,
+               GOLPO_QJS_REASON_PROXY);
+  expect_value(sb,
+               "(() => { const p = Proxy.revocable([], {}); p.revoke();"
+               " return [p.proxy]; })()",
+               rej, GOLPO_QJS_REASON_PROXY);
+  expect_value(sb, "(() => { const o = {}; o.o = [o]; return o; })()", rej,
+               GOLPO_QJS_REASON_CYCLE);
+  expect_value(sb,
+               "(() => { let v = 0; for (let i = 0; i < 1e5; i++) v = [v];"
+               " return v; })()",
+               rej, GOLPO_QJS_REASON_TOO_DEEP);
+  expect_value(sb, "new Array(4e9)", rej, GOLPO_QJS_REASON_TOO_MANY_ITEMS);
+  expect_value(sb, "({w: big})", rej, GOLPO_QJS_REASON_TOO_MANY_ITEMS);
+  expect_value(sb, "'x'.repeat(2 * 1024 * 1024 - 2)", ok, 0);
+  expect_value(sb, "'\\u0001'.repeat(400000)", rej, GOLPO_QJS_REASON_TOO_LARGE);
+  expect_value(sb, "'\\u00e9'.repeat(3e6)", rej, GOLPO_QJS_REASON_TOO_LARGE);
+  expect_value(sb, "({['k'.repeat(3e6)]: 1})", rej, GOLPO_QJS_REASON_TOO_LARGE);
+  expect_value(sb, "['ok', '\\ud800']", rej, GOLPO_QJS_REASON_INVALID_STRING);
+  expect_value(sb, "({['\\u202e\"\\n'.repeat(300) + '\\udfff']: 0})", rej,
+               GOLPO_QJS_REASON_INVALID_STRING);
+  expect_value(sb,
+               "(() => { let v = 1n; for (let i = 0; i < 31; i++)"
+               " v = {['\\u00e9'.repeat(200) + i]: v}; return v; })()",
+               rej, GOLPO_QJS_REASON_UNSUPPORTED_TYPE);
+  expect_value(sb, "[1, , 3]", rej, GOLPO_QJS_REASON_UNSUPPORTED_TYPE);
+  const char *exotic[] = {"new Date()", "/a/g", "new Map([[1, 2]])",
+                          "new Uint8Array(8)", "Promise.resolve()",
+                          "new Error('e')", "Object(1n)", "Symbol()", "10n",
+                          "NaN", "[undefined]", "new (class A {})()",
+                          "(function () { return arguments; })()", "() => 0"};
+  for (size_t i = 0; i < sizeof(exotic) / sizeof(exotic[0]); i++) {
+    expect_value(sb, exotic[i], rej, GOLPO_QJS_REASON_UNSUPPORTED_TYPE);
+  }
+  expect_value(sb, "hits", ok, 0);
+  CHECK(eval(sb, "hits", &r) == GOLPO_QJS_OK && r.json != NULL &&
+            strcmp(r.json, "0") == 0,
+        "plugin code ran during serialization: %s", r.json ? r.json : "");
+  golpo_qjs_result_free(&r);
+  trace("serializer free");
+  golpo_qjs_sandbox_free(sb);
+}
+
+static int32_t call_raw(golpo_qjs_sandbox *sb, const char *fn,
+                        const char *args, size_t len, golpo_qjs_result *out) {
+  return golpo_qjs_call(sb, fn, strlen(fn), args, len, out);
+}
+
+/* The argument reader on hostile bytes: malformed and mutated JSON, deep
+ * nesting, huge strings and invalid UTF-8. */
+static void test_arguments(void) {
+  golpo_qjs_sandbox *sb = new_sandbox(64 << 20, 512 << 10, NULL, 60000000);
+  if (sb == NULL) return;
+  golpo_qjs_result r;
+  CHECK(eval(sb, "function id(x) { return x; } 0", &r) == GOLPO_QJS_OK, "id");
+  golpo_qjs_result_free(&r);
+
+  const char *bad[] = {
+      "[", "[1,", "[{", "[{\"a\"", "[{\"a\":", "[\"\\u", "[\"\\ud800\\u",
+      "[\"\\", "[-", "[1e", "[1.", "[tru", "[\"\xff\"]", "[\"\xed\xa0\x80\"]",
+      "[\"\xf4\x90\x80\x80\"]", "[\"\xc0\xaf\"]", "[\"\xe2\x82\"]",
+      "[{\"a\":1,\"a\":2}]", "[1e999]", "[1]]", "[[]{}]",
+  };
+  for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+    trace(bad[i]);
+    int32_t code = call_raw(sb, "id", bad[i], strlen(bad[i]), &r);
+    CHECK(code == GOLPO_QJS_E_INVALID_ARGUMENT &&
+              r.reason != GOLPO_QJS_REASON_NONE,
+          "bad args %zu: %d", i, code);
+    golpo_qjs_result_free(&r);
+  }
+
+  /* 100000 nested arrays (far beyond the depth limit) and a 2 MiB string. */
+  size_t n = 200002;
+  char *deep = malloc(n + 1);
+  deep[0] = '[';
+  memset(deep + 1, '[', 100000);
+  memset(deep + 100001, ']', 100000);
+  deep[n - 1] = ']';
+  deep[n] = '\0';
+  CHECK(call_raw(sb, "id", deep, n, &r) == GOLPO_QJS_E_INVALID_ARGUMENT &&
+            r.reason == GOLPO_QJS_REASON_TOO_DEEP,
+        "deep args");
+  golpo_qjs_result_free(&r);
+  free(deep);
+
+  size_t big = 2 * 1024 * 1024;
+  char *s = malloc(big + 1);
+  memcpy(s, "[\"", 2);
+  memset(s + 2, 'x', big - 4);
+  memcpy(s + big - 2, "\"]", 2);
+  CHECK(call_raw(sb, "id", s, big, &r) == GOLPO_QJS_OK &&
+            r.json_len == big - 2,
+        "2 MiB args");
+  golpo_qjs_result_free(&r);
+  CHECK(call_raw(sb, "id", s, big + 1, &r) == GOLPO_QJS_E_INVALID_ARGUMENT,
+        "2 MiB + 1 args");
+  golpo_qjs_result_free(&r);
+  free(s);
+
+  /* Deterministic mutation fuzz of a valid document. */
+  const char *seed_doc =
+      "[{\"a\":[1,-2.5e3,true,false,null,\"\\u00e9\\ud834\\udd1e\\n\"],"
+      "\"__proto__\":{\"b\":{}},\"c\":\"\xc3\xa9\xf0\x9d\x84\x9e\"},[[[]]],0]";
+  size_t len = strlen(seed_doc);
+  char *buf = malloc(len + 1);
+  uint32_t state = 2404;
+  int outcomes[3] = {0, 0, 0};
+  for (int i = 0; i < 20000; i++) {
+    memcpy(buf, seed_doc, len + 1);
+    int edits = 1 + (int)(state % 4);
+    for (int e = 0; e < edits; e++) {
+      state = state * 1664525u + 1013904223u;
+      size_t at = (state >> 8) % len;
+      state = state * 1664525u + 1013904223u;
+      buf[at] = (char)(state >> 24);
+    }
+    state = state * 1664525u + 1013904223u;
+    size_t cut = len - (state >> 8) % 3; /* sometimes truncated */
+    int32_t code = call_raw(sb, "id", buf, cut, &r);
+    CHECK(code == GOLPO_QJS_OK || code == GOLPO_QJS_E_INVALID_ARGUMENT ||
+              code == GOLPO_QJS_E_REJECTED,
+          "fuzz %d: code %d", i, code);
+    outcomes[code == GOLPO_QJS_OK ? 0 : code == GOLPO_QJS_E_REJECTED ? 1 : 2]++;
+    golpo_qjs_result_free(&r);
+  }
+  free(buf);
+  CHECK(golpo_qjs_sandbox_fault(sb) == GOLPO_QJS_OK, "fuzz faulted");
+  if (getenv("GOLPO_QJS_TRACE") != NULL) {
+    fprintf(stderr, "fuzz: ok %d rejected %d invalid %d\n", outcomes[0],
+            outcomes[1], outcomes[2]);
+  }
+  trace("arguments free");
+  golpo_qjs_sandbox_free(sb);
+}
+
 int main(void) {
   test_lifecycle();
   test_limits();
   test_cancel();
   test_calls_and_jobs();
+  test_serializer();
+  test_arguments();
   if (failures != 0) {
     fprintf(stderr, "%d check(s) failed\n", failures);
     return 1;

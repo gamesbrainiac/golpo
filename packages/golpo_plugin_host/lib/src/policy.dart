@@ -41,3 +41,17 @@ const int maxEntryNameBytes = 255;
 
 /// Longest bundle or icon file name a manifest may give for an archive.
 const int maxPackageFileNameLength = 100;
+
+/// Largest serialised value crossing the sandbox boundary in either
+/// direction: 2 MB of JSON (plugin-sandbox spec, "Output size limit").
+/// Enforced in C by the shim; must equal `GOLPO_QJS_MAX_VALUE_BYTES`.
+const int maxPluginValueBytes = 2 * 1024 * 1024;
+
+/// Deepest nesting of arrays and objects in such a value: 32.
+/// Must equal `GOLPO_QJS_MAX_VALUE_DEPTH`.
+const int maxPluginValueDepth = 32;
+
+/// Most items in such a value: 5,000, counting every array element and
+/// every enumerable object property in the whole value. Must equal
+/// `GOLPO_QJS_MAX_VALUE_ITEMS`.
+const int maxPluginValueItems = 5000;

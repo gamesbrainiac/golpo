@@ -20,10 +20,12 @@
 #include "golpo_qjs.h"
 
 #include <limits.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -94,6 +96,24 @@ struct golpo_qjs_sandbox {
    * so reading a stack through it runs no plugin code even if the plugin
    * replaces Error.prototype.stack. */
   JSValue stack_getter;
+
+  /* Intrinsics captured at creation, before any plugin code runs, for the
+   * value boundary (task 2.4): the realm's Object.prototype and
+   * Array.prototype (the only prototypes a plain value may have, and the
+   * prototype of every argument object), the class ids of ordinary objects
+   * and arrays, and the `length` atom. */
+  JSValue object_proto;
+  JSValue array_proto;
+  JSClassID class_object;
+  JSClassID class_array;
+  JSAtom atom_length;
+
+  /* Soft allocation cap (0 = off): while set, the first single allocation
+   * larger than it is refused WITHOUT faulting the sandbox and
+   * soft_refused is set. Used only around one engine call of the
+   * serializer, whose refusal is then an ordinary rejection. */
+  size_t soft_cap;
+  bool soft_refused;
 };
 
 static bool sandbox_valid(const golpo_qjs_sandbox *sb) {
@@ -119,8 +139,16 @@ typedef union alloc_header {
 
 #define HDR sizeof(alloc_header)
 
+static bool soft_refuse(golpo_qjs_sandbox *sb, size_t size) {
+  if (sb->soft_cap == 0 || size <= sb->soft_cap) return false;
+  sb->soft_cap = 0;
+  sb->soft_refused = true;
+  return true;
+}
+
 static void *sb_malloc(void *opaque, size_t size) {
   golpo_qjs_sandbox *sb = opaque;
+  if (soft_refuse(sb, size)) return NULL;
   if (size > SIZE_MAX - HDR || size + HDR > sb->mem_limit - sb->mem_used) {
     set_fault(sb, GOLPO_QJS_E_MEMORY);
     return NULL;
@@ -165,6 +193,7 @@ static void *sb_realloc(void *opaque, void *ptr, size_t size) {
   size_t old = h->size;
   if (size > old) {
     size_t grow = size - old;
+    if (soft_refuse(sb, size)) return NULL;
     if (size > SIZE_MAX - HDR || grow > sb->mem_limit - sb->mem_used) {
       set_fault(sb, GOLPO_QJS_E_MEMORY);
       return NULL;
@@ -521,47 +550,1161 @@ static int32_t finish_exception(golpo_qjs_sandbox *sb, golpo_qjs_result *out) {
   return finish_thrown(sb, JS_GetException(sb->ctx), out);
 }
 
-/* SEAM (task 2.4): converts a value leaving the sandbox to JSON. This uses
- * the engine's C JSON serializer (JS_JSONStringify, never the plugin's
- * global `JSON`), which still calls getters and toJSON under the limits;
- * task 2.4 replaces it with the structural serializer. Consumes `v`. */
+/* ------------------------------------------------------------------------ */
+/* Values crossing the boundary (task 2.4). The rules are documented in
+ * golpo_qjs.h ("Values leaving the sandbox" / "Values entering the
+ * sandbox"); this section explains how each is enforced.
+ *
+ * Leaving: a structural serializer. It never calls JS_GetProperty,
+ * JS_ToString on an object, JS_JSONStringify or anything else that can
+ * reach plugin code. Objects are classified by the engine's own internal
+ * slots first (JS_IsProxy reads the class id, so no trap fires; then the
+ * class id and the [[Prototype]] slot, which JS_GetPrototype reads directly
+ * for a non-proxy), and properties are read with JS_GetOwnProperty, which
+ * returns a descriptor: a getter or setter is reported, never called. Only
+ * primitives (strings, numbers) are converted to text, which runs no JS.
+ * The walk recurses at most GOLPO_QJS_MAX_VALUE_DEPTH + 1 frames, every
+ * array length and key count is checked against the item limit before the
+ * elements are read, and every append is checked against the byte limit
+ * before the output buffer grows, so an oversized value is never
+ * materialised.
+ *
+ * Entering: a strict JSON reader that builds values with JS_NewObjectProto
+ * (on the intrinsic Object.prototype captured at creation), JS_NewArray
+ * and define-own-property calls only; it never looks up anything on the
+ * global object or a prototype, so no plugin code runs while arguments are
+ * created. */
+
+/* One step of a path: an array index, an object key (atom) or a symbol
+ * key. */
+enum { SEG_INDEX, SEG_ATOM, SEG_SYMBOL, SEG_TEXT };
+
+/* Key bytes kept per path step (plugin-controlled keys are cut here). */
+#define PATH_KEY_CAP 64
+/* Keys longer than this (in UTF-16 units) are not converted for a path. */
+#define PATH_KEY_CONVERT_MAX 4096
+/* How often (in values visited) the walk and the reader poll the limits. */
+#define POLL_EVERY 64
+
+typedef struct path_seg {
+  int kind;
+  uint32_t index;
+  JSAtom atom;                    /* SEG_ATOM (owned by the caller) */
+  char text[PATH_KEY_CAP + 1];    /* SEG_TEXT: first bytes of the key */
+  size_t text_len;
+  bool text_cut;
+} path_seg;
+
+typedef struct path_buf {
+  char s[GOLPO_QJS_MAX_PATH_BYTES + 1];
+  size_t len;
+  bool cut;
+} path_buf;
+
+static void path_put(path_buf *p, const char *s, size_t n) {
+  /* Room for the "..." that marks a cut path. */
+  const size_t room = GOLPO_QJS_MAX_PATH_BYTES - 3;
+  if (p->cut) return;
+  if (n > room - p->len) {
+    n = room - p->len;
+    p->cut = true;
+  }
+  memcpy(p->s + p->len, s, n);
+  p->len += n;
+}
+
+/* Decodes one code point of (possibly WTF-8) text; invalid bytes give
+ * U+FFFD. Returns the bytes consumed (>= 1). */
+static size_t utf8_decode(const unsigned char *s, size_t n, uint32_t *cp) {
+  unsigned c = s[0];
+  size_t need;
+  uint32_t v;
+  if (c < 0x80) {
+    *cp = c;
+    return 1;
+  } else if (c >= 0xC2 && c <= 0xDF) {
+    need = 1;
+    v = c & 0x1F;
+  } else if (c >= 0xE0 && c <= 0xEF) {
+    need = 2;
+    v = c & 0x0F;
+  } else if (c >= 0xF0 && c <= 0xF4) {
+    need = 3;
+    v = c & 0x07;
+  } else {
+    *cp = 0xFFFD;
+    return 1;
+  }
+  if (n < need + 1) {
+    *cp = 0xFFFD;
+    return 1;
+  }
+  for (size_t i = 1; i <= need; i++) {
+    if ((s[i] & 0xC0) != 0x80) {
+      *cp = 0xFFFD;
+      return 1;
+    }
+    v = (v << 6) | (s[i] & 0x3F);
+  }
+  *cp = v;
+  return need + 1;
+}
+
+/* Appends a key as `.name` (ASCII identifier) or `["..."]` with every
+ * character outside printable ASCII, `"` and `\` escaped. */
+static void path_put_key(path_buf *p, const char *key, size_t len, bool cut) {
+  bool ident = len > 0 && !cut;
+  for (size_t i = 0; ident && i < len; i++) {
+    unsigned char c = (unsigned char)key[i];
+    bool alpha = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                 c == '_' || c == '$';
+    ident = alpha || (i > 0 && c >= '0' && c <= '9');
+  }
+  if (ident) {
+    path_put(p, ".", 1);
+    path_put(p, key, len);
+    return;
+  }
+  path_put(p, "[\"", 2);
+  const unsigned char *s = (const unsigned char *)key;
+  size_t i = 0;
+  while (i < len) {
+    uint32_t cp;
+    i += utf8_decode(s + i, len - i, &cp);
+    char esc[16];
+    if (cp == '"' || cp == '\\') {
+      esc[0] = '\\';
+      esc[1] = (char)cp;
+      path_put(p, esc, 2);
+    } else if (cp >= 0x20 && cp < 0x7F) {
+      esc[0] = (char)cp;
+      path_put(p, esc, 1);
+    } else if (cp < 0x10000) {
+      snprintf(esc, sizeof esc, "\\u%04x", (unsigned)cp);
+      path_put(p, esc, 6);
+    } else {
+      uint32_t v = cp - 0x10000;
+      snprintf(esc, sizeof esc, "\\u%04x\\u%04x", 0xD800u + (v >> 10),
+               0xDC00u + (v & 0x3FF));
+      path_put(p, esc, 12);
+    }
+  }
+  if (cut) path_put(p, "...", 3);
+  path_put(p, "\"]", 2);
+}
+
+/* Copies at most PATH_KEY_CAP bytes of `key`, cut at a UTF-8 boundary. */
+static void seg_set_text(path_seg *seg, const char *key, size_t len) {
+  size_t n = utf8_cut(key, len, PATH_KEY_CAP);
+  memcpy(seg->text, key, n);
+  seg->text[n] = '\0';
+  seg->text_len = n;
+  seg->text_cut = n < len;
+}
+
+/* Renders `segs` as a path. Converting an atom key runs no JS (atoms are
+ * strings or symbols); a very long key is not converted at all. */
+static void path_render(JSContext *ctx, const path_seg *segs, int n,
+                        path_buf *p) {
+  p->len = 0;
+  p->cut = false;
+  path_put(p, "$", 1);
+  for (int i = 0; i < n; i++) {
+    const path_seg *seg = &segs[i];
+    char tmp[32];
+    switch (seg->kind) {
+      case SEG_INDEX:
+        snprintf(tmp, sizeof tmp, "[%u]", (unsigned)seg->index);
+        path_put(p, tmp, strlen(tmp));
+        break;
+      case SEG_SYMBOL:
+        path_put(p, "[symbol]", 8);
+        break;
+      case SEG_TEXT:
+        path_put_key(p, seg->text, seg->text_len, seg->text_cut);
+        break;
+      case SEG_ATOM: {
+        JSValue k = JS_AtomToString(ctx, seg->atom);
+        int64_t klen = -1;
+        if (JS_IsException(k)) {
+          clear_exception(ctx);
+        } else if (JS_GetLength(ctx, k, &klen) < 0) {
+          clear_exception(ctx);
+          klen = -1;
+        }
+        bool done = false;
+        if (klen >= 0 && klen <= PATH_KEY_CONVERT_MAX) {
+          size_t len = 0;
+          const char *c = JS_ToCStringLen(ctx, &len, k);
+          if (c != NULL) {
+            path_seg t;
+            seg_set_text(&t, c, len);
+            JS_FreeCString(ctx, c);
+            path_put_key(p, t.text, t.text_len, t.text_cut);
+            done = true;
+          } else {
+            clear_exception(ctx);
+          }
+        }
+        if (!done) path_put(p, "[\"...\"]", 7);
+        JS_FreeValue(ctx, k);
+        break;
+      }
+    }
+  }
+  if (p->cut) {
+    memcpy(p->s + p->len, "...", 3);
+    p->len += 3;
+  }
+  p->s[p->len] = '\0';
+}
+
+/* Records a refusal (reason, detail, message, path) in `out`. */
+static void result_reason(golpo_qjs_result *out, int32_t reason,
+                          int32_t detail, const char *message,
+                          const path_buf *path) {
+  out->reason = reason;
+  out->detail = detail;
+  copy_text(message, &out->error_message, &out->error_message_len);
+  copy_bytes(path->s, path->len, GOLPO_QJS_MAX_PATH_BYTES, &out->error_path,
+             &out->error_path_len);
+}
+
+/* Walk status. */
+enum { ST_OK = 0, ST_REJECT, ST_FAULT, ST_HOST_OOM };
+
+typedef struct ser {
+  golpo_qjs_sandbox *sb;
+  JSContext *ctx;
+  char *buf;
+  size_t len, cap;
+  size_t items;
+  unsigned visits;
+  int depth; /* containers currently open */
+  void *ancestors[GOLPO_QJS_MAX_VALUE_DEPTH];
+  path_seg *path; /* GOLPO_QJS_MAX_VALUE_DEPTH + 1 steps */
+  int path_len;
+  int32_t reason, detail;
+  char message[192];
+  path_buf where;
+} ser;
+
+static int ser_reject(ser *s, int32_t reason, int32_t detail,
+                      const char *message) {
+  /* A refusal noticed after a fault (an engine call hit a limit) is the
+   * fault. */
+  if (s->sb->fault != GOLPO_QJS_OK) return ST_FAULT;
+  s->reason = reason;
+  s->detail = detail;
+  snprintf(s->message, sizeof s->message, "%s", message);
+  path_render(s->ctx, s->path, s->path_len, &s->where);
+  return ST_REJECT;
+}
+
+/* An engine call failed: a limit fault, or an engine error (cleared). */
+static int ser_engine_error(ser *s, const char *what) {
+  if (s->sb->fault != GOLPO_QJS_OK) return ST_FAULT;
+  clear_exception(s->ctx);
+  if (s->sb->fault != GOLPO_QJS_OK) return ST_FAULT;
+  return ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                    GOLPO_QJS_DETAIL_UNLISTABLE, what);
+}
+
+static int ser_poll(ser *s) {
+  if (++s->visits % POLL_EVERY == 0 && limits_tripped(s->sb)) return ST_FAULT;
+  return ST_OK;
+}
+
+/* Checks that `n` more bytes fit the output limit and the buffer holds
+ * them. */
+static int ser_reserve(ser *s, size_t n) {
+  if (n > GOLPO_QJS_MAX_VALUE_BYTES - s->len) {
+    return ser_reject(s, GOLPO_QJS_REASON_TOO_LARGE, GOLPO_QJS_DETAIL_NONE,
+                      "value larger than 2 MiB of JSON");
+  }
+  if (s->len + n > s->cap) {
+    size_t cap = s->cap < 256 ? 256 : s->cap;
+    while (cap < s->len + n) cap *= 2;
+    if (cap > GOLPO_QJS_MAX_VALUE_BYTES) cap = GOLPO_QJS_MAX_VALUE_BYTES;
+    char *b = realloc(s->buf, cap + 1);
+    if (b == NULL) return ST_HOST_OOM;
+    s->buf = b;
+    s->cap = cap;
+  }
+  return ST_OK;
+}
+
+static int ser_put(ser *s, const char *p, size_t n) {
+  int st = ser_reserve(s, n);
+  if (st != ST_OK) return st;
+  memcpy(s->buf + s->len, p, n);
+  s->len += n;
+  return ST_OK;
+}
+
+/* Writes a JS string (primitive) as a JSON string. */
+static int ser_string(ser *s, JSValueConst str) {
+  JSContext *ctx = s->ctx;
+  int64_t units = 0;
+  /* The length of a string primitive is read from the string itself. */
+  if (JS_GetLength(ctx, str, &units) < 0) {
+    return ser_engine_error(s, "string length unavailable");
+  }
+  /* Every UTF-16 unit needs at least one byte, plus the quotes: refuse
+   * before converting (which would allocate up to 3 bytes per unit). */
+  if ((uint64_t)units > GOLPO_QJS_MAX_VALUE_BYTES ||
+      (size_t)units + 2 > GOLPO_QJS_MAX_VALUE_BYTES - s->len) {
+    return ser_reject(s, GOLPO_QJS_REASON_TOO_LARGE, GOLPO_QJS_DETAIL_NONE,
+                      "value larger than 2 MiB of JSON");
+  }
+  size_t len = 0;
+  /* cesu8 = false: a surrogate pair becomes one 4-byte sequence, a lone
+   * surrogate stays a 3-byte ED A0..BF xx sequence, detected below. */
+  const char *c = JS_ToCStringLen2(ctx, &len, str, false);
+  if (c == NULL) return ser_engine_error(s, "string conversion failed");
+  int st = ser_put(s, "\"", 1);
+  const unsigned char *u = (const unsigned char *)c;
+  size_t run = 0; /* start of the pending run of bytes copied as-is */
+  for (size_t i = 0; st == ST_OK && i < len; i++) {
+    unsigned char b = u[i];
+    if (b == 0xED && i + 1 < len && u[i + 1] >= 0xA0) {
+      st = ser_reject(s, GOLPO_QJS_REASON_INVALID_STRING,
+                      GOLPO_QJS_DETAIL_NONE,
+                      "string contains a lone surrogate");
+      break;
+    }
+    if (b >= 0x20 && b != '"' && b != '\\') continue;
+    if (i > run) st = ser_put(s, c + run, i - run);
+    if (st != ST_OK) break;
+    char esc[8];
+    size_t n = 2;
+    esc[0] = '\\';
+    switch (b) {
+      case '"': esc[1] = '"'; break;
+      case '\\': esc[1] = '\\'; break;
+      case '\b': esc[1] = 'b'; break;
+      case '\f': esc[1] = 'f'; break;
+      case '\n': esc[1] = 'n'; break;
+      case '\r': esc[1] = 'r'; break;
+      case '\t': esc[1] = 't'; break;
+      default:
+        snprintf(esc, sizeof esc, "\\u%04x", (unsigned)b);
+        n = 6;
+    }
+    st = ser_put(s, esc, n);
+    run = i + 1;
+  }
+  if (st == ST_OK && len > run) st = ser_put(s, c + run, len - run);
+  if (st == ST_OK) st = ser_put(s, "\"", 1);
+  JS_FreeCString(ctx, c);
+  return st;
+}
+
+static int ser_number(ser *s, JSValueConst v) {
+  char tmp[32];
+  if (JS_VALUE_GET_TAG(v) == JS_TAG_INT) {
+    int n = snprintf(tmp, sizeof tmp, "%d", (int)JS_VALUE_GET_INT(v));
+    return ser_put(s, tmp, (size_t)n);
+  }
+  double d = 0;
+  if (JS_ToFloat64(s->ctx, &d, v) < 0) {
+    return ser_engine_error(s, "number conversion failed");
+  }
+  if (!isfinite(d)) {
+    return ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                      GOLPO_QJS_DETAIL_NON_FINITE,
+                      "unsupported value: non-finite number");
+  }
+  /* Integral values below 2^53 print as their digits (Number::toString
+   * does the same; -0 prints as "0"). Others use the engine's own
+   * Number::toString, which is locale-independent and runs no JS. */
+  if (d == trunc(d) && fabs(d) < 9007199254740992.0) {
+    int n = snprintf(tmp, sizeof tmp, "%lld", (long long)d);
+    return ser_put(s, tmp, (size_t)n);
+  }
+  size_t len = 0;
+  const char *c = JS_ToCStringLen(s->ctx, &len, v);
+  if (c == NULL) return ser_engine_error(s, "number conversion failed");
+  int st = ser_put(s, c, len);
+  JS_FreeCString(s->ctx, c);
+  return st;
+}
+
+static int ser_value(ser *s, JSValueConst v);
+
+static int ser_array(ser *s, JSValueConst arr) {
+  JSContext *ctx = s->ctx;
+  JSPropertyDescriptor d;
+  int r = JS_GetOwnProperty(ctx, &d, arr, s->sb->atom_length);
+  if (r <= 0) return ser_engine_error(s, "array length unavailable");
+  double len = -1;
+  if (!(d.flags & JS_PROP_GETSET) && JS_IsNumber(d.value)) {
+    JS_ToFloat64(ctx, &len, d.value);
+  }
+  JS_FreeValue(ctx, d.value);
+  JS_FreeValue(ctx, d.getter);
+  JS_FreeValue(ctx, d.setter);
+  if (!(len >= 0)) return ser_engine_error(s, "array length unavailable");
+  if (len > (double)(GOLPO_QJS_MAX_VALUE_ITEMS - s->items)) {
+    return ser_reject(s, GOLPO_QJS_REASON_TOO_MANY_ITEMS,
+                      GOLPO_QJS_DETAIL_NONE, "more than 5000 items");
+  }
+  uint32_t n = (uint32_t)len;
+  s->items += n;
+  int st = ser_put(s, "[", 1);
+  for (uint32_t i = 0; st == ST_OK && i < n; i++) {
+    if (i > 0 && (st = ser_put(s, ",", 1)) != ST_OK) break;
+    path_seg *seg = &s->path[s->path_len++];
+    seg->kind = SEG_INDEX;
+    seg->index = i;
+    /* Indices below 2^31 are tagged-integer atoms: no allocation. */
+    JSAtom atom = JS_NewAtomUInt32(ctx, i);
+    if (atom == JS_ATOM_NULL) {
+      st = ser_engine_error(s, "array index unavailable");
+    } else {
+      r = JS_GetOwnProperty(ctx, &d, arr, atom);
+      JS_FreeAtom(ctx, atom);
+      if (r < 0) {
+        st = ser_engine_error(s, "array element unavailable");
+      } else if (r == 0) {
+        st = ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                        GOLPO_QJS_DETAIL_ARRAY_HOLE,
+                        "unsupported value: array hole");
+      } else {
+        if (d.flags & JS_PROP_GETSET) {
+          st = ser_reject(s, GOLPO_QJS_REASON_ACCESSOR, GOLPO_QJS_DETAIL_NONE,
+                          "accessor property (getter or setter)");
+        } else if (JS_IsUndefined(d.value)) {
+          st = ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                          GOLPO_QJS_DETAIL_UNDEFINED,
+                          "unsupported value: undefined in an array");
+        } else {
+          st = ser_value(s, d.value);
+        }
+        JS_FreeValue(ctx, d.value);
+        JS_FreeValue(ctx, d.getter);
+        JS_FreeValue(ctx, d.setter);
+      }
+    }
+    s->path_len--;
+  }
+  if (st == ST_OK) st = ser_put(s, "]", 1);
+  return st;
+}
+
+static int ser_object(ser *s, JSValueConst obj) {
+  JSContext *ctx = s->ctx;
+  golpo_qjs_sandbox *sb = s->sb;
+  JSPropertyEnum *tab = NULL;
+  uint32_t n = 0;
+  /* Listing the keys allocates one table of (keys * sizeof(JSPropertyEnum))
+   * bytes after counting them natively. A table larger than the items still
+   * allowed is refused softly (no fault, see sb_malloc), so an object with
+   * a million keys is rejected without materialising its key list. */
+  size_t left = GOLPO_QJS_MAX_VALUE_ITEMS - s->items;
+  sb->soft_cap = (left + 1) * sizeof(JSPropertyEnum);
+  sb->soft_refused = false;
+  int r = JS_GetOwnPropertyNames(
+      ctx, &tab, &n, obj,
+      JS_GPN_STRING_MASK | JS_GPN_SYMBOL_MASK | JS_GPN_ENUM_ONLY);
+  sb->soft_cap = 0;
+  if (r < 0) {
+    if (sb->soft_refused && sb->fault == GOLPO_QJS_OK) {
+      clear_exception(ctx);
+      return ser_reject(s, GOLPO_QJS_REASON_TOO_MANY_ITEMS,
+                        GOLPO_QJS_DETAIL_NONE, "more than 5000 items");
+    }
+    return ser_engine_error(s, "object keys could not be listed");
+  }
+  if (n > left) {
+    JS_FreePropertyEnum(ctx, tab, n);
+    return ser_reject(s, GOLPO_QJS_REASON_TOO_MANY_ITEMS,
+                      GOLPO_QJS_DETAIL_NONE, "more than 5000 items");
+  }
+  s->items += n;
+  int st = ser_put(s, "{", 1);
+  bool first = true;
+  for (uint32_t i = 0; st == ST_OK && i < n; i++) {
+    JSAtom atom = tab[i].atom;
+    path_seg *seg = &s->path[s->path_len++];
+    seg->kind = SEG_ATOM;
+    seg->atom = atom;
+    JSValue key = JS_AtomToValue(ctx, atom);
+    if (JS_IsException(key)) {
+      st = ser_engine_error(s, "property key unavailable");
+    } else if (!JS_IsString(key)) {
+      seg->kind = SEG_SYMBOL;
+      st = ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                      GOLPO_QJS_DETAIL_SYMBOL_KEY,
+                      "unsupported value: symbol-keyed property");
+    } else {
+      JSPropertyDescriptor d;
+      r = JS_GetOwnProperty(ctx, &d, obj, atom);
+      if (r < 0) {
+        st = ser_engine_error(s, "property unavailable");
+      } else if (r > 0) {
+        if (d.flags & JS_PROP_GETSET) {
+          st = ser_reject(s, GOLPO_QJS_REASON_ACCESSOR, GOLPO_QJS_DETAIL_NONE,
+                          "accessor property (getter or setter)");
+        } else if (!JS_IsUndefined(d.value)) {
+          /* undefined-valued properties are omitted, as in JSON. */
+          if (!first) st = ser_put(s, ",", 1);
+          first = false;
+          if (st == ST_OK) st = ser_string(s, key);
+          if (st == ST_OK) st = ser_put(s, ":", 1);
+          if (st == ST_OK) st = ser_value(s, d.value);
+        }
+        JS_FreeValue(ctx, d.value);
+        JS_FreeValue(ctx, d.getter);
+        JS_FreeValue(ctx, d.setter);
+      }
+      /* r == 0 cannot happen (no JS ran since the keys were listed); the
+       * key is skipped. */
+    }
+    JS_FreeValue(ctx, key);
+    s->path_len--;
+  }
+  JS_FreePropertyEnum(ctx, tab, n);
+  if (st == ST_OK) st = ser_put(s, "}", 1);
+  return st;
+}
+
+static int ser_container(ser *s, JSValueConst v) {
+  JSContext *ctx = s->ctx;
+  golpo_qjs_sandbox *sb = s->sb;
+  /* The class id, read directly: no trap of a proxy (live or revoked) can
+   * fire before this. */
+  if (JS_IsProxy(v)) {
+    return ser_reject(s, GOLPO_QJS_REASON_PROXY, GOLPO_QJS_DETAIL_NONE,
+                      "proxy object");
+  }
+  void *self = JS_VALUE_GET_PTR(v);
+  for (int i = 0; i < s->depth; i++) {
+    if (s->ancestors[i] == self) {
+      return ser_reject(s, GOLPO_QJS_REASON_CYCLE, GOLPO_QJS_DETAIL_NONE,
+                        "cyclic value (an object contains itself)");
+    }
+  }
+  if (s->depth + 1 > GOLPO_QJS_MAX_VALUE_DEPTH) {
+    return ser_reject(s, GOLPO_QJS_REASON_TOO_DEEP, GOLPO_QJS_DETAIL_NONE,
+                      "nested deeper than 32 levels");
+  }
+  JSClassID cls = JS_GetClassID(v);
+  if (JS_IsFunction(ctx, v)) {
+    return ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                      GOLPO_QJS_DETAIL_FUNCTION,
+                      "unsupported value: function");
+  }
+  if (cls != sb->class_array && cls != sb->class_object) {
+    char msg[128];
+    JSAtom name = JS_GetClassName(sb->rt, cls);
+    const char *cname = name != JS_ATOM_NULL ? JS_AtomToCString(ctx, name)
+                                             : NULL;
+    snprintf(msg, sizeof msg, "unsupported value: %.64s object",
+             cname != NULL ? cname : "exotic");
+    if (cname != NULL) JS_FreeCString(ctx, cname);
+    if (name != JS_ATOM_NULL) JS_FreeAtom(ctx, name);
+    clear_exception(ctx);
+    return ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                      GOLPO_QJS_DETAIL_EXOTIC, msg);
+  }
+  /* The [[Prototype]] slot, read directly for a non-proxy. */
+  JSValue proto = JS_GetPrototype(ctx, v);
+  if (JS_IsException(proto)) return ser_engine_error(s, "prototype unavailable");
+  bool plain;
+  if (cls == sb->class_array) {
+    plain = JS_IsObject(proto) &&
+            JS_VALUE_GET_PTR(proto) == JS_VALUE_GET_PTR(sb->array_proto);
+  } else {
+    plain = JS_IsNull(proto) ||
+            (JS_IsObject(proto) &&
+             JS_VALUE_GET_PTR(proto) == JS_VALUE_GET_PTR(sb->object_proto));
+  }
+  JS_FreeValue(ctx, proto);
+  if (!plain) {
+    return ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                      GOLPO_QJS_DETAIL_PROTOTYPE,
+                      "unsupported value: object with a non-plain prototype");
+  }
+  s->ancestors[s->depth++] = self;
+  int st = cls == sb->class_array ? ser_array(s, v) : ser_object(s, v);
+  s->depth--;
+  return st;
+}
+
+static int ser_value(ser *s, JSValueConst v) {
+  int st = ser_poll(s);
+  if (st != ST_OK) return st;
+  switch (JS_VALUE_GET_NORM_TAG(v)) {
+    case JS_TAG_NULL:
+      return ser_put(s, "null", 4);
+    case JS_TAG_BOOL:
+      return JS_VALUE_GET_BOOL(v) ? ser_put(s, "true", 4)
+                                  : ser_put(s, "false", 5);
+    case JS_TAG_INT:
+    case JS_TAG_FLOAT64:
+      return ser_number(s, v);
+    case JS_TAG_STRING:
+    case JS_TAG_STRING_ROPE:
+      return ser_string(s, v);
+    case JS_TAG_OBJECT:
+      return ser_container(s, v);
+    case JS_TAG_SYMBOL:
+      return ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                        GOLPO_QJS_DETAIL_SYMBOL, "unsupported value: symbol");
+    case JS_TAG_BIG_INT:
+    case JS_TAG_SHORT_BIG_INT:
+      return ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                        GOLPO_QJS_DETAIL_BIGINT, "unsupported value: BigInt");
+    case JS_TAG_UNDEFINED:
+      return ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                        GOLPO_QJS_DETAIL_UNDEFINED,
+                        "unsupported value: undefined");
+    default:
+      return ser_reject(s, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                        GOLPO_QJS_DETAIL_NONE, "unsupported value");
+  }
+}
+
+/* Converts a value leaving the sandbox to JSON with the structural
+ * serializer. A top-level undefined has no JSON (json stays NULL).
+ * Consumes `v`. */
 static int32_t value_to_json(golpo_qjs_sandbox *sb, JSValue v,
                              golpo_qjs_result *out) {
   JSContext *ctx = sb->ctx;
-  JSValue s = JS_JSONStringify(ctx, v, JS_UNDEFINED, JS_UNDEFINED);
+  if (JS_IsUndefined(v)) return result_code(out, GOLPO_QJS_OK, NULL);
+  path_seg path[GOLPO_QJS_MAX_VALUE_DEPTH + 1];
+  ser s;
+  memset(&s, 0, sizeof s);
+  s.sb = sb;
+  s.ctx = ctx;
+  s.path = path;
+  int st = ser_value(&s, v);
   JS_FreeValue(ctx, v);
-  if (JS_IsException(s)) return finish_exception(sb, out);
-  if (sb->fault != GOLPO_QJS_OK) {
-    JS_FreeValue(ctx, s);
-    return result_code(out, sb->fault, fault_message(sb->fault));
-  }
-  if (JS_IsString(s)) {
-    size_t len = 0;
-    const char *c = JS_ToCStringLen(ctx, &len, s);
-    bool ok = false;
-    if (c != NULL) {
-      ok = copy_bytes(c, len, SIZE_MAX - 1, &out->json, &out->json_len);
-      JS_FreeCString(ctx, c);
-    } else {
-      clear_exception(ctx);
-    }
-    JS_FreeValue(ctx, s);
-    if (!ok) {
-      set_fault(sb, GOLPO_QJS_E_MEMORY);
+  if (sb->fault != GOLPO_QJS_OK) st = ST_FAULT;
+  switch (st) {
+    case ST_OK:
+      s.buf[s.len] = '\0'; /* cap + 1 bytes were allocated */
+      out->json = s.buf;
+      out->json_len = s.len;
+      return result_code(out, GOLPO_QJS_OK, NULL);
+    case ST_REJECT:
+      free(s.buf);
+      result_reason(out, s.reason, s.detail, s.message, &s.where);
+      return result_code(out, GOLPO_QJS_E_REJECTED, NULL);
+    case ST_FAULT:
+      free(s.buf);
       return result_code(out, sb->fault, fault_message(sb->fault));
-    }
-  } else {
-    JS_FreeValue(ctx, s); /* undefined: no JSON form */
+    default:
+      free(s.buf);
+      return result_code(out, GOLPO_QJS_E_INTERNAL, "out of host memory");
   }
-  return result_code(out, GOLPO_QJS_OK, NULL);
 }
 
-/* SEAM (task 2.4): builds the arguments array from host JSON with the
- * engine's C JSON parser (JS_ParseJSON), which defines properties instead of
- * assigning them, so setters planted on Object.prototype never run and a
- * replaced global `JSON` is irrelevant. `buf` is NUL-terminated. */
-static JSValue json_to_value(JSContext *ctx, const char *buf, size_t len) {
-  return JS_ParseJSON(ctx, buf, len, "<arguments>");
+/* ------------------------------------------------------------------------ */
+/* Strict JSON reader for host arguments. */
+
+typedef struct reader {
+  golpo_qjs_sandbox *sb;
+  JSContext *ctx;
+  const unsigned char *p, *end;
+  char *scratch; /* decoded string bytes; as large as the whole input */
+  size_t items;
+  unsigned visits;
+  int depth;
+  path_seg path[GOLPO_QJS_MAX_VALUE_DEPTH + 2];
+  int path_len;
+  int32_t reason, detail;
+  char message[192];
+  path_buf where;
+} reader;
+
+static int rd_reject(reader *r, int32_t reason, int32_t detail,
+                     const char *message) {
+  if (r->sb->fault != GOLPO_QJS_OK) return ST_FAULT;
+  r->reason = reason;
+  r->detail = detail;
+  snprintf(r->message, sizeof r->message, "arguments: %s", message);
+  path_render(r->ctx, r->path, r->path_len, &r->where);
+  return ST_REJECT;
+}
+
+static int rd_malformed(reader *r, const char *what) {
+  return rd_reject(r, GOLPO_QJS_REASON_MALFORMED_JSON, GOLPO_QJS_DETAIL_NONE,
+                   what);
+}
+
+/* A failed engine call while building: a limit fault, or out of memory. */
+static int rd_engine_error(reader *r) {
+  if (r->sb->fault == GOLPO_QJS_OK) set_fault(r->sb, GOLPO_QJS_E_MEMORY);
+  clear_exception(r->ctx);
+  return ST_FAULT;
+}
+
+static void rd_ws(reader *r) {
+  while (r->p < r->end &&
+         (*r->p == ' ' || *r->p == '\t' || *r->p == '\n' || *r->p == '\r')) {
+    r->p++;
+  }
+}
+
+static int hex4(const unsigned char *p, uint32_t *v) {
+  *v = 0;
+  for (int i = 0; i < 4; i++) {
+    unsigned c = p[i];
+    unsigned d;
+    if (c >= '0' && c <= '9') d = c - '0';
+    else if (c >= 'a' && c <= 'f') d = c - 'a' + 10;
+    else if (c >= 'A' && c <= 'F') d = c - 'A' + 10;
+    else return -1;
+    *v = (*v << 4) | d;
+  }
+  return 0;
+}
+
+static size_t utf8_put(char *q, uint32_t cp) {
+  unsigned char *u = (unsigned char *)q;
+  if (cp < 0x80) {
+    u[0] = (unsigned char)cp;
+    return 1;
+  } else if (cp < 0x800) {
+    u[0] = (unsigned char)(0xC0 | (cp >> 6));
+    u[1] = (unsigned char)(0x80 | (cp & 0x3F));
+    return 2;
+  } else if (cp < 0x10000) {
+    u[0] = (unsigned char)(0xE0 | (cp >> 12));
+    u[1] = (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
+    u[2] = (unsigned char)(0x80 | (cp & 0x3F));
+    return 3;
+  }
+  u[0] = (unsigned char)(0xF0 | (cp >> 18));
+  u[1] = (unsigned char)(0x80 | ((cp >> 12) & 0x3F));
+  u[2] = (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
+  u[3] = (unsigned char)(0x80 | (cp & 0x3F));
+  return 4;
+}
+
+/* Length of the strictly valid UTF-8 sequence at `s` (no overlong form, no
+ * surrogate, at most U+10FFFF), or 0. */
+static size_t utf8_valid(const unsigned char *s, size_t n) {
+  unsigned c = s[0];
+  if (c < 0x80) return 1;
+  if (c >= 0xC2 && c <= 0xDF) {
+    return n >= 2 && (s[1] & 0xC0) == 0x80 ? 2 : 0;
+  }
+  if (c >= 0xE0 && c <= 0xEF) {
+    if (n < 3 || (s[1] & 0xC0) != 0x80 || (s[2] & 0xC0) != 0x80) return 0;
+    if (c == 0xE0 && s[1] < 0xA0) return 0; /* overlong */
+    if (c == 0xED && s[1] >= 0xA0) return 0; /* surrogate */
+    return 3;
+  }
+  if (c >= 0xF0 && c <= 0xF4) {
+    if (n < 4 || (s[1] & 0xC0) != 0x80 || (s[2] & 0xC0) != 0x80 ||
+        (s[3] & 0xC0) != 0x80) {
+      return 0;
+    }
+    if (c == 0xF0 && s[1] < 0x90) return 0; /* overlong */
+    if (c == 0xF4 && s[1] >= 0x90) return 0; /* above U+10FFFF */
+    return 4;
+  }
+  return 0;
+}
+
+/* Reads a JSON string at r->p (on '"') into r->scratch; *len = bytes. */
+static int rd_string(reader *r, size_t *len) {
+  r->p++; /* opening quote */
+  char *q = r->scratch;
+  for (;;) {
+    if (r->p >= r->end) return rd_malformed(r, "unterminated string");
+    unsigned c = *r->p;
+    if (c == '"') {
+      r->p++;
+      break;
+    }
+    if (c < 0x20) return rd_malformed(r, "control character in a string");
+    if (c == '\\') {
+      if (r->end - r->p < 2) return rd_malformed(r, "unterminated string");
+      unsigned e = r->p[1];
+      r->p += 2;
+      switch (e) {
+        case '"': *q++ = '"'; break;
+        case '\\': *q++ = '\\'; break;
+        case '/': *q++ = '/'; break;
+        case 'b': *q++ = '\b'; break;
+        case 'f': *q++ = '\f'; break;
+        case 'n': *q++ = '\n'; break;
+        case 'r': *q++ = '\r'; break;
+        case 't': *q++ = '\t'; break;
+        case 'u': {
+          uint32_t cp, lo;
+          if (r->end - r->p < 4 || hex4(r->p, &cp) < 0) {
+            return rd_malformed(r, "invalid \\u escape");
+          }
+          r->p += 4;
+          if (cp >= 0xD800 && cp <= 0xDBFF) {
+            if (r->end - r->p < 6 || r->p[0] != '\\' || r->p[1] != 'u' ||
+                hex4(r->p + 2, &lo) < 0 || lo < 0xDC00 || lo > 0xDFFF) {
+              return rd_reject(r, GOLPO_QJS_REASON_INVALID_STRING,
+                               GOLPO_QJS_DETAIL_NONE,
+                               "string contains a lone surrogate");
+            }
+            r->p += 6;
+            cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+          } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+            return rd_reject(r, GOLPO_QJS_REASON_INVALID_STRING,
+                             GOLPO_QJS_DETAIL_NONE,
+                             "string contains a lone surrogate");
+          }
+          q += utf8_put(q, cp);
+          break;
+        }
+        default:
+          return rd_malformed(r, "invalid escape");
+      }
+      continue;
+    }
+    size_t n = utf8_valid(r->p, (size_t)(r->end - r->p));
+    if (n == 0) {
+      return rd_reject(r, GOLPO_QJS_REASON_INVALID_STRING,
+                       GOLPO_QJS_DETAIL_NONE, "string is not valid UTF-8");
+    }
+    memcpy(q, r->p, n);
+    q += n;
+    r->p += n;
+  }
+  *len = (size_t)(q - r->scratch);
+  return ST_OK;
+}
+
+#define NUMBER_TOKEN_MAX 64
+
+static int rd_number(reader *r, JSValue *out) {
+  const unsigned char *start = r->p, *p = r->p, *end = r->end;
+  if (p < end && *p == '-') p++;
+  if (p >= end) return rd_malformed(r, "invalid number");
+  if (*p == '0') {
+    p++;
+  } else if (*p >= '1' && *p <= '9') {
+    while (p < end && *p >= '0' && *p <= '9') p++;
+  } else {
+    return rd_malformed(r, "invalid number");
+  }
+  if (p < end && *p == '.') {
+    p++;
+    if (p >= end || *p < '0' || *p > '9') return rd_malformed(r, "invalid number");
+    while (p < end && *p >= '0' && *p <= '9') p++;
+  }
+  if (p < end && (*p == 'e' || *p == 'E')) {
+    p++;
+    if (p < end && (*p == '+' || *p == '-')) p++;
+    if (p >= end || *p < '0' || *p > '9') return rd_malformed(r, "invalid number");
+    while (p < end && *p >= '0' && *p <= '9') p++;
+  }
+  size_t n = (size_t)(p - start);
+  if (n > NUMBER_TOKEN_MAX) return rd_malformed(r, "number literal too long");
+  r->p = p;
+  /* The grammar is checked above; the conversion (correctly rounded, locale
+   * independent) is the engine's. JS_ParseJSON of a lone number creates no
+   * object and consults no global. */
+  char tok[NUMBER_TOKEN_MAX + 1];
+  memcpy(tok, start, n);
+  tok[n] = '\0';
+  JSValue v = JS_ParseJSON(r->ctx, tok, n, "<number>");
+  if (JS_IsException(v)) return rd_engine_error(r);
+  double d = 0;
+  if (!JS_IsNumber(v) || JS_ToFloat64(r->ctx, &d, v) < 0) {
+    JS_FreeValue(r->ctx, v);
+    return rd_engine_error(r);
+  }
+  if (!isfinite(d)) {
+    JS_FreeValue(r->ctx, v);
+    return rd_reject(r, GOLPO_QJS_REASON_UNSUPPORTED_TYPE,
+                     GOLPO_QJS_DETAIL_NON_FINITE,
+                     "number out of the finite range");
+  }
+  *out = v;
+  return ST_OK;
+}
+
+static bool rd_literal(reader *r, const char *word) {
+  size_t n = strlen(word);
+  if ((size_t)(r->end - r->p) < n || memcmp(r->p, word, n) != 0) return false;
+  r->p += n;
+  return true;
+}
+
+static int rd_value(reader *r, JSValue *out);
+
+static int rd_item(reader *r) {
+  if (r->items >= GOLPO_QJS_MAX_VALUE_ITEMS) {
+    return rd_reject(r, GOLPO_QJS_REASON_TOO_MANY_ITEMS, GOLPO_QJS_DETAIL_NONE,
+                     "more than 5000 items");
+  }
+  r->items++;
+  return ST_OK;
+}
+
+static int rd_array(reader *r, JSValue *out) {
+  JSContext *ctx = r->ctx;
+  r->p++; /* '[' */
+  JSValue arr = JS_NewArray(ctx);
+  if (JS_IsException(arr)) return rd_engine_error(r);
+  int st = ST_OK;
+  rd_ws(r);
+  if (r->p < r->end && *r->p == ']') {
+    r->p++;
+  } else {
+    for (uint32_t i = 0;; i++) {
+      path_seg *seg = &r->path[r->path_len++];
+      seg->kind = SEG_INDEX;
+      seg->index = i;
+      JSValue v = JS_UNDEFINED;
+      st = rd_item(r);
+      if (st == ST_OK) st = rd_value(r, &v);
+      if (st == ST_OK &&
+          JS_DefinePropertyValueUint32(ctx, arr, i, v, JS_PROP_C_W_E) < 0) {
+        st = rd_engine_error(r);
+      }
+      if (st != ST_OK) break;
+      r->path_len--;
+      rd_ws(r);
+      if (r->p < r->end && *r->p == ',') {
+        r->p++;
+        continue;
+      }
+      if (r->p < r->end && *r->p == ']') {
+        r->p++;
+        break;
+      }
+      st = rd_malformed(r, "expected ',' or ']'");
+      break;
+    }
+  }
+  if (st != ST_OK) {
+    JS_FreeValue(ctx, arr);
+    return st;
+  }
+  *out = arr;
+  return ST_OK;
+}
+
+static int rd_object(reader *r, JSValue *out) {
+  JSContext *ctx = r->ctx;
+  r->p++; /* '{' */
+  JSValue obj = JS_NewObjectProto(ctx, r->sb->object_proto);
+  if (JS_IsException(obj)) return rd_engine_error(r);
+  int st = ST_OK;
+  rd_ws(r);
+  if (r->p < r->end && *r->p == '}') {
+    r->p++;
+  } else {
+    for (;;) {
+      rd_ws(r);
+      if (r->p >= r->end || *r->p != '"') {
+        st = rd_malformed(r, "expected a string key");
+        break;
+      }
+      size_t klen = 0;
+      st = rd_string(r, &klen);
+      if (st != ST_OK) break;
+      path_seg *seg = &r->path[r->path_len++];
+      seg->kind = SEG_TEXT;
+      seg_set_text(seg, r->scratch, klen);
+      JSAtom atom = JS_NewAtomLen(ctx, r->scratch, klen);
+      if (atom == JS_ATOM_NULL) {
+        st = rd_engine_error(r);
+        break;
+      }
+      /* A repeated key would silently replace the first value. */
+      int has = JS_GetOwnProperty(ctx, NULL, obj, atom);
+      if (has != 0) {
+        JS_FreeAtom(ctx, atom);
+        st = has < 0 ? rd_engine_error(r)
+                     : rd_reject(r, GOLPO_QJS_REASON_DUPLICATE_KEY,
+                                 GOLPO_QJS_DETAIL_NONE, "duplicate key");
+        break;
+      }
+      rd_ws(r);
+      if (r->p >= r->end || *r->p != ':') {
+        JS_FreeAtom(ctx, atom);
+        st = rd_malformed(r, "expected ':'");
+        break;
+      }
+      r->p++;
+      JSValue v = JS_UNDEFINED;
+      st = rd_item(r);
+      if (st == ST_OK) st = rd_value(r, &v);
+      /* Define, never assign: no setter (including the __proto__ accessor
+       * of Object.prototype) is consulted, and `__proto__` becomes an own
+       * data property. */
+      if (st == ST_OK &&
+          JS_DefinePropertyValue(ctx, obj, atom, v, JS_PROP_C_W_E) < 0) {
+        st = rd_engine_error(r);
+      }
+      JS_FreeAtom(ctx, atom);
+      if (st != ST_OK) break;
+      r->path_len--;
+      rd_ws(r);
+      if (r->p < r->end && *r->p == ',') {
+        r->p++;
+        continue;
+      }
+      if (r->p < r->end && *r->p == '}') {
+        r->p++;
+        break;
+      }
+      st = rd_malformed(r, "expected ',' or '}'");
+      break;
+    }
+  }
+  if (st != ST_OK) {
+    JS_FreeValue(ctx, obj);
+    return st;
+  }
+  *out = obj;
+  return ST_OK;
+}
+
+static int rd_value(reader *r, JSValue *out) {
+  if (++r->visits % POLL_EVERY == 0 && limits_tripped(r->sb)) return ST_FAULT;
+  rd_ws(r);
+  if (r->p >= r->end) return rd_malformed(r, "unexpected end of input");
+  switch (*r->p) {
+    case '{':
+    case '[': {
+      if (r->depth + 1 > GOLPO_QJS_MAX_VALUE_DEPTH) {
+        return rd_reject(r, GOLPO_QJS_REASON_TOO_DEEP, GOLPO_QJS_DETAIL_NONE,
+                         "nested deeper than 32 levels");
+      }
+      r->depth++;
+      int st = *r->p == '{' ? rd_object(r, out) : rd_array(r, out);
+      r->depth--;
+      return st;
+    }
+    case '"': {
+      size_t len = 0;
+      int st = rd_string(r, &len);
+      if (st != ST_OK) return st;
+      JSValue v = JS_NewStringLen(r->ctx, r->scratch, len);
+      if (JS_IsException(v)) return rd_engine_error(r);
+      *out = v;
+      return ST_OK;
+    }
+    case 't':
+      if (rd_literal(r, "true")) {
+        *out = JS_TRUE;
+        return ST_OK;
+      }
+      break;
+    case 'f':
+      if (rd_literal(r, "false")) {
+        *out = JS_FALSE;
+        return ST_OK;
+      }
+      break;
+    case 'n':
+      if (rd_literal(r, "null")) {
+        *out = JS_NULL;
+        return ST_OK;
+      }
+      break;
+    default:
+      if (*r->p == '-' || (*r->p >= '0' && *r->p <= '9')) {
+        return rd_number(r, out);
+      }
+  }
+  return rd_malformed(r, "unexpected character");
+}
+
+/* Builds the arguments (a JSON array of at most GOLPO_QJS_MAX_ARGS values)
+ * from host bytes into argv. On success *argc values are owned by the
+ * caller; otherwise `out` holds the refusal or fault and nothing is left
+ * allocated. */
+static int32_t json_to_args(golpo_qjs_sandbox *sb, const char *json,
+                            size_t len, JSValue *argv, int *argc,
+                            golpo_qjs_result *out) {
+  JSContext *ctx = sb->ctx;
+  *argc = 0;
+  reader *r = calloc(1, sizeof(reader));
+  if (r == NULL) return result_code(out, GOLPO_QJS_E_INTERNAL, "out of host memory");
+  r->sb = sb;
+  r->ctx = ctx;
+  r->p = (const unsigned char *)json;
+  r->end = r->p + len;
+  int st = ST_OK;
+  int n = 0;
+  if (len > GOLPO_QJS_MAX_VALUE_BYTES) {
+    st = rd_reject(r, GOLPO_QJS_REASON_TOO_LARGE, GOLPO_QJS_DETAIL_NONE,
+                   "larger than 2 MiB of JSON");
+  } else if ((r->scratch = malloc(len + 1)) == NULL) {
+    st = ST_HOST_OOM;
+  } else {
+    rd_ws(r);
+    if (r->p >= r->end || *r->p != '[') {
+      st = rd_malformed(r, "arguments must be a JSON array");
+    } else {
+      r->p++;
+      rd_ws(r);
+      if (r->p < r->end && *r->p == ']') {
+        r->p++;
+      } else {
+        for (;;) {
+          if (n == GOLPO_QJS_MAX_ARGS) {
+            st = rd_malformed(r, "too many arguments");
+            break;
+          }
+          path_seg *seg = &r->path[r->path_len++];
+          seg->kind = SEG_INDEX;
+          seg->index = (uint32_t)n;
+          st = rd_value(r, &argv[n]);
+          if (st != ST_OK) break;
+          n++;
+          r->path_len--;
+          rd_ws(r);
+          if (r->p < r->end && *r->p == ',') {
+            r->p++;
+            continue;
+          }
+          if (r->p < r->end && *r->p == ']') {
+            r->p++;
+            break;
+          }
+          st = rd_malformed(r, "expected ',' or ']'");
+          break;
+        }
+      }
+      if (st == ST_OK) {
+        rd_ws(r);
+        if (r->p != r->end) {
+          r->path_len = 0;
+          st = rd_malformed(r, "trailing characters after the array");
+        }
+      }
+    }
+  }
+  if (sb->fault != GOLPO_QJS_OK) st = ST_FAULT;
+  int32_t code;
+  switch (st) {
+    case ST_OK:
+      *argc = n;
+      code = GOLPO_QJS_OK;
+      break;
+    case ST_REJECT:
+      result_reason(out, r->reason, r->detail, r->message, &r->where);
+      code = result_code(out, GOLPO_QJS_E_INVALID_ARGUMENT, NULL);
+      break;
+    case ST_FAULT:
+      code = result_code(out, sb->fault, fault_message(sb->fault));
+      break;
+    default:
+      code = result_code(out, GOLPO_QJS_E_INTERNAL, "out of host memory");
+  }
+  if (st != ST_OK) {
+    for (int i = 0; i < n; i++) JS_FreeValue(ctx, argv[i]);
+  }
+  free(r->scratch);
+  free(r);
+  return code;
 }
 
 /* Final step of an entry point that produced `v` (possibly JS_EXCEPTION). */
@@ -708,6 +1851,36 @@ static bool install_intrinsics(golpo_qjs_sandbox *sb) {
   return ok;
 }
 
+/* Captures what the value boundary compares against, from objects the
+ * engine creates itself (no plugin code has run yet). */
+static bool capture_value_intrinsics(golpo_qjs_sandbox *sb) {
+  JSContext *ctx = sb->ctx;
+  JSValue o = JS_NewObject(ctx);
+  JSValue a = JS_NewArray(ctx);
+  bool ok = false;
+  if (JS_IsObject(o) && JS_IsObject(a)) {
+    sb->class_object = JS_GetClassID(o);
+    sb->class_array = JS_GetClassID(a);
+    sb->object_proto = JS_GetPrototype(ctx, o);
+    sb->array_proto = JS_GetPrototype(ctx, a);
+    sb->atom_length = JS_NewAtom(ctx, "length");
+    ok = JS_IsObject(sb->object_proto) && JS_IsObject(sb->array_proto) &&
+         sb->atom_length != JS_ATOM_NULL && sb->class_object != sb->class_array;
+  }
+  JS_FreeValue(ctx, o);
+  JS_FreeValue(ctx, a);
+  return ok;
+}
+
+static void free_value_intrinsics(golpo_qjs_sandbox *sb) {
+  JS_FreeValue(sb->ctx, sb->object_proto);
+  JS_FreeValue(sb->ctx, sb->array_proto);
+  if (sb->atom_length != JS_ATOM_NULL) JS_FreeAtom(sb->ctx, sb->atom_length);
+  sb->object_proto = JS_UNDEFINED;
+  sb->array_proto = JS_UNDEFINED;
+  sb->atom_length = JS_ATOM_NULL;
+}
+
 GOLPO_QJS_EXPORT int32_t golpo_qjs_api_version(void) {
   return GOLPO_QJS_API_VERSION;
 }
@@ -729,6 +1902,9 @@ GOLPO_QJS_EXPORT golpo_qjs_sandbox *golpo_qjs_sandbox_new(
   sb->budget_ns = 0; /* spent until golpo_qjs_set_cpu_budget */
   sb->pending = JS_UNDEFINED;
   sb->stack_getter = JS_UNDEFINED;
+  sb->object_proto = JS_UNDEFINED;
+  sb->array_proto = JS_UNDEFINED;
+  sb->atom_length = JS_ATOM_NULL;
 
   sb->rt = JS_NewRuntime2(&sandbox_malloc_functions, sb);
   if (sb->rt == NULL) {
@@ -750,7 +1926,10 @@ GOLPO_QJS_EXPORT golpo_qjs_sandbox *golpo_qjs_sandbox_new(
 
   sb->ctx = JS_NewContextRaw(sb->rt);
   if (sb->ctx == NULL) goto fail;
-  if (!install_intrinsics(sb) || sb->fault != GOLPO_QJS_OK) goto fail;
+  if (!install_intrinsics(sb) || !capture_value_intrinsics(sb) ||
+      sb->fault != GOLPO_QJS_OK) {
+    goto fail;
+  }
   if (JS_HasException(sb->ctx)) goto fail;
 
   sb->magic = SANDBOX_MAGIC;
@@ -759,6 +1938,7 @@ GOLPO_QJS_EXPORT golpo_qjs_sandbox *golpo_qjs_sandbox_new(
 fail:
   if (sb->ctx != NULL) {
     clear_exception(sb->ctx);
+    free_value_intrinsics(sb);
     JS_FreeValue(sb->ctx, sb->stack_getter);
     JS_FreeContext(sb->ctx);
   }
@@ -775,6 +1955,7 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_sandbox_free(golpo_qjs_sandbox *sb) {
   sb->magic = 0;
   if (sb->has_pending) JS_FreeValue(sb->ctx, sb->pending);
   sb->has_pending = false;
+  free_value_intrinsics(sb);
   JS_FreeValue(sb->ctx, sb->stack_getter);
   JS_FreeContext(sb->ctx);
   JS_FreeRuntime(sb->rt);
@@ -855,8 +2036,7 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_call(golpo_qjs_sandbox *sb,
   int32_t code = enter(sb, out);
   if (code != GOLPO_QJS_OK) return code;
   if (name == NULL || name_len == 0 || name_len > GOLPO_QJS_MAX_NAME_BYTES ||
-      args_json == NULL || args_len == 0 ||
-      args_len > GOLPO_QJS_MAX_ARGS_BYTES) {
+      args_json == NULL || args_len == 0) {
     return leave(sb, result_code(out, GOLPO_QJS_E_INVALID_ARGUMENT,
                                  "invalid call arguments"));
   }
@@ -885,55 +2065,15 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_call(golpo_qjs_sandbox *sb,
                                  "no global function with that name"));
   }
 
-  /* Build the arguments from host JSON. */
-  char *buf = malloc(args_len + 1);
-  if (buf == NULL) {
-    JS_FreeValue(ctx, fn);
-    return leave(sb, result_code(out, GOLPO_QJS_E_INTERNAL, "out of host memory"));
-  }
-  memcpy(buf, args_json, args_len);
-  buf[args_len] = '\0';
-  JSValue arr = json_to_value(ctx, buf, args_len);
-  free(buf);
-  if (JS_IsException(arr) || !JS_IsArray(arr)) {
-    JS_FreeValue(ctx, fn);
-    if (JS_IsException(arr)) {
-      clear_exception(ctx);
-    } else {
-      JS_FreeValue(ctx, arr);
-    }
-    if (sb->fault != GOLPO_QJS_OK) {
-      return leave(sb, result_code(out, sb->fault, fault_message(sb->fault)));
-    }
-    return leave(sb, result_code(out, GOLPO_QJS_E_INVALID_ARGUMENT,
-                                 "arguments must be a JSON array"));
-  }
-  int64_t argc = 0;
-  if (JS_GetLength(ctx, arr, &argc) < 0 || argc < 0 ||
-      argc > GOLPO_QJS_MAX_ARGS) {
-    JS_FreeValue(ctx, fn);
-    JS_FreeValue(ctx, arr);
-    clear_exception(ctx);
-    if (sb->fault != GOLPO_QJS_OK) {
-      return leave(sb, result_code(out, sb->fault, fault_message(sb->fault)));
-    }
-    return leave(sb, result_code(out, GOLPO_QJS_E_INVALID_ARGUMENT,
-                                 "too many arguments"));
-  }
+  /* Build the arguments from host JSON (no plugin code runs). */
   JSValue argv[GOLPO_QJS_MAX_ARGS];
   int n = 0;
-  for (; n < (int)argc; n++) {
-    /* Own data elements of a freshly parsed array: no getter can run. */
-    argv[n] = JS_GetPropertyUint32(ctx, arr, (uint32_t)n);
-    if (JS_IsException(argv[n])) break;
+  code = json_to_args(sb, args_json, args_len, argv, &n, out);
+  if (code != GOLPO_QJS_OK) {
+    JS_FreeValue(ctx, fn);
+    return leave(sb, code);
   }
-  JS_FreeValue(ctx, arr);
-  JSValue ret;
-  if (n < (int)argc) {
-    ret = JS_EXCEPTION;
-  } else {
-    ret = JS_Call(ctx, fn, JS_UNDEFINED, n, argv);
-  }
+  JSValue ret = JS_Call(ctx, fn, JS_UNDEFINED, n, argv);
   for (int i = 0; i < n; i++) JS_FreeValue(ctx, argv[i]);
   JS_FreeValue(ctx, fn);
 
@@ -1004,6 +2144,7 @@ GOLPO_QJS_EXPORT void golpo_qjs_result_free(golpo_qjs_result *result) {
   free(result->error_name);
   free(result->error_message);
   free(result->error_stack);
+  free(result->error_path);
   memset(result, 0, sizeof(*result));
 }
 

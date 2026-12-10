@@ -14,7 +14,16 @@ import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
 
 /// Outcome of one shim entry point.
 class ShimResult {
-  ShimResult(this.code, this.json, this.name, this.message, this.stack);
+  ShimResult(
+    this.code,
+    this.json,
+    this.name,
+    this.message,
+    this.stack, {
+    this.reason = GOLPO_QJS_REASON_NONE,
+    this.detail = GOLPO_QJS_DETAIL_NONE,
+    this.path,
+  });
 
   final int code;
 
@@ -24,13 +33,21 @@ class ShimResult {
   final String message;
   final String stack;
 
+  /// Why a value was refused (`GOLPO_QJS_REASON_*`), with the kind of an
+  /// unsupported value (`GOLPO_QJS_DETAIL_*`) and the path where it was
+  /// found (null when nothing was refused).
+  final int reason;
+  final int detail;
+  final String? path;
+
   /// The decoded JSON value (requires [json]).
   Object? get value => jsonDecode(json!);
 
   @override
   String toString() =>
       'ShimResult(code: $code, json: $json, name: $name, '
-      'message: $message, stack: $stack)';
+      'message: $message, stack: $stack, reason: $reason, detail: $detail, '
+      'path: $path)';
 }
 
 String? _text(Pointer<Char> p, int len) => p == nullptr
@@ -102,6 +119,9 @@ class Sandbox {
         _text(r.error_name, r.error_name_len) ?? '',
         _text(r.error_message, r.error_message_len) ?? '',
         _text(r.error_stack, r.error_stack_len) ?? '',
+        reason: r.reason,
+        detail: r.detail,
+        path: _text(r.error_path, r.error_path_len),
       );
     } finally {
       golpo_qjs_result_free(out);

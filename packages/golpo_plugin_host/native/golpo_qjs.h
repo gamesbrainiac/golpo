@@ -51,6 +51,54 @@
  *     async functions cannot keep running; entry points then return
  *     GOLPO_QJS_E_FAULTED and the sandbox must be freed (design D4: never
  *     resume an interrupted runtime).
+ *
+ * Values leaving the sandbox (results of eval, call and poll_result) are
+ * converted by a structural serializer written against the engine's C API,
+ * never by JSON.stringify, so that NO plugin code runs while a value is
+ * read (no getter, setter, toJSON, valueOf, Symbol.toPrimitive or Proxy
+ * trap):
+ *   accepted: null, true/false, finite numbers, strings (well-formed
+ *     UTF-16), arrays whose prototype is the realm's intrinsic
+ *     Array.prototype, and objects whose prototype is the intrinsic
+ *     Object.prototype or null. A top-level undefined gives json NULL.
+ *   objects: only OWN, ENUMERABLE, STRING-keyed properties, read through
+ *     property descriptors, in the engine's own-key order (integer keys
+ *     ascending, then insertion order). Non-enumerable properties are
+ *     skipped unread. A property holding undefined is omitted (it still
+ *     counts as an item). A getter or setter is GOLPO_QJS_REASON_ACCESSOR;
+ *     an enumerable symbol key is UNSUPPORTED_TYPE/SYMBOL_KEY.
+ *   arrays: exactly the indices 0..length-1, read as own data properties;
+ *     a missing index (hole) is UNSUPPORTED_TYPE/ARRAY_HOLE, undefined is
+ *     UNSUPPORTED_TYPE/UNDEFINED; other own properties of an array are
+ *     ignored unread. The length is checked against the item limit before
+ *     any element is read.
+ *   refused: Proxy objects (also revoked) before any trap can fire
+ *     (PROXY); functions, symbols, BigInt, NaN and +-Infinity, every other
+ *     object kind (Date, RegExp, Map, Set, WeakMap, ArrayBuffer, typed
+ *     arrays, DataView, Promise, Error, boxed primitives, arguments) and
+ *     objects with any other prototype (UNSUPPORTED_TYPE); an object that
+ *     is its own ancestor (CYCLE; the same object reached twice without a
+ *     cycle is allowed and written twice); strings with a lone surrogate
+ *     (INVALID_STRING).
+ *   numbers: written as ECMAScript Number::toString does (so 1.0 is "1",
+ *     -0 is "0", 1e21 is "1e+21"); JSON has no integer/float distinction.
+ *   limits, checked while walking and before anything is allocated for
+ *     them: output at most GOLPO_QJS_MAX_VALUE_BYTES (TOO_LARGE); at most
+ *     GOLPO_QJS_MAX_VALUE_DEPTH nested containers, the outermost counting 1
+ *     (TOO_DEEP); at most GOLPO_QJS_MAX_VALUE_ITEMS items in the whole
+ *     value, where an item is one array element (holes included) or one
+ *     enumerable own property (TOO_MANY_ITEMS). The walk also polls the
+ *     cancel flag and CPU budget.
+ *
+ * Values entering the sandbox (golpo_qjs_call arguments) are read by the
+ * shim's own strict JSON reader (RFC 8259; no BOM, no duplicate keys, no
+ * lone surrogate escapes, valid UTF-8, finite numbers) and created directly
+ * with define-own-property semantics on objects whose prototype is the
+ * intrinsic Object.prototype and arrays from the intrinsic Array.prototype.
+ * Setters or getters a plugin planted on Object.prototype or Array.prototype
+ * (indices and `__proto__` included) never run; a `__proto__` key becomes an
+ * own data property. The same byte, depth and item limits apply (the
+ * arguments array itself does not count towards depth or items).
  */
 #ifndef GOLPO_QJS_H
 #define GOLPO_QJS_H
@@ -63,7 +111,7 @@ extern "C" {
 #endif
 
 /* Version of this C API; bump on any change to a signature or code. */
-#define GOLPO_QJS_API_VERSION 1
+#define GOLPO_QJS_API_VERSION 2
 
 /* Status codes (returned by entry points and stored in golpo_qjs_result.code). */
 #define GOLPO_QJS_OK 0
@@ -92,6 +140,42 @@ extern "C" {
 #define GOLPO_QJS_E_STATE 11
 /* Unexpected engine state; treat as a fault and free the sandbox. */
 #define GOLPO_QJS_E_INTERNAL 12
+/* The value produced by the script was refused by the structural serializer
+ * (see "Values leaving the sandbox" below). NOT a fault: nothing of the value
+ * was returned, no plugin code ran, and the sandbox stays usable.
+ * golpo_qjs_result.reason, .detail and .error_path say why and where. */
+#define GOLPO_QJS_E_REJECTED 13
+
+/* golpo_qjs_result.reason: why a value was refused (GOLPO_QJS_E_REJECTED for
+ * values leaving the sandbox, GOLPO_QJS_E_INVALID_ARGUMENT for host JSON
+ * arguments). GOLPO_QJS_REASON_NONE for every other outcome. */
+#define GOLPO_QJS_REASON_NONE 0
+#define GOLPO_QJS_REASON_ACCESSOR 1         /* a property has a getter/setter */
+#define GOLPO_QJS_REASON_PROXY 2            /* a Proxy (also a revoked one) */
+#define GOLPO_QJS_REASON_UNSUPPORTED_TYPE 3 /* see golpo_qjs_result.detail */
+#define GOLPO_QJS_REASON_CYCLE 4            /* an object contains itself */
+#define GOLPO_QJS_REASON_TOO_DEEP 5         /* > GOLPO_QJS_MAX_VALUE_DEPTH */
+#define GOLPO_QJS_REASON_TOO_MANY_ITEMS 6   /* > GOLPO_QJS_MAX_VALUE_ITEMS */
+#define GOLPO_QJS_REASON_TOO_LARGE 7        /* > GOLPO_QJS_MAX_VALUE_BYTES */
+#define GOLPO_QJS_REASON_INVALID_STRING 8   /* lone surrogate / bad UTF-8 */
+#define GOLPO_QJS_REASON_MALFORMED_JSON 9   /* arguments only: not strict JSON */
+#define GOLPO_QJS_REASON_DUPLICATE_KEY 10   /* arguments only: repeated key */
+
+/* golpo_qjs_result.detail for GOLPO_QJS_REASON_UNSUPPORTED_TYPE: which kind
+ * of value was found (error_message also names it, with the class name of
+ * an exotic object). */
+#define GOLPO_QJS_DETAIL_NONE 0
+#define GOLPO_QJS_DETAIL_UNDEFINED 1   /* undefined as an array element */
+#define GOLPO_QJS_DETAIL_FUNCTION 2    /* any callable object */
+#define GOLPO_QJS_DETAIL_SYMBOL 3      /* a symbol value */
+#define GOLPO_QJS_DETAIL_SYMBOL_KEY 4  /* an enumerable symbol-keyed property */
+#define GOLPO_QJS_DETAIL_BIGINT 5
+#define GOLPO_QJS_DETAIL_NON_FINITE 6  /* NaN, Infinity or -Infinity */
+#define GOLPO_QJS_DETAIL_ARRAY_HOLE 7  /* a missing index below length */
+#define GOLPO_QJS_DETAIL_EXOTIC 8      /* Date, Map, Error, typed array, ... */
+#define GOLPO_QJS_DETAIL_PROTOTYPE 9   /* object or array with a foreign
+                                        * prototype (class instance) */
+#define GOLPO_QJS_DETAIL_UNLISTABLE 10 /* own keys could not be listed */
 
 /* golpo_qjs_eval flags. */
 #define GOLPO_QJS_EVAL_STRICT 1 /* evaluate the script in strict mode */
@@ -102,7 +186,14 @@ extern "C" {
 #define GOLPO_QJS_MIN_STACK_SIZE ((size_t)32 << 10)   /* 32 KiB */
 #define GOLPO_QJS_MAX_STACK_SIZE ((size_t)8 << 20)    /* 8 MiB */
 #define GOLPO_QJS_MAX_SOURCE_BYTES ((size_t)64 << 20) /* 64 MiB */
-#define GOLPO_QJS_MAX_ARGS_BYTES ((size_t)64 << 20)   /* 64 MiB */
+/* Limits of a value crossing the boundary, in either direction (plugin-
+ * sandbox spec "Output size limit"; mirrored in lib/src/policy.dart). */
+#define GOLPO_QJS_MAX_VALUE_BYTES ((size_t)2 << 20) /* 2 MiB of JSON text */
+#define GOLPO_QJS_MAX_VALUE_DEPTH 32   /* nested arrays/objects */
+#define GOLPO_QJS_MAX_VALUE_ITEMS 5000 /* array elements + object properties */
+#define GOLPO_QJS_MAX_ARGS_BYTES GOLPO_QJS_MAX_VALUE_BYTES
+/* Longest golpo_qjs_result.error_path, in bytes (ASCII). */
+#define GOLPO_QJS_MAX_PATH_BYTES 512
 #define GOLPO_QJS_MAX_NAME_BYTES 256 /* function names and file names */
 #define GOLPO_QJS_MAX_ARGS 64        /* elements of the arguments array */
 
@@ -120,8 +211,8 @@ typedef struct golpo_qjs_sandbox golpo_qjs_sandbox;
 typedef struct golpo_qjs_result {
   /* Same value the entry point returned. */
   int32_t code;
-  /* GOLPO_QJS_OK: the value as JSON, or NULL (length 0) when the value has
-   * no JSON form (undefined, a function, a symbol). */
+  /* GOLPO_QJS_OK: the value as compact UTF-8 JSON, or NULL (length 0) when
+   * the value is undefined. */
   char *json;
   size_t json_len;
   /* Errors: the thrown Error's `name` ("" for non-Error values and for
@@ -135,6 +226,17 @@ typedef struct golpo_qjs_result {
   size_t error_message_len;
   char *error_stack;
   size_t error_stack_len;
+  /* GOLPO_QJS_E_REJECTED and GOLPO_QJS_E_INVALID_ARGUMENT (host JSON): a
+   * GOLPO_QJS_REASON_* code, a GOLPO_QJS_DETAIL_* code, and the path of the
+   * offending value, e.g. `$.items[3].title` or `$["a b"]` (`$` is the
+   * returned value, or the arguments array for host JSON). The path is
+   * printable ASCII only: plugin-controlled keys are cut to 64 bytes and
+   * every other character is escaped as \uXXXX; the whole path is cut to
+   * GOLPO_QJS_MAX_PATH_BYTES, ending in "...". NULL (length 0) otherwise. */
+  int32_t reason;
+  int32_t detail;
+  char *error_path;
+  size_t error_path_len;
 } golpo_qjs_result;
 
 /* Returns GOLPO_QJS_API_VERSION of the compiled library. */
@@ -196,9 +298,11 @@ int32_t golpo_qjs_eval(golpo_qjs_sandbox *sandbox, const char *source,
  * Calls the global function `name` (an own data property of the global
  * object; `let`/`const`/`class` bindings are not found) with `this`
  * undefined and the elements of `args_json` (`args_len` bytes of UTF-8 JSON
- * holding an array of at most GOLPO_QJS_MAX_ARGS elements) as arguments. The
- * arguments are built by the engine's C JSON parser, never by the plugin's
- * global `JSON`. A non-promise result, or a promise already settled, is
+ * holding an array of at most GOLPO_QJS_MAX_ARGS elements) as arguments.
+ * The arguments are built by the shim's own strict JSON reader (see
+ * "Values entering the sandbox"), never by the plugin's global `JSON`;
+ * refused arguments give GOLPO_QJS_E_INVALID_ARGUMENT with a reason and a
+ * path, and nothing runs. A non-promise result, or a promise already settled, is
  * returned at once; a pending promise is kept by the sandbox (replacing any
  * earlier one) and GOLPO_QJS_PENDING is returned.
  */

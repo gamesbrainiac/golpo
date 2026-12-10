@@ -349,6 +349,14 @@ void main() {
         for (final probe in probes) {
           final src = probe.replaceAll('NAME', name);
           final r = sb.eval(src, strict: false);
+          // A probe whose value is a function or a promise is refused by the
+          // serializer (task 2.4); like any non-string value it says
+          // nothing about the global (only string results are checked).
+          if (r.code == GOLPO_QJS_E_REJECTED &&
+              (r.detail == GOLPO_QJS_DETAIL_FUNCTION ||
+                  r.detail == GOLPO_QJS_DETAIL_EXOTIC)) {
+            continue;
+          }
           expect(r.code, GOLPO_QJS_OK, reason: '$src: $r');
           if (r.json != null && r.value is String) {
             final v = r.value! as String;
@@ -502,6 +510,7 @@ void main() {
             import(m).then(() => outcomes.push('loaded'),
                            (e) => outcomes.push(e.name + ': ' + e.message));
           }
+          0;
         ''').code,
         GOLPO_QJS_OK,
       );
@@ -539,6 +548,7 @@ void main() {
         sb.eval('''
           globalThis.host = { fetch: async () =>
             ({ text: async () => 'globalThis.hit = 1; export default 1;' }) };
+          0;
         ''').code,
         GOLPO_QJS_OK,
       );
@@ -745,6 +755,7 @@ void main() {
           Promise.resolve().then(() => {
             for (;;) { try { while (true) {} } catch (e) {} }
           });
+          0;
         ''').code,
         GOLPO_QJS_OK,
       );
@@ -846,7 +857,7 @@ void main() {
       addTearDown(() => calloc.free(flag));
       final sb = _sandbox(cancelFlag: flag);
       expect(
-        sb.eval('Promise.resolve().then(() => { globalThis.ran = 1 })').code,
+        sb.eval('Promise.resolve().then(() => { globalThis.ran = 1 }); 0').code,
         GOLPO_QJS_OK,
       );
       golpo_qjs_flag_store(flag, 1);
@@ -871,6 +882,7 @@ void main() {
           JSON.stringify = () => '"hijacked"';
           globalThis.JSON = { parse() { throw 1; }, stringify() { throw 2; } };
           function echo(x) { return { got: x, kind: typeof x }; }
+          0;
         ''').code,
         GOLPO_QJS_OK,
       );
@@ -914,13 +926,22 @@ void main() {
       expect(sb.fault, GOLPO_QJS_OK);
     });
 
-    test('values without a JSON form return no JSON', () {
+    test('undefined returns no JSON; functions and symbols are refused', () {
+      // The full value rules are in serializer_test.dart (task 2.4).
       final sb = _sandbox();
-      for (final src in ['undefined', '(() => 1)', 'Symbol()']) {
+      final r = sb.eval('undefined');
+      expect(r.code, GOLPO_QJS_OK);
+      expect(r.json, isNull);
+      for (final (src, detail) in [
+        ('(() => 1)', GOLPO_QJS_DETAIL_FUNCTION),
+        ('Symbol()', GOLPO_QJS_DETAIL_SYMBOL),
+      ]) {
         final r = sb.eval(src);
-        expect(r.code, GOLPO_QJS_OK);
+        expect(r.code, GOLPO_QJS_E_REJECTED, reason: src);
+        expect(r.detail, detail, reason: src);
         expect(r.json, isNull, reason: src);
       }
+      expect(sb.fault, GOLPO_QJS_OK);
     });
 
     test('async entry points settle through jobs and polling', () {
