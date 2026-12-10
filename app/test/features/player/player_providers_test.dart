@@ -100,6 +100,30 @@ void main() {
     expect(closed, isTrue);
   });
 
+  test('the first play asks for the notification permission once and never '
+      'waits for the answer', () async {
+    final book = await testLibrary.addBook('Dune');
+    final permission = testPlayer.permission
+      ..current = NotificationPermissionStatus.denied
+      ..holdPrompt = true;
+    final container = _container();
+    final engine = await container.read(playbackEngineProvider.future);
+
+    await container.read(playBookProvider)(book.id);
+    await pumpEventQueue();
+    expect(permission.requests, 1);
+    expect(permission.promptOpen, isTrue);
+    expect(engine.state.status, PlaybackStatus.playing);
+
+    // The user refuses: the book goes on, and a later play does not ask.
+    permission.respond(NotificationPermissionStatus.denied);
+    await engine.pause();
+    await container.read(playBookProvider)(book.id);
+    await pumpEventQueue();
+    expect(permission.requests, 1);
+    expect(engine.state.status, PlaybackStatus.playing);
+  });
+
   test('on the host there is no audio session and books still play', () async {
     final book = await testLibrary.addBook('Dune');
     final container = _container();

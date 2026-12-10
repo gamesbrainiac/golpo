@@ -4,17 +4,21 @@
 /// is playing`) are defined once in `playback_world.dart` and
 /// `playback_engine_steps.dart`. The media session steps (PLY-203) are in
 /// `playback_media_session_steps.dart`; the interruption, becoming-noisy and
-/// mixing steps (PLY-204) in `playback_audio_session_steps.dart`.
+/// mixing steps (PLY-204) in `playback_audio_session_steps.dart`; the
+/// notification permission steps (PLY-207) in
+/// `playback_notification_permission_steps.dart`.
 library;
 
 import 'playback_audio_session_steps.dart';
 import 'playback_media_session_steps.dart';
+import 'playback_notification_permission_steps.dart';
 import 'registry.dart';
 
 /// Registers the steps of `features/playback-background` tagged `@domain`.
 void registerPlaybackBackgroundSteps(StepRegistry registry) {
   registerPlaybackMediaSessionSteps(registry);
   registerPlaybackAudioSessionSteps(registry);
+  registerPlaybackNotificationPermissionSteps(registry);
   for (final text in [
     'chapter 3 of a book by {string} plays on a Bluetooth device {string}',
     'the media notification is expanded',
@@ -62,12 +66,6 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
     'a screen reader is on',
     'the media notification is focused',
     'it reads the title, chapter, author and play state as one sentence',
-    'Android 13 and the permission was never requested',
-    'the user starts playback for the first time',
-    'the permission prompt is shown once',
-    'the user denied the notification permission',
-    'a book plays in the background',
-    'audio continues and no further prompts appear during playback',
     'the notification permission is denied',
     'a book plays and the device is locked',
     'the lock-screen controls still show and work for play, pause, seek and skip',

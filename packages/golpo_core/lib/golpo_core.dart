@@ -50,6 +50,7 @@ export 'playback/book_timeline.dart';
 export 'playback/clock.dart';
 export 'playback/media_session.dart';
 export 'playback/media_session_controller.dart';
+export 'playback/notification_permission.dart';
 export 'playback/playback_capabilities.dart';
 export 'playback/playback_engine.dart';
 export 'playback/playback_settings_store.dart';

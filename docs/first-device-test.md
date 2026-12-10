@@ -126,6 +126,23 @@ With a book playing (screen locked is fine):
    on, start music, then play a book. Expected: both play (the music may get quieter on
    Android), and starting the music again does not pause the book. A call still pauses it.
 
+### Notification permission (2.7; not yet verified on a device)
+
+On an Android 13 or later device:
+
+1. Fresh install (uninstall first, so the permission is unset), add a book and play it.
+   Expected: the system "Allow Golpo to send you notifications?" prompt appears once, and
+   the book starts playing without waiting for your answer.
+2. Tap Don't allow. Expected: audio keeps playing, also with the screen locked; pause,
+   resume and skip from the lock screen still work.
+3. Pause, close the app, open it and play again (also after "Force stop"). Expected: no
+   prompt appears again.
+4. Optional: clear the app data and reinstall once more, play and tap Allow. Expected: the
+   media notification shows.
+
+Please report: whether the prompt appeared exactly once, whether audio started before you
+answered, and what the notification and lock screen showed after a denial.
+
 Please report: the file type, whether sound started, any gap between files, whether
 pause, skip and resume worked, whether audio continued for the whole time with the screen
 locked, what the notification and lock screen showed (title, author, chapter, cover, seek

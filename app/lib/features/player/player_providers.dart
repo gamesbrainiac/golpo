@@ -8,6 +8,7 @@ import 'package:golpo/platform/audio/audio_service_setup.dart';
 import 'package:golpo/platform/audio/audio_session_adapter.dart';
 import 'package:golpo/platform/audio/golpo_audio_handler.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
+import 'package:golpo/platform/audio/notification_permission_adapter.dart';
 import 'package:golpo/platform/audio/spoken_audio_session.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -139,12 +140,43 @@ const mediaSessionConnectTimeout = Duration(seconds: 3);
 Future<void> playBook(Ref ref, String bookId) async {
   final engine = await ref.read(playbackEngineProvider.future);
   await engine.load(bookId);
+  // Task 2.7: the prompt (first play only) opens beside playback, which
+  // never waits for the answer.
+  unawaited(ref.read(notificationPermissionAskProvider)());
   await ref.read(audioSessionControllerProvider.future);
   await ref
       .read(mediaSessionProvider.future)
       .timeout(mediaSessionConnectTimeout, onTimeout: () => null);
   await engine.play();
 }
+
+/// The platform notification permission (task 2.7): the Android 13 prompt
+/// through `MainActivity`; "not required" elsewhere. Tests may override it
+/// with a `FakeNotificationPermissionPort`.
+final notificationPermissionPortProvider = Provider<NotificationPermissionPort>(
+  (ref) {
+    return NotificationPermissionAdapter();
+  },
+);
+
+/// Asks for the notification permission when the policy says so (first play
+/// on a platform that requires it, never asked before). Never throws; used
+/// by [playBook] without awaiting the answer.
+final notificationPermissionAskProvider = Provider<Future<void> Function()>((
+  ref,
+) {
+  return () async {
+    try {
+      final settings = await ref.read(playbackSettingsStoreProvider.future);
+      await NotificationPermissionPolicy(
+        port: ref.read(notificationPermissionPortProvider),
+        settings: settings,
+      ).askOnFirstPlay();
+    } on Object catch (error, stack) {
+      debugPrint('Notification permission unavailable: $error\n$stack');
+    }
+  };
+});
 
 /// What a Library row tap does: open the book in the player and play it.
 /// `bookTapHandlerProvider` (library_data.dart) delegates to this.

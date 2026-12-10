@@ -98,6 +98,8 @@ void main() {
       await store.setVolumeBoost(on: true);
       await store.setSmartRewind(custom);
       await store.setMixWithOthers(on: true);
+      expect(await store.notificationPermissionAsked(), isFalse);
+      await store.setNotificationPermissionAsked();
 
       final again = DriftPlaybackSettingsStore(db);
       expect(await again.skipBack(), _s(20));
@@ -106,9 +108,11 @@ void main() {
       expect(await again.volumeBoost(), isTrue);
       expect(await again.smartRewind(), custom);
       expect(await again.mixWithOthers(), isTrue);
+      expect(await again.notificationPermissionAsked(), isTrue);
       expect(await again.all(), {
         'defaultSpeedHundredths': '140',
         'mixWithOthers': '1',
+        'notificationPermissionAsked': '1',
         'skipBackSeconds': '20',
         'skipForwardSeconds': '45',
         'smartRewind': custom.encode(),

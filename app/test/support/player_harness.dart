@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 
 /// The playback fakes of one test: a [FakeClock] that only moves when a
@@ -17,6 +18,11 @@ class TestPlayer {
   /// File names (as stored, for example `a.mp3`) the book source reports as
   /// missing on disk.
   final Set<String> missingFiles = {};
+
+  /// The notification permission: already granted, so tests that play never
+  /// open a prompt.
+  final FakeNotificationPermissionPort permission =
+      FakeNotificationPermissionPort(NotificationPermissionStatus.granted);
 }
 
 TestPlayer? _current;
@@ -41,6 +47,7 @@ List<Override> playerOverrides() {
   return [
     audioBackendProvider.overrideWithValue(player.backend),
     playbackClockProvider.overrideWithValue(player.clock),
+    notificationPermissionPortProvider.overrideWithValue(player.permission),
     playbackFileExistsProvider.overrideWithValue(
       (path) async => !player.missingFiles.any(path.endsWith),
     ),

@@ -28,6 +28,9 @@ abstract final class PlaybackSettingKeys {
 
   /// Mixing with other audio: `1` or `0`.
   static const mixWithOthers = 'mixWithOthers';
+
+  /// The notification permission prompt was shown: `1` or absent.
+  static const notificationPermissionAsked = 'notificationPermissionAsked';
 }
 
 /// Keeps every global playback setting in `playback_settings`, a table the
@@ -140,4 +143,12 @@ final class DriftPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setMixWithOthers({required bool on}) =>
       _write(PlaybackSettingKeys.mixWithOthers, on ? '1' : '0');
+
+  @override
+  Future<bool> notificationPermissionAsked() async =>
+      await _read(PlaybackSettingKeys.notificationPermissionAsked) == '1';
+
+  @override
+  Future<void> setNotificationPermissionAsked() =>
+      _write(PlaybackSettingKeys.notificationPermissionAsked, '1');
 }

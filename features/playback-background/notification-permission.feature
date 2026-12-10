@@ -3,13 +3,11 @@ Feature: Notification permission
   Android 13 and later is asked for the notification permission at the first play;
   playback goes on, with controls on the lock screen only, when it is denied.
 
-  @wip @PLY-207
   Scenario: First play asks for permission
     Given Android 13 and the permission was never requested
     When the user starts playback for the first time
     Then the permission prompt is shown once
 
-  @wip @PLY-207
   Scenario: Permission denied
     Given the user denied the notification permission
     When a book plays in the background
