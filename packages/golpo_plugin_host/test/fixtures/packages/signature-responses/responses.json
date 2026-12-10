@@ -1,0 +1,155 @@
+{
+  "note": "TEST ONLY canned responses to the request for \"signature\". expected is unsigned (only 404, 410 or an absent release asset), fetched (the body goes on to signature verification), or the error code that fails the install. bodyLength without bodyBase64 stands for that many bytes. maxSignatureBytes is the limit the fetcher must enforce.",
+  "maxSignatureBytes": 5242880,
+  "items": [
+    {
+      "name": "ok",
+      "description": "A signature served normally",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJrZXlJZCI6InRlc3Qta2V5IiwiYWxnIjoiZWQyNTUxOSIsInNpZyI6IkFBQUEifQ=="
+      },
+      "expected": "fetched"
+    },
+    {
+      "name": "not-found-404",
+      "description": "Scenario \"Unpacked package without a signature\"",
+      "response": {
+        "status": 404
+      },
+      "expected": "unsigned"
+    },
+    {
+      "name": "gone-410",
+      "description": "HTTP 410 also means unsigned",
+      "response": {
+        "status": 410
+      },
+      "expected": "unsigned"
+    },
+    {
+      "name": "absent-release-asset",
+      "description": "A release without a signature asset",
+      "response": {
+        "failure": "absent-release-asset"
+      },
+      "expected": "unsigned"
+    },
+    {
+      "name": "timeout",
+      "description": "Scenario \"Signature request times out\"",
+      "response": {
+        "failure": "timeout"
+      },
+      "expected": "package.signature-unavailable"
+    },
+    {
+      "name": "offline",
+      "description": "No connection when the signature is requested",
+      "response": {
+        "failure": "offline"
+      },
+      "expected": "package.signature-unavailable"
+    },
+    {
+      "name": "server-error-503",
+      "description": "Scenario \"Signature server error\"",
+      "response": {
+        "status": 503
+      },
+      "expected": "package.signature-unavailable"
+    },
+    {
+      "name": "server-error-500",
+      "description": "Any 5xx fails the install",
+      "response": {
+        "status": 500
+      },
+      "expected": "package.signature-unavailable"
+    },
+    {
+      "name": "forbidden-403",
+      "description": "Anything but 404 or 410 fails the install",
+      "response": {
+        "status": 403
+      },
+      "expected": "package.signature-unavailable"
+    },
+    {
+      "name": "redirect-off-allowed-host",
+      "description": "A redirect to a host the fetcher refuses (private address)",
+      "response": {
+        "status": 302,
+        "headers": {
+          "location": "https://192.168.1.10/signature"
+        }
+      },
+      "expected": "package.signature-unavailable"
+    },
+    {
+      "name": "redirect-to-http",
+      "description": "A redirect to a non-HTTPS address",
+      "response": {
+        "status": 302,
+        "headers": {
+          "location": "http://plugins.example.test/signature"
+        }
+      },
+      "expected": "package.signature-unavailable"
+    },
+    {
+      "name": "oversize-declared",
+      "description": "content-length above the 5 MB limit",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-length": "5242881"
+        },
+        "bodyLength": 5242881
+      },
+      "expected": "package.signature-unavailable"
+    },
+    {
+      "name": "oversize-streamed",
+      "description": "A body that runs past the limit with no content-length",
+      "response": {
+        "status": 200,
+        "bodyLength": 5242881
+      },
+      "expected": "package.signature-unavailable"
+    },
+    {
+      "name": "wrong-content-type",
+      "description": "Content type is ignored; the body goes on to verification",
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "text/html"
+        },
+        "bodyBase64": "eyJrZXlJZCI6InRlc3Qta2V5IiwiYWxnIjoiZWQyNTUxOSIsInNpZyI6IkFBQUEifQ=="
+      },
+      "expected": "fetched"
+    },
+    {
+      "name": "empty-body",
+      "description": "An empty 200 body goes on to verification (it is not a not-found answer, so never unsigned)",
+      "response": {
+        "status": 200,
+        "bodyLength": 0
+      },
+      "expected": "fetched"
+    },
+    {
+      "name": "truncated-body",
+      "description": "Half of a signature file goes on to verification (never unsigned)",
+      "response": {
+        "status": 200,
+        "bodyBase64": "eyJrZXlJZCI6InRlc3Qta2V5IiwiYWxn"
+      },
+      "expected": "fetched"
+    }
+  ]
+}

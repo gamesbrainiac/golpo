@@ -7,9 +7,9 @@
 /// show that a value went nowhere else.
 ///
 /// "it is undefined" reads what "the plugin reads {string}" (in
-/// `host_object_steps.dart`) stored; "it receives null" reads the
-/// scenario's `result` and `call.error`, the convention of the key-value
-/// storage steps (PLG-306), so both services share it.
+/// `host_object_steps.dart`) stored. "it receives null" is the key-value
+/// storage step (`storage_steps.dart`, PLG-306): it reads the scenario's
+/// `result` and `call.error`, which the steps here set.
 library;
 
 import 'dart:convert';
@@ -210,11 +210,7 @@ void registerSecureStorageSteps(StepRegistry registry) {
           'return await host.secureStorage.get(${_js(args[0])});',
         );
       },
-    )
-    ..define('it receives null', (ctx, args) {
-      expect(ctx['call.error'], isNull);
-      expect(ctx['result'], isNull);
-    });
+    );
 }
 
 /// [value] (a string) as a JavaScript string literal.

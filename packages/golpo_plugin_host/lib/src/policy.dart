@@ -301,6 +301,27 @@ const int fetchMaxResponseHeaderBytes = 64 * 1024;
 /// request, whether or not it would have been tried.
 const int fetchMaxResolvedAddresses = 16;
 
+/// Most bytes one plugin may keep in `host.storage`: 1 MB (plugin-host-api
+/// spec, "Private key-value storage"). An entry counts the UTF-8 length of
+/// its key, plus the UTF-8 length of its value as compact JSON text, plus
+/// [storageEntryOverheadBytes]; a plugin's usage is the sum over its
+/// entries, and replacing a value counts only the difference.
+const int pluginStorageQuotaBytes = 1024 * 1024;
+
+/// The fixed per-entry cost added to every stored entry, standing for the
+/// row and index overhead, so many tiny entries cannot dodge the quota. A
+/// deliberate round figure, not a measurement. The spec sets no number.
+const int storageEntryOverheadBytes = 64;
+
+/// Longest storage key, in UTF-16 code units (what JavaScript's
+/// `key.length` counts): 256 (spec: "256-character keys").
+const int maxStorageKeyChars = 256;
+
+/// Most entries one plugin may store, which also bounds what `keys()`
+/// returns. The spec sets no number; a new key beyond it fails with
+/// `storage-quota` like any other quota.
+const int maxStorageEntries = 1000;
+
 /// Most entries one plugin may keep in secure storage: 32 (plugin-host-api
 /// spec, "Private secure storage"). Overwriting an existing key does not
 /// add an entry.

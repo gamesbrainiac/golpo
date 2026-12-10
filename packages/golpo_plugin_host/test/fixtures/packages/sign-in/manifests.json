@@ -1,0 +1,379 @@
+{
+  "note": "TEST ONLY manifests with permissions.signIn. expected is the validation result: valid with the recorded sign-in domains, or the error code, field and offending value. Items marked \"beyond the spec scenarios\" follow the exact-host rule of the requirement and the network permission rules; no scenario names them.",
+  "items": [
+    {
+      "name": "account-with-sign-in",
+      "description": "Scenario \"Account plugin with sign-in domains\"",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "account",
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "*.mockstore.test"
+          ],
+          "signIn": [
+            "login.mockstore.test"
+          ],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": true,
+        "signInDomains": [
+          "login.mockstore.test"
+        ]
+      }
+    },
+    {
+      "name": "account-two-sign-in-hosts",
+      "description": "Several exact sign-in hosts, each matched by an exact or wildcard network entry (beyond the spec scenarios)",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "account",
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "*.mockstore.test",
+            "auth.mockstore.example"
+          ],
+          "signIn": [
+            "login.mockstore.test",
+            "auth.mockstore.example"
+          ],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": true,
+        "signInDomains": [
+          "login.mockstore.test",
+          "auth.mockstore.example"
+        ]
+      }
+    },
+    {
+      "name": "account-without-sign-in",
+      "description": "Scenario \"Account plugin without sign-in domains\"",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "account",
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "*.mockstore.test"
+          ],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "manifest.inconsistent-permissions",
+        "field": "permissions.signIn"
+      }
+    },
+    {
+      "name": "account-empty-sign-in",
+      "description": "account with an empty permissions.signIn list; the requirement says non-empty (beyond the spec scenarios)",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "account",
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "*.mockstore.test"
+          ],
+          "signIn": [],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "manifest.inconsistent-permissions",
+        "field": "permissions.signIn"
+      }
+    },
+    {
+      "name": "sign-in-outside-network",
+      "description": "Scenario \"Sign-in domain outside the network permissions\"",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "account",
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "librivox.org"
+          ],
+          "signIn": [
+            "accounts.example.com"
+          ],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "manifest.invalid-permission",
+        "field": "permissions.signIn",
+        "value": "accounts.example.com"
+      }
+    },
+    {
+      "name": "sign-in-without-account",
+      "description": "Scenario \"Sign-in domains without account\"",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "login.example.com"
+          ],
+          "signIn": [
+            "login.example.com"
+          ],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "manifest.inconsistent-permissions",
+        "field": "permissions.signIn"
+      }
+    },
+    {
+      "name": "sign-in-wildcard",
+      "description": "A wildcard sign-in entry; sign-in hosts must be exact (beyond the spec scenarios)",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "account",
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "*.mockstore.test"
+          ],
+          "signIn": [
+            "*.mockstore.test"
+          ],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "manifest.invalid-permission",
+        "field": "permissions.signIn",
+        "value": "*.mockstore.test"
+      }
+    },
+    {
+      "name": "sign-in-public-suffix",
+      "description": "A bare public-suffix sign-in entry (beyond the spec scenarios)",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "account",
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "*.mockstore.test"
+          ],
+          "signIn": [
+            "*.com"
+          ],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "manifest.invalid-permission",
+        "field": "permissions.signIn",
+        "value": "*.com"
+      }
+    },
+    {
+      "name": "sign-in-with-scheme",
+      "description": "A sign-in entry with a scheme and path instead of a host name (beyond the spec scenarios)",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "account",
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "*.mockstore.test"
+          ],
+          "signIn": [
+            "https://login.mockstore.test/signin"
+          ],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "manifest.invalid-permission",
+        "field": "permissions.signIn",
+        "value": "https://login.mockstore.test/signin"
+      }
+    },
+    {
+      "name": "sign-in-ip-literal",
+      "description": "An IP literal sign-in entry (beyond the spec scenarios)",
+      "manifest": {
+        "id": "org.librivox.catalog",
+        "name": "LibriVox Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "LibriVox",
+          "url": "https://librivox.org"
+        },
+        "description": "Search LibriVox.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "account",
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "192.168.1.10"
+          ],
+          "signIn": [
+            "192.168.1.10"
+          ],
+          "secureStorage": true
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "code": "manifest.invalid-permission",
+        "field": "permissions.signIn",
+        "value": "192.168.1.10"
+      }
+    }
+  ]
+}

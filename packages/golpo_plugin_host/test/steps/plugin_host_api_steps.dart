@@ -10,8 +10,9 @@
 /// {string}", "a plugin declares apiVersion {string}") are reused, not
 /// redefined. The host-object steps of PLG-302 are real and live in
 /// `host_object_steps.dart`; the fetch steps PLG-303 made real live in
-/// `secure_fetch_steps.dart`; the secure-storage steps PLG-307 made real
-/// live in `secure_storage_steps.dart`.
+/// `secure_fetch_steps.dart`, the key-value storage steps of PLG-306 in
+/// `storage_steps.dart`, and the secure-storage steps of PLG-307 in
+/// `secure_storage_steps.dart`.
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
@@ -41,16 +42,8 @@ const _pluginHostApiSteps = <String>[
   'plugin {string} is sent a cookie by {string}',
   'plugin {string} fetches {string}',
   'the request from plugin {string} carries no cookie from plugin {string}',
-  // Key-value storage.
-  'the plugin stores the key {string} with the value {string}',
-  'the app restarts',
-  'reading the key {string} from storage resolves to {string}',
-  'plugin {string} has stored the key {string}',
-  'plugin {string} reads the key {string} from storage',
-  'a plugin whose storage holds data close to the {int} MB limit',
-  'a set would take its storage above {int} MB',
-  'the call rejects with plugin-fault reason {string}',
-  'the existing data is unchanged',
+  // Key-value and secure storage: see storage_steps.dart and
+  // secure_storage_steps.dart.
   // Settings.
   'a plugin that declares the setting {string} with the default {string}',
   'the user has never changed {string}',
