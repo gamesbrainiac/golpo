@@ -2,8 +2,8 @@
 
 Tools for writing Golpo plugins: types, a test harness and the `golpo-plugin` CLI.
 
-This package is being built task by task. `--help`, `--version`, `keygen`, `sign` and `validate` work; the
-other commands (`init`, `build`, `pack`, `verify`, `test`) exit with code 2 and
+This package is being built task by task. `--help`, `--version`, `build`, `keygen`, `sign` and `validate` work; the
+other commands (`init`, `pack`, `verify`, `test`) exit with code 2 and
 "command not implemented yet" until their tasks land. Exit codes: 0 success, 1 the command failed,
 2 usage error.
 
@@ -33,6 +33,76 @@ on an unknown `format` or a missing key.
 
 `src/testing/vectors.ts` loads the language-neutral vectors in `tools/plugin-fixtures/vectors/`
 (internal and test-only: they are not shipped in the package). `make setup` installs the dependencies.
+
+## Bundling (`build`)
+
+```sh
+golpo-plugin build [path] [--entry <file>] [--out <file>]
+```
+
+`path` is the plugin directory (default: the current one) or its `manifest.json`. The entry module is
+`--entry` (relative to the current directory) or the first of `src/index.ts`, `src/index.mts`,
+`src/index.js`, `src/index.mjs`, `index.ts`, `index.js`. The bundle is written beside the manifest
+under `bundle.file` (or `--out`, which also updates `bundle.file`) and `bundle.sha256` is set to the
+SHA-256 of exactly those bytes. Exit codes: 0 built, 1 failed (nothing written), 2 usage. Failures print
+`  <code>  <file>:<line>:<column>: <detail>`, every problem in one pass, on stderr.
+
+- **Manifest first**: the manifest is validated with the same rules and codes as `validate`
+  (a missing or empty `bundle.sha256` is fine, it is what `build` fills in); an invalid plugin is not built.
+- **Bundle shape**: the app evaluates the bundle once as a strict classic script and requires every entry
+  point to be an own data property of the global object holding a function. So the output is
+  `"use strict";` plus an IIFE (no top-level `var`s) that ends by defining each named export of the entry
+  module and each member of its `export default { ... }` object on `globalThis`
+  (`export default definePlugin({ search, getDetails })` works; `definePlugin` from `@golpo/plugin-sdk`
+  is an identity function bundled in by `build`, so the SDK itself, which uses Node, is never bundled).
+  A name exported twice, or one that already exists on `globalThis`, throws when the bundle loads.
+  This differs from the design's wording "IIFE-free ES script": an ES module with `export` is a syntax
+  error in a classic script, and a bare IIFE would hide the entry points.
+- **esbuild** is pinned to **0.28.2** (released 2026-08-08, more than 14 days before it was chosen) with
+  `--save-exact` in `dependencies` (the CLI needs it at run time; it is loaded only when `build` runs).
+  The version is part of the determinism promise: another esbuild release may print different bytes, which
+  is why `package-lock.json` is committed and a test pins the installed version to the one in
+  `package.json`. Settings: `bundle`, `format: iife`, `platform: neutral`, `target: es2020`,
+  `charset: ascii`, `legalComments: none`, no source maps, no minification, no splitting, no externals,
+  `packages: bundle`, `nodePaths: []`, `conditions: [module]`, `mainFields: [module, main]`,
+  `define: { process.env.NODE_ENV: "production" }` and nothing else from the environment.
+  Your `tsconfig.json` is honoured as esbuild reads it (paths, JSX, class-field semantics).
+- **Determinism**: the same sources, the same esbuild version and the same relative layout give
+  byte-identical output whatever the project's absolute path, the working directory, the time, the
+  locale, the file creation order or the OS (the tests build one project in differently named and
+  differently nested directories and compare bytes). The project directory is resolved through symlinks,
+  paths in the bundle's comments are relative to it with `/`, and problems are reported in a fixed order.
+- **Banned imports** (`build.banned-import`, found while esbuild resolves, with the importing file and line):
+  Node.js built-ins with or without `node:` (the running Node's `module.builtinModules`, plus any
+  `node:` specifier), and anything with a URL scheme (`https:`, `data:`, `npm:`, `bun:`, `file:`).
+  A bare name that is also a built-in (`events`) is the built-in; import `events/` for the npm package.
+  Also reported: bare imports that do not resolve (`build.unresolved-import`), and `import(x)` or
+  `require(x)` whose argument is not a single string literal (`build.dynamic-import`). Dynamic
+  `import('./x.js')` with a literal is bundled and leaves no `import()` in the output. Dependencies are
+  checked like your own files.
+- **eval checks** (`build.eval`) are a courtesy to authors, not the security boundary: the app's sandbox
+  removes or blocks `eval` and `Function` at run time whatever the bundle contains. They run on a token
+  stream, so strings, comments, template text and regular expressions never trigger them. Detected:
+  any use of the identifier `eval` (calls, `(0, eval)(...)`, aliases, `globalThis/window/self/global.eval`
+  with `.`, `?.` or a string-literal `["eval"]`, escaped spellings such as `ev\u0061l`), `new Function`,
+  `Function(...)`, `globalThis.Function`, `x.constructor.constructor(...)`, and `setTimeout`/`setInterval`
+  with a string or template literal as the code. Not detected: `const F = Function; F(...)`, computed
+  names such as `["ev" + "al"]`, other `.constructor(...)` chains, `Reflect.get(globalThis, "eval")` and
+  anything assembled at run time. Methods, properties and keys that merely are named `eval` on your own
+  objects (`obj.eval()`, `{ eval: 1 }`, `class { eval() {} }`) are allowed. esbuild's own `direct-eval`
+  warning is promoted to the same error as a backstop.
+- **Size limit** (`package.too-large`): the bundle may not exceed `package.maxPackageBytes` from
+  `policy/limits.json` (5 MB = 5242880 bytes; the policy has no separate bundle limit). The message gives
+  the actual size and the limit.
+- **Manifest and signatures**: only `bundle.file` and `bundle.sha256` change, with every other member and the
+  key order kept, written as two-space JSON with a trailing newline (the form `sign` writes); a manifest
+  that is already current is not rewritten, so its formatting survives. The bundle and manifest are written
+  through temp files and renames (the first rename is undone if the second fails), and a failed build
+  changes nothing. If the hash changes while a `signature` file sits beside the manifest, the build keeps the
+  file and warns that it is stale: run `golpo-plugin sign` again.
+- `test/fixtures/sdk-built/` is a sample built by this command; `npm run fixtures:sdk-built` regenerates it, a test fails when it is stale,
+  and `golpo_plugin_host/test/runtime/sdk_built_sample_test.dart` loads it in the real QuickJS sandbox.
+- `build` is asynchronous: use `runAsync()` from `src/cli.ts`; the synchronous `run()` answers exit code 2.
 
 ## Signing (`keygen`, `sign`)
 

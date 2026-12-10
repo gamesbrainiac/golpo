@@ -1,0 +1,23 @@
+{
+  "id": "org.example.sdkbuilt",
+  "name": "SDK Built Sample",
+  "version": "1.0.0",
+  "author": {
+    "name": "Example Author"
+  },
+  "description": "TEST ONLY sample bundled by the plugin SDK.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "permissions": {
+    "network": [
+      "example.org"
+    ],
+    "secureStorage": false
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": "0f0ce9a22413ff8871c20c324eb3a7d4d1fe6abe5d82d90341550ec667420d39"
+  }
+}
