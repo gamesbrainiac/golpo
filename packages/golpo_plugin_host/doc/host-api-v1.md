@@ -310,15 +310,23 @@ async function pullProgress(since) {
 
 ### `searchTexts(query, page)`
 
-**Not implemented yet in the host.** `PluginGateway` has no method for
-this entry point on `main`. The gateway file says the texts entry
-points come in a later task.
-
-- Arguments, as the spec names them: `query` as `{ text, author?,
-  language? }`, and `page` as for `search`. The bounds for these
-  arguments are Not specified in the code.
+- Arguments:
+  - `query`: object `{ text, author?, language? }`. `text` and `author`
+    follow the rules of `search`. `language`, when given, must be a BCP
+    47 tag. The plugin receives it in canonical form.
+  - `page`: as for `search`.
 - Returns: a text search page. See section 4.9.
-- Errors: any of the five codes.
+- Errors: any of the five codes. The host also reports `rate-limited`
+  reason `back-off` and `network` reason `offline` (below).
+- Back-off: after a `rate-limited` answer, the host does not call
+  `searchTexts` on that plugin again for `retryAfterSeconds`. With no
+  value, the wait is 60 seconds (`gatewayDefaultBackoff`). A success
+  lifts the back-off. A call during the wait fails with `rate-limited`
+  reason `back-off`. Queue refusals do not start a back-off.
+- Offline: when the host knows the device is offline, it reports
+  `network` reason `offline` and does not call the plugin.
+- The back-off and offline rules are kept per entry point. A back-off
+  on `searchTexts` does not block `getTextDownload`.
 
 Excerpt from the fixture:
 
@@ -332,12 +340,18 @@ async function searchTexts(q, page) {
 
 ### `getTextDownload(id, format)`
 
-**Not implemented yet in the host.** Same status as `searchTexts`.
-
-- Arguments: `id` (opaque), and `format`, one of `epub`, `mobi` or
-  `txt`.
+- Arguments: `id` (opaque, as for `getDetails`), and `format`, one of
+  `epub`, `mobi` or `txt`.
 - Returns: a text download descriptor. See section 4.10.
-- Errors: any of the five codes.
+- Errors: `not-entitled` reason `not-found` when the text does not have
+  the requested format. Any of the five codes. The back-off and offline
+  rules of `searchTexts` apply to this entry point too, kept separately.
+- Refresh: before a transfer, the host reuses the descriptor it has when
+  it is for the requested format and has more than 60 seconds left.
+  Otherwise it calls `getTextDownload` again, at most 3 times
+  (`maxTextDescriptorRefreshAttempts`). If every answer still needs a
+  refresh, the host fails with gateway code `unavailable` reason
+  `descriptor-expired`. A plugin does not see that code.
 
 ## 3. The `host` object
 
@@ -912,7 +926,6 @@ again first (`descriptorRefreshMargin`).
 
 `searchTexts` returns `{ items, nextPage? }`. Its rules match section
 4.1, except that at most 100 items are kept (`maxTextSearchItems`).
-The entry point is **Not implemented yet in the host** (section 2).
 
 Text item (`text_item.dart`):
 
@@ -944,8 +957,7 @@ at most 16 entries (`maxTextFormatEntries`).
 `getTextDownload` returns `{ file, format, expiresAt? }`
 (`text_download_descriptor.dart`). Like an audio descriptor, every
 problem rejects the whole descriptor with `plugin-fault` reason
-`invalid-descriptor`. The entry point is **Not implemented yet in the
-host** (section 2).
+`invalid-descriptor`.
 
 | Field | Type | Required | Rule |
 | --- | --- | --- | --- |
@@ -1082,6 +1094,7 @@ see them in `code` and `reason`, and can rethrow them.
 | `secure-storage-locked` | The keychain is locked. Retry after 60 seconds |
 | `queue-full` | With one call running, 4 more may wait (`pluginMaxQueuedCalls`). A further call fails. The retry hint is 1 second (`pluginQueueRetryAfterSeconds`) |
 | `queue-wait` | A call waited in the queue longer than 60 seconds (`pluginQueueWaitLimit`) |
+| `back-off` | The host has not called this text entry point again yet (section 2, texts) |
 
 **`not-entitled`**: the reason `not-found` can come from the plugin, as
 in the fixture.
@@ -1181,6 +1194,8 @@ transport for larger bodies does not exist yet. The code comment in
 | Metadata title | 300 | characters | `maxGatewayMetadataTitleChars` (`policy.dart`) |
 | Metadata author name | 200 | characters | `maxGatewayMetadataPersonChars` (`policy.dart`) |
 | Progress entries pushed | 1000 | entries | `ContractLimits.maxProgressEntries` (`contract_limits.dart`) |
+| Back-off after `rate-limited` with no retry hint (texts) | 60 | seconds | `gatewayDefaultBackoff` (`policy.dart`) |
+| Descriptor refresh calls for one text download | 3 | calls | `maxTextDescriptorRefreshAttempts` (`policy.dart`) |
 | Position and duration | 31536000 | seconds | `ContractLimits.maxDurationSeconds` (`contract_limits.dart`) |
 
 ### 6.6 Returned data
