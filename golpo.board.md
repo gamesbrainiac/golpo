@@ -7507,7 +7507,7 @@ depends: REF-107, REF-108, PLG-107
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T13:49:10Z
+updated: 2026-12-10T14:03:20Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.9. Model tier: sonnet.
 
@@ -7519,6 +7519,7 @@ Log:
 - 2026-12-10T13:34:06Z lead: moved to ready
 - 2026-12-10T13:36:48Z ref-109: claimed
 - 2026-12-10T13:49:10Z ref-109: heartbeat
+- 2026-12-10T14:03:20Z lead: paused by owner (out of credits) on 2026-12-10; work is committed on its worktree branch and merged with main there, final gate run and report not finished; see memory note golpo-plan-state for how to resume
 
 ### REF-110 Implement `golpo-plugin init` with the project template, sample fixture and passing test
 status: backlog
@@ -7560,12 +7561,12 @@ Log:
 ### REF-112 Implement the mock host `fetch` with fixture replay, unmatched-request failure and record mode with secret redaction
 status: doing
 agent: ref-112
-lease: 2026-12-10T14:33:25Z
+lease: 2026-12-10T14:41:58Z
 depends: REF-111
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T13:48:25Z
+updated: 2026-12-10T14:03:20Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.12. Model tier: sonnet.
 
@@ -7577,6 +7578,8 @@ Log:
 - 2026-12-10T13:34:06Z lead: moved to ready
 - 2026-12-10T13:36:51Z ref-112: claimed
 - 2026-12-10T13:48:25Z ref-112: heartbeat
+- 2026-12-10T13:56:58Z ref-112: heartbeat
+- 2026-12-10T14:03:20Z lead: paused by owner (out of credits) on 2026-12-10; work is committed on its worktree branch and merged with main there, final gate run and report not finished; see memory note golpo-plan-state for how to resume
 
 ### REF-113 Add permission enforcement to the mock host (allowlist, HTTPS, redirects, limits, absent secureStorage) plus fake storage, secure storage, settings with quotas and a controllable clock, driven by the shared network and storage vectors
 status: backlog
