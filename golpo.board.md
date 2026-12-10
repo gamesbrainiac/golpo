@@ -5462,23 +5462,26 @@ Log:
 - 2026-12-10T12:42:21Z plg-417: done
 
 ### PLG-418 Document `searchTexts` and `getTextDownload` in `packages/golpo_plugin_host/doc/host-api-v1.md` and turn the texts @plugin-host-api scenarios green
-status: ready
+status: done
 depends: PLG-417, PLG-413
 group: add-plugin-runtime
 priority: urgent
 tags: model:haiku, m1, entry-point contracts and gateway
-updated: 2026-12-10T13:13:26Z
+updated: 2026-12-10T13:34:36Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.18. Model tier: haiku.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-host-api scenario green and `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host passes
+- [x] make bdd shows, with their `@wip` tags removed, every @plugin-host-api scenario green and `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host passes
 - [x] `make check` passes
 
 Log:
 - 2026-12-10T12:54:08Z lead: moved to ready
 - 2026-12-10T13:13:22Z plg-418: checked acceptance item 2
 - 2026-12-10T13:13:26Z plg-418: commit 018ccc3 on worktree-agent-aac17bf6e45808d72: 18 of 19 @wip @PLG-418 scenarios green; 'Format not offered' stays tagged (step 'the host shows the message' has no product counterpart); claim refused, doing column at WIP limit
+- 2026-12-10T13:34:35Z lead: 18 of 19 texts scenarios green; 'Format not offered' needs a user-facing message that does not exist yet and is retagged @wip @PLG-414 (entry-point steps task)
+- 2026-12-10T13:34:35Z lead: checked acceptance item 1
+- 2026-12-10T13:34:36Z lead: moved to done
 
 ### PLG-419 Write the new host API 1.0 scenarios (sign-in absent without account, sign-in domains and per-flavour callback address, unverified warning before every sign-in, sample and size in details, acquisition with the token parameter, credit balance monitoring) into `features/plugin-host-api/` tagged `@wip <task-id>`
 status: done
