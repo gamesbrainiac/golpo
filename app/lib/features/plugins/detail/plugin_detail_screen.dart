@@ -6,6 +6,8 @@ import 'package:golpo/features/plugins/detail/plugin_access_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/detail/plugin_remove_dialog.dart';
+import 'package:golpo/features/plugins/detail/plugin_settings_section.dart';
+import 'package:golpo/features/plugins/detail/plugin_settings_text.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
@@ -59,8 +61,8 @@ const double _minTarget = 48;
 /// card, credit alerts, what the plugin can access, version and publisher,
 /// the log link and Remove.
 ///
-/// Seams left for later tasks: the settings rows (6.5) go between the
-/// account card and the access section; the log screen (6.9) replaces the
+/// The settings rows (6.5) sit between the credit alerts and the access
+/// section. Seams left for later tasks: the log screen (6.9) replaces the
 /// placeholder at [pluginLogLocation]; Sign in and Sign out are wired by
 /// [pluginAccountLauncherProvider]; a "Resume" action for a paused plugin
 /// has no spec or host action yet.
@@ -385,7 +387,10 @@ class _Loaded extends ConsumerWidget {
           heading(alertsHeading),
           for (final a in alerts) _Alert(alert: a),
         ],
-        // Settings rows (task 6.5) go here.
+        if (p.settings.isNotEmpty) ...[
+          heading(settingsHeading),
+          PluginSettingsSection(plugin: p),
+        ],
         heading(accessHeading),
         PluginAccessSection(plugin: p),
         heading(aboutHeading),
