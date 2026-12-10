@@ -2926,21 +2926,25 @@ Log:
 - 2026-12-10T01:34:21Z ply-303: done
 
 ### PLY-304 Build the chapter list sheet with current highlight and jump
-status: ready
+status: done
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
-updated: 2026-12-10T01:37:41Z
+updated: 2026-12-10T01:52:42Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (chapter list scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (chapter list scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T01:37:41Z lead: moved to ready
+- 2026-12-10T01:52:38Z ply-304: checked acceptance item 1
+- 2026-12-10T01:52:38Z ply-304: checked acceptance item 2
+- 2026-12-10T01:52:41Z ply-304: chapter list sheet done; player-ui and make check green
+- 2026-12-10T01:52:42Z ply-304: done
 
 ### PLY-305 Build the speed picker with presets, 0.05 slider and apply-to-book or default choice
 status: backlog
@@ -2956,24 +2960,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-306 Build the mini player in the app shell scaffold and the open and dismiss transitions
-status: doing
+status: done
 agent: ply-306
-lease: 2026-12-10T02:26:09Z
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
-updated: 2026-12-10T01:41:09Z
+updated: 2026-12-10T01:53:10Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (mini player scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (mini player scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T01:37:41Z lead: moved to ready
 - 2026-12-10T01:41:09Z ply-306: claimed
+- 2026-12-10T01:53:10Z ply-306: checked acceptance item 1
+- 2026-12-10T01:53:10Z ply-306: checked acceptance item 2
+- 2026-12-10T01:53:10Z ply-306: mini player, slide-up transition, swipe-down dismiss; commit 0ed0fd1
+- 2026-12-10T01:53:10Z ply-306: done
 
 ### PLY-307 Add accessibility semantics for all controls and the adjustable scrubber
 status: backlog
