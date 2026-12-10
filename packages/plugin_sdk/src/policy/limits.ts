@@ -50,6 +50,7 @@ export const LIMIT_KEYS = {
     'pluginStackLimitBytes',
     'maxHostCallsInFlight',
     'pluginMaxJobsPerRun',
+    'maxWorkerErrorChars',
   ],
   watchdog: ['pluginCpuBudgetMs', 'pluginCallDeadlineMs', 'pluginLoadDeadlineMs'],
   fetch: [

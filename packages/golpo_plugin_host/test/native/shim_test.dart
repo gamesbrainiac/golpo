@@ -17,107 +17,19 @@ import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
 import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
+import 'package:plugin_fixtures/vectors.dart'
+    show sandboxForbiddenGlobals, sandboxGlobals;
 import 'package:test/test.dart';
 
 import '../support/shim.dart';
 
-const _forbidden = [
-  'WebAssembly',
-  'SharedArrayBuffer',
-  'Atomics',
-  'WeakRef',
-  'FinalizationRegistry',
-  'std',
-  'os',
-  'require',
-  'process',
-  'module',
-  'exports',
-  'performance',
-  'fetch',
-  'XMLHttpRequest',
-  'WebSocket',
-  'EventSource',
-  'setTimeout',
-  'setInterval',
-  'setImmediate',
-  'atob',
-  'btoa',
-  'DOMException',
-  'gc',
-  'print',
-  'console',
-  'navigator',
-  'scriptArgs',
-  'bjson',
-];
-
-/// The complete own global surface of a fresh sandbox (golpo_qjs.h lists the
-/// intrinsics). A change here is a security review item.
-const _globals = [
-  'AggregateError',
-  'Array',
-  'ArrayBuffer',
-  'AsyncDisposableStack',
-  'BigInt',
-  'BigInt64Array',
-  'BigUint64Array',
-  'Boolean',
-  'DataView',
-  'Date',
-  'DisposableStack',
-  'Error',
-  'EvalError',
-  'Float16Array',
-  'Float32Array',
-  'Float64Array',
-  'Function',
-  'Infinity',
-  'Int16Array',
-  'Int32Array',
-  'Int8Array',
-  'InternalError',
-  'Iterator',
-  'JSON',
-  'Map',
-  'Math',
-  'NaN',
-  'Number',
-  'Object',
-  'Promise',
-  'Proxy',
-  'RangeError',
-  'ReferenceError',
-  'Reflect',
-  'RegExp',
-  'Set',
-  'String',
-  'SuppressedError',
-  'Symbol',
-  'SyntaxError',
-  'TypeError',
-  'URIError',
-  'Uint16Array',
-  'Uint32Array',
-  'Uint8Array',
-  'Uint8ClampedArray',
-  'WeakMap',
-  'WeakSet',
-  'decodeURI',
-  'decodeURIComponent',
-  'encodeURI',
-  'encodeURIComponent',
-  'escape',
-  'eval',
-  'globalThis',
-  'isFinite',
-  'isNaN',
-  'parseFloat',
-  'parseInt',
-  'queueMicrotask',
-  'undefined',
-  'unescape',
-];
+/// Names no path from plugin code may reach, and the complete own global
+/// surface of a fresh sandbox (golpo_qjs.h lists the intrinsics). Both live
+/// in the shared sandbox vectors (tools/plugin-fixtures, task REF-111), so
+/// the plugin SDK's harness engine is held to the same lists. A change there
+/// is a security review item.
+const _forbidden = sandboxForbiddenGlobals;
+const _globals = sandboxGlobals;
 
 /// Creates a sandbox freed after the test.
 Sandbox _sandbox({

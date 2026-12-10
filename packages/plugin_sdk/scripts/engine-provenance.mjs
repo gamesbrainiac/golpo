@@ -1,0 +1,196 @@
+// Provenance and staleness of the harness engine (engine/golpo_qjs.wasm,
+// task REF-111). Needs no compiler, only Node.
+//
+//   node scripts/engine-provenance.mjs --check
+//       (`npm run check:engine`) FAILS when the committed wasm no longer
+//       matches what it was built from: a changed shim, engine source, local
+//       patch, glue file or build script, a changed heap or stack limit in
+//       policy/limits.json, a wasm whose SHA-256 differs from the record, or
+//       a src/harness/engine-constants.g.js that differs from what the C
+//       headers give now. The fix is always `npm run build:engine`.
+//   node scripts/engine-provenance.mjs --write --image ... --emcc ... --flags '[...]' --memory N --stack N
+//       run by scripts/build-engine.sh after a build: writes
+//       engine/provenance.json and the constants file.
+//   node scripts/engine-provenance.mjs --constants
+//       rewrites only the constants file (a debugging aid; any header change
+//       also changes the source hashes, so a rebuild is due anyway).
+//
+// Outside the monorepo (an installed SDK without packages/golpo_plugin_host)
+// there are no sources to compare: --check verifies the wasm hash only.
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const sdkDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+const rootDir = join(sdkDir, '..', '..');
+const nativeDir = join(rootDir, 'packages', 'golpo_plugin_host', 'native');
+const patchesDir = join(rootDir, 'tools', 'quickjs', 'patches');
+const wasmPath = join(sdkDir, 'engine', 'golpo_qjs.wasm');
+// --provenance <file> checks against another record (the check's own test).
+const provenanceArg = process.argv.indexOf('--provenance');
+const provenancePath =
+  provenanceArg > 0 ? process.argv[provenanceArg + 1] : join(sdkDir, 'engine', 'provenance.json');
+const constantsPath = join(sdkDir, 'src', 'harness', 'engine-constants.g.js');
+const limitsPath = join(sdkDir, 'policy', 'limits.json');
+const rebuild = 'run `npm run build:engine` in packages/plugin_sdk (podman) and commit the result';
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const rel = (path) => relative(rootDir, path).split('\\').join('/');
+
+/** Every input of the build, as repository path to SHA-256. */
+function sourceHashes() {
+  const files = [
+    join(nativeDir, 'golpo_qjs.c'),
+    join(nativeDir, 'golpo_qjs.h'),
+    join(nativeDir, 'quickjs', 'quickjs-amalgam.c'),
+    join(nativeDir, 'quickjs', 'quickjs.h'),
+    join(nativeDir, 'quickjs', 'VERSION'),
+    ...readdirSync(patchesDir)
+      .filter((f) => f.endsWith('.patch'))
+      .sort()
+      .map((f) => join(patchesDir, f)),
+    join(sdkDir, 'engine', 'src', 'golpo_qjs_wasm.c'),
+    join(sdkDir, 'scripts', 'build-engine.sh'),
+  ];
+  return Object.fromEntries(files.map((f) => [rel(f), sha256(readFileSync(f))]));
+}
+
+/** The limits the memory layout was derived from. */
+function sandboxLimits() {
+  const l = JSON.parse(readFileSync(limitsPath, 'utf8')).limits.sandbox;
+  return { pluginHeapLimitBytes: l.pluginHeapLimitBytes, pluginStackLimitBytes: l.pluginStackLimitBytes };
+}
+
+/** Evaluates the value of one `#define GOLPO_QJS_*` of golpo_qjs.h. */
+function defineValue(name, expr, known) {
+  const e = expr.trim();
+  let m;
+  if ((m = /^(\d+)$/.exec(e))) return Number(m[1]);
+  if ((m = /^\(\(size_t\)(\d+) << (\d+)\)$/.exec(e))) return Number(m[1]) * 2 ** Number(m[2]);
+  if ((m = /^(GOLPO_QJS_\w+)$/.exec(e)) && known.has(m[1])) return known.get(m[1]);
+  throw new Error(`golpo_qjs.h: cannot evaluate #define ${name} ${e}; teach scripts/engine-provenance.mjs this form`);
+}
+
+/** The text of src/harness/engine-constants.g.js, from the C headers. */
+function constantsText() {
+  const header = readFileSync(join(nativeDir, 'golpo_qjs.h'), 'utf8');
+  const known = new Map();
+  for (const line of header.split('\n')) {
+    const m = /^#define (GOLPO_QJS_\w+) ([^/]+?)\s*(?:\/\*.*)?$/.exec(line);
+    if (m === null || m[1] === 'GOLPO_QJS_H') continue;
+    known.set(m[1], defineValue(m[1], m[2], known));
+  }
+  const qjs = readFileSync(join(nativeDir, 'quickjs', 'quickjs.h'), 'utf8');
+  const part = (name) => {
+    const m = new RegExp(`^#define QJS_VERSION_${name} (.+)$`, 'm').exec(qjs);
+    if (m === null) throw new Error(`quickjs.h: no QJS_VERSION_${name}`);
+    return m[1].trim();
+  };
+  const suffix = JSON.parse(part('SUFFIX'));
+  const engineVersion = `${part('MAJOR')}.${part('MINOR')}.${part('PATCH')}${suffix}`;
+  const body = [...known]
+    .filter(([name]) => name !== 'GOLPO_QJS_API_VERSION')
+    .map(([name, value]) => `  ${name.slice('GOLPO_QJS_'.length)}: ${value},`)
+    .join('\n');
+  // Plain JavaScript (checked by tsc through checkJs) because the engine
+  // worker loads it directly, without a TypeScript transform.
+  return `// @ts-check
+// GENERATED by scripts/engine-provenance.mjs from
+// packages/golpo_plugin_host/native/golpo_qjs.h and native/quickjs/quickjs.h.
+// Do not edit: \`npm run check:engine\` fails when this differs from the headers.
+
+/** GOLPO_QJS_API_VERSION of the shim the harness engine must report. */
+export const SHIM_API_VERSION = ${known.get('GOLPO_QJS_API_VERSION')};
+
+/** The quickjs-ng version (QJS_VERSION_*) the harness engine must report. */
+export const ENGINE_VERSION = '${engineVersion}';
+
+/** Every other GOLPO_QJS_* constant of golpo_qjs.h, without the prefix. */
+export const QJS = Object.freeze({
+${body}
+});
+`;
+}
+
+function arg(args, name) {
+  const i = args.indexOf(name);
+  if (i < 0 || i + 1 >= args.length) throw new Error(`missing ${name}`);
+  return args[i + 1];
+}
+
+function check() {
+  const problems = [];
+  if (!existsSync(provenancePath) || !existsSync(wasmPath)) {
+    console.error(`check:engine: FAILED, engine/golpo_qjs.wasm or engine/provenance.json is missing; ${rebuild}.`);
+    process.exit(1);
+  }
+  const record = JSON.parse(readFileSync(provenancePath, 'utf8'));
+  const wasmHash = sha256(readFileSync(wasmPath));
+  if (wasmHash !== record.wasm.sha256) {
+    problems.push(`engine/golpo_qjs.wasm has SHA-256 ${wasmHash}, provenance.json records ${record.wasm.sha256}`);
+  }
+  if (!existsSync(nativeDir)) {
+    console.log('check:engine: wasm hash verified; the native sources are not part of this checkout.');
+    if (problems.length > 0) fail(problems);
+    return;
+  }
+  const now = sourceHashes();
+  const names = new Set([...Object.keys(now), ...Object.keys(record.sources)]);
+  for (const name of [...names].sort()) {
+    if (now[name] !== record.sources[name]) {
+      problems.push(
+        now[name] === undefined
+          ? `${name} was an input of the build but no longer exists`
+          : record.sources[name] === undefined
+            ? `${name} is a new input of the build`
+            : `${name} changed since the engine was built`,
+      );
+    }
+  }
+  const limits = sandboxLimits();
+  for (const [key, value] of Object.entries(limits)) {
+    if (record.limits[key] !== value) {
+      problems.push(`policy/limits.json sandbox.${key} is ${value}, the engine was built for ${record.limits[key]}`);
+    }
+  }
+  const constants = constantsText();
+  if (!existsSync(constantsPath) || readFileSync(constantsPath, 'utf8') !== constants) {
+    problems.push('src/harness/engine-constants.g.js differs from the C headers');
+  }
+  if (problems.length > 0) fail(problems);
+  console.log(`check:engine: engine/golpo_qjs.wasm matches its ${Object.keys(now).length} recorded sources.`);
+}
+
+function fail(problems) {
+  console.error(`check:engine: FAILED, the harness engine is stale:\n  - ${problems.join('\n  - ')}\nFix: ${rebuild}.`);
+  process.exit(1);
+}
+
+function write(args) {
+  const wasm = readFileSync(wasmPath);
+  const record = {
+    note: 'Written by scripts/build-engine.sh; checked by `npm run check:engine`. Why a binary is committed: docs/third-party-native.md.',
+    engine: { name: 'quickjs-ng', version: /ENGINE_VERSION = '([^']+)'/.exec(constantsText())[1] },
+    toolchain: { image: arg(args, '--image'), emcc: arg(args, '--emcc') },
+    flags: JSON.parse(arg(args, '--flags')),
+    memory: { linearMemoryBytes: Number(arg(args, '--memory')), shadowStackBytes: Number(arg(args, '--stack')) },
+    limits: sandboxLimits(),
+    sources: sourceHashes(),
+    wasm: { file: 'engine/golpo_qjs.wasm', bytes: wasm.length, sha256: sha256(wasm) },
+    reproducible:
+      'Two builds from the same sources and image give byte-identical output (verified when this file was introduced, REF-111): ' +
+      'the compile runs in the pinned image with fixed paths, no debug info, no timestamps.',
+  };
+  writeFileSync(provenancePath, `${JSON.stringify(record, null, 2)}\n`);
+  writeFileSync(constantsPath, constantsText());
+}
+
+const args = process.argv.slice(2);
+if (args[0] === '--check') check();
+else if (args[0] === '--write') write(args);
+else if (args[0] === '--constants') writeFileSync(constantsPath, constantsText());
+else {
+  console.error('usage: engine-provenance.mjs --check | --write --image I --emcc V --flags JSON --memory N --stack N | --constants');
+  process.exit(64);
+}

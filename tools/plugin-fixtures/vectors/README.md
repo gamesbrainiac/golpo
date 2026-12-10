@@ -15,6 +15,7 @@ in 1.13.
 | `package.json` | archive layout, entry names, sizes, hashes, signatures, manifest errors seen through the install pipeline | `packages/golpo_plugin_host/test/install/vectors_test.dart` |
 | `canonical.json` | RFC 8785 canonical bytes of strictly read JSON (what signatures cover) | checked when generated (`lib/vectors_canonical.dart`); staleness in the same test |
 | `fetch-safety.json` | `host.fetch`: refused and equivalent URLs, resolved-address classification, redirect targets and chains, request headers, methods, User-Agent | `packages/golpo_plugin_host/test/security/network_policy_test.dart` (loader `test/support/fetch_safety_vectors.dart`) and the plugin-host-api BDD steps |
+| `sandbox-results.json` | the sandbox shim: the global surface, how returned values are serialised or refused (getters, proxies, cycles, holes, BigInt, symbols, limits), how arguments are read, thrown errors, stack and heap faults | `packages/golpo_plugin_host/test/native/sandbox_vectors_test.dart` (native shim) and `packages/plugin_sdk/test/harness-engine.test.ts` (the same shim compiled to WebAssembly) |
 
 Everything here is plain UTF-8 JSON. A case has a unique `name`, a
 `description` that says what it checks and where the spec states it, an input
@@ -326,6 +327,39 @@ section and stable (they are the test's names).
 - `userAgentCases`: `{ userAgent, expected: { ok, received } }`, a plugin
   `User-Agent` (`null`: none set); `received` is `sent` (unchanged) or
   `default` (`world.defaultUserAgent`).
+
+## sandbox-results.json
+
+```
+{ format, note, limits{maxPluginValueBytes, maxPluginValueDepth, maxPluginValueItems},
+  sandbox{memoryBytes, stackBytes, cpuBudgetMs}, apiVersion,
+  globalSurface{ownKeys[...], forbidden[...]}, cases[...] }
+```
+
+Task REF-111. Written by hand in `lib/vectors_sandbox.dart` from
+`packages/golpo_plugin_host/native/golpo_qjs.h`; the app's native shim and the
+plugin SDK's harness engine (the same C sources compiled to WebAssembly) must
+both give exactly the expected outcome.
+
+- `globalSurface.ownKeys`: the sorted `Reflect.ownKeys(globalThis).map(String)`
+  of a fresh sandbox with no `host` installed, without
+  `Symbol(Symbol.toStringTag)`. `forbidden`: names that must be `undefined`
+  however they are reached. The native shim test reads both lists from the
+  generator, so they exist once.
+- A case is `{ name, description, script, argsJson?, expected }`. Run it in a
+  fresh sandbox with the `sandbox` limits; install `host` with no members and
+  `apiVersion`; evaluate `script` as a strict classic script named
+  `bundle.js` (it must give `OK` or `E_REJECTED`; the completion value is
+  ignored); call the global function `result` with `argsJson` (default `[]`);
+  while the outcome is `PENDING`, run pending jobs (a non-`OK` outcome of
+  that is the result), poll, and stop when no job ran.
+- `expected.code` names the status (`OK`, `PENDING`, `E_EXCEPTION`,
+  `E_REJECTED`, `E_INVALID_ARGUMENT`, `E_NOT_FOUND`, `E_STACK`, `E_MEMORY`, ...;
+  the `GOLPO_QJS_` constants without the prefix). Each other member is
+  compared only when present: `json` (the exact JSON text, or `null` for no
+  value), `reason` and `detail` (`GOLPO_QJS_REASON_*`, `GOLPO_QJS_DETAIL_*`
+  without the prefix), `path`, the thrown `name` and `message`, and `fault`
+  (the sandbox's sticky fault afterwards).
 
 ## Using the files from another language
 

@@ -1,6 +1,7 @@
 /// Writer of the language-neutral vector files (task PLG-120):
 /// `manifest.json`, `allowlist.json` and `package.json`, plus
-/// `fetch-safety.json` (task PLG-313) and `canonical.json` (task REF-108),
+/// `fetch-safety.json` (task PLG-313), `canonical.json` (task REF-108) and
+/// `sandbox-results.json` (task REF-111),
 /// read by the Dart tests of `golpo_core` and `golpo_plugin_host` and by the
 /// plugin SDK.
 ///
@@ -20,11 +21,14 @@ import 'vectors_canonical.dart';
 import 'vectors_fetch_safety.dart';
 import 'vectors_manifest.dart';
 import 'vectors_package.dart';
+import 'vectors_sandbox.dart';
 
 export 'vectors_allowlist.dart' show maxAllowlistPatterns;
 export 'vectors_fetch_safety.dart' show fetchSafetyLimits;
 export 'vectors_manifest.dart' show hostApiVersion, manifestLimits;
 export 'vectors_package.dart' show fixtureBase, packageLimits;
+export 'vectors_sandbox.dart'
+    show sandboxForbiddenGlobals, sandboxGlobals, sandboxValueLimits;
 
 /// The vector files, as relative path to bytes. [fixtureRoot] is the
 /// committed fixture set directory.
@@ -38,6 +42,7 @@ Map<String, Uint8List> generateVectors(Directory fixtureRoot) {
     'fetch-safety.json': _asciiOnly(encode(fetchSafetyVectors())),
     'manifest.json': encode(manifestVectors()),
     'package.json': encode(packageVectors(fixtureRoot)),
+    'sandbox-results.json': encode(sandboxResultVectors()),
   };
 }
 

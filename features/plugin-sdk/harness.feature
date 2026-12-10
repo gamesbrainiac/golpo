@@ -3,7 +3,6 @@ Feature: Local harness with the app's engine and limits
   The harness runs a plugin bundle in the app's pinned QuickJS engine with the
   shared limits and the same rules for returned values.
 
-  @wip @REF-111
   Scenario: Same limits as the app
     Given a test plugin whose "search" runs:
       """
@@ -12,7 +11,6 @@ Feature: Local harness with the app's engine and limits
     When the harness calls "search"
     Then the harness aborts the call with "plugin-fault" reason "cpu-limit"
 
-  @wip @REF-111
   Scenario: No ambient authority
     Given a test plugin whose "search" runs:
       """
@@ -25,7 +23,6 @@ Feature: Local harness with the app's engine and limits
     And the output names "ambient:require=undefined"
     And the output names "ambient:process=undefined"
 
-  @wip @REF-111
   Scenario: Getter in a result is rejected
     Given a test plugin whose "search" runs:
       """

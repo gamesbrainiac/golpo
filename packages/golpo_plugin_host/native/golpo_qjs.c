@@ -32,6 +32,12 @@
 
 #include "quickjs.h"
 
+#if defined(__EMSCRIPTEN__)
+/* WebAssembly build for the plugin SDK harness only
+ * (packages/plugin_sdk/scripts/build-engine.sh); see thread_stack_low. */
+#include <emscripten/stack.h>
+#endif
+
 #define GOLPO_QJS_EXPORT __attribute__((visibility("default")))
 
 /* Stack kept free below the JS stack limit for native frames that QuickJS
@@ -401,6 +407,14 @@ static bool thread_stack_low(uintptr_t *low) {
   pthread_attr_destroy(&attr);
   if (r != 0 || addr == NULL) return false;
   *low = (uintptr_t)addr;
+  return true;
+#elif defined(__EMSCRIPTEN__)
+  /* The SDK harness's WebAssembly build: QuickJS's stack is the shadow stack
+   * in linear memory (it grows down to emscripten_stack_get_end()), so the
+   * limit is clamped exactly as on a native thread. */
+  uintptr_t end = emscripten_stack_get_end();
+  if (end == 0) return false;
+  *low = end;
   return true;
 #else
   (void)low;

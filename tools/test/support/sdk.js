@@ -49,6 +49,30 @@ export function requireCli() {
   return cliPath();
 }
 
+/**
+ * Calls `entry` of the scenario's test plugin in the SDK's harness engine (REF-111) and records
+ * the result like a command. The bundle is the registered entries as global functions of a
+ * classic script, which is how the app's sandbox finds entry points.
+ */
+export function runHarness(world, entry, args = [{ query: 'harness' }, null]) {
+  const s = sdk(world);
+  buildSdk();
+  const bundle = Object.entries(s.entries)
+    .map(([name, impl]) => `var ${name} = ${impl};`)
+    .join('\n');
+  world.writeFile('harness/bundle.js', `${bundle}\n`);
+  const runner = join(dirname(fileURLToPath(import.meta.url)), 'harness-call.mjs');
+  const result = world.run(process.execPath, [
+    runner,
+    join(sdkDir, 'dist/index.js'),
+    join(world.repoDir, 'harness/bundle.js'),
+    entry,
+    JSON.stringify(args),
+  ]);
+  s.results.push({ command: `harness ${entry}`, ...result });
+  return result;
+}
+
 /** Name the SDK package is imported by in plugin sources. */
 export function sdkImportName() {
   const pkg = join(sdkDir, 'package.json');
