@@ -109,3 +109,9 @@ The build puts an included code file into a fenced code block. It uses the file'
 - A page must read well on GitHub. Keep the text clear even without the built HTML.
 - Do not write HTML tags. The build shows them as text.
 - Do not use strikethrough. The build refuses it.
+
+## Troubleshooting entries
+
+`guides/troubleshooting.md` has one entry for each error code of `reference/errors.md`: the run-time codes and the validation codes. An entry is a heading of level `##` to `######` that contains the code in backticks, such as ``### `manifest.missing-field` ``. Give each entry the fix. A code in running text, in a table or in a code block is not an entry. An entry for a code that no longer exists is an error too.
+
+Run `npm run check:docs-troubleshooting` in `packages/plugin_sdk/` to check it. It names each missing code and each stale entry. While the guide does not exist the check passes with a notice. Add `--require` to make a missing guide an error.

@@ -314,7 +314,7 @@ export function generateHostPage(layout: Layout): string {
     '# Host API reference',
     generatedNotice(SOURCE, 'docs:gen:host'),
     `The \`host\` object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of \`host\` in host API ${version}: its signature, what grants it, its limits and its errors.`,
-    'A member that your manifest does not grant is missing from `host` at run time, and using it is a compile error. The signatures below are the declarations you compile against. The limits come from `policy/limits.json`.',
+    'A member that your manifest does not grant is missing from `host` at run time, and using it is a compile error. The signatures below are the declarations you compile against. The limits come from `policy/limits.json`. For what the host does when a call fails, see the [error code reference](errors.md#run-time-error-codes).',
     '## Members',
     table(['Member', 'Granted by', 'Summary'], overview),
     ...members.flatMap((member) => renderer.member(member, grants.get(member.path[0] ?? ''), true)),

@@ -239,6 +239,7 @@ describe('the committed host API page', () => {
     const { docs } = repo();
     writeFileSync(join(docs, 'README.md'), '---\ntitle: Index\ntargets: "1.0"\n---\n\n# Index\n\nSee [the host API](reference/host-api.md).\n');
     expect(run([`--docs=${docs}`], docs).code).toBe(0);
+    writeFileSync(join(docs, 'reference', 'errors.md'), '---\ntitle: Errors\ntargets: "1.0"\n---\n\n# Errors\n\n## Run-time error codes\n\nStub.\n');
     const built = buildDocs({ docsDir: docs, outDir: join(scratch, 'out') });
     expect(built.diagnostics).toEqual([]);
     expect(built.ok).toBe(true);

@@ -1,0 +1,94 @@
+{
+  "manifest.malformed": {
+    "meaning": "The manifest is not a JSON object that the app can read: the JSON has a syntax error, or the top level is not an object.",
+    "fix": "Open manifest.json in an editor that checks JSON. Fix the syntax error that `golpo-plugin validate` names, and make sure the file is one JSON object."
+  },
+  "manifest.invalid-encoding": {
+    "meaning": "The manifest bytes are not valid UTF-8 text.",
+    "fix": "Save manifest.json as UTF-8 without a byte order mark. Do not edit it with a tool that writes another encoding."
+  },
+  "manifest.duplicate-key": {
+    "meaning": "The manifest has the same key twice in one object. The app refuses it because two readers could pick different values.",
+    "fix": "Remove the repeated key from the object that the error names, and keep one value."
+  },
+  "manifest.missing-field": {
+    "meaning": "A required manifest field is absent. The error names the field.",
+    "fix": "Add the field that the error names. The manifest reference lists every field and says which are required."
+  },
+  "manifest.invalid-field": {
+    "meaning": "A manifest field is present but its value is not valid: a wrong type, a bad format, a value out of range or an unsafe file name.",
+    "fix": "Change the field that the error names to a valid value. The detail text says what is wrong, and the manifest reference gives the rule for the field."
+  },
+  "manifest.unknown-capability": {
+    "meaning": "The manifest declares a capability that this host API version does not have.",
+    "fix": "Use one of the capabilities in the entry points reference: search, source, account, metadata, progress-sync or texts. Check the spelling."
+  },
+  "manifest.invalid-permission": {
+    "meaning": "A network permission entry is not allowed. The error names the entry and a problem from the table of network entry problems.",
+    "fix": "Declare a plain host name such as `books.example.org`, or a wildcard such as `*.example.org` that is not on a public suffix. Do not use an IP address, a URL, a port or a path."
+  },
+  "manifest.inconsistent-permissions": {
+    "meaning": "The permissions do not match the capabilities. For example, only a plugin with the account capability may declare sign-in hosts.",
+    "fix": "Make the permissions and the capabilities agree. Add the missing capability or permission, or remove the one that does not belong."
+  },
+  "manifest.invalid-setting": {
+    "meaning": "A setting that the manifest declares is not valid, for example it has a bad key, or the manifest declares more settings than are allowed.",
+    "fix": "Fix the setting that the error names, or remove it. The manifest reference gives the rules for settings."
+  },
+  "package.unexpected-entry": {
+    "meaning": "The package archive has a file that a plugin package may not have, or too many entries. A package holds only the manifest, the bundle, the icon and the signature.",
+    "fix": "Build the package again with `golpo-plugin pack`. Do not add files to the archive by hand."
+  },
+  "package.unsafe-path": {
+    "meaning": "A file path in the package, or a file that you pack, is unsafe: it leaves the plugin folder, is absolute, or is a symbolic link.",
+    "fix": "Keep every file inside the plugin folder. Replace a symbolic link with the real file, and use plain relative names."
+  },
+  "package.too-large": {
+    "meaning": "The package, one of its files or the files together are larger than the package limits allow.",
+    "fix": "Make the bundle smaller: remove unused code and dependencies, and shrink the icon. Run the build again and check the size."
+  },
+  "package.unreadable": {
+    "meaning": "The tool or the app could not open or read the file or folder: it does not exist, is not a plugin package, is damaged, or cannot be read.",
+    "fix": "Check the path and the file permissions. Run `golpo-plugin pack` again if the package is damaged, and download it again if it came from somewhere else."
+  },
+  "package.hash-mismatch": {
+    "meaning": "The bundle or the icon does not match the SHA-256 hash that the manifest gives. The file changed after the hash was written.",
+    "fix": "Run `golpo-plugin build` to build the bundle again and write its hash into the manifest. For the icon, correct `icon.sha256` or remove it, and `golpo-plugin pack` fills it in. Then pack and sign the plugin again."
+  },
+  "package.hash-missing": {
+    "meaning": "The manifest does not give the SHA-256 hash of the bundle or the icon, so the app cannot check the file.",
+    "fix": "Run `golpo-plugin build`, which writes the bundle hash into the manifest. `golpo-plugin pack` fills a missing icon hash."
+  },
+  "package.bad-signature": {
+    "meaning": "The package has a signature that is malformed or does not verify for the key in the manifest, or the key id is not well formed. The package may have been changed after it was signed.",
+    "fix": "Sign the package again with your key after the last change to any file, with `golpo-plugin pack --sign` or `golpo-plugin sign`. Check that `keyId` in the manifest is the id of that key."
+  },
+  "package.signature-unavailable": {
+    "meaning": "The app could not check the signature right now, for example because it could not get the signing keys.",
+    "fix": "Nothing is wrong with the package. Try again later, when the device is online."
+  },
+  "package.api-too-new": {
+    "meaning": "The manifest asks for a host API version that is newer than this host or tool supports.",
+    "fix": "Update the app or the SDK. Or set `apiVersion` in the manifest to a version that the host supports."
+  },
+  "package.api-unsupported": {
+    "meaning": "The manifest asks for a host API major version that the host no longer supports.",
+    "fix": "Port the plugin to the current host API and set `apiVersion` to the current version."
+  },
+  "package.bundle-other-host": {
+    "meaning": "The manifest points the bundle at a URL on another site. A plugin must ship its code inside the package.",
+    "fix": "Set the bundle `file` to the name of a file in the package, and build the plugin with `golpo-plugin build`."
+  },
+  "package.bundle-path-invalid": {
+    "meaning": "The manifest names the bundle file in a way that is not allowed: a folder path, a path that leaves the package, or an unsupported name.",
+    "fix": "Use a plain file name with no folder, such as `bundle.js`, for the bundle in the manifest."
+  },
+  "package.bundle-missing": {
+    "meaning": "The bundle file that the manifest names is not in the package or the plugin folder.",
+    "fix": "Run `golpo-plugin build` so that the bundle exists, and check that the manifest names the file that the build wrote."
+  },
+  "package.unpacked-disabled": {
+    "meaning": "The app was asked to install an unpacked plugin from a link, which this version of the app does not allow.",
+    "fix": "Install the plugin from a packed `.golpo` file that `golpo-plugin pack` made."
+  }
+}
