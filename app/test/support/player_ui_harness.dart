@@ -3,11 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart' show BackendCall;
 import 'package:material_ui/material_ui.dart';
 
 import 'library_harness.dart';
+import 'player_harness.dart';
 import 'shell_harness.dart';
 
 /// What a scenario noted about the running player before it rotated.
@@ -43,6 +45,10 @@ class PlayerScenario {
 
   /// The player as it was before the device rotated.
   PlayerSnapshot? beforeRotation;
+
+  /// Whether the book is a two-file book whose first file is missing, so
+  /// loading it ends in an error.
+  bool fileError = false;
 
   /// The held scrubber drag (finger down, not released), if any.
   TestGesture? scrubDrag;
@@ -95,16 +101,25 @@ Future<void> ensureBookLoaded(WidgetTester tester) async {
   final scenario = playerScenario;
   if (scenario.loaded) return;
   scenario.loaded = true;
-  await testLibrary.repository.createBook(
+  final book = await testLibrary.repository.createBook(
     NewBook(
       title: scenario.title,
       author: scenario.author,
-      files: const [NewBookFile(relativePath: 'a.mp3', durationMs: 3600000)],
-      chapters: scenario.withChapters
+      files: [
+        const NewBookFile(relativePath: 'a.mp3', durationMs: 3600000),
+        if (scenario.fileError)
+          const NewBookFile(relativePath: 'b.mp3', durationMs: 3600000),
+      ],
+      chapters: scenario.withChapters && !scenario.fileError
           ? _chapters(scenario.chapterCount)
           : const [],
     ),
   );
+  if (scenario.fileError) {
+    testPlayer.backend.missingLocations.add(
+      '$testStorageRoot/Books/${book.id}/a.mp3',
+    );
+  }
   final pumped = golpoAppPumped;
   await ensureGolpoApp(tester);
   if (pumped) await tester.pumpAndSettle();
@@ -144,4 +159,72 @@ void expectCoverLeftControlsRight(WidgetTester tester) {
   }
   expect(tops, orderedEquals([...tops]..sort()), reason: 'reading order');
   expect(find.byKey(playerCloseKey), findsOneWidget);
+}
+
+/// The controls a listener must always be able to reach.
+const playerTappableKeys = [
+  playerCloseKey,
+  playerChapterButtonKey,
+  playerPreviousChapterKey,
+  playerSkipBackKey,
+  playerPlayPauseKey,
+  playerSkipForwardKey,
+  playerNextChapterKey,
+  playerSpeedKey,
+  playerSleepTimerKey,
+  playerBookmarksKey,
+  playerOutputKey,
+];
+
+/// Every text and control whose boxes must not overlap each other.
+const playerPartKeys = [
+  playerTitleKey,
+  playerAuthorKey,
+  playerChapterButtonKey,
+  playerElapsedKey,
+  playerChapterRemainingKey,
+  playerBookRemainingKey,
+  playerPreviousChapterKey,
+  playerSkipBackKey,
+  playerPlayPauseKey,
+  playerSkipForwardKey,
+  playerNextChapterKey,
+  playerSpeedKey,
+  playerSleepTimerKey,
+  playerBookmarksKey,
+  playerOutputKey,
+];
+
+/// Checks the player at the current size: no exception, no two parts
+/// overlapping, and every control can be brought into view and tapped.
+Future<void> expectPlayerUsable(WidgetTester tester, String reason) async {
+  expect(tester.takeException(), isNull, reason: reason);
+  expect(find.byKey(playerCloseKey).hitTestable(), findsOneWidget);
+  final rects = {
+    for (final key in playerPartKeys) key: tester.getRect(find.byKey(key)),
+  };
+  final keys = rects.keys.toList();
+  for (var i = 0; i < keys.length; i++) {
+    for (var j = i + 1; j < keys.length; j++) {
+      final overlap = rects[keys[i]]!.intersect(rects[keys[j]]!);
+      expect(
+        overlap.width <= 0.5 || overlap.height <= 0.5,
+        isTrue,
+        reason: '$reason: ${keys[i]} overlaps ${keys[j]}',
+      );
+    }
+  }
+  for (final key in playerTappableKeys) {
+    await tester.ensureVisible(find.byKey(key));
+    await tester.pump();
+    expect(
+      find.byKey(key).hitTestable(),
+      findsOneWidget,
+      reason: '$reason $key',
+    );
+    final size = tester.getSize(find.byKey(key));
+    expect(size.width, greaterThanOrEqualTo(44), reason: '$reason $key');
+    expect(size.height, greaterThanOrEqualTo(44), reason: '$reason $key');
+  }
+  expect(tester.takeException(), isNull, reason: reason);
 }

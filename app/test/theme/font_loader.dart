@@ -3,6 +3,15 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+bool _fontsLoaded = false;
+
+/// [loadGolpoFonts] once per test process, for steps that measure text.
+Future<void> ensureGolpoFonts() async {
+  if (_fontsLoaded) return;
+  _fontsLoaded = true;
+  await loadGolpoFonts();
+}
+
 /// Loads the bundled Sora and Inter files (and the SDK icon font) so tests render real glyphs.
 Future<void> loadGolpoFonts() async {
   TestWidgetsFlutterBinding.ensureInitialized();

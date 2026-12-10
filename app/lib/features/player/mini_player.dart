@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
+import 'package:golpo/features/player/playback_error_text.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -256,18 +257,4 @@ class _ErrorLine extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The one-line explanation of [error] the mini player shows.
-String playbackErrorText(PlaybackError error) {
-  final file = error.fileName == null ? '' : ' (${error.fileName})';
-  return switch (error.kind) {
-    PlaybackErrorKind.unknownBook => 'This book is no longer in the library.',
-    PlaybackErrorKind.noFiles => 'This book has no audio files.',
-    PlaybackErrorKind.missingFiles => 'A file of this book is missing$file.',
-    PlaybackErrorKind.fileMissing => 'A file of this book is missing$file.',
-    PlaybackErrorKind.decode => 'A file of this book cannot be played$file.',
-    PlaybackErrorKind.interrupted => 'Playback was interrupted.',
-    PlaybackErrorKind.unknown => 'Playback stopped because of an error.',
-  };
 }

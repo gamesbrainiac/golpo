@@ -8,7 +8,6 @@ Feature: Dismissal and state
     When the user swipes down
     Then the player closes and audio continues
 
-  @wip
   Scenario: Error state in the player
     Given a file error occurs
     When the player is open

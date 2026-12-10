@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
+import 'package:golpo/features/player/playback_error_text.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/features/player/speed_sheet.dart';
@@ -36,6 +38,10 @@ const playerSpeedKey = ValueKey('player-speed');
 const playerSleepTimerKey = ValueKey('player-sleep-timer');
 const playerBookmarksKey = ValueKey('player-bookmarks');
 const playerOutputKey = ValueKey('player-output');
+const playerErrorKey = ValueKey('player-error');
+const playerErrorMessageKey = ValueKey('player-error-message');
+const playerRetryKey = ValueKey('player-retry');
+const playerSkipFileKey = ValueKey('player-skip-file');
 
 /// The cover image of the book at the absolute [location], or null.
 final playerCoverBytesProvider = FutureProvider.autoDispose
@@ -57,6 +63,26 @@ const double _landscapeControlsMaxWidth = 520;
 
 /// Width from which a portrait window gets the bigger cover.
 const double _tabletCoverWidth = 600;
+
+/// Smallest cover in portrait: below it the body scrolls instead of shrinking
+/// the cover further.
+const double _minCover = 96;
+
+/// Windows narrower than this (a 320 point phone) use tighter gutters and
+/// smaller transport controls.
+const double _compactWidth = 360;
+
+/// Portrait bodies shorter than this (a 568 point phone) use tighter gaps.
+const double _compactHeight = 640;
+
+/// Text scale from which titles may wrap to more lines and the four controls
+/// are measured for a two by two grid.
+const double _largeTextScale = 1.3;
+
+/// The biggest text scale of the number inside a skip icon: the number sits
+/// in a fixed glyph and the button has a spoken label, so it is the one text
+/// that does not follow the system size beyond this.
+const double _skipNumberMaxScale = 1.3;
 
 /// The full-screen player: close control, cover, title, author, chapter
 /// button, the scrubber, transport controls and the row of four controls.
@@ -200,6 +226,9 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         : ref.watch(playerCoverBytesProvider(location)).value;
     final hasChapters = state.chapterCount > 1;
     final width = MediaQuery.sizeOf(context).width;
+    final compactWidth = width < _compactWidth;
+    final largeText =
+        MediaQuery.textScalerOf(context).scale(10) / 10 > _largeTextScale;
     final coverMax = landscape
         ? _landscapeCoverMax
         : width >= _tabletCoverWidth
@@ -223,7 +252,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             title,
             key: playerTitleKey,
             textAlign: TextAlign.center,
-            maxLines: 2,
+            maxLines: largeText ? 4 : 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.headlineSmall,
           ),
@@ -233,7 +262,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
               author,
               key: playerAuthorKey,
               textAlign: TextAlign.center,
-              maxLines: 1,
+              maxLines: largeText ? 3 : 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: palette.textSecondary,
@@ -276,15 +305,9 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         onOpenOutput: widget.onOpenOutput,
       ),
     );
-    final errorText = state.error == null
+    final error = state.error == null
         ? null
-        : Text(
-            state.error!.message ?? 'Playback stopped because of an error.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          );
+        : _ErrorPanel(error: state.error!, engine: engine, title: title);
 
     if (landscape) {
       return _LandscapeArrangement(
@@ -292,9 +315,9 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         cover: cover,
         titles: titles,
         scrubber: scrubber,
+        error: error,
         transport: transport,
         controls: controls,
-        error: errorText,
       );
     }
     return Column(
@@ -302,46 +325,183 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         Align(alignment: AlignmentDirectional.centerStart, child: widget.close),
         Expanded(
           child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: GolpoSpacing.screenPadding,
-              ),
-              // Content shorter than the window (a tablet) sits in the middle.
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: box.maxHeight),
+            builder: (context, box) {
+              final gap = box.maxHeight < _compactHeight
+                  ? GolpoSpacing.lg
+                  : GolpoSpacing.huge;
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: compactWidth
+                      ? GolpoSpacing.xxl
+                      : GolpoSpacing.screenPadding,
+                ),
+                // Content shorter than the window (a tablet) sits in the
+                // middle; content taller than it scrolls.
                 child: Center(
+                  heightFactor: 1,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(
+                    constraints: BoxConstraints(
+                      minHeight: box.maxHeight,
                       maxWidth: _portraitMaxContentWidth,
                     ),
-                    child: Column(
-                      children: [
-                        const SizedBox(height: GolpoSpacing.md),
-                        cover,
-                        const SizedBox(height: GolpoSpacing.huge),
-                        titles,
-                        const SizedBox(height: GolpoSpacing.huge),
-                        scrubber,
-                        const SizedBox(height: GolpoSpacing.huge),
-                        transport,
-                        const SizedBox(height: GolpoSpacing.huge),
-                        controls,
-                        if (errorText != null) ...[
-                          const SizedBox(height: GolpoSpacing.xxl),
-                          errorText,
+                    // The cover takes what the other parts leave, never
+                    // less than [_minCover] (then the body scrolls).
+                    child: _CoverAndRest(
+                      cover: cover,
+                      maxCover: coverMax,
+                      minCover: _minCover,
+                      topGap: GolpoSpacing.md,
+                      rest: Column(
+                        children: [
+                          SizedBox(height: gap),
+                          titles,
+                          SizedBox(height: gap),
+                          scrubber,
+                          if (error != null) ...[SizedBox(height: gap), error],
+                          SizedBox(height: gap),
+                          transport,
+                          SizedBox(height: gap),
+                          controls,
+                          SizedBox(height: gap),
                         ],
-                        const SizedBox(height: GolpoSpacing.huge),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ],
     );
   }
+}
+
+/// The portrait body: [cover] on top and [rest] below it. The cover is a
+/// square as big as the room that [rest] leaves in the window (the minimum
+/// height the parent asks for), between [minCover] and [maxCover] and no wider
+/// than the body; when even [minCover] does not fit, the whole is taller than
+/// the window and the scroll view around it scrolls. Content shorter than the
+/// window is centred vertically.
+class _CoverAndRest extends MultiChildRenderObjectWidget {
+  _CoverAndRest({
+    required Widget cover,
+    required Widget rest,
+    required this.maxCover,
+    required this.minCover,
+    required this.topGap,
+  }) : super(children: [cover, rest]);
+
+  final double maxCover;
+  final double minCover;
+  final double topGap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCoverAndRest(maxCover, minCover, topGap);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderCoverAndRest renderObject,
+  ) {
+    renderObject
+      ..maxCover = maxCover
+      ..minCover = minCover
+      ..topGap = topGap;
+  }
+}
+
+class _CoverParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderCoverAndRest extends RenderBox
+    with
+        ContainerRenderObjectMixin<
+          RenderBox,
+          ContainerBoxParentData<RenderBox>
+        >,
+        RenderBoxContainerDefaultsMixin<
+          RenderBox,
+          ContainerBoxParentData<RenderBox>
+        > {
+  _RenderCoverAndRest(this._maxCover, this._minCover, this._topGap);
+
+  double _maxCover;
+  double _minCover;
+  double _topGap;
+
+  set maxCover(double value) {
+    if (value == _maxCover) return;
+    _maxCover = value;
+    markNeedsLayout();
+  }
+
+  set minCover(double value) {
+    if (value == _minCover) return;
+    _minCover = value;
+    markNeedsLayout();
+  }
+
+  set topGap(double value) {
+    if (value == _topGap) return;
+    _topGap = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _CoverParentData) {
+      child.parentData = _CoverParentData();
+    }
+  }
+
+  RenderBox get _cover => firstChild!;
+  RenderBox get _rest => childAfter(firstChild!)!;
+
+  /// The sizes of the cover side, the rest and the whole, given [restHeight].
+  (double, double) _plan(BoxConstraints constraints, double restHeight) {
+    final width = constraints.maxWidth;
+    final upper = math.max(0.0, math.min(_maxCover, width));
+    final lower = math.min(_minCover, upper);
+    final room = constraints.minHeight - restHeight - _topGap;
+    final side = room.clamp(lower, upper);
+    final total = _topGap + side + restHeight;
+    return (side, math.max(total, constraints.minHeight));
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final rest = _rest.getDryLayout(
+      BoxConstraints.tightFor(width: constraints.maxWidth),
+    );
+    final (_, height) = _plan(constraints, rest.height);
+    return constraints.constrain(Size(constraints.maxWidth, height));
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    _rest.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
+    final restHeight = _rest.size.height;
+    final (side, height) = _plan(constraints, restHeight);
+    _cover.layout(BoxConstraints.tight(Size(side, side)));
+    size = constraints.constrain(Size(width, height));
+    final extra = height - (_topGap + side + restHeight);
+    final top = (extra / 2).roundToDouble() + _topGap;
+    (_cover.parentData! as _CoverParentData).offset = Offset(
+      (width - side) / 2,
+      top,
+    );
+    (_rest.parentData! as _CoverParentData).offset = Offset(0, top + side);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// The cover, square, no bigger than [maxSide] and no bigger than the room
@@ -395,18 +555,18 @@ class _LandscapeArrangement extends StatelessWidget {
     required this.cover,
     required this.titles,
     required this.scrubber,
+    required this.error,
     required this.transport,
     required this.controls,
-    required this.error,
   });
 
   final Widget close;
   final Widget cover;
   final Widget titles;
   final Widget scrubber;
+  final Widget? error;
   final Widget transport;
   final Widget controls;
-  final Widget? error;
 
   @override
   Widget build(BuildContext context) {
@@ -453,14 +613,14 @@ class _LandscapeArrangement extends StatelessWidget {
                         Center(child: titles),
                         const SizedBox(height: GolpoSpacing.huge),
                         scrubber,
-                        const SizedBox(height: GolpoSpacing.huge),
-                        transport,
-                        const SizedBox(height: GolpoSpacing.huge),
-                        controls,
                         if (error != null) ...[
                           const SizedBox(height: GolpoSpacing.xxl),
                           error!,
                         ],
+                        const SizedBox(height: GolpoSpacing.huge),
+                        transport,
+                        const SizedBox(height: GolpoSpacing.huge),
+                        controls,
                       ],
                     ),
                   ),
@@ -506,11 +666,17 @@ class _ChapterButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: GolpoSpacing.md,
+                      ),
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
                     ),
                   ),
                   const SizedBox(width: GolpoSpacing.md),
@@ -539,18 +705,28 @@ class _Transport extends StatelessWidget {
   final int? chapterIndex;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _row(context, box.maxWidth));
+
+  Widget _row(BuildContext context, double width) {
     final palette =
         Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
     final back = engine.skipBackInterval.inSeconds;
     final forward = engine.skipForwardInterval.inSeconds;
     final playing = state.isPlaying;
     final hasNext = hasChapters && (chapterIndex ?? 0) < state.chapterCount - 1;
+    // Five controls in a column that may be under 300 points (a 320 point
+    // phone, or the right half of a short landscape window). Three tiers: 300 points for the normal sizes, 248 for the compact ones
+    // and 232 for the smallest, which keep every target at 44 points.
+    final tier = width >= 300 ? 0 : (width >= 248 ? 1 : 2);
+    final primary = const [GolpoSizes.primaryControl, 64.0, 56.0][tier];
+    final secondary = const [GolpoSizes.secondaryControl, 48.0, 44.0][tier];
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _IconTap(
           key: playerPreviousChapterKey,
+          compact: tier > 0,
           icon: Icons.skip_previous,
           label: 'Previous chapter',
           onPressed: hasChapters
@@ -559,6 +735,7 @@ class _Transport extends StatelessWidget {
         ),
         _SkipButton(
           key: playerSkipBackKey,
+          size: secondary,
           seconds: back,
           forward: false,
           label: 'Skip back $back seconds',
@@ -579,7 +756,7 @@ class _Transport extends StatelessWidget {
                 onTap: () =>
                     unawaited(playing ? engine.pause() : engine.play()),
                 child: SizedBox.square(
-                  dimension: GolpoSizes.primaryControl,
+                  dimension: primary,
                   child: Icon(
                     playing ? Icons.pause : Icons.play_arrow,
                     size: 40,
@@ -592,6 +769,7 @@ class _Transport extends StatelessWidget {
         ),
         _SkipButton(
           key: playerSkipForwardKey,
+          size: secondary,
           seconds: forward,
           forward: true,
           label: 'Skip forward $forward seconds',
@@ -599,6 +777,7 @@ class _Transport extends StatelessWidget {
         ),
         _IconTap(
           key: playerNextChapterKey,
+          compact: tier > 0,
           icon: Icons.skip_next,
           label: 'Next chapter',
           onPressed: hasNext ? () => unawaited(engine.nextChapter()) : null,
@@ -612,12 +791,14 @@ class _Transport extends StatelessWidget {
 class _SkipButton extends StatelessWidget {
   const _SkipButton({
     super.key,
+    required this.size,
     required this.seconds,
     required this.forward,
     required this.label,
     required this.onPressed,
   });
 
+  final double size;
   final int seconds;
   final bool forward;
   final String label;
@@ -635,23 +816,34 @@ class _SkipButton extends StatelessWidget {
         excludeSemantics: true,
         child: InkResponse(
           onTap: onPressed,
-          radius: GolpoSizes.secondaryControl / 2,
+          radius: size / 2,
           child: SizedBox.square(
-            dimension: GolpoSizes.secondaryControl,
+            dimension: size,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 Transform.flip(
                   flipX: forward,
-                  child: Icon(Icons.replay, size: 48, color: palette.text),
+                  child: Icon(
+                    Icons.replay,
+                    size: size - 8,
+                    color: palette.text,
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: GolpoSpacing.xs),
-                  child: Text(
-                    '$seconds',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: palette.text,
-                      fontWeight: FontWeight.w700,
+                  // The number sits inside a fixed-size glyph; it follows
+                  // the system text size up to [_skipNumberMaxScale] so
+                  // three digits stay inside the arrow. The button has a
+                  // spoken label with the interval.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: _skipNumberMaxScale,
+                    child: Text(
+                      '$seconds',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.text,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -682,45 +874,70 @@ class _ControlRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _LabelledControl(
-            key: playerSpeedKey,
-            icon: Icons.speed,
-            text: speedLabel,
-            label: 'Playback speed, $speedLabel',
-            onPressed: onOpenSpeed,
-          ),
-        ),
-        Expanded(
-          child: _LabelledControl(
-            key: playerSleepTimerKey,
-            icon: Icons.bedtime_outlined,
-            text: 'Sleep',
-            label: 'Sleep timer',
-            onPressed: onOpenSleepTimer,
-          ),
-        ),
-        Expanded(
-          child: _LabelledControl(
-            key: playerBookmarksKey,
-            icon: Icons.bookmark_border,
-            text: 'Bookmarks',
-            label: 'Bookmarks',
-            onPressed: onOpenBookmarks,
-          ),
-        ),
-        Expanded(
-          child: _LabelledControl(
-            key: playerOutputKey,
-            icon: Icons.smartphone,
-            text: 'Phone',
-            label: 'Audio output, Phone',
-            onPressed: onOpenOutput,
-          ),
-        ),
-      ],
+    final controls = [
+      _LabelledControl(
+        key: playerSpeedKey,
+        icon: Icons.speed,
+        text: speedLabel,
+        label: 'Playback speed, $speedLabel',
+        onPressed: onOpenSpeed,
+      ),
+      _LabelledControl(
+        key: playerSleepTimerKey,
+        icon: Icons.bedtime_outlined,
+        text: 'Sleep',
+        label: 'Sleep timer',
+        onPressed: onOpenSleepTimer,
+      ),
+      _LabelledControl(
+        key: playerBookmarksKey,
+        icon: Icons.bookmark_border,
+        text: 'Bookmarks',
+        label: 'Bookmarks',
+        onPressed: onOpenBookmarks,
+      ),
+      _LabelledControl(
+        key: playerOutputKey,
+        icon: Icons.smartphone,
+        text: 'Phone',
+        label: 'Audio output, Phone',
+        onPressed: onOpenOutput,
+      ),
+    ];
+    final texts = [speedLabel, 'Sleep', 'Bookmarks', 'Phone'];
+    final style = Theme.of(context).textTheme.labelSmall;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Four across when every label fits its quarter on one line;
+        // otherwise two by two, where the labels may wrap to two lines.
+        var widest = 0.0;
+        for (final text in texts) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textScaler: scaler,
+            textDirection: direction,
+            maxLines: 1,
+          )..layout();
+          widest = math.max(widest, painter.width);
+          painter.dispose();
+        }
+        final fits = widest + 2 * GolpoSpacing.xs <= box.maxWidth / 4;
+        if (fits) {
+          return Row(children: [for (final c in controls) Expanded(child: c)]);
+        }
+        return Column(
+          children: [
+            Row(
+              children: [for (final c in controls.take(2)) Expanded(child: c)],
+            ),
+            Row(
+              children: [for (final c in controls.skip(2)) Expanded(child: c)],
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -766,7 +983,8 @@ class _LabelledControl extends StatelessWidget {
                   const SizedBox(height: GolpoSpacing.xs),
                   Text(
                     text,
-                    maxLines: 1,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: palette.textSecondary,
@@ -782,23 +1000,124 @@ class _LabelledControl extends StatelessWidget {
   }
 }
 
+/// The in-player error: the explanation, then the actions the engine offers
+/// for this error (Retry, Skip file). The message is a live region, so a
+/// screen reader announces it when it appears; the transport controls stay
+/// where they are.
+class _ErrorPanel extends StatelessWidget {
+  const _ErrorPanel({
+    required this.error,
+    required this.engine,
+    required this.title,
+  });
+
+  final PlaybackError error;
+  final PlaybackEngine engine;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final message = playbackErrorText(error);
+    return DecoratedBox(
+      key: playerErrorKey,
+      decoration: BoxDecoration(
+        color: palette.raised,
+        borderRadius: BorderRadius.circular(GolpoRadii.card),
+        border: Border.all(color: palette.danger),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(GolpoSpacing.cardPadding),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              liveRegion: true,
+              container: true,
+              label: '$title. $message',
+              excludeSemantics: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.error_outline, color: palette.danger),
+                  const SizedBox(width: GolpoSpacing.md),
+                  Expanded(
+                    child: Text(
+                      message,
+                      key: playerErrorMessageKey,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: palette.text,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (error.actions.isNotEmpty) ...[
+              const SizedBox(height: GolpoSpacing.md),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: GolpoSpacing.md,
+                children: [
+                  for (final action in error.actions)
+                    TextButton(
+                      key: switch (action) {
+                        PlaybackErrorAction.retry => playerRetryKey,
+                        PlaybackErrorAction.skipFile => playerSkipFileKey,
+                      },
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(
+                          GolpoSizes.minTapTarget,
+                          GolpoSizes.minTapTarget,
+                        ),
+                      ),
+                      onPressed: () => unawaited(switch (action) {
+                        PlaybackErrorAction.retry => engine.retry(),
+                        PlaybackErrorAction.skipFile => engine.skipFile(),
+                      }),
+                      child: Text(switch (action) {
+                        PlaybackErrorAction.retry => 'Retry',
+                        PlaybackErrorAction.skipFile => 'Skip file',
+                      }),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _IconTap extends StatelessWidget {
   const _IconTap({
     super.key,
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.compact = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
 
+  /// A 44 point button (instead of 48) for tight rows.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     return IconButton(
       icon: Icon(icon),
-      iconSize: 32,
+      iconSize: compact ? 28 : 32,
+      // The default tap target padding would make the button 48 points.
+      style: compact
+          ? IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            )
+          : null,
       tooltip: label,
       onPressed: onPressed,
       constraints: const BoxConstraints(

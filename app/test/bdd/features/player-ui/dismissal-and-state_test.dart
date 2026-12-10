@@ -25,6 +25,6 @@ void main() {
       await anInlineErrorWithRetryAndSkipActionsReplacesThePlayButtonState(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

@@ -17,11 +17,11 @@ void main() {
       await theSystemTextSizeIsPercent(tester, 200);
       await thePlayerIsOpened(tester);
       await noTextIsClippedAndTheTransportControlsRemainReachable(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Small screen''', (tester) async {
       await aByPointScreen(tester, 320, 568);
       await thePlayerIsOpened(tester);
       await coverArtShrinksSoThatAllControlsFit(tester);
-    }, tags: ['wip']);
+    });
   });
 }

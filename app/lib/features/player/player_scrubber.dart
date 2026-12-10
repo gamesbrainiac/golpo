@@ -217,21 +217,32 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
             );
           },
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(formatClock(elapsed), key: playerElapsedKey, style: timeStyle),
-            Text(
-              '-${formatRemaining(chapterLeft)}',
-              key: playerChapterRemainingKey,
-              style: timeStyle,
-            ),
-          ],
+        // The two times sit at the ends of the bar; when large text leaves no
+        // room for both on one line, the second wraps below the first.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: GolpoSpacing.xxl,
+            children: [
+              Text(
+                formatClock(elapsed),
+                key: playerElapsedKey,
+                style: timeStyle,
+              ),
+              Text(
+                '-${formatRemaining(chapterLeft)}',
+                key: playerChapterRemainingKey,
+                style: timeStyle,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: GolpoSpacing.xs),
         Text(
           '${formatRemaining(bookLeft)} left in book',
           key: playerBookRemainingKey,
+          textAlign: TextAlign.center,
           style: timeStyle,
         ),
       ],

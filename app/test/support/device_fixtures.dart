@@ -61,7 +61,11 @@ class DeviceSetup {
   bool cutout = false;
   double textScale = 1;
 
-  Size get size => model.sizeFor(landscape: landscape);
+  /// A window size that replaces the model's, for sizes no model has (a 320
+  /// point phone); null uses the model's size for the orientation.
+  Size? sizeOverride;
+
+  Size get size => sizeOverride ?? model.sizeFor(landscape: landscape);
 
   EdgeInsets get insets => !cutout
       ? EdgeInsets.zero
@@ -111,12 +115,14 @@ void useDevice(
   bool landscape = false,
   bool cutout = false,
   double textScale = 1,
+  Size? size,
 }) {
   device
     ..model = model
     ..landscape = landscape
     ..cutout = cutout
-    ..textScale = textScale;
+    ..textScale = textScale
+    ..sizeOverride = size;
   applyDevice(tester);
 }
 

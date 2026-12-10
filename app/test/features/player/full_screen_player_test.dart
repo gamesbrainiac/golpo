@@ -193,9 +193,13 @@ void main() {
   testWidgets('a short landscape phone scrolls instead of overflowing', (
     tester,
   ) async {
-    tester.view.devicePixelRatio = 1;
-    useDevice(tester, phone, landscape: true, cutout: true);
-    tester.view.physicalSize = const Size(640, 360);
+    useDevice(
+      tester,
+      phone,
+      landscape: true,
+      cutout: true,
+      size: const Size(640, 360),
+    );
     await ensurePlayerOpen(tester);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
