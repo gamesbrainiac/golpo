@@ -114,6 +114,7 @@ agents:
   ply-312: { model: opus, role: builder }
   plg-207: { model: opus, role: builder }
   lib-307: { model: sonnet, role: builder }
+  ply-307: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3060,17 +3061,24 @@ Log:
 - 2026-12-10T01:53:10Z ply-306: done
 
 ### PLY-307 Add accessibility semantics for all controls and the adjustable scrubber
-status: backlog
+status: doing
+agent: ply-307
+lease: 2026-12-10T03:59:38Z
 depends: PLY-303
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
+updated: 2026-12-10T03:14:38Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (semantics scenarios green with the Flutter semantics tester)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:14:16Z lead: moved to ready
+- 2026-12-10T03:14:38Z ply-307: claimed
 
 ### PLY-308 Add text-scaling and small-screen layouts and the in-player error state
 status: done
@@ -3135,25 +3143,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-312 Implement `BookLauncher` over the engine (open, resume, unload) and connect library row taps, the continue card and book deletion to it
-status: doing
+status: done
 agent: ply-312
-lease: 2026-12-10T03:41:00Z
 depends: PLY-113, PLY-114, PLY-306, LIB-318
 group: add-playback
 priority: urgent
 tags: model:opus, m1, player ui
-updated: 2026-12-10T02:56:00Z
+updated: 2026-12-10T03:14:36Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.12. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/player/book_launcher_test.dart` passes (tap opens, resume plays, delete unloads)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/player/book_launcher_test.dart` passes (tap opens, resume plays, delete unloads)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:41:54Z lead: moved to ready
 - 2026-12-10T02:46:00Z ply-312: claimed
 - 2026-12-10T02:56:00Z ply-312: heartbeat
+- 2026-12-10T03:13:17Z ply-312: heartbeat
+- 2026-12-10T03:14:35Z ply-312: checked acceptance item 1
+- 2026-12-10T03:14:35Z ply-312: checked acceptance item 2
+- 2026-12-10T03:14:35Z ply-312: PlaybackBookLauncher + engine unload + deleteBookProvider; row tap opens full screen; continue-card scenario retagged @wip @LIB-314 (card not built); commit 09641a0, merge 6d74b19 clean
+- 2026-12-10T03:14:36Z ply-312: done
 
 ### PLY-313 Add the landscape player layout (cover or text left, controls right) preserving playback on rotation
 status: done
