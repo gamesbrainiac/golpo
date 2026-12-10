@@ -19,6 +19,13 @@ class PlayerScenario {
 
   /// Whether the book is seeded, loaded and playing.
   bool loaded = false;
+
+  /// The held scrubber drag (finger down, not released), if any.
+  TestGesture? scrubDrag;
+
+  /// The (elapsed, chapter remaining, book left) texts seen while audio
+  /// advanced, one entry per second.
+  final List<(String, String, String)> timesSeen = [];
 }
 
 PlayerScenario? _scenario;

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +23,6 @@ const playerTitleKey = ValueKey('player-title');
 const playerAuthorKey = ValueKey('player-author');
 const playerChapterButtonKey = ValueKey('player-chapter-button');
 const playerCloseKey = ValueKey('player-close');
-const playerProgressPlaceholderKey = ValueKey('player-progress-placeholder');
 const playerPreviousChapterKey = ValueKey('player-previous-chapter');
 const playerSkipBackKey = ValueKey('player-skip-back');
 const playerPlayPauseKey = ValueKey('player-play-pause');
@@ -40,8 +40,7 @@ final playerCoverBytesProvider = FutureProvider.autoDispose
     });
 
 /// The full-screen player, portrait layout: close control, cover, title,
-/// author, chapter button, a progress placeholder (the scrubber is task
-/// PLY-303), transport controls and the row of four controls.
+/// author, chapter button, the scrubber, transport controls and the row of four controls.
 ///
 /// The four controls open sheets that later tasks build (speed picker
 /// PLY-305, sleep timer, bookmarks, output picker PLY-703). Until then each
@@ -207,20 +206,7 @@ class _PlayerBody extends ConsumerWidget {
             _ChapterButton(title: chapterTitle, onPressed: onOpenChapters),
           ],
           const SizedBox(height: GolpoSpacing.huge),
-          // Placeholder until the scrubber (PLY-303): not interactive.
-          ExcludeSemantics(
-            child: LinearProgressIndicator(
-              key: playerProgressPlaceholderKey,
-              value: state.total > Duration.zero
-                  ? (state.position.inMilliseconds / state.total.inMilliseconds)
-                        .clamp(0.0, 1.0)
-                  : 0,
-              minHeight: 4,
-              color: palette.accent,
-              backgroundColor: palette.outline,
-              borderRadius: BorderRadius.circular(GolpoRadii.pill),
-            ),
-          ),
+          PlayerScrubber(state: state, engine: engine),
           const SizedBox(height: GolpoSpacing.huge),
           _Transport(
             state: state,

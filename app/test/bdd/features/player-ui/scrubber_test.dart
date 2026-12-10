@@ -21,16 +21,16 @@ void main() {
       await aBookIsPlaying(tester);
       await theUserDragsTheScrubber(tester);
       await theTimesShowTheDragTargetAndPlaybackSeeksOnRelease(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Position updates while playing''', (tester) async {
       await theUserIsNotDragging(tester);
       await audioAdvances(tester);
       await theScrubberAndTimesUpdateAtLeastOncePerSecond(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Remaining time uses speed''', (tester) async {
       await speedIs(tester, 1.5);
       await theRemainingTimesAreShown(tester);
       await theyAreDividedBy(tester, 1.5);
-    }, tags: ['wip']);
+    });
   });
 }
