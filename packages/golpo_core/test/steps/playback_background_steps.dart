@@ -3,15 +3,18 @@
 /// implements them. Steps shared with `playback-engine` (for example `a book
 /// is playing`) are defined once in `playback_world.dart` and
 /// `playback_engine_steps.dart`. The media session steps (PLY-203) are in
-/// `playback_media_session_steps.dart`.
+/// `playback_media_session_steps.dart`; the interruption, becoming-noisy and
+/// mixing steps (PLY-204) in `playback_audio_session_steps.dart`.
 library;
 
+import 'playback_audio_session_steps.dart';
 import 'playback_media_session_steps.dart';
 import 'registry.dart';
 
 /// Registers the steps of `features/playback-background` tagged `@domain`.
 void registerPlaybackBackgroundSteps(StepRegistry registry) {
   registerPlaybackMediaSessionSteps(registry);
+  registerPlaybackAudioSessionSteps(registry);
   for (final text in [
     'chapter 3 of a book by {string} plays on a Bluetooth device {string}',
     'the media notification is expanded',
@@ -27,24 +30,6 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
     'the notification shows the Bluetooth icon for {string}',
     'audio moves to the phone speaker',
     'the notification shows the phone icon',
-    'a call starts',
-    'playback pauses and the position is saved',
-    'playback was paused by a call and the call ends',
-    'the system signals that resuming is allowed',
-    'playback resumes',
-    'a book is playing and another app starts music',
-    'focus is lost permanently',
-    'playback pauses and does not resume by itself',
-    'a notification sound requests transient ducking',
-    'the volume lowers briefly and then returns to normal',
-    'a book is playing through wired headphones',
-    'the headphones are unplugged',
-    'playback pauses',
-    'a book is playing through a Bluetooth headset',
-    'the headset disconnects',
-    'playback pauses instead of moving to the speaker',
-    'playback was paused because headphones were unplugged',
-    'they are plugged in again',
     'a book is playing and a headset is connected',
     'the user presses the headset button once',
     'a Bluetooth remote with a next button',
@@ -95,10 +80,7 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
     'the app restores state',
     'no sleep timer is active',
     'the iOS ring/silent switch is on silent',
-    'the user plays a book',
     'audio is heard',
-    'mixing with other audio is enabled and music is playing',
-    'both play and the book is not paused by the music app',
   ]) {
     registry.define(text, (ctx, args) {
       throw UnimplementedError(text);

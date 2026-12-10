@@ -86,16 +86,23 @@ double boostDecibels(double linear) =>
 ///   [AudioPipeline] (the Android `LoudnessEnhancer` audio effect on the
 ///   player's audio session). It is enabled only while a gain above 0 dB is
 ///   set. On iOS just_audio has no effect above full scale.
-/// - **Interruptions**: just_audio's built-in handling stays on until task
-///   2.4 replaces it (pause on a call or another app taking focus, resume
-///   after a transient loss, pause when headphones are unplugged). Those
-///   pauses reach the backend as a plain change of `playing`.
+/// - **Interruptions and activation**: just_audio's built-in handling is
+///   off (`handleInterruptions: false`, which also drops its becoming-noisy
+///   pause, and `handleAudioSessionActivation: false`), so the player never
+///   pauses, resumes, ducks or activates the session by itself. The engine
+///   is the single owner: `AudioSessionAdapter` activates the session before
+///   each play (through `PlaybackEngine.activateSession`) and
+///   `AudioSessionController` turns interruptions and becoming noisy into
+///   engine commands. just_audio still applies the session's Android audio
+///   attributes to the player (`androidApplyAudioAttributes`).
 final class JustAudioPlayerPort implements AudioPlayerPort {
   /// Creates the player. [android] decides whether the loudness enhancer is
   /// attached (it exists only on Android).
   factory JustAudioPlayerPort({required bool android}) {
     final enhancer = android ? AndroidLoudnessEnhancer() : null;
     final player = AudioPlayer(
+      handleInterruptions: false,
+      handleAudioSessionActivation: false,
       audioPipeline: AudioPipeline(androidAudioEffects: [?enhancer]),
     );
     return JustAudioPlayerPort._(player, enhancer);

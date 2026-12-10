@@ -5,6 +5,7 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing.dart';
 
 import '../../support/library_harness.dart';
 import '../../support/player_harness.dart';
@@ -97,5 +98,50 @@ void main() {
     container.dispose();
     await pumpEventQueue();
     expect(closed, isTrue);
+  });
+
+  test('on the host there is no audio session and books still play', () async {
+    final book = await testLibrary.addBook('Dune');
+    final container = _container();
+    expect(container.read(audioSessionPortProvider), isNull);
+    await container.read(playBookProvider)(book.id);
+    await pumpEventQueue();
+    expect(await container.read(audioSessionControllerProvider.future), isNull);
+    final engine = await container.read(playbackEngineProvider.future);
+    expect(engine.state.status, PlaybackStatus.playing);
+  });
+
+  test('playing a book configures and activates the audio session, and a '
+      'call pauses it', () async {
+    final book = await testLibrary.addBook('Dune');
+    final session = FakeAudioSessionPort();
+    final container = ProviderContainer(
+      overrides: [
+        ...libraryOverrides(),
+        audioSessionPortProvider.overrideWithValue(session),
+      ],
+    );
+    addTearDown(container.dispose);
+    final store = await container.read(playbackSettingsStoreProvider.future);
+    await store.setMixWithOthers(on: true);
+
+    await container.read(playBookProvider)(book.id);
+    await pumpEventQueue();
+    final engine = await container.read(playbackEngineProvider.future);
+    expect(engine.state.status, PlaybackStatus.playing);
+    expect(session.activations, 1);
+    expect(session.settings.mixWithOthers, isTrue);
+
+    session.beginInterruption(InterruptionKind.pause);
+    final controller = await container.read(
+      audioSessionControllerProvider.future,
+    );
+    await pumpEventQueue();
+    await controller!.idle;
+    expect(engine.state.status, PlaybackStatus.paused);
+
+    await controller.setMixWithOthers(on: false);
+    expect(session.settings.mixWithOthers, isFalse);
+    expect(await store.mixWithOthers(), isFalse);
   });
 }

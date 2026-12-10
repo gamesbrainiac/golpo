@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
+import 'package:golpo/platform/audio/audio_session_adapter.dart';
 import 'package:golpo/platform/audio/golpo_audio_handler.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
+import 'package:golpo/platform/audio/spoken_audio_session.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 // Riverpod wiring of the playback engine (golpo_core) to the app.
@@ -30,9 +32,16 @@ import 'package:golpo_core/golpo_core.dart';
 // observe the media session, mediaSessionConnectorProvider. On the host the
 // default connector does nothing.
 
-/// The platform audio backend: just_audio. Disposed with the scope.
+/// The platform audio backend: just_audio. Disposed with the scope. The
+/// audio session adapter, where there is one, configures the session at the
+/// first load.
 final audioBackendProvider = Provider<AudioBackend>((ref) {
-  final backend = JustAudioBackend();
+  final session = ref.watch(audioSessionPortProvider);
+  final backend = JustAudioBackend(
+    configureSession: session is AudioSessionAdapter
+        ? session.prepare
+        : configureSpokenAudioSession,
+  );
   ref.onDispose(() => unawaited(backend.dispose()));
   return backend;
 });
@@ -90,6 +99,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
     clock: ref.watch(playbackClockProvider),
     settings: settings,
     capabilities: ref.watch(playbackCapabilitiesProvider),
+    activateSession: ref.watch(audioSessionPortProvider)?.activate,
   );
   ref.onDispose(() => unawaited(engine.dispose()));
   return engine;
@@ -129,6 +139,7 @@ const mediaSessionConnectTimeout = Duration(seconds: 3);
 Future<void> playBook(Ref ref, String bookId) async {
   final engine = await ref.read(playbackEngineProvider.future);
   await engine.load(bookId);
+  await ref.read(audioSessionControllerProvider.future);
   await ref
       .read(mediaSessionProvider.future)
       .timeout(mediaSessionConnectTimeout, onTimeout: () => null);
@@ -139,4 +150,36 @@ Future<void> playBook(Ref ref, String bookId) async {
 /// `bookTapHandlerProvider` (library_data.dart) delegates to this.
 final playBookProvider = Provider<Future<void> Function(String bookId)>((ref) {
   return (bookId) => playBook(ref, bookId);
+});
+
+/// The platform audio session (task 2.4): audio_session on Android and iOS,
+/// null on the host and desktop (no session: the engine plays without
+/// activating one). Tests may override it with a `FakeAudioSessionPort`.
+final audioSessionPortProvider = Provider<AudioSessionPort?>((ref) {
+  if (!mediaSessionSupported) return null;
+  final adapter = AudioSessionAdapter();
+  ref.onDispose(() => unawaited(adapter.dispose()));
+  return adapter;
+});
+
+/// Interruptions, becoming noisy and the mixing setting, applied to the one
+/// engine; null without an audio session. Started by [playBook] at the
+/// first book played (it reads the mixing setting and configures the
+/// session); the playback settings screen changes mixing through
+/// [AudioSessionController.setMixWithOthers].
+final audioSessionControllerProvider = FutureProvider<AudioSessionController?>((
+  ref,
+) async {
+  final port = ref.watch(audioSessionPortProvider);
+  if (port == null) return null;
+  final engine = await ref.watch(playbackEngineProvider.future);
+  final settings = await ref.watch(playbackSettingsStoreProvider.future);
+  final controller = AudioSessionController(
+    engine: engine,
+    port: port,
+    settings: settings,
+  );
+  ref.onDispose(() => unawaited(controller.dispose()));
+  await controller.start();
+  return controller;
 });

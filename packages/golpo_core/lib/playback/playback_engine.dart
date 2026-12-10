@@ -69,8 +69,8 @@ import 'smart_rewind_policy.dart';
 /// **Volume boost** ([setVolumeBoost]) is a global setting, off by default,
 /// offered only where [capabilities] say so. When on it sets the backend
 /// volume to [volumeBoostGain] (capped at the backend's `maxVolume`); on
-/// platforms without boost the engine never calls `setVolume` and reports
-/// [volumeBoostAvailable] false. It is applied on [load] and when changed and
+/// platforms without boost the engine calls `setVolume` only for ducking
+/// (see Interruptions) and reports [volumeBoostAvailable] false. It is applied on [load] and when changed and
 /// never touches position or speed.
 ///
 /// **Smart rewind** ([smartRewind], [setSmartRewind]): the engine remembers
@@ -95,6 +95,14 @@ import 'smart_rewind_policy.dart';
 /// global, validated against [allowedSkipSeconds] and saved in the settings
 /// store; a change applies to the next press.
 ///
+/// **Interruptions** (driven by `AudioSessionController`): [setDucked]
+/// lowers the volume to [duckVolume] of its level for a short sound and
+/// restores it, on every platform (also where boost is unavailable). An
+/// [activateSession] callback, when given, runs before sound starts ([play],
+/// [retry], [skipFile]); when it reports false (the system refused, say
+/// during a call) the backend is not started and the state stays paused, with
+/// a pending smart rewind kept for the next play.
+///
 /// Extension points for later tasks: add a command as a method that enqueues
 /// a body with [PlaybackState] fields to extend; skip and chapter navigation
 /// can be expressed as seeks.
@@ -113,6 +121,7 @@ final class PlaybackEngine {
     this.capabilities = const PlaybackCapabilities(),
     double defaultSpeed = 1.0,
     this.saveInterval = const Duration(seconds: 5),
+    this.activateSession,
   }) : _defaultSpeed = PlaybackSpeed.of(defaultSpeed),
        _defaultKnown = settings == null,
        _boostKnown = settings == null,
@@ -144,6 +153,18 @@ final class PlaybackEngine {
 
   /// What the platform supports.
   final PlaybackCapabilities capabilities;
+
+  /// Activates the platform audio session before sound starts; false when
+  /// the system refuses. Null where there is no session (tests, desktop).
+  final Future<bool> Function()? activateSession;
+
+  /// The share of the normal volume kept while ducked: about -14 dB, the
+  /// level of Android's own automatic ducking.
+  static const double duckVolume = 0.2;
+
+  /// Whether the volume is lowered for a short sound ([setDucked]).
+  bool get ducked => _ducked;
+  bool _ducked = false;
 
   /// Whether the volume boost setting exists on this platform; false means
   /// the UI hides it.
@@ -388,6 +409,15 @@ final class PlaybackEngine {
     final write = _writeSetting(() => _settings.setVolumeBoost(on: on));
     final applied = _command(_Kind.volume, (gen) => _applyVolume());
     return Future.wait([write, applied]).then((_) {});
+  }
+
+  /// Lowers the volume to [duckVolume] of its level while [ducked], and
+  /// restores it afterwards. Not saved; position, speed and play state are
+  /// untouched. Queued like the other commands; works without a book.
+  Future<void> setDucked({required bool ducked}) {
+    if (_disposed) return Future.value();
+    _ducked = ducked;
+    return _command(_Kind.volume, (gen) => _applyVolume());
   }
 
   /// Replaces the smart rewind policy (use [SmartRewindPolicy.withEnabled]
@@ -691,15 +721,17 @@ final class PlaybackEngine {
     }
   }
 
-  /// Hands the boost gain to the backend when it differs from what was last
-  /// handed over. Never called on platforms without boost.
+  /// Hands the boost gain (lowered while [ducked]) to the backend when it
+  /// differs from what was last handed over. Without boost and ducking the
+  /// target is 1.0, which the backend already has, so platforms without
+  /// boost see `setVolume` only for ducking.
   Future<void> _applyVolume() async {
-    if (!volumeBoostAvailable) return;
-    final target = volumeBoost
+    final level = volumeBoost
         ? (volumeBoostGain < _backend.maxVolume
               ? volumeBoostGain
               : _backend.maxVolume)
         : 1.0;
+    final target = _ducked ? level * duckVolume : level;
     if (target == _appliedVolume) return;
     await _backend.setVolume(target);
     _appliedVolume = target;
@@ -738,6 +770,12 @@ final class PlaybackEngine {
       return;
     }
     if (!_backend.status.playing) {
+      final active = await _activate();
+      if (_activeFor(gen) == null) return;
+      if (!active) {
+        _reconcile();
+        return;
+      }
       await _applySmartRewind(a, gen);
       if (_activeFor(gen) == null) return;
       await _backend.play();
@@ -811,12 +849,30 @@ final class PlaybackEngine {
     final a = _activeFor(gen);
     if (a == null || _state.status == PlaybackStatus.error) return;
     if (!_backend.status.playing) {
+      final active = await _activate();
+      if (_activeFor(gen) == null) return;
+      if (!active) {
+        _reconcile();
+        return;
+      }
       await _backend.play();
       if (_activeFor(gen) == null) return;
     }
     _reconcile();
     if (_state.isPlaying) {
       unawaited(_saver.write((s) => s.recordPlayed(a.bookId)));
+    }
+  }
+
+  /// Runs [activateSession]; a missing callback counts as success and a
+  /// throwing one as a refusal.
+  Future<bool> _activate() async {
+    final activate = activateSession;
+    if (activate == null) return true;
+    try {
+      return await activate();
+    } on Object {
+      return false;
     }
   }
 

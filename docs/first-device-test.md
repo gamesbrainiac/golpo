@@ -97,11 +97,34 @@ What to expect since the audio_service handler (task 2.3):
 - Still missing: tapping the notification opens the app but not yet the player screen
   (2.11); "Chapter N · Author" line, output icon and Add bookmark action (2.11);
   double-press headset next (2.5); resuming from the notification after Android killed
-  the app (2.8); refined audio focus, ducking and mixing rules (2.4).
-- Phone calls, another app starting music, and unplugging headphones pause playback
-  (just_audio's built-in handling; task 2.4 replaces it). After a call it resumes by itself.
+  the app (2.8); the switch for mixing with other audio (settings screen, 3.10).
+- Interruptions follow Golpo's own rules (2.4), listed under "Interruptions" below.
 - If a file is missing or cannot be decoded the bar shows a one-line error with Retry
   (and Skip file when a later file exists).
+
+### Interruptions (2.4; not yet verified on a device)
+
+With a book playing (screen locked is fine):
+
+1. Incoming call or alarm: call the tablet (a video call app works on a tablet without a
+   SIM) or set an alarm a minute ahead. Expected: the book pauses when it rings; after you
+   decline or end the call, or dismiss the alarm, it resumes by itself, a few seconds
+   earlier than where it stopped (smart rewind: 5 s after a pause under a minute, 10 s
+   under ten minutes).
+2. Pause during the call: let a call ring, press play then pause in Golpo, end the call.
+   Expected: the book stays paused.
+3. Unplug headphones: play through wired headphones, pull them out. Expected: it pauses
+   at once, nothing plays from the speaker, and plugging them back in does not resume.
+   Repeat with a Bluetooth headset by switching the headset off.
+4. Another app starts audio: start music in another app (YouTube Music, Spotify).
+   Expected: the book pauses and stays paused after the music stops.
+5. Short sound: have a notification sound play (send yourself a message). Expected: the
+   book gets quieter for the sound and returns to normal volume without pausing.
+6. Mixing off (the default): start music in another app, then play a book. Expected: the
+   music stops.
+7. Mixing on: there is no switch yet (settings screen, task 3.10); when it exists, turn it
+   on, start music, then play a book. Expected: both play (the music may get quieter on
+   Android), and starting the music again does not pause the book. A call still pauses it.
 
 Please report: the file type, whether sound started, any gap between files, whether
 pause, skip and resume worked, whether audio continued for the whole time with the screen

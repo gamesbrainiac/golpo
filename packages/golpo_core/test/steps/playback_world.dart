@@ -34,6 +34,10 @@ final class PlaybackWorld {
   /// The scenario's persisted playback settings.
   final settings = InMemoryPlaybackSettingsStore();
 
+  /// The scenario's platform audio session (the engine activates it before
+  /// sound starts).
+  final session = FakeAudioSessionPort();
+
   /// Whether the platform has volume boost (Android); steps set it before
   /// the book is defined.
   bool supportsBoost = true;
@@ -129,6 +133,7 @@ final class PlaybackWorld {
       clock: clock,
       settings: settings,
       capabilities: PlaybackCapabilities(supportsVolumeBoost: supportsBoost),
+      activateSession: session.activate,
     );
   }
 

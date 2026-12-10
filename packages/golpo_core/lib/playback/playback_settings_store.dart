@@ -44,6 +44,13 @@ abstract interface class PlaybackSettingsStore {
   /// Saves the skip forward interval. Throws [ArgumentError] unless
   /// [isAllowedSkipInterval].
   Future<void> setSkipForward(Duration interval);
+
+  /// Whether other apps' audio keeps playing when a book starts; off when
+  /// never set.
+  Future<bool> mixWithOthers();
+
+  /// Saves the mixing switch.
+  Future<void> setMixWithOthers({required bool on});
 }
 
 /// A [PlaybackSettingsStore] in memory, for tests and as the engine's
@@ -58,6 +65,7 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   SmartRewindPolicy _rewind = SmartRewindPolicy.standard();
   Duration _skipBack = defaultSkipBack;
   Duration _skipForward = defaultSkipForward;
+  bool _mix = false;
 
   @override
   Future<PlaybackSpeed> defaultSpeed() async => _speed;
@@ -91,4 +99,10 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setSkipForward(Duration interval) async =>
       _skipForward = checkSkipInterval(interval);
+
+  @override
+  Future<bool> mixWithOthers() async => _mix;
+
+  @override
+  Future<void> setMixWithOthers({required bool on}) async => _mix = on;
 }

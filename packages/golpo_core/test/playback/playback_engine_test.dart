@@ -2526,6 +2526,13 @@ final class _FailingSettings implements PlaybackSettingsStore {
   @override
   Future<void> setSkipForward(Duration interval) =>
       Future.error(StateError('gone'));
+
+  @override
+  Future<bool> mixWithOthers() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setMixWithOthers({required bool on}) =>
+      Future.error(StateError('gone'));
 }
 
 /// Delegates to a fake store, throwing from every write while [failing].

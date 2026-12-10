@@ -25,6 +25,9 @@ abstract final class PlaybackSettingKeys {
 
   /// The smart rewind policy as written by `SmartRewindPolicy.encode`.
   static const smartRewind = 'smartRewind';
+
+  /// Mixing with other audio: `1` or `0`.
+  static const mixWithOthers = 'mixWithOthers';
 }
 
 /// Keeps every global playback setting in `playback_settings`, a table the
@@ -129,4 +132,12 @@ final class DriftPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setSkipForward(Duration interval) =>
       _writeSkip(PlaybackSettingKeys.skipForwardSeconds, interval);
+
+  @override
+  Future<bool> mixWithOthers() async =>
+      await _read(PlaybackSettingKeys.mixWithOthers) == '1';
+
+  @override
+  Future<void> setMixWithOthers({required bool on}) =>
+      _write(PlaybackSettingKeys.mixWithOthers, on ? '1' : '0');
 }

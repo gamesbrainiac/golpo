@@ -43,6 +43,8 @@ export 'library/settings_store.dart';
 export 'library/storage_root.dart';
 export 'library/tag_metadata_reader.dart';
 export 'playback/audio_backend.dart';
+export 'playback/audio_session.dart';
+export 'playback/audio_session_controller.dart';
 export 'playback/book_source.dart';
 export 'playback/book_timeline.dart';
 export 'playback/clock.dart';

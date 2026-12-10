@@ -78,6 +78,7 @@ void main() {
       expect(await store.defaultSpeed(), PlaybackSpeed.normal);
       expect(await store.volumeBoost(), isFalse);
       expect(await store.smartRewind(), SmartRewindPolicy.standard());
+      expect(await store.mixWithOthers(), isFalse);
       expect(await store.all(), isEmpty);
     });
 
@@ -96,6 +97,7 @@ void main() {
       await store.setDefaultSpeed(PlaybackSpeed.of(1.4));
       await store.setVolumeBoost(on: true);
       await store.setSmartRewind(custom);
+      await store.setMixWithOthers(on: true);
 
       final again = DriftPlaybackSettingsStore(db);
       expect(await again.skipBack(), _s(20));
@@ -103,8 +105,10 @@ void main() {
       expect(await again.defaultSpeed(), PlaybackSpeed.of(1.4));
       expect(await again.volumeBoost(), isTrue);
       expect(await again.smartRewind(), custom);
+      expect(await again.mixWithOthers(), isTrue);
       expect(await again.all(), {
         'defaultSpeedHundredths': '140',
+        'mixWithOthers': '1',
         'skipBackSeconds': '20',
         'skipForwardSeconds': '45',
         'smartRewind': custom.encode(),
@@ -112,6 +116,8 @@ void main() {
       });
       await again.setVolumeBoost(on: false);
       expect(await store.volumeBoost(), isFalse);
+      await again.setMixWithOthers(on: false);
+      expect(await store.mixWithOthers(), isFalse);
     });
 
     test(

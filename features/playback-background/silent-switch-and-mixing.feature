@@ -9,7 +9,6 @@ Feature: Silent switch and mixing
     When the user plays a book
     Then audio is heard
 
-  @wip @PLY-204
   Scenario: Mix with others
     Given mixing with other audio is enabled and music is playing
     When the user plays a book

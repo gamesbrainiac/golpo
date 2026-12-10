@@ -30,8 +30,10 @@ const int justAudioAbortCode = 10000000;
 /// audio_service handler of task 2.3 is expected to take over that role
 /// (create the backend, hand it to the engine, dispose both).
 ///
-/// **Audio session.** Configured once for spoken audio
-/// ([configureSpokenAudioSession]) right before the first load.
+/// **Audio session.** Configured once right before the first load by
+/// [configureSession] (in the app `AudioSessionAdapter.prepare`, which also
+/// owns activation and interruptions; [configureSpokenAudioSession] by
+/// default).
 ///
 /// **State mapping** (just_audio `ProcessingState` and `playing` to
 /// [BackendStatus]):
@@ -48,9 +50,10 @@ const int justAudioAbortCode = 10000000;
 /// | `idle` without an error code while loaded | unchanged (transient) |
 ///
 /// `playing` is just_audio's play intent, forced false in `completed`,
-/// `failed` and `idle`. A pause made by just_audio itself (a call, another
-/// app taking focus, headphones unplugged) therefore shows as `playing`
-/// false; task 2.4 replaces that built-in handling.
+/// `failed` and `idle`. just_audio's built-in interruption handling is off
+/// (task 2.4): pauses for a call, another app taking focus or headphones
+/// unplugged are engine commands (`AudioSessionController`), and a pause
+/// the platform makes on its own still shows as `playing` false.
 ///
 /// **Errors** ([BackendError], never thrown): `ERROR_ABORT` or a load
 /// interrupted by the platform (not by a newer [load] or [stop]) is
