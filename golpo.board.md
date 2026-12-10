@@ -89,11 +89,12 @@ agents:
   ply-111: { model: sonnet, role: builder, tokens: 159543 }
   plg-203: { model: opus, role: builder, tokens: 324529 }
   lib-304: { model: sonnet, role: builder, tokens: 103086 }
-  ply-113: { model: opus, role: builder }
+  ply-113: { model: opus, role: builder, tokens: 299982 }
   lib-212: { model: sonnet, role: builder, tokens: 188673 }
   plg-218: { model: haiku, role: builder, tokens: 60721 }
   plg-301: { model: sonnet, role: builder, tokens: 82993 }
   plg-401: { model: sonnet, role: builder, tokens: 126078 }
+  plg-204: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2665,17 +2666,21 @@ Log:
 - 2026-12-09T21:35:02Z ply-202: done
 
 ### PLY-203 Implement the audio_service handler with media session metadata, cover art and skip actions
-status: backlog
+status: ready
 depends: PLY-113, PLY-202
 group: add-playback
 priority: urgent
 tags: model:opus, m1, background playback
+updated: 2026-12-10T00:52:06Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.3. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test test/platform/audio` passes (handler unit tests for metadata and actions pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T00:52:06Z lead: moved to ready
 
 ### PLY-204 Implement focus and interruption handling, becoming-noisy pause and silent-switch and mixing settings via audio_session
 status: backlog
@@ -4035,12 +4040,14 @@ Log:
 - 2026-12-09T22:51:06Z lead: Known flake found after merge: shim_test 'memory limit: process memory stays bounded across repeated bombs' fails about one run in two under load and makes make bdd/check fail; needs a follow-up fix
 
 ### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
-status: ready
+status: doing
+agent: plg-204
+lease: 2026-12-10T01:34:26Z
 depends: PLG-203
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T00:49:16Z
+updated: 2026-12-10T00:49:26Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.4. Model tier: opus.
 
@@ -4050,6 +4057,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T00:49:16Z lead: moved to ready
+- 2026-12-10T00:49:26Z plg-204: claimed
 
 ### PLG-205 Implement the per-plugin worker isolate and lifecycle state machine (unloaded, loading, ready, busy, suspended, disposed): hash re-check, single bundle evaluation under limits, required entry-point check per capability
 status: backlog
