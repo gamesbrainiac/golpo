@@ -17,7 +17,20 @@
 /// - **Concurrent across plugins.** Each runtime has its own worker isolate
 ///   and queue; nothing here waits on another plugin. There is no global cap
 ///   on concurrent calls (the spec gives none); the cap of 6 loaded
-///   runtimes is task 2.9's, through [loadedRuntimes] and [unloadIfIdle].
+///   runtimes is enforced here, see below.
+/// - **Idle unload.** A runtime that stayed ready with nothing running or
+///   queued for [pluginIdleUnloadAfter] since its last use is unloaded (one
+///   timer per runtime on the injected clock); a call resets that, and a
+///   call arriving as the unload starts reloads and runs. Storage persists;
+///   in-memory plugin globals do not. An unload is not a fault and leaves
+///   the fault window and suspensions alone.
+/// - **Loaded cap.** At most [pluginMaxLoadedRuntimes] runtimes hold a
+///   worker (loading, ready or busy; suspended and unloaded ones do not).
+///   A plugin that needs to load while the cap is reached first evicts the
+///   least recently used idle runtime. When none is idle, its call keeps
+///   waiting in its own plugin's queue (so [pluginQueueWaitLimit] still
+///   bounds it, with `queue-wait`) until a slot frees. Plugins wait for a
+///   slot in FIFO order of their arrival, so none is starved.
 /// - **Fault counting.** Every [PluginFaultEvent] that [countsAsFault]
 ///   accepts is counted in a sliding [pluginFaultWindow] on the injected
 ///   clock; the [pluginFaultSuspendThreshold]th suspends the plugin
@@ -242,6 +255,10 @@ final class PluginScheduler {
   final void Function(PluginSuspension suspension)? onSuspended;
 
   final _slots = <String, _Slot>{};
+
+  /// Plugins waiting for a loaded-runtime slot, in arrival order.
+  final _loadWaiters = <_Slot>[];
+  var _wake = Completer<void>();
   final _changes = StreamController<PluginSuspensionChange>.broadcast();
   bool _disposed = false;
 
@@ -333,6 +350,7 @@ final class PluginScheduler {
     final slot = _slots.remove(pluginId);
     if (slot == null) return;
     slot.removed = true;
+    slot.idleTimer?.cancel();
     final error = PluginNotInstalled(pluginId);
     _failQueue(slot, error);
     slot.running?.fail(error);
@@ -351,9 +369,11 @@ final class PluginScheduler {
     const error = PluginRuntimeDisposed();
     for (final slot in slots) {
       slot.removed = true;
+      slot.idleTimer?.cancel();
       _failQueue(slot, error);
       slot.running?.fail(error);
     }
+    _notify();
     await Future.wait([for (final s in slots) s.runtime.dispose()]);
     await _changes.close();
   }
@@ -413,6 +433,7 @@ final class PluginScheduler {
             retryAfterSeconds: pluginQueueRetryAfterSeconds,
           ),
         );
+        _notify();
       }
     });
     if (cancellation != null) {
@@ -426,6 +447,7 @@ final class PluginScheduler {
     if (pending.isDone) return;
     if (slot.queue.remove(pending)) {
       pending.fail(const PluginCallCancelled());
+      _notify();
       return;
     }
     if (!identical(slot.running, pending)) return;
@@ -440,6 +462,7 @@ final class PluginScheduler {
   /// is suspended or removed.
   void _pump(_Slot slot) {
     if (slot.pumping) return;
+    slot.idleTimer?.cancel();
     slot.pumping = true;
     unawaited(_drain(slot));
   }
@@ -449,6 +472,21 @@ final class PluginScheduler {
       while (slot.queue.isNotEmpty &&
           !slot.removed &&
           slot.suspension == null) {
+        if (slot.runtime.state == PluginRuntimeState.unloaded) {
+          // Needs a worker: wait (still queued, so the queue-wait bound
+          // applies) for a loaded-runtime slot.
+          if (_loadWaiters.isEmpty && _loadedCount < pluginMaxLoadedRuntimes) {
+            // Room and nobody ahead: load in this turn.
+            slot.reserved = true;
+          } else {
+            if (!await _acquireLoadSlot(slot)) continue;
+            if (slot.queue.isEmpty || slot.removed || slot.suspension != null) {
+              slot.reserved = false;
+              _notify();
+              continue;
+            }
+          }
+        }
         final pending = slot.queue.removeFirst();
         pending.queueTimer?.cancel();
         slot.running = pending;
@@ -456,14 +494,17 @@ final class PluginScheduler {
           await _execute(slot, pending);
         } finally {
           slot.running = null;
+          slot.reserved = false;
           slot.lastUsed = clock.now;
           pending.markFinished();
+          _notify();
         }
       }
     } finally {
       slot.pumping = false;
     }
     await _settleRuntime(slot);
+    _armIdleTimer(slot);
   }
 
   Future<void> _execute(_Slot slot, _PendingCall pending) async {
@@ -656,8 +697,87 @@ final class PluginScheduler {
   Future<bool> unloadIfIdle(String pluginId) async {
     final slot = _slots[pluginId];
     if (slot == null || !_isIdle(slot)) return false;
-    await slot.runtime.unload();
+    slot.idleTimer?.cancel();
+    final unloading = slot.runtime.unload();
+    _notify();
+    await unloading;
     return true;
+  }
+
+  /// Starts [slot]'s idle countdown when it is idle.
+  void _armIdleTimer(_Slot slot) {
+    slot.idleTimer?.cancel();
+    if (_disposed || slot.removed || !_isIdle(slot)) return;
+    final left = pluginIdleUnloadAfter - (clock.now - slot.lastUsed);
+    slot.idleTimer = clock.timer(left.isNegative ? Duration.zero : left, () {
+      if (_isIdle(slot) && clock.now - slot.lastUsed >= pluginIdleUnloadAfter) {
+        unawaited(unloadIfIdle(slot.id));
+      }
+    });
+  }
+
+  int get _loadedCount => [
+    for (final slot in _slots.values)
+      if (slot.reserved ||
+          const {
+            PluginRuntimeState.loading,
+            PluginRuntimeState.ready,
+            PluginRuntimeState.busy,
+          }.contains(slot.runtime.state))
+        slot,
+  ].length;
+
+  /// The idle runtime used least recently, or null.
+  _Slot? _lruIdle() {
+    _Slot? best;
+    for (final slot in _slots.values) {
+      if (_isIdle(slot) && (best == null || slot.lastUsed < best.lastUsed)) {
+        best = slot;
+      }
+    }
+    return best;
+  }
+
+  /// Wakes every plugin waiting for a loaded-runtime slot to look again.
+  void _notify() {
+    final done = _wake;
+    _wake = Completer<void>();
+    done.complete();
+  }
+
+  /// Waits, in arrival order, until [slot] may load a runtime (reserving
+  /// the place), evicting the least recently used idle runtime when the cap
+  /// is reached. Returns false when the plugin no longer wants one (its
+  /// queue emptied, it was suspended or removed).
+  Future<bool> _acquireLoadSlot(_Slot slot) async {
+    bool wanted() =>
+        !_disposed &&
+        !slot.removed &&
+        slot.suspension == null &&
+        slot.queue.isNotEmpty;
+    _loadWaiters.add(slot);
+    try {
+      while (wanted()) {
+        final wake = _wake.future;
+        if (identical(_loadWaiters.first, slot)) {
+          if (_loadedCount < pluginMaxLoadedRuntimes) {
+            slot.reserved = true;
+            return true;
+          }
+          final victim = _lruIdle();
+          if (victim != null) {
+            victim.idleTimer?.cancel();
+            await victim.runtime.unload();
+            continue;
+          }
+        }
+        await wake;
+      }
+      return false;
+    } finally {
+      _loadWaiters.remove(slot);
+      _notify();
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -672,6 +792,7 @@ final class PluginScheduler {
       p.queueTimer?.cancel();
       p.fail(error);
     }
+    _notify();
   }
 
   void _checkOpen() {
@@ -689,6 +810,12 @@ final class _Slot {
   final queue = Queue<_PendingCall>();
   _PendingCall? running;
   bool pumping = false;
+
+  /// Holds a loaded-runtime slot for a load about to start.
+  bool reserved = false;
+
+  /// Counts down to the idle unload.
+  Timer? idleTimer;
   bool removed = false;
   Duration lastUsed;
   PluginSuspension? suspension;
