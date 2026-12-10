@@ -7801,24 +7801,27 @@ Log:
 - 2026-12-10T19:49:51Z ref-118: done
 
 ### REF-119 Implement `golpo-plugin pack --unpacked` (with optional `--sign`) and directory support in `verify`, filling `bundle.sha256` and rejecting non-relative bundle names
-status: doing
+status: done
 agent: ref-119
-lease: 2026-12-10T21:09:27Z
 depends: REF-118, REF-109, PLG-115
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T20:24:27Z
+updated: 2026-12-10T20:43:49Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.19. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/pack-unpacked.test.ts covers round trip, edited bundle and signed output
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/pack-unpacked.test.ts covers round trip, edited bundle and signed output
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T20:21:20Z lead: moved to ready
 - 2026-12-10T20:24:27Z ref-119: claimed
+- 2026-12-10T20:43:48Z ref-119: checked acceptance item 1
+- 2026-12-10T20:43:48Z ref-119: checked acceptance item 2
+- 2026-12-10T20:43:49Z ref-119: pack --unpacked, pack --sign, verify <dir>; 3 scenarios green; commit d815988
+- 2026-12-10T20:43:49Z ref-119: done
 
 ### REF-120 Extend the sdk-interop CI job so unpacked directories from the SDK validate in the Dart installer and fixtures from `tools/plugin-fixtures/` verify in the SDK
 status: backlog
@@ -8321,12 +8324,12 @@ Log:
 ### REF-410 Implement per-purchase key derivation, AES-256-CTR file encryption, ciphertext digests, HMAC-signed expiring URLs and range responses
 status: doing
 agent: ref-410
-lease: 2026-12-10T21:23:20Z
+lease: 2026-12-10T21:29:58Z
 depends: REF-404, REF-409
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T20:38:20Z
+updated: 2026-12-10T20:44:58Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.10. Model tier: opus.
 
@@ -8338,6 +8341,7 @@ Log:
 - 2026-12-10T20:21:20Z lead: moved to ready
 - 2026-12-10T20:24:24Z ref-410: claimed
 - 2026-12-10T20:38:20Z ref-410: heartbeat
+- 2026-12-10T20:44:58Z ref-410: heartbeat
 
 ### REF-411 Implement the licence endpoint with per-file IVs, fresh URLs on repeat, scheme header and a log-scrubbing test for key material
 status: backlog
