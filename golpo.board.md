@@ -4738,12 +4738,12 @@ Log:
 ### PLG-219 Add a watchdog API that pauses and resumes a call's wall-clock deadline while a host-owned sheet waits for the user, with a 15 minute cap on the sheet
 status: doing
 agent: plg-219
-lease: 2026-12-10T11:42:18Z
+lease: 2026-12-10T12:04:12Z
 depends: PLG-218, PLG-207
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T10:57:18Z
+updated: 2026-12-10T11:19:12Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.19. Model tier: opus.
 
@@ -4754,6 +4754,7 @@ Acceptance:
 Log:
 - 2026-12-10T10:55:09Z lead: moved to ready
 - 2026-12-10T10:57:18Z plg-219: claimed
+- 2026-12-10T11:19:12Z plg-219: heartbeat
 
 ### PLG-301 Write `features/plugin-host-api/host_services.feature` for the host API surface, fetch, storage, secure storage, settings and logging scenarios with failing steps
 status: done
@@ -5615,24 +5616,27 @@ Log:
 - 2026-12-10T09:16:24Z plg-506: done
 
 ### PLG-507 Apply revocations from the shipped list at launch, persist them, and lock the plugin as disabled with the reason
-status: doing
+status: done
 agent: plg-507
-lease: 2026-12-10T11:42:15Z
 depends: PLG-503
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-10T10:57:15Z
+updated: 2026-12-10T11:16:39Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/trust/revocation_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/trust/revocation_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T10:55:09Z lead: moved to ready
 - 2026-12-10T10:57:15Z plg-507: claimed
+- 2026-12-10T11:16:39Z plg-507: checked acceptance item 1
+- 2026-12-10T11:16:39Z plg-507: checked acceptance item 2
+- 2026-12-10T11:16:39Z plg-507: revocation enforcer, persisted locks (feature v8), locked and unverified states; 23 tests
+- 2026-12-10T11:16:39Z plg-507: done
 
 ### PLG-508 Implement enable/disable with in-flight cancellation, and the "Needs update" state for plugins made incompatible by an app update
 status: done
