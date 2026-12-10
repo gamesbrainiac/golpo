@@ -8836,26 +8836,29 @@ Log:
 - 2026-12-10T18:26:01Z ref-701: done
 
 ### REF-702 Scaffold `docs/plugins/` (README index, STYLE.md, page front matter with `targets`) and the static HTML generator in `packages/plugin_sdk/src/docs/` with an `npm run docs:build` command that fails on missing includes
-status: doing
+status: done
 agent: ref-702
-lease: 2026-12-10T20:54:34Z
 depends: REF-701, REF-102
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-10T20:09:34Z
+updated: 2026-12-10T20:15:32Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.2. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run docs:build produces docs-dist and fails on a page with a missing include
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run docs:build produces docs-dist and fails on a page with a missing include
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T19:35:55Z lead: moved to ready
 - 2026-12-10T19:38:28Z ref-702: claimed
 - 2026-12-10T19:53:21Z ref-702: heartbeat
 - 2026-12-10T20:09:34Z ref-702: heartbeat
+- 2026-12-10T20:15:31Z ref-702: checked acceptance item 1
+- 2026-12-10T20:15:31Z ref-702: checked acceptance item 2
+- 2026-12-10T20:15:32Z ref-702: docs skeleton, docs:build generator, 2 scenarios green; make check exit 0
+- 2026-12-10T20:15:32Z ref-702: done
 
 ### REF-703 Implement the sample extractor and runner: sample marks (`run`, `typecheck`, `illustrative`), compile against the SDK types, run on the harness with fixtures, fail on unmarked blocks
 status: backlog
