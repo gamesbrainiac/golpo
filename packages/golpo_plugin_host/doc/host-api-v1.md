@@ -322,7 +322,10 @@ async function pullProgress(since) {
   - `page`: as for `search`.
 - Returns: a text search page. See section 4.9.
 - Errors: any of the five codes. The host also reports `rate-limited`
-  reason `back-off` and `network` reason `offline` (below).
+  reason `back-off` and `network` reason `offline` (below). A bad
+  argument (`query.text`, `query.author`, `query.language` or `page`)
+  fails with `invalid-argument`, the reason naming the argument. The
+  plugin is not called.
 - Back-off: after a `rate-limited` answer, the host does not call
   `searchTexts` on that plugin again for `retryAfterSeconds`. With no
   value, the wait is 60 seconds (`gatewayDefaultBackoff`). A success
@@ -332,6 +335,9 @@ async function pullProgress(since) {
   `network` reason `offline` and does not call the plugin.
 - The back-off and offline rules are kept per entry point. A back-off
   on `searchTexts` does not block `getTextDownload`.
+- Paging: the host keeps no paging state. It does not guard against a
+  plugin that returns the same `nextPage` forever; each call is passed
+  through, so a caller must stop paging itself.
 
 Excerpt from the fixture:
 
@@ -348,12 +354,15 @@ async function searchTexts(q, page) {
 - Arguments: `id` (opaque, as for `getDetails`), and `format`, one of
   `epub`, `mobi` or `txt`.
 - Returns: a text download descriptor. See section 4.10.
-- Errors: `not-entitled` reason `not-found` when the text does not have
-  the requested format. Any of the five codes. The back-off and offline
-  rules of `searchTexts` apply to this entry point too, kept separately.
+- Errors: the plugin reports `not-entitled` reason `not-found` when the
+  text does not have the requested format; the host passes it through.
+  A bad `id` fails with `invalid-argument` reason `id` before the plugin
+  is called. Any of the five codes. The back-off and offline rules of
+  `searchTexts` apply to this entry point too, kept separately.
 - Refresh: before a transfer, the host reuses the descriptor it has when
-  it is for the requested format and has more than 60 seconds left.
-  Otherwise it calls `getTextDownload` again, at most 3 times
+  it is for the requested format and either has no `expiresAt` or has
+  more than 60 seconds left. Otherwise it calls `getTextDownload` again,
+  at most 3 times
   (`maxTextDescriptorRefreshAttempts`). If every answer still needs a
   refresh, the host fails with gateway code `unavailable` reason
   `descriptor-expired`. A plugin does not see that code.
@@ -1044,7 +1053,15 @@ Format object:
 | `label` | string | No | Display text, at most 100 characters (`textFormatLabelMaxLength`) | Dropped, entry kept |
 
 An entry that repeats an earlier `format` is removed. The host looks at
-at most 16 entries (`maxTextFormatEntries`).
+at most 16 entries (`maxTextFormatEntries`). Unknown fields of an item
+or an entry are ignored.
+
+A result with more array elements in total than the bridge limit
+(`maxPluginValueItems`, 5000) is not truncated. It fails with
+`plugin-fault` reason `output-limit` at the bridge, before validation,
+and nothing reaches the caller. Within the limit, items beyond the 100
+kept are cut with one `too-many` issue in the log, and the result is
+not a fault.
 
 ### 4.10 Text download descriptor
 
@@ -1068,8 +1085,10 @@ The `file` object:
 | `sha256` | string | No | 64 hex digits, as section 4.8 |
 | `headers` | object | No | As section 4.8, including `forbidden-header` |
 
-A `contentKey` at any value (even `{}` or `false`) rejects the
-descriptor with `content-key-not-allowed`. A `files` key with a
+A top-level `contentKey` at any non-null value (even `{}` or `false`)
+rejects the descriptor with `content-key-not-allowed`; a null one counts
+as absent. Other unknown top-level and `file` fields are ignored and do
+not reach the caller. A `files` key with a
 non-null value is refused (`too-many`, or `unexpected-field`).
 
 ### 4.11 Contract reason codes
