@@ -1,5 +1,5 @@
 /// Plugin entry-point result contracts: value types and validators
-/// (plugin-host-api spec, task 4.2).
+/// (plugin-host-api spec, tasks 4.2 and 4.3).
 library;
 
 export 'account_summary.dart';
@@ -25,4 +25,5 @@ export 'contract_text.dart'
         sanitizeDisplayText,
         TextShape;
 export 'contract_url.dart' show checkContractUrl;
+export 'download_descriptor.dart';
 export 'progress_entry.dart';

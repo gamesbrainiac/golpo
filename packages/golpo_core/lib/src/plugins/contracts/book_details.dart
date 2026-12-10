@@ -287,7 +287,7 @@ PluginBookDetails? readBookDetails(ObjectReader r, ContractContext context) {
     releaseDate: _releaseDate(r),
     language: _language(r),
     series: _series(r),
-    chapters: _chapters(r),
+    chapters: readChapters(r),
     sampleUrl: r.url('sampleUrl', allowlist: context.allowlist),
     sizeBytes: r.integer('sizeBytes'),
     acquireMethods: _acquireMethods(r),
@@ -346,7 +346,10 @@ PluginSeries? _series(ObjectReader r) {
   return PluginSeries(name: name, position: position);
 }
 
-List<PluginChapter> _chapters(ObjectReader r) {
+/// Reads the optional `chapters` list of [r]: `[{ title, durationSeconds? }]`
+/// in order. The list is order-sensitive, so one bad chapter drops the whole
+/// field (with an issue); shared with download descriptors.
+List<PluginChapter> readChapters(ObjectReader r) {
   final list = r.list('chapters');
   if (list == null) return const [];
   if (list.length > ContractLimits.maxChapters) {

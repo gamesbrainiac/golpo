@@ -67,4 +67,28 @@ abstract final class ContractLimits {
 
   /// Issues recorded per result; further ones are only counted.
   static const maxReportedIssues = 100;
+
+  /// Most files in one download descriptor (one per chapter at most
+  /// [maxChapters]); more rejects the descriptor.
+  static const maxDownloadFiles = 1000;
+
+  /// Largest `sizeBytes` of one file, and of all files of one descriptor
+  /// together: 64 GiB. The spec sets no audio ceiling (texts have their own
+  /// 100 MB one); this bounds the sum far below integer overflow.
+  static const maxDownloadBytes = 68719476736;
+
+  /// Most request headers one descriptor file may ask the host to send.
+  static const maxDownloadHeaders = 16;
+
+  /// Longest request header name, and value, a descriptor file may carry
+  /// (ASCII characters).
+  static const downloadHeaderNameMaxLength = 64;
+  static const downloadHeaderValueMaxLength = 4096;
+
+  /// Longest `mimeType` (`type/subtype`, RFC 6838 allows 127 per part).
+  static const mimeTypeMaxLength = 255;
+
+  /// A descriptor whose `expiresAt` is this close (or past) must be
+  /// refreshed with `getDownload` before a transfer starts (spec: 60 s).
+  static const descriptorRefreshMargin = Duration(seconds: 60);
 }

@@ -2,8 +2,16 @@
 /// issues found on the way, or a whole-result rejection.
 library;
 
-/// The `plugin-fault` reason every contract rejection maps to.
+/// The `plugin-fault` reason contract rejections map to by default.
 const invalidOutputReason = 'invalid-output';
+
+/// The `plugin-fault` reason of a refused download descriptor (spec,
+/// "Download descriptor contract").
+const invalidDescriptorReason = 'invalid-descriptor';
+
+/// The `plugin-fault` reason of a content key whose scheme is not one of the
+/// host's ciphers (spec, "Content-key descriptors").
+const unsupportedCipherReason = 'unsupported-cipher';
 
 /// Machine-readable reason of an issue or rejection. [code] is the stable
 /// string logged to the plugin log.
@@ -26,7 +34,17 @@ enum ContractReason {
   invalidLanguage('invalid-language'),
   futureTimestamp('future-timestamp'),
   tooMany('too-many'),
-  truncated('truncated');
+  truncated('truncated'),
+
+  /// Text that is not in the one encoding the contract names (content key
+  /// and IV base64, `sha256` hex).
+  invalidEncoding('invalid-encoding'),
+
+  /// A request header the host sets itself or never sends for a plugin.
+  forbiddenHeader('forbidden-header'),
+
+  /// A field that contradicts another one (an IV in the wrong place).
+  unexpectedField('unexpected-field');
 
   const ContractReason(this.code);
 
@@ -89,28 +107,35 @@ final class ContractIssue {
 }
 
 /// Why a whole result was refused. It maps to `plugin-fault` with reason
-/// [faultReason] (`invalid-output`).
+/// [faultReason] (`invalid-output` unless the contract names another).
 final class ContractRejection {
-  const ContractRejection(this.reason, this.path);
+  const ContractRejection(
+    this.reason,
+    this.path, {
+    this.faultReason = invalidOutputReason,
+  });
 
   final ContractReason reason;
 
   /// Field path of the offending value, empty for the result itself.
   final String path;
 
-  String get faultReason => invalidOutputReason;
+  /// The `plugin-fault` reason: [invalidOutputReason],
+  /// [invalidDescriptorReason] or [unsupportedCipherReason].
+  final String faultReason;
 
   String get message =>
-      '$invalidOutputReason ${path.isEmpty ? '' : '$path '}${reason.code}';
+      '$faultReason ${path.isEmpty ? '' : '$path '}${reason.code}';
 
   @override
   bool operator ==(Object other) =>
       other is ContractRejection &&
       other.reason == reason &&
-      other.path == path;
+      other.path == path &&
+      other.faultReason == faultReason;
 
   @override
-  int get hashCode => Object.hash(reason, path);
+  int get hashCode => Object.hash(reason, path, faultReason);
 
   @override
   String toString() => 'ContractRejection($message)';
