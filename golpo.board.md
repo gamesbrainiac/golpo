@@ -1477,21 +1477,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-109 Implement missing-file detection in a background isolate, with partial status for multi-file books
-status: ready
+status: done
 depends: LIB-103, LIB-104, LIB-116
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
-updated: 2026-12-10T01:57:03Z
+updated: 2026-12-10T02:07:45Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (tests with deleted fixtures flag missing and partial)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (tests with deleted fixtures flag missing and partial)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T01:57:03Z lead: moved to ready
+- 2026-12-10T02:07:40Z lib-109: checked acceptance item 1
+- 2026-12-10T02:07:41Z lib-109: checked acceptance item 2
+- 2026-12-10T02:07:44Z lib-109: missing-file detection: isolate scan, per-book check, partial status; 2 scenarios un-deferred
+- 2026-12-10T02:07:45Z lib-109: done
 
 ### LIB-110 Add missing-file row state with relocate and remove actions, accessible labels
 status: backlog
@@ -4170,25 +4174,28 @@ Log:
 - 2026-12-10T01:35:54Z plg-204: Follow-up 25a3462: 5,000 limit counts array elements only (spec); object keys bounded by bytes ((remaining-1)/5, TOO_LARGE) before listing
 
 ### PLG-205 Implement the per-plugin worker isolate and lifecycle state machine (unloaded, loading, ready, busy, suspended, disposed): hash re-check, single bundle evaluation under limits, required entry-point check per capability
-status: doing
+status: done
 agent: plg-205
-lease: 2026-12-10T02:45:05Z
 depends: PLG-204, PLG-108
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T02:00:05Z
+updated: 2026-12-10T02:09:51Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.5. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/runtime/lifecycle_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/runtime/lifecycle_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T01:40:57Z lead: moved to ready
 - 2026-12-10T01:41:41Z plg-205: claimed
 - 2026-12-10T02:00:05Z plg-205: heartbeat
+- 2026-12-10T02:09:50Z plg-205: checked acceptance item 1
+- 2026-12-10T02:09:50Z plg-205: checked acceptance item 2
+- 2026-12-10T02:09:50Z plg-205: worker isolate + lifecycle state machine, shim API v3 inspect_global; commit 9b2aad0 (merge 7cf8593); lifecycle 86 tests, make check green
+- 2026-12-10T02:09:51Z plg-205: done
 
 ### PLG-206 Implement the main-isolate/worker message protocol and promise bridging (`load`, `call`, `host`, `hostResult`, `hostError`, `result`, `error`, `cancel`, `log`) with pending-job pumping
 status: backlog
