@@ -576,7 +576,7 @@ void main() {
       expect(steps[index].toVersion, pluginBundledSeededVersion);
       expect(steps[index - 1].name, pluginRevocationStepName);
       expect(steps[index - 1].toVersion, 6);
-      expect(index, steps.length - 1);
+      expect(steps[index + 1].toVersion, 8);
       for (final step in steps.take(index)) {
         await step.apply(_Ctx(fresh));
       }

@@ -7,6 +7,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../install/bundled_plugins.dart' show createBundledSeededTableSql;
 import '../install/installed_plugins.dart' show createPluginInstallsTableSql;
+import '../trust/plugin_locks.dart' show addRevocationLockColumnsSql;
 import '../trust/revocation_service.dart' show createRevocationStateTableSql;
 import '../trust/trust_store.dart' show createKeyPinsTableSql;
 
@@ -47,6 +48,14 @@ const String pluginBundledSeededStepName = 'plugin_m0007_bundled_seeded';
 /// The feature version whose step creates `plugin_bundled_seeded`.
 const int pluginBundledSeededVersion = 7;
 
+/// Name of the step that adds the revocation lock columns to
+/// `plugin_installs` (feature version 8), the persisted locks of
+/// `RevocationPolicy`.
+const String pluginRevocationLocksStepName = 'plugin_m0008_revocation_locks';
+
+/// The feature version whose step adds the revocation lock columns.
+const int pluginRevocationLocksVersion = 8;
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -64,7 +73,8 @@ const int pluginBundledSeededVersion = 7;
 /// `InstalledPluginStore`); version 6 creates `plugin_revocation_state` for
 /// the last verified revocation list (`RevocationService`); version 7 creates
 /// `plugin_bundled_seeded` for the bundled-plugin seeding markers
-/// (`BundledSeedStore`). Later plugin
+/// (`BundledSeedStore`); version 8 adds the `revoked_*` lock columns to
+/// `plugin_installs` (`PluginLockStore`). Later plugin
 /// tables
 /// (`plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
@@ -169,6 +179,15 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
       toVersion: pluginBundledSeededVersion,
       name: pluginBundledSeededStepName,
       apply: (db) => db.execute(createBundledSeededTableSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginRevocationLocksVersion,
+      name: pluginRevocationLocksStepName,
+      apply: (db) async {
+        for (final sql in addRevocationLockColumnsSql) {
+          await db.execute(sql);
+        }
+      },
     ),
   ],
 );

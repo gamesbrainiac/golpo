@@ -8,7 +8,8 @@
 /// | state | who decides | the plugin may run |
 /// | --- | --- | --- |
 /// | [PluginInstallDamaged] | the row does not validate, or the installed files differ from the row ([InstalledPluginStore.checkFiles]) | no |
-/// | (locked, task 5.7) | revocation | no |
+/// | [PluginLocked] | the signer, bundle or id/version is revoked (task 5.7) | no |
+/// | [PluginRevocationUnverified] | no verified revocation list exists (task 5.7) | no |
 /// | [PluginNeedsUpdate] | the host API cannot run the manifest's `apiVersion` ([checkApiCompatibility]) | no |
 /// | [PluginDisabledByUser] | the row's `enabled` column is 0 | no |
 /// | [PluginEnabled] | none of the above | yes |
@@ -22,9 +23,11 @@
 /// runtime condition on an enabled plugin and is read from the scheduler
 /// ([PluginStatus.suspension]).
 ///
-/// *Room for task 5.7:* revocation adds a `PluginLocked(reason)` subtype and
-/// one line in `_derive`, between damaged and needs-update; a locked plugin
-/// is refused by [PluginStateService.enable] like the other blocked states.
+/// **Revocation** (task 5.7, `RevocationPolicy`): a locked plugin carries
+/// the list's reason and is refused by [PluginStateService.enable] like the
+/// other blocked states; the lock outlives the list and restarts (see
+/// `plugin_locks.dart`). The state service built without a policy checks no
+/// revocation, so the app must pass one.
 ///
 /// **Disable ordering** ([PluginStateService.disable]). The gateway
 /// consults [PluginStateService.plugin] before every call, so:
@@ -66,6 +69,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../gateway/gateway_plugins.dart';
 import '../runtime/plugin_scheduler.dart';
+import '../trust/plugin_locks.dart';
 import 'install_layout.dart';
 import 'installed_plugins.dart';
 
@@ -155,6 +159,47 @@ final class PluginInstallDamaged extends PluginState {
 
   @override
   String toString() => 'PluginInstallDamaged($reason)';
+}
+
+/// Golpo revoked this plugin (its signer, bundle or id/version are on the
+/// signed list): locked until it is updated to something not revoked, or
+/// removed. The user's switch is kept in the row but `enable` is refused.
+final class PluginLocked extends PluginState {
+  const PluginLocked(this.lock);
+
+  final PluginLock lock;
+
+  /// The list's reason text (display-safe).
+  String get reason => lock.reason;
+
+  /// "Disabled by Golpo: " followed by the list's reason.
+  String get message => lock.message;
+
+  @override
+  bool operator ==(Object other) => other is PluginLocked && other.lock == lock;
+
+  @override
+  int get hashCode => lock.hashCode;
+
+  @override
+  String toString() => 'PluginLocked(${lock.scope.name})';
+}
+
+/// No verified revocation list exists (the shipped list failed verification
+/// and none was ever stored), so no plugin can be allowed. Not persisted:
+/// it clears at the next evaluation that has a verified list. Nothing was
+/// revoked, so the UI must not say so.
+final class PluginRevocationUnverified extends PluginState {
+  const PluginRevocationUnverified();
+
+  @override
+  bool operator ==(Object other) => other is PluginRevocationUnverified;
+
+  @override
+  int get hashCode => 3;
+
+  @override
+  String toString() => 'PluginRevocationUnverified';
 }
 
 /// What the management list needs about one plugin.
@@ -268,6 +313,7 @@ final class PluginStateService implements GatewayPluginDirectory {
     required this.layout,
     required this.scheduler,
     this.hostApi = hostSupportedApi,
+    this.revocation,
   });
 
   final InstalledPluginStore store;
@@ -276,6 +322,9 @@ final class PluginStateService implements GatewayPluginDirectory {
 
   /// The plugin API this app supports.
   final HostApiSupport hostApi;
+
+  /// Revocation (task 5.7); null checks none.
+  final RevocationPolicy? revocation;
 
   final _entries = <String, _Entry>{};
   final _disabling = <String>{};
@@ -324,6 +373,8 @@ final class PluginStateService implements GatewayPluginDirectory {
     final reason = switch (state) {
       PluginNeedsUpdate() => 'needs-update',
       PluginInstallDamaged() => 'damaged',
+      PluginLocked() => 'revoked',
+      PluginRevocationUnverified() => 'revocation-unverified',
       PluginDisabledByUser() || PluginEnabled() => null,
     };
     if (row == null) {
@@ -493,8 +544,7 @@ final class PluginStateService implements GatewayPluginDirectory {
     );
   }
 
-  /// The blocking state of [row], by precedence, or null. Task 5.7's lock
-  /// goes between the damaged and needs-update checks.
+  /// The blocking state of [row], by precedence, or null.
   Future<PluginState?> _derive(InstalledPlugin row) async {
     final files = await store.checkFiles(row, layout);
     if (files is InstalledFilesDamaged) {
@@ -503,6 +553,14 @@ final class PluginStateService implements GatewayPluginDirectory {
         InstalledFilesProblem.unexpectedEntry => 'unexpected-entry',
         InstalledFilesProblem.hashMismatch => 'hash-mismatch',
       });
+    }
+    switch (await revocation?.evaluate(row)) {
+      case RevocationLocked(:final lock):
+        return PluginLocked(lock);
+      case RevocationUnverified():
+        return const PluginRevocationUnverified();
+      case null:
+        break;
     }
     return switch (checkApiCompatibility(
       row.manifest.apiVersion,
@@ -541,6 +599,9 @@ final class PluginStateService implements GatewayPluginDirectory {
       }
       next.registeredSha = sha;
     } else if (registered) {
+      // Visible to the gateway before the teardown starts (a revoked plugin
+      // takes no new call while its running one is stopped).
+      _entries[id] = next;
       await scheduler.remove(id);
     }
     _entries[id] = next;

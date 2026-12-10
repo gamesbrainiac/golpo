@@ -65,6 +65,8 @@ export 'src/services/secure_key_value_store.dart';
 export 'src/services/secure_storage_service.dart';
 export 'src/trust/first_party_keys.dart';
 export 'src/trust/key_rotation.dart';
+export 'src/trust/plugin_locks.dart';
+export 'src/trust/revocation_enforcer.dart';
 export 'src/trust/revocation_list.dart';
 export 'src/trust/revocation_service.dart';
 export 'src/trust/trust_store.dart';

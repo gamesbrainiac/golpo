@@ -362,6 +362,12 @@ void main() {
         'bundle_sha256': sha256Hex(utf8.encode(bundleSource)),
         'icon_file': 'icon.png',
         'icon_sha256': sha256Hex(pngIcon),
+        // The revocation lock columns (feature version 8): unlocked.
+        'revoked_scope': null,
+        'revoked_subject': null,
+        'revoked_reason': null,
+        'revoked_version': null,
+        'revoked_at_us': null,
       });
       final read = await installed(db).byId(_id);
       expect(read!.manifest, plugin.manifest);
