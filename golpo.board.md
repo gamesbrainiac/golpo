@@ -4264,12 +4264,12 @@ Log:
 ### PLG-115 Enforce the mandatory `bundle.sha256` (`package.hash-missing`, `package.hash-mismatch`) and run signature, canonical-form and API-version checks on unpacked staging before any bundle parse, with fixtures in `tools/plugin-fixtures/`
 status: doing
 agent: plg-115
-lease: 2026-12-10T13:41:26Z
+lease: 2026-12-10T14:05:55Z
 depends: PLG-114, PLG-108, PLG-109
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-10T12:56:26Z
+updated: 2026-12-10T13:20:55Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.15. Model tier: opus.
 
@@ -4280,6 +4280,7 @@ Acceptance:
 Log:
 - 2026-12-10T12:54:08Z lead: moved to ready
 - 2026-12-10T12:56:26Z plg-115: claimed
+- 2026-12-10T13:20:55Z plg-115: heartbeat
 
 ### PLG-116 Turn the unpacked-form @plugin-package step definitions green
 status: backlog
@@ -7496,25 +7497,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-111 Build the quickjs-ng WebAssembly engine from `packages/golpo_plugin_host/native/` and the harness runner enforcing the shared limits, global allowlist and structural serializer
-status: doing
+status: done
 agent: ref-111
-lease: 2026-12-10T13:44:39Z
 depends: REF-105, PLG-203, PLG-204, PLG-213
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T12:59:39Z
+updated: 2026-12-10T13:19:24Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.11. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/harness-engine.test.ts passes runaway-loop, no-ambient-authority and getter-result cases and the engine version check
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/harness-engine.test.ts passes runaway-loop, no-ambient-authority and getter-result cases and the engine version check
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T12:32:44Z lead: moved to ready
 - 2026-12-10T12:33:33Z ref-111: claimed
 - 2026-12-10T12:59:39Z ref-111: heartbeat
+- 2026-12-10T13:19:23Z ref-111: checked acceptance item 1
+- 2026-12-10T13:19:23Z ref-111: checked acceptance item 2
+- 2026-12-10T13:19:24Z ref-111: wasm engine (emsdk 7.0.4 via podman, reproducible) + worker runner + check:engine staleness + shared sandbox-results.json vectors; commits eace796, merge a1d1dd1, fix 3b9855f
+- 2026-12-10T13:19:24Z ref-111: done
 
 ### REF-112 Implement the mock host `fetch` with fixture replay, unmatched-request failure and record mode with secret redaction
 status: backlog
