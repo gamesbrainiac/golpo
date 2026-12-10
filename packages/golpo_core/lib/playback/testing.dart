@@ -9,4 +9,5 @@ export 'testing/fake_book_source.dart';
 export 'testing/fake_clock.dart';
 export 'testing/fake_media_session_port.dart';
 export 'testing/fake_notification_permission_port.dart';
+export 'testing/fake_output_route_source.dart';
 export 'testing/fake_playback_store.dart';

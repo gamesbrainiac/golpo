@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
 import 'package:golpo/platform/audio/audio_session_adapter.dart';
@@ -130,6 +131,18 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   // Task 2.8: a press that started the app (queued before the engine was
   // attached) runs now.
   unawaited(handler?.deliverPending());
+  // Task 2.6: iOS chapter commands follow the output route.
+  if (handler != null && handler.platform == MediaSessionPlatform.ios) {
+    syncChapterCommandsWithRoute(ref, ({required chapterCommands}) {
+      handler.controller?.updateOptions(
+        MediaSessionOptions(
+          platform: handler.platform,
+          bookmarks: handler.bookmarks,
+          chapterCommandsOnIos: chapterCommands,
+        ),
+      );
+    });
+  }
   ref.onDispose(() {
     handler?.openLastPlayed = null;
     unawaited(handler?.detach());

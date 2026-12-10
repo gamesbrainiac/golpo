@@ -58,6 +58,7 @@ export 'playback/media_button_controller.dart';
 export 'playback/media_session.dart';
 export 'playback/media_session_controller.dart';
 export 'playback/notification_permission.dart';
+export 'playback/output/output_route.dart';
 export 'playback/playback_book_launcher.dart';
 export 'playback/playback_capabilities.dart';
 export 'playback/playback_engine.dart';

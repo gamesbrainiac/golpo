@@ -202,6 +202,22 @@ On an Android 13 or later device:
 Please report: whether the prompt appeared exactly once, whether audio started before you
 answered, and what the notification and lock screen showed after a denial.
 
+### Output icon and label (2.6; not yet verified on a device)
+
+Real route detection has only been tested with fakes. With a book open in the full-screen
+player, look at the fourth control (bottom right) while you change the output:
+
+1. Phone speaker only: the phone icon and "Phone". A screen reader says "Output: Phone".
+2. Plug in wired headphones: the headphones icon and "Headphones"; unplug them and it
+   goes back to the phone.
+3. Connect Bluetooth headphones: the Bluetooth icon and "Bluetooth"; a screen reader says
+   "Output: <device name>, Bluetooth". Note whether the name is the real one or missing
+   (on Android 12 and later the name may be empty, because the Bluetooth permission is not
+   requested yet; the label then says "Output: Bluetooth").
+
+Please report what icon, text and spoken label each step showed, and how long the change
+took after you plugged in or connected.
+
 Please report: the file type, whether sound started, any gap between files, whether
 pause, skip and resume worked, whether audio continued for the whole time with the screen
 locked, what the notification and lock screen showed (title, author, chapter, cover, seek

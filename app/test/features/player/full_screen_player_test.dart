@@ -100,7 +100,7 @@ void main() {
       'Speed, 1.0 times',
       'Sleep timer',
       'Bookmarks',
-      'Audio output, Phone',
+      'Output: Phone',
     ]) {
       expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
     }

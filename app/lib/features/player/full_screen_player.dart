@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/audio_output/output_presentation.dart';
+import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
@@ -887,7 +889,7 @@ class _SkipButton extends StatelessWidget {
 }
 
 /// The four-control row: speed, sleep timer, bookmarks and output.
-class _ControlRow extends StatelessWidget {
+class _ControlRow extends ConsumerWidget {
   const _ControlRow({
     required this.speedLabel,
     required this.onOpenSpeed,
@@ -903,7 +905,9 @@ class _ControlRow extends StatelessWidget {
   final VoidCallback? onOpenOutput;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final route = outputRouteOrDefault(ref.watch(outputRouteProvider));
+    final outputName = outputText(route);
     final controls = [
       _LabelledControl(
         buttonKey: playerSpeedKey,
@@ -928,13 +932,13 @@ class _ControlRow extends StatelessWidget {
       ),
       _LabelledControl(
         buttonKey: playerOutputKey,
-        icon: Icons.smartphone,
-        text: 'Phone',
-        label: 'Audio output, Phone',
+        icon: outputIcon(route),
+        text: outputName,
+        label: outputLabel(route),
         onPressed: onOpenOutput,
       ),
     ];
-    final texts = [speedLabel, 'Sleep', 'Bookmarks', 'Phone'];
+    final texts = [speedLabel, 'Sleep', 'Bookmarks', outputName];
     final style = Theme.of(context).textTheme.labelSmall;
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
