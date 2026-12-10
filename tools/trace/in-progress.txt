@@ -10,3 +10,4 @@ add-playback:player-ui
 add-library:library-organization
 add-playback:playback-background
 add-plugin-runtime:plugin-sandbox
+add-plugin-runtime:plugin-host-api

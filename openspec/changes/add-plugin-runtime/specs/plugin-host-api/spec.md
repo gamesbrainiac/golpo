@@ -360,7 +360,7 @@ A descriptor MAY include `contentKey: { scheme, key, iv?, perFile? }` where `sch
 - **WHEN** a format entry has a negative or non-integer `sizeBytes`
 - **THEN** the host treats the size as unknown and keeps the entry
 
-#### Scenario: Stable ids
+#### Scenario: Stable text ids
 - **WHEN** the same text query is repeated
 - **THEN** the same text is returned with the same `id`
 
@@ -375,7 +375,7 @@ A descriptor MAY include `contentKey: { scheme, key, iv?, perFile? }` where `sch
 - **WHEN** a text descriptor includes `contentKey`
 - **THEN** the host rejects it with `plugin-fault` reason `invalid-descriptor` and stores no key
 
-#### Scenario: File URL outside the allowlist
+#### Scenario: Text file URL outside the allowlist
 - **WHEN** the descriptor's file URL is on a domain the plugin did not declare
 - **THEN** the host rejects it with `plugin-fault` reason `invalid-descriptor`
 
