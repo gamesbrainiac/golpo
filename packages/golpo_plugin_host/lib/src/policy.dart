@@ -368,6 +368,18 @@ const int maxSecureStorageKeyChars = 64;
 /// unlock after a restart). The spec sets no number.
 const int secureStorageLockedRetryAfterSeconds = 60;
 
+/// How long a `SpendConfirmation` stays redeemable after the user's tap: 60
+/// seconds. The spec sets no number. The app redeems it at once (the tap
+/// starts the `acquire` call), so the lifetime only bounds how long a
+/// confirmation kept by mistake (a stale screen, a queued retry) could still
+/// spend; it does not bound the call itself, which has its own deadline in
+/// [pluginCallDeadlines].
+const Duration spendConfirmationLifetime = Duration(seconds: 60);
+
+/// Random bytes in a `SpendConfirmation` token: 16 (128 bits, from
+/// `Random.secure`), sent as 22 base64url characters without padding.
+const int spendConfirmationTokenBytes = 16;
+
 /// Largest `name=value` of one cookie, in UTF-8 bytes: 4096 (RFC 6265bis).
 /// A longer `Set-Cookie` is ignored.
 const int cookieMaxNameValueBytes = 4096;

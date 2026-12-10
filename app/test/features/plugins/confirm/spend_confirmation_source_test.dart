@@ -1,0 +1,191 @@
+// "No other constructor of SpendConfirmation exists" (task 4.6 acceptance;
+// design D8), checked on the source of every library the app ships: the
+// app's `lib/` and every package's `lib/`. Dart already keeps the private
+// constructor to its own library and a `final` class from being extended or
+// implemented elsewhere; these checks pin what Dart cannot: that the
+// library has exactly one constructor, calls it from exactly one place
+// (the issuer's mint), and that only the confirmation controller mints.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+const _library =
+    '../packages/golpo_plugin_host/lib/src/gateway/'
+    'spend_confirmation.dart';
+const _controller =
+    'lib/features/plugins/confirm/'
+    'spend_confirmation_controller.dart';
+
+/// Every Dart file under the app's and the packages' `lib/`.
+Map<String, String> _shippedSources() {
+  final roots = <Directory>[
+    Directory('lib'),
+    for (final p in Directory('../packages').listSync().whereType<Directory>())
+      Directory('${p.path}/lib'),
+  ];
+  final out = <String, String>{};
+  for (final root in roots.where((d) => d.existsSync())) {
+    for (final f in root.listSync(recursive: true).whereType<File>()) {
+      if (f.path.endsWith('.dart')) {
+        out[f.path.replaceAll(r'\', '/')] = f.readAsStringSync();
+      }
+    }
+  }
+  return out;
+}
+
+/// The text between the braces of the declaration starting at [start].
+String _body(String source, int start) {
+  final open = source.indexOf('{', start);
+  var depth = 0;
+  for (var i = open; i < source.length; i++) {
+    if (source[i] == '{') depth++;
+    if (source[i] == '}' && --depth == 0) {
+      return source.substring(open + 1, i);
+    }
+  }
+  throw StateError('unbalanced braces');
+}
+
+/// [source] without `//` comments (doc comments included), so prose cannot
+/// match a code pattern.
+String _code(String source) =>
+    source.replaceAll(RegExp(r'//.*$', multiLine: true), '');
+
+Map<String, int> _counts(Map<String, String> sources, RegExp pattern) => {
+  for (final MapEntry(:key, :value) in sources.entries)
+    if (pattern.allMatches(value).isNotEmpty)
+      key: pattern.allMatches(value).length,
+};
+
+/// Any reference to the private constructor: a call or a tear-off.
+final _privateConstructor = RegExp(r'\bSpendConfirmation\s*\.\s*_\b');
+
+/// Any reference to the mint: a call or a tear-off.
+final _mint = RegExp(r'\bissueAfterUserConfirmed\b');
+
+/// Any reference to the redemption.
+final _redeem = RegExp(r'\bredeemForAcquire\b');
+
+/// A subtype or extension of the class.
+final _subtype = RegExp(
+  r'\b(extends|implements|with|on)\b[^{;()]*\bSpendConfirmation\b(?![\w$])',
+);
+
+/// An extension type over the class.
+final _extensionType = RegExp(r'extension\s+type[^{;]*\bSpendConfirmation\b');
+
+void main() {
+  late Map<String, String> sources;
+  late Map<String, String> code;
+  late String library;
+
+  setUpAll(() {
+    sources = _shippedSources();
+    code = {
+      for (final MapEntry(:key, :value) in sources.entries) key: _code(value),
+    };
+    library = sources[_library] ?? (throw StateError('missing $_library'));
+  });
+
+  test('the patterns catch what they look for', () {
+    for (final bad in [
+      'final c = SpendConfirmation._(issuer, token);',
+      'final make = SpendConfirmation . _;',
+    ]) {
+      expect(_privateConstructor.hasMatch(bad), isTrue, reason: bad);
+    }
+    expect(_mint.hasMatch('final f = issuer.issueAfterUserConfirmed;'), isTrue);
+    expect(
+      _redeem.hasMatch('c.redeemForAcquire(pluginId: p, bookId: b)'),
+      isTrue,
+    );
+    for (final bad in [
+      'class Fake implements SpendConfirmation {',
+      'final class Fake extends SpendConfirmation {',
+      'class Fake with A, SpendConfirmation {',
+      'class Fake implements Object, SpendConfirmation {',
+      'extension Spend on SpendConfirmation {',
+    ]) {
+      expect(_subtype.hasMatch(bad), isTrue, reason: bad);
+    }
+    expect(
+      _extensionType.hasMatch(
+        'extension type Fake(SpendConfirmation c) implements Object {',
+      ),
+      isTrue,
+    );
+    for (final fine in [
+      'class SpendConfirmationIssuer {',
+      'Future<void> f(SpendConfirmation c) {',
+      'final class A extends B { SpendConfirmation? c; }',
+    ]) {
+      expect(_subtype.hasMatch(fine), isFalse, reason: fine);
+    }
+    expect(
+      _code('a; // SpendConfirmation._(\n/// SpendConfirmation._'),
+      'a; \n',
+    );
+  });
+
+  test('the class is final and has exactly one, private, non-const '
+      'constructor', () {
+    final declarations = RegExp(
+      r'^(.*)\bclass\s+SpendConfirmation\b',
+      multiLine: true,
+    ).allMatches(library).toList();
+    expect(declarations, hasLength(1));
+    expect(declarations.single.group(1)!.trim(), 'final');
+
+    final body = _body(library, declarations.single.start);
+    final constructors = RegExp(
+      r'^\s*(const\s+|factory\s+|external\s+)*SpendConfirmation\s*(\.\s*[\w$]+)?\s*\(',
+      multiLine: true,
+    ).allMatches(body).toList();
+    expect(constructors.map((m) => m.group(0)!.trim()), [
+      'SpendConfirmation._(',
+    ]);
+    for (final banned in [
+      'factory',
+      'const SpendConfirmation',
+      'copyWith',
+      'fromJson',
+      'toJson',
+      'static ',
+    ]) {
+      expect(body, isNot(contains(banned)), reason: banned);
+    }
+  });
+
+  test('the private constructor is called only by the issuer mint', () {
+    // The declaration and the one call.
+    expect(_counts(code, _privateConstructor), {_library: 2});
+    final libraryCode = code[_library]!;
+    final mint = libraryCode.indexOf(
+      'SpendConfirmation issueAfterUserConfirmed(',
+    );
+    expect(mint, isNonNegative);
+    final mintBody = _body(libraryCode, mint);
+    expect(_privateConstructor.allMatches(mintBody), hasLength(1));
+  });
+
+  test('nothing extends, implements, mixes in or wraps SpendConfirmation', () {
+    expect(_counts(code, _subtype), isEmpty);
+    expect(_counts(code, _extensionType), isEmpty);
+  });
+
+  test('only the confirmation controller mints a confirmation', () {
+    // The definition and the controller's one call.
+    expect(_counts(code, _mint), {_library: 1, _controller: 1});
+  });
+
+  test('the token never leaves the library except to the gateway', () {
+    // The token is a private field; the only way out is a SpendRedeemed,
+    // which only PluginGateway.acquire asks for.
+    expect(library, contains('final String _token;'));
+    expect(_counts(code, _redeem), {
+      _library: 1,
+      '../packages/golpo_plugin_host/lib/src/gateway/plugin_gateway.dart': 1,
+    });
+  });
+}
