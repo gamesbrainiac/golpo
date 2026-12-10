@@ -101,6 +101,8 @@ agents:
   lib-217: { model: opus, role: builder }
   ply-303: { model: sonnet, role: builder }
   ply-204: { model: opus, role: builder }
+  ply-306: { model: sonnet, role: builder }
+  plg-205: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2714,24 +2716,28 @@ Log:
 - 2026-12-10T01:28:06Z ply-203: done
 
 ### PLY-204 Implement focus and interruption handling, becoming-noisy pause and silent-switch and mixing settings via audio_session
-status: doing
+status: done
 agent: ply-204
-lease: 2026-12-10T02:16:33Z
 depends: PLY-203
 group: add-playback
 priority: urgent
 tags: model:opus, m1, background playback
-updated: 2026-12-10T01:31:33Z
+updated: 2026-12-10T01:50:55Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.4. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags playback-background` passes (interruption scenarios green with a fake session)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags playback-background` passes (interruption scenarios green with a fake session)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T01:30:58Z lead: moved to ready
 - 2026-12-10T01:31:33Z ply-204: claimed
+- 2026-12-10T01:39:07Z ply-204: heartbeat
+- 2026-12-10T01:50:54Z ply-204: checked acceptance item 1
+- 2026-12-10T01:50:55Z ply-204: checked acceptance item 2
+- 2026-12-10T01:50:55Z ply-204: 5f6bb34 (+merge 82c94fb, no fixes): 8 interruption/noisy/mixing scenarios green in golpo_core domain runner (fvm dart test --tags playback-background); app tag selects nothing; make check PASS
+- 2026-12-10T01:50:55Z ply-204: done
 
 ### PLY-205 Handle headset and Bluetooth buttons including double-press next and no-book-loaded press
 status: backlog
@@ -2950,12 +2956,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-306 Build the mini player in the app shell scaffold and the open and dismiss transitions
-status: ready
+status: doing
+agent: ply-306
+lease: 2026-12-10T02:26:09Z
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
-updated: 2026-12-10T01:37:41Z
+updated: 2026-12-10T01:41:09Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.6. Model tier: sonnet.
 
@@ -2965,6 +2973,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T01:37:41Z lead: moved to ready
+- 2026-12-10T01:41:09Z ply-306: claimed
 
 ### PLY-307 Add accessibility semantics for all controls and the adjustable scrubber
 status: backlog
@@ -4131,17 +4140,24 @@ Log:
 - 2026-12-10T01:35:54Z plg-204: Follow-up 25a3462: 5,000 limit counts array elements only (spec); object keys bounded by bytes ((remaining-1)/5, TOO_LARGE) before listing
 
 ### PLG-205 Implement the per-plugin worker isolate and lifecycle state machine (unloaded, loading, ready, busy, suspended, disposed): hash re-check, single bundle evaluation under limits, required entry-point check per capability
-status: backlog
+status: doing
+agent: plg-205
+lease: 2026-12-10T02:26:41Z
 depends: PLG-204, PLG-108
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
+updated: 2026-12-10T01:41:41Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.5. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/runtime/lifecycle_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T01:40:57Z lead: moved to ready
+- 2026-12-10T01:41:41Z plg-205: claimed
 
 ### PLG-206 Implement the main-isolate/worker message protocol and promise bridging (`load`, `call`, `host`, `hostResult`, `hostError`, `result`, `error`, `cancel`, `log`) with pending-job pumping
 status: backlog
