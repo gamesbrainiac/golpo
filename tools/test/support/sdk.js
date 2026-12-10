@@ -27,9 +27,25 @@ export function cliPath() {
   return join(sdkDir, rel);
 }
 
-/** Throws a clear error unless the SDK package and its CLI exist. */
+let sdkBuilt = false;
+
+/**
+ * Compiles the SDK (src/ to dist/, which the bin runs) once per test run, so scenarios always
+ * exercise the current sources. Needs the SDK's dev dependencies (make setup).
+ */
+function buildSdk() {
+  if (sdkBuilt) return;
+  const tsc = join(sdkDir, 'node_modules/.bin/tsc');
+  if (!existsSync(tsc)) throw new Error(`${SDK_NOT_BUILT}: run npm --prefix packages/plugin_sdk ci (make setup)`);
+  const r = spawnSync(tsc, ['-p', 'tsconfig.build.json'], { cwd: sdkDir, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`building packages/plugin_sdk failed:\n${r.stdout}${r.stderr}`);
+  sdkBuilt = true;
+}
+
+/** Throws a clear error unless the SDK package and its CLI exist; builds the CLI first. */
 export function requireCli() {
   if (!existsSync(cliPath())) throw new Error(`${SDK_NOT_BUILT}: ${cliPath()} does not exist`);
+  buildSdk();
   return cliPath();
 }
 

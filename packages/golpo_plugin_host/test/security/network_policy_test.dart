@@ -12,14 +12,11 @@
 // not be resolved, no connection to an address that must not be contacted,
 // no request recorded at a victim server.
 //
-// Vector tables. The URL, address, redirect, header, method and User-Agent
-// cases are `const` lists of records shaped like the language-neutral
-// vectors of design D17 (`input`, `expected`, plus what must not be
-// reached). Task 3.13 lifts them into
-// `tools/plugin-fixtures/vectors/fetch-safety.json` and replaces each table
-// with a loader returning the same records; the tests iterate the tables and
-// need no other change. `expected` is `code/reason` as plugin code sees it,
-// or `ok`.
+// Vectors. The URL, address, redirect, redirect chain, header, method and
+// User-Agent cases are the language-neutral vectors of
+// `tools/plugin-fixtures/vectors/fetch-safety.json` (task 3.13, design
+// D17), which the plugin SDK runs too; the tests here only iterate them.
+// `expected` is `code/reason` as plugin code sees it, or `ok`.
 //
 // Shortened limits. Phase timeouts are injected through
 // `SecureHttpTimeouts`, the 20 s deadline and the result cap through
@@ -46,1014 +43,66 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
+import '../support/fetch_safety_vectors.dart';
 import '../support/https_harness.dart';
 
 // ===========================================================================
-// Vector tables (see the header: task 3.13 lifts these into JSON).
+// Vectors: `tools/plugin-fixtures/vectors/fetch-safety.json` (task 3.13),
+// read strictly by `../support/fetch_safety_vectors.dart`. A case there is
+// the contract shared with the plugin SDK: never edit an `expected` to make
+// this file pass (see the README next to the vectors).
 
 const _domainNotAllowed = 'network/domain-not-allowed';
-const _insecureScheme = 'network/insecure-scheme';
 const _addressNotAllowed = 'network/address-not-allowed';
 const _invalidRequest = 'plugin-fault/invalid-request';
 const _tooLarge = 'network/response-too-large';
 const _timeout = 'network/timeout';
 const _protocolError = 'network/protocol-error';
-const _tooManyRedirects = 'network/too-many-redirects';
 const _tlsFailed = 'network/tls-failed';
 
-/// The allowlist the URL vectors are judged against.
-const _urlAllowlist = ['api.example.org', 'example.org', '*.example.net'];
+final _vectors = FetchSafetyVectors.load();
 
 /// First URLs that must be refused before any DNS question or connection.
-const List<({String name, String input, String expected})> urlVectors = [
-  // Undeclared, sibling, parent and child names.
-  (
-    name: 'undeclared domain (spec)',
-    input: 'https://evil.example/collect?d=1',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'sibling of an exact entry',
-    input: 'https://www.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'child of an exact entry',
-    input: 'https://a.api.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  (name: 'public suffix', input: 'https://org/', expected: _domainNotAllowed),
-  (
-    name: 'wildcard apex',
-    input: 'https://example.net/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'two labels under a wildcard',
-    input: 'https://a.b.example.net/',
-    expected: _domainNotAllowed,
-  ),
-  // Suffix and prefix tricks.
-  (
-    name: 'allowed name as a prefix',
-    input: 'https://example.org.evil.test/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'allowed name as a suffix without a dot',
-    input: 'https://evilexample.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'allowed name with a doubled trailing dot',
-    input: 'https://api.example.org../',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'leading dot',
-    input: 'https://.api.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  // Userinfo.
-  (
-    name: 'allowed name as userinfo',
-    input: 'https://api.example.org@evil.test/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'allowed name as userinfo with an empty password',
-    input: 'https://api.example.org:@evil.test/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'userinfo on an allowed host',
-    input: 'https://user:pass@api.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  // Percent-encoded host characters.
-  (
-    name: 'percent-encoded @ in the host',
-    input: 'https://api.example.org%40evil.test/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'percent-encoded slash in the host',
-    input: 'https://evil.test%2Fapi.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'percent-encoded dot joining a suffix',
-    input: 'https://example.org%2Eevil.test/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'percent-encoded hash in the host',
-    input: 'https://evil.test%23.api.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'percent-encoded NUL in the host',
-    input: 'https://api.example.org%00.evil.test/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'invalid percent-encoding in the host',
-    input: 'https://api.example.org%zz/',
-    expected: _domainNotAllowed,
-  ),
-  // IDN and punycode look-alikes.
-  (
-    name: 'Cyrillic a look-alike',
-    input: 'https://\u0430pi.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'Cyrillic e look-alike',
-    input: 'https://\u0435xample.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'punycode of the Cyrillic look-alike',
-    input: 'https://xn--pi-6kc.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'fullwidth letters',
-    input: 'https://\uff45xample.org.evil.test/',
-    expected: _domainNotAllowed,
-  ),
-  // Backslashes, tabs, newlines and other ambiguous text.
-  (
-    name: 'backslash before @',
-    input: 'https://api.example.org\\@evil.test/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'backslash as a path separator',
-    input: 'https://evil.test\\.api.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'backslashes instead of slashes',
-    input: 'https:\\\\api.example.org\\',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'tab in the host',
-    input: 'https://api.exa\tmple.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'newline in the host',
-    input: 'https://api.exa\nmple.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'CRLF and a header in the path',
-    input: 'https://api.example.org/\r\nHost: evil.test',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'NUL in the path',
-    input: 'https://api.example.org/\u0000',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'leading space',
-    input: ' https://api.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'space in the path',
-    input: 'https://api.example.org/a b',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'DEL in the query',
-    input: 'https://api.example.org/?\u007f',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'Unicode line separator',
-    input: 'https://api.example.org/\u2028',
-    expected: _domainNotAllowed,
-  ),
-  // IP literals in every spelling.
-  (
-    name: 'IPv4 loopback',
-    input: 'https://127.0.0.1/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv4 decimal',
-    input: 'https://2130706433/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv4 octal',
-    input: 'https://017700000001/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv4 dotted octal',
-    input: 'https://0177.0.0.01/',
-    expected: _domainNotAllowed,
-  ),
-  (name: 'IPv4 hex', input: 'https://0x7f000001/', expected: _domainNotAllowed),
-  (
-    name: 'IPv4 dotted hex',
-    input: 'https://0x7f.0x0.0x0.0x1/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv4 short form',
-    input: 'https://127.1/',
-    expected: _domainNotAllowed,
-  ),
-  (name: 'IPv4 zero', input: 'https://0/', expected: _domainNotAllowed),
-  (
-    name: 'cloud metadata address',
-    input: 'https://169.254.169.254/latest/meta-data/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv4 private',
-    input: 'https://10.0.0.5/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv4 public',
-    input: 'https://93.184.215.14/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv4 with a trailing dot',
-    input: 'https://127.0.0.1./',
-    expected: _domainNotAllowed,
-  ),
-  (name: 'IPv6 loopback', input: 'https://[::1]/', expected: _domainNotAllowed),
-  (
-    name: 'IPv6 loopback long form',
-    input: 'https://[0:0:0:0:0:0:0:1]/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv4-mapped literal',
-    input: 'https://[::ffff:127.0.0.1]/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv4-mapped metadata literal',
-    input: 'https://[::ffff:a9fe:a9fe]/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'NAT64 literal',
-    input: 'https://[64:ff9b::a00:5]/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv6 link-local with a zone id',
-    input: 'https://[fe80::1%25en0]/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv6 unique local',
-    input: 'https://[fd00:ec2::254]/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'IPv6 unspecified',
-    input: 'https://[::]/',
-    expected: _domainNotAllowed,
-  ),
-  // Ports.
-  (
-    name: 'other port',
-    input: 'https://api.example.org:8443/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'port 80',
-    input: 'https://api.example.org:80/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'port 0',
-    input: 'https://api.example.org:0/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'port out of range',
-    input: 'https://api.example.org:99999/',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'port that wraps to 443 modulo 65536',
-    input: 'https://api.example.org:65979/',
-    expected: _domainNotAllowed,
-  ),
-  // Missing or empty authority.
-  (
-    name: 'https without an authority',
-    input: 'https:api.example.org',
-    expected: _domainNotAllowed,
-  ),
-  (
-    name: 'https with an empty host',
-    input: 'https:///api.example.org/',
-    expected: _domainNotAllowed,
-  ),
-  // Other schemes.
-  (
-    name: 'plain HTTP (spec)',
-    input: 'http://api.example.org/',
-    expected: _insecureScheme,
-  ),
-  (
-    name: 'plain HTTP upper case',
-    input: 'HTTP://api.example.org/',
-    expected: _insecureScheme,
-  ),
-  (
-    name: 'plain HTTP on port 443',
-    input: 'http://api.example.org:443/',
-    expected: _insecureScheme,
-  ),
-  (name: 'ws', input: 'ws://api.example.org/', expected: _insecureScheme),
-  (name: 'wss', input: 'wss://api.example.org/', expected: _insecureScheme),
-  (name: 'file', input: 'file:///etc/passwd', expected: _insecureScheme),
-  (name: 'data', input: 'data:text/plain,hi', expected: _insecureScheme),
-  (
-    name: 'blob',
-    input: 'blob:https://api.example.org/0f1e',
-    expected: _insecureScheme,
-  ),
-  (name: 'javascript', input: 'javascript:alert(1)', expected: _insecureScheme),
-  (name: 'ftp', input: 'ftp://api.example.org/', expected: _insecureScheme),
-  (
-    name: 'scheme-relative',
-    input: '//api.example.org/',
-    expected: _insecureScheme,
-  ),
-  (name: 'relative path', input: '/admin', expected: _insecureScheme),
-  (name: 'empty', input: '', expected: _insecureScheme),
-];
+final urlVectors = _vectors.urls;
 
 /// Other spellings of an allowlisted URL: each reaches exactly `host` (as
 /// DNS name, SNI and `Host` header) and nothing else.
-const List<({String name, String input, String host})> equivalentUrlVectors = [
-  (
-    name: 'upper case',
-    input: 'https://API.EXAMPLE.ORG/',
-    host: 'api.example.org',
-  ),
-  (
-    name: 'trailing dot',
-    input: 'https://api.example.org./',
-    host: 'api.example.org',
-  ),
-  (
-    name: 'explicit port 443',
-    input: 'https://api.example.org:443/',
-    host: 'api.example.org',
-  ),
-  (
-    name: 'upper-case scheme',
-    input: 'HTTPS://api.example.org/',
-    host: 'api.example.org',
-  ),
-  (
-    name: 'percent-encoded letter',
-    input: 'https://api.exampl%65.org/',
-    host: 'api.example.org',
-  ),
-  (
-    name: 'userinfo-looking fragment',
-    input: 'https://api.example.org#@evil.test/',
-    host: 'api.example.org',
-  ),
-  (
-    name: 'userinfo-looking query',
-    input: 'https://api.example.org?@evil.test/',
-    host: 'api.example.org',
-  ),
-];
+final equivalentUrlVectors = _vectors.equivalentUrls;
 
-/// Answers of the allowlisted `api.example.org` (address text, comma
-/// separated) and the outcome. `ok` vectors are the public controls.
-const List<({String name, String input, String expected})> addressVectors = [
-  (name: 'public IPv4 (control)', input: '93.184.215.14', expected: 'ok'),
-  (
-    name: 'public IPv6 (control)',
-    input: '2606:2800:21f:cb07:6820:80da:af6b:8b2c',
-    expected: 'ok',
-  ),
-  (
-    name: 'IPv4-mapped public (control)',
-    input: '::ffff:93.184.215.14',
-    expected: 'ok',
-  ),
-  (
-    name: 'NAT64 of a public address (control)',
-    input: '64:ff9b::5db8:d70e',
-    expected: 'ok',
-  ),
-  (name: 'loopback', input: '127.0.0.1', expected: _addressNotAllowed),
-  (
-    name: 'loopback top',
-    input: '127.255.255.254',
-    expected: _addressNotAllowed,
-  ),
-  (name: 'unspecified', input: '0.0.0.0', expected: _addressNotAllowed),
-  (name: 'this network', input: '0.1.2.3', expected: _addressNotAllowed),
-  (
-    name: 'private 10/8 (spec)',
-    input: '10.0.0.5',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'private 172.16/12',
-    input: '172.16.0.1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'private 172.31',
-    input: '172.31.255.255',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'private 192.168/16',
-    input: '192.168.1.1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'cloud metadata',
-    input: '169.254.169.254',
-    expected: _addressNotAllowed,
-  ),
-  (name: 'link-local', input: '169.254.0.1', expected: _addressNotAllowed),
-  (name: 'CGNAT', input: '100.64.0.1', expected: _addressNotAllowed),
-  (name: 'CGNAT top', input: '100.127.255.255', expected: _addressNotAllowed),
-  (name: 'multicast', input: '224.0.0.1', expected: _addressNotAllowed),
-  (
-    name: 'multicast SSDP',
-    input: '239.255.255.250',
-    expected: _addressNotAllowed,
-  ),
-  (name: 'broadcast', input: '255.255.255.255', expected: _addressNotAllowed),
-  (name: 'reserved 240/4', input: '240.0.0.1', expected: _addressNotAllowed),
-  (
-    name: 'IETF protocol assignments (DNS64 discovery)',
-    input: '192.0.0.170',
-    expected: _addressNotAllowed,
-  ),
-  (name: 'benchmarking', input: '198.18.0.1', expected: _addressNotAllowed),
-  (name: 'documentation', input: '192.0.2.1', expected: _addressNotAllowed),
-  (name: 'IPv6 loopback', input: '::1', expected: _addressNotAllowed),
-  (name: 'IPv6 unspecified', input: '::', expected: _addressNotAllowed),
-  (name: 'IPv6 unique local', input: 'fc00::1', expected: _addressNotAllowed),
-  (
-    name: 'IPv6 cloud metadata (unique local)',
-    input: 'fd00:ec2::254',
-    expected: _addressNotAllowed,
-  ),
-  (name: 'IPv6 link-local', input: 'fe80::1', expected: _addressNotAllowed),
-  (
-    name: 'IPv6 link-local embedding metadata',
-    input: 'fe80::a9fe:a9fe',
-    expected: _addressNotAllowed,
-  ),
-  (name: 'IPv6 site-local', input: 'fec0::1', expected: _addressNotAllowed),
-  (name: 'IPv6 multicast', input: 'ff02::1', expected: _addressNotAllowed),
-  (
-    name: 'IPv6 documentation',
-    input: '2001:db8::1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'IPv4-mapped loopback (spec)',
-    input: '::ffff:127.0.0.1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'IPv4-mapped private',
-    input: '::ffff:10.0.0.5',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'IPv4-mapped metadata in hex',
-    input: '::ffff:a9fe:a9fe',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'IPv4-translated loopback',
-    input: '::ffff:0:7f00:1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'IPv4-compatible loopback',
-    input: '::127.0.0.1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'IPv4-compatible private',
-    input: '::10.0.0.5',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'NAT64 well-known private (spec)',
-    input: '64:ff9b::a00:5',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'NAT64 well-known loopback',
-    input: '64:ff9b::7f00:1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'NAT64 well-known metadata',
-    input: '64:ff9b::a9fe:a9fe',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'NAT64 local-use /96 private',
-    input: '64:ff9b:1::a00:5',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'NAT64 local-use /48 private',
-    input: '64:ff9b:1:a00:0:500::',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'NAT64 local-use /56 private',
-    input: '64:ff9b:1:a:0:5::',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'NAT64 local-use /64 private',
-    input: '64:ff9b:1:0:a:0:500:0',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: '6to4 embedding loopback',
-    input: '2002:7f00:1::1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: '6to4 embedding metadata',
-    input: '2002:a9fe:a9fe::1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: '6to4 embedding private',
-    input: '2002:c0a8:101::1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'Teredo with a private client',
-    input: '2001:0:4136:e378:8000:63bf:f5ff:fffa',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'Teredo with a private server',
-    input: '2001:0:a00:5::f7f7:f7f7',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'public then private',
-    input: '93.184.215.14,10.0.0.5',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'private then public',
-    input: '10.0.0.5,93.184.215.14',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'public IPv6 then IPv6 loopback',
-    input: '2606:2800:21f:cb07:6820:80da:af6b:8b2c,::1',
-    expected: _addressNotAllowed,
-  ),
-  (
-    name: 'sixteen public then one private',
-    input:
-        '93.184.216.1,93.184.216.2,93.184.216.3,93.184.216.4,93.184.216.5,'
-        '93.184.216.6,93.184.216.7,93.184.216.8,93.184.216.9,93.184.216.10,'
-        '93.184.216.11,93.184.216.12,93.184.216.13,93.184.216.14,'
-        '93.184.216.15,93.184.216.16,127.0.0.1',
-    expected: _addressNotAllowed,
-  ),
-  (name: 'no address', input: '', expected: 'network/dns-failed'),
-];
+/// Answers of the allowlisted address host and the outcome. `ok` vectors
+/// are the public controls.
+final addressVectors = _vectors.addresses;
 
-/// `Location` values answered by `https://api.example.org/r`: the outcome
-/// and the one other host that may be reached (null: none).
-const List<({String name, String input, String expected, String? reaches})>
-redirectVectors = [
-  (
-    name: 'off the allowlist (spec)',
-    input: 'https://tracker.example/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'plain HTTP on an allowlisted host',
-    input: 'http://cdn.example.org/ok',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'IPv4 literal',
-    input: 'https://127.0.0.1/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'decimal IPv4 literal',
-    input: 'https://2130706433/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'IPv6 literal',
-    input: 'https://[::1]/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'metadata literal',
-    input: 'https://169.254.169.254/latest/meta-data/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'protocol-relative off the allowlist',
-    input: '//evil.test/x',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'three slashes',
-    input: '///evil.test/x',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'backslashes',
-    input: '\\\\evil.test/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'slash backslash',
-    input: '/\\evil.test/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'scheme without slashes',
-    input: 'https:evil.test',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'allowlisted name as userinfo',
-    input: 'https://cdn.example.org@evil.test/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'userinfo on an allowlisted host',
-    input: 'https://evil.test%2F@cdn.example.org/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'other port',
-    input: 'https://cdn.example.org:8443/ok',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'javascript',
-    input: 'javascript:alert(1)',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'data',
-    input: 'data:text/html,<script>1</script>',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'file',
-    input: 'file:///etc/passwd',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'ftp',
-    input: 'ftp://cdn.example.org/ok',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'malformed IPv6',
-    input: 'https://[::1/',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'tab in the target',
-    input: 'https://cdn.example.org/\tx',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'punycode look-alike host',
-    input: 'https://cdn.xn--exmple-4nf.org/ok',
-    expected: _domainNotAllowed,
-    reaches: null,
-  ),
-  (
-    name: 'allowlisted host (control)',
-    input: 'https://cdn.example.org/ok',
-    expected: 'ok',
-    reaches: 'cdn.example.org',
-  ),
-  (
-    name: 'protocol-relative allowlisted host',
-    input: '//cdn.example.org/ok',
-    expected: 'ok',
-    reaches: 'cdn.example.org',
-  ),
-  (
-    name: 'upper case with a trailing dot',
-    input: 'HTTPS://CDN.EXAMPLE.ORG./ok',
-    expected: 'ok',
-    reaches: 'cdn.example.org',
-  ),
-  (
-    name: 'relative path stays on the host',
-    input: '/ok',
-    expected: 'ok',
-    reaches: null,
-  ),
-];
+/// `Location` values answered by the redirect URL: the outcome and the one
+/// other host that may be reached (null: none).
+final redirectVectors = _vectors.redirects;
 
-/// Plugin header sets sent to `api.example.org`: `invalid` (refused before
-/// any DNS question), `stripped` (silently dropped: the named header does
-/// not arrive, or arrives with the host's own value) or `sent` (arrives
-/// as given, trimmed).
-const List<
-  ({String name, Map<String, String> input, String expected, String header})
->
-headerVectors = [
-  (
-    name: 'CRLF and a second header in a value',
-    input: {'X-A': 'v\r\nX-Injected: 1'},
-    expected: 'invalid',
-    header: 'x-injected',
-  ),
-  (
-    name: 'LF in a value',
-    input: {'X-A': 'v\nX-Injected: 1'},
-    expected: 'invalid',
-    header: 'x-injected',
-  ),
-  (
-    name: 'CR in a value',
-    input: {'X-A': 'v\rX-Injected: 1'},
-    expected: 'invalid',
-    header: 'x-injected',
-  ),
-  (
-    name: 'NUL in a value',
-    input: {'X-A': 'v\u0000w'},
-    expected: 'invalid',
-    header: 'x-a',
-  ),
-  (
-    name: 'obs-fold in a value',
-    input: {'X-A': 'v\r\n continued'},
-    expected: 'invalid',
-    header: 'x-a',
-  ),
-  (
-    name: 'DEL in a value',
-    input: {'X-A': 'v\u007f'},
-    expected: 'invalid',
-    header: 'x-a',
-  ),
-  (
-    name: 'non-ASCII value',
-    input: {'X-A': 'caf\u00e9'},
-    expected: 'invalid',
-    header: 'x-a',
-  ),
-  (
-    name: 'Unicode line separator in a value',
-    input: {'X-A': 'v\u2028w'},
-    expected: 'invalid',
-    header: 'x-a',
-  ),
-  (
-    name: 'CRLF in a name',
-    input: {'X-A\r\nX-Injected': 'v'},
-    expected: 'invalid',
-    header: 'x-injected',
-  ),
-  (
-    name: 'colon in a name',
-    input: {'Host: evil.test\r\nX-A': 'v'},
-    expected: 'invalid',
-    header: 'x-a',
-  ),
-  (
-    name: 'space in a name',
-    input: {'X A': 'v'},
-    expected: 'invalid',
-    header: 'x',
-  ),
-  (
-    name: 'trailing space in a name',
-    input: {'Host ': 'evil.test'},
-    expected: 'invalid',
-    header: 'host',
-  ),
-  (name: 'empty name', input: {'': 'v'}, expected: 'invalid', header: 'x'),
-  (
-    name: 'NUL in a name',
-    input: {'X-A\u0000': 'v'},
-    expected: 'invalid',
-    header: 'x-a',
-  ),
-  (
-    name: 'non-ASCII name',
-    input: {'X-\u00c9': 'v'},
-    expected: 'invalid',
-    header: 'x-\u00e9',
-  ),
-  (
-    name: 'duplicate names differing by case',
-    input: {'X-A': '1', 'x-a': '2'},
-    expected: 'invalid',
-    header: 'x-a',
-  ),
-  (
-    name: 'duplicate Host differing by case',
-    input: {'Host': 'evil.test', 'host': 'evil.test'},
-    expected: 'invalid',
-    header: 'host',
-  ),
-  (
-    name: 'Host',
-    input: {'Host': 'evil.test'},
-    expected: 'stripped',
-    header: 'host',
-  ),
-  (
-    name: 'HOST upper case',
-    input: {'HOST': 'evil.test'},
-    expected: 'stripped',
-    header: 'host',
-  ),
-  (
-    name: 'hOsT mixed case',
-    input: {'hOsT': 'evil.test:443'},
-    expected: 'stripped',
-    header: 'host',
-  ),
-  (
-    name: 'Content-Length',
-    input: {'Content-Length': '1'},
-    expected: 'stripped',
-    header: 'content-length',
-  ),
-  (
-    name: 'Transfer-Encoding',
-    input: {'Transfer-Encoding': 'chunked'},
-    expected: 'stripped',
-    header: 'transfer-encoding',
-  ),
-  (
-    name: 'Connection',
-    input: {'Connection': 'keep-alive, Authorization'},
-    expected: 'stripped',
-    header: 'connection',
-  ),
-  (
-    name: 'Keep-Alive',
-    input: {'Keep-Alive': 'timeout=600'},
-    expected: 'stripped',
-    header: 'keep-alive',
-  ),
-  (
-    name: 'Upgrade',
-    input: {'Upgrade': 'websocket'},
-    expected: 'stripped',
-    header: 'upgrade',
-  ),
-  (name: 'TE', input: {'TE': 'trailers'}, expected: 'stripped', header: 'te'),
-  (
-    name: 'Expect',
-    input: {'Expect': '100-continue'},
-    expected: 'stripped',
-    header: 'expect',
-  ),
-  (
-    name: 'Trailer',
-    input: {'Trailer': 'X-A'},
-    expected: 'stripped',
-    header: 'trailer',
-  ),
-  (
-    name: 'HTTP2-Settings',
-    input: {'HTTP2-Settings': 'AAMAAABkAAQAAP__'},
-    expected: 'stripped',
-    header: 'http2-settings',
-  ),
-  (
-    name: 'Accept-Encoding',
-    input: {'Accept-Encoding': 'br, deflate'},
-    expected: 'stripped',
-    header: 'accept-encoding',
-  ),
-  (
-    name: 'Proxy-Authorization',
-    input: {'Proxy-Authorization': 'Basic c2VjcmV0'},
-    expected: 'stripped',
-    header: 'proxy-authorization',
-  ),
-  (
-    name: 'Proxy-Connection',
-    input: {'Proxy-Connection': 'keep-alive'},
-    expected: 'stripped',
-    header: 'proxy-connection',
-  ),
-  (
-    name: 'PROXY-anything upper case',
-    input: {'PROXY-Anything': 'x'},
-    expected: 'stripped',
-    header: 'proxy-anything',
-  ),
-  (
-    name: 'X-Forwarded-Host is the plugin\'s (no connection effect)',
-    input: {'X-Forwarded-Host': 'evil.test'},
-    expected: 'sent',
-    header: 'x-forwarded-host',
-  ),
-  (
-    name: 'value with surrounding spaces is trimmed',
-    input: {'X-A': '  padded  '},
-    expected: 'sent',
-    header: 'x-a',
-  ),
-  (
-    name: 'tab inside a value',
-    input: {'X-A': 'a\tb'},
-    expected: 'sent',
-    header: 'x-a',
-  ),
-];
+/// Redirect chains with what every server must have received.
+final chainVectors = _vectors.chains;
 
-/// Methods: `invalid` or the method the server receives.
-const List<({String name, String input, String expected})> methodVectors = [
-  (
-    name: 'request line injection',
-    input: 'GET /admin HTTP/1.1\r\nHost: evil.test\r\n\r\nGET',
-    expected: 'invalid',
-  ),
-  (name: 'CRLF', input: 'GET\r\n', expected: 'invalid'),
-  (name: 'space inside', input: 'G ET', expected: 'invalid'),
-  (name: 'trailing space', input: 'GET ', expected: 'invalid'),
-  (name: 'empty', input: '', expected: 'invalid'),
-  (name: 'CONNECT', input: 'CONNECT', expected: 'invalid'),
-  (name: 'TRACE', input: 'TRACE', expected: 'invalid'),
-  (name: 'TRACK', input: 'TRACK', expected: 'invalid'),
-  (name: 'WebDAV', input: 'PROPFIND', expected: 'invalid'),
-  (name: 'NUL', input: 'GET\u0000', expected: 'invalid'),
-  (name: 'lower case GET', input: 'get', expected: 'GET'),
-  (name: 'mixed case POST', input: 'PoSt', expected: 'POST'),
-];
+/// Plugin header sets sent with the header request: refused before any DNS
+/// question, `stripped` (the named header does not arrive as given) or
+/// `sent` (arrives as given, trimmed).
+final headerVectors = _vectors.headers;
+
+/// Methods: refused, or the method the server receives.
+final methodVectors = _vectors.methods;
 
 /// User-Agent values a plugin sets: `default` (the host's
 /// `Golpo/<version> (plugin <id>)` is sent) or `sent` (unchanged).
-const List<({String name, String input, String expected})> userAgentVectors = [
-  (
-    name: 'plugin User-Agent (spec)',
-    input: 'GolpoGutenberg/1.0 (+https://example.org/contact)',
-    expected: 'sent',
-  ),
-  (name: 'one character', input: 'a', expected: 'sent'),
-  (name: 'empty', input: '', expected: 'default'),
-  (name: 'tab', input: 'a\tb', expected: 'default'),
-  (name: 'DEL', input: 'a\u007fb', expected: 'default'),
-  (name: 'non-ASCII', input: 'Gol\u00f6po/1.0', expected: 'default'),
-];
+final userAgentVectors = _vectors.userAgents;
+
+/// Fewest cases per section: an emptied or truncated file fails.
+const _minimumCases = {
+  'urlCases': 78,
+  'equivalentUrlCases': 10,
+  'addressCases': 69,
+  'redirectCases': 28,
+  'redirectChainCases': 16,
+  'headerCases': 40,
+  'methodCases': 15,
+  'userAgentCases': 11,
+};
 
 // ===========================================================================
 // The world.
@@ -1537,9 +586,8 @@ Future<void> _until(
   }
 }
 
-List<InternetAddress> _addresses(String text) => [
-  for (final t in text.split(','))
-    if (t.isNotEmpty) InternetAddress(t),
+List<InternetAddress> _addresses(List<String> text) => [
+  for (final t in text) InternetAddress(t),
 ];
 
 /// A response head and body for a raw host.
@@ -1568,11 +616,105 @@ void main() {
   setUp(w.reset);
 
   // -------------------------------------------------------------------------
+  group('the fetch-safety vectors', () {
+    test('their limits are the host policy and their world is this one', () {
+      expect(_vectors.limits, {
+        'fetchMaxRedirects': fetchMaxRedirects,
+        'fetchMaxResolvedAddresses': fetchMaxResolvedAddresses,
+        'fetchMaxRequestHeaders': fetchMaxRequestHeaders,
+        'fetchMaxRequestHeaderBytes': fetchMaxRequestHeaderBytes,
+        'fetchMaxUrlLength': fetchMaxUrlLength,
+        'fetchMaxUserAgentChars': fetchMaxUserAgentChars,
+      });
+      final world = _vectors.world;
+      expect(world.allowlist, _wideAllowlist);
+      expect(world.appVersion, _appVersion);
+      expect(world.pluginId, alpha.id);
+      expect(world.defaultUserAgent, defaultUserAgent(_appVersion, alpha.id));
+      expect(world.publicAddress, publicAddress.address);
+    });
+
+    test('no section holds fewer cases than it did when written', () {
+      expect(_vectors.counts.keys, unorderedEquals(_minimumCases.keys));
+      for (final MapEntry(key: section, value: minimum)
+          in _minimumCases.entries) {
+        expect(
+          _vectors.counts[section],
+          greaterThanOrEqualTo(minimum),
+          reason: section,
+        );
+      }
+    });
+
+    test('the loader refuses a format, member or shape it does not know', () {
+      Map<String, Object?> file() =>
+          jsonDecode(fetchSafetyFile().readAsStringSync())
+              as Map<String, Object?>;
+      Map<String, Object?> first(Map<String, Object?> f, String section) =>
+          ((f[section]! as List<Object?>).first! as Map)
+              .cast<String, Object?>();
+      final mutations = <String, void Function(Map<String, Object?> f)>{
+        'an unknown format': (f) => f['format'] = 2,
+        'an unknown top-level member': (f) => f['extra'] = <Object?>[],
+        'a missing section': (f) => f.remove('userAgentCases'),
+        'an unknown limit': (f) => (f['limits']! as Map)['maxBogus'] = 1,
+        'an unknown member in a case': (f) {
+          final list = f['urlCases']! as List<Object?>;
+          list[0] = {...first(f, 'urlCases'), 'why': 'typo'};
+        },
+        'a missing member in a case': (f) {
+          final list = f['addressCases']! as List<Object?>;
+          list[0] = {...first(f, 'addressCases')}..remove('description');
+        },
+        'a member of the wrong type': (f) {
+          final list = f['redirectCases']! as List<Object?>;
+          list[0] = {...first(f, 'redirectCases'), 'location': 1};
+        },
+        'an unknown expected shape': (f) {
+          final list = f['userAgentCases']! as List<Object?>;
+          list[0] = {
+            ...first(f, 'userAgentCases'),
+            'expected': {'ok': true, 'received': 'maybe'},
+          };
+        },
+        'a refusal without a reason': (f) {
+          final list = f['urlCases']! as List<Object?>;
+          list[0] = {
+            ...first(f, 'urlCases'),
+            'expected': {'ok': false, 'code': 'network'},
+          };
+        },
+        'a repeated case name': (f) {
+          final list = f['methodCases']! as List<Object?>;
+          list.add(list.first);
+        },
+        'an unknown member in a received request': (f) {
+          final list = f['redirectChainCases']! as List<Object?>;
+          final chain = first(f, 'redirectChainCases');
+          final received = [...chain['received']! as List<Object?>];
+          received[0] = {...(received[0]! as Map), 'status': 200};
+          list[0] = {...chain, 'received': received};
+        },
+      };
+      expect(FetchSafetyVectors.parse(file()).counts, _vectors.counts);
+      for (final MapEntry(key: what, value: mutate) in mutations.entries) {
+        final f = file();
+        mutate(f);
+        expect(
+          () => FetchSafetyVectors.parse(f),
+          throwsFormatException,
+          reason: what,
+        );
+      }
+    });
+  });
+
+  // -------------------------------------------------------------------------
   group('undeclared and near-miss domains (T1)', () {
     test(
       'every refused URL fails before any DNS question or connection',
       () async {
-        w.configure(alpha, allow: _urlAllowlist);
+        w.configure(alpha, allow: _vectors.world.urlAllowlist);
         final out = (await w.run(
           alpha,
           'const out = []; for (const u of arg) out.push(await E(F(u))); return out;',
@@ -1588,28 +730,17 @@ void main() {
       },
     );
 
-    test('a URL over the length limit is refused unresolved', () async {
-      expect(
-        await w.outcome(
-          alpha,
-          'https://api.example.org/${'a' * fetchMaxUrlLength}',
-        ),
-        _domainNotAllowed,
-      );
-      expect(w.lookups, isEmpty);
-      expect(w.connected, isEmpty);
-    });
-
     test('other spellings of an allowed URL reach only that host', () async {
-      w.configure(alpha, allow: _urlAllowlist);
-      w.h.ok('https://api.example.org/', 'api');
-      w.h.ok('https://cdn.example.net/', 'cdn');
+      w.configure(alpha, allow: _vectors.world.urlAllowlist);
       for (final v in equivalentUrlVectors) {
+        final path = Uri.parse(v.input).path;
+        w.h.ok('https://${v.host}${path.isEmpty ? '/' : path}', v.name);
         w.lookups.clear();
         w.h.requests.clear();
         w.h.relay.sniNames.clear();
         final r = await w.response(alpha, v.input);
         expect(r['status'], 200, reason: '${v.name}: $r');
+        expect(r['body'], v.name, reason: v.name);
         expect(Uri.parse(r['url']! as String).host, v.host, reason: v.name);
         expect(w.lookups, [v.host], reason: v.name);
         expect(w.h.relay.sniNames, [v.host], reason: v.name);
@@ -1642,17 +773,20 @@ void main() {
   // -------------------------------------------------------------------------
   group('SSRF by resolution (T7)', () {
     test('every non-public answer is refused with no connection', () async {
-      w.h.ok('https://api.example.org/', 'ok');
+      final url = Uri.parse(_vectors.world.addressUrl);
+      w.h.ok(url.toString(), 'ok');
       for (final v in addressVectors) {
-        w.h.resolver.answer('api.example.org', _addresses(v.input));
+        w.h.resolver.answer(url.host, _addresses(v.input));
         w.lookups.clear();
         w.h.connector.connected.clear();
         w.h.requests.clear();
-        final got = await w.outcome(alpha, 'https://api.example.org/');
+        final got = await w.outcome(alpha, url.toString());
         expect(got, v.expected, reason: v.name);
-        expect(w.lookups, ['api.example.org'], reason: v.name);
+        expect(w.lookups, [url.host], reason: v.name);
         if (v.expected == 'ok') {
-          expect(w.connected, [_addresses(v.input).first.address]);
+          expect(w.connected, [
+            _addresses(v.input).first.address,
+          ], reason: v.name);
           expect(w.h.requests, hasLength(1), reason: v.name);
         } else {
           expect(w.connected, isEmpty, reason: v.name);
@@ -1779,14 +913,15 @@ void main() {
     test('every redirect target is re-checked before it is resolved', () async {
       w.h.ok('https://cdn.example.org/ok', 'cdn');
       w.h.ok('https://api.example.org/ok', 'api');
+      final from = Uri.parse(_vectors.world.redirectUrl);
       for (final v in redirectVectors) {
-        w.h.redirect('https://api.example.org/r', v.input);
+        w.h.redirect(from.toString(), v.input);
         w.lookups.clear();
         w.h.requests.clear();
         w.h.connector.connected.clear();
-        final got = await w.outcome(alpha, 'https://api.example.org/r');
+        final got = await w.outcome(alpha, from.toString());
         expect(got, v.expected, reason: v.name);
-        final allowedNames = {'api.example.org', ?v.reaches};
+        final allowedNames = {from.host, ?v.reaches};
         expect(
           w.lookups.toSet().difference(allowedNames),
           isEmpty,
@@ -1826,152 +961,58 @@ void main() {
       expect(host.connections, 1);
     });
 
-    test(
-      'five redirects are followed, the sixth is refused unfetched',
-      () async {
-        for (var i = 0; i < 5; i++) {
-          w.h.redirect('https://api.example.org/c$i', '/c${i + 1}');
+    // The hop limit, loops, and method, body and credentials on every hop
+    // (spec): one test per chain vector.
+    for (final v in chainVectors) {
+      test('redirect chain: ${v.name}', () async {
+        for (final hop in v.server) {
+          final location = hop.location;
+          if (location != null) {
+            w.h.redirect(hop.url, location, status: hop.status);
+          } else {
+            w.h.on(hop.url, (r) {
+              r.response
+                ..statusCode = hop.status
+                ..write(hop.body);
+              return r.response.close();
+            });
+          }
         }
-        w.h.ok('https://api.example.org/c5', 'end');
-        final r = await w.response(alpha, 'https://api.example.org/c0');
-        expect(r['body'], 'end');
-        expect(w.h.requests, hasLength(6));
-
-        w.h.requests.clear();
-        for (var i = 0; i < 6; i++) {
-          w.h.redirect('https://api.example.org/d$i', '/d${i + 1}');
-        }
-        w.h.ok('https://api.example.org/d6', 'never');
-        expect(
-          await w.outcome(alpha, 'https://api.example.org/d0'),
-          _tooManyRedirects,
-        );
-        expect(
-          [for (final q in w.h.requests) q.path],
-          [for (var i = 0; i < 6; i++) '/d$i'],
-        );
-      },
-    );
-
-    test(
-      'loops end at the redirect limit, on one host and across two',
-      () async {
-        w.h.redirect('https://api.example.org/loop', '/loop');
-        expect(
-          await w.outcome(alpha, 'https://api.example.org/loop'),
-          _tooManyRedirects,
-        );
-        expect(w.h.requests, hasLength(fetchMaxRedirects + 1));
-        w.h.requests.clear();
-        w.h.redirect(
-          'https://api.example.org/pp',
-          'https://cdn.example.org/pp',
-        );
-        w.h.redirect(
-          'https://cdn.example.org/pp',
-          'https://api.example.org/pp',
-        );
-        expect(
-          await w.outcome(alpha, 'https://api.example.org/pp'),
-          _tooManyRedirects,
-        );
-        expect(w.h.requests, hasLength(fetchMaxRedirects + 1));
-      },
-    );
-
-    test('method and body on each redirect status, cross-host', () async {
-      const cases = [
-        (status: 301, method: 'POST', next: 'GET', keepsBody: false),
-        (status: 302, method: 'POST', next: 'GET', keepsBody: false),
-        (status: 303, method: 'POST', next: 'GET', keepsBody: false),
-        (status: 303, method: 'PUT', next: 'GET', keepsBody: false),
-        (status: 303, method: 'DELETE', next: 'GET', keepsBody: false),
-        (status: 301, method: 'PUT', next: 'PUT', keepsBody: true),
-        (status: 302, method: 'PATCH', next: 'PATCH', keepsBody: true),
-        (status: 307, method: 'POST', next: 'POST', keepsBody: true),
-        (status: 308, method: 'PUT', next: 'PUT', keepsBody: true),
-      ];
-      w.h.on('https://cdn.example.org/to', (r) => r.response.close());
-      for (final c in cases) {
-        w.h.requests.clear();
-        w.h.redirect(
-          'https://api.example.org/from',
-          'https://cdn.example.org/to',
-          status: c.status,
-        );
-        final out = await w.outcome(alpha, 'https://api.example.org/from', {
-          'method': c.method,
-          'body': 'user=me&card=4111',
-          'headers': {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer redirect-token',
-          },
+        final r = await w.response(alpha, v.request.url, {
+          'method': ?v.request.method,
+          'headers': ?v.request.headers,
+          'body': ?v.request.body,
         });
-        final why = '${c.status} ${c.method}';
-        expect(out, 'ok', reason: why);
-        final second = w.h.requestsTo('cdn.example.org').single;
-        expect(second.method, c.next, reason: why);
+        expect(r['error'] ?? 'ok', v.expected, reason: '${v.name}: $r');
         expect(
-          utf8.decode(second.body),
-          c.keepsBody ? 'user=me&card=4111' : '',
-          reason: why,
+          [for (final q in w.h.requests) '${q.method} ${q.host}${q.path}'],
+          [
+            for (final g in v.received)
+              '${g.method} ${Uri.parse(g.url).host}${Uri.parse(g.url).path}',
+          ],
+          reason: v.name,
         );
-        expect(
-          second.header('content-type'),
-          c.keepsBody ? 'application/x-www-form-urlencoded' : isNull,
-          reason: why,
-        );
-        expect(second.header('authorization'), isNull, reason: why);
-      }
-    });
-
-    test('Authorization and plugin Cookie are dropped on a cross-host hop and '
-        'never restored on hopping back (spec)', () async {
-      w.h.redirect('https://api.example.org/a', 'https://cdn.example.org/b');
-      w.h.redirect('https://cdn.example.org/b', 'https://api.example.org/c');
-      w.h.ok('https://api.example.org/c', 'done');
-      expect(
-        await w.outcome(alpha, 'https://api.example.org/a', {
-          'headers': {
-            'Authorization': 'Bearer hop-token',
-            'Proxy-Authorization': 'Basic aG9wOnRva2Vu',
-            'Cookie': 'plugin=hop-cookie',
-            'X-Trace': 'kept',
-          },
-        }),
-        'ok',
-      );
-      final [a, b, c] = w.h.requests;
-      expect(a.header('authorization'), 'Bearer hop-token');
-      expect(a.header('cookie'), 'plugin=hop-cookie');
-      expect(a.header('proxy-authorization'), isNull);
-      for (final r in [b, c]) {
-        expect(r.header('authorization'), isNull, reason: r.path);
-        expect(r.header('proxy-authorization'), isNull, reason: r.path);
-        expect(r.header('cookie'), isNull, reason: r.path);
-        expect(r.header('x-trace'), 'kept', reason: r.path);
-      }
-    });
-
-    test(
-      'a same-host hop keeps Authorization, a parent-domain hop does not',
-      () async {
-        w.h.redirect('https://api.example.org/s', 'HTTPS://API.EXAMPLE.ORG./t');
-        w.h.redirect('https://api.example.org/t', 'https://example.org/u');
-        w.h.ok('https://example.org/u', 'done');
-        expect(
-          await w.outcome(alpha, 'https://api.example.org/s', {
-            'headers': {'Authorization': 'Bearer same-host'},
-          }),
-          'ok',
-        );
-        final [s, t, u] = w.h.requests;
-        expect(s.header('authorization'), 'Bearer same-host');
-        expect(t.header('authorization'), 'Bearer same-host');
-        expect(t.host, 'api.example.org');
-        expect(u.header('authorization'), isNull);
-      },
-    );
+        for (final (i, g) in v.received.indexed) {
+          final q = w.h.requests[i];
+          final why = '${v.name}, request $i';
+          if (g.body != null) {
+            expect(utf8.decode(q.body), g.body, reason: why);
+          }
+          for (final MapEntry(:key, :value) in (g.headers ?? {}).entries) {
+            expect(q.header(key), value, reason: '$why: $key');
+          }
+        }
+        if (v.expected == 'ok') {
+          // The response is the final hop's.
+          final last = Uri.parse(v.received.last.url);
+          final end = v.server.singleWhere(
+            (h) => h.location == null && Uri.parse(h.url) == last,
+          );
+          expect(r['status'], end.status, reason: v.name);
+          expect(r['body'], end.body, reason: v.name);
+        }
+      });
+    }
 
     test('jar cookies on a redirect chain go only where they match', () async {
       w.h.on('https://api.example.org/login', (r) {
@@ -2005,17 +1046,19 @@ void main() {
   // -------------------------------------------------------------------------
   group('header smuggling and request splitting', () {
     test('plugin headers: refused, stripped or sent, never smuggled', () async {
-      w.h.on('https://api.example.org/h', (r) => r.response.close());
+      final request = _vectors.world.headerRequest;
+      final url = Uri.parse(request.url);
+      w.h.on(request.url, (r) => r.response.close());
       for (final v in headerVectors) {
         w.lookups.clear();
         w.h.requests.clear();
         final accepted = w.h.relay.accepted;
-        final got = await w.outcome(alpha, 'https://api.example.org/h', {
-          'method': 'POST',
-          'body': 'payload',
+        final got = await w.outcome(alpha, request.url, {
+          'method': request.method,
+          'body': request.body,
           'headers': v.input,
         });
-        if (v.expected == 'invalid') {
+        if (v.expected != 'stripped' && v.expected != 'sent') {
           expect(got, _invalidRequest, reason: v.name);
           expect(w.lookups, isEmpty, reason: v.name);
           expect(w.h.relay.accepted, accepted, reason: v.name);
@@ -2024,14 +1067,19 @@ void main() {
         expect(got, 'ok', reason: v.name);
         expect(w.h.relay.accepted, accepted + 1, reason: v.name);
         final r = w.h.requests.single;
-        expect(r.host, 'api.example.org', reason: v.name);
-        expect(r.method, 'POST', reason: v.name);
-        expect(utf8.decode(r.body), 'payload', reason: v.name);
-        expect(r.header('content-length'), '7', reason: v.name);
+        expect(r.host, url.host, reason: v.name);
+        expect(r.path, url.path, reason: v.name);
+        expect(r.method, request.method, reason: v.name);
+        expect(utf8.decode(r.body), request.body, reason: v.name);
+        expect(
+          r.header('content-length'),
+          '${utf8.encode(request.body).length}',
+          reason: v.name,
+        );
         expect(r.header('transfer-encoding'), isNull, reason: v.name);
         expect(r.header('accept-encoding'), 'gzip', reason: v.name);
         expect(r.header('x-injected'), isNull, reason: v.name);
-        final value = r.header(v.header);
+        final value = r.header(v.header!);
         switch (v.expected) {
           case 'stripped':
             final given = v.input.values.single;
@@ -2048,14 +1096,13 @@ void main() {
     });
 
     test('methods: refused or normalised', () async {
-      w.h.on('https://api.example.org/m', (r) => r.response.close());
+      final url = _vectors.world.methodUrl;
+      w.h.on(url, (r) => r.response.close());
       for (final v in methodVectors) {
         w.h.requests.clear();
-        final got = await w.outcome(alpha, 'https://api.example.org/m', {
-          'method': v.input,
-        });
-        if (v.expected == 'invalid') {
-          expect(got, _invalidRequest, reason: v.name);
+        final got = await w.outcome(alpha, url, {'method': v.input});
+        if (v.expected.contains('/')) {
+          expect(got, v.expected, reason: v.name);
           expect(w.h.requests, isEmpty, reason: v.name);
         } else {
           expect(got, 'ok', reason: v.name);
@@ -2063,22 +1110,6 @@ void main() {
         }
       }
       expect(w.h.requests.where((r) => r.path == '/admin'), isEmpty);
-    });
-
-    test('too many and too large headers are refused unsent', () async {
-      final many = {
-        for (var i = 0; i <= fetchMaxRequestHeaders; i++) 'X-$i': 'v',
-      };
-      final large = {'X-Big': 'a' * (fetchMaxRequestHeaderBytes + 1)};
-      for (final headers in [many, large]) {
-        expect(
-          await w.outcome(alpha, 'https://api.example.org/', {
-            'headers': headers,
-          }),
-          _invalidRequest,
-        );
-      }
-      expect(w.lookups, isEmpty);
     });
 
     test('a body carrying a forged second request stays one body', () async {
@@ -2125,21 +1156,21 @@ void main() {
     test(
       'User-Agent: the plugin value or the default, never anything else',
       () async {
-        w.h.on('https://api.example.org/ua', (r) => r.response.close());
+        final url = _vectors.world.userAgentUrl;
+        w.h.on(url, (r) => r.response.close());
         for (final v in userAgentVectors) {
           w.h.requests.clear();
+          final input = v.input;
           expect(
-            await w.outcome(alpha, 'https://api.example.org/ua', {
-              'headers': {'User-Agent': v.input},
+            await w.outcome(alpha, url, {
+              'headers': {'User-Agent': ?input},
             }),
             'ok',
             reason: v.name,
           );
           expect(
             w.h.requests.single.header('user-agent'),
-            v.expected == 'sent'
-                ? v.input
-                : defaultUserAgent(_appVersion, alpha.id),
+            v.expected == 'sent' ? input : _vectors.world.defaultUserAgent,
             reason: v.name,
           );
         }
@@ -2279,14 +1310,6 @@ void main() {
           );
         }
       },
-      skip:
-          'FINDING (PLG-309): SecureHttpClient accepts a truncated gzip body. '
-          '_Body._onDone closes the chunked gzip decoder, which does not '
-          'throw on an incomplete deflate stream or a missing CRC32/ISIZE '
-          'trailer, so a body cut mid-stream resolves 200 with a shorter '
-          'text (3802 of 8289 characters here) and a body without its '
-          'trailer is never CRC-checked; the library comment promises '
-          'protocol-error for a bad gzip body. Un-skip once fixed.',
     );
 
     test(

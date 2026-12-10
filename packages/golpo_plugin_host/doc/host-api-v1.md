@@ -485,6 +485,17 @@ The call resolves to an object:
   response, gives `null`.
 - `bytes`: standard base64 text of the body.
 
+The host asks for `Accept-Encoding: gzip` and delivers the body
+decompressed. A gzip body must be one complete gzip member whose
+trailer matches the CRC-32 and length of the decoded bytes. A body cut
+short, without its trailer, with a wrong trailer, with data after it or
+made of several members makes the call reject with `network` reason
+`protocol-error`; it never resolves with part of a body. So does a body
+shorter than its `Content-Length`, and a chunked body without its last
+chunk. An empty
+gzip body is accepted only for HEAD, 204 and 304 responses, or with
+`Content-Length: 0`. Any other `Content-Encoding` is a `protocol-error`.
+
 **Errors**
 
 Each error is a `network` error, except `invalid-request`, which is a
@@ -1239,6 +1250,7 @@ belong to the package spec and are not part of the API. They are left out.
 | Request headers, count | 64 | headers | `fetchMaxRequestHeaders` (`policy.dart`) |
 | Request headers, total | 32 | KiB (32 * 1024 bytes) | `fetchMaxRequestHeaderBytes` (`policy.dart`) |
 | Response head, total | 64 | KiB (64 * 1024 bytes) | `fetchMaxResponseHeaderBytes` (`policy.dart`) |
+| gzip member header of a response body | 16 | KiB (16 * 1024 bytes) | `fetchMaxGzipHeaderBytes` (`policy.dart`) |
 | Addresses tried per DNS answer | 16 | addresses | `fetchMaxResolvedAddresses` (`policy.dart`) |
 | DNS lookup per hop | 10 | seconds | `fetchDnsTimeout` (`policy.dart`) |
 | TCP connect and TLS handshake per hop | 10 | seconds | `fetchConnectTimeout` (`policy.dart`) |

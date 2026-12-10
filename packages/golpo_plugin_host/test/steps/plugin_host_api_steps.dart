@@ -10,7 +10,8 @@
 /// {string}", "a plugin declares apiVersion {string}") are reused, not
 /// redefined. The host-object steps of PLG-302 are real and live in
 /// `host_object_steps.dart`; the fetch steps PLG-303 made real live in
-/// `secure_fetch_steps.dart`, the key-value storage steps of PLG-306 in
+/// `secure_fetch_steps.dart` (with the redirect, address and User-Agent
+/// steps of PLG-313), the key-value storage steps of PLG-306 in
 /// `storage_steps.dart`, the secure-storage steps of PLG-307 in
 /// `secure_storage_steps.dart` and the cookie steps of PLG-305 in
 /// `cookie_jar_steps.dart`.
@@ -23,14 +24,7 @@ import 'package:golpo_bdd/golpo_bdd.dart';
 const _pluginHostApiSteps = <String>[
   // Host object and versioning: see host_object_steps.dart (the sign-in
   // absence steps PLG-408 made real are there too).
-  // Fetch.
-  'a plugin allowed to fetch from {string} and {string}',
-  'the plugin fetches {string} with the header {string} set to {string}',
-  'the plugin fetches {string} with no User-Agent or one with control characters',
-  'no connection is made',
-  'the server receives the User-Agent {string}',
-  'the host name {string} resolves only to {string} or {string}',
-  'the redirected request carries no {string} header',
+  // Fetch: see secure_fetch_steps.dart.
   // Key-value and secure storage: see storage_steps.dart and
   // secure_storage_steps.dart.
   // Settings: see settings_log_steps.dart.

@@ -148,6 +148,8 @@ final class _Process {
         }),
       ],
     );
+    creditStore = LibraryCreditLedgerStore(world.db);
+    credits = CreditLedger(suspender: scheduler.suspend, store: creditStore);
     final standard = standardWipes(
       secureStorage: secure,
       storage: storage,
@@ -156,6 +158,7 @@ final class _Process {
       logs: logs,
       progressSync: world.sync,
       secrets: secrets,
+      credits: credits,
     );
     remover = PluginRemover(
       db: world.db,
@@ -183,6 +186,8 @@ final class _Process {
   late final TrustStore trust;
   late final PluginInstaller installer;
   late final PluginAccountService accounts;
+  late final LibraryCreditLedgerStore creditStore;
+  late final CreditLedger credits;
   late final PluginRemover remover;
 
   InstalledPluginStore get installed => installer.installed;
@@ -234,6 +239,23 @@ final class _Process {
     await cookies.jarFor(id).flush();
     world.settings.set(id, 'quality', 'high');
     await world.sync.save(id, const ProgressSyncRecord(deferred: true));
+    await credits.observe(
+      id,
+      const PluginAccountSummary(signedIn: true, creditBalance: 5),
+    );
+    await creditStore.addAlert(
+      CreditAlert(
+        id: 0,
+        pluginId: id,
+        kind: CreditAlertKind.unconfirmedSpend,
+        creditsLost: 1,
+        balanceBefore: 6,
+        balanceAfter: 5,
+        confirmedCredits: 0,
+        itemIds: const [],
+        raisedAt: DateTime.now().toUtc(),
+      ),
+    );
     logs.add(
       PluginLogEntry(
         pluginId: id,
@@ -269,6 +291,10 @@ Future<List<String>> _leftovers(_Process p, String id) async {
   if (sync.deferred) left.add('progress-sync');
   if ((await p.logs.stats(id)).entries != 0) left.add('logs');
   if (p.secrets.matcherFor(id) != SecretMatcher.empty) left.add('secrets');
+  if (await p.creditStore.load(id) != null ||
+      (await p.creditStore.loadAlerts()).any((a) => a.pluginId == id)) {
+    left.add('credits');
+  }
   return left;
 }
 
@@ -347,6 +373,7 @@ void main() {
         'settings',
         'progress-sync-state',
         'secret-registry',
+        'credit-ledger',
         'logs',
         'files',
       ]);
@@ -533,6 +560,7 @@ void main() {
       'settings',
       'progress-sync-state',
       'secret-registry',
+      'credit-ledger',
       'logs',
     ];
     for (final name in names) {
@@ -867,6 +895,8 @@ void main() {
       // a new table makes this fail until it is seeded and wiped.
       const seeded = {
         'plugin_cookies',
+        'plugin_credit_alerts',
+        'plugin_credit_ledger',
         'plugin_installs',
         'plugin_key_pins',
         'plugin_kv',
@@ -904,10 +934,11 @@ void main() {
           'settings',
           'progress-sync-state',
           'secret-registry',
+          'credit-ledger',
           'logs',
         ]),
       );
-      expect(await _leftovers(proc, id), hasLength(7));
+      expect(await _leftovers(proc, id), hasLength(8));
       expect(world.keychain.items, isNotEmpty);
 
       expect(await proc.remover.remove(id), isA<Removed>());

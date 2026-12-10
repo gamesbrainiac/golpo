@@ -63,6 +63,7 @@ const Map<String, Map<String, Object>> policyTable = {
     'fetchMaxRequestHeaders': fetchMaxRequestHeaders,
     'fetchMaxRequestHeaderBytes': fetchMaxRequestHeaderBytes,
     'fetchMaxResponseHeaderBytes': fetchMaxResponseHeaderBytes,
+    'fetchMaxGzipHeaderBytes': fetchMaxGzipHeaderBytes,
     'fetchMaxResolvedAddresses': fetchMaxResolvedAddresses,
     'fetchMaxUserAgentChars': fetchMaxUserAgentChars,
     'fetchGzipInputSliceBytes': fetchGzipInputSliceBytes,
@@ -213,6 +214,10 @@ const Map<String, Map<String, Object>> policyTable = {
   'spendConfirmation': {
     'spendConfirmationLifetime': spendConfirmationLifetime,
     'spendConfirmationTokenBytes': spendConfirmationTokenBytes,
+  },
+  'creditLedger': {
+    'creditLateBillingWindow': creditLateBillingWindow,
+    'maxCreditAlertsPerPlugin': maxCreditAlertsPerPlugin,
   },
   'signIn': {
     'signInMaxUrlChars': signInMaxUrlChars,
