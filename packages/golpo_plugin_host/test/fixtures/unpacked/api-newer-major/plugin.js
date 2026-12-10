@@ -1,0 +1,1 @@
+globalThis.plugin = { search() { return []; } };

@@ -27,7 +27,18 @@ ONLY first-party key or an owner-provided seed file; see
 | `good/*.golpo`, `good.json` | packages that must be accepted, with the expected trust |
 | `corpus/*.golpo`, `corpus.json` | hostile packages, each with `{file, description, expectedCode}` |
 | `sign-in/manifests.json` | manifests with `permissions.signIn`, valid and invalid, each with the expected validation result (PLG-117; for tasks 1.18 and 1.21) |
-| `signature-responses/responses.json` | canned answers to the `signature` request of an unpacked package, each with the expected outcome (PLG-117; for tasks 1.19 and 1.21) |
+| `signature-responses/responses.json` | canned answers to the `signature` request of an unpacked package, each with the expected outcome (PLG-117; for tasks 1.19 and 1.21). `maxSignatureBytes` is the host's limit from `policy.dart` (16 KB); the spec sets no number of its own |
+
+`make plugin-fixtures` also writes `packages/golpo_plugin_host/test/fixtures/unpacked/`
+(`bin/generate_unpacked.dart`, task PLG-115; a directory of its own so the
+corpus keeps its 300 KB budget): one directory per unpacked package holding
+the files a web host serves beside `manifest.json` (a missing `signature`
+answers not found), and `unpacked.json` with each item's `expectedTrust` or
+`expectedCode` after `UnpackedSource.stage` and
+`UnpackedPackageValidator.validate`. `test/install/unpacked_validation_test.dart`
+fails when the committed files are stale, when the set grows past 64 KB, and
+when any item differs from its expectation or from the archive path given the
+same files.
 
 **The keys are TEST ONLY.** Their seeds are public in `keys.json`; they must
 never appear in a real keyring or be used to sign a real package.

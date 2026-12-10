@@ -1,6 +1,6 @@
 {
   "note": "TEST ONLY canned responses to the request for \"signature\". expected is unsigned (only 404, 410 or an absent release asset), fetched (the body goes on to signature verification), or the error code that fails the install. bodyLength without bodyBase64 stands for that many bytes. maxSignatureBytes is the limit the fetcher must enforce.",
-  "maxSignatureBytes": 5242880,
+  "maxSignatureBytes": 16384,
   "items": [
     {
       "name": "ok",
@@ -102,13 +102,13 @@
     },
     {
       "name": "oversize-declared",
-      "description": "content-length above the 5 MB limit",
+      "description": "content-length above the signature limit",
       "response": {
         "status": 200,
         "headers": {
-          "content-length": "5242881"
+          "content-length": "16385"
         },
-        "bodyLength": 5242881
+        "bodyLength": 16385
       },
       "expected": "package.signature-unavailable"
     },
@@ -117,7 +117,7 @@
       "description": "A body that runs past the limit with no content-length",
       "response": {
         "status": 200,
-        "bodyLength": 5242881
+        "bodyLength": 16385
       },
       "expected": "package.signature-unavailable"
     },

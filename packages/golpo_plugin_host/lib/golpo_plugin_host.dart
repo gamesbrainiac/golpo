@@ -34,6 +34,7 @@ export 'src/install/rotation_source.dart';
 export 'src/install/signature_file.dart';
 export 'src/install/store_policy.dart';
 export 'src/install/unpacked_source.dart';
+export 'src/install/unpacked_validation.dart';
 export 'src/install/update.dart';
 export 'src/logging/log_store.dart';
 export 'src/logging/plugin_library_feature.dart';

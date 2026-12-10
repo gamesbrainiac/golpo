@@ -7,7 +7,7 @@
 /// `unpacked_steps.dart`. Every other phrase is a stub that
 /// throws [UnimplementedError], so a scenario that loses its `@wip` tag before
 /// its task lands fails loudly instead of reporting "undefined". The stubs
-/// that remain belong to the unpacked-source (1.15, 1.19) and
+/// that remain belong to the unpacked-source (1.19) and
 /// store-safe (527) tasks; the sign-in domain steps (1.18) are
 /// real. The trust steps (PLG-502) live in `trust_steps.dart`. The
 /// reload-integrity steps (PLG-205) are real and live in
@@ -31,13 +31,8 @@ import 'unpacked_steps.dart';
 const _pluginPackageSteps = <String>[
   'App Store-safe mode is on',
   'an unpacked package is offered',
-  'an unpacked package signed by a publisher key the host knows',
-  'an unpacked package whose downloaded bundle differs from the manifest\'s {string}',
   'an unpacked package whose manifest and bundle download',
-  'an unpacked package whose manifest declares apiVersion {string}',
-  'an unpacked package whose manifest has no {string}',
   'it can only be installed as unverified',
-  'the host fails with error {string}',
   'the host refuses it with {string}',
   'the install fails with error {string}',
   'the package is not shown as unverified',
@@ -307,7 +302,9 @@ void _registerApiVersionSteps(StepRegistry registry) {
     ..define('a plugin declares apiVersion {string}', (ctx, args) {
       ctx['declared'] = _apiVersion(args[0]! as String);
     })
-    ..define('compatibility is checked', (ctx, args) {
+    ..define('compatibility is checked', (ctx, args) async {
+      // An unpacked package is checked by the host's whole unpacked path.
+      if (isUnpackedScenario(ctx)) return stageUnpackedPackage(ctx);
       final host = ctx['host'];
       final declared = ctx['declared'];
       if (host is! HostApiSupport) {
