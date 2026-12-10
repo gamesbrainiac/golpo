@@ -40,8 +40,10 @@ final class SignInSheetRequest {
   /// The verified manifest id.
   final String pluginId;
 
-  /// The plugin's display name from its installed manifest (the sheet's
-  /// title says "Sign in to" this name).
+  /// The plugin's display name from its installed manifest, bounded and
+  /// without invisible or direction-changing characters as on the consent
+  /// screen (the sheet's title says "Sign in to" this name, and the
+  /// unverified-plugin warning names it).
   final String pluginName;
 
   /// The page to open: `https`, port 443, its host one of [domains] (the
@@ -142,8 +144,38 @@ final class SignInSheetUnavailable extends SignInSheetResult {
   String toString() => 'SignInSheetUnavailable($detail)';
 }
 
+/// What the user chose on the unverified-plugin warning
+/// ([SignInPresenter.warnUnverified]).
+enum SignInWarningChoice {
+  /// "Continue to sign in": the sign-in sheet may open.
+  continueToSignIn,
+
+  /// Cancel, back, a swipe, the app going to the background, or the warning
+  /// closed because the request ended: no page is loaded and the call ends
+  /// exactly as if the sign-in sheet had been closed.
+  cancel,
+
+  /// No warning could be shown (no window): no page is loaded.
+  unavailable,
+}
+
 /// Shows sign-in sheets. The app supplies one; tests use a fake.
 abstract interface class SignInPresenter {
+  /// Shows the host-owned warning before the sign-in of an unverified
+  /// plugin (plugin-host-api spec, "Unverified account plugins warn at
+  /// every sign-in"; design D7) and completes with the user's choice. The
+  /// service calls this before every [present] of a plugin that is not
+  /// first-party (or whose trust it cannot establish), and calls [present]
+  /// only after [SignInWarningChoice.continueToSignIn]. The warning names
+  /// [SignInSheetRequest.pluginName] and the registrable domain of
+  /// [SignInSheetRequest.startUrl]; it has no "do not show again" option.
+  /// When [close] completes, the presenter closes the warning at once and
+  /// completes with [SignInWarningChoice.cancel].
+  Future<SignInWarningChoice> warnUnverified(
+    SignInSheetRequest request, {
+    required Future<void> close,
+  });
+
   /// Shows [request]'s sheet and completes when it ends. When [close]
   /// completes (the call was cancelled or reached its user-wait cap), the
   /// presenter closes the sheet at once and completes with

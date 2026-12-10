@@ -34,7 +34,6 @@ Feature: CPU time and wall-clock limits
     Then the host aborts that request
     And the response is discarded
 
-  @wip @PLG-421
   Scenario: Time waiting for the user is not counted
     Given the plugin is loaded
     When the host calls "signIn" on the plugin

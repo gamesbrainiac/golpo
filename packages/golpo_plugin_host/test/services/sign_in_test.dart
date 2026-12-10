@@ -70,6 +70,19 @@ final class FakePresenter implements SignInPresenter {
 
   int closed = 0;
 
+  /// The warnings shown (the tests here sign in first-party plugins, so
+  /// none is expected; test/security/sign_in_policy_test.dart covers them).
+  final warnings = <SignInSheetRequest>[];
+
+  @override
+  Future<SignInWarningChoice> warnUnverified(
+    SignInSheetRequest request, {
+    required Future<void> close,
+  }) async {
+    warnings.add(request);
+    return SignInWarningChoice.continueToSignIn;
+  }
+
   @override
   Future<SignInSheetResult> present(
     SignInSheetRequest request, {
@@ -144,6 +157,7 @@ final class _Rig {
     service = SignInService(
       presenter: presenter,
       manifests: (id) => this.manifests[id],
+      trust: (_) => TrustLevel.firstParty,
       flavour: flavour,
       secrets: secrets,
     );
@@ -856,6 +870,7 @@ async function getDetails() { return null; }
       final service = SignInService(
         presenter: presenter,
         manifests: (id) => id == _id ? manifest : null,
+        trust: (_) => TrustLevel.firstParty,
         flavour: SignInFlavour.open,
       );
       final clock = FakeClock();

@@ -5,6 +5,7 @@ import 'package:golpo/features/plugins/sign_in/sign_in_navigation.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_platform_web_view.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_sheet.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_system_session.dart';
+import 'package:golpo/features/plugins/sign_in/sign_in_warning_sheet.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_web_view.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,6 +42,9 @@ final signInSheetControllerProvider = Provider<SignInSheetController>(
 /// Shows sign-in sheets for `host.auth.openSignIn` (design D7; task 4.8):
 /// the [SignInPresenter] the host package calls.
 ///
+/// - [warnUnverified]: the host-owned [SignInWarningSheet] the service
+///   shows before every sheet of an unverified plugin (task 4.21).
+///
 /// - [SignInMode.systemSession]: the platform's ephemeral authentication
 ///   session; the result is the callback URL the platform returns (the
 ///   host service checks it is exactly this plugin's address).
@@ -59,6 +63,7 @@ class SignInSheetController implements SignInPresenter {
     required this.systemSession,
     required this.webViewHost,
     this.policy = SignInNavigationPolicy.strict,
+    this.warningArmDelay = signInWarningArmDelay,
   });
 
   /// The navigator to push on (read when a sheet opens).
@@ -70,10 +75,53 @@ class SignInSheetController implements SignInPresenter {
   /// in the app).
   final SignInNavigationPolicy policy;
 
+  /// How long "Continue to sign in" on the unverified-plugin warning stays
+  /// disabled after the warning appears.
+  final Duration warningArmDelay;
+
   bool _showing = false;
 
-  /// Whether a sheet is showing now.
+  /// Whether a sheet (or the unverified-plugin warning) is showing now.
   bool get isShowing => _showing;
+
+  /// Shows the [SignInWarningSheet] on the root navigator (task 4.21). The
+  /// host service calls this before every sheet of a plugin that is not
+  /// first-party and opens the sheet only after
+  /// [SignInWarningChoice.continueToSignIn].
+  @override
+  Future<SignInWarningChoice> warnUnverified(
+    SignInSheetRequest request, {
+    required Future<void> close,
+  }) async {
+    if (_showing) return SignInWarningChoice.unavailable;
+    final navigator = navigatorKey()?.currentState;
+    if (navigator == null || !navigator.mounted) {
+      return SignInWarningChoice.unavailable;
+    }
+    _showing = true;
+    var continued = false;
+    try {
+      await showModalBottomSheet<void>(
+        context: navigator.context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (_) => SignInWarningSheet(
+          request: request,
+          close: close,
+          armDelay: warningArmDelay,
+          onContinue: () => continued = true,
+        ),
+      );
+    } on Object {
+      return SignInWarningChoice.cancel;
+    } finally {
+      _showing = false;
+    }
+    return continued
+        ? SignInWarningChoice.continueToSignIn
+        : SignInWarningChoice.cancel;
+  }
 
   @override
   Future<SignInSheetResult> present(

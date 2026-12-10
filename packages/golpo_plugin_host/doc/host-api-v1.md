@@ -664,11 +664,22 @@ sign-in sheet and resolves with `{ callbackUrl, cookies }`.
     `sign-in-unavailable`.
   - Another sign-in sheet is open (one at a time in the app):
     `rate-limited` reason `sign-in-busy`, retry after 1 second.
-- Time: the call's deadline is paused while the sheet waits for the
-  user, for at most 15 minutes per call (`pluginUserWaitCap`). Then
-  the sheet closes and the call ends as cancelled.
-- Unverified account plugins will show a host warning before each
-  sheet (**Not implemented yet in the host**, task 4.21).
+- Time: the call's deadline is paused while the warning or the sheet
+  waits for the user, for at most 15 minutes per call
+  (`pluginUserWaitCap`). Then they close and the call ends as
+  cancelled. The deadline continues from the time that was left; your
+  code still runs under the call's CPU budget meanwhile.
+- Unverified plugins: before every sheet of a plugin that is not
+  first-party (signed by another key or unsigned, or whose install
+  record cannot be read), Golpo shows its own warning. It names your
+  plugin (its manifest `name`) and the registrable domain and host of
+  `url`, says that Golpo has not verified the plugin and that the plugin
+  will see the account the user signs in to, and opens the sheet only
+  after "Continue to sign in". It is shown every time; no setting or
+  argument skips it, and nothing else of yours appears on it. Cancel
+  ends the call with `auth-required` reason `cancelled`, exactly like
+  closing the sheet, so you cannot tell whether a warning was shown.
+  Time on the warning counts as waiting for the user (above).
 - Secrets: the callback URL, its parameter values and every captured
   cookie value are hidden in your logs.
 

@@ -5,11 +5,18 @@
 /// Every phrase is a stub that throws [UnimplementedError] until task PLG-216
 /// ("Turn the @plugin-sandbox step definitions green") replaces it, so a
 /// scenario that loses its `@wip` tag early fails loudly instead of reporting
-/// "undefined". The hostile fixtures the steps name live in
+/// "undefined". The steps of "Time waiting for the user is not counted"
+/// (task PLG-421) are real: see [_registerUserWaitSteps]; "the host calls
+/// {string} on the plugin" among them is generic (it calls the entry point
+/// on the scenario's plugin, `scenarioPlugin` of `host_object_steps.dart`). The hostile fixtures the steps name live in
 /// `test/fixtures/hostile/` (see its `index.json`).
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+
+import '../runtime/watchdog_test.dart' show FakeClock;
+import 'host_object_steps.dart';
 
 /// Every step phrase used by `features/plugin-sandbox/`, with `{string}` and
 /// `{int}` marking parameters. Keywords (Given/When/Then) are not part of a
@@ -27,12 +34,9 @@ const _pluginSandboxSteps = <String>[
   'the host fetch never responds',
   'the host fetch takes {int} seconds to respond',
   // Actions.
-  'the host calls {string} on the plugin',
   'the host calls {string} on the plugin and the call consumes its full CPU budget',
   'plugin {string} is called at {string} and then plugin {string} is called at {string}',
   'the call times out',
-  'the call opens a sign-in sheet',
-  'the user takes {int} minutes to sign in, including a two-factor code',
   'the caller cancels the call',
   '{int} calls are made to the plugin while its first call is still running',
   'plugin {string} is mid-way through a {int} second call',
@@ -59,8 +63,6 @@ const _pluginSandboxSteps = <String>[
   'the call fails with plugin-fault reason {string} after {int} seconds',
   'the app UI remains responsive',
   'the call succeeds',
-  'the call is not timed out',
-  'the deadline is paused while the host sheet waits for the user',
   'the CPU time used is below the CPU budget',
   'the host aborts that request',
   'the response is discarded',
@@ -98,11 +100,104 @@ const _pluginSandboxSteps = <String>[
   'the {string} header value is shown as {string}',
 ];
 
-/// Registers the plugin-sandbox steps, all failing stubs for now.
+/// Registers the plugin-sandbox steps: failing stubs, and the real steps
+/// of [_registerUserWaitSteps].
 void registerPluginSandboxSteps(StepRegistry registry) {
   for (final step in _pluginSandboxSteps.toSet()) {
     registry.define(step, (ctx, args) {
       throw UnimplementedError(step);
     });
   }
+  _registerUserWaitSteps(registry);
+}
+
+void _expect(bool ok, String message) {
+  if (!ok) throw StateError(message);
+}
+
+/// What the deadline looked like during the user's wait.
+typedef _Seen = ({bool paused, bool expired, Duration remaining});
+
+/// "Time waiting for the user is not counted" (task PLG-421): a real
+/// `signIn` call in the QuickJS sandbox opens a sheet through the real
+/// sign-in service; the scenario's fake clock stands in for the minutes.
+void _registerUserWaitSteps(StepRegistry registry) {
+  registry
+    ..define('the host calls {string} on the plugin', (ctx, args) async {
+      final runtime = await scenarioPlugin(ctx);
+      ctx['call'] = runtime
+          .call(args[0]! as String, const [])
+          .then<Object?>((v) => v, onError: (Object e) => e);
+    })
+    ..define('the call opens a sign-in sheet', (ctx, args) async {
+      final presenter = ctx['signInPresenter']! as ScenarioSignInPresenter;
+      final sheet = await presenter.waitForSheet();
+      _expect(
+        sheet.startUrl.host == 'accounts.example.org',
+        'Unexpected sheet $sheet',
+      );
+      final request = scenarioHostRequests(ctx).last;
+      final runtime = ctx['runtime']! as PluginRuntime;
+      final deadline = runtime.deadlineOf(request.callId);
+      _expect(deadline != null, 'The call has no running deadline');
+      ctx['deadline'] = deadline;
+      ctx['deadlineAtOpen'] = deadline!.remaining;
+    })
+    ..define(
+      'the user takes {int} minutes to sign in, including a two-factor code',
+      (ctx, args) async {
+        final clock = ctx['clock']! as FakeClock;
+        final deadline = ctx['deadline']! as DeadlineStatus;
+        final minutes = args[0]! as int;
+        final seen = <_Seen>[];
+        for (var i = 0; i < minutes; i++) {
+          clock.advance(const Duration(minutes: 1));
+          await Future<void>.delayed(Duration.zero);
+          seen.add((
+            paused: deadline.isPaused,
+            expired: deadline.hasExpired,
+            remaining: deadline.remaining,
+          ));
+        }
+        ctx['seen'] = seen;
+        ctx['waited'] = Duration(minutes: minutes);
+        // The store sends the user back with a code after the second
+        // factor.
+        (ctx['signInPresenter']! as ScenarioSignInPresenter).complete(
+          'golpo-open-plugin://callback/org.example.hostobject?code=2fa-ok',
+        );
+      },
+    )
+    ..define('the call is not timed out', (ctx, args) async {
+      final result = await (ctx['call']! as Future<Object?>);
+      _expect(
+        result is Map &&
+            result['callbackUrl'] ==
+                'golpo-open-plugin://callback/org.example.hostobject'
+                    '?code=2fa-ok',
+        'The call did not complete with the callback: $result',
+      );
+    })
+    ..define('the deadline is paused while the host sheet waits for the user', (
+      ctx,
+      args,
+    ) {
+      final waited = ctx['waited']! as Duration;
+      final limit = pluginCallDeadlineFor('signIn');
+      _expect(
+        waited > limit,
+        'The wait ($waited) must outlast the deadline ($limit)',
+      );
+      final atOpen = ctx['deadlineAtOpen']! as Duration;
+      final seen = ctx['seen']! as List<_Seen>;
+      _expect(seen.isNotEmpty, 'Nothing was observed');
+      for (final s in seen) {
+        _expect(s.paused, 'The deadline ran while the sheet was open');
+        _expect(!s.expired, 'The deadline expired while the user waited');
+        _expect(
+          s.remaining == atOpen,
+          'Time was counted: ${s.remaining} left of $atOpen',
+        );
+      }
+    });
 }

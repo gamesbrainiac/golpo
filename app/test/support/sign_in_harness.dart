@@ -215,10 +215,17 @@ String? signInScenarioDomain;
 /// The app's controller in front of the host's SignInService, in a pumped
 /// app.
 final class SignInHarness {
-  SignInHarness({PluginManifest? manifest})
+  SignInHarness({PluginManifest? manifest, this.trust = TrustLevel.firstParty})
     : manifest = manifest ?? signInTestManifest();
 
   final PluginManifest manifest;
+
+  /// The plugin's recorded trust level (null: unknown); anything but
+  /// first-party gets the unverified-plugin warning before each sheet.
+  TrustLevel? trust;
+
+  /// How many times the host asked for the plugin's trust level.
+  int trustLookups = 0;
   final navigatorKey = GlobalKey<NavigatorState>();
   final web = FakeSignInWebViewHost();
   final system = FakeSystemAuthSession();
@@ -254,6 +261,10 @@ final class SignInHarness {
     service = SignInService(
       presenter: controller,
       manifests: (id) => id == manifest.id ? manifest : null,
+      trust: (id) {
+        trustLookups++;
+        return id == manifest.id ? trust : null;
+      },
       flavour: SignInFlavour.open,
     );
     await tester.pumpWidget(

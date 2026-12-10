@@ -52,10 +52,23 @@
 /// `sign-in-busy` with a retry hint of [pluginQueueRetryAfterSeconds].
 /// None of these is a plugin fault.
 ///
-/// **Time.** The sheet runs inside [HostRequest.whileUserWaits], so the
-/// call's deadline is paused from the moment the sheet opens until it
-/// closes, capped by [pluginUserWaitCap]; when the request's cancellation
-/// fires the presenter is told to close the sheet.
+/// **Unverified plugins** (task 4.21; plugin-host-api spec, "Unverified
+/// account plugins warn at every sign-in"). Before every sheet of a plugin
+/// whose install record is not [TrustLevel.firstParty], the presenter shows
+/// the host-owned warning ([SignInPresenter.warnUnverified]); the sheet
+/// opens only after "Continue to sign in". The decision is the host's,
+/// from [SignInService.trust] (the install record), and fails safe: no
+/// record, an unreadable one or a lookup that throws counts as unverified.
+/// Nothing the plugin passes changes it, there is no "do not show again",
+/// and the plugin cannot tell whether a warning was shown: Cancel ends the
+/// call as `auth-required` reason `cancelled`, exactly like closing the
+/// sheet, and a warning that cannot be shown like a sheet that cannot.
+///
+/// **Time.** The warning and the sheet run inside
+/// [HostRequest.whileUserWaits], so the call's deadline is paused from the
+/// moment the warning (or the sheet) opens until the sheet closes, capped
+/// by [pluginUserWaitCap]; when the request's cancellation fires the
+/// presenter is told to close the warning or the sheet.
 ///
 /// **Secrets.** Every captured cookie value, the callback URL, its query
 /// and fragment and each of their parameter values are registered with the
@@ -68,6 +81,9 @@ import 'dart:convert';
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../install/install_source.dart';
+import '../install/installed_plugins.dart';
+import '../install/publisher_keys.dart';
 import '../logging/secret_registry.dart';
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
@@ -78,6 +94,22 @@ import 'sign_in_presenter.dart';
 
 /// The installed manifest of [pluginId], or null when none is installed.
 typedef SignInManifestLookup = PluginManifest? Function(String pluginId);
+
+/// The trust level recorded when [pluginId] was installed, or null when it
+/// is not known. Anything but [TrustLevel.firstParty] (null and a throw
+/// included) gets the unverified-plugin warning.
+typedef SignInTrustLookup = FutureOr<TrustLevel?> Function(String pluginId);
+
+/// A [SignInTrustLookup] over the install records: the `trust` of
+/// [pluginId]'s row, or null when there is none or it cannot be read.
+SignInTrustLookup installedTrustLookup(InstalledPluginStore store) =>
+    (pluginId) async {
+      try {
+        return (await store.byId(pluginId))?.trust;
+      } on Object {
+        return null;
+      }
+    };
 
 /// RFC 6265 cookie-name token (RFC 7230 `tchar`).
 final _token = RegExp(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$");
@@ -90,16 +122,22 @@ final class SignInService {
   SignInService({
     required this.presenter,
     required this.manifests,
+    required this.trust,
     this.flavour = SignInFlavour.current,
     this.secrets,
     this.cookieStore,
   });
 
-  /// Shows the sheets.
+  /// Shows the warnings and the sheets.
   final SignInPresenter presenter;
 
   /// The installed manifests (name, capabilities, sign-in domains).
   final SignInManifestLookup manifests;
+
+  /// The installed plugins' trust levels, which decide whether the
+  /// unverified-plugin warning is shown ([installedTrustLookup] in the
+  /// app).
+  final SignInTrustLookup trust;
 
   /// The build's flavour, which picks the callback scheme.
   final SignInFlavour flavour;
@@ -163,7 +201,7 @@ final class SignInService {
     final callback = callbackFor(request.pluginId);
     final sheet = SignInSheetRequest(
       pluginId: request.pluginId,
-      pluginName: manifest.name,
+      pluginName: _displayName(manifest),
       startUrl: start,
       callback: callback,
       domains: domains,
@@ -171,29 +209,32 @@ final class SignInService {
     );
 
     _open = true;
-    // A presenter that throws is a sheet that could not be shown. The
-    // sheet counts as open until the presenter says it closed, even if the
-    // request ends first: one sheet at a time.
-    final shown =
-        Future.sync(
-          () => presenter.present(
-            sheet,
-            close: request.cancellation.whenCancelled,
+    var handedOver = false;
+    final SignInSheetResult result;
+    try {
+      // The trust lookup is the host's own work (a database read), not
+      // user time: the deadline keeps running while it is made.
+      final warn = await Future.any<bool>([
+        _needsWarning(request.pluginId),
+        request.cancellation.whenCancelled.then((_) => true),
+      ]);
+      if (request.cancellation.isCancelled) throw _cancelled;
+      // The warning and the sheet count as open until the presenter says
+      // they closed, even if the request ends first: one at a time.
+      final shown = _show(sheet, request, warn: warn);
+      handedOver = true;
+      unawaited(shown.whenComplete(() => _open = false));
+      result = await request.whileUserWaits(
+        () => Future.any<SignInSheetResult>([
+          shown,
+          request.cancellation.whenCancelled.then(
+            (_) => const SignInSheetCancelled(),
           ),
-        ).then<SignInSheetResult>(
-          (r) => r,
-          onError: (Object _) =>
-              const SignInSheetUnavailable('the presenter failed'),
-        );
-    unawaited(shown.whenComplete(() => _open = false));
-    final result = await request.whileUserWaits(
-      () => Future.any<SignInSheetResult>([
-        shown,
-        request.cancellation.whenCancelled.then(
-          (_) => const SignInSheetCancelled(),
-        ),
-      ]),
-    );
+        ]),
+      );
+    } finally {
+      if (!handedOver) _open = false;
+    }
     if (request.cancellation.isCancelled) throw _cancelled;
     return switch (result) {
       SignInSheetCompleted() => await _completed(sheet, result),
@@ -204,6 +245,47 @@ final class SignInService {
         reason: 'sign-in-unavailable',
       ),
     };
+  }
+
+  /// Whether [pluginId] gets the unverified-plugin warning: unless its
+  /// install record says first-party. Fails safe (unknown, unreadable or a
+  /// throwing lookup: warn).
+  Future<bool> _needsWarning(String pluginId) async {
+    try {
+      return await trust(pluginId) != TrustLevel.firstParty;
+    } on Object {
+      return true;
+    }
+  }
+
+  /// The warning when [warn], then the sheet. A presenter that throws is a
+  /// sheet that could not be shown; a warning answered after the request
+  /// ended opens nothing.
+  Future<SignInSheetResult> _show(
+    SignInSheetRequest sheet,
+    HostRequest request, {
+    required bool warn,
+  }) async {
+    final close = request.cancellation.whenCancelled;
+    try {
+      if (warn) {
+        final choice = await presenter.warnUnverified(sheet, close: close);
+        if (request.cancellation.isCancelled) {
+          return const SignInSheetCancelled();
+        }
+        switch (choice) {
+          case SignInWarningChoice.continueToSignIn:
+            break;
+          case SignInWarningChoice.cancel:
+            return const SignInSheetCancelled();
+          case SignInWarningChoice.unavailable:
+            return const SignInSheetUnavailable('no warning could be shown');
+        }
+      }
+      return await presenter.present(sheet, close: close);
+    } on Object {
+      return const SignInSheetUnavailable('the presenter failed');
+    }
   }
 
   Future<Map<String, Object?>> _completed(
@@ -300,6 +382,17 @@ List<SignInCapturedCookie> filterCapturedCookies(
     );
   }
   return out;
+}
+
+/// [manifest]'s name as the consent screen shows it (bounded, without
+/// invisible or direction-changing characters); its id when nothing
+/// visible is left.
+String _displayName(PluginManifest manifest) {
+  final name = boundedDisplayText(
+    manifest.name,
+    ManifestLimits.nameMaxLength,
+  ).trim();
+  return name.isEmpty ? manifest.id : name;
 }
 
 const _notAllowed = HostCallError(

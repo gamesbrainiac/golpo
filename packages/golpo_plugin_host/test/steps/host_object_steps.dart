@@ -6,8 +6,18 @@
 /// load (once per scenario) a small plugin built from what earlier steps
 /// set (`declared`: its `apiVersion`, `host`: the API the host supports),
 /// so later scenarios that reuse them only add Given steps.
+///
+/// The plugin declares `search` and `account` (unless "a plugin that does
+/// not declare the {string} capability" said otherwise), so a scenario can
+/// also call `signIn`, which opens a sign-in sheet on its declared sign-in
+/// domain through the real [SignInService] (task 4.21, the plugin-sandbox
+/// scenario "Time waiting for the user is not counted"). The scenario's
+/// clock is a [FakeClock] (`ctx['clock']`): its deadlines move only when a
+/// step advances it, and the app's sheet is a [ScenarioSignInPresenter]
+/// (`ctx['signInPresenter']`).
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cryptography/dart.dart';
@@ -15,6 +25,8 @@ import 'package:golpo_bdd/golpo_bdd.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
+
+import '../runtime/watchdog_test.dart' show FakeClock;
 
 /// The plugin: `search(mode, arg)` tampers with `host`, inspects it, reads
 /// an expression, or calls `host.fetch`.
@@ -48,20 +60,112 @@ async function search(mode, arg) {
   return null;
 }
 async function getDetails(id) { return id; }
+async function signIn() {
+  const r = await host.auth.openSignIn({ url: 'https://accounts.example.org/login' });
+  return { callbackUrl: r.callbackUrl };
+}
+async function signOut() { return null; }
+async function getAccount() { return null; }
+async function acquire() { return null; }
 ''';
 
-/// Answers every host request with its member and arguments.
+const _pluginId = 'org.example.hostobject';
+
+/// The scenario plugin's manifest as the sign-in service sees it.
+PluginManifest _manifest() {
+  final parsed = parseManifestJson({
+    'id': _pluginId,
+    'name': 'Host Object',
+    'version': '1.0.0',
+    'author': {'name': 'Test'},
+    'description': 'TEST ONLY',
+    'apiVersion': '1.0',
+    'capabilities': ['search', 'account'],
+    'permissions': {
+      'network': ['example.org', 'accounts.example.org'],
+      'signIn': ['accounts.example.org'],
+      'secureStorage': true,
+    },
+    'bundle': {'file': 'plugin.js', 'sha256': 'a' * 64},
+  });
+  return (parsed as ManifestParsed).manifest;
+}
+
+/// The app's sign-in sheets in a scenario: every sheet waits until a step
+/// answers it. The scenario plugin is first-party, so no unverified-plugin
+/// warning is asked for (an unexpected one is refused).
+final class ScenarioSignInPresenter implements SignInPresenter {
+  final sheets = <SignInSheetRequest>[];
+  final _answers = <Completer<SignInSheetResult>>[];
+  final _shown = StreamController<void>.broadcast();
+
+  @override
+  Future<SignInWarningChoice> warnUnverified(
+    SignInSheetRequest request, {
+    required Future<void> close,
+  }) async => SignInWarningChoice.unavailable;
+
+  @override
+  Future<SignInSheetResult> present(
+    SignInSheetRequest request, {
+    required Future<void> close,
+  }) {
+    final answer = Completer<SignInSheetResult>();
+    sheets.add(request);
+    _answers.add(answer);
+    unawaited(
+      close.then((_) {
+        if (!answer.isCompleted) answer.complete(const SignInSheetCancelled());
+      }),
+    );
+    _shown.add(null);
+    return answer.future;
+  }
+
+  /// Completes when a sheet is showing (or fails after [timeout]).
+  Future<SignInSheetRequest> waitForSheet({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    if (sheets.isEmpty) {
+      await _shown.stream.first.timeout(timeout);
+    }
+    return sheets.last;
+  }
+
+  /// The latest sheet ends on [callbackUrl].
+  void complete(String callbackUrl) {
+    final answer = _answers.last;
+    if (!answer.isCompleted) {
+      answer.complete(SignInSheetCompleted(callbackUrl: callbackUrl));
+    }
+  }
+}
+
+/// Answers every host request with its member and arguments, except
+/// sign-in, which goes to the real [SignInService].
 final class _EchoDispatcher implements HostDispatcher {
+  _EchoDispatcher(this.signIn);
+
+  final SignInService signIn;
   final requests = <HostRequest>[];
 
   @override
   Future<Object?> dispatch(HostRequest request) async {
     requests.add(request);
+    if (request.member == 'auth.openSignIn') {
+      return signIn.openSignIn(request);
+    }
     return {'member': request.member, 'args': request.args};
   }
 }
 
+/// The host requests the scenario plugin made so far.
+List<HostRequest> scenarioHostRequests(ScenarioContext ctx) =>
+    (ctx['dispatcher']! as _EchoDispatcher).requests;
+
 /// The scenario's loaded plugin, loading it first when needed.
+Future<PluginRuntime> scenarioPlugin(ScenarioContext ctx) => _plugin(ctx);
+
 Future<PluginRuntime> _plugin(ScenarioContext ctx) async {
   final existing = ctx['runtime'];
   if (existing is PluginRuntime) return existing;
@@ -70,11 +174,25 @@ Future<PluginRuntime> _plugin(ScenarioContext ctx) async {
   final file = File('${dir.path}/plugin.js')..writeAsStringSync(_bundleSource);
   final declared = ctx['declared'];
   final host = ctx['host'];
-  final dispatcher = _EchoDispatcher();
+  final account = ctx['withoutAccount'] != true;
+  final manifest = _manifest();
+  final presenter = ScenarioSignInPresenter();
+  final clock = FakeClock();
+  final dispatcher = _EchoDispatcher(
+    SignInService(
+      presenter: presenter,
+      manifests: (id) => account && id == _pluginId ? manifest : null,
+      trust: (_) => TrustLevel.firstParty,
+      flavour: SignInFlavour.open,
+    ),
+  );
   final runtime = PluginRuntime(
     PluginBundle(
-      pluginId: 'org.example.hostobject',
-      capabilities: const {PluginCapability.search},
+      pluginId: _pluginId,
+      capabilities: {
+        PluginCapability.search,
+        if (account) PluginCapability.account,
+      },
       bundlePath: file.path,
       sha256: hexOf(const DartSha256().hashSync(file.readAsBytesSync()).bytes),
       apiVersion: declared is ApiVersion ? declared : const ApiVersion(1, 0),
@@ -86,11 +204,15 @@ Future<PluginRuntime> _plugin(ScenarioContext ctx) async {
       supported: host is HostApiSupport ? host : hostSupportedApi,
     ),
     hostDispatcher: dispatcher,
+    clock: clock,
+    signInFlavour: SignInFlavour.open,
   );
   addTearDown(runtime.dispose);
   await runtime.load();
   ctx['runtime'] = runtime;
   ctx['dispatcher'] = dispatcher;
+  ctx['clock'] = clock;
+  ctx['signInPresenter'] = presenter;
   return runtime;
 }
 
@@ -150,13 +272,15 @@ void registerHostObjectSteps(StepRegistry registry) {
     ..define('the plugin reads {string}', (ctx, args) async {
       ctx['read'] = await _search(ctx, 'read', args[0]! as String);
     })
-    // Sign-in absent without the account capability (PLG-408): this
-    // plugin declares only search.
+    // Sign-in absent without the account capability (PLG-408): the
+    // scenario plugin then declares only search.
     ..define('a plugin that does not declare the {string} capability', (
       ctx,
       args,
     ) {
       _expect(args[0] == 'account', 'unexpected capability ${args[0]}');
+      _expect(ctx['runtime'] == null, 'the plugin is already loaded');
+      ctx['withoutAccount'] = true;
     })
     ..define('no sign-in sheet can be opened by that plugin', (
       ctx,

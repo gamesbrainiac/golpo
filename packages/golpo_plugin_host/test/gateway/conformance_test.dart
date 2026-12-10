@@ -137,6 +137,13 @@ String _sha(List<int> bytes) => hexOf(const DartSha256().hashSync(bytes).bytes);
 /// what the service asked it to show and answers like the system browser
 /// does after the user signed in, with the callback URL and a code.
 final class _SheetPresenter implements SignInPresenter {
+  /// The fixture is signed in as first-party: no warning is ever asked for.
+  @override
+  Future<SignInWarningChoice> warnUnverified(
+    SignInSheetRequest request, {
+    required Future<void> close,
+  }) => throw StateError('a first-party plugin is never warned about');
+
   @override
   Future<SignInSheetResult> present(
     SignInSheetRequest request, {
@@ -234,6 +241,7 @@ void main() {
         SignInService(
           presenter: _SheetPresenter(),
           manifests: (id) => id == _pluginId ? _manifest : null,
+          trust: (_) => TrustLevel.firstParty,
         ).hostMembers,
       );
 
