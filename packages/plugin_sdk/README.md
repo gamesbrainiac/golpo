@@ -44,8 +44,68 @@ declare global {
 ```
 
 (`Host<G>` is the same type for code that takes a host parameter.) `package.json` points `types` and
-`exports` at `types/index.d.ts` (also `./host` and `./contracts`). `definePlugin` and the entry-point types
-come with task 1.4.
+`exports` at `types/index.d.ts` (also `./host`, `./contracts`, `./entry-points` and `./plugin`).
+
+### `definePlugin` and the entry points (`types/entry-points.d.ts`)
+
+```ts
+import { definePlugin } from '@golpo/plugin-sdk';
+
+export default definePlugin(
+  {
+    apiVersion: '1.0',
+    capabilities: ['search', 'account'],
+    permissions: { network: ['api.example.org', 'login.example.org'], secureStorage: true, signIn: ['login.example.org'] },
+  },
+  {
+    async search(query, page) { /* ... */ },
+    async getDetails(id) { /* ... */ },
+    async signIn() { /* ... */ },
+    async signOut() { /* ... */ },
+    async getAccount() { /* ... */ },
+    async acquire(id, method, { confirmationToken }) { /* ... */ },
+  },
+);
+```
+
+The first argument repeats the parts of the manifest that decide the types (`apiVersion`, `capabilities`,
+`permissions.network`, `permissions.secureStorage`, `permissions.signIn`); the second is the entry points.
+`checkDeclaration(declaration, manifest)` names every difference between the two. `golpo-plugin build` cannot call
+it, because reading the declaration out of a bundle means running the plugin; the harness-based `golpo-plugin test`
+(REF-114) loads the bundle and can read it from `DECLARATION_KEY` on the default export, which is where the one-line
+call goes.
+
+- The entry points of every declared capability are required (the table of host-api-v1.md section 2, kept equal
+  by `test/host-types-drift.test.ts`; API 1.0 has no optional entry point). An entry point of a capability that is not
+  declared is a compile error whose message names the capability (`RequiresCapability<"account">`).
+- `apiVersion` picks the members of that API minor. The registry is `ApiMinorsUpTo` (host.d.ts: which minors a minor
+  includes), `HostMembersSince` (host.d.ts) and `OptionalEntryPointsSince` (entry-points.d.ts). A later minor adds one
+  line to each; a plugin declaring an earlier minor then gets `NotInApiMinor<"member", "1.1", "1.0">` on use. API 1.0
+  is the only minor, so the type tests (`test-types/*/define-*minor*`) prove the mechanism with a TEST ONLY pretend
+  1.1, added by module augmentation; nothing of it is in the shipped types.
+- A global cannot depend on a function call, so the project states the grants once in a `.d.ts`
+  (`interface GolpoHostGrants { apiVersion: '1.0'; network: true; secureStorage: true; account: true }`) and
+  `definePlugin` checks the statement against the declaration, naming what to add when they differ. It also checks
+  that `permissions.signIn` is a non-empty list with `account` and absent without it. `HostFor<D>` is the `host` type
+  of a declaration.
+- Results are checked structurally. An error in a returned value is reported on the entry point's name, because the
+  whole function mismatches; annotate the return type (`Promise<SearchPage>`) to get it on the property and to catch
+  a misspelt extra key.
+- `acquire(id, method, options)`: `method` is `'credit'`, `options` is exactly `{ confirmationToken: string }`.
+
+At run time `definePlugin` (`src/plugin/define-plugin.ts`) checks the declaration (a string `apiVersion` like `1.0`,
+known capabilities once each, `permissions.signIn` with `account` only) and that every required entry point is a
+function, throws a `TypeError` while the bundle loads otherwise, and returns its second argument. The declaration
+stays on it under `Symbol.for('golpo.plugin.declaration')`, not enumerable. The module imports nothing and uses no Node
+API: it is the whole of the SDK that is in a plugin bundle.
+
+### Which module a specifier names
+
+`@golpo/plugin-sdk` has `types` and a `default` condition: `dist/index.js`, the Node API (harness, CLI commands,
+bundler, `definePlugin` and `checkDeclaration`), for a Node `import` such as a test of your plugin that runs its
+source under Node. `@golpo/plugin-sdk/plugin` is `dist/plugin/index.js`, the `definePlugin` part alone. Plugin
+bundles never contain either: `golpo-plugin build` bundles `src/plugin/define-plugin.ts` for both specifiers (one copy),
+so the sandbox gets the real `definePlugin` and none of the Node code. The two specifiers have the same types.
 
 `npm run test:types` compiles `test-types/valid/*` (must compile, with and without
 `exactOptionalPropertyTypes`) and `test-types/wrong-shape/*` (every `// @wrong: <message text>` marker must
@@ -158,8 +218,9 @@ SHA-256 of exactly those bytes. Exit codes: 0 built, 1 failed (nothing written),
   point to be an own data property of the global object holding a function. So the output is
   `"use strict";` plus an IIFE (no top-level `var`s) that ends by defining each named export of the entry
   module and each member of its `export default { ... }` object on `globalThis`
-  (`export default definePlugin({ search, getDetails })` works; `definePlugin` from `@golpo/plugin-sdk`
-  is an identity function bundled in by `build`, so the SDK itself, which uses Node, is never bundled).
+  (`export default definePlugin(declaration, { search, getDetails })` works; `definePlugin` from `@golpo/plugin-sdk`
+  is the run-time module `src/plugin/define-plugin.ts` bundled in by `build`, so the SDK itself, which uses Node,
+  is never bundled).
   A name exported twice, or one that already exists on `globalThis`, throws when the bundle loads.
   This differs from the design's wording "IIFE-free ES script": an ES module with `export` is a syntax
   error in a classic script, and a bare IIFE would hide the entry points.

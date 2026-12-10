@@ -7,7 +7,7 @@ const CATALOGUE = [
   { id: 'emma', title: 'Emma', author: 'Jane Austen' },
 ];
 
-export default definePlugin({
+export default definePlugin({ apiVersion: '1.0', capabilities: ['search'], permissions: { network: ['example.org'], secureStorage: false } }, {
   async search(query, page) {
     const text = (query?.text ?? '').toLowerCase();
     const items = CATALOGUE.filter((book) => book.title.toLowerCase().includes(text)).map((book) => ({

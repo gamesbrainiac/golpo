@@ -7,7 +7,7 @@
 // PROPERTY of the global object holding a function. So the output is an IIFE (nothing leaks
 // as a top-level `var`) whose last statements define the entry points on `globalThis`: each
 // named export of the entry module, and each member of an `export default { ... }` object
-// (`definePlugin({...})` returns its argument). A name that already exists on `globalThis`,
+// (`definePlugin(declaration, {...})` returns its second argument). A name that already exists on `globalThis`,
 // or is exported twice, throws when the bundle loads instead of silently shadowing it.
 //
 // Determinism: the output depends only on the source files' contents and relative layout,
@@ -18,6 +18,7 @@
 import { readFile } from 'node:fs/promises';
 import { existsSync, realpathSync } from 'node:fs';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { BuildFailure, Message, Plugin } from 'esbuild';
 import { scanSource } from './scan.js';
 import { bannedSpecifierReason } from './specifiers.js';
@@ -42,9 +43,26 @@ export interface BundleResult {
   readonly inputs: readonly string[];
 }
 
-/** The runtime module behind `import { definePlugin } from '@golpo/plugin-sdk'`. */
+/**
+ * The specifiers a plugin imports `definePlugin` from. The root name is what the types and the docs use; the
+ * `/plugin` subpath is the same module for code that wants to say it needs only the run-time part.
+ */
 export const SDK_MODULE = '@golpo/plugin-sdk';
-const SDK_SHIM = 'export const definePlugin = (plugin) => plugin;\n';
+export const SDK_PLUGIN_MODULE = '@golpo/plugin-sdk/plugin';
+
+/**
+ * The run-time module behind those specifiers: `src/plugin/define-plugin.ts` of this package (its compiled
+ * `dist/plugin/define-plugin.js` when the CLI runs). It is bundled as it is, so the sandbox gets the real
+ * `definePlugin` and nothing else of the SDK: that module imports nothing, and the Node-side code (harness,
+ * CLI, this bundler) is never reachable from a plugin bundle.
+ */
+export function sdkRuntimeFile(): string {
+  for (const name of ['../plugin/define-plugin.js', '../plugin/define-plugin.ts']) {
+    const file = fileURLToPath(new URL(name, import.meta.url));
+    if (existsSync(file)) return file;
+  }
+  throw new Error('the SDK run-time module plugin/define-plugin is missing from the installed package');
+}
 
 const SCRIPT_EXTENSIONS: Readonly<Record<string, 'js' | 'ts' | 'jsx' | 'tsx'>> = {
   '.js': 'js',
@@ -117,11 +135,12 @@ export async function bundlePlugin(options: BundleOptions): Promise<BundleResult
   const plugin: Plugin = {
     name: 'golpo-plugin-build',
     setup(b) {
-      b.onResolve({ filter: new RegExp(`^${SDK_MODULE.replace(/[/@]/g, '\\$&')}$`) }, () => ({
-        path: SDK_MODULE,
-        namespace: 'golpo-sdk',
-      }));
-      b.onLoad({ filter: /.*/, namespace: 'golpo-sdk' }, () => ({ contents: SDK_SHIM, loader: 'js' }));
+      // Both specifiers are one module (one copy in the bundle).
+      b.onResolve({ filter: /^@golpo\/plugin-sdk(\/plugin)?$/ }, () => ({ path: SDK_MODULE, namespace: 'golpo-sdk' }));
+      b.onLoad({ filter: /.*/, namespace: 'golpo-sdk' }, async () => {
+        const file = sdkRuntimeFile();
+        return { contents: await readFile(file, 'utf8'), loader: extname(file) === '.ts' ? 'ts' : 'js', resolveDir: projectDir };
+      });
 
       b.onResolve({ filter: /.*/ }, (args) => {
         if (args.kind === 'entry-point' || args.namespace !== 'file') return undefined;

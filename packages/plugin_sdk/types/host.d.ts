@@ -419,8 +419,13 @@ export interface HostAuth {
 // ---------------------------------------------------------------------------
 // The `host` object (section 3).
 
-/** What a manifest grants, as far as the host API depends on it. A key that is not `true` grants nothing. */
+/**
+ * What a manifest grants, as far as the host API depends on it. A key that is not `true` grants nothing.
+ * `apiVersion` is the minor the manifest declares: a member a later minor added is not on `host`.
+ */
 export interface HostGrants {
+  /** The declared `apiVersion` (for example `'1.0'`). Absent means "every minor this SDK knows". */
+  readonly apiVersion?: string;
   /** `permissions.network` lists at least one domain: grants `host.fetch`. */
   readonly network?: boolean;
   /** `permissions.secureStorage` is `true`: grants `host.secureStorage`. */
@@ -445,6 +450,61 @@ export interface HostBase {
   readonly settings: HostSettings;
 }
 
+// ---------------------------------------------------------------------------
+// API minors (host-api-v1.md section 1).
+//
+// A minor adds only optional members, and a plugin sees only the members of the minor it declared. The
+// two interfaces below are the registry the SDK gates on; API 1.0 is the only minor, so nothing is
+// "later" yet. When 1.1 exists, its author adds one line to each interface (module augmentation does
+// the same in the type tests, with a clearly marked pretend minor):
+//
+//     interface ApiMinorsUpTo { '1.1': '1.0' | '1.1' }          // the minors 1.1 includes
+//     interface HostMembersSince { '1.1': { readonly newMember: ... } }
+//     interface OptionalEntryPointsSince { '1.1': { newEntryPoint(...): Promise<...> } }  // entry-points.d.ts
+//
+// A plugin that declares `1.0` then gets a compile error naming the member and the minor on use.
+
+/** For each API minor the SDK knows, the minors whose members it includes (itself and the earlier ones). */
+export interface ApiMinorsUpTo {
+  readonly '1.0': '1.0';
+}
+
+/** A declared API minor the SDK has types for. */
+export type ApiVersion = keyof ApiMinorsUpTo;
+
+/** The members of `host` each minor added, beyond `HostBase` and the grants (none in 1.0: every member is `since` 1.0). */
+export interface HostMembersSince {
+  readonly '1.0': Record<never, never>;
+}
+
+/** The type of a member that exists only in a later API minor than the plugin declared: using it is a compile error naming the member and the minor. */
+export interface NotInApiMinor<Member extends string, Since extends string, Declared extends string> {
+  readonly notInDeclaredApiMinor: `${Member} was added in API ${Since}; this plugin declares API ${Declared}`;
+}
+
+type Minors<V> = V extends keyof ApiMinorsUpTo ? ApiMinorsUpTo[V] : never;
+
+/** Every member map of `Since` that the declared version includes, as one intersection. */
+export type IncludedMembers<Since, V> = UnionToIntersection<Since[Extract<Minors<V>, keyof Since>]>;
+
+type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (value: infer I) => void ? I : never;
+
+type LaterMinors<Since, V> = Exclude<keyof Since, Minors<V>>;
+
+/** The member names that minors after the declared one added. */
+export type LaterKeys<Since, V> = { [M in LaterMinors<Since, V>]: keyof Since[M] }[LaterMinors<Since, V>];
+
+/** The minor that added the member `K`. */
+export type SinceOf<Since, K> = { [M in keyof Since]: K extends keyof Since[M] ? M : never }[keyof Since];
+
+/** The version `host` is typed for: the grants' `apiVersion`, else every minor the SDK knows. */
+type GrantedVersion<G> = G extends { readonly apiVersion: infer V extends string } ? V : keyof ApiMinorsUpTo;
+
+/** The members a later minor added, as `NotInApiMinor` (when the grants say which minor is declared). */
+type LaterHostMembers<V> = {
+  readonly [K in LaterKeys<HostMembersSince, V> & string]: NotInApiMinor<K, SinceOf<HostMembersSince, K> & string, V & string>;
+};
+
 /** The member granted by a network domain. */
 export interface HostWithFetch {
   readonly fetch: HostFetch;
@@ -466,6 +526,8 @@ export interface HostWithAccount {
  * `NotGranted<...>`.
  */
 export type Host<G extends HostGrants = Record<never, never>> = HostBase &
+  IncludedMembers<HostMembersSince, GrantedVersion<G>> &
+  LaterHostMembers<GrantedVersion<G>> &
   (G extends { readonly network: true }
     ? HostWithFetch
     : {
