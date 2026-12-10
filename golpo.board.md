@@ -177,6 +177,7 @@ agents:
   plg-417: { model: opus, role: builder }
   ref-106: { model: sonnet, role: builder }
   plg-114: { model: opus, role: builder }
+  ref-111: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -4232,12 +4233,14 @@ Log:
 - 2026-12-09T18:31:45Z lead: done
 
 ### PLG-114 Implement the unpacked-source adapter in `packages/golpo_plugin_host/lib/src/install/unpacked_source.dart`: relative-bundle-name rules (`package.bundle-path-invalid`, `package.bundle-other-host`, `package.bundle-missing`), shared 5 MB / 256 KB budgets, and staging output identical to the archive reader
-status: ready
+status: doing
+agent: plg-114
+lease: 2026-12-10T13:22:39Z
 depends: PLG-113, PLG-107
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-10T12:11:10Z
+updated: 2026-12-10T12:37:39Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.14. Model tier: opus.
 
@@ -4247,6 +4250,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T12:11:10Z lead: moved to ready
+- 2026-12-10T12:37:39Z plg-114: claimed
 
 ### PLG-115 Enforce the mandatory `bundle.sha256` (`package.hash-missing`, `package.hash-mismatch`) and run signature, canonical-form and API-version checks on unpacked staging before any bundle parse, with fixtures in `tools/plugin-fixtures/`
 status: backlog
@@ -5233,20 +5237,19 @@ Log:
 - 2026-12-10T08:06:37Z plg-407: done
 
 ### PLG-408 Implement `host.auth.openSignIn` with the `SignInPresenter` interface: system auth session when no cookies are requested, otherwise an isolated non-persistent in-app web view with domain bar, no script channels, callback interception and named-cookie capture limited to the manifest's `permissions.signIn` hosts; `host.auth` installed only for account plugins; per-flavour, per-plugin `host.auth.callbackUrl`; accessible sheet
-status: doing
+status: done
 agent: plg-408
-lease: 2026-12-10T13:03:34Z
 depends: PLG-407, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T12:18:34Z
+updated: 2026-12-10T12:38:03Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.8. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/sign_in/ and the sign-in integration test on both simulators
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/sign_in/ and the sign-in integration test on both simulators
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T11:38:38Z lead: moved to ready
@@ -5256,6 +5259,10 @@ Log:
 - 2026-12-10T12:03:53Z plg-408: heartbeat
 - 2026-12-10T12:13:27Z plg-408: heartbeat
 - 2026-12-10T12:18:34Z plg-408: heartbeat
+- 2026-12-10T12:38:02Z plg-408: checked acceptance item 1
+- 2026-12-10T12:38:02Z plg-408: checked acceptance item 2
+- 2026-12-10T12:38:02Z plg-408: host.auth.openSignIn + callbackUrl (shim v7), SignInService, app sheet (webview_flutter, store wiped before/after) and system session (flutter_web_auth_2); IT 2/2 on iPhone 18 Pro sim iOS 27.2 and API 37 emulator; make check green after merge (4c071ac, merge da84661)
+- 2026-12-10T12:38:03Z plg-408: done
 
 ### PLG-409 Implement rate-limit back-off per entry point and mapping of each error code to host behaviour and plain-text, truncated, attributed user messages
 status: backlog
@@ -5411,12 +5418,12 @@ Log:
 ### PLG-417 Contract security tests for texts: descriptor with a content key, off-allowlist URL, mismatched or unknown format, two files, oversize size, price on a text item, and a hostile `searchTexts` (loop, 3 MB output, 10,000 items)
 status: doing
 agent: plg-417
-lease: 2026-12-10T12:57:51Z
+lease: 2026-12-10T13:18:45Z
 depends: PLG-416, PLG-213
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T12:12:51Z
+updated: 2026-12-10T12:33:45Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.17. Model tier: opus.
 
@@ -5427,6 +5434,7 @@ Acceptance:
 Log:
 - 2026-12-10T12:11:10Z lead: moved to ready
 - 2026-12-10T12:12:51Z plg-417: claimed
+- 2026-12-10T12:33:45Z plg-417: heartbeat
 
 ### PLG-418 Document `searchTexts` and `getTextDownload` in `packages/golpo_plugin_host/doc/host-api-v1.md` and turn the texts @plugin-host-api scenarios green
 status: backlog
@@ -7448,12 +7456,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-111 Build the quickjs-ng WebAssembly engine from `packages/golpo_plugin_host/native/` and the harness runner enforcing the shared limits, global allowlist and structural serializer
-status: ready
+status: doing
+agent: ref-111
+lease: 2026-12-10T13:18:33Z
 depends: REF-105, PLG-203, PLG-204, PLG-213
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T12:32:44Z
+updated: 2026-12-10T12:33:33Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.11. Model tier: opus.
 
@@ -7463,6 +7473,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T12:32:44Z lead: moved to ready
+- 2026-12-10T12:33:33Z ref-111: claimed
 
 ### REF-112 Implement the mock host `fetch` with fixture replay, unmatched-request failure and record mode with secret redaction
 status: backlog
