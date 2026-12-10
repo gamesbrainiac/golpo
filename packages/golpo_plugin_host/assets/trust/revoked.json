@@ -1,0 +1,13 @@
+{
+  "list": {
+    "type": "golpo-revocation-list",
+    "version": 1,
+    "sequence": 1,
+    "packages": [],
+    "keys": [],
+    "plugins": []
+  },
+  "keyId": "ed25519:7x9BFvdpmnyzXl-z2mS35NvLYY2j8mvVdLGpidwtB7w",
+  "alg": "ed25519",
+  "sig": "e5M1B51rBBvxGPqpmnESzcHMjzmMHw_l9nLa8z9Y2lankjghcXxfesGzjuNkPkwKZ0R8yOfsIUkStJkl0pfNCQ"
+}

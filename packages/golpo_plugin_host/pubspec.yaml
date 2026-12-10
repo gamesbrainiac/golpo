@@ -30,6 +30,9 @@ dev_dependencies:
 # bundle as `packages/golpo_plugin_host/assets/trust/first_party_keys.json`
 # (`firstPartyKeysAssetKey`). It is the TEST ONLY development placeholder
 # until the owner provides the production key (docs/first-party-key.md).
+# The revocation list (design D9; `revocationListAssetKey`) is signed by that
+# key and must be re-signed whenever the key changes.
 flutter:
   assets:
     - assets/trust/first_party_keys.json
+    - assets/trust/revoked.json

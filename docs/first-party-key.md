@@ -35,7 +35,43 @@ adds them); when they exist, their CI job should also fail if
 2. Put its key id (`ed25519:` + unpadded base64url of the 32-byte public key)
    in `first_party_keys.json` in place of the placeholder.
 3. Re-sign the bundled first-party plugins with it.
-4. Update `test/trust/trust_store_test.dart` ("is still the TEST ONLY
+4. Re-sign the revocation list `assets/trust/revoked.json` with it (see
+   below). The list must always be signed by a key in
+   `first_party_keys.json`.
+5. Update `test/trust/trust_store_test.dart` ("is still the TEST ONLY
    development placeholder") and
    `app/test/platform/plugin_trust/first_party_keys_loader_test.dart`, which
    fail on purpose once the asset changes, and close this TODO.
+
+## The revocation list is signed by this key
+
+`packages/golpo_plugin_host/assets/trust/revoked.json` (PLG-503, design D9)
+is the shipped revocation list. Its `sig` is the first-party key's Ed25519
+signature over `golpo-revocation-list-v1\n` followed by the RFC 8785
+canonical JSON of its `list` member (`RevocationList.messageToSign`); its
+`keyId` names the signing key, which must be listed in
+`first_party_keys.json`. Today it is the empty list at sequence 1, signed by
+the TEST ONLY placeholder key with:
+
+```
+fvm dart run tools/plugin-fixtures/bin/sign_revocation_list.dart \
+  --list <file holding the list object, or revoked.json itself> \
+  --test-first-party-key \
+  --out packages/golpo_plugin_host/assets/trust/revoked.json
+```
+
+**When the production key replaces the placeholder, the owner must re-sign
+the list with it** (same command with `--seed-file <offline seed file>`
+instead of `--test-first-party-key`, on the offline machine; the content and
+`sequence` may stay the same). A list that does not verify under the shipped
+keys is refused at launch: devices with an earlier verified list keep it,
+and a fresh install runs with no verified list, which blocks every plugin
+(fail closed). Two tests fail on purpose when the key changes and the list
+was not re-signed: "verifies under the shipped first-party keys" in
+`packages/golpo_plugin_host/test/trust/revocation_list_test.dart` and
+`app/test/platform/plugin_trust/revocation_list_loader_test.dart`.
+
+Every later list the owner releases (a new revocation) must have a higher
+`sequence` than the last released one: the app refuses a lower sequence
+(rollback, for example after an app downgrade) and a reused sequence with
+other content, and keeps its last verified list instead.

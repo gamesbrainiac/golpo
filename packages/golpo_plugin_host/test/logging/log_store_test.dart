@@ -113,6 +113,7 @@ void main() {
       'plugin_key_pins',
       'plugin_cookies',
       'plugin_installs',
+      'plugin_revocation_state',
     ]);
     expect(registry.features.single.backupSections, isEmpty);
   });
