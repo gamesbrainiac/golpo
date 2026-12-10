@@ -1,0 +1,286 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/titles/moby-dick?marketplace=us"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "id": "moby-dick",
+            "title": "Moby-Dick; or, The Whale",
+            "authors": [
+              "Herman Melville"
+            ],
+            "narrators": [
+              "Golpo test audio"
+            ],
+            "language": "en",
+            "releaseDate": "1851",
+            "durationSeconds": 34,
+            "creditEligible": true,
+            "marketplaces": [
+              "us"
+            ],
+            "coverPath": "/v1/titles/moby-dick/cover",
+            "samplePath": "/v1/titles/moby-dick/sample",
+            "description": "Captain Ahab sails the Pequod after the white whale that took his leg, while Ishmael watches and tells the tale.",
+            "publicDomain": {
+              "firstPublished": 1851,
+              "authorDeathYear": 1891,
+              "basis": "Herman Melville died in 1891 and the work was first published in 1851."
+            },
+            "sampleSeconds": 10,
+            "sizeBytes": 271780,
+            "qualities": {
+              "standard": {
+                "bitrateKbps": 64,
+                "channels": 1,
+                "mimeType": "audio/mpeg",
+                "sizeBytes": 271780
+              },
+              "high": {
+                "bitrateKbps": 128,
+                "channels": 2,
+                "mimeType": "audio/mpeg",
+                "sizeBytes": 544505
+              }
+            },
+            "chapters": [
+              {
+                "index": 1,
+                "title": "Chapter 1",
+                "durationSeconds": 8,
+                "audioSha256": "5919a46d490531361ce89479e91faf331d2ed7a205351a1295e04c3ffdbc52f4",
+                "audio": {
+                  "standard": {
+                    "sizeBytes": 63924,
+                    "sha256": "5919a46d490531361ce89479e91faf331d2ed7a205351a1295e04c3ffdbc52f4"
+                  },
+                  "high": {
+                    "sizeBytes": 128083,
+                    "sha256": "54d49ceacd5e25a6e8cb1fe4e7f8dd5e271bf85cc1e884b081b5631b7350f111"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "title": "Chapter 2",
+                "durationSeconds": 5,
+                "audioSha256": "758bc59f68a8175a7d3f0a03a4641bcab35a1da2452d8c762c221be8a26e0d62",
+                "audio": {
+                  "standard": {
+                    "sizeBytes": 40004,
+                    "sha256": "758bc59f68a8175a7d3f0a03a4641bcab35a1da2452d8c762c221be8a26e0d62"
+                  },
+                  "high": {
+                    "sizeBytes": 80128,
+                    "sha256": "ca63bb2293907da4815e9f764fb84c937097fec8b5e74e435e769a210d3c3d89"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "title": "Chapter 3",
+                "durationSeconds": 8,
+                "audioSha256": "27a13240acb624495d07f133e74efae1ea38f70b45b0d9a179e826286649a707",
+                "audio": {
+                  "standard": {
+                    "sizeBytes": 63924,
+                    "sha256": "27a13240acb624495d07f133e74efae1ea38f70b45b0d9a179e826286649a707"
+                  },
+                  "high": {
+                    "sizeBytes": 128083,
+                    "sha256": "79324c49924f677fc0adc9f797464dce8cacc157678f0660372e0694b3cd5400"
+                  }
+                }
+              },
+              {
+                "index": 4,
+                "title": "Chapter 4",
+                "durationSeconds": 5,
+                "audioSha256": "5d4562aff6cf67087ca786536ea2059e9045ce0204b9b382fff09435a8a0c87f",
+                "audio": {
+                  "standard": {
+                    "sizeBytes": 40004,
+                    "sha256": "5d4562aff6cf67087ca786536ea2059e9045ce0204b9b382fff09435a8a0c87f"
+                  },
+                  "high": {
+                    "sizeBytes": 80128,
+                    "sha256": "65ddc84b3290c62d19aec449857cc53ac4ca72d90c690292e260fa8d964b8b23"
+                  }
+                }
+              },
+              {
+                "index": 5,
+                "title": "Chapter 5",
+                "durationSeconds": 8,
+                "audioSha256": "ce70ab0e3477bebb44bbf86acdaf2369261988b140f4bee4cb9991f38b7ca6b9",
+                "audio": {
+                  "standard": {
+                    "sizeBytes": 63924,
+                    "sha256": "ce70ab0e3477bebb44bbf86acdaf2369261988b140f4bee4cb9991f38b7ca6b9"
+                  },
+                  "high": {
+                    "sizeBytes": 128083,
+                    "sha256": "a6d75d6ac4f37df10e9c42932cfb1ed61755f6b6830705cde22cb2c5f0a03c77"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/titles/dracula?marketplace=us"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "id": "dracula",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "narrators": [
+              "Golpo test audio"
+            ],
+            "language": "en",
+            "releaseDate": "1897",
+            "durationSeconds": 30,
+            "creditEligible": true,
+            "marketplaces": [
+              "us",
+              "uk",
+              "de"
+            ],
+            "coverPath": "/v1/titles/dracula/cover",
+            "samplePath": "/v1/titles/dracula/sample",
+            "description": "A solicitor travels to a remote castle in Transylvania and brings back a threat that reaches England. Told through letters, diaries and newspaper cuttings.",
+            "publicDomain": {
+              "firstPublished": 1897,
+              "authorDeathYear": 1912,
+              "basis": "Bram Stoker died in 1912 and the work was first published in 1897."
+            },
+            "sampleSeconds": 10,
+            "sizeBytes": 239404,
+            "qualities": {
+              "standard": {
+                "bitrateKbps": 64,
+                "channels": 1,
+                "mimeType": "audio/mpeg",
+                "sizeBytes": 239404
+              },
+              "high": {
+                "bitrateKbps": 128,
+                "channels": 2,
+                "mimeType": "audio/mpeg",
+                "sizeBytes": 479738
+              }
+            },
+            "chapters": [
+              {
+                "index": 1,
+                "title": "Chapter 1",
+                "durationSeconds": 6,
+                "audioSha256": "f6338b35c31fcf829ff574a68ef1b4ea164a6081b5cab3d71c2a897af14f59ad",
+                "audio": {
+                  "standard": {
+                    "sizeBytes": 47891,
+                    "sha256": "f6338b35c31fcf829ff574a68ef1b4ea164a6081b5cab3d71c2a897af14f59ad"
+                  },
+                  "high": {
+                    "sizeBytes": 95957,
+                    "sha256": "2ff7107b44f98e1a94927858de3c69d3d181547b6d3b7e997bf4ffae8d340f73"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "title": "Chapter 2",
+                "durationSeconds": 9,
+                "audioSha256": "8da591269ce37aae4cb8a23b6075f861b5096f8dc585907fd1eeea244ab501cf",
+                "audio": {
+                  "standard": {
+                    "sizeBytes": 71811,
+                    "sha256": "8da591269ce37aae4cb8a23b6075f861b5096f8dc585907fd1eeea244ab501cf"
+                  },
+                  "high": {
+                    "sizeBytes": 143912,
+                    "sha256": "50518cbf1547bfc72f531ec4cc6965a464d3e9eec6033c15709de40af2d1c714"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "title": "Chapter 3",
+                "durationSeconds": 6,
+                "audioSha256": "e0ff8de7ad805cc9acb897dfddfd8baf2c2a00b2ce4416caef45a7ccf4c5edc2",
+                "audio": {
+                  "standard": {
+                    "sizeBytes": 47891,
+                    "sha256": "e0ff8de7ad805cc9acb897dfddfd8baf2c2a00b2ce4416caef45a7ccf4c5edc2"
+                  },
+                  "high": {
+                    "sizeBytes": 95957,
+                    "sha256": "7d0441cff90bd4ecd6c2fbeaff65ef333ef9a8d1569ba2b9206b699993241f6b"
+                  }
+                }
+              },
+              {
+                "index": 4,
+                "title": "Chapter 4",
+                "durationSeconds": 9,
+                "audioSha256": "c1b60478cc7e525b0bc32a455776c8fff845849041560489dcddf92eda972a3c",
+                "audio": {
+                  "standard": {
+                    "sizeBytes": 71811,
+                    "sha256": "c1b60478cc7e525b0bc32a455776c8fff845849041560489dcddf92eda972a3c"
+                  },
+                  "high": {
+                    "sizeBytes": 143912,
+                    "sha256": "c3e437c5fa524de4ae65106617afe2536b8d3ee1e083511f8d62c820ddfbcf70"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/titles/moby-dick?marketplace=uk"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "title-not-available",
+            "message": "the title is not on sale in marketplace uk"
+          }
+        }
+      }
+    }
+  ]
+}

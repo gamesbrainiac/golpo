@@ -1,0 +1,576 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/titles?marketplace=us"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "marketplace": "us",
+            "total": 10,
+            "items": [
+              {
+                "id": "a-christmas-carol",
+                "title": "A Christmas Carol",
+                "authors": [
+                  "Charles Dickens"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1843",
+                "durationSeconds": 21,
+                "creditEligible": false,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/a-christmas-carol/cover",
+                "samplePath": "/v1/titles/a-christmas-carol/sample"
+              },
+              {
+                "id": "alice-in-wonderland",
+                "title": "Alice's Adventures in Wonderland",
+                "authors": [
+                  "Lewis Carroll"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1865",
+                "durationSeconds": 27,
+                "series": {
+                  "name": "Alice",
+                  "position": 1
+                },
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/alice-in-wonderland/cover",
+                "samplePath": "/v1/titles/alice-in-wonderland/sample"
+              },
+              {
+                "id": "dracula",
+                "title": "Dracula",
+                "authors": [
+                  "Bram Stoker"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1897",
+                "durationSeconds": 30,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/dracula/cover",
+                "samplePath": "/v1/titles/dracula/sample"
+              },
+              {
+                "id": "frankenstein",
+                "title": "Frankenstein; or, The Modern Prometheus",
+                "authors": [
+                  "Mary Shelley"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1818",
+                "durationSeconds": 26,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk"
+                ],
+                "coverPath": "/v1/titles/frankenstein/cover",
+                "samplePath": "/v1/titles/frankenstein/sample"
+              },
+              {
+                "id": "great-expectations",
+                "title": "Great Expectations",
+                "authors": [
+                  "Charles Dickens"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1861",
+                "durationSeconds": 36,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/great-expectations/cover",
+                "samplePath": "/v1/titles/great-expectations/sample"
+              },
+              {
+                "id": "jane-eyre",
+                "title": "Jane Eyre",
+                "authors": [
+                  "Charlotte Brontë"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1847",
+                "durationSeconds": 44,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk"
+                ],
+                "coverPath": "/v1/titles/jane-eyre/cover",
+                "samplePath": "/v1/titles/jane-eyre/sample"
+              },
+              {
+                "id": "moby-dick",
+                "title": "Moby-Dick; or, The Whale",
+                "authors": [
+                  "Herman Melville"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1851",
+                "durationSeconds": 34,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us"
+                ],
+                "coverPath": "/v1/titles/moby-dick/cover",
+                "samplePath": "/v1/titles/moby-dick/sample"
+              },
+              {
+                "id": "pride-and-prejudice",
+                "title": "Pride and Prejudice",
+                "authors": [
+                  "Jane Austen"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1813",
+                "durationSeconds": 36,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/pride-and-prejudice/cover",
+                "samplePath": "/v1/titles/pride-and-prejudice/sample"
+              },
+              {
+                "id": "tom-sawyer",
+                "title": "The Adventures of Tom Sawyer",
+                "authors": [
+                  "Mark Twain"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1876",
+                "durationSeconds": 30,
+                "series": {
+                  "name": "Tom Sawyer and Huckleberry Finn",
+                  "position": 1
+                },
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/tom-sawyer/cover",
+                "samplePath": "/v1/titles/tom-sawyer/sample"
+              },
+              {
+                "id": "wuthering-heights",
+                "title": "Wuthering Heights",
+                "authors": [
+                  "Emily Brontë"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1847",
+                "durationSeconds": 34,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/wuthering-heights/cover",
+                "samplePath": "/v1/titles/wuthering-heights/sample"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/titles?marketplace=us&q=dracula"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "marketplace": "us",
+            "total": 1,
+            "items": [
+              {
+                "id": "dracula",
+                "title": "Dracula",
+                "authors": [
+                  "Bram Stoker"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1897",
+                "durationSeconds": 30,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/dracula/cover",
+                "samplePath": "/v1/titles/dracula/sample"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/titles?marketplace=us&q=zzz-no-such-title"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "marketplace": "us",
+            "total": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/titles?marketplace=uk"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "marketplace": "uk",
+            "total": 12,
+            "items": [
+              {
+                "id": "a-christmas-carol",
+                "title": "A Christmas Carol",
+                "authors": [
+                  "Charles Dickens"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1843",
+                "durationSeconds": 21,
+                "creditEligible": false,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/a-christmas-carol/cover",
+                "samplePath": "/v1/titles/a-christmas-carol/sample"
+              },
+              {
+                "id": "alice-in-wonderland",
+                "title": "Alice's Adventures in Wonderland",
+                "authors": [
+                  "Lewis Carroll"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1865",
+                "durationSeconds": 27,
+                "series": {
+                  "name": "Alice",
+                  "position": 1
+                },
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/alice-in-wonderland/cover",
+                "samplePath": "/v1/titles/alice-in-wonderland/sample"
+              },
+              {
+                "id": "dracula",
+                "title": "Dracula",
+                "authors": [
+                  "Bram Stoker"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1897",
+                "durationSeconds": 30,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/dracula/cover",
+                "samplePath": "/v1/titles/dracula/sample"
+              },
+              {
+                "id": "frankenstein",
+                "title": "Frankenstein; or, The Modern Prometheus",
+                "authors": [
+                  "Mary Shelley"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1818",
+                "durationSeconds": 26,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk"
+                ],
+                "coverPath": "/v1/titles/frankenstein/cover",
+                "samplePath": "/v1/titles/frankenstein/sample"
+              },
+              {
+                "id": "great-expectations",
+                "title": "Great Expectations",
+                "authors": [
+                  "Charles Dickens"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1861",
+                "durationSeconds": 36,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/great-expectations/cover",
+                "samplePath": "/v1/titles/great-expectations/sample"
+              },
+              {
+                "id": "jane-eyre",
+                "title": "Jane Eyre",
+                "authors": [
+                  "Charlotte Brontë"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1847",
+                "durationSeconds": 44,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk"
+                ],
+                "coverPath": "/v1/titles/jane-eyre/cover",
+                "samplePath": "/v1/titles/jane-eyre/sample"
+              },
+              {
+                "id": "kinder-und-hausmaerchen",
+                "title": "Kinder- und Hausmärchen",
+                "authors": [
+                  "Jacob Grimm",
+                  "Wilhelm Grimm"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "de",
+                "releaseDate": "1812",
+                "durationSeconds": 26,
+                "creditEligible": true,
+                "marketplaces": [
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/kinder-und-hausmaerchen/cover",
+                "samplePath": "/v1/titles/kinder-und-hausmaerchen/sample"
+              },
+              {
+                "id": "madame-bovary",
+                "title": "Madame Bovary",
+                "authors": [
+                  "Gustave Flaubert"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "fr",
+                "releaseDate": "1857",
+                "durationSeconds": 26,
+                "creditEligible": true,
+                "marketplaces": [
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/madame-bovary/cover",
+                "samplePath": "/v1/titles/madame-bovary/sample"
+              },
+              {
+                "id": "pride-and-prejudice",
+                "title": "Pride and Prejudice",
+                "authors": [
+                  "Jane Austen"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1813",
+                "durationSeconds": 36,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/pride-and-prejudice/cover",
+                "samplePath": "/v1/titles/pride-and-prejudice/sample"
+              },
+              {
+                "id": "the-picture-of-dorian-gray",
+                "title": "The Picture of Dorian Gray",
+                "authors": [
+                  "Oscar Wilde"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1890",
+                "durationSeconds": 26,
+                "creditEligible": true,
+                "marketplaces": [
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/the-picture-of-dorian-gray/cover",
+                "samplePath": "/v1/titles/the-picture-of-dorian-gray/sample"
+              },
+              {
+                "id": "through-the-looking-glass",
+                "title": "Through the Looking-Glass",
+                "authors": [
+                  "Lewis Carroll"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1871",
+                "durationSeconds": 27,
+                "series": {
+                  "name": "Alice",
+                  "position": 2
+                },
+                "creditEligible": true,
+                "marketplaces": [
+                  "uk"
+                ],
+                "coverPath": "/v1/titles/through-the-looking-glass/cover",
+                "samplePath": "/v1/titles/through-the-looking-glass/sample"
+              },
+              {
+                "id": "wuthering-heights",
+                "title": "Wuthering Heights",
+                "authors": [
+                  "Emily Brontë"
+                ],
+                "narrators": [
+                  "Golpo test audio"
+                ],
+                "language": "en",
+                "releaseDate": "1847",
+                "durationSeconds": 34,
+                "creditEligible": true,
+                "marketplaces": [
+                  "us",
+                  "uk",
+                  "de"
+                ],
+                "coverPath": "/v1/titles/wuthering-heights/cover",
+                "samplePath": "/v1/titles/wuthering-heights/sample"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

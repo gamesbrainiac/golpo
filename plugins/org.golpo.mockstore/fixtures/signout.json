@@ -1,0 +1,112 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/revoke",
+        "body": {
+          "form": [
+            [
+              "token",
+              "refresh-signout"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "pragma": "no-cache"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/revoke",
+        "body": {
+          "form": [
+            [
+              "token",
+              "refresh-signout-offline"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "failure": {
+        "reason": "offline"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/revoke",
+        "body": {
+          "form": [
+            [
+              "token",
+              "refresh-signout-revoked"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "pragma": "no-cache"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "refresh_token"
+            ],
+            [
+              "refresh_token",
+              "refresh-signout-revoked"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "error": "invalid_grant",
+            "error_description": "the refresh token is invalid, expired or revoked"
+          }
+        }
+      }
+    }
+  ]
+}

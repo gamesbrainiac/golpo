@@ -1,0 +1,211 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/v1/purchases",
+        "headers": {
+          "authorization": "Bearer access-already-owned",
+          "idempotency-key": "T8AAAAAAAAAAAAAAAAAAAA"
+        },
+        "body": {
+          "json": {
+            "titleId": "dracula",
+            "method": "credit"
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "already-owned",
+            "message": "the account already owns this title"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/v1/purchases",
+        "headers": {
+          "authorization": "Bearer access-buy",
+          "idempotency-key": "T1AAAAAAAAAAAAAAAAAAAA"
+        },
+        "body": {
+          "json": {
+            "titleId": "moby-dick",
+            "method": "credit"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "id": "pur_90da23d8b17f3f1928856ee9",
+            "titleId": "moby-dick",
+            "method": "credit",
+            "credits": 1,
+            "marketplace": "us",
+            "status": "owned",
+            "purchasedAt": "2026-01-01T00:00:00.000Z",
+            "balance": 2
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/v1/purchases",
+        "headers": {
+          "authorization": "Bearer access-buy",
+          "idempotency-key": "T1AAAAAAAAAAAAAAAAAAAA"
+        },
+        "body": {
+          "json": {
+            "titleId": "moby-dick",
+            "method": "credit"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "idempotent-replayed": "true"
+        },
+        "body": {
+          "json": {
+            "id": "pur_90da23d8b17f3f1928856ee9",
+            "titleId": "moby-dick",
+            "method": "credit",
+            "credits": 1,
+            "marketplace": "us",
+            "status": "owned",
+            "purchasedAt": "2026-01-01T00:00:00.000Z",
+            "balance": 2
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/v1/purchases",
+        "headers": {
+          "authorization": "Bearer access-buy",
+          "idempotency-key": "T7AAAAAAAAAAAAAAAAAAAA"
+        },
+        "body": {
+          "json": {
+            "titleId": "a-christmas-carol",
+            "method": "credit"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "not-credit-eligible",
+            "message": "the title cannot be acquired with a credit"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/v1/purchases",
+        "headers": {
+          "authorization": "Bearer access-insufficient",
+          "idempotency-key": "T2AAAAAAAAAAAAAAAAAAAA"
+        },
+        "body": {
+          "json": {
+            "titleId": "moby-dick",
+            "method": "credit"
+          }
+        }
+      },
+      "response": {
+        "status": 402,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "insufficient-credits",
+            "message": "the account does not have enough credits"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/v1/purchases",
+        "headers": {
+          "authorization": "Bearer access-retry",
+          "idempotency-key": "T3AAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "failure": {
+        "reason": "timeout"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/v1/purchases",
+        "headers": {
+          "authorization": "Bearer access-retry",
+          "idempotency-key": "T3AAAAAAAAAAAAAAAAAAAA"
+        },
+        "body": {
+          "json": {
+            "titleId": "moby-dick",
+            "method": "credit"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "id": "pur_5ad1bed49c02a62bbc11621c",
+            "titleId": "moby-dick",
+            "method": "credit",
+            "credits": 1,
+            "marketplace": "us",
+            "status": "owned",
+            "purchasedAt": "2026-01-01T00:00:00.000Z",
+            "balance": 2
+          }
+        }
+      }
+    }
+  ]
+}

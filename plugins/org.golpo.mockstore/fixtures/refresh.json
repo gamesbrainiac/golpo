@@ -1,0 +1,209 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/account",
+        "headers": {
+          "authorization": "Bearer access-refresh-ok"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "www-authenticate": "Bearer realm=\"golpo-mock-store\", error=\"invalid_token\""
+        },
+        "body": {
+          "json": {
+            "error": "invalid_token",
+            "message": "a valid access token is required"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "refresh_token"
+            ],
+            [
+              "refresh_token",
+              "refresh-refresh-ok"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-refresh-ok-2",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-refresh-ok-2"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/account",
+        "headers": {
+          "authorization": "Bearer access-refresh-revoked"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "www-authenticate": "Bearer realm=\"golpo-mock-store\", error=\"invalid_token\""
+        },
+        "body": {
+          "json": {
+            "error": "invalid_token",
+            "message": "a valid access token is required"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "refresh_token"
+            ],
+            [
+              "refresh_token",
+              "refresh-refresh-revoked"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "error": "invalid_grant",
+            "error_description": "the refresh token is invalid, expired or revoked"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/account",
+        "headers": {
+          "authorization": "Bearer access-refresh-burst"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "www-authenticate": "Bearer realm=\"golpo-mock-store\", error=\"invalid_token\""
+        },
+        "body": {
+          "json": {
+            "error": "invalid_token",
+            "message": "a valid access token is required"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library",
+        "headers": {
+          "authorization": "Bearer access-refresh-burst"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "www-authenticate": "Bearer realm=\"golpo-mock-store\", error=\"invalid_token\""
+        },
+        "body": {
+          "json": {
+            "error": "invalid_token",
+            "message": "a valid access token is required"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "refresh_token"
+            ],
+            [
+              "refresh_token",
+              "refresh-refresh-burst"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-refresh-burst-2",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-refresh-burst-2"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library",
+        "headers": {
+          "authorization": "Bearer access-refresh-burst-2"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, private",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "total": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library",
+        "headers": {
+          "authorization": "Bearer access-mixed"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, private",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "total": 1,
+            "items": [
+              {
+                "purchaseId": "pur_d5b731eb845ea4d27247a251",
+                "titleId": "dracula",
+                "title": "Dracula",
+                "authors": [
+                  "Bram Stoker"
+                ],
+                "coverPath": "/v1/titles/dracula/cover",
+                "samplePath": "/v1/titles/dracula/sample",
+                "method": "credit",
+                "marketplace": "us",
+                "purchasedAt": "2026-01-01T00:00:00.000Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library",
+        "headers": {
+          "authorization": "Bearer access-credit-offered"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, private",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "total": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library",
+        "headers": {
+          "authorization": "Bearer access-no-credits"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, private",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "total": 0,
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library",
+        "headers": {
+          "authorization": "Bearer access-already-owned"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, private",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "total": 1,
+            "items": [
+              {
+                "purchaseId": "pur_c31684a0bd0bef69e96eed03",
+                "titleId": "dracula",
+                "title": "Dracula",
+                "authors": [
+                  "Bram Stoker"
+                ],
+                "coverPath": "/v1/titles/dracula/cover",
+                "samplePath": "/v1/titles/dracula/sample",
+                "method": "credit",
+                "marketplace": "us",
+                "purchasedAt": "2026-01-01T00:00:00.000Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library",
+        "headers": {
+          "authorization": "Bearer access-retry"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, private",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "total": 1,
+            "items": [
+              {
+                "purchaseId": "pur_5ad1bed49c02a62bbc11621c",
+                "titleId": "moby-dick",
+                "title": "Moby-Dick; or, The Whale",
+                "authors": [
+                  "Herman Melville"
+                ],
+                "coverPath": "/v1/titles/moby-dick/cover",
+                "samplePath": "/v1/titles/moby-dick/sample",
+                "method": "credit",
+                "marketplace": "us",
+                "purchasedAt": "2026-01-01T00:00:00.000Z"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

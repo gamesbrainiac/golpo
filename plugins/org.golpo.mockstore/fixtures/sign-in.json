@@ -1,0 +1,1245 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-signin"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-signin",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-signin"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-unverified"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-unverified",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-unverified"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-exchange-rejected"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "error": "invalid_grant",
+            "error_description": "the authorization code is invalid, expired or already used"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-refresh-ok"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-refresh-ok",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-refresh-ok"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-refresh-revoked"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-refresh-revoked",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-refresh-revoked"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-refresh-burst"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-refresh-burst",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-refresh-burst"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-summary"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-summary",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-summary"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-mixed"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-mixed",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-mixed"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-credit-offered"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-credit-offered",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-credit-offered"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-no-credits"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-no-credits",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-no-credits"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-already-owned"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-already-owned",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-already-owned"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-buy"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-buy",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-buy"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-insufficient"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-insufficient",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-insufficient"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-retry"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-retry",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-retry"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-download"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-download",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-download"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-not-owned"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-not-owned",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-not-owned"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-key-logs"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-key-logs",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-key-logs"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-resume"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-resume",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-resume"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-quality"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-quality",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-quality"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-defaults"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-defaults",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-defaults"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-signout"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-signout",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-signout"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-signout-offline"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-signout-offline",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-signout-offline"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-signout-revoked"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-signout-revoked",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-signout-revoked"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-rate-limited"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-rate-limited",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-rate-limited"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-unavailable"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-unavailable",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-unavailable"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-slow"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-slow",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-slow"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://mock-store.golpo.test/oauth/token",
+        "body": {
+          "form": [
+            [
+              "grant_type",
+              "authorization_code"
+            ],
+            [
+              "code",
+              "code-offline"
+            ],
+            [
+              "code_verifier",
+              "[REDACTED]"
+            ],
+            [
+              "redirect_uri",
+              "golpo-plugin://callback/org.golpo.mockstore"
+            ],
+            [
+              "client_id",
+              "org.golpo.mockstore"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8",
+          "pragma": "no-cache"
+        },
+        "body": {
+          "json": {
+            "access_token": "access-offline",
+            "token_type": "Bearer",
+            "expires_in": 900,
+            "refresh_token": "refresh-offline"
+          }
+        }
+      }
+    }
+  ]
+}
