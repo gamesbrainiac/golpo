@@ -28,6 +28,7 @@ export 'src/install/package_verifier.dart';
 export 'src/install/permission_diff.dart';
 export 'src/install/plugin_state.dart';
 export 'src/install/publisher_keys.dart';
+export 'src/install/remove.dart';
 export 'src/install/rotation_source.dart';
 export 'src/install/signature_file.dart';
 export 'src/install/store_policy.dart';

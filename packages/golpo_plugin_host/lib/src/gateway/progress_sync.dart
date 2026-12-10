@@ -114,6 +114,9 @@ final class ProgressSyncRecord {
 abstract interface class ProgressSyncState {
   Future<ProgressSyncRecord> load(String pluginId);
   Future<void> save(String pluginId, ProgressSyncRecord record);
+
+  /// Forgets the record of [pluginId] (plugin removal, task 5.9).
+  Future<void> deleteForPlugin(String pluginId);
 }
 
 final class InMemoryProgressSyncState implements ProgressSyncState {
@@ -126,6 +129,10 @@ final class InMemoryProgressSyncState implements ProgressSyncState {
   @override
   Future<void> save(String pluginId, ProgressSyncRecord record) async =>
       _records[pluginId] = record;
+
+  @override
+  Future<void> deleteForPlugin(String pluginId) async =>
+      _records.remove(pluginId);
 }
 
 enum ProgressSyncOutcome {

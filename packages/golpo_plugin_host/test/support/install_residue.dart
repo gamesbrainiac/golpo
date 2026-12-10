@@ -87,9 +87,34 @@ Future<void> expectNoResidue(
   expect(after.rows, before.rows, reason: 'rows left behind');
 }
 
+/// The `plugin_*` tables that have a `plugin_id` column, sorted (what a
+/// removal must clear one plugin's rows from; task 5.9 compares it with the
+/// tables its test seeds, so a new table cannot be forgotten).
+Future<List<String>> pluginIdTables(LibraryDatabase db) async {
+  final tables = await db
+      .customSelect(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND name LIKE 'plugin\\_%' ESCAPE '\\' ORDER BY name",
+      )
+      .get();
+  final keyed = <String>[];
+  for (final t in tables) {
+    final name = t.read<String>('name');
+    final n = await db
+        .customSelect(
+          'SELECT COUNT(*) AS n FROM pragma_table_info(?) '
+          "WHERE name = 'plugin_id'",
+          variables: [Variable<String>(name)],
+        )
+        .getSingle();
+    if (n.read<int>('n') > 0) keyed.add(name);
+  }
+  return keyed;
+}
+
 /// Asserts that nothing exists for [pluginId]: no `plugins/<id>` entry (in
-/// any letter case), nothing in `staging/`, and no row with that plugin id
-/// in any `plugin_*` table.
+/// any letter case), no `removals/<id>` marker, nothing in `staging/`, and
+/// no row with that plugin id in any `plugin_*` table.
 Future<void> expectNoTraceOf(
   Directory root,
   LibraryDatabase db,
@@ -102,10 +127,11 @@ Future<void> expectNoTraceOf(
       (p) =>
           p.toLowerCase() == lower ||
           p.toLowerCase().startsWith('$lower/') ||
+          p.toLowerCase() == 'removals/${pluginId.toLowerCase()}' ||
           p.startsWith('staging/'),
     ),
     isEmpty,
-    reason: 'files of $pluginId left behind',
+    reason: 'files or a pending-removal marker of $pluginId left behind',
   );
   final tables = await db
       .customSelect(

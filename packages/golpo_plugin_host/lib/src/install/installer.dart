@@ -690,6 +690,15 @@ Future<void> _deleteQuietly(String path) async {
   }
 }
 
+/// Runs [body] under the root lock every installer of [layout]'s root takes
+/// for its commits and recovery (plugin removal, task 5.9, uses it so it
+/// cannot interleave with an install or update). Not re-entrant: [body] must
+/// not call [PluginInstaller.install] or [PluginInstaller.recover].
+Future<T> runUnderInstallLock<T>(
+  InstallLayout layout,
+  Future<T> Function() body,
+) => _rootStates.putIfAbsent(layout.root.path, _RootState.new).lock.run(body);
+
 /// Per-root state shared by every installer of one root in this isolate.
 final class _RootState {
   final lock = _Lock();
