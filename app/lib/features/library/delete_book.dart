@@ -2,28 +2,72 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
 
-/// Deletes the book [bookId] from the library: the one path every delete
-/// goes through, so none can forget a step (add-library design 14).
+/// The file system deletes remove files with: `dart:io` in the app, replaced
+/// in tests (real file I/O never completes inside `testWidgets`).
+final libraryFileSystemProvider = Provider<ImportFileSystem>(
+  (ref) => const IoImportFileSystem(),
+);
+
+/// The core deleter over the open library, the storage root and the player.
+final libraryDeleterProvider = FutureProvider<LibraryDeleter>((ref) async {
+  return LibraryDeleter(
+    repository: await ref.watch(libraryRepositoryProvider.future),
+    resolver: await ref.watch(storageResolverProvider.future),
+    fileSystem: ref.watch(libraryFileSystemProvider),
+    launcher: ref.watch(bookLauncherProvider),
+  );
+});
+
+/// Deletes the book or folder [itemId] with its files: the one path every
+/// delete goes through (add-library design 14), so none can forget a step.
 ///
-/// 1. The player unloads it when it is the loaded book (`BookLauncher.unload`:
-///    playback stops, the position is saved, the mini player and the
-///    notification go away).
-/// 2. The repository deletes it (progress, files rows and chapters cascade).
-/// 3. Its availability result is forgotten.
+/// Through [LibraryDeleter.delete]:
+/// 1. the player unloads every affected book that is loaded
+///    (`BookLauncher.unload`: playback stops, the position is saved, the mini
+///    player and the notification go away), before any file is touched, so a
+///    folder that holds the loaded book is covered;
+/// 2. each book's audio directory is removed, then its row with its progress
+///    and feature data, then its cover; a file that cannot be removed leaves
+///    the book in the library and the result says which one;
+/// 3. the availability result of every deleted book is forgotten.
 ///
-/// The delete UI with its confirmation, the removal of the audio files from
-/// storage and the failure handling arrive with add-library task 3.12
-/// (LIB-312), which calls this. For a folder, that task must unload a loaded
-/// book inside it as well.
-final deleteBookProvider = Provider<Future<void> Function(String bookId)>((
+/// The list is a live query, so it refreshes by itself. The confirmation and
+/// the failure message are `confirmAndDelete` in `delete_flow.dart`. The
+/// missing-file dialog's "Remove from library" (add-library task 1.10) calls
+/// this with the book id.
+final deleteBookProvider = Provider<Future<DeleteResult> Function(String id)>((
   ref,
 ) {
-  return (bookId) async {
-    await ref.read(bookLauncherProvider).unload(bookId);
-    final repository = await ref.read(libraryRepositoryProvider.future);
-    await repository.delete(bookId);
+  return (id) async {
+    final deleter = await ref.read(libraryDeleterProvider.future);
+    final result = await deleter.delete(id);
+    final gone = switch (result) {
+      DeleteCompleted(:final deletedBookIds) => deletedBookIds,
+      DeleteCompletedWithLeftovers(:final deletedBookIds) => deletedBookIds,
+      DeleteFailed(:final deletedBookIds) => deletedBookIds,
+    };
     final availability = await ref.read(libraryAvailabilityProvider.future);
-    availability.forget(bookId);
+    for (final bookId in gone) {
+      availability.forget(bookId);
+    }
+    return result;
   };
+});
+
+/// The same path for a folder (a folder and everything in it).
+final deleteFolderProvider = deleteBookProvider;
+
+/// Retries the leftovers of earlier deletes once per run, after the first
+/// frame (the database provider waits for it). A failure is not fatal: the
+/// next start tries again.
+final deleteLeftoverSweepProvider = FutureProvider<void>((ref) async {
+  try {
+    final deleter = await ref.watch(libraryDeleterProvider.future);
+    await deleter.sweepLeftovers();
+  } on Object {
+    // Leftovers are removed on the next start.
+  }
 });

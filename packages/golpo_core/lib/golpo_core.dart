@@ -18,6 +18,7 @@ export 'library/db/migration_runner.dart';
 export 'library/db/migrations/core_migrations.dart';
 export 'library/db/migrations/library_migration.dart';
 export 'library/db/tables.dart';
+export 'library/delete/library_deleter.dart';
 export 'library/drift_library_repository.dart';
 export 'library/drift_progress_store.dart';
 export 'library/import/chunked_copy.dart';

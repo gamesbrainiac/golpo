@@ -2,7 +2,6 @@
 Feature: Delete with file removal
   Deleting a book removes its data and its audio files from the device.
 
-  @wip @LIB-312
   Scenario: Delete a book and its files
     Given the library holds the book "Dune" with progress, a bookmark and an audio file
     When the user deletes the book "Dune" and confirms
@@ -10,14 +9,12 @@ Feature: Delete with file removal
     And its progress and bookmark are removed
     And its audio file is removed from the device
 
-  @wip @LIB-312
   Scenario: Delete the book that is playing
     Given the library holds the book "Dune" with an audio file
     And the book "Dune" is loaded in the player
     When the user deletes the book "Dune" and confirms
     Then playback stops and the player unloads the book before its audio file is removed
 
-  @wip @LIB-312
   Scenario: Delete failure
     Given the library holds the book "Dune" with an audio file that cannot be removed
     When the user deletes the book "Dune" and confirms

@@ -155,4 +155,31 @@ abstract interface class LibraryRepository {
   /// Deletes a book or folder; a folder takes everything inside it along, and
   /// the siblings close up. Progress, files and chapters cascade.
   Future<void> delete(String id);
+
+  /// What [delete] of [id] would remove: the books at or below it (a book is
+  /// its own only entry) and the folders below it, not counting [id] itself.
+  /// Empty (`exists` false) for an unknown id. Read only; the confirmation
+  /// dialog shows these counts.
+  Future<DeletionImpact> deletionImpact(String id);
+}
+
+/// The scope of a delete, from [LibraryRepository.deletionImpact].
+final class DeletionImpact {
+  const DeletionImpact({
+    required this.exists,
+    this.bookIds = const [],
+    this.folderCount = 0,
+  });
+
+  /// Whether the item exists at all.
+  final bool exists;
+
+  /// Ids of every book that would go, ordered by id.
+  final List<String> bookIds;
+
+  /// Folders below the item that would go (the item itself is not counted).
+  final int folderCount;
+
+  /// Number of books that would go.
+  int get bookCount => bookIds.length;
 }
