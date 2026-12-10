@@ -205,6 +205,62 @@ void main() {
     });
   });
 
+  group('Android backup exclusions (plugin secure storage, PLG-307)', () {
+    // The shared-preferences files flutter_secure_storage writes with the
+    // app's options (default names: no storageNamespace or
+    // sharedPreferencesName, asserted in
+    // test/platform/secure_storage/flutter_secure_key_value_store_test.dart).
+    const secureFiles = [
+      'FlutterSecureStorage.xml',
+      'FlutterSecureKeyStorage.xml',
+      'FlutterSecureStorageConfiguration.xml',
+      'FlutterSecureStorageConfiguration:FlutterSecureStorage.xml',
+    ];
+    final application = _element(manifest, 'application', 'android:label')!;
+
+    Set<String> excluded(String xml) =>
+        RegExp(r'<exclude\s+domain="sharedpref"\s+path="([^"]+)"\s*/>')
+            .allMatches(xml)
+            .map((m) => m.group(1)!)
+            .toSet();
+
+    test('backup is not switched off and both rule files are referenced', () {
+      expect(application, isNot(contains('android:allowBackup="false"')));
+      expect(
+        application,
+        contains('android:fullBackupContent="@xml/backup_rules"'),
+        reason: 'Android 11 and lower read android:fullBackupContent.',
+      );
+      expect(
+        application,
+        contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+        reason: 'Android 12 and higher read android:dataExtractionRules.',
+      );
+    });
+
+    test('Auto Backup (Android 11 and lower) excludes the secure store', () {
+      final rules = _read('android/app/src/main/res/xml/backup_rules.xml');
+      expect(rules, contains('<full-backup-content>'));
+      expect(excluded(rules), containsAll(secureFiles));
+      expect(rules, isNot(contains('<include')));
+    });
+
+    for (final section in const ['cloud-backup', 'device-transfer']) {
+      test('$section (Android 12 and higher) excludes the secure store', () {
+        final rules = _read(
+          'android/app/src/main/res/xml/data_extraction_rules.xml',
+        );
+        final m = RegExp(
+          '<$section>(.*?)</$section>',
+          dotAll: true,
+        ).firstMatch(rules);
+        expect(m, isNotNull, reason: 'data_extraction_rules needs <$section>');
+        expect(excluded(m!.group(1)!), containsAll(secureFiles));
+        expect(m.group(1), isNot(contains('<include')));
+      });
+    }
+  });
+
   group('Android Gradle', () {
     test('minSdk is 26', () {
       expect(

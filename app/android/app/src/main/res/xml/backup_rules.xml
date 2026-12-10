@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup rules for Android 11 and lower (android:fullBackupContent).
+     Only excludes are listed, so everything else is still backed up.
+     Plugin secure storage (flutter_secure_storage, PLG-307): its encrypted
+     values, the wrapped key and its cipher configuration never leave the
+     device. Keep in sync with data_extraction_rules.xml; see
+     docs/platform-config.md. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:FlutterSecureStorage.xml"/>
+</full-backup-content>

@@ -218,6 +218,7 @@ final class PluginScheduler {
     DateTime Function()? wallClock,
     PluginRuntimeFactory? runtimeFactory,
     this.onSuspended,
+    this.beforeLoad,
   }) : store = store ?? InMemorySuspensionStore(),
        clock = clock ?? SystemWatchdogClock(),
        _wallClock = wallClock ?? DateTime.now {
@@ -243,6 +244,12 @@ final class PluginScheduler {
   /// Called for every suspension; must not throw (an exception goes to the
   /// zone).
   final void Function(PluginSuspension suspension)? onSuspended;
+
+  /// Awaited before each load of a plugin's runtime, before any of its code
+  /// runs: the app passes `PluginSecureStorageService.preloadSecrets`, so
+  /// log redaction knows the plugin's stored secrets first (PLG-307). Must
+  /// not throw (an exception fails the call that needed the load).
+  final Future<void> Function(String pluginId)? beforeLoad;
 
   final _slots = <String, _Slot>{};
 
@@ -500,7 +507,15 @@ final class PluginScheduler {
     final rt = slot.runtime;
     pending.runtime = rt;
     try {
-      if (rt.state == PluginRuntimeState.unloaded) await rt.load();
+      if (rt.state == PluginRuntimeState.unloaded) {
+        final hook = beforeLoad;
+        if (hook != null) {
+          await hook(slot.id);
+          // Cancelled, suspended or removed meanwhile.
+          if (pending.isDone) return;
+        }
+        if (rt.state == PluginRuntimeState.unloaded) await rt.load();
+      }
       // Cancelled, suspended or removed while loading.
       if (pending.isDone) return;
       final future = rt.call(pending.entryPoint, pending.args);

@@ -23,5 +23,8 @@ export 'src/runtime/watchdog.dart';
 export 'src/runtime/worker_protocol.dart' show SandboxLimits;
 export 'src/services/address_policy.dart';
 export 'src/services/host_api.dart';
+export 'src/services/host_service_router.dart';
 export 'src/services/plugin_errors.dart';
 export 'src/services/secure_http_client.dart';
+export 'src/services/secure_key_value_store.dart';
+export 'src/services/secure_storage_service.dart';

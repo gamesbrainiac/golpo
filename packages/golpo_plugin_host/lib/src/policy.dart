@@ -300,3 +300,22 @@ const int fetchMaxResponseHeaderBytes = 64 * 1024;
 /// address of the answer is vetted, and one that is not public fails the
 /// request, whether or not it would have been tried.
 const int fetchMaxResolvedAddresses = 16;
+
+/// Most entries one plugin may keep in secure storage: 32 (plugin-host-api
+/// spec, "Private secure storage"). Overwriting an existing key does not
+/// add an entry.
+const int maxSecureStorageEntries = 32;
+
+/// Largest secure-storage value: 8 KB, measured as the UTF-8 length of the
+/// string (plugin-host-api spec, "Private secure storage").
+const int maxSecureStorageValueBytes = 8 * 1024;
+
+/// Longest secure-storage key, in characters. The spec sets no number; keys
+/// are names such as `refresh`, so 64 is generous (key-value storage allows
+/// 256).
+const int maxSecureStorageKeyChars = 64;
+
+/// The `retryAfterSeconds` of the `rate-limited` refusal a secure-storage
+/// call gets while the device keeps the keychain locked (before the first
+/// unlock after a restart). The spec sets no number.
+const int secureStorageLockedRetryAfterSeconds = 60;

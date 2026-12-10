@@ -51,6 +51,9 @@ dependencies:
   audio_session: ^0.2.4
   # Pinned by owner decision (2026-12-10): 13.6.1 was published the day it was added.
   file_picker: 13.4.1
+  # Plugin secure storage (design D6, PLG-307). Pinned: newest release at
+  # least 14 days old when added (11.2.0, published 2026-09-16).
+  flutter_secure_storage: 11.2.0
 
 dev_dependencies:
   flutter_test:

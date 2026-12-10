@@ -15,7 +15,6 @@ Feature: Host API surface and versioning
     When the plugin reads "host.apiVersion"
     Then it reads "1.0"
 
-  @wip @PLG-307
   Scenario: Secure storage absent without permission
     Given a plugin without the "secureStorage" permission
     When the plugin reads "host.secureStorage"
