@@ -7943,24 +7943,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-401 Write `features/mock-store/*.feature` mirroring every mock-store spec scenario (tagged `@mock-store`) with failing step definitions that call the service over HTTP
-status: doing
+status: done
 agent: ref-401
-lease: 2026-12-10T14:21:57Z
 depends: FND-208
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T13:36:57Z
+updated: 2026-12-10T13:52:11Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @mock-store scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @mock-store scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T13:34:06Z lead: moved to ready
 - 2026-12-10T13:36:57Z ref-401: claimed
+- 2026-12-10T13:52:10Z ref-401: checked acceptance item 1
+- 2026-12-10T13:52:10Z ref-401: checked acceptance item 2
+- 2026-12-10T13:52:11Z ref-401: 42 mock-store scenarios, all deferred; trace covered
+- 2026-12-10T13:52:11Z ref-401: done
 
 ### REF-402 Scaffold the TypeScript service with in-memory state loaded from `seed/`, the `/healthz` and `/about` endpoints (including the own-scheme and no-third-party-DRM statement) and the reset function
 status: backlog
