@@ -1,0 +1,495 @@
+// Golpo host API 1.0: the `host` object a plugin program against.
+//
+// Written by hand from `packages/golpo_plugin_host/doc/host-api-v1.md` (section numbers below refer to
+// it). `test/host-types-drift.test.ts` keeps the member names, the error codes and the error reasons
+// equal to that document, and the document is checked against the app's code, so this file describes
+// what the app provides and nothing else.
+//
+// How `host` is typed. A member that the app grants only for some manifests (`fetch`, `secureStorage`,
+// `auth`) does not exist on `host` at run time for the other plugins (reading it gives `undefined`). The
+// type `Host<G>` mirrors that: `G` says what the manifest grants, and a member that is not granted has
+// the type `NotGranted<"...">`, so calling it is a compile error whose message names the member and the
+// permission it needs. The global `host` is `Host<GolpoHostGrants>`; a plugin project states what its
+// manifest grants once, by merging into the global interface `GolpoHostGrants`:
+//
+//     declare global {
+//       interface GolpoHostGrants { network: true; secureStorage: true; account: true }
+//     }
+//
+// (The `definePlugin` helper and the project template of the SDK do this from the manifest.)
+//
+// Everything that crosses the bridge is JSON (section 3 intro, 6.1): `JsonValue` has no `undefined`
+// array elements, `Date`, `Map`, `Set`, function, symbol or `BigInt`. A property whose value is
+// `undefined` is left out (as `JSON.stringify` does), which is why object properties may be
+// `undefined`.
+
+// ---------------------------------------------------------------------------
+// JSON values.
+
+/** A JSON primitive. Numbers must be finite; the host refuses `NaN` and infinities. */
+export type JsonPrimitive = string | number | boolean | null;
+
+/**
+ * A value that can cross the bridge: JSON. Nesting is at most 32 levels (`maxPluginValueDepth`), at
+ * most 5000 array items in one whole value (`maxPluginValueItems`) and 2 MiB of JSON text
+ * (`maxPluginValueBytes`); a larger value fails with `plugin-fault` reason `output-limit`. A property
+ * set to `undefined` is omitted; an `undefined` array element is refused.
+ *
+ * Declare your own object shapes with `type` aliases: an `interface` has no implicit index signature
+ * and is not assignable to a JSON object.
+ */
+export type JsonValue = JsonPrimitive | readonly JsonValue[] | JsonObject;
+
+/** A JSON object. */
+export interface JsonObject {
+  readonly [key: string]: JsonValue | undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Errors (section 5).
+
+/**
+ * The five error codes (section 5.2). `auth-required`, `not-entitled`, `rate-limited` and `network` are
+ * not faults; `plugin-fault` means the plugin broke the contract or the sandbox limits and counts
+ * toward suspension.
+ */
+export type PluginErrorCode =
+  | 'auth-required'
+  | 'not-entitled'
+  | 'rate-limited'
+  | 'network'
+  | 'plugin-fault';
+
+/** Reasons of `auth-required`: `cancelled` the user closed the sign-in sheet (a plugin may use it), `sign-in-unavailable` no sheet could be shown (the host's). */
+export type AuthRequiredReason = 'cancelled' | 'sign-in-unavailable';
+
+/** Reasons of `not-entitled`: `not-found` (a plugin may use it): the store no longer lists the title. */
+export type NotEntitledReason = 'not-found';
+
+/** Reasons of `rate-limited`, all made by the host (section 5.4). A plugin gives none. */
+export type RateLimitedReason =
+  | 'secure-storage-locked'
+  | 'queue-full'
+  | 'queue-wait'
+  | 'back-off'
+  | 'sign-in-busy';
+
+/** Reasons of `network`, all made by the host (section 5.4). A plugin gives none. */
+export type NetworkReason =
+  | 'offline'
+  | 'insecure-scheme'
+  | 'domain-not-allowed'
+  | 'address-not-allowed'
+  | 'response-too-large'
+  | 'too-many-redirects'
+  | 'dns-failed'
+  | 'connect-failed'
+  | 'tls-failed'
+  | 'timeout'
+  | 'protocol-error'
+  | 'aborted'
+  | 'invalid-json';
+
+/** Reasons of `plugin-fault`, all made by the host (section 5.4). A plugin's own reason on a `plugin-fault` is dropped. */
+export type PluginFaultReason =
+  | 'invalid-request'
+  | 'invalid-argument'
+  | 'storage-quota'
+  | 'host-error'
+  | 'secure-storage-unavailable'
+  | 'host-call-limit'
+  | 'invalid-descriptor'
+  | 'unsupported-cipher'
+  | 'invalid-output'
+  | 'invalid-method'
+  | 'sign-in-domain-not-allowed'
+  | 'exception'
+  | 'cpu-limit'
+  | 'timeout'
+  | 'memory-limit'
+  | 'output-limit'
+  | 'missing-entry-point'
+  | 'runtime-error';
+
+/** The reasons each code can carry on an error a plugin can see (what the host made, or what the plugin made). */
+export interface PluginErrorReasons {
+  readonly 'auth-required': AuthRequiredReason;
+  readonly 'not-entitled': NotEntitledReason;
+  readonly 'rate-limited': RateLimitedReason;
+  readonly network: NetworkReason;
+  readonly 'plugin-fault': PluginFaultReason;
+}
+
+/** Every reason of every code. */
+export type PluginErrorReason = PluginErrorReasons[PluginErrorCode];
+
+/**
+ * An error made by `host.PluginError`, or one the host made when a host call failed (rethrow it
+ * unchanged; test `e.code`). Frozen. Its `message` is plain text of at most 200 characters
+ * (`maxPluginErrorMessageChars`) once the host reports it, with secrets replaced by `[redacted]`.
+ */
+export interface PluginError<C extends PluginErrorCode = PluginErrorCode> extends Error {
+  readonly code: C;
+  readonly message: string;
+  /** Present only when a reason was given (by the plugin from its small vocabulary, or by the host). */
+  readonly reason?: PluginErrorReasons[C];
+  /** Seconds to wait; the host honours it only for `rate-limited` (rounded up, at most 3600). */
+  readonly retryAfterSeconds?: number;
+  readonly stack?: string;
+}
+
+/** Options of the `PluginError` constructor for a code that carries no reason and no retry hint. */
+export interface PluginErrorNoOptions {
+  readonly reason?: undefined;
+  readonly retryAfterSeconds?: undefined;
+}
+
+/** Options of a code whose plugin-made reason is `R`. */
+export interface PluginErrorReasonOptions<R extends string> {
+  readonly reason?: R | undefined;
+  readonly retryAfterSeconds?: undefined;
+}
+
+/** Options of `rate-limited`: a retry hint, no reason. */
+export interface PluginErrorRetryOptions {
+  readonly reason?: undefined;
+  /** Seconds before the host calls the same entry point again. Negative and non-finite values are dropped. */
+  readonly retryAfterSeconds?: number | undefined;
+}
+
+/**
+ * `host.PluginError(code, message?, options?)`: call it with or without `new` and throw the result
+ * (section 3.3, 5.1). Only the reasons a plugin may use are accepted: `cancelled` for `auth-required`
+ * and `not-found` for `not-entitled`; any other reason is dropped by the host. A thrown value that is
+ * not a `PluginError`, and `plugin-fault`, are reported as a fault with reason `exception`. At run time
+ * a `code` that is not a string, a `message` that is neither a string nor `undefined`, or options
+ * that are not an object make the constructor throw a `TypeError`.
+ */
+export interface PluginErrorConstructor {
+  new (
+    code: 'auth-required',
+    message?: string,
+    options?: PluginErrorReasonOptions<'cancelled'> | null,
+  ): PluginError<'auth-required'>;
+  new (
+    code: 'not-entitled',
+    message?: string,
+    options?: PluginErrorReasonOptions<'not-found'> | null,
+  ): PluginError<'not-entitled'>;
+  new (
+    code: 'rate-limited',
+    message?: string,
+    options?: PluginErrorRetryOptions | null,
+  ): PluginError<'rate-limited'>;
+  new (
+    code: 'network',
+    message?: string,
+    options?: PluginErrorNoOptions | null,
+  ): PluginError<'network'>;
+  new (
+    code: 'plugin-fault',
+    message?: string,
+    options?: PluginErrorNoOptions | null,
+  ): PluginError<'plugin-fault'>;
+  (
+    code: 'auth-required',
+    message?: string,
+    options?: PluginErrorReasonOptions<'cancelled'> | null,
+  ): PluginError<'auth-required'>;
+  (
+    code: 'not-entitled',
+    message?: string,
+    options?: PluginErrorReasonOptions<'not-found'> | null,
+  ): PluginError<'not-entitled'>;
+  (
+    code: 'rate-limited',
+    message?: string,
+    options?: PluginErrorRetryOptions | null,
+  ): PluginError<'rate-limited'>;
+  (
+    code: 'network',
+    message?: string,
+    options?: PluginErrorNoOptions | null,
+  ): PluginError<'network'>;
+  (
+    code: 'plugin-fault',
+    message?: string,
+    options?: PluginErrorNoOptions | null,
+  ): PluginError<'plugin-fault'>;
+  readonly prototype: PluginError;
+}
+
+// ---------------------------------------------------------------------------
+// host.fetch (section 3.4).
+
+/** The methods the host allows. `CONNECT` and `TRACE` are refused. The host upper-cases the value first, so lower case is accepted. */
+export type FetchMethod = 'DELETE' | 'GET' | 'HEAD' | 'OPTIONS' | 'PATCH' | 'POST' | 'PUT';
+
+/** How `host.fetch` hands back the body. */
+export type FetchResponseType = 'text' | 'json' | 'bytes';
+
+/** A request body: text (sent as UTF-8) or binary data as standard base64. */
+export type FetchBody = string | { readonly base64: string };
+
+/**
+ * Options of `host.fetch`. Only these four keys exist: any other key is refused with `plugin-fault`
+ * reason `invalid-request`.
+ */
+export interface FetchOptions<R extends FetchResponseType = FetchResponseType> {
+  /** Default `GET`. */
+  readonly method?: FetchMethod | Lowercase<FetchMethod> | undefined;
+  /**
+   * Request headers, string values only. Two names that differ only in case are refused (`duplicate
+   * header name`), as are more than 64 (`fetchMaxRequestHeaders`). The host removes without an error
+   * `accept-encoding`, `connection`, `content-length`, `expect`, `host`, `http2-settings`, `keep-alive`,
+   * `te`, `trailer`, `transfer-encoding`, `upgrade` and every `proxy-*` name. `Cookie` is sent, and
+   * dropped on a redirect to another host.
+   *
+   * `User-Agent` (matched without case): a value of 1 to 256 printable ASCII characters
+   * (`fetchMaxUserAgentChars`) is sent unchanged on every hop. Without one, or with an empty, longer or
+   * non-printable-ASCII value, the host sends `Golpo/<app version> (plugin <plugin id>)`: an unusable
+   * value is replaced, the call does not fail. The host never sends the system client's own
+   * `User-Agent`. It applies to this plugin's `host.fetch` requests only.
+   */
+  readonly headers?: { readonly [name: string]: string } | undefined;
+  readonly body?: FetchBody | undefined;
+  /** Default `text`. */
+  readonly responseType?: R | undefined;
+}
+
+/** The answer of `host.fetch`. A 3xx that was not followed, a 4xx and a 5xx are returned, not thrown. */
+export interface FetchResponse<Body> {
+  /** The HTTP status. */
+  readonly status: number;
+  /** Lower-case names; a repeated header is joined with `, `; `set-cookie` and `set-cookie2` are never included. */
+  readonly headers: { readonly [name: string]: string };
+  /** The final URL after redirects, without the fragment. */
+  readonly url: string;
+  /**
+   * By `responseType`: `text` the decoded text (ISO-8859-1, latin1 or US-ASCII `charset`, else UTF-8, no
+   * byte order mark); `json` the parsed value (`null` for an empty HEAD, 204, 205 or 304 body; invalid
+   * JSON rejects with `network` reason `invalid-json`); `bytes` standard base64 text.
+   */
+  readonly body: Body;
+}
+
+/**
+ * `host.fetch(url, options?)`: one HTTPS request to a host on `permissions.network`. Resolves for every
+ * HTTP answer; rejects with a `PluginError` of code `network` (reasons in `NetworkReason`: offline,
+ * `domain-not-allowed`, `insecure-scheme`, `timeout` after 20 seconds, ...) or `plugin-fault` reason
+ * `invalid-request`. At most 6 requests run at once per plugin, 5 redirects are followed, and a body
+ * over 2 MiB is refused with `response-too-large`.
+ */
+export interface HostFetch {
+  (
+    url: string,
+    options?: FetchOptions<'text'> | null,
+  ): Promise<FetchResponse<string>>;
+  (
+    url: string,
+    options: FetchOptions<'bytes'> & { readonly responseType: 'bytes' },
+  ): Promise<FetchResponse<string>>;
+  /** `responseType: 'json'`, or options whose `responseType` is only known at run time: the body is a JSON value (a string for the other types). */
+  (url: string, options: FetchOptions): Promise<FetchResponse<JsonValue>>;
+}
+
+// ---------------------------------------------------------------------------
+// host.storage, host.secureStorage, host.settings (sections 3.5, 3.7, 3.8).
+
+/**
+ * `host.storage`: the plugin's private key-value store (persists across restarts and updates, wiped
+ * on removal). Keys are 1 to 256 UTF-16 units without NUL or lone surrogates; 1 MiB in total
+ * (`pluginStorageQuotaBytes`), 1000 entries (`maxStorageEntries`). Failures reject with `plugin-fault`
+ * reasons `invalid-argument`, `storage-quota` or `host-error`.
+ */
+export interface HostStorage {
+  /** The stored value, or `null` when the key is absent. */
+  get(key: string): Promise<JsonValue>;
+  /** Stores a JSON value (nesting at most 32 levels, finite numbers). Resolves to `null`. */
+  set(key: string, value: JsonValue): Promise<null>;
+  /** Removes the key; an absent key is ignored. Resolves to `null`. */
+  remove(key: string): Promise<null>;
+  /** The stored keys in UTF-16 code unit order (at most 1000). */
+  keys(): Promise<string[]>;
+}
+
+/**
+ * `host.secureStorage`: a private store in the platform keychain, granted only with
+ * `permissions.secureStorage: true`. Keys are 1 to 64 characters of `A-Z a-z 0-9 _ -`
+ * (`maxSecureStorageKeyChars`), values strings of at most 8 KiB of UTF-8, at most 32 entries.
+ * Failures reject with `plugin-fault` reasons `invalid-argument`, `storage-quota`,
+ * `secure-storage-unavailable` or `host-error`, or `rate-limited` reason `secure-storage-locked`
+ * (retry after 60 seconds).
+ */
+export interface HostSecureStorage {
+  /** The stored string, or `null`. */
+  get(key: string): Promise<string | null>;
+  /** Stores a string. Resolves to `null`. */
+  set(key: string, value: string): Promise<null>;
+  /** Removes the key. Resolves to `null`. */
+  remove(key: string): Promise<null>;
+}
+
+/** The effective value of a setting the manifest declares: a string (also an enum's option), a boolean or an integer. */
+export type SettingValue = string | number | boolean;
+
+/** `host.settings`: the user's value of each setting the manifest declares, or its declared default. */
+export interface HostSettings {
+  /** The effective value, or `null` for a key the manifest does not declare. */
+  get(key: string): Promise<SettingValue | null>;
+  /** Every declared setting, in declaration order. */
+  all(): Promise<{ readonly [key: string]: SettingValue }>;
+}
+
+// ---------------------------------------------------------------------------
+// host.log (section 3.9).
+
+/** The structured part of a log entry: a JSON object of at most 4000 characters as JSON text; a larger or non-object `fields` is dropped. */
+export type LogFields = JsonObject;
+
+/**
+ * One log method: writes one entry to the plugin's own log and returns nothing (it does not wait). A
+ * non-string message is written as its JSON text, a missing one as an empty string; the message is cut
+ * to 2000 characters. Registered secrets are redacted.
+ */
+export type LogMethod = (message?: JsonValue, fields?: LogFields) => void;
+
+/** `host.log`. */
+export interface HostLog {
+  readonly debug: LogMethod;
+  readonly info: LogMethod;
+  readonly warn: LogMethod;
+  readonly error: LogMethod;
+}
+
+// ---------------------------------------------------------------------------
+// host.auth (section 3.6).
+
+/** The argument of `host.auth.openSignIn`. Any other key, or a second argument, is refused with `plugin-fault` reason `invalid-argument`. */
+export interface SignInOptions {
+  /**
+   * The sign-in start URL: at most 4096 characters, `https` on port 443 without user info, and its host
+   * must be exactly one of `permissions.signIn` (no subdomain). Otherwise the call rejects with
+   * `plugin-fault` reason `sign-in-domain-not-allowed` and no sheet opens.
+   */
+  readonly url: string;
+  /**
+   * Cookie names to capture (at most 16 distinct RFC 6265 tokens of at most 256 characters). Absent,
+   * `null` or empty opens the platform's authentication session and `cookies` is empty; a list opens
+   * Golpo's isolated in-app web view and the named cookies are returned.
+   */
+  readonly captureCookies?: readonly string[] | null | undefined;
+}
+
+/** A cookie captured by a sign-in sheet. */
+export interface SignInCookie {
+  readonly name: string;
+  readonly value: string;
+  /** The `permissions.signIn` host the cookie is for. */
+  readonly domain: string;
+}
+
+/** What `host.auth.openSignIn` resolves to, only when the page navigated to `host.auth.callbackUrl`. */
+export interface SignInResult {
+  /** The callback URL with its query and fragment, as the page sent it. */
+  readonly callbackUrl: string;
+  /** Only the cookies asked for, on `permissions.signIn` hosts, at most 64. Always empty without `captureCookies`. */
+  readonly cookies: readonly SignInCookie[];
+}
+
+/**
+ * `host.auth`: exists only when the manifest declares the `account` capability (and so
+ * `permissions.signIn`). The host shows its own warning first for a plugin that is not first-party.
+ * `openSignIn` rejects with `auth-required` reason `cancelled` (the user closed the sheet) or
+ * `sign-in-unavailable`, `rate-limited` reason `sign-in-busy` (another sheet is open), or `plugin-fault`
+ * reasons `invalid-argument` and `sign-in-domain-not-allowed`. Always send an OAuth `state` and a PKCE
+ * challenge and check `state` before using the code.
+ */
+export interface HostAuth {
+  /** Opens the host-owned sign-in sheet. Its deadline is paused while the user waits, for at most 15 minutes per call. */
+  openSignIn(options: SignInOptions): Promise<SignInResult>;
+  /**
+   * The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect
+   * address, as given. `golpo-plugin://callback/<plugin id>` in the store flavour,
+   * `golpo-open-plugin://callback/<plugin id>` in the open flavour. A string, not a function.
+   */
+  readonly callbackUrl: string;
+}
+
+// ---------------------------------------------------------------------------
+// The `host` object (section 3).
+
+/** What a manifest grants, as far as the host API depends on it. A key that is not `true` grants nothing. */
+export interface HostGrants {
+  /** `permissions.network` lists at least one domain: grants `host.fetch`. */
+  readonly network?: boolean;
+  /** `permissions.secureStorage` is `true`: grants `host.secureStorage`. */
+  readonly secureStorage?: boolean;
+  /** The `account` capability is declared: grants `host.auth`. */
+  readonly account?: boolean;
+}
+
+/** The type of a member the manifest does not grant: it does not exist at run time (`undefined`), and using it is a compile error that names `Why`. */
+export interface NotGranted<Why extends string> {
+  readonly notGranted: Why;
+}
+
+/** The members every plugin has. */
+export interface HostBase {
+  /** The plugin's declared API version, for example `"1.0"`, even on an app that supports a newer minor. */
+  readonly apiVersion: string;
+  /** The error constructor. */
+  readonly PluginError: PluginErrorConstructor;
+  readonly log: HostLog;
+  readonly storage: HostStorage;
+  readonly settings: HostSettings;
+}
+
+/** The member granted by a network domain. */
+export interface HostWithFetch {
+  readonly fetch: HostFetch;
+}
+
+/** The member granted by `permissions.secureStorage`. */
+export interface HostWithSecureStorage {
+  readonly secureStorage: HostSecureStorage;
+}
+
+/** The member granted by the `account` capability. */
+export interface HostWithAccount {
+  readonly auth: HostAuth;
+}
+
+/**
+ * The `host` object for a manifest that grants `G` (API 1.0). The object is frozen: assigning to a
+ * member has no effect, and the types are `readonly`. A member that `G` does not grant has the type
+ * `NotGranted<...>`.
+ */
+export type Host<G extends HostGrants = Record<never, never>> = HostBase &
+  (G extends { readonly network: true }
+    ? HostWithFetch
+    : {
+        readonly fetch: NotGranted<'host.fetch needs a network domain in permissions.network'>;
+      }) &
+  (G extends { readonly secureStorage: true }
+    ? HostWithSecureStorage
+    : {
+        readonly secureStorage: NotGranted<'host.secureStorage needs permissions.secureStorage: true'>;
+      }) &
+  (G extends { readonly account: true }
+    ? HostWithAccount
+    : {
+        readonly auth: NotGranted<'host.auth needs the account capability (and permissions.signIn)'>;
+      });
+
+declare global {
+  /**
+   * What this project's manifest grants. Empty by default; merge into it to say what the manifest
+   * declares (`network: true`, `secureStorage: true`, `account: true`).
+   */
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface GolpoHostGrants {}
+
+  /** The host API of the plugin being written. */
+  const host: Host<GolpoHostGrants>;
+}

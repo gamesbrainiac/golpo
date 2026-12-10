@@ -22,6 +22,38 @@ node bin/golpo-plugin.js --version   # the bin runs dist/, so build first
 
 `npm run check` runs lint, typecheck, `check:policy`, `check:psl`, `check:engine` and the tests; `make check` runs the same steps.
 
+## Types for plugin authors (`types/`)
+
+`types/host.d.ts` describes host API 1.0 exactly as `packages/golpo_plugin_host/doc/host-api-v1.md`
+does: `host.apiVersion`, `fetch` (options, answer, the `User-Agent` rule), `storage`, `secureStorage`,
+`auth` (`openSignIn`, `callbackUrl`), `settings`, `log` and `PluginError` (closed unions of codes and
+reasons, `retryAfterSeconds`). `types/contracts.d.ts` has the shapes a plugin returns (search page, item,
+details with `sampleUrl` and `sizeBytes`, account summary, acquire result, download descriptor with
+`contentKey`, metadata candidates, progress entries, texts). Values that cross the bridge are typed
+`JsonValue`: a `Date`, `Map`, function or `undefined` where JSON is required is a compile error (use `type`
+aliases, not `interface`, for your own JSON shapes).
+
+A member the manifest does not grant does not exist at run time, and its type says why: `host.fetch` needs a
+network domain, `host.secureStorage` needs `permissions.secureStorage`, `host.auth` needs the `account`
+capability. A project states what its manifest grants once, by merging into the global interface:
+
+```ts
+declare global {
+  interface GolpoHostGrants { network: true; secureStorage: true; account: true }
+}
+```
+
+(`Host<G>` is the same type for code that takes a host parameter.) `package.json` points `types` and
+`exports` at `types/index.d.ts` (also `./host` and `./contracts`). `definePlugin` and the entry-point types
+come with task 1.4.
+
+`npm run test:types` compiles `test-types/valid/*` (must compile, with and without
+`exactOptionalPropertyTypes`) and `test-types/wrong-shape/*` (every `// @wrong: <message text>` marker must
+produce that error on the next line and nothing else may fail), and fails if either side is empty or
+missing. `test/host-types-drift.test.ts` (part of `npm test`) keeps the member names and their grants, the
+error codes and reasons, the fetch methods, the content key schemes and the text formats equal to the
+document.
+
 ## Limits and shared vectors
 
 `policy/limits.json` holds the plugin limits and ships in the package. It is generated, never
