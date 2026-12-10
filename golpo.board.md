@@ -98,6 +98,7 @@ agents:
   ply-203: { model: opus, role: builder }
   ply-114: { model: opus, role: builder }
   ply-302: { model: sonnet, role: builder }
+  lib-217: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -1960,17 +1961,24 @@ Log:
 - 2026-12-09T18:29:41Z lib-216: done
 
 ### LIB-217 Implement chapter reading for m4b chapter tracks, ID3 CHAP frames and Opus or FLAC chapter tags, native where no Dart package reads them
-status: backlog
+status: doing
+agent: lib-217
+lease: 2026-12-10T01:56:09Z
 depends: LIB-203
 group: add-library
 priority: urgent
 tags: model:opus, m1, library import
+updated: 2026-12-10T01:11:09Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.17. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library/chapters_test.dart` passes (golden chapter lists per format)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T01:11:00Z lead: moved to ready
+- 2026-12-10T01:11:09Z lib-217: claimed
 
 ### LIB-218 Add the Android watched-folder chooser in Settings with persisted access, the revoked-access state and accessible labels
 status: backlog
@@ -2848,24 +2856,27 @@ Log:
 - 2026-12-09T20:19:49Z ply-301: done
 
 ### PLY-302 Build the full-screen player layout with cover, titles, transport controls and the four-control row
-status: doing
+status: done
 agent: ply-302
-lease: 2026-12-10T01:47:48Z
 depends: PLY-301, PLY-113
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
-updated: 2026-12-10T01:02:48Z
+updated: 2026-12-10T01:16:48Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (layout scenarios green and golden image matches the mockup)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (layout scenarios green and golden image matches the mockup)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T01:02:15Z lead: moved to ready
 - 2026-12-10T01:02:48Z ply-302: claimed
+- 2026-12-10T01:16:47Z ply-302: checked acceptance item 1
+- 2026-12-10T01:16:47Z ply-302: checked acceptance item 2
+- 2026-12-10T01:16:47Z ply-302: full-screen player layout, 3 scenarios green, golden added; commit a53561d
+- 2026-12-10T01:16:48Z ply-302: done
 
 ### PLY-303 Build the scrubber with drag preview, elapsed, remaining and left-in-book times
 status: backlog
