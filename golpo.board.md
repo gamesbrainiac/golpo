@@ -103,6 +103,8 @@ agents:
   ply-204: { model: opus, role: builder }
   ply-306: { model: sonnet, role: builder }
   plg-205: { model: opus, role: builder }
+  ply-305: { model: sonnet, role: builder }
+  ply-207: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1475,17 +1477,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-109 Implement missing-file detection in a background isolate, with partial status for multi-file books
-status: backlog
+status: ready
 depends: LIB-103, LIB-104, LIB-116
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library persistence
+updated: 2026-12-10T01:57:03Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (tests with deleted fixtures flag missing and partial)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T01:57:03Z lead: moved to ready
 
 ### LIB-110 Add missing-file row state with relocate and remove actions, accessible labels
 status: backlog
@@ -2766,17 +2772,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-207 Add the Android 13 notification permission flow (ask once at first play, keep playing when denied)
-status: backlog
+status: done
+agent: ply-207
 depends: PLY-203
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
+updated: 2026-12-10T02:07:20Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags playback-background` passes (permission and label scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags playback-background` passes (permission and label scenarios green)
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T01:57:02Z lead: moved to ready
+- 2026-12-10T02:07:16Z ply-207: claimed
+- 2026-12-10T02:07:19Z ply-207: checked acceptance item 1
+- 2026-12-10T02:07:19Z ply-207: checked acceptance item 2
+- 2026-12-10T02:07:20Z ply-207: done in 1ed6afe: permission port, policy, MainActivity channel, 2 scenarios green
+- 2026-12-10T02:07:20Z ply-207: done
 
 ### PLY-208 Implement headless restore after process death on Android and restore on open on iOS, of the last book, position and speed (not the sleep timer)
 status: backlog
@@ -2947,17 +2963,24 @@ Log:
 - 2026-12-10T01:52:42Z ply-304: done
 
 ### PLY-305 Build the speed picker with presets, 0.05 slider and apply-to-book or default choice
-status: backlog
+status: doing
+agent: ply-305
+lease: 2026-12-10T02:43:09Z
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
+updated: 2026-12-10T01:58:09Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (speed picker scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T01:57:02Z lead: moved to ready
+- 2026-12-10T01:58:09Z ply-305: claimed
 
 ### PLY-306 Build the mini player in the app shell scaffold and the open and dismiss transitions
 status: done
@@ -4149,12 +4172,12 @@ Log:
 ### PLG-205 Implement the per-plugin worker isolate and lifecycle state machine (unloaded, loading, ready, busy, suspended, disposed): hash re-check, single bundle evaluation under limits, required entry-point check per capability
 status: doing
 agent: plg-205
-lease: 2026-12-10T02:26:41Z
+lease: 2026-12-10T02:45:05Z
 depends: PLG-204, PLG-108
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T01:41:41Z
+updated: 2026-12-10T02:00:05Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.5. Model tier: opus.
 
@@ -4165,6 +4188,7 @@ Acceptance:
 Log:
 - 2026-12-10T01:40:57Z lead: moved to ready
 - 2026-12-10T01:41:41Z plg-205: claimed
+- 2026-12-10T02:00:05Z plg-205: heartbeat
 
 ### PLG-206 Implement the main-isolate/worker message protocol and promise bridging (`load`, `call`, `host`, `hostResult`, `hostError`, `result`, `error`, `cancel`, `log`) with pending-job pumping
 status: backlog
