@@ -3,14 +3,16 @@
 ///
 /// Every validator reports all the errors it finds, never throws, and names
 /// the manifest field path of each. Network rules live in
-/// `domain_allowlist.dart` (task 1.4); sign-in domain rules belong to task
-/// 1.18. Each appends its validator to [defaultManifestValidators].
+/// `domain_allowlist.dart` (task 1.4) and sign-in domain rules in
+/// `sign_in_domains.dart` (task 1.18). Each appends its validator to
+/// [defaultManifestValidators].
 library;
 
 import 'domain_allowlist.dart';
 import 'manifest_parser.dart';
 import 'package_error.dart';
 import 'plugin_manifest.dart';
+import 'sign_in_domains.dart';
 
 /// Limits of the manifest rules. Lengths count Unicode code points.
 abstract final class ManifestLimits {
@@ -38,6 +40,7 @@ final List<ManifestValidator> defaultManifestValidators = List.unmodifiable([
   const StoragePermissionValidator(),
   const SettingsSchemaValidator(),
   const NetworkPermissionValidator(),
+  const SignInPermissionValidator(),
 ]);
 
 /// Parses [json] and runs [validators] (by default
@@ -190,7 +193,8 @@ class IdentityValidator implements ManifestValidator {
 ///
 /// Unknown names are rejected while parsing. The companion declaration each
 /// capability needs is checked by [StoragePermissionValidator] (`account`
-/// needs secure storage) and, in task 1.18, the sign-in validator.
+/// needs secure storage) and [SignInPermissionValidator] (`account` needs
+/// sign-in domains).
 class CapabilityValidator implements ManifestValidator {
   const CapabilityValidator();
 

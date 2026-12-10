@@ -339,7 +339,7 @@ Future<List<_Good>> _goodPackages(_Keys k) async {
         'id': 'org.example.account',
         'capabilities': ['search', 'account'],
         'permissions': {
-          'network': ['api.example.org'],
+          'network': ['api.example.org', 'login.example.org'],
           'signIn': ['login.example.org'],
           'secureStorage': true,
         },
@@ -477,7 +477,7 @@ Future<List<_Good>> _goodPackages(_Keys k) async {
             for (var i = 0; i < DomainAllowlist.maxPatterns; i++)
               'host$i.example.org',
           ],
-          'signIn': ['login.example.org'],
+          'signIn': ['host0.example.org'],
           'secureStorage': true,
         },
         'settings': [
@@ -1662,7 +1662,7 @@ Map<String, Object?> _signInManifests() {
           network: ['librivox.org'],
           signIn: ['accounts.example.com'],
         ),
-        invalid(badPermission, 'permissions.signIn', 'accounts.example.com'),
+        invalid(badPermission, 'permissions.signIn[0]', 'accounts.example.com'),
       ),
       item(
         'sign-in-without-account',
@@ -1683,13 +1683,13 @@ Map<String, Object?> _signInManifests() {
           network: store,
           signIn: ['*.mockstore.test'],
         ),
-        invalid(badPermission, 'permissions.signIn', '*.mockstore.test'),
+        invalid(badPermission, 'permissions.signIn[0]', '*.mockstore.test'),
       ),
       item(
         'sign-in-public-suffix',
         'A bare public-suffix sign-in entry (beyond the spec scenarios)',
         manifest(capabilities: account, network: store, signIn: ['*.com']),
-        invalid(badPermission, 'permissions.signIn', '*.com'),
+        invalid(badPermission, 'permissions.signIn[0]', '*.com'),
       ),
       item(
         'sign-in-with-scheme',
@@ -1702,7 +1702,7 @@ Map<String, Object?> _signInManifests() {
         ),
         invalid(
           badPermission,
-          'permissions.signIn',
+          'permissions.signIn[0]',
           'https://login.mockstore.test/signin',
         ),
       ),
@@ -1714,7 +1714,7 @@ Map<String, Object?> _signInManifests() {
           network: ['192.168.1.10'],
           signIn: ['192.168.1.10'],
         ),
-        invalid(badPermission, 'permissions.signIn', '192.168.1.10'),
+        invalid(badPermission, 'permissions.signIn[0]', '192.168.1.10'),
       ),
     ],
   };

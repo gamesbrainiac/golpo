@@ -183,7 +183,7 @@
       "expected": {
         "valid": false,
         "code": "manifest.invalid-permission",
-        "field": "permissions.signIn",
+        "field": "permissions.signIn[0]",
         "value": "accounts.example.com"
       }
     },
@@ -257,7 +257,7 @@
       "expected": {
         "valid": false,
         "code": "manifest.invalid-permission",
-        "field": "permissions.signIn",
+        "field": "permissions.signIn[0]",
         "value": "*.mockstore.test"
       }
     },
@@ -295,7 +295,7 @@
       "expected": {
         "valid": false,
         "code": "manifest.invalid-permission",
-        "field": "permissions.signIn",
+        "field": "permissions.signIn[0]",
         "value": "*.com"
       }
     },
@@ -333,7 +333,7 @@
       "expected": {
         "valid": false,
         "code": "manifest.invalid-permission",
-        "field": "permissions.signIn",
+        "field": "permissions.signIn[0]",
         "value": "https://login.mockstore.test/signin"
       }
     },
@@ -371,7 +371,7 @@
       "expected": {
         "valid": false,
         "code": "manifest.invalid-permission",
-        "field": "permissions.signIn",
+        "field": "permissions.signIn[0]",
         "value": "192.168.1.10"
       }
     }

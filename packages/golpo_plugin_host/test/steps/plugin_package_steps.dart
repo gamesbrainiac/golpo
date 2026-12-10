@@ -6,8 +6,9 @@
 /// `signature_steps.dart`. Every other phrase is a stub that
 /// throws [UnimplementedError], so a scenario that loses its `@wip` tag before
 /// its task lands fails loudly instead of reporting "undefined". The stubs
-/// that remain belong to the unpacked-source (1.14, 1.15, 1.19), sign-in
-/// domain (1.18) and store-safe (PLG-502, 527) tasks. The reload-integrity
+/// that remain belong to the unpacked-source (1.14, 1.15, 1.19) and
+/// store-safe (PLG-502, 527) tasks; the sign-in domain steps (1.18) are
+/// real. The reload-integrity
 /// steps (PLG-205) are real and live in `reload_integrity_steps.dart`.
 library;
 
@@ -51,7 +52,6 @@ const _pluginPackageSteps = <String>[
   'the install fails with error {string}',
   'the package is not shown as unverified',
   'the package is treated as unsigned',
-  'the plugin\'s sign-in domains record {string}',
   'the request for {string} answers HTTP 503',
   'the request for {string} answers not found',
   'the request for {string} times out',
@@ -428,6 +428,18 @@ void _registerManifestSteps(StepRegistry registry) {
       _expect(
         recorded.join(',') == expected.join(','),
         'Expected allowlist $expected but recorded $recorded',
+      );
+    })
+    ..define('the plugin\'s sign-in domains record {string}', (ctx, args) {
+      final expected = _csv(args[0]! as String);
+      final manifest = _validManifest(ctx);
+      final recorded = manifest.permissions.signInDomains;
+      final enforced = SignInDomains.fromManifest(manifest).hosts;
+      _expect(
+        recorded.join(',') == expected.join(',') &&
+            enforced.join(',') == expected.join(','),
+        'Expected sign-in domains $expected but recorded $recorded '
+        '(enforced $enforced)',
       );
     })
     ..define('validation fails with error {string}', (ctx, args) {

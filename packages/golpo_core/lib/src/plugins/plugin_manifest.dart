@@ -6,6 +6,7 @@
 /// consistency), which belong to `ManifestValidator`s.
 library;
 
+import 'host_name.dart';
 import 'manifest_parser.dart';
 import 'versions.dart';
 
@@ -115,13 +116,30 @@ class ManifestPermissions {
     List<String>? signIn,
     required this.secureStorage,
   }) : network = List.unmodifiable(network),
-       signIn = signIn == null ? null : List.unmodifiable(signIn);
+       signIn = signIn == null ? null : List.unmodifiable(signIn),
+       signInDomains = List.unmodifiable([
+         for (final entry in signIn ?? const <String>[])
+           ?normalizeHostName(entry),
+       ]);
 
   /// Allowed network hosts (exact or `*.example.com`). Empty means none.
   final List<String> network;
 
-  /// Hosts the sign-in sheet may open; null when not declared.
+  /// Hosts the sign-in sheet may open, as written; null when not declared.
   final List<String>? signIn;
+
+  /// The canonical sign-in hosts (task 1.18): each [signIn] entry normalised
+  /// by [normalizeHostName] (lowercase ASCII, A-labels, no trailing dot), in
+  /// declared order. This is what the consent screen lists and the sign-in
+  /// service confines the sheet to.
+  ///
+  /// Derived from [signIn], so not part of equality or [toJson]. It is only
+  /// meaningful on a manifest that passed `SignInPermissionValidator` (which
+  /// guarantees every entry is an exact, distinct, network-allowed host);
+  /// entries that do not normalise (a wildcard, a URL, an IP literal) are
+  /// left out here so an unvalidated model can never widen it. The sign-in service
+  /// builds `SignInDomains.fromManifest`, which re-runs the validation.
+  final List<String> signInDomains;
 
   /// Whether the plugin may use secure storage.
   final bool secureStorage;

@@ -6,6 +6,7 @@ Feature: Declared capabilities
   Scenario: Known capabilities accepted
     Given a valid manifest
     And the manifest declares capabilities "search, source, account"
+    And the manifest declares sign-in domains "librivox.org"
     When the manifest is validated
     Then validation passes
     And the plugin is recorded with capabilities "search, source, account"

@@ -60,13 +60,14 @@ void main() {
   });
 
   test('default validators cover identity, capabilities, storage, settings, '
-      'network', () {
+      'network, sign-in', () {
     expect(defaultManifestValidators.map((v) => v.runtimeType).toSet(), {
       IdentityValidator,
       CapabilityValidator,
       StoragePermissionValidator,
       SettingsSchemaValidator,
       NetworkPermissionValidator,
+      SignInPermissionValidator,
     });
   });
 
@@ -191,17 +192,24 @@ void main() {
   group('capabilities', () {
     test('every known capability is accepted alone', () {
       for (final cap in PluginCapability.values) {
-        final json = withPermissions({'secureStorage': true});
+        final json = withPermissions({
+          'secureStorage': true,
+          // `account` needs a sign-in domain the network allows (task 1.18).
+          if (cap == PluginCapability.account) 'signIn': ['librivox.org'],
+        });
         json['capabilities'] = [cap.wireName];
         expect(errorsOf(json), isEmpty, reason: cap.wireName);
       }
     });
 
     test('all capabilities together are accepted', () {
-      final json = valid()
-        ..['capabilities'] = [
-          for (final c in PluginCapability.values) c.wireName,
-        ];
+      final json =
+          withPermissions({
+              'signIn': ['librivox.org'],
+            })
+            ..['capabilities'] = [
+              for (final c in PluginCapability.values) c.wireName,
+            ];
       expect(errorsOf(json), isEmpty);
     });
 
@@ -317,8 +325,10 @@ void main() {
       test(
         '$caps with secureStorage $storage is ${ok ? 'valid' : 'rejected'}',
         () {
-          final json = withPermissions({'secureStorage': storage})
-            ..['capabilities'] = caps;
+          final json = withPermissions({
+            'secureStorage': storage,
+            if (caps.contains('account')) 'signIn': ['librivox.org'],
+          })..['capabilities'] = caps;
           final errors = errorsOf(json);
           if (ok) {
             expect(errors, isEmpty);
@@ -653,7 +663,14 @@ void main() {
           'settings[1].default',
         ),
       );
-      expect(errors, hasLength(8));
+      expect(
+        errors,
+        hasError(
+          PackageErrorCode.manifestInconsistentPermissions,
+          'permissions.signIn',
+        ),
+      );
+      expect(errors, hasLength(9));
     });
 
     test('an invalid id and a missing version are reported together', () {

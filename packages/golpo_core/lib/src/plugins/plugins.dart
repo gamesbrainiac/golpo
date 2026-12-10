@@ -20,5 +20,6 @@ export 'package_error.dart';
 export 'plugin_manifest.dart';
 export 'public_suffix.dart';
 export 'punycode.dart';
+export 'sign_in_domains.dart';
 export 'strict_manifest_reader.dart';
 export 'versions.dart';
