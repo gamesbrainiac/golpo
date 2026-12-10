@@ -49,6 +49,31 @@ SHA-256). `npm run build:engine` rebuilds it with podman (pinned Emscripten imag
 patches, the glue, the build script or the heap and stack limits changed since the build, so a
 change on the app's side forces a rebuild. Details: `docs/third-party-native.md`.
 
+## Mock `host.fetch` and fixtures
+
+`src/harness/mock-fetch.ts` (`MockFetch`) is the harness's `host.fetch`: plug `mock.onHostCall` and
+`MOCK_FETCH_MEMBERS` into `HarnessEngine.load`. It never touches the network by default. A request is
+first checked with the app's rules (arguments, header and method rules, https, the allowlist, port 443,
+redirect re-checks and limits, with the app's error codes and reasons), then answered from the `*.json`
+files of the fixture directory (`{ "format": 1, "fixtures": [ { "request": { "method", "url", "headers"?,
+"body"? }, "response": { "status", "headers"?, "body"? } | "failure": { "reason" } } ] }`; bodies are text,
+`{ "base64" }`, `{ "json" }` or, in requests, `{ "form" }`). A fixture matches on method, host, path, the
+query as a set, the headers it lists and, when present, the body; `[REDACTED]` matches any value. Fixtures for
+one request play in file order, then the last repeats. A request with no fixture rejects the plugin's promise
+with `plugin-fault` reason `no-fixture`, and `assertNoUnmatched()` throws a diagnostic (the request with
+secrets removed, the closest fixtures and why each did not match), so a test fails even when the plugin
+swallows the error.
+
+Record mode (`record` option; the CLI passes it for `--record` or `GOLPO_RECORD=1`) performs the real
+requests with Node's fetch under the same rules, follows redirects hop by hop, and writes one fixture file
+per request with secrets replaced by `[REDACTED]`: credential headers (`Authorization`, `Cookie`,
+`Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, names containing token, secret, password or credential),
+token-like query parameters, form and JSON body fields, and any value passed as `secrets`, in every
+spelling, also wherever a server echoes them. It refuses to run when `CI` is set unless
+`GOLPO_RECORD_ALLOW_CI=1` (the scheduled re-recording job). It does not vet resolved addresses.
+Not simulated: the plugin's cookie jar, the 20 second deadline (a fixture can fail with `timeout`) and
+the address checks (they need a resolver).
+
 ## Bundling (`build`)
 
 ```sh

@@ -4,3 +4,18 @@ export { checkEngineIdentity, EngineLoadError, EXPECTED_IDENTITY } from './engin
 export type { EngineIdentity } from './engine-wasm.js';
 export { ENGINE_WORKER_STACK_MB, HarnessEngine, HostCallRejection, PluginFault } from './engine.js';
 export type { HarnessEngineOptions, HarnessLogEntry, HostCallError, PluginFaultReason, PluginThrown } from './engine.js';
+export { checkFirstUrl, checkRedirectTarget, parseUrlShape } from './fetch-url.js';
+export type { RequestUrl, UrlRefusal } from './fetch-url.js';
+export { FAILURE_REASONS, FIXTURE_FORMAT, FixtureError, formatFixtureFile, loadFixtureDir, parseFixtureFile } from './fixtures.js';
+export type { Fixture, FixtureRequest, FixtureResponse } from './fixtures.js';
+export {
+  FetchFailure,
+  MOCK_FETCH_MEMBERS,
+  MockFetch,
+  nodeTransport,
+  RecordModeError,
+  recordModeRequested,
+  UnmatchedRequestError,
+} from './mock-fetch.js';
+export type { HopRequest, HopResponse, LiveTransport, MockFetchOptions, RecordEvent, RecordOptions, UnmatchedRequest } from './mock-fetch.js';
+export { REDACTED, Redactor } from './redact.js';

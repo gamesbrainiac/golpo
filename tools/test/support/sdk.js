@@ -54,7 +54,7 @@ export function requireCli() {
  * the result like a command. The bundle is the registered entries as global functions of a
  * classic script, which is how the app's sandbox finds entry points.
  */
-export function runHarness(world, entry, args = [{ query: 'harness' }, null]) {
+export function runHarness(world, entry, args = [{ query: 'harness' }, null], { record } = {}) {
   const s = sdk(world);
   buildSdk();
   const bundle = Object.entries(s.entries)
@@ -62,12 +62,27 @@ export function runHarness(world, entry, args = [{ query: 'harness' }, null]) {
     .join('\n');
   world.writeFile('harness/bundle.js', `${bundle}\n`);
   const runner = join(dirname(fileURLToPath(import.meta.url)), 'harness-call.mjs');
+  // host.fetch is the SDK's mock (REF-112): fixtures from ./fixtures, the allowlist from the manifest.
+  const manifestFile = join(world.repoDir, 'manifest.json');
+  const extra = [];
+  if (existsSync(manifestFile)) {
+    world.writeFile(
+      'harness/options.json',
+      JSON.stringify({
+        allowlist: JSON.parse(readFileSync(manifestFile, 'utf8')).permissions?.network ?? [],
+        fixturesDir: join(world.repoDir, 'fixtures'),
+        ...(record ? { record } : {}),
+      }),
+    );
+    extra.push(join(world.repoDir, 'harness/options.json'));
+  }
   const result = world.run(process.execPath, [
     runner,
     join(sdkDir, 'dist/index.js'),
     join(world.repoDir, 'harness/bundle.js'),
     entry,
     JSON.stringify(args),
+    ...extra,
   ]);
   s.results.push({ command: `harness ${entry}`, ...result });
   return result;
