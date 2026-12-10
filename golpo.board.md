@@ -5618,17 +5618,26 @@ Log:
 - 2026-12-10T10:46:55Z plg-508: done
 
 ### PLG-509 Implement removal: bounded `signOut`, then wipe bundle, KV, secure storage, cookies, settings and logs while keeping downloaded books
-status: backlog
+status: done
+agent: plg-509
 depends: PLG-504, PLG-407
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-10T10:48:34Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/remove_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/remove_test.dart
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T10:48:27Z plg-509: claimed
+- 2026-12-10T10:48:34Z plg-509: checked acceptance item 1
+- 2026-12-10T10:48:34Z plg-509: checked acceptance item 2
+- 2026-12-10T10:48:34Z plg-509: removal implemented; make check green
+- 2026-12-10T10:48:34Z plg-509: done
 
 ### PLG-510 Add the compile-time `GOLPO_STORE_SAFE` policy constant, gate every install source except the bundled plugins, and read it from the flavour defines of add-open-distribution
 status: done
