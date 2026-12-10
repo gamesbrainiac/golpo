@@ -45,6 +45,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../install/package_verifier.dart';
 import '../install/publisher_keys.dart';
+import '../policy.dart';
 
 /// Path of the first-party key file inside `packages/golpo_plugin_host/`.
 const firstPartyKeysAssetPath = 'assets/trust/first_party_keys.json';
@@ -208,7 +209,7 @@ TrustLevel classifyPackageTrust(
 /// elsewhere both levels may, unverified ones after the warning and the risk
 /// tick (task 5.10 owns the mode itself and the install-source gating).
 bool isTrustAllowed(TrustLevel level, {required bool storeSafe}) =>
-    !storeSafe || level == TrustLevel.firstParty;
+    !resolveStoreSafe(storeSafe) || level == TrustLevel.firstParty;
 
 /// A first-party key file that does not follow the format. [reason] is
 /// fixed text, never content from the file.

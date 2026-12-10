@@ -22,6 +22,7 @@ export 'src/install/package_integrity.dart';
 export 'src/install/package_verifier.dart';
 export 'src/install/publisher_keys.dart';
 export 'src/install/signature_file.dart';
+export 'src/install/store_policy.dart';
 export 'src/logging/log_store.dart';
 export 'src/logging/plugin_library_feature.dart';
 export 'src/logging/redaction.dart';

@@ -95,6 +95,7 @@ import 'installed_plugins.dart';
 import 'package_integrity.dart';
 import 'package_verifier.dart';
 import 'publisher_keys.dart';
+import 'store_policy.dart';
 
 /// Whether a package whose bundle hashes to [bundleSha256] is revoked (the
 /// shipped revocation list of task 5.3 lists package hashes as well as
@@ -189,20 +190,22 @@ final class RecoveryReport {
 /// Installs plugin packages into an injected root directory and the library
 /// database (feature `plugin` at version 5 or later).
 final class PluginInstaller {
-  /// [root] must exist. [storeSafe] is the App Store-safe mode flag (task
-  /// 5.10 supplies the compile-time constant).
+  /// [root] must exist. [storeSafe] defaults to the compile-time
+  /// [golpoStoreSafe]; `true` forces safe mode in an open build (tests), and
+  /// `false` never relaxes a store build ([resolveStoreSafe]).
   PluginInstaller({
     required LibraryDatabase db,
     required this.trustStore,
     required Directory root,
-    required this.storeSafe,
+    bool? storeSafe,
     DateTime Function()? clock,
     this.hostApi = hostSupportedApi,
     this.consentTimeout = installConsentTimeout,
     this.isPackageRevoked,
     this.onUpdate,
     this.onStage,
-  }) : _db = db,
+  }) : storeSafe = resolveStoreSafe(storeSafe),
+       _db = db,
        layout = InstallLayout(root),
        installed = InstalledPluginStore(db),
        _clock = clock ?? DateTime.now {
@@ -250,7 +253,7 @@ final class PluginInstaller {
     InstallCancellation? cancellation,
   }) async {
     final cancel = cancellation ?? InstallCancellation();
-    if (storeSafe && source.kind != InstallSourceKind.bundled) {
+    if (!isInstallSourceAllowed(source.kind, storeSafe: storeSafe)) {
       return SourceNotAllowed(source.kind);
     }
     var stage = InstallStage.staging;

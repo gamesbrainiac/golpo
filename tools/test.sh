@@ -26,6 +26,17 @@ for package in golpo_bdd golpo_plugin_host; do
   fi
 done
 
+# App Store-safe mode (task 5.10): the safe-mode tests again with the build
+# define on. `dart test` has no -D option, so the define goes to the VM and
+# the tests are compiled from source in this isolate (--compiler=source).
+if (cd "$REPO_ROOT/packages/golpo_plugin_host" &&
+  dart_cmd -DGOLPO_STORE_SAFE=true test --compiler=source test/install/safe_mode_test.dart); then
+  echo "golpo_plugin_host safe mode (GOLPO_STORE_SAFE=true): PASS"
+else
+  echo "golpo_plugin_host safe mode (GOLPO_STORE_SAFE=true): FAIL"
+  status=1
+fi
+
 if (cd "$REPO_ROOT/app" && flutter_cmd test); then
   echo "app (flutter test): PASS"
 else

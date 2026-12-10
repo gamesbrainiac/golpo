@@ -10,6 +10,28 @@ library;
 /// this file.
 export 'package:golpo_core/golpo_core.dart' show maxManifestBytes;
 
+/// App Store-safe mode (design D10): on in the store flavour, where only the
+/// bundled first-party plugins exist and every other way of adding code is
+/// absent. It is a compile-time constant read from the build define
+/// `GOLPO_STORE_SAFE` (`--dart-define=GOLPO_STORE_SAFE=true`), so the
+/// sideloading paths are unreachable in a store build and nothing at run time
+/// can change it. This is the only place the define is read; everything else
+/// asks this constant or [resolveStoreSafe].
+///
+/// A build that passes no define is the open flavour (`false`), the same
+/// default `flutter test` and `dart test` use. The store flavour must pass
+/// `true` explicitly; add-open-distribution's flavour constants assert that
+/// `GOLPO_FLAVOUR` and this define agree and its build targets always pass
+/// both (see docs/store-safe-mode.md).
+const bool golpoStoreSafe = bool.fromEnvironment('GOLPO_STORE_SAFE');
+
+/// Whether safe mode applies when a caller asks for [requested] (null: the
+/// build's own setting). The result is never weaker than [golpoStoreSafe]:
+/// an explicit `false` cannot relax a store build, while an explicit `true`
+/// still turns safe mode on in an open build (tests, previews).
+bool resolveStoreSafe(bool? requested) =>
+    golpoStoreSafe || (requested ?? false);
+
 /// Largest total uncompressed size of a plugin package: 5 MB (plugin-package
 /// spec, "Package layout"). Also the budget of the streamed package download
 /// (design D14) and of an unpacked package (spec, "Unpacked form size
