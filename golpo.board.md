@@ -110,6 +110,8 @@ agents:
   ply-205: { model: sonnet, role: builder }
   ply-313: { model: sonnet, role: builder }
   ply-208: { model: opus, role: builder }
+  ply-308: { model: sonnet, role: builder }
+  ply-312: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -3058,17 +3060,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-308 Add text-scaling and small-screen layouts and the in-player error state
-status: backlog
+status: doing
+agent: ply-308
+lease: 2026-12-10T03:30:03Z
 depends: PLY-302
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
+updated: 2026-12-10T02:45:03Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (layout scenarios green at 200 percent text and 320 pt width)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T02:41:54Z lead: moved to ready
+- 2026-12-10T02:45:03Z ply-308: claimed
 
 ### PLY-309 Verify theming in light and dark and offline use with contrast checks
 status: backlog
@@ -3110,17 +3119,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-312 Implement `BookLauncher` over the engine (open, resume, unload) and connect library row taps, the continue card and book deletion to it
-status: backlog
+status: doing
+agent: ply-312
+lease: 2026-12-10T03:31:00Z
 depends: PLY-113, PLY-114, PLY-306, LIB-318
 group: add-playback
 priority: urgent
 tags: model:opus, m1, player ui
+updated: 2026-12-10T02:46:00Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.12. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/player/book_launcher_test.dart` passes (tap opens, resume plays, delete unloads)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T02:41:54Z lead: moved to ready
+- 2026-12-10T02:46:00Z ply-312: claimed
 
 ### PLY-313 Add the landscape player layout (cover or text left, controls right) preserving playback on rotation
 status: done
@@ -4243,24 +4259,28 @@ Log:
 - 2026-12-10T02:09:51Z plg-205: done
 
 ### PLG-206 Implement the main-isolate/worker message protocol and promise bridging (`load`, `call`, `host`, `hostResult`, `hostError`, `result`, `error`, `cancel`, `log`) with pending-job pumping
-status: doing
+status: done
 agent: plg-206
-lease: 2026-12-10T03:00:47Z
 depends: PLG-205
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T02:15:47Z
+updated: 2026-12-10T02:48:56Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.6. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/runtime/bridge_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/runtime/bridge_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:15:35Z lead: moved to ready
 - 2026-12-10T02:15:47Z plg-206: claimed
+- 2026-12-10T02:44:27Z plg-206: heartbeat
+- 2026-12-10T02:48:56Z plg-206: checked acceptance item 1
+- 2026-12-10T02:48:56Z plg-206: checked acceptance item 2
+- 2026-12-10T02:48:56Z plg-206: 601f72c (+merge 8a25d28, no fixes): D3 protocol and promise bridging, shim API v4 host bridge; bridge_test 80 and lifecycle 86 green, make check green
+- 2026-12-10T02:48:56Z plg-206: done
 
 ### PLG-207 Implement the watchdog: CPU budget excluding host waits, per-entry-point wall-clock deadlines, cancellation that aborts pending host operations, worker abandonment after a 2 second grace, and runtime recreation after any limit fault
 status: backlog
