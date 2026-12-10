@@ -156,13 +156,26 @@ Given('a test plugin whose {string} runs:', function (entry, body) {
   writeSource(this);
 });
 
+// What the conformance suite accepts for each capability the scenarios declare: results that pass the app's
+// validators, stable ids, and a details answer for the id it was asked for.
+const CONFORMING_ENTRIES = {
+  search: {
+    search: `async (query, page) => ({ items: [{ id: 'b1', title: 'A Book', authors: ['An Author'], availability: 'free' }] })`,
+    getDetails: `async (id) => ({ id, title: 'A Book', authors: ['An Author'], availability: 'free' })`,
+  },
+  metadata: { lookupMetadata: `async (query) => []` },
+};
+
 Given('a test plugin declaring {string} that returns valid pages with stable ids', function (caps) {
-  createProject(this, caps.split(',').map((c) => c.trim()));
+  const declared = caps.split(',').map((c) => c.trim());
+  createProject(this, declared);
+  this.sdk.entries = Object.assign({}, ...declared.map((c) => CONFORMING_ENTRIES[c] ?? {}));
+  writeSource(this);
 });
 
 Given('a plugin project declaring only the capability {string}', function (cap) {
   createProject(this, [cap]);
-  this.sdk.entries = {};
+  this.sdk.entries = { ...(CONFORMING_ENTRIES[cap] ?? {}) };
   writeSource(this);
 });
 
@@ -438,20 +451,33 @@ Then('the saved fixture contains redaction markers instead of {string} and {stri
   assert.ok(!output(this).includes(a) && !output(this).includes(b), 'a secret value reached the output');
 });
 
+/** The checks of the suite's report: `{ status, id }` of every `PASS|FAIL|SKIP  <group>.<name>` line. */
+const suiteChecks = (world) =>
+  [...output(world).matchAll(/^ {2}(PASS|FAIL|SKIP) {2}([a-z-]+\.[a-z-]+)\b/gm)].map((m) => ({ status: m[1], id: m[2] }));
+
 Then('the suite reports all {string} checks as passed', function (capability) {
   this.assertExitCode(0);
-  assert.match(output(this), new RegExp(capability, 'i'));
-  assert.doesNotMatch(output(this), /\bfail(ed)?\b/i);
+  const checks = suiteChecks(this).filter((c) => c.id.startsWith(`${capability}.`));
+  assert.ok(checks.length > 0, `the report has no ${capability} checks:\n${output(this)}`);
+  const unpassed = checks.filter((c) => c.status !== 'PASS');
+  assert.deepEqual(unpassed, [], `${capability} checks that did not pass:\n${output(this)}`);
 });
 
 Then('the suite fails the {string} check and explains that {string} must be used', function (check, rule) {
   this.assertFailed();
-  this.assertOutputContains(check);
+  const failed = suiteChecks(this).filter((c) => c.status === 'FAIL' && c.id.endsWith(`.${check}`));
+  assert.ok(failed.length > 0, `no ${check} check failed:\n${output(this)}`);
   this.assertOutputContains(rule);
 });
 
 Then('no search, source or account checks are run', function () {
-  assert.doesNotMatch(output(this), /\b(search|source|account)\b/i);
+  const checks = suiteChecks(this);
+  assert.ok(checks.length > 0, `the report has no checks:\n${output(this)}`);
+  assert.deepEqual(
+    checks.filter((c) => /^(search|source|account)\./.test(c.id)),
+    [],
+  );
+  assert.ok(checks.some((c) => c.id.startsWith('metadata.')), 'the metadata checks were not run');
 });
 
 Then('the documentation defined by plugin-author-docs is present', function () {

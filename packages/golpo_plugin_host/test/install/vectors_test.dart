@@ -156,6 +156,7 @@ void main() {
       expect(generated.keys.toSet(), {
         'allowlist.json',
         'canonical.json',
+        'contracts.json',
         'fetch-safety.json',
         'host-services.json',
         'manifest.json',

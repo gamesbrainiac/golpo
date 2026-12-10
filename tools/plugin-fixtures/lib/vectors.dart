@@ -19,6 +19,7 @@ import 'dart:typed_data';
 
 import 'vectors_allowlist.dart';
 import 'vectors_canonical.dart';
+import 'vectors_contracts.dart';
 import 'vectors_fetch_safety.dart';
 import 'vectors_host_services.dart';
 import 'vectors_manifest.dart';
@@ -26,6 +27,7 @@ import 'vectors_package.dart';
 import 'vectors_sandbox.dart';
 
 export 'vectors_allowlist.dart' show maxAllowlistPatterns;
+export 'vectors_contracts.dart' show contractLimits;
 export 'vectors_fetch_safety.dart' show fetchSafetyLimits;
 export 'vectors_host_services.dart' show hostServicesLimits;
 export 'vectors_manifest.dart' show hostApiVersion, manifestLimits;
@@ -42,6 +44,7 @@ Map<String, Uint8List> generateVectors(Directory fixtureRoot) {
   return {
     'allowlist.json': encode(allowlistVectors()),
     'canonical.json': encode(canonicalVectors()),
+    'contracts.json': _asciiJson(contractVectors()),
     'fetch-safety.json': _asciiOnly(encode(fetchSafetyVectors())),
     'host-services.json': _asciiJson(hostServicesVectors()),
     'manifest.json': encode(manifestVectors()),

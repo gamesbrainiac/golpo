@@ -15,10 +15,15 @@ const ALIASES: Record<string, Record<string, string>> = {
   'allowlist.json': { maxPatterns: 'maxNetworkPatterns' },
 };
 
-/** The first group of limits.json that has the name (manifest before contracts). */
+// Files whose header names are those of one group of limits.json (`idMaxLength` is in `manifest` and in `contracts`).
+const GROUPS: Record<string, string> = { 'contracts.json': 'contracts' };
+
+/** The first group of limits.json that has the name (manifest before contracts), or the file's own group. */
 function policyValue(file: string, name: string): number | undefined {
   const key = ALIASES[file]?.[name] ?? name;
-  for (const group of Object.values(limitsDoc.limits)) {
+  const own = GROUPS[file];
+  const groups = own === undefined ? Object.values(limitsDoc.limits) : [limitsDoc.limits[own] ?? {}];
+  for (const group of groups) {
     const value = group[key];
     if (typeof value === 'number') return value;
   }

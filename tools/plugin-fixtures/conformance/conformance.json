@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "search": {
+    "queries": [{ "text": "mock" }],
+    "pages": 3,
+    "detailsId": "B001"
+  },
+  "source": { "id": "B003" },
+  "account": {
+    "callbackQuery": "code=code-abc",
+    "acquire": { "id": "B002" }
+  },
+  "metadata": {
+    "queries": [{ "title": "Dracula", "authors": ["Bram Stoker"] }]
+  },
+  "progress": {
+    "entries": [{ "bookId": "B001", "positionSeconds": 120.5, "finished": false }]
+  },
+  "texts": {
+    "query": { "text": "a" },
+    "pages": 3,
+    "downloads": [{ "id": "pg345", "format": "epub" }]
+  },
+  "errors": [
+    {
+      "entry": "getDetails",
+      "args": ["B999"],
+      "expect": { "code": "not-entitled", "reason": "not-found" }
+    },
+    {
+      "entry": "search",
+      "args": [{ "text": "throttled" }, null],
+      "expect": { "code": "rate-limited", "retryAfterSeconds": 7 }
+    },
+    {
+      "entry": "search",
+      "args": [{ "text": "unavailable" }, null],
+      "expect": { "code": "network" }
+    }
+  ]
+}

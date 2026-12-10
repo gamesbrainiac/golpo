@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCommand } from './commands/build.js';
 import { packCommand } from './commands/pack.js';
+import { testCommand } from './commands/test.js';
 import { validateCommand } from './commands/validate.js';
 import { verifyCommand } from './commands/verify.js';
 import { type CommandContext, keygenCommand, signCommand } from './sign/commands.js';
@@ -27,6 +28,7 @@ const IMPLEMENTED: Readonly<Record<string, typeof keygenCommand>> = {
 /** Commands that need to wait for I/O (esbuild plugins are asynchronous); started with `runAsync`. */
 const ASYNC_IMPLEMENTED: Readonly<Record<string, (args: readonly string[], context: CommandContext) => Promise<number>>> = {
   build: buildCommand,
+  test: testCommand,
 };
 
 export interface Output {

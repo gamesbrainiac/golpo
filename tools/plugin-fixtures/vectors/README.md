@@ -16,6 +16,7 @@ and `host-services.json` (task REF-113) in 1.13.
 | `canonical.json` | RFC 8785 canonical bytes of strictly read JSON (what signatures cover) | checked when generated (`lib/vectors_canonical.dart`); staleness in the same test |
 | `fetch-safety.json` | `host.fetch`: refused and equivalent URLs, resolved-address classification, redirect targets and chains, request headers, methods, User-Agent | `packages/golpo_plugin_host/test/security/network_policy_test.dart` (loader `test/support/fetch_safety_vectors.dart`) and the plugin-host-api BDD steps |
 | `host-services.json` | the `host` members a manifest is granted; `host.storage`, `host.secureStorage` and `host.settings`: key and value rules, quotas and byte accounting, entry limits, locked and unavailable secure stores, settings types and undeclared keys, per-plugin isolation | `packages/golpo_plugin_host/test/services/host_services_vectors_test.dart` (the real services) and `packages/plugin_sdk/test/mock-permissions.test.ts` (the SDK's mock host) |
+| `contracts.json` | the validators of every entry-point result (search page, details, metadata candidates, account summary, acquire, progress pull and push, download descriptor, text page, text descriptor): what is kept (normalised), what is dropped or cut with its issue path and reason, what rejects the result and with which `plugin-fault` reason | the SDK's `packages/plugin_sdk/test/contracts.test.ts` (the Dart validators produce the file; `test/install/vectors_test.dart` checks it is current) |
 | `sandbox-results.json` | the sandbox shim: the global surface, how returned values are serialised or refused (getters, proxies, cycles, holes, BigInt, symbols, limits), how arguments are read, thrown errors, stack and heap faults | `packages/golpo_plugin_host/test/native/sandbox_vectors_test.dart` (native shim) and `packages/plugin_sdk/test/harness-engine.test.ts` (the same shim compiled to WebAssembly) |
 
 Everything here is plain UTF-8 JSON. A case has a unique `name`, a
@@ -45,7 +46,7 @@ The cases are written in Dart, by hand and from the spec, in
 `vectors_host_services.dart`;
 `bin/generate_vectors.dart` only serialises them (deterministically, two-space
 indent, trailing newline; `fetch-safety.json` is pure ASCII, see below). Expected verdicts are
-never computed by running the code under test. `package.json` also lists every
+never computed by running the code under test (the one exception is `contracts.json`, see its section: the code under test is the Dart validators, which the SDK is held to). `package.json` also lists every
 package of the committed fixture set. `vectors_test.dart` in `golpo_plugin_host`
 fails when a committed file differs from what the generator writes, when a
 loader meets an unknown member, and when an error code of `package_error.dart`
@@ -413,6 +414,49 @@ both give exactly the expected outcome.
   value), `reason` and `detail` (`GOLPO_QJS_REASON_*`, `GOLPO_QJS_DETAIL_*`
   without the prefix), `path`, the thrown `name` and `message`, and `fault`
   (the sandbox's sticky fault afterwards).
+
+## contracts.json
+
+```
+{ format, note, limits{...}, context{now, allowlist}, cases[...] }
+```
+
+Unlike the other files, the expected verdicts are **computed**: the generator
+(`lib/vectors_contracts.dart`) runs the real validators of
+`packages/golpo_core/lib/src/plugins/contracts/` over hand-written inputs and
+records what they answer, because the contracts are code with many small
+decisions, not a table. The inputs are the contract; a changed rule shows as a
+diff of this file, which the SDK's validators (`packages/plugin_sdk/src/contracts/`)
+must then follow. `limits` are the `ContractLimits` the cases assume, by the names
+of `policy/limits.json`.
+
+`context.now` is the host clock (ISO 8601 UTC) and `context.allowlist` the
+plugin's `permissions.network` of every case.
+
+A case is `{ name, description, contract, input, options?, expected }`.
+
+- `contract` is one of `search`, `details`, `metadata`, `download`, `account`,
+  `sign-in`, `acquire`, `progress-pull`, `progress-push`, `texts`,
+  `text-download`, naming the validator (`validateSearchResult`, `validateDetails`,
+  `validateMetadataResult`, `validateDownloadDescriptor`, `validateAccountSummary`,
+  the gateway's `signIn` rule (nothing or an account summary), `validateAcquireResult`,
+  `validateProgressPull`, `validatePushResult`, `validateTextSearchResult`,
+  `validateTextDownloadDescriptor`).
+- `input` is the JSON the plugin returned. An object `{"$repeat": [text, times]}`
+  anywhere in it stands for `text` repeated `times` times (long strings).
+- `options` (optional): `expectedId` (details), `pushedCount` (progress-push),
+  `requested` (text-download: the format asked for), `coverUrlsMustBeAllowlisted`.
+- `expected` is `{ "ok": true, "value": ..., "issues": [...], "omitted": n }` or
+  `{ "ok": false, "reason", "path", "faultReason" }`. `value` is the validated
+  result as JSON: text cleaned, URLs normalised (host lower-cased, escapes and dot
+  segments as Dart's `Uri` writes them, fragment dropped), timestamps as UTC
+  ISO 8601 text with milliseconds, defaults filled (`narrators: []`, `chapters: []`),
+  optional members absent when not given. `issues` are `{ kind, path, reason, index? }`
+  in the order the validator logs them, at most 100 (`omitted` counts the rest).
+  `faultReason` is `invalid-output`, `invalid-descriptor` or `unsupported-cipher`.
+
+An implementation passes when its verdict equals `expected` for every case and it
+has run every case of the file (the SDK test asserts the count).
 
 ## Using the files from another language
 
