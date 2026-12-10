@@ -6,13 +6,14 @@ downloads) so the reference store plugin and the app can be tested end to end wi
 **Statement of scheme.** This service implements Golpo's own test scheme (standard AES-256-CTR with
 content keys delivered by a licence endpoint, scheme name `golpo-mock-aes`). It is not Audible or any
 other store. It implements no third-party DRM and cannot be used to decrypt any third-party content.
-The same statement is served by `/about` (and, in a later task, a header on licence responses).
+The same statement is served by `/about` and by the headers `X-Golpo-Scheme: golpo-mock-aes` and `X-Golpo-Notice`
+on every licence response.
 
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases, the library and content protection with encrypted downloads (tasks REF-402, REF-404 to REF-410). The licence,
-faults, packages and the podman image arrive in tasks REF-411 onward (openspec change
+Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases, the library and content protection with encrypted downloads and the licence endpoint (tasks REF-402, REF-404 to REF-411). Faults,
+packages and the podman image arrive in tasks REF-412 onward (openspec change
 `add-reference-plugins`, group 4).
 
 ## Run
@@ -93,6 +94,7 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 | `GET /v1/purchases/:id` | bearer | The caller's own purchase (same body as the 201), see Library. |
 | `GET /v1/library` | bearer | The caller's owned titles, paged, see Library. |
 | `GET /v1/library/:id` | bearer | Entitlement check for one title, see Library. |
+| `GET /v1/titles/:id/licence?quality=` | bearer | Content key, per-file IVs and fresh signed URLs of an owned title, see Licence. |
 | `GET\|HEAD /v1/downloads/:purchaseId/:quality/:chapter` | signed URL (no bearer) | Encrypted chapter file with ranges, see Content protection. |
 | `POST /admin/reset` | `x-control-token` | `200 {"status":"reset"}`: state returns to the seed, faults cleared. |
 | `POST /admin/config` | `x-control-token` | `{"downloadUrlTtlSeconds": n}` sets the download URL lifetime, see Content protection. |
@@ -318,8 +320,8 @@ per-purchase key input) or throws `404 title-not-found` (unknown id) or `403 not
 
 Purchased audio is delivered **encrypted** with AES-256-CTR under a key that belongs to one purchase, over
 short-lived signed URLs fetched **without** a bearer token (the app's download manager fetches them directly, with
-range requests to resume). The licence endpoint that hands out the key and URLs is task REF-411; everything it
-needs is exported from `src/content/` (see "For the licence task" below). The construction follows design D8 and
+range requests to resume). The licence endpoint that hands out the key and URLs is described under "Licence"
+below; it is built from what `src/content/` exports. The construction follows design D8 and
 the app's download descriptor (`packages/golpo_plugin_host/doc/host-api-v1.md` section 4.8,
 `packages/golpo_core/lib/src/plugins/contracts/download_descriptor.dart`), which wins wherever the two differ.
 
@@ -402,24 +404,84 @@ The request log has the path only (purchase id, quality, chapter), never `expire
 URLs issued from then on; answers `200 { downloadUrlTtlSeconds }`, `400 invalid-request` for anything else. Reset
 restores 600.
 
-### For the licence task (REF-411)
+## Licence (task REF-411)
 
-```ts
-const { account } = requireAccount(store, req);
-const purchase = requireEntitlement(store.state, account, titleId);
-const title = store.state.titles.find((t) => t.id === titleId)!;
-const c = service.content.licenceContent(purchase, title, 'standard', store.clock(), store.state.settings.downloadUrlTtlSeconds);
-// c = { scheme: 'aes-256-ctr', key, perFile: true, quality, expiresAt (ms),
-//       files: [{ chapterIndex, quality, url, sizeBytes, sha256, iv, mimeType: 'audio/mpeg' }] }
+**`GET /v1/titles/:id/licence?quality=standard|high`** (bearer): the content key, the per-file IVs and freshly
+signed URLs for an owned title. The most sensitive response of the store.
+
+- Checks, in this order: bearer token (`401 invalid_token`, see Tokens), query (`400 invalid-parameter` for an
+  unknown or repeated name, `400 invalid-quality` for anything but exactly `standard` or `high`), title and
+  ownership through `requireEntitlement` (`404 title-not-found`, `403 not-entitled`; the 403 body is identical
+  whether nobody or another account owns the title). Only `GET`; other methods give `405` with `Allow: GET`.
+- `quality` defaults to **`standard`**: the catalogue's `audioSha256` is the standard file's digest, so a client
+  that names nothing can compare its decrypted file with the catalogue. The reference plugin passes its quality
+  setting. The key is the same for both qualities (the IVs differ, byte 4 of the IV is the quality).
+- There is no `marketplace` parameter: the marketplace only gates a purchase; an owned title is licensed everywhere.
+- Body (`200`):
+
+```json
+{
+  "scheme": "aes-256-ctr",
+  "key": "<32 bytes, canonical standard base64>",
+  "perFile": true,
+  "quality": "standard",
+  "titleId": "dracula",
+  "expiresAt": "2026-03-01T10:10:00.000Z",
+  "files": [
+    {
+      "chapterIndex": 0,
+      "quality": "standard",
+      "url": "/v1/downloads/pur_.../standard/1?expires=1772359800000&sig=...",
+      "sizeBytes": 123456,
+      "sha256": "<64 lower-case hex digits of the CIPHERTEXT>",
+      "iv": "<16 bytes, canonical standard base64>",
+      "mimeType": "audio/mpeg"
+    }
+  ]
+}
 ```
 
-Lower-level: `contentKeyFor(purchase)`, `ivFor(purchase, file)`, `encryptedFileInfo(purchase, title, file)`
+  `files` has one entry per chapter in playback order (`chapterIndex` counts from 0, the URL's chapter from 1).
+  `url` is relative, on the store's own origin (like `coverPath`); the plugin prefixes the origin. `expiresAt` is
+  RFC 3339 on the service clock: every URL stops working at that time (`downloadUrlTtlSeconds`, default 600, after
+  the request). The names `scheme`, `key`, `perFile`, `expiresAt` and per file `url`, `iv`, `sizeBytes`,
+  `sha256`, `mimeType` are exactly the app's download descriptor (host API 4.8), so the plugin maps the
+  licence one to one: `contentKey = { scheme, key, perFile }`, `files[i] = { url: origin + url, sizeBytes, sha256,
+  iv, mimeType }`, `expiresAt` as is. (REF-401's provisional step used `size`; the steps now read `sizeBytes`.)
+  `mimeType` is the type of the **decrypted** file (`audio/mpeg`), as the downloads' own `Content-Type` is the
+  generic `application/octet-stream`; the app only validates it as `type/subtype`, so the ambiguity is harmless.
+- **Repeat calls** return the same key, IVs, sizes and digests (all derived from the master secret and the
+  purchase) and newly signed URLs with a later `expiresAt`; URLs of earlier calls keep working until their own
+  expiry. Time is the injectable clock.
+- Headers: `Cache-Control: no-store, private`, `Pragma: no-cache`, `Referrer-Policy: no-referrer`,
+  `X-Content-Type-Options: nosniff`, `X-Golpo-Scheme: golpo-mock-aes` (the scheme named by the spec) and
+  `X-Golpo-Notice` (the test-only and no-third-party-DRM notice). Error answers carry neither scheme header nor key.
+- The key is in no other response, header, URL, error body or log line. The request log is
+  `METHOD /path status Nms`: no query string (signed URLs carry `sig=`), header or body; internal errors log only
+  the error class. `test/licence.test.ts` captures every log line and all console and stdio output over licence
+  calls, refusals, downloads with valid and broken signatures, a real sign-in with refresh and token reuse, and
+  induced internal errors, and asserts none holds the content keys (base64, unpadded, base64url, hex), IV
+  prefixes, the master secret, signatures, bearer or refresh tokens, the authorization code, verifier or password.
+
+**Client recipe** (what the plugin and any other client does):
+
+```js
+const lic = await (await fetch(`${origin}/v1/titles/${id}/licence?quality=standard`, { headers: { authorization: `Bearer ${token}` } })).json();
+for (const f of lic.files) {
+  const res = await fetch(origin + f.url);              // no bearer token: the signature is the credential
+  const cipher = Buffer.from(await res.arrayBuffer());  // f.sizeBytes bytes whose SHA-256 is f.sha256
+  const d = createDecipheriv('aes-256-ctr', Buffer.from(lic.key, 'base64'), Buffer.from(f.iv, 'base64'));
+  const plain = Buffer.concat([d.update(cipher), d.final()]);   // equals the catalogue's chapter file
+}
+// A URL expired (403 url-expired)? Ask for the licence again: same key and IVs, new URLs.
+```
+
+Code behind it: `src/routes/licence.ts` calls `requireAccount`, `requireEntitlement` and
+`service.content.licenceContent(purchase, title, quality, now, ttl)`. Lower-level pieces of `src/content/`:
+`contentKeyFor(purchase)`, `ivFor(purchase, file)`, `encryptedFileInfo(purchase, title, file)`
 (`{ sizeBytes, sha256, iv }`), `signedFileUrl(purchase, file, now, ttlSeconds)` (`{ url, expiresAt }`), with
 `file = { quality, chapterIndex }` (0-based). Key and IVs are canonical standard base64 (the app refuses anything
-else); the same every time, only the URLs are fresh. Deliver `standard` quality: the catalogue's `audioSha256` is
-the standard file's. The plugin maps the licence one to one onto the app's descriptor: `contentKey = { scheme, key,
-perFile: true }` and per file `{ url: <store origin> + url, sizeBytes, sha256, iv, mimeType }`, `expiresAt` as RFC
-3339. Keys must stay out of every other response, header and log line.
+else).
 
 **How a client decrypts** (worked example, `test/vectors/golpo-mock-aes.json`): with master secret
 `000102...1f` and purchase `{ id: pur_0123456789abcdef01234567, accountId: u-reader, titleId: dracula }`, the
@@ -443,7 +505,7 @@ Task REF-401's provisional paths and names are kept unless noted: `/healthz`, `/
 `/admin/faults`, `/admin/reset`, `/admin/config`; control header `x-control-token`; error body
 `{"error": code, "message": text}` as above (OAuth endpoints use `error_description` instead of `message`); client id `org.golpo.mockstore`. Task REF-407 kept every name in `WIRE` (`/oauth/token`,
 `/oauth/revoke`, `grant_type`, `code`, `code_verifier`, `redirect_uri`, `client_id`, `refresh_token`, `access_token`).
-REF-409 kept `/v1/library` and the item field `titleId`; the purchase date is `purchasedAt`; page token query name `pageToken`. REF-410 added `/v1/downloads/...` (signed, query `expires` and `sig`), the codes `url-invalid` and `url-expired`, and `POST /admin/config` with `downloadUrlTtlSeconds` (the name the BDD step already used). Later tasks record further decisions here.
+REF-409 kept `/v1/library` and the item field `titleId`; the purchase date is `purchasedAt`; page token query name `pageToken`. REF-410 added `/v1/downloads/...` (signed, query `expires` and `sig`), the codes `url-invalid` and `url-expired`, and `POST /admin/config` with `downloadUrlTtlSeconds` (the name the BDD step already used). REF-411 added `GET /v1/titles/:id/licence?quality=` (default `standard`), the codes `invalid-quality`, the headers `x-golpo-scheme` and `x-golpo-notice` and the licence field names above; the file size is `sizeBytes` (REF-401's steps said `size`, now changed). Later tasks record further decisions here.
 
 ## Seed (`seed/`)
 

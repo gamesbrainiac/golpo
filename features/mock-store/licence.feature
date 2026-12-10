@@ -3,7 +3,6 @@ Feature: Licence endpoint delivers the content key
   The licence carries the key, per-file IVs, signed URLs, sizes, digests and expiry,
   and key material appears nowhere else.
 
-  @wip @REF-411
   Scenario: Licence for an owned title
     Given the mock store is running with its seed data
     And the seeded account "reader" with 3 credits is signed in
@@ -11,7 +10,6 @@ Feature: Licence endpoint delivers the content key
     When an entitled client requests the licence
     Then it receives the key, per-file IVs, file URLs, sizes, digests and expiry
 
-  @wip @REF-411
   Scenario: Refreshing expired URLs
     Given the mock store is running with its seed data
     And the seeded account "reader" with 3 credits is signed in
@@ -20,7 +18,6 @@ Feature: Licence endpoint delivers the content key
     When a client requests the licence again after URLs expired
     Then it receives fresh URLs for the same key and IVs
 
-  @wip @REF-411
   Scenario: Key never logged
     Given the mock store is running with its seed data
     And the seeded account "reader" with 3 credits is signed in

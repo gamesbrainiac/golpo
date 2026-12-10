@@ -84,12 +84,14 @@ export const serviceLifecycle = {
   started: false,
   app: null,
   pkiDir: null,
+  // REF-411: request log lines of the in-process service, read back by "Key never logged".
+  logLines: [],
   async start() {
     if (this.started) return;
     this.started = true;
     if (process.env.MOCK_STORE_URL) return;
     const { createApp } = await import(pathToFileURL(join(mockStoreDir, 'src/app.ts')).href);
-    const options = { port: 0, host: '127.0.0.1', controlToken: config().controlToken };
+    const options = { port: 0, host: '127.0.0.1', controlToken: config().controlToken, log: (line) => this.logLines.push(line) };
     // REF-410: a configured content secret makes keys, IVs and digests reproducible across runs (random otherwise).
     const { parseContentSecret } = await import(pathToFileURL(join(mockStoreDir, 'src/content/index.ts')).href);
     if (process.env.MOCK_STORE_CONTENT_SECRET) options.contentSecret = parseContentSecret(process.env.MOCK_STORE_CONTENT_SECRET);
@@ -479,6 +481,7 @@ export function startDetached(world, command, args) {
 export function readServiceLogs() {
   const cfg = config();
   if (cfg.logFile) return readFileSync(cfg.logFile, 'utf8');
+  if (serviceLifecycle.app) return serviceLifecycle.logLines.join('\n') + '\n';
   const r = spawnSync('podman', ['logs', cfg.container], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`cannot read the service logs (podman logs ${cfg.container}: ${r.error?.message ?? r.stderr}); set MOCK_STORE_LOG_FILE`);
   return r.stdout + r.stderr;
