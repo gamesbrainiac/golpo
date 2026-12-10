@@ -8043,24 +8043,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
-status: doing
+status: done
 agent: ref-301
-lease: 2026-12-10T22:42:33Z
 depends: FND-208
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, open library plugin (`plugins/org.golpo.openlibrary/`)
-updated: 2026-12-10T21:57:33Z
+updated: 2026-12-10T22:34:02Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @plugin-open-library scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @plugin-open-library scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T21:55:06Z lead: moved to ready
 - 2026-12-10T21:57:33Z ref-301: claimed
+- 2026-12-10T22:34:01Z ref-301: checked acceptance item 1
+- 2026-12-10T22:34:02Z ref-301: checked acceptance item 2
+- 2026-12-10T22:34:02Z ref-301: features, steps and support written; 20 scenarios deferred to REF-302..308; capability registered in trace; make check green
+- 2026-12-10T22:34:02Z ref-301: done
 
 ### REF-302 Scaffold the plugin project with a metadata-only manifest and record fixtures for ISBN, text, empty, 429 and 503 responses
 status: backlog
