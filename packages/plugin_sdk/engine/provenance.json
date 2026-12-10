@@ -1,0 +1,58 @@
+{
+  "note": "Written by scripts/build-engine.sh; checked by `npm run check:engine`. Why a binary is committed: docs/third-party-native.md.",
+  "engine": {
+    "name": "quickjs-ng",
+    "version": "0.18.0"
+  },
+  "toolchain": {
+    "image": "docker.io/emscripten/emsdk:7.0.4@sha256:b464d7ebaa6bd9998343abb6d79151d7c4ad3ed652113dccb3d4bd33fe2b8f8d",
+    "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.4 (77bd61788958e87dc61248b1b6675294bcc46290)"
+  },
+  "flags": [
+    "-O2",
+    "-std=gnu11",
+    "-fno-strict-aliasing",
+    "-w",
+    "-DNDEBUG",
+    "-g0",
+    "-ffile-prefix-map=/src/=",
+    "-I",
+    "/src/packages/golpo_plugin_host/native",
+    "-I",
+    "/src/packages/golpo_plugin_host/native/quickjs",
+    "--no-entry",
+    "-sSTANDALONE_WASM=1",
+    "-sFILESYSTEM=0",
+    "-sALLOW_MEMORY_GROWTH=0",
+    "-sINITIAL_MEMORY=101711872",
+    "-sSTACK_SIZE=1048576",
+    "-sABORTING_MALLOC=0",
+    "-sSUPPORT_LONGJMP=0",
+    "-sERROR_ON_UNDEFINED_SYMBOLS=1",
+    "-sEXPORTED_FUNCTIONS=_golpo_qjs_abandon,_golpo_qjs_api_version,_golpo_qjs_call,_golpo_qjs_cpu_used_us,_golpo_qjs_eval,_golpo_qjs_flag_load,_golpo_qjs_flag_store,_golpo_qjs_host_define,_golpo_qjs_host_define_value,_golpo_qjs_host_install,_golpo_qjs_host_next,_golpo_qjs_host_outstanding,_golpo_qjs_host_request_free,_golpo_qjs_host_settle,_golpo_qjs_host_take_dropped,_golpo_qjs_inspect_global,_golpo_qjs_poll_result,_golpo_qjs_result_free,_golpo_qjs_run_pending_jobs,_golpo_qjs_sandbox_fault,_golpo_qjs_sandbox_finalize,_golpo_qjs_sandbox_free,_golpo_qjs_sandbox_new,_golpo_qjs_set_cpu_budget,_golpo_wasm_engine_version,_golpo_wasm_alloc,_golpo_wasm_free,_golpo_wasm_layout"
+  ],
+  "memory": {
+    "linearMemoryBytes": 101711872,
+    "shadowStackBytes": 1048576
+  },
+  "limits": {
+    "pluginHeapLimitBytes": 67108864,
+    "pluginStackLimitBytes": 524288
+  },
+  "sources": {
+    "packages/golpo_plugin_host/native/golpo_qjs.c": "9646c6b33f86f932fa6253b22eb655bb554aaea0f0328358236a74103436f9fd",
+    "packages/golpo_plugin_host/native/golpo_qjs.h": "15e26102cd39792a46968f0a9a97cdd9d98d203924b033d03bffa8c9276870f0",
+    "packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c": "295d65572184b267437de5a77c4b73e8b3a1a20dc927e05c3be03109f8cf0cff",
+    "packages/golpo_plugin_host/native/quickjs/quickjs.h": "4253a92cc5513e42d4ba48f453fe76cf93c7611d227aac2b490bef0f686cde28",
+    "packages/golpo_plugin_host/native/quickjs/VERSION": "0a1f6cad9dcc850a091268b8f91e7be71a800d6a6a4da5abf80d2254fdb3891f",
+    "tools/quickjs/patches/0001-uncatchable-stack-overflow.patch": "966d5529956163c110d0e9e773ec7c82bba7e92e3c8279e921dd2246865ae7f9",
+    "packages/plugin_sdk/engine/src/golpo_qjs_wasm.c": "2a2f41c4519cd29226271014d0f468d2a2306966faee72a9dbac7dbcc987f280",
+    "packages/plugin_sdk/scripts/build-engine.sh": "b5e1d3d30ed00bf97c9b9c9db173e9ba85984673117ef783cca26b4934a2575c"
+  },
+  "wasm": {
+    "file": "engine/golpo_qjs.wasm",
+    "bytes": 967668,
+    "sha256": "a703b5c4729dc1a37c6c57022cea327e272fddf3c762db38a56fc429b41fa9ea"
+  },
+  "reproducible": "Two builds from the same sources and image give byte-identical output (verified when this file was introduced, REF-111): the compile runs in the pinned image with fixed paths, no debug info, no timestamps."
+}

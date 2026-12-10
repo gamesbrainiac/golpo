@@ -20,7 +20,7 @@ npm run build     # compile src/ to dist/
 node bin/golpo-plugin.js --version   # the bin runs dist/, so build first
 ```
 
-`npm run check` runs lint, typecheck, `check:policy`, `check:psl` and the tests; `make check` runs the same steps.
+`npm run check` runs lint, typecheck, `check:policy`, `check:psl`, `check:engine` and the tests; `make check` runs the same steps.
 
 ## Limits and shared vectors
 
@@ -33,6 +33,21 @@ on an unknown `format` or a missing key.
 
 `src/testing/vectors.ts` loads the language-neutral vectors in `tools/plugin-fixtures/vectors/`
 (internal and test-only: they are not shipped in the package). `make setup` installs the dependencies.
+
+## Harness engine
+
+The harness runs plugin code in the app's own engine: `engine/golpo_qjs.wasm` is the app's sandbox
+shim (`packages/golpo_plugin_host/native/golpo_qjs.c`) and the same patched quickjs-ng, compiled to
+WebAssembly. `src/harness/engine.ts` (`HarnessEngine`) loads a bundle in a `worker_threads` worker
+under the limits of `policy/limits.json` and calls entry points with the app's call sequence; faults
+use the app's reasons (`cpu-limit`, `memory-limit`, `output-limit`, `invalid-output`, `timeout`,
+`exception`, `missing-entry-point`, `runtime-error`).
+
+The wasm is committed with `engine/provenance.json` (image digest, compiler, flags, source hashes,
+SHA-256). `npm run build:engine` rebuilds it with podman (pinned Emscripten image);
+`npm run check:engine` needs no compiler and fails whenever the shim, the engine sources, the
+patches, the glue, the build script or the heap and stack limits changed since the build, so a
+change on the app's side forces a rebuild. Details: `docs/third-party-native.md`.
 
 ## Signing (`keygen`, `sign`)
 

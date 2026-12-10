@@ -159,6 +159,7 @@ void main() {
         'fetch-safety.json',
         'manifest.json',
         'package.json',
+        'sandbox-results.json',
       });
       for (final MapEntry(key: name, value: bytes) in generated.entries) {
         final committed = File('${_vectorsDir().path}/$name').readAsBytesSync();

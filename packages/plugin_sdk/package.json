@@ -10,6 +10,8 @@
   "files": [
     "bin/",
     "dist/",
+    "engine/golpo_qjs.wasm",
+    "engine/provenance.json",
     "README.md",
     "policy/"
   ],
@@ -22,9 +24,11 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "check:policy": "node scripts/check-policy.mjs",
+    "build:engine": "bash scripts/build-engine.sh",
+    "check:engine": "node scripts/engine-provenance.mjs --check",
     "check:psl": "node scripts/export-psl.mjs --check",
     "fixtures:sdk-sample": "GOLPO_WRITE_SDK_SAMPLE=1 vitest run test/sign.test.ts -t \"SDK-signed sample\"",
-    "check": "npm run lint && npm run typecheck && npm run check:policy && npm run check:psl && npm test"
+    "check": "npm run lint && npm run typecheck && npm run check:policy && npm run check:psl && npm run check:engine && npm test"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

@@ -12,6 +12,7 @@ import {
   readManifest,
   requireCli,
   runCli,
+  runHarness,
   runTool,
   sdk,
   sdkDir,
@@ -229,9 +230,7 @@ When('the author type-checks the project', function () {
 });
 
 When('the harness calls {string}', function (entry) {
-  runCli(this, 'golpo-plugin build');
-  this.assertExitCode(0);
-  runCli(this, `golpo-plugin test --call ${entry}`);
+  runHarness(this, entry);
 });
 
 When('the author records fixtures with {string}', function (command) {
