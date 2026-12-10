@@ -8187,24 +8187,27 @@ Log:
 - 2026-12-10T17:26:21Z ref-406: done
 
 ### REF-407 Implement the token endpoint, access-token expiry, refresh rotation with reuse detection, revoke and 401 handling
-status: doing
+status: done
 agent: ref-407
-lease: 2026-12-10T18:26:17Z
 depends: REF-406
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T17:41:17Z
+updated: 2026-12-10T17:52:53Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- tokens passes rotation, reuse revocation and expiry cases
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test -- tokens passes rotation, reuse revocation and expiry cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T17:34:17Z lead: moved to ready
 - 2026-12-10T17:41:17Z ref-407: claimed
+- 2026-12-10T17:52:52Z ref-407: checked acceptance item 1
+- 2026-12-10T17:52:53Z ref-407: checked acceptance item 2
+- 2026-12-10T17:52:53Z ref-407: token endpoint, rotation, reuse detection, revoke, bearer 401; commit 32599df
+- 2026-12-10T17:52:53Z ref-407: done
 
 ### REF-408 Implement account balances and idempotent credit-only acquisition with money-method rejection, insufficient-credit and already-owned errors
 status: backlog
