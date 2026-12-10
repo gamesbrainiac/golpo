@@ -557,6 +557,27 @@ final class PluginScheduler {
     }
   }
 
+  /// Counts a fault the host detected itself after [entryPoint] returned
+  /// (the gateway refusing a result that fails its contract, plugin-host-api
+  /// spec "Error taxonomy": a host-detected violation is a `plugin-fault`)
+  /// like a fault of the runtime: it enters the sliding window, may suspend
+  /// the plugin, and reaches the plugin's observer. Does nothing for an
+  /// unknown, removed or already suspended plugin.
+  void reportFault(String pluginId, PluginFault fault) {
+    final slot = _slots[pluginId];
+    if (slot == null || slot.removed) return;
+    final event = PluginFaultEvent(
+      pluginId: pluginId,
+      fault: fault,
+      entryPoint: fault.entryPoint,
+      runtimeDiscarded: false,
+      workerAbandoned: false,
+      hostDetected: true,
+    );
+    _onFault(slot, event);
+    slot.extra?.faulted(event);
+  }
+
   /// Suspends [pluginId] for [reason] (for example by the credit ledger,
   /// design D16). A call it is running is cancelled and fails with
   /// [PluginSuspended], like its queued calls. Completes when the runtime is

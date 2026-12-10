@@ -146,6 +146,7 @@ final class PluginFaultEvent {
     required this.workerAbandoned,
     this.callId,
     this.entryPoint,
+    this.hostDetected = false,
   });
 
   /// The verified manifest id of the runtime.
@@ -175,13 +176,23 @@ final class PluginFaultEvent {
   /// The `plugin-fault` reason.
   PluginFaultReason get reason => fault.reason;
 
+  /// Whether the host found the violation itself after the call returned
+  /// (the gateway refusing an invalid result, via
+  /// `PluginScheduler.reportFault`): there is no call id, but it is not a
+  /// load either.
+  final bool hostDetected;
+
   /// Whether the fault ended a load rather than a call.
-  bool get duringLoad => callId == null;
+  bool get duringLoad => callId == null && !hostDetected;
 
   @override
   String toString() =>
       'PluginFaultEvent($pluginId, '
-      '${duringLoad ? 'load' : '$entryPoint #$callId'}, ${reason.wireName}'
+      '${duringLoad
+          ? 'load'
+          : hostDetected
+          ? '$entryPoint (host)'
+          : '$entryPoint #$callId'}, ${reason.wireName}'
       '${runtimeDiscarded ? ', discarded' : ''}'
       '${workerAbandoned ? ', abandoned' : ''})';
 }

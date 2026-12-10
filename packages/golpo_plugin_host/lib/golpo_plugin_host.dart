@@ -2,6 +2,11 @@
 /// plugins in the QuickJS sandbox behind the capability-gated host API.
 library;
 
+export 'src/gateway/gateway_arguments.dart'
+    show ArgumentProblem, PluginMetadataQuery, PluginSearchQuery;
+export 'src/gateway/gateway_plugins.dart';
+export 'src/gateway/gateway_result.dart';
+export 'src/gateway/plugin_gateway.dart';
 export 'src/install/archive_reader.dart';
 export 'src/install/ed25519_strict.dart';
 export 'src/install/package_integrity.dart';
