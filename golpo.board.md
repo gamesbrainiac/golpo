@@ -4262,25 +4262,29 @@ Log:
 - 2026-12-10T12:48:10Z plg-114: done
 
 ### PLG-115 Enforce the mandatory `bundle.sha256` (`package.hash-missing`, `package.hash-mismatch`) and run signature, canonical-form and API-version checks on unpacked staging before any bundle parse, with fixtures in `tools/plugin-fixtures/`
-status: doing
+status: done
 agent: plg-115
-lease: 2026-12-10T14:05:55Z
 depends: PLG-114, PLG-108, PLG-109
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-10T13:20:55Z
+updated: 2026-12-10T13:27:42Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.15. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/unpacked_validation_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/unpacked_validation_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T12:54:08Z lead: moved to ready
 - 2026-12-10T12:56:26Z plg-115: claimed
 - 2026-12-10T13:20:55Z plg-115: heartbeat
+- 2026-12-10T13:27:39Z plg-115: checked acceptance item 1
+- 2026-12-10T13:27:39Z plg-115: checked acceptance item 2
+- 2026-12-10T13:27:39Z plg-115: UnpackedPackageValidator + ValidatedUnpackedPackage, 29 unpacked fixtures in test/fixtures/unpacked, 4 scenarios green; commit efdca34, merge 82a83fc, make check green
+- 2026-12-10T13:27:39Z plg-115: done
+- 2026-12-10T13:27:42Z plg-115: correction: merge commit is 4f395ef (not 82a83fc)
 
 ### PLG-116 Turn the unpacked-form @plugin-package step definitions green
 status: backlog
@@ -5524,12 +5528,12 @@ Log:
 ### PLG-421 Add the host-owned warning shown before every sign-in of an unverified account plugin, reject sign-in URLs outside `permissions.signIn`, ignore callbacks for another plugin's address, pause the call deadline through the watchdog while the sheet waits, and remove `@wip` from the 2.18 scenario
 status: doing
 agent: plg-421
-lease: 2026-12-10T13:41:28Z
+lease: 2026-12-10T14:07:23Z
 depends: PLG-419, PLG-408, PLG-219, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T12:56:28Z
+updated: 2026-12-10T13:22:23Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.21. Model tier: opus.
 
@@ -5540,6 +5544,7 @@ Acceptance:
 Log:
 - 2026-12-10T12:54:08Z lead: moved to ready
 - 2026-12-10T12:56:28Z plg-421: claimed
+- 2026-12-10T13:22:23Z plg-421: heartbeat
 
 ### PLG-422 Implement `CreditLedger` (design D16): balances from every `getAccount`, fresh reads around each `acquire`, expected drops from confirmed costs, suspension, audit entry and host alert on an unexplained or larger drop
 status: done
@@ -7426,24 +7431,27 @@ Log:
 - 2026-12-10T12:32:41Z ref-106: done
 
 ### REF-107 Implement `golpo-plugin build`: deterministic esbuild single-file bundle, banned-import and eval checks, size limit, `bundle.sha256` update
-status: doing
+status: done
 agent: ref-107
-lease: 2026-12-10T13:41:30Z
 depends: REF-106
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T12:56:30Z
+updated: 2026-12-10T13:22:34Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/build.test.ts covers reproducibility, node:fs rejection and the 5 MB limit
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/build.test.ts covers reproducibility, node:fs rejection and the 5 MB limit
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T12:54:08Z lead: moved to ready
 - 2026-12-10T12:56:30Z ref-107: claimed
+- 2026-12-10T13:22:33Z ref-107: checked acceptance item 1
+- 2026-12-10T13:22:34Z ref-107: checked acceptance item 2
+- 2026-12-10T13:22:34Z ref-107: build command done; gate green after merge of main
+- 2026-12-10T13:22:34Z ref-107: done
 
 ### REF-108 Implement RFC 8785 canonical JSON, ed25519 `keygen` and `sign` with owner-only key files, env-secret input and no key echo
 status: done
