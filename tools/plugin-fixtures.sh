@@ -10,3 +10,8 @@ cd "$REPO_ROOT"
 
 dart_cmd run tools/plugin-fixtures/bin/generate.dart \
   --out packages/golpo_plugin_host/test/fixtures/packages
+
+# The language-neutral vectors (task PLG-120), which list the fixtures above.
+dart_cmd run tools/plugin-fixtures/bin/generate_vectors.dart \
+  --out tools/plugin-fixtures/vectors \
+  --fixtures packages/golpo_plugin_host/test/fixtures/packages

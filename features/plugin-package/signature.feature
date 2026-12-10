@@ -15,7 +15,6 @@ Feature: Publisher signature and canonical manifest form
     Then the host rejects the package with error "package.bad-signature"
     And the host does not parse the bundle
 
-  @wip @PLG-502
   Scenario: Missing signature
     Given a well-formed archive
     And the archive has no signature file

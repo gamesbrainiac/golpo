@@ -25,3 +25,11 @@ dev_dependencies:
   plugin_fixtures: any
   sqlite3: ^3.9.3
   test: ^1.31.0
+
+# The first-party public key (design D9). The app reads it through its asset
+# bundle as `packages/golpo_plugin_host/assets/trust/first_party_keys.json`
+# (`firstPartyKeysAssetKey`). It is the TEST ONLY development placeholder
+# until the owner provides the production key (docs/first-party-key.md).
+flutter:
+  assets:
+    - assets/trust/first_party_keys.json

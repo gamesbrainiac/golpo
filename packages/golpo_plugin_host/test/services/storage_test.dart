@@ -435,15 +435,15 @@ void main() {
       final fresh = LibraryDatabase(NativeDatabase.memory());
       addTearDown(fresh.close);
       final steps = pluginLibraryFeature().steps;
-      expect(steps.map((s) => s.toVersion), [1, 2]);
-      expect(steps.last.name, pluginKvStepName);
+      expect(steps.map((s) => s.toVersion).take(2), [1, 2]);
+      expect(steps[1].name, pluginKvStepName);
       await steps.first.apply(_Ctx(fresh));
       await fresh.customStatement(
         'INSERT INTO plugin_logs (plugin_id, time_us, level, message, '
         'from_host, size_bytes) VALUES (?, ?, ?, ?, ?, ?)',
         ['p', 1, 'info', 'hello', 0, 70],
       );
-      await steps.last.apply(_Ctx(fresh));
+      await steps[1].apply(_Ctx(fresh));
 
       final logs = await fresh
           .customSelect('SELECT message FROM plugin_logs')
