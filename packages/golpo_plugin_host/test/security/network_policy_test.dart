@@ -2279,14 +2279,6 @@ void main() {
           );
         }
       },
-      skip:
-          'FINDING (PLG-309): SecureHttpClient accepts a truncated gzip body. '
-          '_Body._onDone closes the chunked gzip decoder, which does not '
-          'throw on an incomplete deflate stream or a missing CRC32/ISIZE '
-          'trailer, so a body cut mid-stream resolves 200 with a shorter '
-          'text (3802 of 8289 characters here) and a body without its '
-          'trailer is never CRC-checked; the library comment promises '
-          'protocol-error for a bad gzip body. Un-skip once fixed.',
     );
 
     test(

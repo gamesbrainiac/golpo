@@ -283,6 +283,14 @@ const int fetchMaxRequestHeaderBytes = 32 * 1024;
 /// no number.
 const int fetchMaxResponseHeaderBytes = 64 * 1024;
 
+/// Largest gzip member header of a `Content-Encoding: gzip` response body,
+/// optional fields (FEXTRA, FNAME, FCOMMENT, FHCRC) included. The fields
+/// are only checked and skipped, never stored; a longer header fails with
+/// `network` reason `protocol-error` instead of streaming forever without
+/// output. Real servers send 10 to a few hundred bytes. RFC 1952 sets no
+/// number.
+const int fetchMaxGzipHeaderBytes = 16 * 1024;
+
 /// Most addresses of one DNS answer that are tried when connecting. Every
 /// address of the answer is vetted, and one that is not public fails the
 /// request, whether or not it would have been tried.
