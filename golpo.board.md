@@ -2290,24 +2290,27 @@ Log:
 - 2026-12-09T20:23:00Z lib-317: done
 
 ### LIB-318 Define the `BookLauncher` interface in `packages/golpo_core/lib/library/` (open, resume, unload a book) with a fake, and wire the row tap and the missing-file case to it
-status: doing
+status: done
 agent: lib-318
-lease: 2026-12-10T03:00:50Z
 depends: LIB-303, LIB-109
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
-updated: 2026-12-10T02:15:50Z
+updated: 2026-12-10T02:38:29Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library/open_book_test.dart` passes (tap opens, missing-file shows recovery, fake launcher records calls)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library/open_book_test.dart` passes (tap opens, missing-file shows recovery, fake launcher records calls)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:15:35Z lead: moved to ready
 - 2026-12-10T02:15:50Z lib-318: claimed
+- 2026-12-10T02:38:29Z lib-318: checked acceptance item 1
+- 2026-12-10T02:38:29Z lib-318: checked acceptance item 2
+- 2026-12-10T02:38:29Z lib-318: BookLauncher and fake in golpo_core, row tap and missing-file dialog wired, scan after first frame
+- 2026-12-10T02:38:29Z lib-318: done
 
 ### LIB-319 Add landscape and wide layouts for the Library tab, folder navigation, selection mode and the import and duplicate dialogs
 status: backlog
