@@ -165,6 +165,10 @@ agents:
   plg-509: { model: sonnet, role: builder }
   plg-413: { model: haiku, role: builder }
   plg-416: { model: sonnet, role: builder }
+  plg-420: { model: sonnet, role: builder }
+  plg-507: { model: sonnet, role: builder }
+  plg-219: { model: opus, role: builder }
+  plg-217: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4692,17 +4696,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-217 Collect every limit (sandbox, fetch, storage, secure storage, package, manifest, icon, text download, logs) as constants in `packages/golpo_plugin_host/lib/src/policy.dart` next to `GOLPO_STORE_SAFE` and make all code read them from there
-status: backlog
+status: ready
 depends: PLG-209, PLG-210, PLG-304, PLG-306, PLG-307, PLG-415, PLG-510
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-10T10:55:09Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.17. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/policy_test.dart && tool/check_no_inline_limits.sh, added by this task, finds no limit literal outside policy.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T10:55:09Z lead: moved to ready
 
 ### PLG-218 Write the "Time waiting for the user is not counted" scenario into `features/plugin-sandbox/` tagged `@plugin-sandbox` and `@wip 4.21`
 status: done
@@ -4728,17 +4736,24 @@ Log:
 - 2026-12-09T22:27:17Z plg-218: done
 
 ### PLG-219 Add a watchdog API that pauses and resumes a call's wall-clock deadline while a host-owned sheet waits for the user, with a 15 minute cap on the sheet
-status: backlog
+status: doing
+agent: plg-219
+lease: 2026-12-10T11:42:18Z
 depends: PLG-218, PLG-207
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
+updated: 2026-12-10T10:57:18Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.19. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_pause_test.dart with a fake clock
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T10:55:09Z lead: moved to ready
+- 2026-12-10T10:57:18Z plg-219: claimed
 
 ### PLG-301 Write `features/plugin-host-api/host_services.feature` for the host API surface, fetch, storage, secure storage, settings and logging scenarios with failing steps
 status: done
@@ -4931,12 +4946,12 @@ Log:
 ### PLG-309 Network security tests: undeclared domain, HTTP, redirect off allowlist, DNS rebinding to private addresses, IPv6 loopback, IPv4-mapped and NAT64 embedded private addresses, Authorization on a cross-host redirect, Host/Proxy header smuggling, cross-plugin cookie isolation, oversized and slow-loris responses
 status: doing
 agent: plg-309
-lease: 2026-12-10T09:53:01Z
+lease: 2026-12-10T11:42:00Z
 depends: PLG-305
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T09:08:01Z
+updated: 2026-12-10T10:57:00Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.9. Model tier: opus.
 
@@ -4946,6 +4961,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T09:08:01Z plg-309: claimed
+- 2026-12-10T10:57:00Z plg-309: heartbeat
 
 ### PLG-310 Storage isolation security tests: cross-plugin KV and secure-storage reads, plugin id spoofing via arguments, quota exhaustion
 status: done
@@ -5265,23 +5281,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-413 Document host API 1.0 (host members, entry points, data shapes, error codes, limits, versioning rules) in `packages/golpo_plugin_host/doc/host-api-v1.md`
-status: doing
+status: done
 agent: plg-413
-lease: 2026-12-10T10:06:59Z
 depends: PLG-411
 group: add-plugin-runtime
 priority: urgent
 tags: model:haiku, m1, entry-point contracts and gateway
-updated: 2026-12-10T09:21:59Z
+updated: 2026-12-10T10:55:08Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.13. Model tier: haiku.
 
 Acceptance:
-- [ ] `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host, added by this task, finds every host member and entry point named in specs/plugin-host-api in the doc
-- [ ] `make check` passes
+- [x] `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host, added by this task, finds every host member and entry point named in specs/plugin-host-api in the doc
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T09:21:59Z plg-413: claimed
+- 2026-12-10T10:55:07Z plg-413: checked acceptance item 1
+- 2026-12-10T10:55:07Z plg-413: checked acceptance item 2
+- 2026-12-10T10:55:07Z plg-413: host API 1.0 doc (7 sections) and tool/check_api_doc.dart; verify passes; make check PASS; texts gateway documented after merge in a second commit
+- 2026-12-10T10:55:08Z plg-413: done
 
 ### PLG-414 Turn the entry-point @plugin-host-api steps green
 status: backlog
@@ -5389,17 +5408,27 @@ Log:
 - 2026-12-10T07:51:53Z plg-419: done
 
 ### PLG-420 Validate optional `sampleUrl` (allowlisted HTTPS) and `sizeBytes` (non-negative integer) on details with per-field dropping, and add both plus the `acquire(id, method, { confirmationToken })` signature to the conformance fixture plugin
-status: backlog
+status: done
+agent: plg-420
 depends: PLG-419, PLG-402, PLG-406, PLG-411
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
+updated: 2026-12-10T11:11:52Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.20. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/contracts_test.dart --name details && cd ../golpo_plugin_host && dart test test/gateway/conformance_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/contracts_test.dart --name details && cd ../golpo_plugin_host && dart test test/gateway/conformance_test.dart
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T10:55:09Z lead: moved to ready
+- 2026-12-10T10:57:14Z plg-420: claimed
+- 2026-12-10T11:11:51Z plg-420: checked acceptance item 1
+- 2026-12-10T11:11:52Z plg-420: checked acceptance item 2
+- 2026-12-10T11:11:52Z plg-420: validator and fixture already complete; added edge-case tests and an off-allowlist/negative-size conformance case
+- 2026-12-10T11:11:52Z plg-420: done
 
 ### PLG-421 Add the host-owned warning shown before every sign-in of an unverified account plugin, reject sign-in URLs outside `permissions.signIn`, ignore callbacks for another plugin's address, pause the call deadline through the watchdog while the sheet waits, and remove `@wip` from the 2.18 scenario
 status: backlog
@@ -5583,17 +5612,24 @@ Log:
 - 2026-12-10T09:16:24Z plg-506: done
 
 ### PLG-507 Apply revocations from the shipped list at launch, persist them, and lock the plugin as disabled with the reason
-status: backlog
+status: doing
+agent: plg-507
+lease: 2026-12-10T11:42:15Z
 depends: PLG-503
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-10T10:57:15Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/trust/revocation_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T10:55:09Z lead: moved to ready
+- 2026-12-10T10:57:15Z plg-507: claimed
 
 ### PLG-508 Implement enable/disable with in-flight cancellation, and the "Needs update" state for plugins made incompatible by an app update
 status: done
