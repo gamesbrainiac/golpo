@@ -172,6 +172,7 @@ agents:
   ref-105: { model: sonnet, role: builder }
   plg-313: { model: opus, role: builder }
   plg-422: { model: opus, role: builder }
+  plg-408: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -5220,17 +5221,24 @@ Log:
 - 2026-12-10T08:06:37Z plg-407: done
 
 ### PLG-408 Implement `host.auth.openSignIn` with the `SignInPresenter` interface: system auth session when no cookies are requested, otherwise an isolated non-persistent in-app web view with domain bar, no script channels, callback interception and named-cookie capture limited to the manifest's `permissions.signIn` hosts; `host.auth` installed only for account plugins; per-flavour, per-plugin `host.auth.callbackUrl`; accessible sheet
-status: backlog
+status: doing
+agent: plg-408
+lease: 2026-12-10T12:24:40Z
 depends: PLG-407, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
+updated: 2026-12-10T11:39:40Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.8. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/sign_in/ and the sign-in integration test on both simulators
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T11:38:38Z lead: moved to ready
+- 2026-12-10T11:39:40Z plg-408: claimed
 
 ### PLG-409 Implement rate-limit back-off per entry point and mapping of each error code to host behaviour and plain-text, truncated, attributed user messages
 status: backlog
@@ -7302,24 +7310,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-105 Generate `policy/limits.json` from `packages/golpo_plugin_host/lib/src/policy.dart` and add the CI drift check plus the shared-vector loader for `tools/plugin-fixtures/vectors/`
-status: doing
+status: done
 agent: ref-105
-lease: 2026-12-10T12:17:19Z
 depends: REF-102, PLG-217, PLG-120
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T11:32:19Z
+updated: 2026-12-10T11:42:31Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run check:policy fails when the JSON is edited by hand
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run check:policy fails when the JSON is edited by hand
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T11:30:32Z lead: moved to ready
 - 2026-12-10T11:32:19Z ref-105: claimed
+- 2026-12-10T11:42:30Z ref-105: checked acceptance item 1
+- 2026-12-10T11:42:31Z ref-105: checked acceptance item 2
+- 2026-12-10T11:42:31Z ref-105: limits.json generated into SDK by Dart tool, check:policy, typed limits, vector loader; make check green
+- 2026-12-10T11:42:31Z ref-105: done
 
 ### REF-106 Implement `golpo-plugin validate` with the app's manifest rules, error codes and one-pass reporting, running the shared manifest and allowlist vectors
 status: backlog
