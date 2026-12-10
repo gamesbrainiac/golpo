@@ -7,8 +7,7 @@
 // Everything is real except the world around the host: the store is a local
 // TLS server with TEST ONLY certificates, the keychain is the in-memory
 // double, the library ports of progress sync are fakes, and the sign-in sheet
-// is a handler on the router (task 4.8 replaces it, see the note on
-// `_signInSheet`). One plugin serves the whole file as one ordered journey
+// is the real `SignInService` over a fake presenter (`_SheetPresenter`). One plugin serves the whole file as one ordered journey
 // (search, details, sign-in, acquire, download, metadata, progress, sign-out,
 // then the error paths); a well-behaved plugin must produce no contract
 // issue and no fault anywhere on it.
@@ -121,7 +120,7 @@ late PluginGateway _gateway;
 late PluginAccountService _accounts;
 late _Observer _observer;
 late _Probe _probe;
-final _signInRequests = <Map<String, Object?>>[];
+final _signInSheets = <SignInSheetRequest>[];
 final _issueCounts = <String, int>{};
 
 /// The fixture directory, found from the package's own location.
@@ -134,24 +133,20 @@ Future<Directory> _conformanceDir() async {
 
 String _sha(List<int> bytes) => hexOf(const DartSha256().hashSync(bytes).bytes);
 
-/// The sign-in sheet as the host's router sees it (`host.auth.openSignIn`).
-///
-/// Task 4.8 implements `host.auth.openSignIn` with an injected
-/// `SignInPresenter`; until it is on main nothing routes the member, so this
-/// test routes it itself: it records the request (the plugin must ask for a
-/// sign-in domain and send its own callback address) and answers like the
-/// system browser does after the user signed in: the callback URL with a
-/// code. When 4.8 lands, replace this handler with the real service over a
-/// fake presenter that returns the same `{ callbackUrl, cookies }`; the
-/// fixture plugin does not change.
-Future<Object?> _signInSheet(HostRequest request) async {
-  final options = request.args.single! as Map<String, Object?>;
-  _signInRequests.add(options);
-  return {
-    'callbackUrl':
-        'golpo-plugin://callback/${request.pluginId}?code=$mockStoreSignInCode',
-    'cookies': <String, Object?>{},
-  };
+/// The sign-in sheet behind the real `SignInService` (task 4.8): it records
+/// what the service asked it to show and answers like the system browser
+/// does after the user signed in, with the callback URL and a code.
+final class _SheetPresenter implements SignInPresenter {
+  @override
+  Future<SignInSheetResult> present(
+    SignInSheetRequest request, {
+    required Future<void> close,
+  }) async {
+    _signInSheets.add(request);
+    return SignInSheetCompleted(
+      callbackUrl: '${request.callback.url}?code=$mockStoreSignInCode',
+    );
+  }
 }
 
 /// A successful result with no contract issue (nothing dropped or cut).
@@ -234,7 +229,13 @@ void main() {
       ..addAll(_kv.hostMembers)
       ..addAll(_secure.handlers)
       ..addAll(settings.hostMembers)
-      ..addAll({'fetch': fetch.handle, 'auth.openSignIn': _signInSheet});
+      ..addAll({'fetch': fetch.handle})
+      ..addAll(
+        SignInService(
+          presenter: _SheetPresenter(),
+          manifests: (id) => id == _pluginId ? _manifest : null,
+        ).hostMembers,
+      );
 
     _scheduler = PluginScheduler(
       hostDispatcher: router,
@@ -451,15 +452,18 @@ void main() {
         expect(result.summary!.ownedCount, 1);
 
         // The sheet was asked for a sign-in domain with the plugin's callback.
-        final request = _signInRequests.single;
-        final url = Uri.parse(request['url']! as String);
+        final sheet = _signInSheets.single;
+        final url = sheet.startUrl;
         expect(url.scheme, 'https');
         expect(_manifest.permissions.signIn, contains(url.host));
         expect(
           url.queryParameters['redirect_uri'],
-          'golpo-plugin://callback/$_pluginId',
+          const SignInCallbackAddress(
+            _pluginId,
+            flavour: SignInFlavour.current,
+          ).url,
         );
-        expect(request['captureCookies'], isEmpty);
+        expect(sheet.mode, SignInMode.systemSession);
         expect(_store.exchangedCodes, [mockStoreSignInCode]);
 
         // Tokens are in secure storage, not in plugin storage.

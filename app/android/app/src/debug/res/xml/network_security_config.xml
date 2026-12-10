@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEBUG BUILDS ONLY (src/debug): lets the sign-in integration test
+     (integration_test/sign_in_web_view_test.dart) load its loopback login
+     page over plain HTTP. Release and profile builds keep the platform
+     default (no cleartext at all), and the product's sign-in policy refuses
+     http regardless. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

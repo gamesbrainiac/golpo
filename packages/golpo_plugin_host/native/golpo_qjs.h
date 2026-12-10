@@ -117,7 +117,7 @@ extern "C" {
 #endif
 
 /* Version of this C API; bump on any change to a signature or code. */
-#define GOLPO_QJS_API_VERSION 6
+#define GOLPO_QJS_API_VERSION 7
 
 /* Status codes (returned by entry points and stored in golpo_qjs_result.code). */
 #define GOLPO_QJS_OK 0
@@ -238,6 +238,10 @@ extern "C" {
 #define GOLPO_QJS_HOST_ASYNC 0  /* returns a promise the host settles */
 #define GOLPO_QJS_HOST_NOTIFY 1 /* fire and forget (logging); returns
                                  * undefined */
+#define GOLPO_QJS_HOST_VALUE 2  /* a read-only string (API version 7;
+                                 * golpo_qjs_host_define_value) */
+/* Longest GOLPO_QJS_HOST_VALUE string, in bytes (printable ASCII). */
+#define GOLPO_QJS_MAX_HOST_VALUE_BYTES 256
 
 /* golpo_qjs_host_request.flags of a notify entry. */
 #define GOLPO_QJS_HOST_FLAG_TRUNCATED 1      /* message cut to
@@ -495,6 +499,17 @@ void golpo_qjs_result_free(golpo_qjs_result *result);
  * JS. */
 int32_t golpo_qjs_host_define(golpo_qjs_sandbox *sandbox, const char *name,
                               size_t name_len, int32_t kind);
+
+/* API version 7. Defines member `name` (the rules of golpo_qjs_host_define)
+ * as a read-only string property: the `value_len` bytes of `value`, which
+ * must be printable ASCII (0x20 to 0x7E) and at most
+ * GOLPO_QJS_MAX_HOST_VALUE_BYTES. It counts toward
+ * GOLPO_QJS_MAX_HOST_MEMBERS and takes an index like any member, but plugin
+ * code can only read it: it is never a request. golpo_qjs_host_define
+ * refuses the kind GOLPO_QJS_HOST_VALUE (GOLPO_QJS_E_INVALID_ARGUMENT). */
+int32_t golpo_qjs_host_define_value(golpo_qjs_sandbox *sandbox,
+                                    const char *name, size_t name_len,
+                                    const char *value, size_t value_len);
 
 /* Installs `host` with the defined members (possibly none) and, since API
  * version 5, `host.apiVersion` (the `api_version_len` bytes of

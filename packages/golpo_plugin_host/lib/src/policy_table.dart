@@ -219,6 +219,13 @@ const Map<String, Map<String, Object>> policyTable = {
     'creditLateBillingWindow': creditLateBillingWindow,
     'maxCreditAlertsPerPlugin': maxCreditAlertsPerPlugin,
   },
+  'signIn': {
+    'signInMaxUrlChars': signInMaxUrlChars,
+    'signInMaxCallbackUrlChars': signInMaxCallbackUrlChars,
+    'signInMaxCookieNames': signInMaxCookieNames,
+    'signInMaxCookieNameChars': signInMaxCookieNameChars,
+    'signInMaxCapturedCookies': signInMaxCapturedCookies,
+  },
   'installer': {
     'installConsentTimeout': installConsentTimeout,
     'maxInstallOriginChars': maxInstallOriginChars,

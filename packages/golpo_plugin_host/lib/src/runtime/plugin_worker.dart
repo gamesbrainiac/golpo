@@ -242,6 +242,19 @@ final class _Worker {
         return;
       }
     }
+    for (final MapEntry(key: name, :value) in req.hostValues.entries) {
+      if (sb.defineHostValue(name, value) != GOLPO_QJS_OK) {
+        _fail(
+          req.id,
+          PluginFault(
+            PluginFaultReason.runtimeError,
+            message: 'host value $name could not be defined',
+          ),
+          fatal: true,
+        );
+        return;
+      }
+    }
     final installed = sb.installHost(apiVersion: req.apiVersion);
     if (installed.code != GOLPO_QJS_OK) {
       _fail(req.id, _faultOf(sb, installed), fatal: true);

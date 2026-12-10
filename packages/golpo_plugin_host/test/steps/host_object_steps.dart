@@ -150,6 +150,36 @@ void registerHostObjectSteps(StepRegistry registry) {
     ..define('the plugin reads {string}', (ctx, args) async {
       ctx['read'] = await _search(ctx, 'read', args[0]! as String);
     })
+    // Sign-in absent without the account capability (PLG-408): this
+    // plugin declares only search.
+    ..define('a plugin that does not declare the {string} capability', (
+      ctx,
+      args,
+    ) {
+      _expect(args[0] == 'account', 'unexpected capability ${args[0]}');
+    })
+    ..define('no sign-in sheet can be opened by that plugin', (
+      ctx,
+      args,
+    ) async {
+      final tried = await _search(
+        ctx,
+        'read',
+        '(() => { try { host.auth.openSignIn({ url: '
+            "'https://accounts.example.org/' }); return 'called'; } "
+            "catch (e) { return e instanceof TypeError ? 'TypeError' : "
+            "'other'; } })()",
+      );
+      _expect(
+        tried is Map && tried['value'] == 'TypeError',
+        'host.auth.openSignIn was reachable: $tried',
+      );
+      final dispatcher = ctx['dispatcher']! as _EchoDispatcher;
+      _expect(
+        dispatcher.requests.every((r) => !r.member.startsWith('auth.')),
+        'a sign-in request reached the host: ${dispatcher.requests}',
+      );
+    })
     ..define('it reads {string}', (ctx, args) {
       final read = ctx['read'];
       _expect(
