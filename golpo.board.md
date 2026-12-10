@@ -4932,12 +4932,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-310 Storage isolation security tests: cross-plugin KV and secure-storage reads, plugin id spoofing via arguments, quota exhaustion
-status: ready
+status: doing
+agent: plg-310
+lease: 2026-12-10T09:11:44Z
 depends: PLG-306, PLG-307
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
-updated: 2026-12-10T07:25:31Z
+updated: 2026-12-10T08:26:44Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.10. Model tier: sonnet.
 
@@ -4947,6 +4949,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T07:25:31Z lead: moved to ready
+- 2026-12-10T08:26:44Z plg-310: claimed
 
 ### PLG-311 Turn the host-services @plugin-host-api steps green
 status: backlog
@@ -5101,26 +5104,29 @@ Log:
 - 2026-12-10T07:25:31Z lead: moved to ready
 
 ### PLG-406 Implement the `SpendConfirmation` type, confirmation controller and accessible confirmation sheet in `app/lib/features/plugins/confirm/`, single-use idempotency tokens, and `PluginGateway.acquire` requiring a confirmation and passing its token as `acquire(id, method, { confirmationToken })`
-status: doing
+status: done
 agent: plg-406
-lease: 2026-12-10T08:55:03Z
 depends: PLG-404
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T08:10:03Z
+updated: 2026-12-10T08:25:51Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.6. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/confirm/ including a test that no other constructor of SpendConfirmation exists
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/confirm/ including a test that no other constructor of SpendConfirmation exists
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T07:53:56Z lead: moved to ready
 - 2026-12-10T07:55:08Z plg-406: claimed
 - 2026-12-10T08:05:53Z plg-406: heartbeat
 - 2026-12-10T08:10:03Z plg-406: heartbeat
+- 2026-12-10T08:25:50Z plg-406: checked acceptance item 1
+- 2026-12-10T08:25:50Z plg-406: checked acceptance item 2
+- 2026-12-10T08:25:51Z plg-406: SpendConfirmation (host, private ctor, 128-bit single-use token, 60s expiry) + app controller/sheet + PluginGateway.acquire; commits 19745bf + merge 93de570
+- 2026-12-10T08:25:51Z plg-406: done
 
 ### PLG-407 Implement account orchestration: sign-in, sign-out with secure-storage wipe, cached account summary with last-updated time, `auth-required` handling
 status: done
@@ -5450,12 +5456,12 @@ Log:
 ### PLG-504 Implement the installer pipeline (source → staging → validate → classify trust → consent hook → atomic commit to `plugin_installs` and `plugins/<id>/<version>/`) with zero residue on cancel
 status: doing
 agent: plg-504
-lease: 2026-12-10T09:04:15Z
+lease: 2026-12-10T09:09:51Z
 depends: PLG-502, PLG-111
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, trust revocation and install pipeline
-updated: 2026-12-10T08:19:15Z
+updated: 2026-12-10T08:24:51Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.4. Model tier: opus.
 
@@ -5467,6 +5473,7 @@ Log:
 - 2026-12-10T08:03:58Z lead: moved to ready
 - 2026-12-10T08:05:13Z plg-504: claimed
 - 2026-12-10T08:19:15Z plg-504: heartbeat
+- 2026-12-10T08:24:51Z plg-504: heartbeat
 
 ### PLG-505 Implement bundled first-party plugin seeding on first launch and "Restore built-in plugins", using a fixture plugin until `add-reference-plugins` supplies real ones
 status: backlog
