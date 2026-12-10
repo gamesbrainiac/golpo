@@ -32,7 +32,14 @@ dev_dependencies:
 # until the owner provides the production key (docs/first-party-key.md).
 # The revocation list (design D9; `revocationListAssetKey`) is signed by that
 # key and must be re-signed whenever the key changes.
+# The bundled first-party plugins (task 5.5; `bundledIndexAssetKey`):
+# `assets/bundled/index.json` lists the packages. Its one entry now is a TEST
+# ONLY fixture marked `placeholder`, signed by the placeholder key and never
+# listed in a product build, until add-reference-plugins supplies the real
+# plugins (replace the entry and the file; no code change).
 flutter:
   assets:
     - assets/trust/first_party_keys.json
     - assets/trust/revoked.json
+    - assets/bundled/index.json
+    - assets/bundled/placeholder-search.golpo

@@ -11,6 +11,7 @@ export 'src/gateway/plugin_gateway.dart';
 export 'src/gateway/progress_sync.dart';
 export 'src/gateway/spend_confirmation.dart';
 export 'src/install/archive_reader.dart';
+export 'src/install/bundled_plugins.dart';
 export 'src/install/consent_request.dart';
 export 'src/install/ed25519_strict.dart';
 export 'src/install/install_layout.dart';
