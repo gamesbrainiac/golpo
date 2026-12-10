@@ -204,6 +204,10 @@
       "spendConfirmationLifetimeMs": 60000,
       "spendConfirmationTokenBytes": 16
     },
+    "creditLedger": {
+      "creditLateBillingWindowMs": 3600000,
+      "maxCreditAlertsPerPlugin": 20
+    },
     "installer": {
       "installConsentTimeoutMs": 900000,
       "maxInstallOriginChars": 2048,

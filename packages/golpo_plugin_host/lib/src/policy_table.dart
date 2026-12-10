@@ -213,6 +213,10 @@ const Map<String, Map<String, Object>> policyTable = {
     'spendConfirmationLifetime': spendConfirmationLifetime,
     'spendConfirmationTokenBytes': spendConfirmationTokenBytes,
   },
+  'creditLedger': {
+    'creditLateBillingWindow': creditLateBillingWindow,
+    'maxCreditAlertsPerPlugin': maxCreditAlertsPerPlugin,
+  },
   'installer': {
     'installConsentTimeout': installConsentTimeout,
     'maxInstallOriginChars': maxInstallOriginChars,
