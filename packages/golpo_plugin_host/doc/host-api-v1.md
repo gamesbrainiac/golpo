@@ -1,0 +1,1279 @@
+# Golpo plugin host API 1.0
+
+This is the reference for plugin authors. It describes what a plugin
+can call, what it must export, what it may return and which errors it
+may throw.
+
+Every fact here comes from the code on `main`, from
+`openspec/changes/add-plugin-runtime/specs/plugin-host-api/spec.md`, or
+from `openspec/changes/add-plugin-runtime/design.md`. Where the code and
+a document disagree, this page follows the code. Where nothing says a
+value, the page says "Not specified".
+
+Status markers used below:
+
+- **Not implemented yet in the host**: the spec names it, but the host
+  has no handler or gateway method for it on `main`.
+
+## 1. Overview and versioning
+
+API version 1.0 is the only API version the host supports. The host
+constant is `hostSupportedApi` (major 1, minor 0) in
+`packages/golpo_core/lib/src/plugins/api_compatibility.dart`.
+
+### Declaring the version
+
+A plugin declares its API version in `manifest.json` as the field
+`apiVersion`. The value is `major.minor`, for example `"1.0"`. The
+parser accepts only this pattern (`ApiVersion.tryParse` in
+`packages/golpo_core/lib/src/plugins/versions.dart`):
+
+```
+^(0|[1-9]\d*)\.(0|[1-9]\d*)$
+```
+
+### Compatibility rule
+
+The host calls `checkApiCompatibility` with the declared version
+(`api_compatibility.dart`):
+
+| Declared version compared with the host (1.0) | Result |
+| --- | --- |
+| Major 1, minor 0 (`1.0`) | Compatible |
+| Major less than 1 | `package.api-unsupported` (a retired major; the plugin must be updated) |
+| Major greater than 1 | `package.api-too-new` (the app must be updated) |
+| Major 1, minor greater than 0 | `package.api-too-new` (the app must be updated) |
+
+The plugin then runs with the version it declared. `host.apiVersion`
+is that declared version as a string, so a plugin declaring `"1.0"`
+reads `"1.0"`, even on an app that supports a newer minor.
+
+### Versioning rules
+
+These rules come from the spec ("Host API surface and versioning"):
+
+- A minor version adds only optional members.
+- Removals and semantic changes need a new major version.
+- A plugin sees only the members that exist in the minor it declared.
+  Each member has a `since` version in the host table
+  (`packages/golpo_plugin_host/lib/src/services/host_api.dart`). In
+  1.0 every member has `since` 1.0.
+- Installation and launch refuse a plugin whose version is not
+  compatible, before any member is granted.
+
+## 2. Capabilities and entry points
+
+A plugin declares capabilities in its manifest. Each capability
+requires the entry points below. The names are copied from
+`packages/golpo_core/lib/src/plugins/entry_points.dart` and
+`plugin_manifest.dart`.
+
+| Capability (manifest value) | Entry points the plugin must export |
+| --- | --- |
+| `search` | `search`, `getDetails` |
+| `source` | `getDownload` |
+| `account` | `signIn`, `signOut`, `getAccount`, `acquire` |
+| `metadata` | `lookupMetadata` |
+| `progress-sync` | `pushProgress`, `pullProgress` |
+| `texts` | `searchTexts`, `getTextDownload` |
+
+Every entry point is an exported async function. The host calls only
+the entry points of the capabilities the plugin declares and the user
+has not disabled. An entry point that is exported but not declared is
+never called.
+
+The host calls each entry point through `PluginGateway`
+(`packages/golpo_plugin_host/lib/src/gateway/plugin_gateway.dart`).
+The argument bounds below come from
+`packages/golpo_plugin_host/lib/src/gateway/gateway_arguments.dart`.
+
+The worked example for every entry point is the conformance fixture
+`packages/golpo_plugin_host/test/fixtures/conformance/plugin.js`. The
+excerpts below are copied from it.
+
+### `search(query, page)`
+
+- Arguments:
+  - `query`: object `{ text, author?, narrator? }`. Each string is at
+    most 256 characters (`maxGatewayQueryChars`). Each string must be
+    unchanged by display text cleaning: no control, format or bidi
+    characters, no line breaks, no leading or trailing spaces.
+  - `page`: `null` for the first page, or the `nextPage` token of the
+    previous page. A token is an opaque string of 1 to 512 characters
+    (`ContractLimits.pageTokenMaxLength`).
+- Returns: a search page. See section 4.1.
+- Errors: any of the five error codes in section 5.
+
+Not specified: whether an empty `text` is refused. The code comment
+says the text must not be empty, but the check does not test for it.
+
+Excerpt from the fixture:
+
+```js
+async function search(q, page) {
+  const settings = await host.settings.all();
+  const res = ensure(
+    await call(
+      'GET',
+      '/search' +
+        query({
+          q: q.text,
+          author: q.author,
+          narrator: q.narrator,
+          page: page,
+```
+
+### `getDetails(id)`
+
+- Arguments: `id`, an opaque string of 1 to 256 characters
+  (`ContractLimits.idMaxLength`).
+- Returns: the details object. See section 4.3. The `id` in the result
+  must equal the requested `id`, or the whole result is rejected with
+  `id-mismatch`.
+- Errors: `not-entitled` with reason `not-found` when the store no
+  longer lists the id. Any other of the five codes.
+
+Excerpt from the fixture:
+
+```js
+async function getDetails(id) {
+  const res = ensure(
+    await call('GET', '/books/' + encodeURIComponent(id), { token: await token() }),
+    'getDetails'
+  );
+  const book = res.body;
+  const details = itemOf(book);
+```
+
+### `getDownload(id)`
+
+- Arguments: `id`, as for `getDetails`.
+- Returns: a download descriptor. See section 4.8. The host checks it
+  before any transfer.
+- Errors: `not-entitled` when the user does not own the title. Any
+  other of the five codes. The host itself may fail the call with
+  `plugin-fault` reasons `invalid-descriptor` or `unsupported-cipher`
+  (section 5).
+- Deadline: 120 seconds (section 6).
+
+Excerpt from the fixture:
+
+```js
+async function getDownload(id) {
+  const settings = await host.settings.all();
+  const res = ensure(
+    await call(
+      'GET',
+      '/books/' + encodeURIComponent(id) + '/download' + query({ quality: settings.quality }),
+```
+
+### `signIn()`
+
+- Arguments: none.
+- Returns: nothing, or an account summary (section 4.5). The host
+  accepts both. After it resolves, the host reads the account with
+  `getAccount`.
+- Errors: `auth-required`, for example with reason `cancelled` when the
+  user closes the sheet (the spec's example). Any other of the five
+  codes.
+- Deadline: 120 seconds (section 6).
+- **Not implemented yet in the host** for its normal path. The
+  fixture's `signIn` calls `host.auth.openSignIn`, and that member has
+  no handler yet (section 3.6).
+
+### `signOut()`
+
+- Arguments: none.
+- Returns: nothing. The host ignores the result.
+- Errors: any of the five codes. After `signOut` resolves, the spec
+  says the host wipes the plugin's secure storage. The wipe is a later
+  task (the code comment names task 4.7).
+
+Excerpt from the fixture:
+
+```js
+async function signOut() {
+  const t = await token();
+  if (t) {
+    try {
+      ensure(await call('POST', '/session/revoke', { token: t }), 'signOut');
+```
+
+### `getAccount()`
+
+- Arguments: none.
+- Returns: an account summary. See section 4.5.
+- Errors: `auth-required` when the session has expired. Any other of
+  the five codes.
+
+Excerpt from the fixture:
+
+```js
+async function getAccount() {
+  const t = await token();
+  if (!t) return { signedIn: false };
+  const res = ensure(await call('GET', '/account', { token: t }), 'getAccount');
+  return {
+    signedIn: true,
+    displayName: res.body.name,
+    creditBalance: res.body.credits,
+    ownedCount: res.body.owned,
+  };
+}
+```
+
+### `acquire(id, method, options)`
+
+- Arguments:
+  - `id`: opaque id, as for `getDetails`.
+  - `method`: the string `credit`. The host sends only the method the
+    user confirmed. Any other value is refused by the host with
+    `plugin-fault` reason `invalid-method` before the plugin is called.
+  - `options`: object `{ confirmationToken }`. The token is a single-use
+    string made by the host: 16 random bytes encoded as 22 base64url
+    characters with no padding (`spendConfirmationTokenBytes`). A
+    plugin must treat it as an idempotency key.
+- Returns: `{ status }`, where `status` is `owned` or `pending`. See
+  section 4.7.
+- Errors: any of the five codes.
+- Deadline: 120 seconds (section 6).
+- The host calls `acquire` only after the user confirms the title and
+  cost. A plugin cannot charge a user through any other entry point.
+
+Excerpt from the fixture:
+
+```js
+async function acquire(id, method, options) {
+  if (method !== 'credit') {
+    throw host.PluginError('plugin-fault', 'Only credit acquisition is supported');
+  }
+```
+
+### `lookupMetadata(query)`
+
+- Arguments: object `{ title, authors, isbn?, asin? }`.
+  - `title`: at most 300 characters (`maxGatewayMetadataTitleChars`),
+    unchanged by display text cleaning.
+  - `authors`: a list of at most 20 names (`ContractLimits.maxPeople`).
+    Each name is at most 200 characters
+    (`maxGatewayMetadataPersonChars`).
+  - `isbn`: an ISBN-10 or ISBN-13. Hyphens and spaces are allowed on
+    input, and the host removes them before the call. ISBN-10 may end
+    in `X`.
+  - `asin`: exactly 10 letters or digits.
+- Returns: a list of at most 10 candidates. See section 4.4.
+- Errors: any of the five codes.
+
+### `pushProgress(entries)`
+
+- Arguments: a list `entries` of `{ bookId, positionSeconds,
+  finished, updatedAt }`.
+  - The list has 1 to 1000 entries (`ContractLimits.maxProgressEntries`).
+    An empty list is never sent: the host returns `accepted: 0` and
+    does not call the plugin.
+  - `bookId` values are opaque ids and must be distinct in one call.
+  - `positionSeconds` is a number from 0 to 31536000
+    (`ContractLimits.maxDurationSeconds`).
+  - `updatedAt` is sent as UTC ISO 8601 text, as Dart's
+    `DateTime.toIso8601String` writes it. Its year must be from 1000
+    to 2999.
+  - The host sends only books acquired through this plugin.
+- Returns: `{ accepted }`. See section 4.6.
+- Errors: any of the five codes.
+
+Excerpt from the fixture:
+
+```js
+async function pushProgress(entries) {
+  const res = ensure(
+    await call('PUT', '/progress', {
+      token: await requireToken(),
+```
+
+### `pullProgress(since)`
+
+- Arguments: `since`, either `null` (all entries) or the UTC ISO 8601
+  text of the time after which entries are wanted. Its year must be
+  from 1000 to 2999.
+- Returns: a list of progress entries. See section 4.6.
+- Errors: any of the five codes.
+
+Excerpt from the fixture:
+
+```js
+async function pullProgress(since) {
+  const res = ensure(
+    await call('GET', '/progress' + query({ since: since }), { token: await requireToken() }),
+    'pullProgress'
+  );
+```
+
+### `searchTexts(query, page)`
+
+**Not implemented yet in the host.** `PluginGateway` has no method for
+this entry point on `main`. The gateway file says the texts entry
+points come in a later task.
+
+- Arguments, as the spec names them: `query` as `{ text, author?,
+  language? }`, and `page` as for `search`. The bounds for these
+  arguments are Not specified in the code.
+- Returns: a text search page. See section 4.9.
+- Errors: any of the five codes.
+
+Excerpt from the fixture:
+
+```js
+async function searchTexts(q, page) {
+  const res = ensure(
+    await call(
+      'GET',
+      '/texts' + query({ q: q.text, author: q.author, language: q.language, page: page })
+```
+
+### `getTextDownload(id, format)`
+
+**Not implemented yet in the host.** Same status as `searchTexts`.
+
+- Arguments: `id` (opaque), and `format`, one of `epub`, `mobi` or
+  `txt`.
+- Returns: a text download descriptor. See section 4.10.
+- Errors: any of the five codes.
+
+## 3. The `host` object
+
+The host gives each plugin one frozen `host` object. The spec says a
+plugin that assigns a property to `host` has no effect on the host.
+The member table is in
+`packages/golpo_plugin_host/lib/src/services/host_api.dart`.
+
+### 3.1 Member table
+
+| Member | Kind | Since | Granted when |
+| --- | --- | --- | --- |
+| `host.apiVersion` | value | 1.0 | Always |
+| `host.PluginError` | constructor | 1.0 | Always |
+| `host.log.debug`, `host.log.info`, `host.log.warn`, `host.log.error` | fire-and-forget | 1.0 | Always |
+| `host.fetch` | async | 1.0 | `permissions.network` lists at least one domain |
+| `host.storage.get`, `host.storage.set`, `host.storage.remove`, `host.storage.keys` | async | 1.0 | Always |
+| `host.secureStorage.get`, `host.secureStorage.set`, `host.secureStorage.remove` | async | 1.0 | `permissions.secureStorage` is `true` |
+| `host.auth.openSignIn` | async | 1.0 | The `account` capability is declared |
+| `host.settings.get`, `host.settings.all` | async | 1.0 | Always |
+
+A member that is not granted does not exist on `host`. Reading it
+gives `undefined`.
+
+`host.auth.callbackUrl` is not in the table. The code comment says it
+comes with the sign-in task (PLG-408). It is **Not implemented yet in
+the host**. Section 3.6 describes it.
+
+The table check (`HostApiSurface.problems()`) requires `apiVersion`,
+`PluginError` and the four log members to exist since 1.0 for every
+plugin.
+
+### 3.2 `host.apiVersion`
+
+A string, read-only. It is the plugin's declared API version, for
+example `"1.0"`. See section 1.
+
+### 3.3 `host.PluginError`
+
+The error constructor. A plugin throws it to report a failure. See
+section 5 for the codes and reasons.
+
+```js
+throw host.PluginError('not-entitled', 'This title is no longer available', {
+  reason: 'not-found',
+});
+```
+
+- Arguments:
+  - `code`: a string. It must be one of the five codes in section 5.
+    Other codes are reported as `plugin-fault`.
+  - `message`: optional string. The host shows it as plain text, at
+    most 200 characters.
+  - `options`: optional object with `reason` (optional string) and
+    `retryAfterSeconds` (optional number). `retryAfterSeconds` matters
+    only for `rate-limited`.
+- The shim accepts the call with or without `new`.
+- Result: a `PluginError` that the plugin throws. The host reads the
+  code, reason and retry value from the error it made, not from its
+  properties.
+
+### 3.4 `host.fetch(url, options)`
+
+Makes one HTTPS request to a host on the plugin's network allowlist.
+The host also enforces the rules listed below.
+
+**Arguments**
+
+- `url`: a string. It must be `https` and its host must match
+  `permissions.network` (section 7). Otherwise the call rejects with
+  `network` reason `domain-not-allowed` (or `insecure-scheme` for
+  plain HTTP) and no connection is made.
+- `options`: optional object. Only these keys are allowed. Any other
+  key is refused with `plugin-fault` reason `invalid-request`.
+  - `method`: a string. The default is `GET`. Allowed methods (in
+    upper case): `DELETE`, `GET`, `HEAD`, `OPTIONS`, `PATCH`, `POST`,
+    `PUT`. `CONNECT` and `TRACE` are refused. The value is changed to
+    upper case before the check.
+  - `headers`: an object of string values. Two names that differ only
+    in case are refused (`duplicate header name`). More than 64 headers
+    are refused (`fetchMaxRequestHeaders`).
+  - `body`: a string (sent as UTF-8), or the object `{ "base64": "..." }`
+    for binary data. Any other shape is refused.
+  - `responseType`: `text` (the default), `json` or `bytes`. Any other
+    value is refused.
+
+**Headers the host removes or refuses**
+
+The host removes these headers without an error (`hostOwnedHeaders`
+in `packages/golpo_plugin_host/lib/src/services/secure_http_client.dart`):
+`accept-encoding`, `connection`, `content-length`, `expect`, `host`,
+`http2-settings`, `keep-alive`, `te`, `trailer`, `transfer-encoding`,
+`upgrade`. Every name that starts with `proxy-` is also removed.
+
+`Cookie` set by the plugin is sent. The host drops it on a redirect to
+another host.
+
+**User-Agent**
+
+The host sends the plugin's `User-Agent` unchanged when it is 1 to 256
+printable ASCII characters (`fetchMaxUserAgentChars`). Otherwise the
+host sends `Golpo/<app version> (plugin <plugin id>)`. The plugin's
+`User-Agent` is never sent for a request the host makes for itself.
+
+Not specified: whether an empty `User-Agent` is refused. The code
+treats an empty value as absent and uses the default.
+
+**Result**
+
+The call resolves to an object:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `status` | number | The HTTP status. A 3xx that was not followed, a 4xx and a 5xx are returned, not thrown |
+| `headers` | object | Lower-case names. A repeated header is joined with `, `. `set-cookie` and `set-cookie2` are never included |
+| `url` | string | The final URL after redirects, without the fragment |
+| `body` | string, JSON value, or base64 string | Depends on `responseType` (below) |
+
+`body` by `responseType`:
+
+- `text`: decoded with the `charset` of `Content-Type` when it is
+  ISO-8859-1, latin1 or US-ASCII. Otherwise UTF-8. Malformed bytes
+  become U+FFFD. A leading byte order mark is removed.
+- `json`: the parsed value. Invalid JSON rejects with `network` reason
+  `invalid-json`. An empty body of a HEAD request, or a 204, 205 or 304
+  response, gives `null`.
+- `bytes`: standard base64 text of the body.
+
+**Errors**
+
+Each error is a `network` error, except `invalid-request`, which is a
+`plugin-fault`. Reasons are listed in section 5.
+
+**Limits**
+
+- Response size: the spec sets 10 MB. In practice the host caps the
+  body at 2 MiB, the bridge limit (`maxPluginValueBytes`). See the
+  known gap in section 6.
+- Deadline: 20 seconds for the whole call, including waiting for a
+  slot, every redirect and the body (`fetchDeadline`).
+- Concurrency: 6 requests in flight per plugin (`fetchMaxConcurrent`).
+  More wait in order for a slot.
+- Redirects: 5 at most (`fetchMaxRedirects`). Each hop is checked
+  against the allowlist and the HTTPS rule. The first hop that fails
+  rejects with `domain-not-allowed`. On a redirect to another host the
+  host drops `Authorization`, `Proxy-Authorization` and `Cookie`.
+- Addresses: the host refuses connections to loopback, link-local,
+  private, CGNAT, multicast and unspecified addresses. This includes
+  such IPv4 addresses inside IPv4-mapped IPv6 or NAT64 addresses. It
+  reports `address-not-allowed`.
+- Cookies: kept in a jar private to the plugin, and wiped with it.
+
+**Example**
+
+Copied from the fixture. Each call sets the `User-Agent` and the body
+as JSON:
+
+```js
+const init = { method: method, headers: headers };
+if (options.body !== undefined) {
+  headers['Content-Type'] = 'application/json';
+  init.body = JSON.stringify(options.body);
+}
+// Text, parsed here: an error page that is not JSON must not look like a
+// broken host.
+const res = await host.fetch(API + path, init);
+```
+
+### 3.5 `host.storage`
+
+A private key-value store for the plugin. It persists across restarts
+and plugin updates. It is wiped when the plugin is removed. The plugin
+id always comes from the verified manifest.
+
+| Member | Arguments | Result |
+| --- | --- | --- |
+| `host.storage.get(key)` | `key`: string | The stored value (any JSON value), or `null` when the key is absent |
+| `host.storage.set(key, value)` | `key`: string; `value`: any JSON value | `null` |
+| `host.storage.remove(key)` | `key`: string | `null`. An absent key is ignored |
+| `host.storage.keys()` | none | An array of the stored keys, in UTF-16 code unit order (at most 1000) |
+
+Key rules (`packages/golpo_plugin_host/lib/src/services/plugin_storage_service.dart`):
+
+- A string of 1 to 256 UTF-16 code units (`maxStorageKeyChars`). It is
+  case-sensitive.
+- No NUL character and no lone surrogate.
+
+Value rules:
+
+- Any JSON value. Nesting is at most 32 levels (`maxPluginValueDepth`).
+- Non-finite numbers and lone surrogates in strings are refused.
+
+Quota:
+
+- The plugin may store at most 1 MiB (`pluginStorageQuotaBytes`) in
+  total. An entry counts the UTF-8 bytes of its key, plus the UTF-8
+  bytes of its value as compact JSON, plus 64 bytes
+  (`storageEntryOverheadBytes`).
+- At most 1000 entries (`maxStorageEntries`).
+- A `set` that would go over either limit fails and changes nothing.
+  Replacing a value counts only the difference.
+
+**Errors**
+
+- `plugin-fault`, reason `invalid-argument`: wrong argument count or
+  types, a bad key, or a bad value.
+- `plugin-fault`, reason `storage-quota`: the quota or entry limit is
+  reached.
+- `plugin-fault`, reason `host-error`: the store failed. The message
+  is generic.
+
+**Example**
+
+```js
+await host.storage.set('searchCount', searches);
+```
+
+### 3.6 `host.auth`
+
+**Not implemented yet in the host.** The member table grants
+`host.auth.openSignIn` to plugins that declare `account`. No handler for
+it exists on `main` (the only references are comments). The behaviour
+of a call is Not specified in the code.
+
+The spec describes this contract (not yet built):
+
+- `host.auth.openSignIn({ url, captureCookies })` opens a host-owned
+  sign-in sheet. The URL must be HTTPS and must be on the plugin's
+  `permissions.signIn` hosts (section 7). Otherwise the call rejects
+  with `plugin-fault` reason `sign-in-domain-not-allowed`. This reason
+  does not exist in the code yet.
+- It resolves to `{ callbackUrl, cookies }` when navigation reaches
+  `host.auth.callbackUrl`. The plugin never sees the typed username or
+  password.
+- The user can close the sheet. The call then rejects with
+  `auth-required` reason `cancelled`.
+- Unverified account plugins show a host warning before each sheet.
+
+`host.auth.callbackUrl` (**Not implemented yet in the host**) is spec'd
+as a read-only value. It is `golpo-plugin://callback/<plugin id>` in
+the store flavour, and `golpo-open-plugin://callback/<plugin id>` in
+the open flavour.
+
+### 3.7 `host.secureStorage`
+
+Granted only when `permissions.secureStorage` is `true`. A private
+store in the platform keychain or keystore. Values are strings.
+
+| Member | Arguments | Result |
+| --- | --- | --- |
+| `host.secureStorage.get(key)` | `key`: string | The stored string, or `null` |
+| `host.secureStorage.set(key, value)` | `key`: string; `value`: string | `null` |
+| `host.secureStorage.remove(key)` | `key`: string | `null` |
+
+Rules (`packages/golpo_plugin_host/lib/src/services/secure_storage_service.dart`):
+
+- Keys are 1 to 64 characters (`maxSecureStorageKeyChars`), made only of
+  `A-Z`, `a-z`, `0-9`, `_` and `-`. The code rule is stricter than the
+  spec, which sets no key rule.
+- A value is a string of at most 8 KiB (`maxSecureStorageValueBytes`,
+  8192 bytes of UTF-8).
+- At most 32 entries (`maxSecureStorageEntries`). Overwriting an
+  existing key does not add an entry.
+
+**Errors**
+
+- `plugin-fault`, reason `invalid-argument`: bad arguments, key or value.
+- `plugin-fault`, reason `storage-quota`: the value is over 8 KiB, or
+  this would be the 33rd entry.
+- `rate-limited`, reason `secure-storage-locked`: the keychain is
+  locked (before the first unlock after a restart). The retry hint is
+  60 seconds (`secureStorageLockedRetryAfterSeconds`).
+- `plugin-fault`, reason `secure-storage-unavailable`: no secure store
+  on this device.
+- `plugin-fault`, reason `host-error`: the store failed.
+
+The spec says a value must not be in backups that leave the device, and
+that another plugin cannot read it. The code stores each key as
+`golpo.plugin.<plugin id>.<key>`.
+
+**Example**
+
+```js
+await host.secureStorage.set('accessToken', res.body.accessToken);
+```
+
+### 3.8 `host.settings`
+
+Returns the user's value of each setting the manifest declares. The
+declaration is in section 7.
+
+| Member | Arguments | Result |
+| --- | --- | --- |
+| `host.settings.get(key)` | `key`: string | The effective value, or `null` for an undeclared key |
+| `host.settings.all()` | none | An object of key to effective value, for every declared setting, in declaration order |
+
+- A stored user value is used only when it fits the declared type. A
+  string setting takes a string. A boolean setting takes a boolean. An
+  integer setting takes an integer. An enum setting takes one of its
+  declared options. Otherwise the declared default is used.
+- The spec says an undeclared key gives `undefined`. A host result is
+  JSON and cannot carry `undefined`, so the host gives `null`.
+
+**Errors**: `plugin-fault`, reason `invalid-argument`, for a wrong
+argument shape. `host-error` when the store fails.
+
+**Example**
+
+```js
+const settings = await host.settings.all();
+```
+
+### 3.9 `host.log`
+
+Four members: `host.log.debug`, `host.log.info`, `host.log.warn`,
+`host.log.error`. Each call writes one entry to the plugin's own log.
+The call does not wait for an answer and gives the plugin no value.
+
+Arguments: `message` (the first argument), and `fields` (an optional
+object).
+
+- A non-string `message` is written as its JSON text. A missing
+  message is written as an empty string.
+- `message` is cut to 2000 characters (`maxLogMessageChars`). A cut
+  message ends in an ellipsis.
+- `fields` must be an object. Its JSON text must be at most 4000
+  characters (`maxLogFieldsChars`). Larger or non-object `fields` are
+  dropped, and the message gets the text ` [fields omitted]`.
+- At most 200 entries per call (`maxLogEntriesPerCall`). Further
+  entries are dropped and counted.
+- The host redacts registered secrets, such as keys, tokens and
+  authorization headers, before storage.
+- The store keeps at most 1000 entries per plugin
+  (`maxLogEntriesPerPlugin`) and at most 512 KiB
+  (`maxLogBytesPerPlugin`).
+
+**Example**
+
+```js
+host.log.debug(method + ' ' + path.split('?')[0], { status: res.status });
+```
+
+## 4. Data shapes
+
+Every result an entry point returns is checked by the host before the
+app uses it. The validators are in
+`packages/golpo_core/lib/src/plugins/contracts/`.
+
+Two kinds of rule apply.
+
+- **Whole-result rejection.** The host refuses the whole result and
+  reports `plugin-fault` with reason `invalid-output`. For a
+  descriptor, the reason is `invalid-descriptor`, or
+  `unsupported-cipher` for a content key.
+- **Item or field drop.** The host drops one list item or one optional
+  field, and logs the drop. Up to 100 issues are kept per result
+  (`ContractLimits.maxReportedIssues`).
+
+Strings are display text. The host removes control characters, bidi
+controls, zero-width and format characters, line separators, and
+unpaired surrogates. Tabs and line breaks become spaces. A string is
+checked after that cleaning.
+
+Ids are not cleaned. An id is accepted only when cleaning would not
+change it. An id is 1 to 256 characters (`idMaxLength`).
+
+Numbers that must be integers must be exact integers within
+±(2^53 - 1). Integral values such as `3600.0` are accepted.
+
+### 4.1 Search page
+
+`search` returns `{ items, nextPage? }`
+(`packages/golpo_core/lib/src/plugins/contracts/book_item.dart`).
+
+| Field | Type | Required | Bounds | Invalid value |
+| --- | --- | --- | --- | --- |
+| `items` | list of items (section 4.2) | Yes | At most 100 valid items (`maxSearchItems`) | A missing or non-list `items` rejects the whole result. More than 100 valid items keeps the first 100 and logs `too-many` |
+| `nextPage` | string | No | An opaque string of 1 to 512 characters (`pageTokenMaxLength`) | Dropped. Paging ends |
+
+A duplicate item `id` drops the later item.
+
+### 4.2 Item
+
+Used by `search` items, and as the base of details (section 4.3) and
+metadata candidates (section 4.4).
+
+| Field | Type | Required | Bounds | Invalid value |
+| --- | --- | --- | --- | --- |
+| `id` | string | Yes | Opaque, 1 to 256 characters | Item dropped |
+| `title` | string | Yes | Display text, at most 300 code points (`titleMaxLength`) | Item dropped |
+| `authors` | list of strings | Yes | At most 20 names (`maxPeople`); each name is display text of at most 200 code points (`personNameMaxLength`) | Missing or non-list: item dropped. A bad name is dropped alone. Names beyond 20 are cut and logged |
+| `narrators` | list of strings | No | Same as `authors` | Bad names dropped alone. An invalid list is treated as absent |
+| `durationSeconds` | integer | No | 0 to 31536000 (`maxDurationSeconds`) | Dropped, item kept |
+| `coverUrl` | string (URL) | No | HTTPS, printable ASCII, at most 2048 characters (`urlMaxLength`), no user info, default port, a public-looking host | Dropped, item kept |
+| `availability` | see below | Yes | See below | Item dropped |
+
+`availability` is one of:
+
+- `"owned"`
+- `"free"`
+- `{ "credits": n }`, where `n` is an integer from 1 to 1000
+  (`maxCredits`). `0` is refused.
+
+A price is refused. Any object with a `price` key gives the item
+`unsupported-availability` and the item is dropped. An unknown string
+drops the item.
+
+The host does not require a cover URL to be on the allowlist.
+
+**Example** (copied from the fixture):
+
+```js
+function itemOf(book) {
+  return {
+    id: book.id,
+    title: book.title,
+    authors: book.authors,
+    narrators: book.narrators,
+    durationSeconds: book.durationSeconds,
+    coverUrl: book.cover,
+    availability: availabilityOf(book),
+  };
+}
+```
+
+### 4.3 Details
+
+`getDetails` returns the item fields (section 4.2) and these optional
+fields (`book_details.dart`).
+
+| Field | Type | Required | Bounds | Invalid value |
+| --- | --- | --- | --- | --- |
+| `description` | string | No | At most 10000 code points (`descriptionMaxLength`) | Dropped |
+| `publisher` | string | No | At most 200 code points (`publisherMaxLength`) | Dropped |
+| `releaseDate` | string | No | `YYYY`, `YYYY-MM` or `YYYY-MM-DD` | Dropped. The year range is Not specified |
+| `language` | string | No | A canonical BCP 47 tag, at most 35 characters (`languageMaxLength`) | Dropped |
+| `series` | object `{ name, position? }` | No | `name`: display text of at most 200 code points (`seriesNameMaxLength`), required. `position`: number from 0 to 100000 (`maxSeriesPosition`), optional | Dropped when `name` is missing or the object is invalid |
+| `chapters` | list of `{ title, durationSeconds? }` | No | At most 1000 chapters (`maxChapters`). `title`: display text of at most 300 code points (`chapterTitleMaxLength`), required. `durationSeconds`: integer 0 to 31536000 | A list with more than 1000 entries is dropped. One bad chapter drops the whole list |
+| `sampleUrl` | string (URL) | No | HTTPS, on the plugin's `permissions.network` allowlist, at most 2048 characters | Dropped |
+| `sizeBytes` | integer | No | 0 or more, exact integer | Dropped |
+| `acquireMethods` | list of strings | No | Values `free` and `credit` are kept. At most 16 entries are read (`maxAcquireMethods`) | Unknown values are ignored |
+
+`getDetails` is rejected as a whole when the result is not an object,
+when a required item field is invalid, or when its `id` differs from
+the requested id (`id-mismatch`).
+
+### 4.4 Metadata candidates
+
+`lookupMetadata` returns a list. Each candidate has the item fields
+(section 4.2), the details fields (section 4.3), and these fields.
+
+| Field | Type | Required | Bounds | Invalid value |
+| --- | --- | --- | --- | --- |
+| `id` | string | Yes | Opaque, 1 to 256 characters | Candidate dropped |
+| `confidence` | number | Yes | 0 to 1 | Candidate dropped |
+
+The host keeps the first 10 valid candidates in plugin order
+(`maxMetadataCandidates`). It then sorts them by `confidence`, highest
+first. A repeated `id` drops the later candidate. A result that is not
+a list is rejected as a whole.
+
+### 4.5 Account summary
+
+`getAccount` returns this object (`account_summary.dart`). `signIn`
+also accepts it.
+
+| Field | Type | Required | Bounds | Invalid value |
+| --- | --- | --- | --- | --- |
+| `signedIn` | boolean | Yes | | A missing or non-boolean value rejects the whole result |
+| `displayName` | string | No | Display text, at most 200 code points | Dropped |
+| `creditBalance` | integer | No | 0 or more | Dropped |
+| `ownedCount` | integer | No | 0 or more | Dropped |
+
+A summary with `signedIn: false` ignores the other fields.
+
+### 4.6 Progress entries
+
+`pullProgress` returns a list of entries. `pushProgress` returns
+`{ accepted }`
+(`progress_entry.dart`).
+
+Entry fields:
+
+| Field | Type | Required | Bounds | Invalid value |
+| --- | --- | --- | --- | --- |
+| `bookId` | string | Yes | Opaque id | Entry dropped |
+| `positionSeconds` | number | Yes | Finite, 0 to 31536000 | Entry dropped |
+| `finished` | boolean | Yes | | Entry dropped |
+| `updatedAt` | string | Yes | RFC 3339 with `Z` or an offset, at most 40 characters | Entry dropped |
+
+An `updatedAt` more than one day ahead of the host clock
+(`maxClockSkew`) drops the entry. A repeated `bookId` drops the later
+entry. At most 1000 entries are kept (`maxProgressEntries`). A result
+that is not a list is rejected as a whole.
+
+The push result `{ accepted }` needs an integer `accepted` from 0 up to
+the number of entries pushed. A result that claims more is rejected as
+a whole, with `plugin-fault` reason `invalid-output`.
+
+### 4.7 Acquire result
+
+`acquire` returns `{ status }` (`acquire_result.dart`).
+
+| Field | Type | Required | Allowed values | Invalid value |
+| --- | --- | --- | --- | --- |
+| `status` | string | Yes | `owned`, `pending` | The whole result is rejected (`plugin-fault`, `invalid-output`) |
+
+Other fields are ignored. A plugin cannot report a cost or a balance
+here. The balance is read with `getAccount`.
+
+### 4.8 Download descriptor
+
+`getDownload` returns `{ files, chapters?, contentKey?, expiresAt? }`
+(`download_descriptor.dart`). The descriptor is all or nothing. A
+problem rejects the whole descriptor with `plugin-fault` reason
+`invalid-descriptor`. The exception is `chapters`, which is dropped
+alone.
+
+Descriptor fields:
+
+| Field | Type | Required | Bounds | Invalid value |
+| --- | --- | --- | --- | --- |
+| `files` | list of file objects | Yes | 1 to 1000 entries (`maxDownloadFiles`) | Missing, empty, non-list or over 1000: descriptor rejected |
+| `chapters` | list of `{ title, durationSeconds? }` | No | As in section 4.3 | Dropped |
+| `contentKey` | object | No | See below | See below |
+| `expiresAt` | string | No | RFC 3339 | Rejected when the type is wrong or the date is invalid. A date in the past is accepted |
+
+Each file object:
+
+| Field | Type | Required | Bounds | Invalid value |
+| --- | --- | --- | --- | --- |
+| `url` | string (URL) | Yes | HTTPS, on the plugin's `permissions.network` allowlist | Descriptor rejected (`url-not-allowed`) |
+| `sizeBytes` | integer | Yes | 1 to 68719476736 (`maxDownloadBytes`). With a content key, the minimum is 1 plus the cipher tag: 17 for `aes-256-gcm` | Descriptor rejected |
+| `mimeType` | string | Yes | `type/subtype`, lower-cased, at most 255 characters (`mimeTypeMaxLength`) | Descriptor rejected |
+| `sha256` | string | No | Exactly 64 hex digits, lower-cased | Descriptor rejected |
+| `headers` | object of strings | No | At most 16 headers (`maxDownloadHeaders`). Names are tokens of at most 64 characters, values are visible ASCII of at most 4096 characters. Names must be unique ignoring case | Descriptor rejected. The host-owned names in section 5 and every `proxy-*` name are refused (`forbidden-header`) |
+| `iv` | string | No | Base64 of the cipher's IV length. Allowed only in the cases below | Descriptor rejected (`unexpected-field`) |
+
+No two files may share a URL. The sizes of all files together must
+stay within the maximum.
+
+`contentKey`:
+
+| Field | Type | Required | Rule |
+| --- | --- | --- | --- |
+| `scheme` | string | Yes | Exactly one of the three values below. Case-sensitive |
+| `key` | string | Yes | Standard base64 (RFC 4648, with `+`, `/` and `=` padding), canonical, of exactly the key length |
+| `iv` | string | Depends on `perFile` | Standard base64 of exactly the IV length |
+| `perFile` | boolean | No | When `true`, every file carries its own `iv`, and `contentKey.iv` must be absent. Otherwise `contentKey.iv` is required and no file may carry one |
+
+Supported schemes (`ContentKeyScheme`):
+
+| `scheme` | Key length | IV length | Tag |
+| --- | --- | --- | --- |
+| `aes-128-ctr` | 16 bytes | 16 bytes | none |
+| `aes-256-ctr` | 32 bytes | 16 bytes | none |
+| `aes-256-gcm` | 32 bytes | 12 bytes | 16 bytes |
+
+A missing or non-string `scheme`, any other scheme, or a content key
+that holds a value that is not JSON data (such as a function), gives
+`plugin-fault` reason `unsupported-cipher`. Any other problem with the
+key gives `invalid-descriptor`.
+
+The host decrypts with its own implementation. The key and IVs are
+registered as secrets, so they never appear in the log.
+
+`expiresAt` is a time when the descriptor needs a refresh. If it is
+within 60 seconds of the transfer start, the host calls `getDownload`
+again first (`descriptorRefreshMargin`).
+
+### 4.9 Text search page and text items
+
+`searchTexts` returns `{ items, nextPage? }`. Its rules match section
+4.1, except that at most 100 items are kept (`maxTextSearchItems`).
+The entry point is **Not implemented yet in the host** (section 2).
+
+Text item (`text_item.dart`):
+
+| Field | Type | Required | Bounds | Invalid value |
+| --- | --- | --- | --- | --- |
+| `id` | string | Yes | Opaque | Item dropped |
+| `title` | string | Yes | As section 4.2 | Item dropped |
+| `authors` | list of strings | Yes | As section 4.2 | Item dropped |
+| `language` | string | No | Canonical BCP 47 tag, as section 4.3 | Dropped, item kept |
+| `formats` | list of format objects | Yes | See below | Item dropped when the list is missing, not a list, or has no valid entry |
+
+A text item must not carry `availability` or `price`. Any non-null
+value of either key drops the item with `unsupported-availability`.
+Text items have no price or credit cost.
+
+Format object:
+
+| Field | Type | Required | Rule | Invalid value |
+| --- | --- | --- | --- | --- |
+| `format` | string | Yes | Exactly `epub`, `mobi` or `txt` (lower case) | Entry removed. The item is kept if another entry is valid |
+| `sizeBytes` | integer | No | Non-negative integer | Ignored (size unknown). The entry is kept |
+| `label` | string | No | Display text, at most 100 characters (`textFormatLabelMaxLength`) | Dropped, entry kept |
+
+An entry that repeats an earlier `format` is removed. The host looks at
+at most 16 entries (`maxTextFormatEntries`).
+
+### 4.10 Text download descriptor
+
+`getTextDownload` returns `{ file, format, expiresAt? }`
+(`text_download_descriptor.dart`). Like an audio descriptor, every
+problem rejects the whole descriptor with `plugin-fault` reason
+`invalid-descriptor`. The entry point is **Not implemented yet in the
+host** (section 2).
+
+| Field | Type | Required | Rule |
+| --- | --- | --- | --- |
+| `file` | object | Yes | Exactly one file object |
+| `format` | string | Yes | Exactly `epub`, `mobi` or `txt`. Must equal the requested format (`format-mismatch` otherwise) |
+| `expiresAt` | string | No | RFC 3339. A past date is accepted |
+
+The `file` object:
+
+| Field | Type | Required | Rule |
+| --- | --- | --- | --- |
+| `url` | string (URL) | Yes | HTTPS, on the plugin's allowlist |
+| `sizeBytes` | integer | No | When given, from 1 to 104857600 (`maxTextDownloadBytes`, 100 MiB) |
+| `sha256` | string | No | 64 hex digits, as section 4.8 |
+| `headers` | object | No | As section 4.8, including `forbidden-header` |
+
+A `contentKey` at any value (even `{}` or `false`) rejects the
+descriptor with `content-key-not-allowed`. A `files` key with a
+non-null value is refused (`too-many`, or `unexpected-field`).
+
+### 4.11 Contract reason codes
+
+These are the reasons the host logs for dropped items, fields and
+rejections (`contract_result.dart`). The plugin never sees them.
+
+Rejection and issue reasons:
+
+`not-an-object`, `not-a-list`, `missing-field`, `wrong-type`, `empty`,
+`too-long`, `out-of-range`, `invalid-id`, `duplicate-id`,
+`id-mismatch`, `invalid-url`, `url-not-allowed`, `unknown-value`,
+`unsupported-availability`, `invalid-date`, `invalid-language`,
+`future-timestamp`, `too-many`, `truncated`, `invalid-encoding`,
+`forbidden-header`, `unexpected-field`, `content-key-not-allowed`,
+`format-mismatch`.
+
+Issue kinds: `item-dropped`, `field-dropped`, `truncated`.
+
+## 5. Errors
+
+### 5.1 How a plugin reports an error
+
+```js
+throw new host.PluginError(code, message, options);
+```
+
+- `code`: a string. Use one of the five codes in 5.2.
+- `message`: optional string. The host shows it as plain text, cut to
+  200 characters (`maxPluginErrorMessageChars`). Control characters
+  and bidi controls become spaces. The message is never shown as markup.
+- `options`: optional object.
+  - `reason`: optional string, from the vocabulary in 5.3.
+  - `retryAfterSeconds`: optional number. The host honours it only for
+    `rate-limited`. It is rounded up to whole seconds and limited to
+    3600 (`maxPluginRetryAfterSeconds`). Negative or non-finite values
+    are dropped.
+
+A thrown value that is not a `PluginError` is reported as
+`plugin-fault` with reason `exception`. So is a `PluginError` with an
+unknown code, and a `PluginError` with code `plugin-fault`.
+
+### 5.2 Codes a plugin may use
+
+| Code | Host behaviour |
+| --- | --- |
+| `auth-required` | The account is shown as needing sign-in. Not a fault |
+| `not-entitled` | The user does not own the title, or it is gone. Not a fault |
+| `rate-limited` | The host waits before calling the same entry point again. Not a fault |
+| `network` | The plugin could not reach its service. Not a fault |
+| `plugin-fault` | The plugin broke the contract or the sandbox limits. It counts toward suspension |
+
+### 5.3 Reasons a plugin may use
+
+Only these reasons are kept on an error that the plugin made. Any other
+reason is dropped.
+
+| Code | Reasons kept |
+| --- | --- |
+| `auth-required` | `cancelled` |
+| `not-entitled` | `not-found` |
+| `rate-limited` | None |
+| `network` | None |
+
+Reasons on a `plugin-fault` are kept only when the host made them.
+
+### 5.4 Reasons the host produces
+
+These reach the plugin as errors when a host call fails. A plugin can
+see them in `code` and `reason`, and can rethrow them.
+
+**`network`**
+
+| Reason | Meaning |
+| --- | --- |
+| `offline` | The device has no connection (no DNS lookup or connection is made) |
+| `insecure-scheme` | The URL is not HTTPS |
+| `domain-not-allowed` | The URL or a redirect is not on the allowlist |
+| `address-not-allowed` | The host name resolved to an address that is not allowed |
+| `response-too-large` | The body or the response head is over its limit |
+| `too-many-redirects` | More than 5 redirects |
+| `dns-failed` | The host name could not be resolved |
+| `connect-failed` | No vetted address accepted a connection |
+| `tls-failed` | The TLS handshake or certificate check failed |
+| `timeout` | A phase or the 20 second deadline expired |
+| `protocol-error` | The server sent an invalid response |
+| `aborted` | The request was cancelled |
+| `invalid-json` | A `responseType: "json"` body is not valid JSON |
+
+**`plugin-fault`**
+
+| Reason | Meaning |
+| --- | --- |
+| `invalid-request` | A `host.fetch` argument or header is not valid |
+| `invalid-argument` | A `host.storage`, `host.secureStorage` or `host.settings` argument is not valid |
+| `storage-quota` | A storage quota or entry limit would be exceeded |
+| `host-error` | A host store failed. The message is generic |
+| `secure-storage-unavailable` | No secure store on this device |
+| `host-call-limit` | The call has more than 64 host requests in flight (`maxHostCallsInFlight`) |
+| `invalid-descriptor` | A download or text descriptor was refused |
+| `unsupported-cipher` | A content key uses a scheme the host does not support |
+| `invalid-output` | An entry point result was refused |
+| `invalid-method` | `acquire` was called with a method other than the confirmed one (the plugin is not called) |
+| `exception` | A thrown value that is not a valid `PluginError` |
+| `cpu-limit` | The call used more than 2 seconds of CPU |
+| `timeout` | The call exceeded its wall-clock deadline |
+| `memory-limit` | The heap limit (64 MiB) was reached |
+| `output-limit` | A value crossing the bridge is over a limit in section 6.1 (size, depth or array items) |
+| `missing-entry-point` | The bundle does not export a declared entry point |
+| `runtime-error` | The plugin runtime failed |
+
+**`rate-limited`**
+
+| Reason | Meaning |
+| --- | --- |
+| `secure-storage-locked` | The keychain is locked. Retry after 60 seconds |
+| `queue-full` | With one call running, 4 more may wait (`pluginMaxQueuedCalls`). A further call fails. The retry hint is 1 second (`pluginQueueRetryAfterSeconds`) |
+| `queue-wait` | A call waited in the queue longer than 60 seconds (`pluginQueueWaitLimit`) |
+
+**`not-entitled`**: the reason `not-found` can come from the plugin, as
+in the fixture.
+
+Other reasons the host uses inside the app, such as `not-installed`,
+`disabled`, `suspended`, `damaged`, `unavailable` and
+`confirmation-refused`, are never shown to a plugin. Plugin code does
+not see them.
+
+## 6. Limits
+
+Each value is copied from the file named in the table. The constant
+name is the name in code. `ContractLimits.x` is a constant of the class
+`ContractLimits` in `packages/golpo_core/lib/src/plugins/contracts/contract_limits.dart`.
+
+The package size limits (package, icon, signature and archive sizes)
+belong to the package spec and are not part of the API. They are left out.
+
+### 6.1 Sandbox and calls
+
+| Limit | Value | Unit | Constant (file) |
+| --- | --- | --- | --- |
+| Value crossing the bridge, JSON text | 2 | MiB (2 * 1024 * 1024 bytes) | `maxPluginValueBytes` (`policy.dart`) |
+| Nesting depth of such a value | 32 | levels | `maxPluginValueDepth` (`policy.dart`) |
+| Array items in such a value, whole value | 5000 | items | `maxPluginValueItems` (`policy.dart`) |
+| Heap of one plugin runtime | 64 | MiB | `pluginHeapLimitBytes` (`policy.dart`) |
+| JavaScript stack | 512 | KiB | `pluginStackLimitBytes` (`policy.dart`) |
+| CPU per call, and top-level code at load | 2 | seconds | `pluginCpuBudget` (`policy.dart`) |
+| Wall-clock deadline per call | 30 | seconds | `pluginCallDeadline` (`policy.dart`) |
+| Wall-clock deadline of `signIn`, `acquire`, `getDownload` | 120 | seconds | `pluginCallDeadlines` (`policy.dart`) |
+| Load deadline | 10 | seconds | `pluginLoadDeadline` (`policy.dart`) |
+| Calls queued behind one running call | 4 | calls | `pluginMaxQueuedCalls` (`policy.dart`) |
+| Longest wait in the queue | 60 | seconds | `pluginQueueWaitLimit` (`policy.dart`) |
+| Host requests in flight per call | 64 | requests | `maxHostCallsInFlight` (`policy.dart`) |
+| Loaded runtimes at once | 6 | runtimes | `pluginMaxLoadedRuntimes` (`policy.dart`) |
+| Idle time before unload | 5 | minutes | `pluginIdleUnloadAfter` (`policy.dart`) |
+| Faults that suspend a plugin | 5 | faults | `pluginFaultSuspendThreshold` (`policy.dart`) |
+| Window the faults are counted in | 10 | minutes | `pluginFaultWindow` (`policy.dart`) |
+
+### 6.2 `host.fetch`
+
+| Limit | Value | Unit | Constant (file) |
+| --- | --- | --- | --- |
+| Response body | 10 | MB (spec); effective 2 MiB, see the gap below | `fetchMaxResponseBytes` (`policy.dart`) |
+| Overall deadline per request | 20 | seconds | `fetchDeadline` (`policy.dart`) |
+| Requests in flight per plugin | 6 | requests | `fetchMaxConcurrent` (`policy.dart`) |
+| Redirects followed | 5 | redirects | `fetchMaxRedirects` (`policy.dart`) |
+| User-Agent length | 256 | printable ASCII characters | `fetchMaxUserAgentChars` (`policy.dart`) |
+| URL length | 8192 | UTF-16 units (8 * 1024) | `fetchMaxUrlLength` (`policy.dart`) |
+| Request headers, count | 64 | headers | `fetchMaxRequestHeaders` (`policy.dart`) |
+| Request headers, total | 32 | KiB (32 * 1024 bytes) | `fetchMaxRequestHeaderBytes` (`policy.dart`) |
+| Response head, total | 64 | KiB (64 * 1024 bytes) | `fetchMaxResponseHeaderBytes` (`policy.dart`) |
+| Addresses tried per DNS answer | 16 | addresses | `fetchMaxResolvedAddresses` (`policy.dart`) |
+| DNS lookup per hop | 10 | seconds | `fetchDnsTimeout` (`policy.dart`) |
+| TCP connect and TLS handshake per hop | 10 | seconds | `fetchConnectTimeout` (`policy.dart`) |
+| Response head wait | 10 | seconds | `fetchResponseHeadTimeout` (`policy.dart`) |
+| Gap between body chunks | 10 | seconds | `fetchIdleTimeout` (`policy.dart`) |
+
+**Known gap.** The spec caps a `host.fetch` response at 10 MB. The
+fetch service passes the bridge limit (`maxPluginValueBytes`, 2 MiB)
+as its default `resultLimitBytes`, so the effective cap is 2 MiB. A
+larger body is refused with `network` reason `response-too-large`. The
+transport for larger bodies does not exist yet. The code comment in
+`plugin_fetch_service.dart` says so.
+
+### 6.3 Storage and secure storage
+
+| Limit | Value | Unit | Constant (file) |
+| --- | --- | --- | --- |
+| `host.storage` total | 1 | MiB | `pluginStorageQuotaBytes` (`policy.dart`) |
+| `host.storage` per-entry overhead | 64 | bytes | `storageEntryOverheadBytes` (`policy.dart`) |
+| `host.storage` key length | 256 | UTF-16 units | `maxStorageKeyChars` (`policy.dart`) |
+| `host.storage` entries per plugin | 1000 | entries | `maxStorageEntries` (`policy.dart`) |
+| `host.secureStorage` entries | 32 | entries | `maxSecureStorageEntries` (`policy.dart`) |
+| `host.secureStorage` value | 8 | KiB (8192 bytes of UTF-8) | `maxSecureStorageValueBytes` (`policy.dart`) |
+| `host.secureStorage` key length | 64 | characters | `maxSecureStorageKeyChars` (`policy.dart`) |
+| `host.secureStorage` locked retry hint | 60 | seconds | `secureStorageLockedRetryAfterSeconds` (`policy.dart`) |
+
+### 6.4 Logs and errors
+
+| Limit | Value | Unit | Constant (file) |
+| --- | --- | --- | --- |
+| Log message | 2000 | UTF-16 units | `maxLogMessageChars` (`policy.dart`) |
+| Log `fields` JSON | 4000 | UTF-16 units | `maxLogFieldsChars` (`policy.dart`) |
+| Log entries per call | 200 | entries | `maxLogEntriesPerCall` (`policy.dart`) |
+| Log entries kept per plugin | 1000 | entries | `maxLogEntriesPerPlugin` (`policy.dart`) |
+| Log bytes kept per plugin | 512 | KiB | `maxLogBytesPerPlugin` (`policy.dart`) |
+| `PluginError` message | 200 | UTF-16 units | `maxPluginErrorMessageChars` (`policy.dart`) |
+| `retryAfterSeconds` honoured | 3600 | seconds | `maxPluginRetryAfterSeconds` (`policy.dart`) |
+| Spend confirmation lifetime | 60 | seconds | `spendConfirmationLifetime` (`policy.dart`) |
+
+### 6.5 Gateway arguments
+
+| Limit | Value | Unit | Constant (file) |
+| --- | --- | --- | --- |
+| Search text, author, narrator | 256 | characters | `maxGatewayQueryChars` (`policy.dart`) |
+| Metadata title | 300 | characters | `maxGatewayMetadataTitleChars` (`policy.dart`) |
+| Metadata author name | 200 | characters | `maxGatewayMetadataPersonChars` (`policy.dart`) |
+| Progress entries pushed | 1000 | entries | `ContractLimits.maxProgressEntries` (`contract_limits.dart`) |
+| Position and duration | 31536000 | seconds | `ContractLimits.maxDurationSeconds` (`contract_limits.dart`) |
+
+### 6.6 Returned data
+
+| Limit | Value | Unit | Constant (file) |
+| --- | --- | --- | --- |
+| Search items kept | 100 | items | `ContractLimits.maxSearchItems` |
+| Metadata candidates kept | 10 | candidates | `ContractLimits.maxMetadataCandidates` |
+| Chapters | 1000 | chapters | `ContractLimits.maxChapters` |
+| Names per item | 20 | names | `ContractLimits.maxPeople` |
+| Acquire methods read | 16 | entries | `ContractLimits.maxAcquireMethods` |
+| Id length | 256 | characters | `ContractLimits.idMaxLength` |
+| Page token length | 512 | characters | `ContractLimits.pageTokenMaxLength` |
+| Title | 300 | code points | `ContractLimits.titleMaxLength` |
+| Person name | 200 | code points | `ContractLimits.personNameMaxLength` |
+| Description | 10000 | code points | `ContractLimits.descriptionMaxLength` |
+| Publisher | 200 | code points | `ContractLimits.publisherMaxLength` |
+| Series name | 200 | code points | `ContractLimits.seriesNameMaxLength` |
+| Chapter title | 300 | code points | `ContractLimits.chapterTitleMaxLength` |
+| Display name | 200 | code points | `ContractLimits.displayNameMaxLength` |
+| Language tag | 35 | characters | `ContractLimits.languageMaxLength` |
+| URL | 2048 | characters | `ContractLimits.urlMaxLength` |
+| Series position | 0 to 100000 | number | `ContractLimits.maxSeriesPosition` |
+| Credits in an availability | 1 to 1000 | credits | `ContractLimits.maxCredits` |
+| Earliest and latest year of a timestamp | 1000 to 2999 | year | `ContractLimits.minYear`, `ContractLimits.maxYear` |
+| Clock skew allowed for `updatedAt` | 1 | day | `ContractLimits.maxClockSkew` |
+| Download files | 1000 | files | `ContractLimits.maxDownloadFiles` |
+| Download bytes, one file or all together | 68719476736 | bytes (64 GiB) | `ContractLimits.maxDownloadBytes` |
+| Download headers | 16 | headers | `ContractLimits.maxDownloadHeaders` |
+| Download header name | 64 | characters | `ContractLimits.downloadHeaderNameMaxLength` |
+| Download header value | 4096 | characters | `ContractLimits.downloadHeaderValueMaxLength` |
+| MIME type | 255 | characters | `ContractLimits.mimeTypeMaxLength` |
+| Descriptor refresh margin | 60 | seconds | `ContractLimits.descriptorRefreshMargin` |
+| Text search items kept | 100 | items | `ContractLimits.maxTextSearchItems` |
+| Text format entries read | 16 | entries | `ContractLimits.maxTextFormatEntries` |
+| Text format label | 100 | characters | `ContractLimits.textFormatLabelMaxLength` |
+| Text download size | 104857600 | bytes (100 MiB) | `ContractLimits.maxTextDownloadBytes` |
+| Issues reported per result | 100 | issues | `ContractLimits.maxReportedIssues` |
+| Largest exact integer | 9007199254740991 | 2^53 - 1 | `ContractLimits.maxSafeInteger` |
+
+Spec and code disagree on the text size unit. The spec says 100 MB. The
+code uses 100 MiB, and its comment says the spec does not say which
+megabyte it means.
+
+## 7. Manifest permissions that affect the API
+
+The full manifest rules are in the package spec,
+`openspec/changes/add-plugin-runtime/specs/plugin-package/spec.md`.
+This section lists only the rules that change what the API gives a
+plugin.
+
+### 7.1 `permissions.network`
+
+A list of host names. Each entry is an exact host or a single-level
+wildcard such as `*.example.org`. A wildcard covers exactly one more
+label. The host refuses a `*` anywhere else, a wildcard on a public
+suffix, duplicates, and more than 64 entries (`DomainAllowlist.maxPatterns`).
+
+An empty list means no network access. Then `host.fetch` is not
+granted (section 3.1). Descriptor and sample URLs are checked against
+this list.
+
+### 7.2 `permissions.signIn`
+
+A list of exact host names. It is required, and must not be empty, when
+the plugin declares the `account` capability. The key must be absent
+otherwise. Each entry must also be matched by a `permissions.network`
+entry. At most 64 entries are allowed. Sign-in itself is
+**Not implemented yet in the host** (section 3.6).
+
+### 7.3 `permissions.secureStorage`
+
+A boolean. `true` grants `host.secureStorage` (section 3.7). `false` or
+absent leaves the member out of `host`.
+
+### 7.4 Settings declarations
+
+`settings` is a list of declarations. The host reads them in
+`packages/golpo_core/lib/src/plugins/plugin_manifest.dart`. Each one has:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `key` | string | The name used by `host.settings.get` |
+| `label` | string | Text shown to the user |
+| `type` | string | `string`, `boolean`, `integer` or `enum` |
+| `default` | value | The value used when the user has not set one |
+| `options` | list of `{ value, label }` | Required for `enum` only |
+
+`password` is not a valid type.
+
+Section 3.8 describes how the host uses a declared setting.
+
+## Versioning of this document
+
+This document describes API 1.0. A later minor version adds optional
+members only. A later major version may change or remove anything here.
