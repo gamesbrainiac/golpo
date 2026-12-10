@@ -7361,24 +7361,27 @@ Log:
 - 2026-12-10T11:42:31Z ref-105: done
 
 ### REF-106 Implement `golpo-plugin validate` with the app's manifest rules, error codes and one-pass reporting, running the shared manifest and allowlist vectors
-status: doing
+status: done
 agent: ref-106
-lease: 2026-12-10T12:57:55Z
 depends: REF-105, PLG-103, PLG-104, PLG-118
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T12:12:55Z
+updated: 2026-12-10T12:32:41Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/validate.test.ts passes all shared vectors
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/validate.test.ts passes all shared vectors
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T12:11:10Z lead: moved to ready
 - 2026-12-10T12:12:55Z ref-106: claimed
+- 2026-12-10T12:32:41Z ref-106: checked acceptance item 1
+- 2026-12-10T12:32:41Z ref-106: checked acceptance item 2
+- 2026-12-10T12:32:41Z ref-106: validate ported, all 590 vector cases green; BDD scenario 1 stays @wip (spec vs app disagreement)
+- 2026-12-10T12:32:41Z ref-106: done
 
 ### REF-107 Implement `golpo-plugin build`: deterministic esbuild single-file bundle, banned-import and eval checks, size limit, `bundle.sha256` update
 status: backlog
