@@ -165,7 +165,7 @@ final class FakePlaybackStore implements PlaybackStore {
     _get(bookId);
     _settle(bookId);
     final s = _get(bookId);
-    if (speed != null && (speed < 0.5 || speed > 4.0)) {
+    if (speed != null && !(speed >= 0.5 && speed <= 4.0)) {
       throw ArgumentError.value(speed, 'speed', 'must be 0.5 to 4.0');
     }
     _put(

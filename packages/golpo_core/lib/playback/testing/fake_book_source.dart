@@ -14,16 +14,23 @@ final class FakeBookSource implements BookSource {
   final Map<String, Set<int>> _missing = {};
   final _changes = StreamController<(String, Set<int>)>.broadcast(sync: true);
 
-  /// Book ids in display order; drives [nextBookId].
+  /// Book ids of the top-level folder in display order; drives [nextBookId].
   final List<String> order = [];
+
+  /// Book ids of other folders (by any folder key) in display order.
+  final Map<String, List<String>> _folders = {};
 
   /// Closes the watcher streams.
   Future<void> dispose() => _changes.close();
 
-  /// Adds [book] at the end of [order]. [available] defaults to every file.
-  void add(PlayableBook book, {Set<int>? available}) {
+  /// Adds [book] at the end of [order], or of the folder named [folder] when
+  /// given (books of different folders never follow each other in
+  /// [nextBookId]). [available] defaults to every file.
+  void add(PlayableBook book, {Set<int>? available, String? folder}) {
     _books[book.id] = book;
-    order.add(book.id);
+    (folder == null ? order : _folders.putIfAbsent(folder, () => [])).add(
+      book.id,
+    );
     _available[book.id] = available ?? {for (final f in book.files) f.index};
   }
 
@@ -69,7 +76,10 @@ final class FakeBookSource implements BookSource {
 
   @override
   Future<String?> nextBookId(String bookId) async {
-    final at = order.indexOf(bookId);
-    return at < 0 || at + 1 >= order.length ? null : order[at + 1];
+    for (final books in [order, ..._folders.values]) {
+      final at = books.indexOf(bookId);
+      if (at >= 0) return at + 1 < books.length ? books[at + 1] : null;
+    }
+    return null;
   }
 }

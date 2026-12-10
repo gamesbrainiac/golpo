@@ -57,14 +57,21 @@ final class ProgressPlaybackStore implements PlaybackStore {
 
   @override
   Future<void> setSpeed(String bookId, double? speed) async {
-    if (speed != null && (speed < minBookSpeed || speed > maxBookSpeed)) {
+    // Written so that NaN is rejected too.
+    if (speed != null && !(speed >= minBookSpeed && speed <= maxBookSpeed)) {
       throw ArgumentError.value(
         speed,
         'speed',
         'must be between $minBookSpeed and $maxBookSpeed',
       );
     }
-    await _guard(bookId, () => progress.setSpeed(bookId, speed));
+    // The progress store does not flush before a speed change; the engine's
+    // contract wants every write other than a position to write the pending
+    // position first.
+    await _guard(bookId, () async {
+      await progress.flush();
+      await progress.setSpeed(bookId, speed);
+    });
   }
 
   @override
