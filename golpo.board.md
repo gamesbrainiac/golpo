@@ -113,6 +113,7 @@ agents:
   ply-308: { model: sonnet, role: builder }
   ply-312: { model: opus, role: builder }
   plg-207: { model: opus, role: builder }
+  lib-307: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2140,17 +2141,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-307 Implement sort queries (title, author, recently played, recently added, manual) with persisted choice
-status: backlog
+status: doing
+agent: lib-307
+lease: 2026-12-10T03:52:18Z
 depends: LIB-106, LIB-303, LIB-105
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-10T03:07:18Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (sort tests and restart test pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:06:58Z lead: moved to ready
+- 2026-12-10T03:07:18Z lib-307: claimed
 
 ### LIB-308 Implement status filters and no-match state
 status: backlog
@@ -3065,24 +3073,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-308 Add text-scaling and small-screen layouts and the in-player error state
-status: doing
+status: done
 agent: ply-308
-lease: 2026-12-10T03:30:03Z
 depends: PLY-302
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
-updated: 2026-12-10T02:45:03Z
+updated: 2026-12-10T03:10:37Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (layout scenarios green at 200 percent text and 320 pt width)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (layout scenarios green at 200 percent text and 320 pt width)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:41:54Z lead: moved to ready
 - 2026-12-10T02:45:03Z ply-308: claimed
+- 2026-12-10T03:10:36Z ply-308: checked acceptance item 1
+- 2026-12-10T03:10:37Z ply-308: checked acceptance item 2
+- 2026-12-10T03:10:37Z ply-308: layouts at 200 percent and 320 pt, in-player error panel, 3 scenarios un-deferred; commit e677468
+- 2026-12-10T03:10:37Z ply-308: done
 
 ### PLY-309 Verify theming in light and dark and offline use with contrast checks
 status: backlog
@@ -4291,12 +4302,12 @@ Log:
 ### PLG-207 Implement the watchdog: CPU budget excluding host waits, per-entry-point wall-clock deadlines, cancellation that aborts pending host operations, worker abandonment after a 2 second grace, and runtime recreation after any limit fault
 status: doing
 agent: plg-207
-lease: 2026-12-10T03:37:27Z
+lease: 2026-12-10T03:50:25Z
 depends: PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T02:52:27Z
+updated: 2026-12-10T03:05:25Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.7. Model tier: opus.
 
@@ -4307,6 +4318,7 @@ Acceptance:
 Log:
 - 2026-12-10T02:52:14Z lead: moved to ready
 - 2026-12-10T02:52:27Z plg-207: claimed
+- 2026-12-10T03:05:25Z plg-207: heartbeat
 
 ### PLG-208 Implement the per-plugin serial call queue (4 queued, then `rate-limited`), cross-plugin concurrency, and fault counting that suspends a plugin after 5 faults in 10 minutes
 status: backlog
