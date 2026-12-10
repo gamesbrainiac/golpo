@@ -95,6 +95,7 @@ agents:
   plg-301: { model: sonnet, role: builder, tokens: 82993 }
   plg-401: { model: sonnet, role: builder, tokens: 126078 }
   plg-204: { model: opus, role: builder }
+  ply-203: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2666,12 +2667,14 @@ Log:
 - 2026-12-09T21:35:02Z ply-202: done
 
 ### PLY-203 Implement the audio_service handler with media session metadata, cover art and skip actions
-status: ready
+status: doing
+agent: ply-203
+lease: 2026-12-10T01:42:16Z
 depends: PLY-113, PLY-202
 group: add-playback
 priority: urgent
 tags: model:opus, m1, background playback
-updated: 2026-12-10T00:52:06Z
+updated: 2026-12-10T00:57:16Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.3. Model tier: opus.
 
@@ -2681,6 +2684,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T00:52:06Z lead: moved to ready
+- 2026-12-10T00:57:16Z ply-203: claimed
 
 ### PLY-204 Implement focus and interruption handling, becoming-noisy pause and silent-switch and mixing settings via audio_session
 status: backlog
