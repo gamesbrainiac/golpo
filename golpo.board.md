@@ -1964,12 +1964,12 @@ Log:
 ### LIB-217 Implement chapter reading for m4b chapter tracks, ID3 CHAP frames and Opus or FLAC chapter tags, native where no Dart package reads them
 status: doing
 agent: lib-217
-lease: 2026-12-10T01:56:09Z
+lease: 2026-12-10T02:12:52Z
 depends: LIB-203
 group: add-library
 priority: urgent
 tags: model:opus, m1, library import
-updated: 2026-12-10T01:11:09Z
+updated: 2026-12-10T01:27:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.17. Model tier: opus.
 
@@ -1980,6 +1980,8 @@ Acceptance:
 Log:
 - 2026-12-10T01:11:00Z lead: moved to ready
 - 2026-12-10T01:11:09Z lib-217: claimed
+- 2026-12-10T01:24:24Z lib-217: heartbeat
+- 2026-12-10T01:27:52Z lib-217: heartbeat
 
 ### LIB-218 Add the Android watched-folder chooser in Settings with persisted access, the revoked-access state and accessible labels
 status: backlog
@@ -2684,25 +2686,28 @@ Log:
 - 2026-12-09T21:35:02Z ply-202: done
 
 ### PLY-203 Implement the audio_service handler with media session metadata, cover art and skip actions
-status: doing
+status: done
 agent: ply-203
-lease: 2026-12-10T02:03:40Z
 depends: PLY-113, PLY-202
 group: add-playback
 priority: urgent
 tags: model:opus, m1, background playback
-updated: 2026-12-10T01:18:40Z
+updated: 2026-12-10T01:28:06Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.3. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/audio` passes (handler unit tests for metadata and actions pass)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/audio` passes (handler unit tests for metadata and actions pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T00:52:06Z lead: moved to ready
 - 2026-12-10T00:57:16Z ply-203: claimed
 - 2026-12-10T01:18:40Z ply-203: heartbeat
+- 2026-12-10T01:28:06Z ply-203: checked acceptance item 1
+- 2026-12-10T01:28:06Z ply-203: checked acceptance item 2
+- 2026-12-10T01:28:06Z ply-203: audio_service handler + core MediaSessionController; 9 scenarios green; commit c818a35 (merge 85959b5); no device attached, on-device unverified
+- 2026-12-10T01:28:06Z ply-203: done
 
 ### PLY-204 Implement focus and interruption handling, becoming-noisy pause and silent-switch and mixing settings via audio_session
 status: backlog
