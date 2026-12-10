@@ -2271,24 +2271,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-314 Build continue-listening card with a resume control that calls `BookLauncher` and fallback rules
-status: doing
+status: done
 agent: lib-314
-lease: 2026-12-10T04:34:31Z
 depends: LIB-303, LIB-105, LIB-318, LIB-317
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
-updated: 2026-12-10T03:49:31Z
+updated: 2026-12-10T04:16:48Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget tests for shown, hidden and deleted-book cases pass)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget tests for shown, hidden and deleted-book cases pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:49:09Z lead: moved to ready
 - 2026-12-10T03:49:31Z lib-314: claimed
+- 2026-12-10T04:16:47Z lib-314: checked acceptance item 1
+- 2026-12-10T04:16:47Z lib-314: checked acceptance item 2
+- 2026-12-10T04:16:48Z lib-314: continue-listening card with resume through the open flow; selection in ProgressStore.watchLastPlayedBook; 6 scenarios un-deferred
+- 2026-12-10T04:16:48Z lib-314: done
 
 ### LIB-315 Implement per-book and total storage usage views, available offline
 status: backlog
