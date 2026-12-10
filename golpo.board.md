@@ -6157,24 +6157,27 @@ Log:
 - 2026-12-10T13:48:59Z plg-602: done
 
 ### PLG-603 Build the Plugins list screen under Settings with status labels, trust badge, capability chips, toggle and empty state, per the mockups
-status: doing
+status: done
 agent: plg-603
-lease: 2026-12-10T16:41:13Z
 depends: PLG-602
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin management ui
-updated: 2026-12-10T15:56:13Z
+updated: 2026-12-10T16:15:59Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/plugin_list_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/plugin_list_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T15:53:28Z lead: moved to ready
 - 2026-12-10T15:56:13Z plg-603: claimed
+- 2026-12-10T16:15:58Z plg-603: checked acceptance item 1
+- 2026-12-10T16:15:59Z plg-603: checked acceptance item 2
+- 2026-12-10T16:15:59Z plg-603: Plugins list screen at settings/plugins: status labels, trust badge, chips, toggle, empty and error states; 48 tests
+- 2026-12-10T16:15:59Z plg-603: done
 
 ### PLG-604 Build the plugin detail screen: account card with offline last-known values, "What this plugin can access", version/publisher, log link and Remove with confirmation
 status: backlog
@@ -7610,12 +7613,12 @@ Log:
 ### REF-113 Add permission enforcement to the mock host (allowlist, HTTPS, redirects, limits, absent secureStorage) plus fake storage, secure storage, settings with quotas and a controllable clock, driven by the shared network and storage vectors
 status: doing
 agent: ref-113
-lease: 2026-12-10T16:41:09Z
+lease: 2026-12-10T16:54:36Z
 depends: REF-112, PLG-309, PLG-310, PLG-313
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T15:56:09Z
+updated: 2026-12-10T16:09:36Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.13. Model tier: opus.
 
@@ -7626,6 +7629,7 @@ Acceptance:
 Log:
 - 2026-12-10T15:53:28Z lead: moved to ready
 - 2026-12-10T15:56:09Z ref-113: claimed
+- 2026-12-10T16:09:36Z ref-113: heartbeat
 
 ### REF-114 Implement the per-capability conformance suite and `golpo-plugin test --conformance` against the runtime's well-behaved fixture plugin
 status: backlog
