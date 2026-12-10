@@ -4233,25 +4233,29 @@ Log:
 - 2026-12-09T18:31:45Z lead: done
 
 ### PLG-114 Implement the unpacked-source adapter in `packages/golpo_plugin_host/lib/src/install/unpacked_source.dart`: relative-bundle-name rules (`package.bundle-path-invalid`, `package.bundle-other-host`, `package.bundle-missing`), shared 5 MB / 256 KB budgets, and staging output identical to the archive reader
-status: doing
+status: done
 agent: plg-114
-lease: 2026-12-10T13:26:19Z
 depends: PLG-113, PLG-107
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-10T12:41:19Z
+updated: 2026-12-10T12:48:10Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.14. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/unpacked_source_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/unpacked_source_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T12:11:10Z lead: moved to ready
 - 2026-12-10T12:37:39Z plg-114: claimed
 - 2026-12-10T12:41:19Z plg-114: heartbeat
+- 2026-12-10T12:46:59Z plg-114: heartbeat
+- 2026-12-10T12:48:09Z plg-114: checked acceptance item 1
+- 2026-12-10T12:48:10Z plg-114: checked acceptance item 2
+- 2026-12-10T12:48:10Z plg-114: unpacked-source adapter d42386f (merge 786e59d, no fixes); 160 unit tests, 7 scenarios un-deferred; make check green after merge
+- 2026-12-10T12:48:10Z plg-114: done
 
 ### PLG-115 Enforce the mandatory `bundle.sha256` (`package.hash-missing`, `package.hash-mismatch`) and run signature, canonical-form and API-version checks on unpacked staging before any bundle parse, with fixtures in `tools/plugin-fixtures/`
 status: backlog
