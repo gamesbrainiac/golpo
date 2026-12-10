@@ -117,6 +117,7 @@ agents:
   ply-307: { model: sonnet, role: builder }
   plg-208: { model: opus, role: builder }
   lib-312: { model: sonnet, role: builder }
+  plg-209: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3074,24 +3075,27 @@ Log:
 - 2026-12-10T01:53:10Z ply-306: done
 
 ### PLY-307 Add accessibility semantics for all controls and the adjustable scrubber
-status: doing
+status: done
 agent: ply-307
-lease: 2026-12-10T03:59:38Z
 depends: PLY-303
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
-updated: 2026-12-10T03:14:38Z
+updated: 2026-12-10T03:45:45Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (semantics scenarios green with the Flutter semantics tester)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (semantics scenarios green with the Flutter semantics tester)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:14:16Z lead: moved to ready
 - 2026-12-10T03:14:38Z ply-307: claimed
+- 2026-12-10T03:45:42Z ply-307: checked acceptance item 1
+- 2026-12-10T03:45:43Z ply-307: checked acceptance item 2
+- 2026-12-10T03:45:43Z ply-307: accessibility semantics and adjustable scrubber done, commits 7113c70 and efb2737
+- 2026-12-10T03:45:45Z ply-307: done
 
 ### PLY-308 Add text-scaling and small-screen layouts and the in-player error state
 status: done
@@ -4373,11 +4377,14 @@ Log:
 - 2026-12-10T03:38:59Z plg-208: done
 
 ### PLG-209 Implement idle unload after 5 minutes and an LRU cap of 6 loaded runtimes
-status: backlog
+status: doing
+agent: plg-209
+lease: 2026-12-10T04:30:17Z
 depends: PLG-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-10T03:45:17Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.9. Model tier: sonnet.
 
@@ -4385,18 +4392,26 @@ Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/runtime/idle_unload_test.dart
 - [ ] `make check` passes
 
+Log:
+- 2026-12-10T03:43:57Z lead: moved to ready
+- 2026-12-10T03:45:17Z plg-209: claimed
+
 ### PLG-210 Add the bounded per-plugin log store (`plugin_logs` Drift table, 1,000 entries / 512 KB per plugin) with call id and entry point fields
-status: backlog
+status: ready
 depends: PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-10T03:43:57Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/logging/log_store_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:43:57Z lead: moved to ready
 
 ### PLG-211 Implement secret redaction applied before storage and export (secure-storage values, Authorization/Cookie/Set-Cookie, token-like query parameters, content keys)
 status: backlog
