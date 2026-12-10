@@ -2920,24 +2920,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-210 Add Gherkin scenarios to `features/playback-background/` for the Android media notification, iOS lock-screen controls, tap-to-open, configured intervals and permission-denied behaviour, with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: ply-210
-lease: 2026-12-10T05:06:48Z
 depends: PLY-201
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
-updated: 2026-12-10T04:21:48Z
+updated: 2026-12-10T04:28:07Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` shows the new scenarios red and traceability lists none missing
-- [ ] `make check` passes
+- [x] `make check` shows the new scenarios red and traceability lists none missing
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T04:20:44Z lead: moved to ready
 - 2026-12-10T04:21:48Z ply-210: claimed
+- 2026-12-10T04:28:07Z ply-210: checked acceptance item 1
+- 2026-12-10T04:28:07Z ply-210: checked acceptance item 2
+- 2026-12-10T04:28:07Z ply-210: Already in place on main (46/46 playback-background scenarios, registered, deferral tags correct); make check passes; no commit needed
+- 2026-12-10T04:28:07Z ply-210: done
 
 ### PLY-211 Implement the Android media notification content and actions (title, "Chapter N · Author", cover, output kind icon described by the device name, seek bar, previous, rewind, play or pause, forward, next, with add bookmark in the overflow) with interval-aware labels and tap-to-open in `app/lib/platform/audio/` and `app/android/`
 status: backlog
@@ -4481,12 +4484,12 @@ Log:
 ### PLG-211 Implement secret redaction applied before storage and export (secure-storage values, Authorization/Cookie/Set-Cookie, token-like query parameters, content keys)
 status: doing
 agent: plg-211
-lease: 2026-12-10T05:10:37Z
+lease: 2026-12-10T05:14:19Z
 depends: PLG-210
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-10T04:25:37Z
+updated: 2026-12-10T04:29:19Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.11. Model tier: opus.
 
@@ -4498,6 +4501,7 @@ Log:
 - 2026-12-10T04:03:56Z lead: moved to ready
 - 2026-12-10T04:04:08Z plg-211: claimed
 - 2026-12-10T04:25:37Z plg-211: heartbeat
+- 2026-12-10T04:29:19Z plg-211: heartbeat
 
 ### PLG-212 Sandbox-escape security tests: enumerate all reachable globals against an allowlist snapshot, attempt fs/module/network/eval escalation, cross-plugin globals and prototype pollution
 status: backlog
