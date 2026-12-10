@@ -1,13 +1,14 @@
 /// Runs the language-neutral package vectors
 /// (`tools/plugin-fixtures/vectors/package.json`, task PLG-120) through the
 /// real install pipeline (`ArchiveReader`, then `PackageVerifier`), checks
-/// that the three committed vector files are what the generator writes, and
+/// that the committed vector files are what the generator writes, and
 /// asserts that every error code is covered by a vector or explicitly
 /// excepted.
 ///
 /// The vectors are the contract shared with the plugin SDK: a disagreement is
 /// a spec change, not a test to adjust (see the README next to the vectors).
-/// The manifest and allowlist vectors run in `golpo_core`.
+/// The manifest and allowlist vectors run in `golpo_core`, the fetch-safety
+/// vectors in `test/security/network_policy_test.dart`.
 library;
 
 import 'dart:convert';
@@ -154,6 +155,7 @@ void main() {
       final generated = generateVectors(fixtures.root);
       expect(generated.keys.toSet(), {
         'allowlist.json',
+        'fetch-safety.json',
         'manifest.json',
         'package.json',
       });

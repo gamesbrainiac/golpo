@@ -31,7 +31,9 @@ const exampleHosts = [
   'cdn.example.org',
   'www.example.org',
   'example.net',
+  'cdn.example.net',
   'librivox.org',
+  'gutenberg.org',
 ];
 
 /// A server context presenting the TEST ONLY leaf [name]: `example` (the
