@@ -12,7 +12,6 @@ Feature: Manifest validation matches the app
     When the author runs "golpo-plugin validate"
     Then the output lists "manifest.invalid-field", "manifest.missing-field" and "manifest.invalid-permission" together
 
-  @wip @REF-106
   Scenario: Shared vectors stay in sync
     Given a vector in the shared set that the SDK validator disagrees with
     When the shared vector tests run in the SDK

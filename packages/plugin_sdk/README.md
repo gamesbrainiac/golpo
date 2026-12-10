@@ -2,8 +2,8 @@
 
 Tools for writing Golpo plugins: types, a test harness and the `golpo-plugin` CLI.
 
-This package is being built task by task. `--help`, `--version`, `keygen` and `sign` work; the
-other commands (`init`, `validate`, `build`, `pack`, `verify`, `test`) exit with code 2 and
+This package is being built task by task. `--help`, `--version`, `keygen`, `sign` and `validate` work; the
+other commands (`init`, `build`, `pack`, `verify`, `test`) exit with code 2 and
 "command not implemented yet" until their tasks land. Exit codes: 0 success, 1 the command failed,
 2 usage error.
 
@@ -20,7 +20,7 @@ npm run build     # compile src/ to dist/
 node bin/golpo-plugin.js --version   # the bin runs dist/, so build first
 ```
 
-`npm run check` runs lint, typecheck, `check:policy` and the tests; `make check` runs the same steps.
+`npm run check` runs lint, typecheck, `check:policy`, `check:psl` and the tests; `make check` runs the same steps.
 
 ## Limits and shared vectors
 
@@ -78,3 +78,23 @@ generated, and the host's canonical SHA-256 of every `manifest.json` case) and r
 committed fixture package byte for byte; `test/fixtures/sdk-signed/` is signed by the SDK and
 verified by the app's installer (`packages/golpo_plugin_host/test/install/sdk_signed_sample_test.dart`).
 `npm run fixtures:sdk-sample` regenerates it.
+
+## `golpo-plugin validate [path]`
+
+Gives the verdict the Golpo app's installer gives for `manifest.json`: the same accept or reject
+decision and the same error codes (`manifest.invalid-field`, `manifest.invalid-permission`, ...),
+all problems in one run. `path` is the plugin directory (default: the current one) or a manifest
+file. Exit code 0: valid; 1: the manifest has errors (one line each, `code  field: detail`); 2:
+usage. A missing or unreadable manifest is `package.unreadable`, an oversized one
+`package.too-large`, bad UTF-8 or a byte order mark `manifest.invalid-encoding`, a repeated key
+`manifest.duplicate-key`. It checks the manifest only for now; bundle, icon and package checks and
+the newer-API-minor warning come with later commands.
+
+The rules are a port of the app's Dart code (`src/manifest/`), run in CI against the shared vectors
+(`test/validate.test.ts`: every case of `manifest.json` and `allowlist.json`).
+`src/manifest/strict-json.ts` is the strict JSON reader (duplicate keys, depth, size, number rules).
+`policy/public-suffix.json` is generated from the app's own Public Suffix List snapshot
+(`node scripts/export-psl.mjs`; `npm run check:psl` fails on drift), so both sides apply the same
+list; the data is under the Mozilla Public License 2.0 (see
+`packages/golpo_core/lib/src/plugins/psl/NOTICE.md`). Setting `GOLPO_PLUGIN_VECTORS` to a directory
+of `[{ name, input, expectedErrors }]` files adds those cases to the vector run.
