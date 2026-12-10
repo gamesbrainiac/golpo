@@ -21,11 +21,11 @@ void main() {
         tester,
         12,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Jump to a chapter''', (tester) async {
       await theChapterListIsOpen(tester);
       await theUserTapsChapter(tester, 7);
       await playbackStartsAtChapterAndTheListCloses(tester, 7);
-    }, tags: ['wip']);
+    });
   });
 }

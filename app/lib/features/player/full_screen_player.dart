@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -56,7 +57,7 @@ class FullScreenPlayer extends ConsumerWidget {
     this.onOpenOutput,
   });
 
-  /// Opens the chapter list (PLY-304).
+  /// Opens the chapter list; the default shows the chapter list sheet.
   final VoidCallback? onOpenChapters;
 
   /// Opens the speed picker (PLY-305).
@@ -203,7 +204,12 @@ class _PlayerBody extends ConsumerWidget {
           ],
           if (chapterTitle != null) ...[
             const SizedBox(height: GolpoSpacing.lg),
-            _ChapterButton(title: chapterTitle, onPressed: onOpenChapters),
+            _ChapterButton(
+              title: chapterTitle,
+              onPressed:
+                  onOpenChapters ??
+                  () => unawaited(showChapterListSheet(context)),
+            ),
           ],
           const SizedBox(height: GolpoSpacing.huge),
           PlayerScrubber(state: state, engine: engine),

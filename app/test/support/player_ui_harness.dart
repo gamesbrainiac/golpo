@@ -14,6 +14,10 @@ class PlayerScenario {
   String title = 'Dune';
   String author = 'Frank Herbert';
   bool withChapters = true;
+
+  /// Chapters of a book with chapters, each of the same length; two by
+  /// default.
+  int chapterCount = 2;
   Duration? skipBack;
   Duration? skipForward;
 
@@ -39,6 +43,24 @@ PlayerScenario get playerScenario {
   return _scenario!;
 }
 
+/// [count] chapters of equal length covering the hour-long file; the first
+/// two are `Opening` and `The Desert Planet`, the rest `Chapter N`.
+List<NewBookChapter> _chapters(int count) {
+  final length = 3600000 ~/ count;
+  return [
+    for (var i = 0; i < count; i++)
+      NewBookChapter(
+        title: switch (i) {
+          0 => 'Opening',
+          1 => 'The Desert Planet',
+          _ => 'Chapter ${i + 1}',
+        },
+        startMs: i * length,
+        endMs: i == count - 1 ? 3600000 : (i + 1) * length,
+      ),
+  ];
+}
+
 /// Lets the engine's queued work and the drift queries behind it finish.
 Future<void> settlePlayer(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
@@ -59,14 +81,7 @@ Future<void> ensureBookLoaded(WidgetTester tester) async {
       author: scenario.author,
       files: const [NewBookFile(relativePath: 'a.mp3', durationMs: 3600000)],
       chapters: scenario.withChapters
-          ? const [
-              NewBookChapter(title: 'Opening', startMs: 0, endMs: 1800000),
-              NewBookChapter(
-                title: 'The Desert Planet',
-                startMs: 1800000,
-                endMs: 3600000,
-              ),
-            ]
+          ? _chapters(scenario.chapterCount)
           : const [],
     ),
   );
