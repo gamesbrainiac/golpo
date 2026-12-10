@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
+import 'package:golpo/features/player/full_screen_player.dart'
+    show playerRoutePath;
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
 import 'package:material_ui/material_ui.dart';
 
@@ -17,10 +22,12 @@ const missingFileLocateKey = ValueKey('missing-file-locate');
 const missingFileRemoveKey = ValueKey('missing-file-remove');
 
 /// What a tap on the row of [book] does: check its files, then ask the
-/// player to open it through `bookLauncherProvider`. A book whose files are
-/// all missing gets the recovery dialog instead, and the player is not
-/// asked. A partly missing book opens (the player skips or retries the
-/// absent parts).
+/// player to open it through `bookLauncherProvider`, and open the
+/// full-screen player over the Library once it has the book (player-ui spec,
+/// "Tap a book in the library"; the mini player shows underneath). A book
+/// whose files are all missing gets the recovery dialog instead, and the
+/// player is not asked. A partly missing book opens (the player skips or
+/// retries the absent parts).
 Future<void> openBook(
   BuildContext context,
   WidgetRef ref,
@@ -35,9 +42,35 @@ Future<void> openBook(
   }
   final result = await launcher.open(book.id);
   if (!context.mounted) return;
-  if (result == BookLaunchResult.missingFiles) {
-    await showMissingFileDialog(context, title: book.title);
+  switch (result) {
+    case BookLaunchResult.opened:
+      _showPlayer(context);
+    case BookLaunchResult.missingFiles:
+      await showMissingFileDialog(context, title: book.title);
+    case BookLaunchResult.notFound:
+      // The book was deleted meanwhile; its row is going away.
+      break;
   }
+}
+
+/// The routers that have a full-screen player pushed by [_showPlayer] still
+/// open (the route location changes only after the push is processed).
+final _playerPushed = Expando<bool>('player pushed');
+
+/// Opens the full-screen player unless it is open already (a double tap
+/// opens it once).
+void _showPlayer(BuildContext context) {
+  final router = GoRouter.maybeOf(context);
+  if (router == null || _playerPushed[router] == true) return;
+  if (router.routerDelegate.currentConfiguration.uri.path == playerRoutePath) {
+    return;
+  }
+  _playerPushed[router] = true;
+  unawaited(
+    router
+        .push<void>(playerRoutePath)
+        .whenComplete(() => _playerPushed[router] = null),
+  );
 }
 
 /// Checks the files of [bookId] now. A check that cannot run (no database

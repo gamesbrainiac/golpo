@@ -29,6 +29,8 @@ import 'smart_rewind_policy.dart';
 ///   stops at its next step, and queued commands of the previous book are
 ///   dropped. Commands requested after a load wait for it and apply to the
 ///   new book (so `play` during `load` plays the new book).
+/// - [unload] of the loaded book supersedes like [load] and ends with no
+///   book; commands requested after it are no-ops until the next [load].
 /// - A queued [seek] directly followed by another [seek] is skipped; the
 ///   reported position jumps to the newest target at once.
 /// - [pause] and [play] queued behind a seek run after it, from its target.
@@ -228,7 +230,10 @@ final class PlaybackEngine {
   final _queue = ListQueue<_Command>();
   _Command? _current;
 
-  /// Bumped by every [load] request and by [dispose]. Commands, async
+  /// The book of the newest [load] request, until [unload] releases it.
+  String? _requestedBookId;
+
+  /// Bumped by every [load] and [unload] request and by [dispose]. Commands, async
   /// continuations and timers carry the generation they were made in and do
   /// nothing once it is no longer current.
   int _generation = 0;
@@ -267,7 +272,28 @@ final class PlaybackEngine {
   Future<void> load(String bookId) {
     if (_disposed) return Future.value();
     final gen = ++_generation;
+    _requestedBookId = bookId;
     return _enqueue(_Kind.load, gen, () => _runLoad(bookId, gen));
+  }
+
+  /// Stops [bookId] and returns to the no-book state
+  /// ([PlaybackState.initial]) when it is the loaded book or the book being
+  /// loaded; a no-op for any other book (and when nothing is loaded).
+  ///
+  /// The sound stops, the position is saved and flushed (a pause is recorded
+  /// when it was playing), the backend releases its sources, and the state
+  /// becomes [PlaybackStatus.idle] with no book, which a media session
+  /// publishes as the idle state (no notification). Like [load] it supersedes
+  /// earlier commands: a load still running stops at its next step, queued
+  /// commands are dropped and late backend events of the book are ignored.
+  /// Works in every state, `loading`, `buffering` and `error` included. A
+  /// later [load] supersedes it in turn. Completes when the position is
+  /// durable in the store.
+  Future<void> unload(String bookId) {
+    if (_disposed || _requestedBookId != bookId) return Future.value();
+    _requestedBookId = null;
+    final gen = ++_generation;
+    return _enqueue(_Kind.unload, gen, () => _runUnload(gen));
   }
 
   /// Starts or resumes playback from the current position. A no-op without a
@@ -666,6 +692,17 @@ final class PlaybackEngine {
       ),
     );
     _reconcile(allowBackwards: true);
+  }
+
+  Future<void> _runUnload(int gen) async {
+    await _leaveActive(SaveTrigger.unload);
+    if (gen != _generation) return;
+    await _unloadBackend();
+    if (gen != _generation) return;
+    _seekTarget = null;
+    _lastError = null;
+    _pendingDurations.clear();
+    _setState(PlaybackState.initial);
   }
 
   /// Reads the global settings once each; a failed read keeps the
@@ -1247,6 +1284,7 @@ final class PlaybackEngine {
 
 enum _Kind {
   load,
+  unload,
   play,
   pause,
   seek,

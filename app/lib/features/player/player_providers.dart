@@ -120,7 +120,7 @@ final mediaSessionConnectorProvider = Provider<MediaSessionConnector>(
 );
 
 /// The audio_service handler attached to the engine, or null where there is
-/// no media session. Created by [playBook] at the first book played (never
+/// no media session. Created by the launcher at the first book played (never
 /// at startup); detached when the scope goes away.
 final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   final engine = await ref.watch(playbackEngineProvider.future);
@@ -137,26 +137,46 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   return handler;
 });
 
-/// How long [playBook] waits for the media session before it plays anyway.
+/// How long the launcher waits for the media session before it plays anyway.
 const mediaSessionConnectTimeout = Duration(seconds: 3);
 
-/// Opens [bookId] in the player and starts it: `load`, connect the media
-/// session (once; so the first `playing` state starts the foreground
-/// service and the notification), then `play`. Errors end up in the
-/// engine's state, never thrown; a media session that is slow or failing
-/// never keeps the book from playing.
+/// Opens [bookId] in the player and starts it, through the one launcher
+/// ([playbackLauncherProvider]); kept for the media button and older
+/// callers. Errors end up in the engine's state, never thrown.
 Future<void> playBook(Ref ref, String bookId) async {
-  final engine = await ref.read(playbackEngineProvider.future);
-  await engine.load(bookId);
-  // Task 2.7: the prompt (first play only) opens beside playback, which
-  // never waits for the answer.
+  final launcher = await ref.read(playbackLauncherProvider.future);
+  await launcher.open(bookId);
+}
+
+/// What runs after a load and before every play the launcher starts: the
+/// notification permission prompt (task 2.7; first play only, beside
+/// playback, which never waits for the answer), the audio session controller
+/// (task 2.4) and the media session (once; so the first `playing` state
+/// starts the foreground service and the notification). A media session
+/// that is slow or failing never keeps the book from playing.
+Future<void> _beforePlay(Ref ref) async {
   unawaited(ref.read(notificationPermissionAskProvider)());
   await ref.read(audioSessionControllerProvider.future);
   await ref
       .read(mediaSessionProvider.future)
       .timeout(mediaSessionConnectTimeout, onTimeout: () => null);
-  await engine.play();
 }
+
+/// The one way books are opened, resumed and unloaded (add-playback task
+/// 3.12): the library's `bookLauncherProvider`, [playBookProvider] and the
+/// media button all go through it, so overlapping requests resolve to the
+/// newest one.
+final playbackLauncherProvider = FutureProvider<PlaybackBookLauncher>((
+  ref,
+) async {
+  final engine = await ref.watch(playbackEngineProvider.future);
+  final source = await ref.watch(bookSourceProvider.future);
+  return PlaybackBookLauncher(
+    engine: engine,
+    source: source,
+    beforePlay: () => _beforePlay(ref),
+  );
+});
 
 /// The platform notification permission (task 2.7): the Android 13 prompt
 /// through `MainActivity`; "not required" elsewhere. Tests may override it
@@ -169,7 +189,7 @@ final notificationPermissionPortProvider = Provider<NotificationPermissionPort>(
 
 /// Asks for the notification permission when the policy says so (first play
 /// on a platform that requires it, never asked before). Never throws; used
-/// by [playBook] without awaiting the answer.
+/// by the launcher without awaiting the answer.
 final notificationPermissionAskProvider = Provider<Future<void> Function()>((
   ref,
 ) {
@@ -196,8 +216,8 @@ final playLastPlayedBookProvider = Provider<Future<void> Function()>((ref) {
   };
 });
 
-/// What a Library row tap does: open the book in the player and play it.
-/// `bookTapHandlerProvider` (library_data.dart) delegates to this.
+/// Opens a book in the player and plays it ([playBook], through the
+/// launcher). The Library tab uses `bookLauncherProvider` instead.
 final playBookProvider = Provider<Future<void> Function(String bookId)>((ref) {
   return (bookId) => playBook(ref, bookId);
 });
@@ -213,7 +233,7 @@ final audioSessionPortProvider = Provider<AudioSessionPort?>((ref) {
 });
 
 /// Interruptions, becoming noisy and the mixing setting, applied to the one
-/// engine; null without an audio session. Started by [playBook] at the
+/// engine; null without an audio session. Started by the launcher at the
 /// first book played (it reads the mixing setting and configures the
 /// session); the playback settings screen changes mixing through
 /// [AudioSessionController.setMixWithOthers].

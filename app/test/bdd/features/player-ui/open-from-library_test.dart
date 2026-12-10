@@ -20,7 +20,7 @@ void main() {
       await theBookLoadsAtItsSavedPositionTheMiniPlayerAppearsAndTheFullscreenPlayerOpens(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Resume from the continue card''', (tester) async {
       await theUserTapsTheResumeControlOnTheContinuelisteningCard(tester);
       await playbackStartsFromTheSavedPosition(tester);
@@ -29,6 +29,6 @@ void main() {
       await aBookIsPlaying(tester);
       await theLibraryDeletesIt(tester);
       await playbackStopsAndTheMiniPlayerIsHidden(tester);
-    }, tags: ['wip']);
+    });
   });
 }

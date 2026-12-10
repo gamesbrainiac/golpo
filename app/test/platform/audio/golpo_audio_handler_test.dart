@@ -581,6 +581,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           playbackEngineProvider.overrideWith((ref) async => rig.engine),
+          bookSourceProvider.overrideWith((ref) async => rig.source),
           mediaSessionConnectorProvider.overrideWithValue((engine) async {
             seen.add(engine.state.status);
             await rig.handler.attach(engine);
@@ -603,6 +604,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           playbackEngineProvider.overrideWith((ref) async => rig.engine),
+          bookSourceProvider.overrideWith((ref) async => rig.source),
           playbackStoreProvider.overrideWith((ref) async => rig.store),
           mediaSessionConnectorProvider.overrideWithValue((engine) async {
             await rig.handler.attach(engine);

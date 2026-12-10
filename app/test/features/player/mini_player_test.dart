@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/playback_restore.dart';
 import 'package:golpo/features/player/player_providers.dart';
@@ -52,9 +53,19 @@ Future<void> _play(WidgetTester tester, Duration by) async {
   await _settle(tester);
 }
 
-Future<void> _tapBook(WidgetTester tester, String title) async {
-  await tester.tap(find.text(title));
+/// Taps the book's row (which also opens the full-screen player) and closes
+/// the full-screen player again, so the mini player shows.
+Future<void> _tapBook(WidgetTester tester, String title) =>
+    _tapRow(tester, find.text(title));
+
+Future<void> _tapRow(WidgetTester tester, Finder row) async {
+  await tester.tap(row);
   await _settle(tester);
+  await tester.pumpAndSettle();
+  if (find.byKey(playerCloseKey).evaluate().isNotEmpty) {
+    await tester.tap(find.byKey(playerCloseKey));
+    await tester.pumpAndSettle();
+  }
 }
 
 PlaybackEngine _engine(WidgetTester tester) =>
@@ -263,7 +274,13 @@ void main() {
         );
         _backend.missingLocations.add(_path(book.id, '1.mp3'));
         await pumpGolpoApp(tester);
-        await tester.tap(find.textContaining('A very long').first);
+        // Opened without the row tap, which would also open the full-screen
+        // player over the bar this test measures.
+        final opening = ProviderScope.containerOf(
+          tester.element(find.byType(MaterialApp)),
+        ).read(playBookProvider)(book.id);
+        await _settle(tester);
+        await opening;
         await _settle(tester);
         expect(tester.takeException(), isNull);
         expect(_bar, findsOneWidget);
