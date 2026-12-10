@@ -10,6 +10,7 @@ import 'package:golpo_bdd/golpo_bdd.dart';
 import 'host_object_steps.dart';
 import 'plugin_host_api_entry_points_steps.dart';
 import 'plugin_host_api_steps.dart';
+import 'plugin_management_steps.dart';
 import 'plugin_package_steps.dart';
 import 'plugin_sandbox_steps.dart';
 
@@ -19,6 +20,7 @@ StepRegistry buildHostDomainRegistry() {
   registerHostObjectSteps(registry);
   registerPluginHostApiEntryPointSteps(registry);
   registerPluginHostApiSteps(registry);
+  registerPluginManagementSteps(registry);
   registerPluginPackageSteps(registry);
   registerPluginSandboxSteps(registry);
   return registry;
