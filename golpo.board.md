@@ -213,6 +213,11 @@ agents:
   txt-401: { model: sonnet, role: builder }
   ref-203: { model: haiku, role: builder }
   ref-703: { model: sonnet, role: builder }
+  ref-411: { model: sonnet, role: builder }
+  ref-713: { model: sonnet, role: builder }
+  txt-402: { model: sonnet, role: builder }
+  ref-403: { model: haiku, role: builder }
+  ref-204: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7920,17 +7925,21 @@ Log:
 - 2026-12-10T21:03:34Z ref-203: done
 
 ### REF-204 Implement `search` with title and author queries, opaque paging, empty-result mapping and malformed-record dropping
-status: backlog
+status: ready
 depends: REF-203, REF-113
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-10T21:17:08Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.librivox && npx vitest run test/search.test.ts
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T21:17:08Z lead: moved to ready
 
 ### REF-205 Implement request spacing, 429 and 503 mapping with `Retry-After`, the per-call request cap, error mapping and the 10-minute cache with offline fallback
 status: backlog
@@ -8174,17 +8183,24 @@ Log:
 - 2026-12-10T16:08:10Z ref-402: done
 
 ### REF-403 Add the `Containerfile`, kube YAML, `make mock-store-up`, `mock-store-kube` and `mock-store-down` targets and the `tools/guardrails/no-docker.sh` check wired into `make check`
-status: backlog
+status: doing
+agent: ref-403
+lease: 2026-12-10T22:10:32Z
 depends: REF-402
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T21:25:32Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.3. Model tier: haiku.
 
 Acceptance:
 - [ ] make mock-store-up && curl -s http://127.0.0.1:8443/healthz answers within 10 seconds and the guardrail fails on a planted Dockerfile
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T21:17:08Z lead: moved to ready
+- 2026-12-10T21:25:32Z ref-403: claimed
 
 ### REF-404 Add the seeded catalogue of at least 12 public-domain titles with per-marketplace availability and no prices, generated standard and high quality chapter audio, search with paging and marketplace, and the unauthenticated sample endpoint
 status: done
@@ -8352,17 +8368,24 @@ Log:
 - 2026-12-10T21:07:13Z ref-410: done
 
 ### REF-411 Implement the licence endpoint with per-file IVs, fresh URLs on repeat, scheme header and a log-scrubbing test for key material
-status: backlog
+status: doing
+agent: ref-411
+lease: 2026-12-10T22:05:19Z
 depends: REF-410
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T21:20:19Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/mock-store && npm test -- licence
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T21:17:08Z lead: moved to ready
+- 2026-12-10T21:20:19Z ref-411: claimed
 
 ### REF-412 Implement the token-protected admin interface for expired-token, 429, slow-response, corrupt-file and insufficient-credit faults, per account or global
 status: backlog
@@ -9039,17 +9062,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-713 Implement the host API reference generator from `types/host.d.ts` with the TypeScript compiler API and the drift check
-status: backlog
+status: doing
+agent: ref-713
+lease: 2026-12-10T22:05:21Z
 depends: REF-702, REF-103
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-10T21:20:21Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run docs:gen:host && git diff --exit-code docs/plugins/reference/host-api.md
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T21:17:09Z lead: moved to ready
+- 2026-12-10T21:20:21Z ref-713: claimed
 
 ### REF-714 Implement the entry-point reference generator from `types/entry-points.d.ts` (arguments, results, descriptors, capability gating) with the drift check
 status: backlog
@@ -10247,17 +10277,27 @@ Log:
 - 2026-12-10T20:57:26Z txt-401: done
 
 ### TXT-402 Add `texts` types (`searchTexts`, `getTextDownload`, item, format and descriptor shapes) to `packages/plugin_sdk/types/` and the `definePlugin` gating for the capability
-status: backlog
+status: done
+agent: txt-402
 depends: TXT-401, REF-103, REF-104, PLG-418
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
+updated: 2026-12-10T21:32:57Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm test -- types passes and a plugin declaring texts compiles
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm test -- types passes and a plugin declaring texts compiles
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T21:17:08Z lead: moved to ready
+- 2026-12-10T21:20:23Z txt-402: claimed
+- 2026-12-10T21:32:56Z txt-402: checked acceptance item 1
+- 2026-12-10T21:32:56Z txt-402: checked acceptance item 2
+- 2026-12-10T21:32:56Z txt-402: texts types predated task; added type tests, drift check, --only filter, README
+- 2026-12-10T21:32:57Z txt-402: done
 
 ### TXT-403 Add the `texts` conformance suite to the SDK (valid shapes, dropped items, unknown format, content key, oversize, off-allowlist URL, rate-limit mapping) and the texts-aware mock host
 status: backlog
