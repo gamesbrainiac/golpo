@@ -283,6 +283,14 @@ const int fetchMaxRequestHeaderBytes = 32 * 1024;
 /// no number.
 const int fetchMaxResponseHeaderBytes = 64 * 1024;
 
+/// Largest gzip member header of a `Content-Encoding: gzip` response body,
+/// optional fields (FEXTRA, FNAME, FCOMMENT, FHCRC) included. The fields
+/// are only checked and skipped, never stored; a longer header fails with
+/// `network` reason `protocol-error` instead of streaming forever without
+/// output. Real servers send 10 to a few hundred bytes. RFC 1952 sets no
+/// number.
+const int fetchMaxGzipHeaderBytes = 16 * 1024;
+
 /// Most addresses of one DNS answer that are tried when connecting. Every
 /// address of the answer is vetted, and one that is not public fails the
 /// request, whether or not it would have been tried.
@@ -656,6 +664,24 @@ const Duration spendConfirmationLifetime = Duration(seconds: 60);
 /// Random bytes in a `SpendConfirmation` token: 16 (128 bits, from
 /// `Random.secure`), sent as 22 base64url characters without padding.
 const int spendConfirmationTokenBytes = 16;
+
+// ==========================================================================
+// Credit ledger
+// ==========================================================================
+// Credit balance monitoring around `acquire` (design D16, task 4.22).
+
+/// How long a confirmed spend that the balance did not (fully) show right
+/// after its `acquire` may still explain a later drop (a store that bills
+/// late): 1 hour. D16 sets no number. Longer would let an unused
+/// confirmation hide an unconfirmed spend of up to the same amount for
+/// longer; shorter would suspend a plugin whose store bills a few minutes
+/// late.
+const Duration creditLateBillingWindow = Duration(hours: 1);
+
+/// Most credit alerts kept per plugin; the oldest go first. Each alert
+/// suspends the plugin until the user turns it back on, so this only bounds
+/// storage.
+const int maxCreditAlertsPerPlugin = 20;
 
 // ==========================================================================
 // Installer, trust and revocation

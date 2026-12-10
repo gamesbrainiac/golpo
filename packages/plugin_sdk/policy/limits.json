@@ -53,6 +53,7 @@
       "fetchMaxRequestHeaders": 64,
       "fetchMaxRequestHeaderBytes": 32768,
       "fetchMaxResponseHeaderBytes": 65536,
+      "fetchMaxGzipHeaderBytes": 16384,
       "fetchMaxResolvedAddresses": 16,
       "fetchMaxUserAgentChars": 256,
       "fetchGzipInputSliceBytes": 4096
@@ -204,6 +205,10 @@
     "spendConfirmation": {
       "spendConfirmationLifetimeMs": 60000,
       "spendConfirmationTokenBytes": 16
+    },
+    "creditLedger": {
+      "creditLateBillingWindowMs": 3600000,
+      "maxCreditAlertsPerPlugin": 20
     },
     "installer": {
       "installConsentTimeoutMs": 900000,

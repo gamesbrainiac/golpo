@@ -1,10 +1,12 @@
 /// Writer of the language-neutral vector files (task PLG-120):
-/// `manifest.json`, `allowlist.json`, `package.json` and `canonical.json`
-/// (REF-108), read by the Dart
-/// tests of `golpo_core` and `golpo_plugin_host` and by the plugin SDK.
+/// `manifest.json`, `allowlist.json` and `package.json`, plus
+/// `fetch-safety.json` (task PLG-313) and `canonical.json` (task REF-108),
+/// read by the Dart tests of `golpo_core` and `golpo_plugin_host` and by the
+/// plugin SDK.
 ///
 /// The cases are written by hand in `vectors_manifest.dart`,
-/// `vectors_allowlist.dart` and `vectors_package.dart`, from the spec; this
+/// `vectors_allowlist.dart`, `vectors_package.dart` and
+/// `vectors_fetch_safety.dart`, from the spec; this
 /// library only serialises them, deterministically. `package.json` also lists
 /// every file of the committed fixture set (`good.json`, `corpus.json`).
 library;
@@ -15,10 +17,12 @@ import 'dart:typed_data';
 
 import 'vectors_allowlist.dart';
 import 'vectors_canonical.dart';
+import 'vectors_fetch_safety.dart';
 import 'vectors_manifest.dart';
 import 'vectors_package.dart';
 
 export 'vectors_allowlist.dart' show maxAllowlistPatterns;
+export 'vectors_fetch_safety.dart' show fetchSafetyLimits;
 export 'vectors_manifest.dart' show hostApiVersion, manifestLimits;
 export 'vectors_package.dart' show fixtureBase, packageLimits;
 
@@ -31,7 +35,24 @@ Map<String, Uint8List> generateVectors(Directory fixtureRoot) {
   return {
     'allowlist.json': encode(allowlistVectors()),
     'canonical.json': encode(canonicalVectors()),
+    'fetch-safety.json': _asciiOnly(encode(fetchSafetyVectors())),
     'manifest.json': encode(manifestVectors()),
     'package.json': encode(packageVectors(fixtureRoot)),
   };
+}
+
+/// [json] with every character outside printable ASCII written as a
+/// `\uXXXX` escape (UTF-16 code units), so DEL, U+2028 and look-alike
+/// letters are visible in the file and survive any tool. Only string
+/// contents can hold such characters, so the escapes keep the same value.
+Uint8List _asciiOnly(Uint8List json) {
+  final out = StringBuffer();
+  for (final unit in utf8.decode(json).codeUnits) {
+    if (unit == 0x0A || (unit >= 0x20 && unit <= 0x7E)) {
+      out.writeCharCode(unit);
+    } else {
+      out.write('\\u${unit.toRadixString(16).padLeft(4, '0')}');
+    }
+  }
+  return Uint8List.fromList(ascii.encode(out.toString()));
 }

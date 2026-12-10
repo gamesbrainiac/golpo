@@ -12,6 +12,7 @@ import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/src/install/crc32.dart';
 import 'package:test/test.dart';
 
 import '../support/https_harness.dart';
@@ -929,6 +930,269 @@ void main() {
     });
   });
 
+  group('gzip body integrity', () {
+    final text = utf8.encode(
+      List.generate(300, (i) => 'line $i of the book').join('\n'),
+    );
+    final whole = gzip.encode(text);
+    var path = 0;
+
+    /// Serves [body] as a gzip body (chunked) at a fresh path.
+    String serve(List<int> body, {String encoding = 'gzip'}) {
+      final url = 'https://example.org/gz${path++}';
+      h.on(url, (r) {
+        r.response.headers.set('content-encoding', encoding);
+        r.response.add(body);
+        return r.response.close();
+      });
+      return url;
+    }
+
+    Future<List<int>> fetch(String url) async => (await get(url)).readBytes();
+
+    Future<void> refused(List<int> body, String why) async {
+      await expectLater(
+        fetch(serve(body)),
+        _fails(SecureHttpFailure.protocolError),
+        reason: why,
+      );
+    }
+
+    test('a whole member is delivered intact (gzip and x-gzip)', () async {
+      expect(await fetch(serve(whole)), text);
+      expect(await fetch(serve(whole, encoding: 'x-gzip')), text);
+      expect(await fetch(serve(gzip.encode(const []))), isEmpty);
+    });
+
+    test('a body cut anywhere is a protocol error, never a shorter body', () {
+      // Every cut point: inside the 10-byte header, inside the deflate
+      // data, at the start of the trailer (missing trailer) and inside it.
+      return Future.forEach([
+        for (var cut = 1; cut < whole.length; cut++) cut,
+      ], (int cut) => refused(whole.sublist(0, cut), 'cut at $cut'));
+    });
+
+    test('a cut inside optional header fields is a protocol error', () async {
+      final member = _withHeader(
+        whole,
+        extra: [1, 2, 3, 4],
+        name: 'book.txt',
+        comment: 'a comment',
+        headerCrc: true,
+      );
+      for (final cut in [11, 13, 18, 22, 30, 33, 34, 35, 36]) {
+        await refused(member.sublist(0, cut), 'cut at $cut');
+      }
+    });
+
+    test('a wrong CRC-32 or ISIZE is a protocol error', () async {
+      final crc = [...whole]..[whole.length - 8] ^= 1;
+      final size = [...whole]..[whole.length - 4] ^= 1;
+      await refused(crc, 'CRC-32');
+      await refused(size, 'ISIZE');
+    });
+
+    test('data after the trailer is a protocol error', () async {
+      for (final (i, extra) in [
+        [0],
+        [0x78],
+        [0x1f],
+        [0x1f, 0x8b],
+        [0x1f, 0x8b, 8, 0],
+        whole.sublist(whole.length - 8),
+        List<int>.filled(5000, 0),
+      ].indexed) {
+        await refused([...whole, ...extra], 'extra data #$i');
+      }
+    });
+
+    test('concatenated members are refused, not half read', () async {
+      final second = gzip.encode(utf8.encode('the second member'));
+      await refused([...whole, ...second], 'two members');
+      await refused([...whole, ...whole], 'the same member twice');
+      await refused([...second, ...whole], 'other order');
+      final empty = gzip.encode(const []);
+      await refused([...whole, ...empty], 'an empty member after');
+      // The one case the trailer check alone would let through (earlier
+      // members that decode to nothing, so nothing is lost) is refused by
+      // the decoder.
+      await refused([...empty, ...whole], 'an empty member before');
+    });
+
+    test('optional header fields are skipped and FHCRC is checked', () async {
+      final full = _withHeader(
+        whole,
+        flags: 0x01,
+        extra: List<int>.filled(300, 7),
+        name: 'book.txt',
+        comment: 'made by a test',
+        headerCrc: true,
+      );
+      expect(await fetch(serve(full)), text);
+      expect(await fetch(serve(_withHeader(whole, extra: const []))), text);
+      final wrongCrc = [...full]..[full.length - whole.length + 9] ^= 1;
+      await refused(wrongCrc, 'FHCRC mismatch');
+    });
+
+    test('a bad magic, method or reserved flag is refused', () async {
+      await refused([...whole]..[0] = 0x1e, 'magic');
+      await refused([...whole]..[2] = 7, 'method');
+      for (final bit in [0x20, 0x40, 0x80]) {
+        await refused([...whole]..[3] = bit, 'reserved flag $bit');
+      }
+    });
+
+    test('a header over the limit is refused without its end', () async {
+      final longName = _withHeader(
+        whole,
+        name: 'n' * (fetchMaxGzipHeaderBytes + 1),
+      );
+      await refused(longName, 'long FNAME');
+      final longExtra = _withHeader(
+        whole,
+        extra: List<int>.filled(fetchMaxGzipHeaderBytes, 1),
+      );
+      await refused(longExtra, 'long FEXTRA');
+      // A name that never ends is refused at the limit, while streaming.
+      final endless = [
+        ...whole.sublist(0, 3),
+        0x08,
+        ...whole.sublist(4, 10),
+        ...List<int>.filled(fetchMaxGzipHeaderBytes * 4, 0x61),
+      ];
+      final r = await get(serve(endless));
+      await expectLater(r.readBytes(), _fails(SecureHttpFailure.protocolError));
+      expect(r.bytesReceived, 0);
+    });
+
+    test('an empty gzip body of unknown length is refused', () async {
+      // dart:io's server would declare Content-Length: 0 for an empty body.
+      final server = await rawTlsServer((socket) {
+        socket.write(
+          'HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\n'
+          'Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n',
+        );
+        unawaited(socket.close());
+      });
+      addTearDown(server.close);
+      h.relay.upstreamPort = server.port;
+      await expectLater(
+        fetch('https://example.org/'),
+        _fails(SecureHttpFailure.protocolError),
+      );
+    });
+
+    test('responses without a body need no gzip member', () async {
+      Future<void> bodiless(String name, int status, {String method = 'GET'}) {
+        final url = 'https://example.org/none-$name';
+        h.on(url, (r) {
+          r.response
+            ..statusCode = status
+            ..headers.set('content-encoding', 'gzip');
+          if (status == 200) r.response.contentLength = 0;
+          return r.response.close();
+        });
+        return expectLater(
+          get(url, method: method).then((r) => r.readBytes()),
+          completion(isEmpty),
+          reason: name,
+        );
+      }
+
+      await bodiless('head', 200, method: 'HEAD');
+      await bodiless('204', 204);
+      await bodiless('304', 304);
+      await bodiless('content-length-0', 200);
+    });
+
+    test('a large body still streams and is limited after decoding', () async {
+      final big = List<int>.generate(3 << 20, (i) => (i * 7919 >> 3) & 0xFF);
+      final packed = gzip.encode(big);
+      final r = await get(serve(packed));
+      var chunks = 0;
+      final got = BytesBuilder(copy: false);
+      await r.body.forEach((c) {
+        chunks++;
+        got.add(c);
+      });
+      expect(got.takeBytes(), big);
+      expect(chunks, greaterThan(10));
+
+      // Exactly at the limit passes; one byte over fails while decoding.
+      final atLimit = await get(serve(packed), maxResponseBytes: big.length);
+      expect((await atLimit.readBytes()).length, big.length);
+      final over = await get(serve(packed), maxResponseBytes: big.length - 1);
+      await expectLater(
+        over.readBytes(),
+        _fails(SecureHttpFailure.responseTooLarge),
+      );
+      expect(over.bytesReceived, lessThan(big.length + 1));
+    });
+
+    test('a bomb with a valid trailer is still stopped early', () async {
+      const limit = 256 * 1024;
+      final bomb = gzip.encode(List<int>.filled(32 << 20, 0));
+      final r = await get(serve(bomb), maxResponseBytes: limit);
+      final clock = Stopwatch()..start();
+      await expectLater(
+        r.readBytes(),
+        _fails(SecureHttpFailure.responseTooLarge),
+      );
+      expect(r.bytesReceived, lessThan(limit + 4096 * 1100));
+      expect(clock.elapsed, lessThan(const Duration(seconds: 2)));
+      await h.relay.allClosed;
+    });
+  });
+
+  group('truncated bodies without gzip', () {
+    Future<SecureHttpResponse> raw(String bytes) async {
+      final server = await rawTlsServer((socket) {
+        socket.write(bytes);
+        unawaited(socket.close());
+      });
+      addTearDown(server.close);
+      h.relay.upstreamPort = server.port;
+      return get('https://example.org/');
+    }
+
+    test('a body shorter than its Content-Length', () async {
+      final r = await raw(
+        'HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nshort',
+      );
+      await expectLater(r.readBytes(), _fails(SecureHttpFailure.protocolError));
+    });
+
+    test('a chunked body without its last chunk', () async {
+      final r = await raw(
+        'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n'
+        '5\r\nhello\r\n',
+      );
+      await expectLater(r.readBytes(), _fails(SecureHttpFailure.protocolError));
+    });
+
+    test('a chunked body cut inside a chunk', () async {
+      final r = await raw(
+        'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n'
+        'a\r\nhello',
+      );
+      await expectLater(r.readBytes(), _fails(SecureHttpFailure.protocolError));
+    });
+
+    test('a whole chunked body is read', () async {
+      final r = await raw(
+        'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n'
+        '5\r\nhello\r\n0\r\n\r\n',
+      );
+      expect(utf8.decode(await r.readBytes()), 'hello');
+    });
+
+    test('a body without length or chunking ends at the close (it cannot '
+        'be checked, as in HTTP/1.1 itself)', () async {
+      final r = await raw('HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nhello');
+      expect(utf8.decode(await r.readBytes()), 'hello');
+    });
+  });
+
   group('timeouts', () {
     const short = Duration(milliseconds: 300);
 
@@ -1146,6 +1410,44 @@ Future<void> partialBody(HttpsHarness h, List<int> bytes) async {
   });
   addTearDown(server.close);
   h.relay.upstreamPort = server.port;
+}
+
+/// [member] (a gzip member with a plain 10-byte header) with its header
+/// replaced by one carrying [flags] and the given optional fields.
+List<int> _withHeader(
+  List<int> member, {
+  int flags = 0,
+  List<int>? extra,
+  String? name,
+  String? comment,
+  bool headerCrc = false,
+}) {
+  final header = <int>[
+    0x1f,
+    0x8b,
+    8,
+    flags |
+        (extra == null ? 0 : 0x04) |
+        (name == null ? 0 : 0x08) |
+        (comment == null ? 0 : 0x10) |
+        (headerCrc ? 0x02 : 0),
+    0,
+    0,
+    0,
+    0,
+    0,
+    255,
+  ];
+  if (extra != null) {
+    header.addAll([extra.length & 0xFF, extra.length >> 8, ...extra]);
+  }
+  if (name != null) header.addAll([...latin1.encode(name), 0]);
+  if (comment != null) header.addAll([...latin1.encode(comment), 0]);
+  if (headerCrc) {
+    final crc = Crc32.of(header) & 0xFFFF;
+    header.addAll([crc & 0xFF, crc >> 8]);
+  }
+  return [...header, ...member.sublist(10)];
 }
 
 final class _HangingResolver implements HostResolver {

@@ -4,9 +4,12 @@
 /// (`test/support/https_harness.dart`): a fake resolver and a loopback TLS
 /// server, so no scenario touches the real network.
 ///
-/// "The plugin" is the client built for the plugin's allowlist: `host.fetch`
-/// (task PLG-304) sits on this client and maps its errors one to one, and
-/// may later route these generic steps through a loaded plugin.
+/// "The plugin" is the plugin's `host.fetch` service ([PluginFetchService],
+/// task PLG-304) over the real [SecureHttpClient] built for the plugin's
+/// allowlist; only the network is the harness's. Scenarios that are cases
+/// of the fetch-safety vectors (`tools/plugin-fixtures/vectors/
+/// fetch-safety.json`, task PLG-313) take their inputs from, or check them
+/// against, those vectors.
 library;
 
 import 'dart:io';
@@ -16,6 +19,7 @@ import 'package:golpo_bdd/golpo_bdd.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
+import '../support/fetch_safety_vectors.dart';
 import '../support/https_harness.dart';
 
 /// The scenario's HTTPS world, started on first use.
@@ -32,8 +36,15 @@ final class _Counter {
   var bytes = 0;
 }
 
-/// The plugin's `host.fetch`, on the harness client: the spec's 10 MB cap
-/// alone (the bridge's smaller limit has its own tests).
+/// The plugin's `host.fetch`, on the harness client.
+///
+/// Configuration: `resultLimitBytes: null`, so the response is bounded by
+/// the spec's 10 MB fetch cap alone. In the app a result also crosses the
+/// 2 MiB bridge cap (`maxPluginValueBytes`), which refuses an oversized
+/// body earlier with the same `network` reason `response-too-large`; the
+/// "Oversized response is cut off" scenario is about the 10 MB fetch cap,
+/// so it lifts the bridge cap here, and the bridge cap has its own tests in
+/// `test/security/network_policy_test.dart`. Nothing else is changed.
 PluginFetchService _service(ScenarioContext ctx) {
   final existing = ctx['fetch.service'];
   if (existing is PluginFetchService) return existing;
@@ -60,6 +71,53 @@ final class _FixedConnectivity implements ConnectivityProbe {
 List<String> _allowed(ScenarioContext ctx) =>
     (ctx['fetch.allow'] as List<String>?) ?? const [];
 
+/// The language-neutral fetch-safety vectors.
+FetchSafetyVectors _vectors() => _loadedVectors ??= FetchSafetyVectors.load();
+FetchSafetyVectors? _loadedVectors;
+
+/// One `host.fetch` of [url] with [options]; the outcome is kept as
+/// `fetch.response` or `fetch.error` and added to `fetch.outcomes`.
+Future<void> _fetch(
+  ScenarioContext ctx,
+  String url, [
+  Map<String, Object?>? options,
+]) async {
+  final h = await _world(ctx);
+  final uri = Uri.parse(url);
+  // A server that answers an allowed URL nobody scripted with 200.
+  if (!h.routes.containsKey('${uri.host}${uri.path}')) {
+    h.ok('https://${uri.host}${uri.path}', '{"ok":true}');
+  }
+  ctx.state.remove('fetch.response');
+  ctx.state.remove('fetch.error');
+  final watch = Stopwatch()..start();
+  try {
+    ctx['fetch.response'] = await _service(ctx)
+        .fetch([url, ?options], HostCallCancellation());
+  } on HostCallError catch (e) {
+    ctx['fetch.error'] = e;
+  }
+  ctx['fetch.elapsed'] = watch.elapsed;
+  _outcomes(ctx).add(ctx['fetch.error'] ?? ctx['fetch.response']);
+}
+
+/// Every outcome of the scenario's fetches: a response map or a
+/// [HostCallError].
+List<Object?> _outcomes(ScenarioContext ctx) =>
+    (ctx['fetch.outcomes'] ??= <Object?>[]) as List<Object?>;
+
+/// [text] with the scenario placeholders `<app version>` and `<plugin id>`
+/// replaced by the plugin's values.
+String _substitute(ScenarioContext ctx, String text) {
+  final service = _service(ctx);
+  return text
+      .replaceAll('<app version>', service.appVersion)
+      .replaceAll('<plugin id>', service.pluginId);
+}
+
+bool _hasControl(String text) =>
+    text.codeUnits.any((c) => c < 0x20 || c == 0x7F);
+
 /// Registers the secure fetch steps.
 void registerSecureFetchSteps(StepRegistry registry) {
   registry
@@ -70,26 +128,79 @@ void registerSecureFetchSteps(StepRegistry registry) {
     ..given('the server at {string} redirects to {string}', (ctx, args) async {
       (await _world(ctx)).redirect(args[0]! as String, args[1]! as String);
     })
+    ..given('a plugin allowed to fetch from {string} and {string}', (
+      ctx,
+      args,
+    ) async {
+      await _world(ctx);
+      ctx['fetch.allow'] = [args[0]! as String, args[1]! as String];
+    })
     ..given('the host name {string} resolves to {string}', (ctx, args) async {
       (await _world(ctx)).resolver
           .answer(args[0]! as String, [InternetAddress(args[1]! as String)]);
     })
-    ..when('the plugin fetches {string}', (ctx, args) async {
-      final h = await _world(ctx);
-      final url = Uri.parse(args[0]! as String);
-      // A server that answers an allowed URL nobody scripted with 200.
-      if (!h.routes.containsKey('${url.host}${url.path}')) {
-        h.ok('https://${url.host}${url.path}', '{"ok":true}');
+    ..given('the host name {string} resolves only to {string} or {string}', (
+      ctx,
+      args,
+    ) async {
+      await _world(ctx);
+      final answers = [args[1]! as String, args[2]! as String];
+      // Each answer is a case of the address vectors, refused there too.
+      for (final a in answers) {
+        final cases = [
+          for (final v in _vectors().addresses)
+            if (v.input.length == 1 && v.input.single == a) v,
+        ];
+        expect(cases, isNotEmpty, reason: '$a is not an address vector');
+        for (final v in cases) {
+          expect(v.expected, 'network/address-not-allowed', reason: v.name);
+        }
       }
-      final watch = Stopwatch()..start();
-      try {
-        ctx['fetch.response'] = await _service(ctx)
-            .fetch([args[0]! as String], HostCallCancellation());
-      } on HostCallError catch (e) {
-        ctx['fetch.error'] = e;
-      }
-      ctx['fetch.elapsed'] = watch.elapsed;
+      // "Or": the scenario runs once with each answer.
+      ctx['fetch.alternatives'] = (host: args[0]! as String, answers: answers);
     })
+    ..when('the plugin fetches {string}', (ctx, args) async {
+      final url = args[0]! as String;
+      final alternatives =
+          ctx['fetch.alternatives'] as ({String host, List<String> answers})?;
+      if (alternatives == null) return _fetch(ctx, url);
+      final h = await _world(ctx);
+      for (final a in alternatives.answers) {
+        h.resolver.answer(alternatives.host, [InternetAddress(a)]);
+        await _fetch(ctx, url);
+      }
+    })
+    ..when(
+      'the plugin fetches {string} with the header {string} set to {string}',
+      (ctx, args) async {
+        await _fetch(ctx, args[0]! as String, {
+          'headers': {args[1]! as String: args[2]! as String},
+        });
+      },
+    )
+    ..when(
+      'the plugin fetches {string} with no User-Agent or one with control characters',
+      (ctx, args) async {
+        // The User-Agent vectors with the default outcome that set none or
+        // one with a control character.
+        final cases = [
+          for (final v in _vectors().userAgents)
+            if (v.expected == 'default' &&
+                (v.input == null || _hasControl(v.input!)))
+              v,
+        ];
+        expect(cases.where((v) => v.input == null), isNotEmpty);
+        expect(cases.where((v) => v.input != null), isNotEmpty);
+        for (final v in cases) {
+          final input = v.input;
+          await _fetch(ctx, args[0]! as String, {
+            'headers': {'User-Agent': ?input},
+          });
+          expect(ctx['fetch.error'], isNull, reason: v.name);
+        }
+        ctx['fetch.count'] = cases.length;
+      },
+    )
     ..given('the device has no connectivity', (ctx, args) async {
       await _world(ctx);
       ctx['fetch.online'] = false;
@@ -148,11 +259,59 @@ void registerSecureFetchSteps(StepRegistry registry) {
       expect(sent, lessThan((mb + 16) * 1024 * 1024));
     })
     ..then('the promise rejects with network reason {string}', (ctx, args) {
-      final error = ctx['fetch.error'];
-      expect(error, isA<HostCallError>(), reason: 'the fetch did not fail');
-      error as HostCallError;
-      expect(error.code, 'network');
-      expect(error.reason, args[0]);
+      final outcomes = _outcomes(ctx);
+      expect(outcomes, isNotEmpty, reason: 'nothing was fetched');
+      for (final error in outcomes) {
+        expect(error, isA<HostCallError>(), reason: 'the fetch did not fail');
+        error as HostCallError;
+        expect(error.code, 'network');
+        expect(error.reason, args[0]);
+      }
+    })
+    ..then('no connection is made', (ctx, args) async {
+      final h = await _world(ctx);
+      expect(h.connector.connected, isEmpty);
+      expect(h.relay.accepted, 0);
+      expect(h.requests, isEmpty);
+    })
+    ..then('the server receives the User-Agent {string}', (ctx, args) async {
+      final h = await _world(ctx);
+      final expected = _substitute(ctx, args[0]! as String);
+      if (expected == args[0]) {
+        // A value the plugin set: a User-Agent vector that is sent as is.
+        expect(
+          _vectors().userAgents.where(
+            (v) => v.input == expected && v.expected == 'sent',
+          ),
+          isNotEmpty,
+          reason: 'not a User-Agent vector',
+        );
+      }
+      expect(h.requests, hasLength((ctx['fetch.count'] as int?) ?? 1));
+      for (final r in h.requests) {
+        expect(r.headers['user-agent'], [expected]);
+      }
+    })
+    ..then('the redirected request carries no {string} header', (
+      ctx,
+      args,
+    ) async {
+      final h = await _world(ctx);
+      final name = (args[0]! as String).toLowerCase();
+      expect(ctx['fetch.error'], isNull, reason: 'the fetch failed');
+      expect(h.requests, hasLength(greaterThanOrEqualTo(2)));
+      final first = h.requests.first;
+      // The header was sent to the first host, so its absence later is
+      // the redirect rule and not a missing header.
+      expect(first.header(name), isNotNull);
+      final others = [
+        for (final r in h.requests.skip(1))
+          if (r.host != first.host) r,
+      ];
+      expect(others, isNotEmpty, reason: 'no request to another host');
+      for (final r in others) {
+        expect(r.header(name), isNull, reason: r.host);
+      }
     })
     ..then('{string} is not contacted', (ctx, args) async {
       final h = await _world(ctx);

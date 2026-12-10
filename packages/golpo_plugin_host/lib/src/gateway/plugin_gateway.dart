@@ -56,6 +56,7 @@ import '../policy.dart';
 import '../runtime/host_bridge.dart';
 import '../runtime/plugin_scheduler.dart';
 import '../runtime/runtime_errors.dart';
+import 'credit_ledger.dart';
 import 'gateway_arguments.dart';
 import 'gateway_plugins.dart';
 import 'gateway_result.dart';
@@ -68,7 +69,8 @@ final class PluginGateway {
   /// [logSink] receives the host's entries for a plugin (the plugin log);
   /// [secrets], when given, learns every key and header of a download
   /// descriptor; [now] is the host clock (progress timestamps are checked
-  /// against it).
+  /// against it); [creditLedger], when given, sees every balance and
+  /// brackets every `acquire` (task 4.22, see [acquire]).
   PluginGateway({
     required this.scheduler,
     required this.plugins,
@@ -76,6 +78,7 @@ final class PluginGateway {
     this.secrets,
     DateTime Function()? now,
     this.connectivity,
+    this.creditLedger,
   }) : _log = logSink,
        _now = now ?? DateTime.now;
 
@@ -89,6 +92,10 @@ final class PluginGateway {
   /// `offline` without calling the plugin when it says no. Null: assume
   /// online (the plugin's own `network` errors still map as usual).
   final SyncConnectivity? connectivity;
+
+  /// Credit balance monitoring (design D16). Null: no monitoring, and the
+  /// account and acquire methods behave as before task 4.22.
+  final CreditLedger? creditLedger;
 
   /// Text entry points shut after a plugin-reported `rate-limited`, by
   /// `<pluginId>/<entryPoint>`, until the stored time.
@@ -134,11 +141,29 @@ final class PluginGateway {
   // account capability.
 
   /// `getAccount()`: the signed-in state and balances. An expired session is
-  /// [GatewayErrorCode.authRequired].
+  /// [GatewayErrorCode.authRequired]. With a [creditLedger], the read waits
+  /// for any running `acquire` sequence of the plugin and its balance is
+  /// reconciled before the result is returned (an unexplained drop
+  /// suspends the plugin; the summary is still returned).
   Future<GatewayResult<PluginAccountSummary>> getAccount(
     String pluginId, {
     CallCancellation? cancellation,
-  }) => _run(
+  }) {
+    final ledger = creditLedger;
+    if (ledger == null) return _readAccount(pluginId, cancellation);
+    return ledger.exclusive(pluginId, cancellation: cancellation, () async {
+      final result = await _readAccount(pluginId, cancellation);
+      if (result case GatewaySuccess(:final value)) {
+        await ledger.observe(pluginId, value);
+      }
+      return result;
+    });
+  }
+
+  Future<GatewayResult<PluginAccountSummary>> _readAccount(
+    String pluginId,
+    CallCancellation? cancellation,
+  ) => _run(
     pluginId,
     'getAccount',
     PluginCapability.account,
@@ -153,11 +178,30 @@ final class PluginGateway {
   /// (`undefined` or `null`) succeeds with a null summary and the caller
   /// reads the account with [getAccount]; an object is validated as an
   /// account summary and returned. User cancelling the sheet is
-  /// [GatewayErrorCode.authRequired] reason `cancelled`.
+  /// [GatewayErrorCode.authRequired] reason `cancelled`. A successful
+  /// sign-in resets the [creditLedger] baseline (it may be another account).
   Future<GatewayResult<PluginAccountSummary?>> signIn(
     String pluginId, {
     CallCancellation? cancellation,
-  }) => _run<PluginAccountSummary?>(
+  }) async {
+    final result = await _signIn(pluginId, cancellation);
+    final ledger = creditLedger;
+    if (ledger != null && result is GatewaySuccess<PluginAccountSummary?>) {
+      await ledger.exclusive(pluginId, () async {
+        await ledger.signedIn(pluginId);
+        final summary = result.value;
+        if (summary != null) {
+          await ledger.observe(pluginId, summary, entryPoint: 'signIn');
+        }
+      });
+    }
+    return result;
+  }
+
+  Future<GatewayResult<PluginAccountSummary?>> _signIn(
+    String pluginId,
+    CallCancellation? cancellation,
+  ) => _run<PluginAccountSummary?>(
     pluginId,
     'signIn',
     PluginCapability.account,
@@ -180,18 +224,26 @@ final class PluginGateway {
 
   /// `signOut()`: revokes or forgets the plugin's tokens. Whatever it
   /// resolves to is ignored. Wiping the plugin's secure storage afterwards
-  /// is task 4.7's job.
+  /// is task 4.7's job. However the call ends, the [creditLedger] forgets
+  /// the plugin's baseline and expected spends.
   Future<GatewayResult<void>> signOut(
     String pluginId, {
     CallCancellation? cancellation,
-  }) => _run<void>(
-    pluginId,
-    'signOut',
-    PluginCapability.account,
-    args: () => const [],
-    cancellation: cancellation,
-    validate: (raw, ctx) => const ContractAccepted<void>(null),
-  );
+  }) async {
+    final result = await _run<void>(
+      pluginId,
+      'signOut',
+      PluginCapability.account,
+      args: () => const [],
+      cancellation: cancellation,
+      validate: (raw, ctx) => const ContractAccepted<void>(null),
+    );
+    final ledger = creditLedger;
+    if (ledger != null) {
+      await ledger.exclusive(pluginId, () => ledger.signedOut(pluginId));
+    }
+    return result;
+  }
 
   /// `acquire(id, method, { confirmationToken })`: spends credits, so it runs
   /// only with the user's [confirmation] for exactly this plugin and title
@@ -217,8 +269,15 @@ final class PluginGateway {
   /// There is no cancellation: once the plugin is called the spend may
   /// happen, so the call runs to its result or its 120 second deadline. The
   /// cost is the one the user confirmed from `getDetails`; this method does
-  /// not ask the plugin again (the credit ledger of task 4.22 checks the
-  /// balance around the call).
+  /// not ask the plugin again.
+  ///
+  /// With a [creditLedger] (task 4.22, design D16) step 4 runs as one
+  /// sequence that no other balance read of the plugin interleaves with: a
+  /// fresh `getAccount` (its drop since the last read is reconciled first),
+  /// the confirmed cost recorded as expected, the `acquire` call, and a
+  /// fresh `getAccount` after it, whatever the call's outcome (a failed or
+  /// timed-out call may still have charged). See [_acquireChecked] for when
+  /// the before read stops the spend.
   Future<GatewayResult<PluginAcquireResult>> acquire(
     String pluginId,
     String id,
@@ -251,7 +310,7 @@ final class PluginGateway {
           ),
         );
       case SpendRedeemed(:final token):
-        return _run(
+        Future<GatewayResult<PluginAcquireResult>> call() => _run(
           pluginId,
           entryPoint,
           PluginCapability.account,
@@ -263,7 +322,123 @@ final class PluginGateway {
           ],
           validate: (raw, ctx) => validateAcquireResult(raw),
         );
+        final ledger = creditLedger;
+        if (ledger == null) return call();
+        return ledger.exclusive(
+          pluginId,
+          () => _acquireChecked(
+            ledger,
+            pluginId,
+            entryPoint,
+            id,
+            confirmation.credits,
+            call,
+          ),
+        );
     }
+  }
+
+  /// The `acquire` sequence under the credit ledger. Decisions (D16 is
+  /// silent on failed reads):
+  /// - The usual gate and the id are checked first, so a refused call reads
+  ///   nothing.
+  /// - **Before read fails** (error, timeout, rate limit): the spend is not
+  ///   made, because it could not be bracketed. The result is
+  ///   [GatewayErrorCode.unavailable] reason `balance-unavailable`
+  ///   (`auth-required` and host refusals such as `suspended` pass through
+  ///   as they are). The confirmation is spent; the app asks again.
+  /// - **Before read says signed out**: `auth-required` reason `signed-out`.
+  /// - **Before read shows an unexplained drop**: the plugin is suspended
+  ///   and the result is `suspended`; the plugin is not called.
+  /// - **Before read has no balance** (the store reports none): the spend
+  ///   goes ahead unverifiable, with a log note; a later balance is
+  ///   compared with the last known baseline and the expected cost.
+  /// - **After read fails or has no balance**: the expected cost stays (see
+  ///   `creditLateBillingWindow`) and the next successful read reconciles;
+  ///   a failed read is never taken as a balance.
+  Future<GatewayResult<PluginAcquireResult>> _acquireChecked(
+    CreditLedger ledger,
+    String pluginId,
+    String entryPoint,
+    String id,
+    int credits,
+    Future<GatewayResult<PluginAcquireResult>> Function() call,
+  ) async {
+    final refusal = _gate<PluginAcquireResult>(
+      pluginId,
+      entryPoint,
+      PluginCapability.account,
+    );
+    if (refusal != null) return refusal;
+    final problem = checkBookId(id);
+    if (problem != null) {
+      return _fail(
+        pluginId,
+        entryPoint,
+        GatewayErrorCode.invalidArgument,
+        reason: problem.argument,
+      );
+    }
+    switch (await _readAccount(pluginId, null)) {
+      case GatewayFailure(:final error):
+        ledger.noteUnverified(
+          pluginId,
+          entryPoint,
+          'before',
+          error.code.wireName,
+        );
+        final passThrough =
+            !error.code.isTaxonomy ||
+            error.code == GatewayErrorCode.authRequired;
+        return _fail(
+          pluginId,
+          entryPoint,
+          passThrough ? error.code : GatewayErrorCode.unavailable,
+          reason: passThrough ? error.reason : 'balance-unavailable',
+        );
+      case GatewaySuccess(:final value):
+        if (!value.signedIn) {
+          return _fail(
+            pluginId,
+            entryPoint,
+            GatewayErrorCode.authRequired,
+            reason: 'signed-out',
+          );
+        }
+        final check = await ledger.observe(
+          pluginId,
+          value,
+          entryPoint: entryPoint,
+        );
+        if (check.outcome == CreditCheckOutcome.violation) {
+          return _fail(
+            pluginId,
+            entryPoint,
+            GatewayErrorCode.suspended,
+            reason: SuspensionReason.unexplainedCreditDrop.wireName,
+          );
+        }
+        if (value.creditBalance == null) {
+          ledger.noteUnverified(pluginId, entryPoint, 'before', 'no-balance');
+        }
+    }
+    await ledger.confirmedSpend(pluginId, credits: credits, itemId: id);
+    final result = await call();
+    switch (await _readAccount(pluginId, null)) {
+      case GatewaySuccess(:final value)
+          when value.signedIn && value.creditBalance != null:
+        await ledger.observe(pluginId, value, entryPoint: entryPoint);
+      case GatewaySuccess():
+        ledger.noteUnverified(pluginId, entryPoint, 'after', 'no-balance');
+      case GatewayFailure(:final error):
+        ledger.noteUnverified(
+          pluginId,
+          entryPoint,
+          'after',
+          error.code.wireName,
+        );
+    }
+    return result;
   }
 
   // -------------------------------------------------------------------------

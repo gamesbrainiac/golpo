@@ -876,7 +876,7 @@ void main() {
       expect(pluginRevocationLocksVersion, 8);
       expect(steps[index].toVersion, 8);
       expect(steps[index - 1].toVersion, 7);
-      expect(index, steps.length - 1);
+      expect(steps[index + 1].name, pluginCreditLedgerStepName);
       for (final step in steps.take(index)) {
         await step.apply(_Ctx(fresh));
       }
