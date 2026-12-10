@@ -4,7 +4,6 @@ Feature: Mock store plugin package, permissions and distribution
   reaches only mock-store.golpo.test, uses secure storage, stays out of release
   builds and installs by link from the mock store as an unverified plugin.
 
-  @wip @REF-502
   Scenario: Manifest validates
     Given the mock store plugin is loaded on the harness
     When the package is validated by the app and the SDK

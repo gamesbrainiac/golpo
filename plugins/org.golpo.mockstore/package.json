@@ -1,0 +1,16 @@
+{
+  "name": "org.golpo.mockstore",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reference plugin for the test store (tools/mock-store). Skeleton until REF-503 and later.",
+  "scripts": {
+    "validate": "golpo-plugin validate",
+    "build": "golpo-plugin build",
+    "pack": "golpo-plugin pack",
+    "sign": "golpo-plugin sign .",
+    "sign-dev": "sh scripts/sign-dev.sh"
+  },
+  "devDependencies": {
+    "@golpo/plugin-sdk": "file:../../packages/plugin_sdk"
+  }
+}

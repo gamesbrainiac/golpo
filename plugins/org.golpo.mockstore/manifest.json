@@ -1,0 +1,51 @@
+{
+  "id": "org.golpo.mockstore",
+  "name": "Mock Store",
+  "version": "0.1.0",
+  "author": {
+    "name": "Golpo"
+  },
+  "description": "Reference plugin for the repository's test store. Works only against mock-store.golpo.test; development builds only.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "account",
+    "search",
+    "source"
+  ],
+  "permissions": {
+    "network": [
+      "mock-store.golpo.test"
+    ],
+    "signIn": [
+      "mock-store.golpo.test"
+    ],
+    "secureStorage": true
+  },
+  "settings": [
+    {
+      "key": "marketplace",
+      "label": "Marketplace",
+      "type": "enum",
+      "default": "us",
+      "options": [
+        { "value": "us", "label": "United States" },
+        { "value": "uk", "label": "United Kingdom" },
+        { "value": "de", "label": "Germany" }
+      ]
+    },
+    {
+      "key": "quality",
+      "label": "Audio quality",
+      "type": "enum",
+      "default": "high",
+      "options": [
+        { "value": "standard", "label": "Standard" },
+        { "value": "high", "label": "High" }
+      ]
+    }
+  ],
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": ""
+  }
+}
