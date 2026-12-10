@@ -9,7 +9,6 @@ Feature: States that it implements its own scheme
     Then the response names the service as a Golpo test fixture
     And the response includes the no-third-party-DRM statement
 
-  @wip @REF-411
   Scenario: Licence response header
     Given the mock store is running with its seed data
     And the seeded account "reader" with 3 credits is signed in

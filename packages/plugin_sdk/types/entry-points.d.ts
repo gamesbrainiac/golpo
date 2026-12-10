@@ -80,7 +80,11 @@ export interface SearchQuery {
  */
 export type PageToken = string | null;
 
-/** The query of `searchTexts`. `text` and `author` follow the rules of `SearchQuery`; `language` is a canonical BCP 47 tag. */
+/**
+ * The query of `searchTexts` (capability `texts`). `text` and `author` follow the rules of `SearchQuery` (at most 256
+ * characters, no control characters); `language`, when the host sends it, is a canonical BCP 47 tag the plugin
+ * may use to restrict the results. A bad argument never reaches the plugin: the host answers `invalid-argument`.
+ */
 export interface TextSearchQuery {
   readonly text: string;
   readonly author?: string;
@@ -191,16 +195,20 @@ export interface EntryPoints {
   pullProgress(since: string | null): Promise<readonly ProgressEntry[]>;
 
   /**
-   * `searchTexts` (capability `texts`): one page of text results. After a `rate-limited` answer the host
-   * does not call it again for `retryAfterSeconds` (60 seconds without a value), and it reports
-   * `network` reason `offline` itself when the device is offline.
+   * `searchTexts` (capability `texts`): one page of text results (at most 100 items are kept; `nextPage` is an
+   * opaque token of 1 to 512 characters). After a `rate-limited` answer the host does not call it again for
+   * `retryAfterSeconds` (60 seconds without a value), and it reports `network` reason `offline` itself when
+   * the device is offline. Failures are `host.PluginError` with `auth-required`, `not-entitled`, `rate-limited`
+   * or `network`; the plugin never writes files.
    */
   searchTexts(query: TextSearchQuery, page: PageToken): Promise<TextSearchPage>;
 
   /**
    * `getTextDownload` (capability `texts`): the descriptor of one format of a text; its `format` must equal
-   * the requested one. Throw `not-entitled` with reason `not-found` when the text lacks that format. The
-   * host asks again, at most 3 times, when the descriptor is about to expire.
+   * the requested one. Throw `host.PluginError('not-entitled', message, { reason: 'not-found' })` when the text
+   * does not offer that format (the format-not-offered error). The descriptor has one `file` and no
+   * `contentKey`; the host enforces the allowlist, HTTPS and the 100 MiB size limit. It asks again, at most 3
+   * times, when the descriptor is about to expire.
    */
   getTextDownload(id: ItemId, format: TextFormat): Promise<TextDownloadDescriptor>;
 }

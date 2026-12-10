@@ -42,6 +42,15 @@ function page(body: string, title = 'Test page'): string {
   return `---\ntitle: ${title}\ntargets: "1.0"\n---\n\n${body}`;
 }
 
+/** Every file under a folder, relative to it with posix separators, sorted (pages may sit in sub-folders). */
+function filesUnder(dir: string, prefix = ''): string[] {
+  return readdirSync(dir, { withFileTypes: true })
+    .flatMap((entry) =>
+      entry.isDirectory() ? filesUnder(join(dir, entry.name), `${prefix}${entry.name}/`) : [`${prefix}${entry.name}`],
+    )
+    .sort();
+}
+
 function html(out: string, name: string): string {
   return readFileSync(join(out, name), 'utf8');
 }
@@ -74,7 +83,7 @@ describe('build of the repository docs', () => {
   it('writes no references to external resources and no script', () => {
     const out = join(scratch, 'out');
     buildDocs({ docsDir: realDocs, outDir: out });
-    for (const name of readdirSync(out)) {
+    for (const name of filesUnder(out)) {
       const text = html(out, name);
       expect(text, name).not.toMatch(/(src|href)\s*=\s*["']?(https?:)?\/\//i);
       expect(text, name).not.toMatch(/<script[\s>]/i);
@@ -87,8 +96,8 @@ describe('build of the repository docs', () => {
     const second = join(scratch, 'second');
     buildDocs({ docsDir: realDocs, outDir: first });
     buildDocs({ docsDir: realDocs, outDir: second });
-    const names = readdirSync(first).sort();
-    expect(readdirSync(second).sort()).toEqual(names);
+    const names = filesUnder(first);
+    expect(filesUnder(second)).toEqual(names);
     for (const name of names) expect(html(first, name), name).toBe(html(second, name));
   });
 });

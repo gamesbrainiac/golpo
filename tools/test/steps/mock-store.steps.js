@@ -549,7 +549,7 @@ When('a client downloads a file with its signed URL and decrypts it with the pur
 
 Then("the result is the original audio and matches the catalogue's chapter", async function () {
   const { titleId, file, ciphertext, plain } = store(this).state.download;
-  assert.equal(ciphertext.length, file.size);
+  assert.equal(ciphertext.length, file.sizeBytes);
   assert.equal(sha256(ciphertext), file.sha256);
   const chapters = await catalogueChapters(titleId);
   assert.equal(sha256(plain), chapters[0].audioSha256);
@@ -610,8 +610,8 @@ When('a client requests bytes from the middle of an encrypted file', async funct
   const file = licence.files[0];
   const full = await downloadFile(file);
   assert.equal(full.status, 200, full.text.slice(0, 200));
-  const start = Math.floor(file.size / 2);
-  const end = Math.min(start + 99, file.size - 1);
+  const start = Math.floor(file.sizeBytes / 2);
+  const end = Math.min(start + 99, file.sizeBytes - 1);
   const res = await downloadFile(file, { headers: { range: `bytes=${start}-${end}` } });
   store(this).res = res;
   store(this).state.range = { file, full: full.body, start, end };
@@ -621,7 +621,7 @@ Then('the store answers 206 with exactly that range', function () {
   const { res, state } = store(this);
   const { file, full, start, end } = state.range;
   assert.equal(res.status, 206, res.text.slice(0, 200));
-  assert.equal(res.headers['content-range'], `bytes ${start}-${end}/${file.size}`);
+  assert.equal(res.headers['content-range'], `bytes ${start}-${end}/${file.sizeBytes}`);
   assert.equal(res.body.length, end - start + 1);
   assert.ok(res.body.equals(full.subarray(start, end + 1)), 'range bytes differ from the same bytes of the full file');
 });
@@ -640,7 +640,7 @@ Then('it receives the key, per-file IVs, file URLs, sizes, digests and expiry', 
   for (const f of l.files) {
     assert.equal(Buffer.from(f.iv, 'base64').length, 16, 'per-file IV must be 16 bytes');
     assert.ok(typeof f.url === 'string' && f.url.length > 0, 'file without a URL');
-    assert.ok(Number.isInteger(f.size) && f.size > 0, 'file without a size');
+    assert.ok(Number.isInteger(f.sizeBytes) && f.sizeBytes > 0, 'file without a size');
     assert.match(f.sha256, /^[0-9a-f]{64}$/);
   }
   assert.ok(Date.parse(l.expiresAt) > Date.now(), 'expiry is missing or already past');

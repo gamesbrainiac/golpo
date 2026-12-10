@@ -1,7 +1,8 @@
-// The LibriVox reference plugin (REF-202: skeleton). The three entry points are placeholders that
-// reject with plugin-fault until REF-204 to REF-207 implement them against the recorded fixtures.
+// The LibriVox reference plugin. `search` is implemented (REF-204); `getDetails` and `getDownload` are
+// placeholders that reject with plugin-fault until REF-206 and REF-207.
 // Keep manifest.json, src/golpo-grants.d.ts and this declaration in step.
 import { definePlugin } from '@golpo/plugin-sdk';
+import { search } from './search.js';
 
 export default definePlugin(
   {
@@ -13,9 +14,7 @@ export default definePlugin(
     },
   },
   {
-    async search(): Promise<never> {
-      throw new host.PluginError('plugin-fault', 'not implemented yet');
-    },
+    search,
 
     async getDetails(): Promise<never> {
       throw new host.PluginError('plugin-fault', 'not implemented yet');

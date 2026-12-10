@@ -9,7 +9,6 @@ Feature: Owned library and entitlement checks
     When an account has bought 2 credit-eligible titles
     Then the library lists exactly those two and the account owned count is 2
 
-  @wip @REF-411
   Scenario: Not entitled
     Given the mock store is running with its seed data
     And the seeded account "reader" with 3 credits is signed in
