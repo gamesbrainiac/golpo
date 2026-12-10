@@ -1,14 +1,25 @@
 /// The main-isolate side of one plugin's runtime: the lifecycle state
 /// machine (plugin-sandbox spec, "Deterministic lifecycle") over a worker
-/// isolate (`plugin_worker.dart`).
+/// isolate (`plugin_worker.dart`), and the main half of the message
+/// protocol and promise bridging (`worker_protocol.dart`, design D3).
 ///
-/// Seams for later tasks: 2.6 replaces the minimal [PluginRuntime.call] with
-/// the full protocol (host requests, promise bridging); 2.7 adds the
-/// watchdog, which interrupts through the connection's shared cancel flag
-/// and recreates the runtime with [PluginRuntime.unload] and
-/// [PluginRuntime.load]; 2.8 queues calls in front of [PluginRuntime.call]
-/// and decides when to [PluginRuntime.suspend]; 2.9 calls
-/// [PluginRuntime.unload] for idle and least-recently-used runtimes.
+/// Every message from the worker is untrusted input: it is decoded with
+/// bounds by [WorkerMessage.fromWire] and then checked against what is in
+/// flight here (the call, a granted member, a fresh host request id, the
+/// per-call log bound). A violation is a fault of the runtime: the worker is
+/// killed, the call fails with `plugin-fault` reason `runtime-error`, and
+/// nothing the message asked for happens.
+///
+/// Seams for later tasks: 2.7 (watchdog) observes calls through
+/// [PluginCallObserver], cancels with [PluginRuntime.cancel] passing its own
+/// outcome (`plugin-fault` reason `timeout`), and recreates the runtime with
+/// [PluginRuntime.unload] and [PluginRuntime.load]; 2.8 queues calls in
+/// front of [PluginRuntime.call] (one call at a time here: a second call
+/// while busy is an [IllegalTransition]) and decides when to
+/// [PluginRuntime.suspend]; 2.9 calls [PluginRuntime.unload] for idle and
+/// least-recently-used runtimes; 2.10/2.11 implement [PluginLogSink]; group
+/// 3 implements [HostDispatcher] and decides the granted `hostMembers`
+/// (version and capability gating, task 3.2).
 library;
 
 import 'dart:async';
@@ -21,6 +32,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../native/quickjs_bindings.dart';
 import '../policy.dart';
+import 'host_bridge.dart';
 import 'plugin_worker.dart';
 import 'runtime_errors.dart';
 import 'runtime_state.dart';
@@ -65,11 +77,32 @@ const defaultSandboxLimits = SandboxLimits(
 /// [PluginRuntimeException], also when the worker dies or the runtime is
 /// disposed meanwhile.
 final class PluginRuntime {
+  /// [hostMembers] are the async host members the plugin may call (`fetch`,
+  /// `storage.get`, ...; `host.log.*` is always present), at most 28
+  /// well-formed names, none under `log`; requests go to [hostDispatcher]
+  /// (without one every request is refused). Log entries go to [logSink];
+  /// [observer] sees calls and host waits.
   PluginRuntime(
     this.bundle, {
     this.limits = defaultSandboxLimits,
     this.exitGrace = pluginWorkerExitGrace,
-  }) : entryPoints = requiredEntryPoints(bundle.capabilities);
+    List<String> hostMembers = const [],
+    this.hostDispatcher,
+    this.logSink,
+    this.observer,
+  }) : entryPoints = requiredEntryPoints(bundle.capabilities),
+       hostMembers = List.unmodifiable(hostMembers) {
+    final seen = <String>{};
+    for (final m in this.hostMembers) {
+      final head = m.split('.').first;
+      if (!isHostMemberName(m) || head == 'log' || !seen.add(m)) {
+        throw ArgumentError.value(m, 'hostMembers', 'not a valid host member');
+      }
+    }
+    if (this.hostMembers.length > 28) {
+      throw ArgumentError.value(hostMembers, 'hostMembers', 'too many');
+    }
+  }
 
   final PluginBundle bundle;
 
@@ -82,10 +115,18 @@ final class PluginRuntime {
   /// The entry points every load checks, from the declared capabilities.
   final List<String> entryPoints;
 
+  /// The async host members installed in every runtime.
+  final List<String> hostMembers;
+  final HostDispatcher? hostDispatcher;
+  final PluginLogSink? logSink;
+  final PluginCallObserver? observer;
+
   PluginRuntimeState _state = PluginRuntimeState.unloaded;
   final _states = StreamController<PluginRuntimeState>.broadcast();
   _WorkerConnection? _worker;
   PluginRuntimeException? _lastFailure;
+  _ActiveCall? _active;
+  int _loadLogs = 0;
   int _nextId = 1;
 
   /// The current state.
@@ -103,6 +144,12 @@ final class PluginRuntime {
   /// The current worker isolate, if one is running (tests use it to observe
   /// that the isolate exits).
   Isolate? get workerIsolate => _worker?.isolate;
+
+  /// The id of the call in flight (set synchronously by [call]), or null.
+  int? get activeCallId => _active?.id;
+
+  /// Host requests of the call in flight that are waiting for a service.
+  int get pendingHostRequests => _active?.ops.length ?? 0;
 
   void _moveTo(PluginRuntimeState to) {
     if (!_state.canMoveTo(to)) {
@@ -139,7 +186,8 @@ final class PluginRuntime {
   Future<void> load() async {
     _require(const {PluginRuntimeState.unloaded}, 'load');
     _moveTo(PluginRuntimeState.loading);
-    final conn = _WorkerConnection(exitGrace, _onWorkerLost);
+    _loadLogs = 0;
+    final conn = _WorkerConnection(exitGrace, _onWorkerLost, _onWorkerEvent);
     _worker = conn;
     try {
       await conn.start(bundle.pluginId);
@@ -149,6 +197,7 @@ final class PluginRuntime {
           bundlePath: bundle.bundlePath,
           expectedSha256: bundle.sha256,
           entryPoints: entryPoints,
+          hostMembers: hostMembers,
           limits: limits,
           cancelFlagAddress: conn.cancelFlag.address,
         ),
@@ -173,11 +222,22 @@ final class PluginRuntime {
     }
   }
 
-  /// Minimal synchronous call (task 2.5; task 2.6 replaces it): ready ->
-  /// busy -> ready, or busy -> unloaded when the call faulted in a way that
-  /// freed the runtime (CPU, memory, stack) or the worker died. Returns the
-  /// decoded JSON result. [entryPoint] must be one of [entryPoints]
-  /// ([ArgumentError] otherwise; capability gating proper is the gateway's).
+  /// Calls [entryPoint] with the JSON-encodable [args]: ready -> busy ->
+  /// ready, or busy -> unloaded when the call faulted in a way that freed
+  /// the runtime (CPU, memory, stack, an interrupted cancel) or the worker
+  /// died or broke the protocol. Returns the decoded JSON result.
+  ///
+  /// An entry point returning a promise keeps the call open until it
+  /// settles; meanwhile host requests are dispatched to [hostDispatcher]
+  /// and answered. Fails with [PluginFault] (reason `exception` for a throw
+  /// or rejection, with [PluginFault.thrown]; `output-limit` /
+  /// `invalid-output` for a refused result; `timeout` for a promise that can
+  /// never settle; limit reasons), [PluginCallCancelled] (or the outcome
+  /// given to [cancel]), or [PluginRuntimeDisposed]. [entryPoint] must be
+  /// one of [entryPoints] ([ArgumentError] otherwise; capability gating
+  /// proper is the gateway's), and [args] must be JSON-encodable
+  /// ([JsonUnsupportedObjectError]); both are checked before anything
+  /// changes.
   Future<Object?> call(
     String entryPoint, [
     List<Object?> args = const [],
@@ -186,34 +246,61 @@ final class PluginRuntime {
       throw ArgumentError.value(entryPoint, 'entryPoint', 'not declared');
     }
     _require(const {PluginRuntimeState.ready}, 'call');
+    final argsJson = jsonEncode(args);
     final conn = _worker!;
+    final call = _ActiveCall(_nextId++, entryPoint);
+    _active = call;
     _moveTo(PluginRuntimeState.busy);
-    final WorkerMessage reply;
+    _notify((o) => o.callStarted(call.id, entryPoint));
+    WorkerMessage? reply;
+    PluginRuntimeException? failure;
     try {
       reply = await conn.request(
-        CallRequest(
-          _nextId++,
-          entryPoint: entryPoint,
-          argsJson: jsonEncode(args),
-        ),
+        CallRequest(call.id, entryPoint: entryPoint, argsJson: argsJson),
       );
-    } on PluginRuntimeException {
+    } on PluginRuntimeException catch (e) {
+      failure = e;
+    } finally {
+      _endCall(call);
+    }
+    final cancelled = call.cancelOutcome;
+    if (failure != null || reply == null) {
       if (_state == PluginRuntimeState.disposed) {
         throw const PluginRuntimeDisposed();
       }
-      rethrow;
+      throw cancelled ?? failure ?? const PluginRuntimeDisposed();
     }
     if (!identical(_worker, conn)) throw const PluginRuntimeDisposed();
     switch (reply) {
       case ResultReply(:final json):
+        Object? value;
+        try {
+          value = json == null ? null : jsonDecode(json);
+        } on FormatException {
+          final error = PluginFault(
+            PluginFaultReason.runtimeError,
+            entryPoint: entryPoint,
+            message: 'protocol violation: the result is not JSON',
+          );
+          _lose(conn, error);
+          conn.kill();
+          throw cancelled ?? error;
+        }
         _moveTo(PluginRuntimeState.ready);
-        return json == null ? null : jsonDecode(json);
+        if (cancelled != null) {
+          // The result raced the cancel: discarded (spec: a late result is
+          // never delivered).
+          conn.rearm();
+          throw cancelled;
+        }
+        return value;
       case ErrorReply(:final error, fatal: true):
-        _lose(conn, error);
-        throw error;
+        _lose(conn, cancelled ?? error);
+        throw cancelled ?? error;
       case ErrorReply(:final error):
         _moveTo(PluginRuntimeState.ready);
-        throw error;
+        if (cancelled != null) conn.rearm();
+        throw cancelled ?? error;
       default:
         final error = PluginFault(
           PluginFaultReason.runtimeError,
@@ -221,8 +308,37 @@ final class PluginRuntime {
           message: 'unexpected ${reply.type} reply to call',
         );
         _lose(conn, error);
-        throw error;
+        throw cancelled ?? error;
     }
+  }
+
+  /// Cancels call [callId] if it is in flight (plugin-sandbox spec,
+  /// "Cancellation"); returns whether it was. Its pending host requests are
+  /// aborted at once (their [HostRequest.cancellation] fires and late
+  /// results are discarded), running plugin code is interrupted through the
+  /// cancel flag (the runtime is then freed and recreated on the next load,
+  /// design D4), and a call waiting for the host is dropped by the worker
+  /// without running more plugin code (the runtime stays). The call's
+  /// future then fails with [outcome] (the watchdog passes `plugin-fault`
+  /// reason `timeout`), never with a result. It completes once the worker
+  /// confirmed (or died; task 2.7 abandons a worker that never answers).
+  bool cancel(
+    int callId, {
+    PluginRuntimeException outcome = const PluginCallCancelled(),
+  }) {
+    final call = _active;
+    final conn = _worker;
+    if (call == null ||
+        conn == null ||
+        call.id != callId ||
+        call.cancelOutcome != null) {
+      return false;
+    }
+    call.cancelOutcome = outcome;
+    golpo_qjs_flag_store(conn.cancelFlag, 1);
+    _abortHostRequests(call);
+    conn.send(CancelRequest(callId));
+    return true;
   }
 
   /// ready -> unloaded: disposes of the runtime and its worker (idle unload
@@ -259,42 +375,323 @@ final class PluginRuntime {
   }
 
   /// Any state -> disposed, idempotently: a pending load or call completes
-  /// with [PluginRuntimeDisposed], running plugin code is interrupted
-  /// through the cancel flag, and the worker frees its runtime and exits.
-  /// Completes when the worker (if any) has exited, with whether it
-  /// confirmed that its native runtime was freed (true when there was none).
+  /// with [PluginRuntimeDisposed], its host requests are aborted, running
+  /// plugin code is interrupted through the cancel flag, and the worker
+  /// frees its runtime and exits. Completes when the worker (if any) has
+  /// exited, with whether it confirmed that its native runtime was freed
+  /// (true when there was none).
   Future<bool> dispose() {
     final conn = _worker;
     _worker = null;
+    final call = _active;
+    if (call != null) _abortHostRequests(call);
     if (_state != PluginRuntimeState.disposed) {
       _moveTo(PluginRuntimeState.disposed);
     }
     return conn?.close() ?? Future.value(true);
   }
 
-  /// The worker died without being asked to (uncaught error, isolate exit).
+  /// Feeds [wire] to the main-side message handler as if the current worker
+  /// had sent it. For tests of the protocol checks (forged or malformed
+  /// worker messages); does nothing without a worker.
+  void handleWorkerMessageForTesting(Object? wire) => _worker?._onMessage(wire);
+
+  /// Sends [wire] to the current worker as if this side had sent it, in
+  /// order with every other message. For tests of the worker's checks
+  /// (late, duplicate or unknown `hostResult`); does nothing without a
+  /// worker.
+  void sendToWorkerForTesting(Map<String, Object?> wire) =>
+      _worker?._sendWire(wire);
+
+  /// The worker died without being asked to (uncaught error, isolate exit,
+  /// protocol violation).
   void _onWorkerLost(_WorkerConnection conn, String why) {
     if (!identical(_worker, conn)) return;
+    final call = _active;
+    if (call != null) _abortHostRequests(call);
     // A pending load or call fails through the connection; only the state
     // moves here.
     _lose(conn, PluginFault(PluginFaultReason.runtimeError, message: why));
   }
+
+  // ---------------------------------------------------------------------
+  // Calls and host requests.
+
+  void _notify(void Function(PluginCallObserver) event) {
+    final o = observer;
+    if (o == null) return;
+    try {
+      event(o);
+    } on Object catch (e, st) {
+      Zone.current.handleUncaughtError(e, st);
+    }
+  }
+
+  /// The call ended (any outcome): nothing of it may keep running.
+  void _endCall(_ActiveCall call) {
+    _abortHostRequests(call);
+    if (identical(_active, call)) _active = null;
+    _notify((o) => o.callEnded(call.id));
+  }
+
+  void _abortHostRequests(_ActiveCall call) {
+    if (call.ops.isEmpty) return;
+    final ops = [...call.ops.values];
+    call.ops.clear();
+    for (final op in ops) {
+      op.cancellation.cancel();
+      _notify((o) => o.hostWaitEnded(call.id, op.id));
+    }
+  }
+
+  /// A `host` or `log` message from [conn]'s worker. Throws
+  /// [FormatException] for a protocol violation.
+  void _onWorkerEvent(_WorkerConnection conn, WorkerMessage msg) {
+    if (!identical(_worker, conn)) return;
+    switch (msg) {
+      case HostRequestMessage():
+        _onHostRequest(conn, msg);
+      case LogMessage():
+        _onLog(msg);
+      default:
+        throw FormatException('unexpected ${msg.type} message');
+    }
+  }
+
+  void _onHostRequest(_WorkerConnection conn, HostRequestMessage m) {
+    final call = _active;
+    if (call == null || m.callId != call.id) {
+      throw const FormatException('host request for a call not in flight');
+    }
+    if (m.id <= conn.lastHostRequestId) {
+      throw const FormatException('host request id reused');
+    }
+    conn.lastHostRequestId = m.id;
+    if (!hostMembers.contains(m.member)) {
+      throw const FormatException('host member not granted');
+    }
+    if (call.ops.length >= maxHostCallsInFlight) {
+      throw const FormatException('too many host requests in flight');
+    }
+    final Object? args;
+    try {
+      args = jsonDecode(m.argsJson);
+    } on FormatException {
+      throw const FormatException('host arguments are not JSON');
+    }
+    if (args is! List<Object?>) {
+      throw const FormatException('host arguments are not an array');
+    }
+    // Cancelled: the worker drops the request when it sees the cancel.
+    if (call.cancelOutcome != null) return;
+    final op = _HostOp(m.id);
+    call.ops[m.id] = op;
+    _notify((o) => o.hostWaitStarted(call.id, m.id, m.member));
+    final request = HostRequest(
+      pluginId: bundle.pluginId,
+      callId: call.id,
+      entryPoint: call.entryPoint,
+      requestId: m.id,
+      member: m.member,
+      args: List.unmodifiable(args),
+      cancellation: op.cancellation,
+    );
+    final dispatcher = hostDispatcher;
+    final Future<Object?> outcome = dispatcher == null
+        ? Future.error(
+            const HostCallError(
+              'plugin-fault',
+              'host services are not available',
+              reason: 'host-error',
+            ),
+          )
+        : Future.sync(() => dispatcher.dispatch(request));
+    unawaited(
+      outcome.then(
+        (value) => _answer(conn, call, op, _hostResult(call, op, value)),
+        onError: (Object e) => _answer(conn, call, op, _hostError(call, op, e)),
+      ),
+    );
+  }
+
+  /// Delivers the answer to host request [op], unless it was aborted (call
+  /// cancelled or ended, runtime gone): then it is discarded.
+  void _answer(
+    _WorkerConnection conn,
+    _ActiveCall call,
+    _HostOp op,
+    WorkerMessage answer,
+  ) {
+    if (!identical(call.ops[op.id], op)) return;
+    call.ops.remove(op.id);
+    _notify((o) => o.hostWaitEnded(call.id, op.id));
+    if (!identical(_active, call) ||
+        !identical(_worker, conn) ||
+        call.cancelOutcome != null) {
+      return;
+    }
+    conn.send(answer);
+  }
+
+  WorkerMessage _hostResult(_ActiveCall call, _HostOp op, Object? value) {
+    final String json;
+    try {
+      json = jsonEncode([value]);
+    } on Object {
+      return HostErrorMessage(
+        op.id,
+        callId: call.id,
+        code: 'plugin-fault',
+        reason: PluginFaultReason.invalidOutput.wireName,
+        message: 'the host service returned a value that is not JSON',
+      );
+    }
+    // A cheap pre-check (UTF-16 units never exceed UTF-8 bytes); the
+    // shim's reader enforces the exact byte, depth and item limits.
+    if (json.length > maxPluginValueBytes + 2) {
+      return HostErrorMessage(
+        op.id,
+        callId: call.id,
+        code: 'plugin-fault',
+        reason: PluginFaultReason.outputLimit.wireName,
+        message: 'the host result exceeds the output limit',
+      );
+    }
+    return HostResultMessage(op.id, callId: call.id, json: json);
+  }
+
+  WorkerMessage _hostError(_ActiveCall call, _HostOp op, Object error) {
+    if (error is HostCallError) {
+      return HostErrorMessage(
+        op.id,
+        callId: call.id,
+        code: _bounded(error.code, 64),
+        message: _bounded(error.message, 1000),
+        reason: error.reason == null ? null : _bounded(error.reason!, 64),
+        retryAfterSeconds: error.retryAfterSeconds,
+      );
+    }
+    // Never leak host internals into plugin code.
+    return HostErrorMessage(
+      op.id,
+      callId: call.id,
+      code: 'plugin-fault',
+      reason: 'host-error',
+      message: 'the host service failed',
+    );
+  }
+
+  void _onLog(LogMessage m) {
+    final call = _active;
+    final String? entryPoint;
+    if (m.id == 0) {
+      if (_state != PluginRuntimeState.loading) {
+        throw const FormatException('load log entry outside a load');
+      }
+      if (++_loadLogs > maxLogEntriesPerCall + 1) {
+        throw const FormatException('too many log entries');
+      }
+      entryPoint = null;
+    } else {
+      if (call == null || call.id != m.id) {
+        throw const FormatException('log entry for a call not in flight');
+      }
+      if (++call.logs > maxLogEntriesPerCall + 1) {
+        throw const FormatException('too many log entries');
+      }
+      entryPoint = call.entryPoint;
+    }
+    Map<String, Object?>? fields;
+    final fieldsJson = m.fieldsJson;
+    if (fieldsJson != null) {
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(fieldsJson);
+      } on FormatException {
+        throw const FormatException('log fields are not JSON');
+      }
+      if (decoded is! Map<String, Object?>) {
+        throw const FormatException('log fields are not an object');
+      }
+      fields = Map.unmodifiable(decoded);
+    }
+    final sink = logSink;
+    if (sink == null) return;
+    final entry = m.dropped > 0
+        ? PluginLogEntry(
+            pluginId: bundle.pluginId,
+            time: DateTime.now(),
+            level: PluginLogLevel.warn,
+            message:
+                '${m.dropped} log entries were dropped (at most '
+                '$maxLogEntriesPerCall per call)',
+            callId: m.id == 0 ? null : m.id,
+            entryPoint: entryPoint,
+            fromHost: true,
+          )
+        : PluginLogEntry(
+            pluginId: bundle.pluginId,
+            time: DateTime.now(),
+            level: m.level,
+            message: m.message,
+            fields: fields,
+            callId: m.id == 0 ? null : m.id,
+            entryPoint: entryPoint,
+          );
+    try {
+      sink.add(entry);
+    } on Object catch (e, st) {
+      Zone.current.handleUncaughtError(e, st);
+    }
+  }
+}
+
+String _bounded(String s, int max) => s.length <= max ? s : s.substring(0, max);
+
+/// The call in flight.
+final class _ActiveCall {
+  _ActiveCall(this.id, this.entryPoint);
+
+  final int id;
+  final String entryPoint;
+
+  /// Host requests dispatched and not yet answered or aborted.
+  final ops = <int, _HostOp>{};
+  int logs = 0;
+
+  /// Set by [PluginRuntime.cancel]: the outcome the call ends with.
+  PluginRuntimeException? cancelOutcome;
+}
+
+/// One dispatched host request.
+final class _HostOp {
+  _HostOp(this.id);
+
+  final int id;
+  final cancellation = HostCallCancellation();
 }
 
 /// One worker isolate and its ports. Owns the native cancel flag, which is
 /// freed only after the isolate has exited (no code that could read it
-/// runs any more).
+/// runs any more): the worker's sandbox may hold its address until then.
+///
+/// Worker messages arrive on [_inbox]; the isolate's exit and error
+/// notifications on a separate [_control] port the worker never learns
+/// about, so a (compromised) worker cannot fake its own exit and get the
+/// cancel flag freed while it still runs.
 final class _WorkerConnection {
-  _WorkerConnection(this._exitGrace, this._onLost);
+  _WorkerConnection(this._exitGrace, this._onLost, this._onEvent);
 
   /// Id of the dispose request (requests count from 1).
   static const _disposeId = 0;
 
   final Duration _exitGrace;
   final void Function(_WorkerConnection, String) _onLost;
+  final void Function(_WorkerConnection, WorkerMessage) _onEvent;
 
   final cancelFlag = calloc<Int32>();
   final _inbox = ReceivePort('plugin runtime');
+  final _control = ReceivePort('plugin runtime control');
   final _toWorker = Completer<SendPort>();
   final _exited = Completer<bool>();
   final _pending = <int, Completer<WorkerMessage>>{};
@@ -302,16 +699,24 @@ final class _WorkerConnection {
   bool _closing = false;
   bool _freed = false;
 
+  /// Whether a load was ever sent: before that the worker cannot hold a
+  /// sandbox, so an exit without confirmation still freed everything.
+  bool _loadSent = false;
+
+  /// The highest host request id seen (ids must increase).
+  int lastHostRequestId = 0;
+
   Future<void> start(String pluginId) async {
     // The handshake may fail with nobody awaiting it.
     unawaited(_toWorker.future.then<void>((_) {}, onError: (Object _) {}));
     _inbox.listen(_onMessage);
+    _control.listen(_onControl);
     try {
       isolate = await Isolate.spawn(
         pluginWorkerMain,
         _inbox.sendPort,
-        onExit: _inbox.sendPort,
-        onError: _inbox.sendPort,
+        onExit: _control.sendPort,
+        onError: _control.sendPort,
         debugName: 'plugin $pluginId',
       );
     } on Object catch (e) {
@@ -338,44 +743,75 @@ final class _WorkerConnection {
     }
     final c = Completer<WorkerMessage>();
     _pending[request.id] = c;
-    unawaited(
-      _toWorker.future.then(
-        (p) => p.send(request.toWire()),
-        onError: (Object _) {},
-      ),
-    );
+    if (request is LoadRequest) _loadSent = true;
+    send(request);
     return c.future;
   }
 
-  void _onMessage(Object? message) {
+  /// Sends [message] without waiting for a reply (in order with every
+  /// other message); dropped once closing.
+  void send(WorkerMessage message) => _sendWire(message.toWire());
+
+  void _sendWire(WireMessage wire) {
+    if (_closing || _exited.isCompleted) return;
+    unawaited(
+      _toWorker.future.then((p) => p.send(wire), onError: (Object _) {}),
+    );
+  }
+
+  /// Re-arms the cancel flag after a cancelled call ended without freeing
+  /// the runtime. Safe: the worker runs plugin code only for a request, and
+  /// none is outstanding between a call's reply and the next call.
+  void rearm() {
+    if (!_closing && !_exited.isCompleted) {
+      golpo_qjs_flag_store(cancelFlag, 0);
+    }
+  }
+
+  /// Kills the isolate at once (after a protocol violation).
+  void kill() => isolate?.kill(priority: Isolate.immediate);
+
+  void _onControl(Object? message) {
     if (message == null) {
       // onExit: always the worker's last event.
       _died('the worker exited');
       _finish();
-      return;
-    }
-    if (message is List<Object?>) {
+    } else {
       // onError ([error, stack]); the isolate exits next (errors are fatal).
-      _died('the worker failed: ${message.first}');
-      return;
+      _died('the worker failed: ${message is List ? message.first : message}');
     }
-    final WorkerMessage msg;
+  }
+
+  void _onMessage(Object? message) {
+    if (_exited.isCompleted) return;
     try {
-      msg = WorkerMessage.fromWire(message);
+      final msg = WorkerMessage.fromWire(message);
+      switch (msg) {
+        case WorkerHello(:final port):
+          if (_toWorker.isCompleted) {
+            throw const FormatException('second hello');
+          }
+          _toWorker.complete(port);
+          if (_closing) port.send(const DisposeRequest(_disposeId).toWire());
+        case DisposedReply(:final freed):
+          if (!_closing) throw const FormatException('unrequested disposed');
+          _freed = freed;
+        case ResultReply() || ErrorReply():
+          final c = _pending.remove(msg.id);
+          if (c != null) {
+            c.complete(msg);
+          } else if (!_closing) {
+            throw const FormatException('reply to no request');
+          }
+        case HostRequestMessage() || LogMessage():
+          if (!_closing) _onEvent(this, msg);
+        default:
+          throw FormatException('unexpected ${msg.type} from the worker');
+      }
     } on FormatException catch (e) {
+      if (_closing) return;
       _died('protocol violation: ${e.message}');
-      isolate?.kill(priority: Isolate.immediate);
-      return;
-    }
-    switch (msg) {
-      case WorkerHello(:final port):
-        if (_toWorker.isCompleted) return;
-        _toWorker.complete(port);
-        if (_closing) port.send(const DisposeRequest(_disposeId).toWire());
-      case DisposedReply(:final freed):
-        _freed = freed;
-      default:
-        _pending.remove(msg.id)?.complete(msg);
+      kill();
     }
   }
 
@@ -404,8 +840,9 @@ final class _WorkerConnection {
   void _finish() {
     if (_exited.isCompleted) return;
     _inbox.close();
+    _control.close();
     calloc.free(cancelFlag);
-    _exited.complete(_freed);
+    _exited.complete(_freed || !_loadSent);
   }
 
   /// Tears the worker down: interrupts running code through the cancel flag,
@@ -427,9 +864,7 @@ final class _WorkerConnection {
     }
     // A worker stuck in native code is killed once it returns from it (task
     // 2.7 abandons workers that never return).
-    final grace = Timer(_exitGrace, () {
-      isolate?.kill(priority: Isolate.immediate);
-    });
+    final grace = Timer(_exitGrace, kill);
     return _exited.future.whenComplete(grace.cancel);
   }
 }

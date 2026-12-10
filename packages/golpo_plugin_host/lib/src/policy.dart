@@ -73,3 +73,26 @@ const Duration pluginWorkerExitGrace = Duration(seconds: 2);
 /// properties do not count and are bounded by [maxPluginValueBytes]. Must
 /// equal `GOLPO_QJS_MAX_VALUE_ITEMS`.
 const int maxPluginValueItems = 5000;
+
+/// Most host requests one call may have outstanding (sent to a host service
+/// and not yet answered). Must equal `GOLPO_QJS_MAX_HOST_PENDING`; beyond it
+/// the shim rejects the plugin's promise with reason `host-call-limit`, and
+/// the main isolate treats a worker exceeding it as a protocol violation.
+const int maxHostCallsInFlight = 64;
+
+/// Longest plugin log message delivered to the log sink, in UTF-16 code
+/// units; longer messages are cut and end in an ellipsis. The spec bounds
+/// the per-plugin log at 1,000 entries or 512 KB (plugin-sandbox spec,
+/// "Per-plugin structured logs"); a 2,000 character cap keeps one entry far
+/// below that.
+const int maxLogMessageChars = 2000;
+
+/// Longest JSON text of a log entry's `fields` object; larger fields are
+/// dropped from the entry (and the message says so).
+const int maxLogFieldsChars = 4000;
+
+/// Most plugin log entries delivered per call (and per bundle load). Further
+/// entries are dropped and counted, and one host notice reports the count
+/// when the call ends, so a plugin spamming its log cannot flood the main
+/// isolate (the store keeps the most recent 1,000 per plugin anyway).
+const int maxLogEntriesPerCall = 200;

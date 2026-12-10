@@ -12,7 +12,10 @@ enum PluginFaultReason {
   /// The CPU budget was spent (also by top-level code at load).
   cpuLimit('cpu-limit'),
 
-  /// The wall-clock deadline passed (raised by the watchdog, task 2.7).
+  /// The wall-clock deadline passed (raised by the watchdog, task 2.7), or
+  /// the call's promise can never settle: no job is pending and no host
+  /// request is outstanding (detected at once by the bridge, task 2.6,
+  /// instead of waiting for the deadline).
   timeout('timeout'),
 
   /// The heap or stack limit was reached.
@@ -55,15 +58,26 @@ sealed class PluginRuntimeException implements Exception {
 }
 
 /// A `plugin-fault` with its reason. [entryPoint] names the entry point for
-/// [PluginFaultReason.missingEntryPoint] (and, from task 2.6 on, the called
-/// one). [message] is diagnostic text for logs, never shown to users as is
+/// [PluginFaultReason.missingEntryPoint] and the called one for call
+/// faults. [message] is diagnostic text for logs, never shown to users as is
 /// (it may contain plugin-controlled text).
 final class PluginFault extends PluginRuntimeException {
-  const PluginFault(this.reason, {this.entryPoint, this.message = ''});
+  const PluginFault(
+    this.reason, {
+    this.entryPoint,
+    this.message = '',
+    this.thrown,
+  });
 
   final PluginFaultReason reason;
   final String? entryPoint;
   final String message;
+
+  /// For [PluginFaultReason.exception]: what the plugin threw or rejected
+  /// with. Its fields are plugin-controlled and unvalidated; the error
+  /// taxonomy (task 3.2) maps them to `auth-required`, `not-entitled`,
+  /// `rate-limited`, `network` or keeps `plugin-fault`.
+  final PluginThrown? thrown;
 
   /// The host-api error code.
   String get code => 'plugin-fault';
@@ -73,6 +87,48 @@ final class PluginFault extends PluginRuntimeException {
       'PluginFault(${reason.wireName}'
       '${entryPoint == null ? '' : ', $entryPoint'}'
       '${message.isEmpty ? '' : ': $message'})';
+}
+
+/// The value a plugin threw, or rejected its entry point's promise with,
+/// read by the shim without running plugin code. Every field is
+/// plugin-controlled text, bounded by the shim (name 128 bytes, message 4096
+/// bytes, code and reason within a 1 KB record).
+final class PluginThrown {
+  const PluginThrown({
+    this.name = '',
+    this.message = '',
+    this.code,
+    this.reason,
+    this.retryAfterSeconds,
+  });
+
+  /// The Error's `name` ('' for a thrown non-Error value).
+  final String name;
+
+  /// The Error's `message`, or the string form of a thrown primitive.
+  final String message;
+
+  /// Own `code`, `reason` and `retryAfterSeconds` data properties of a
+  /// thrown Error (as `host.PluginError` will set them, task 3.2).
+  final String? code;
+  final String? reason;
+  final num? retryAfterSeconds;
+
+  @override
+  String toString() =>
+      'PluginThrown($name: $message'
+      '${code == null ? '' : ', code: $code'}'
+      '${reason == null ? '' : ', reason: $reason'})';
+}
+
+/// The call was cancelled by the host (plugin-sandbox spec, "Cancellation")
+/// before it delivered a result: interpreter execution for it stopped, its
+/// pending host operations were aborted, and any late result is discarded.
+final class PluginCallCancelled extends PluginRuntimeException {
+  const PluginCallCancelled();
+
+  @override
+  String toString() => 'PluginCallCancelled';
 }
 
 /// The stored bundle is not the one verified at install (hash mismatch) or

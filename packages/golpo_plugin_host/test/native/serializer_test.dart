@@ -219,7 +219,7 @@ class _Gen {
 
 void main() {
   test('the C limits equal the policy constants', () {
-    expect(GOLPO_QJS_API_VERSION, 3);
+    expect(GOLPO_QJS_API_VERSION, 4);
     expect(golpo_qjs_api_version(), GOLPO_QJS_API_VERSION);
     expect(GOLPO_QJS_MAX_VALUE_BYTES, maxPluginValueBytes);
     expect(GOLPO_QJS_MAX_VALUE_DEPTH, maxPluginValueDepth);

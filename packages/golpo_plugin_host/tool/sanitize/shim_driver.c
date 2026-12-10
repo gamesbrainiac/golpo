@@ -466,6 +466,184 @@ static void test_arguments(void) {
   golpo_qjs_sandbox_free(sb);
 }
 
+static int32_t settle(golpo_qjs_sandbox *sb, uint32_t id, int ok,
+                      const char *json) {
+  golpo_qjs_result r;
+  int32_t code = golpo_qjs_host_settle(sb, id, ok, json, strlen(json), &r);
+  golpo_qjs_result_free(&r);
+  return code;
+}
+
+static golpo_qjs_sandbox *host_sandbox(uint64_t budget_us) {
+  golpo_qjs_sandbox *sb = new_sandbox(32 << 20, 512 << 10, NULL, budget_us);
+  if (sb == NULL) return NULL;
+  CHECK(golpo_qjs_host_define(sb, "log.info", 8, GOLPO_QJS_HOST_NOTIFY) ==
+            GOLPO_QJS_OK,
+        "define log");
+  CHECK(golpo_qjs_host_define(sb, "fetch", 5, GOLPO_QJS_HOST_ASYNC) ==
+            GOLPO_QJS_OK,
+        "define fetch");
+  CHECK(golpo_qjs_host_define(sb, "storage.get", 11, GOLPO_QJS_HOST_ASYNC) ==
+            GOLPO_QJS_OK,
+        "define storage.get");
+  CHECK(golpo_qjs_host_define(sb, "storage", 7, GOLPO_QJS_HOST_ASYNC) ==
+            GOLPO_QJS_E_INVALID_ARGUMENT,
+        "namespace clash");
+  golpo_qjs_result r;
+  CHECK(golpo_qjs_host_install(sb, &r) == GOLPO_QJS_OK, "install");
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_host_install(sb, &r) == GOLPO_QJS_E_STATE, "install twice");
+  golpo_qjs_result_free(&r);
+  return sb;
+}
+
+/* The host bridge (API version 4): requests, settling once, abandoning,
+ * refusals, notify bounds, a hostile `then` during settle, and freeing a
+ * sandbox with requests outstanding. */
+static void test_host_bridge(void) {
+  trace("host bridge");
+  golpo_qjs_sandbox *sb = host_sandbox(10000000);
+  if (sb == NULL) return;
+  golpo_qjs_result r;
+  const char *setup =
+      "globalThis.got = [];"
+      "async function run() {"
+      "  const [a, b] = await Promise.all([host.fetch('a', {n: 1}),"
+      "                                    host.storage.get('k')]);"
+      "  try { await host.fetch(1); } catch (e) { got.push(e.code); }"
+      "  const o = {}; o.o = o;"
+      "  try { await host.fetch(o); } catch (e) { got.push(e.reason); }"
+      "  host.log.info('x'.repeat(20000), {big: 'y'.repeat(20000)});"
+      "  return [a, b, got];"
+      "}";
+  CHECK(eval(sb, setup, &r) == GOLPO_QJS_OK, "bridge setup %s",
+        r.error_message ? r.error_message : "");
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_call(sb, "run", 3, "[]", 2, &r) == GOLPO_QJS_PENDING,
+        "run pending");
+  golpo_qjs_result_free(&r);
+
+  golpo_qjs_host_request q1, q2, none;
+  CHECK(golpo_qjs_host_next(sb, &q1) == GOLPO_QJS_OK && q1.id == 1 &&
+            q1.member == 1 && strcmp(q1.args_json, "[\"a\",{\"n\":1}]") == 0,
+        "first request");
+  CHECK(golpo_qjs_host_next(sb, &q2) == GOLPO_QJS_OK && q2.id == 2 &&
+            q2.member == 2,
+        "second request");
+  CHECK(golpo_qjs_host_next(sb, &none) == GOLPO_QJS_E_NOT_FOUND, "drained");
+  CHECK(golpo_qjs_host_outstanding(sb) == 2, "outstanding");
+  CHECK(settle(sb, q1.id, 1, "[1,2]") == GOLPO_QJS_E_INVALID_ARGUMENT,
+        "two values");
+  CHECK(settle(sb, q1.id, 1, "[\"A\"]") == GOLPO_QJS_OK, "settle a");
+  CHECK(settle(sb, q1.id, 1, "[\"A2\"]") == GOLPO_QJS_E_NOT_FOUND, "twice");
+  CHECK(settle(sb, 77, 1, "[0]") == GOLPO_QJS_E_NOT_FOUND, "unknown id");
+  CHECK(settle(sb, q2.id, 1, "[{\"v\":[1,2,3]}]") == GOLPO_QJS_OK, "settle b");
+  golpo_qjs_host_request_free(&q1);
+  golpo_qjs_host_request_free(&q2);
+  golpo_qjs_host_request_free(&none);
+  golpo_qjs_host_request_free(NULL);
+
+  /* Pump: the third request (fetch(1)) is rejected by the host. */
+  golpo_qjs_run_pending_jobs(sb, 1000, NULL, &r);
+  golpo_qjs_result_free(&r);
+  golpo_qjs_host_request q3;
+  CHECK(golpo_qjs_host_next(sb, &q3) == GOLPO_QJS_OK && q3.id == 3, "third");
+  CHECK(settle(sb, q3.id, 0,
+               "[{\"code\":\"network\",\"message\":\"m\",\"reason\":\"r\"}]") ==
+            GOLPO_QJS_OK,
+        "reject c");
+  golpo_qjs_host_request_free(&q3);
+  golpo_qjs_run_pending_jobs(sb, 1000, NULL, &r);
+  golpo_qjs_result_free(&r);
+  /* The cyclic argument never became a request; the log entry did. */
+  golpo_qjs_host_request q4;
+  CHECK(golpo_qjs_host_next(sb, &q4) == GOLPO_QJS_OK &&
+            q4.kind == GOLPO_QJS_HOST_NOTIFY &&
+            (q4.flags & GOLPO_QJS_HOST_FLAG_TRUNCATED) &&
+            (q4.flags & GOLPO_QJS_HOST_FLAG_FIELDS_DROPPED),
+        "log entry flags %d", q4.flags);
+  golpo_qjs_host_request_free(&q4);
+  CHECK(golpo_qjs_poll_result(sb, &r) == GOLPO_QJS_OK && r.json != NULL &&
+            strcmp(r.json,
+                   "[\"A\",{\"v\":[1,2,3]},[\"network\",\"invalid-output\"]]") ==
+                0,
+        "bridge result %s", r.json ? r.json : "(null)");
+  golpo_qjs_result_free(&r);
+
+  /* Flood of notify entries: bounded and counted. */
+  CHECK(eval(sb, "for (let i = 0; i < 2000; i++) host.log.info(i); 0", &r) ==
+            GOLPO_QJS_OK,
+        "flood");
+  golpo_qjs_result_free(&r);
+  int taken = 0;
+  golpo_qjs_host_request q;
+  while (golpo_qjs_host_next(sb, &q) == GOLPO_QJS_OK) {
+    taken++;
+    golpo_qjs_host_request_free(&q);
+  }
+  CHECK(taken == GOLPO_QJS_MAX_NOTIFY_QUEUED, "flood kept %d", taken);
+  CHECK(golpo_qjs_host_take_dropped(sb) == 2000 - GOLPO_QJS_MAX_NOTIFY_QUEUED,
+        "flood dropped");
+
+  /* Too many outstanding requests are refused in the sandbox. */
+  CHECK(eval(sb,
+             "globalThis.lim = [];"
+             "for (let i = 0; i < 70; i++)"
+             " host.fetch(i).catch((e) => lim.push(e.reason)); 0",
+             &r) == GOLPO_QJS_OK,
+        "limit setup");
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_host_outstanding(sb) == GOLPO_QJS_MAX_HOST_PENDING,
+        "limit outstanding");
+  CHECK(golpo_qjs_abandon(sb) == GOLPO_QJS_OK, "abandon");
+  CHECK(golpo_qjs_host_outstanding(sb) == 0, "abandoned");
+  CHECK(golpo_qjs_host_next(sb, &q) == GOLPO_QJS_E_NOT_FOUND, "abandoned next");
+  golpo_qjs_run_pending_jobs(sb, 1000, NULL, &r);
+  golpo_qjs_result_free(&r);
+  CHECK(eval(sb, "lim.length", &r) == GOLPO_QJS_OK && r.json != NULL &&
+            strcmp(r.json, "6") == 0,
+        "limit refusals %s", r.json ? r.json : "(null)");
+  golpo_qjs_result_free(&r);
+
+  /* Requests outstanding at free time are released by free. */
+  CHECK(eval(sb, "host.fetch(1); host.fetch(2); host.log.info('z'); 0", &r) ==
+            GOLPO_QJS_OK,
+        "outstanding at free");
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_host_next(sb, &q) == GOLPO_QJS_OK, "take one");
+  golpo_qjs_host_request_free(&q);
+  CHECK(golpo_qjs_sandbox_free(sb) == GOLPO_QJS_OK, "bridge free");
+
+  /* A hostile `then` getter runs during settle, under the CPU budget, and
+   * the request can never be settled again. */
+  trace("hostile then");
+  sb = host_sandbox(30000);
+  if (sb == NULL) return;
+  CHECK(eval(sb,
+             "Object.defineProperty(Object.prototype, 'then',"
+             " { get() { for (;;) {} } }); host.fetch(); 0",
+             &r) == GOLPO_QJS_OK,
+        "then setup");
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_host_next(sb, &q) == GOLPO_QJS_OK, "then take");
+  CHECK(settle(sb, q.id, 1, "[{}]") == GOLPO_QJS_E_CPU_BUDGET, "then budget");
+  CHECK(settle(sb, q.id, 1, "[{}]") == GOLPO_QJS_E_FAULTED, "then faulted");
+  golpo_qjs_host_request_free(&q);
+  golpo_qjs_sandbox_finalize(sb);
+
+  /* Defining after plugin code ran is refused. */
+  sb = new_sandbox(16 << 20, 512 << 10, NULL, 1000000);
+  if (sb == NULL) return;
+  CHECK(eval(sb, "1", &r) == GOLPO_QJS_OK, "late eval");
+  golpo_qjs_result_free(&r);
+  CHECK(golpo_qjs_host_define(sb, "fetch", 5, GOLPO_QJS_HOST_ASYNC) ==
+            GOLPO_QJS_E_STATE,
+        "late define");
+  CHECK(golpo_qjs_host_install(sb, &r) == GOLPO_QJS_E_STATE, "late install");
+  golpo_qjs_result_free(&r);
+  golpo_qjs_sandbox_free(sb);
+}
+
 int main(void) {
   test_lifecycle();
   test_limits();
@@ -473,6 +651,7 @@ int main(void) {
   test_calls_and_jobs();
   test_serializer();
   test_arguments();
+  test_host_bridge();
   if (failures != 0) {
     fprintf(stderr, "%d check(s) failed\n", failures);
     return 1;

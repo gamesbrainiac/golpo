@@ -61,6 +61,28 @@
 /* ------------------------------------------------------------------------ */
 /* Sandbox */
 
+/* A host member defined with golpo_qjs_host_define. */
+typedef struct host_member {
+  char name[GOLPO_QJS_MAX_HOST_NAME_BYTES + 1];
+  int32_t kind;
+} host_member;
+
+/* One host request made by plugin code and not yet finished. An async
+ * request keeps the resolving functions of the promise it returned until it
+ * is settled or abandoned; `json` is owned until the request is taken. */
+typedef struct host_entry {
+  uint32_t id;
+  int32_t member;
+  int32_t flags;
+  bool notify;
+  bool posted;
+  char *json;
+  size_t len;
+  JSValue resolve, reject;
+} host_entry;
+
+#define HOST_ENTRY_CAP (GOLPO_QJS_MAX_HOST_PENDING + GOLPO_QJS_MAX_NOTIFY_QUEUED)
+
 struct golpo_qjs_sandbox {
   uint64_t magic;
   JSRuntime *rt;
@@ -114,7 +136,26 @@ struct golpo_qjs_sandbox {
    * serializer, whose refusal is then an ordinary rejection. */
   size_t soft_cap;
   bool soft_refused;
+
+  /* Host bridge (API version 4, see "Host bridge" below). */
+  host_member members[GOLPO_QJS_MAX_HOST_MEMBERS];
+  int member_count;
+  bool host_installed;
+  /* Set once plugin code may have run (eval or call): `host` must be
+   * installed before, so no plugin binding can pre-empt or shadow it. */
+  bool ran_code;
+  /* Outstanding requests in creation order (fixed array of HOST_ENTRY_CAP,
+   * allocated with plain malloc on first use, outside the JS heap). */
+  host_entry *host;
+  int host_len;
+  int host_async;  /* async requests, queued or posted */
+  int host_notify; /* notify entries queued */
+  size_t host_bytes; /* JSON bytes of queued (not yet taken) entries */
+  uint32_t host_last_id;
+  uint32_t host_dropped;
 };
+
+static void host_clear(golpo_qjs_sandbox *sb);
 
 static bool sandbox_valid(const golpo_qjs_sandbox *sb) {
   return sb != NULL && sb->magic == SANDBOX_MAGIC;
@@ -479,6 +520,9 @@ static bool is_engine_error(JSContext *ctx, JSValueConst exc, const char *name,
   return match;
 }
 
+static void thrown_details(golpo_qjs_sandbox *sb, JSValueConst exc,
+                           golpo_qjs_result *out);
+
 /* Describes a thrown value in `out` (code GOLPO_QJS_E_EXCEPTION), or turns
  * it into a fault when it is the engine's stack-overflow or out-of-memory
  * error. Consumes `exc`. */
@@ -523,6 +567,7 @@ static int32_t finish_thrown(golpo_qjs_sandbox *sb, JSValue exc,
       }
       JS_FreeValue(ctx, st);
     }
+    thrown_details(sb, exc, out);
   } else if (JS_IsString(exc) || JS_IsNumber(exc) || JS_IsBool(exc) ||
              JS_IsNull(exc) || JS_IsUndefined(exc) || JS_IsBigInt(exc)) {
     /* Primitives convert without running JS. */
@@ -778,6 +823,9 @@ typedef struct ser {
   JSContext *ctx;
   char *buf;
   size_t len, cap;
+  /* Output byte limit (GOLPO_QJS_MAX_VALUE_BYTES, smaller for log entries,
+   * API version 4). */
+  size_t limit;
   size_t items;
   unsigned visits;
   int depth; /* containers currently open */
@@ -818,14 +866,14 @@ static int ser_poll(ser *s) {
 /* Checks that `n` more bytes fit the output limit and the buffer holds
  * them. */
 static int ser_reserve(ser *s, size_t n) {
-  if (n > GOLPO_QJS_MAX_VALUE_BYTES - s->len) {
+  if (n > s->limit - s->len) {
     return ser_reject(s, GOLPO_QJS_REASON_TOO_LARGE, GOLPO_QJS_DETAIL_NONE,
-                      "value larger than 2 MiB of JSON");
+                      "value larger than the output limit");
   }
   if (s->len + n > s->cap) {
     size_t cap = s->cap < 256 ? 256 : s->cap;
     while (cap < s->len + n) cap *= 2;
-    if (cap > GOLPO_QJS_MAX_VALUE_BYTES) cap = GOLPO_QJS_MAX_VALUE_BYTES;
+    if (cap > s->limit) cap = s->limit;
     char *b = realloc(s->buf, cap + 1);
     if (b == NULL) return ST_HOST_OOM;
     s->buf = b;
@@ -852,10 +900,10 @@ static int ser_string(ser *s, JSValueConst str) {
   }
   /* Every UTF-16 unit needs at least one byte, plus the quotes: refuse
    * before converting (which would allocate up to 3 bytes per unit). */
-  if ((uint64_t)units > GOLPO_QJS_MAX_VALUE_BYTES ||
-      (size_t)units + 2 > GOLPO_QJS_MAX_VALUE_BYTES - s->len) {
+  if ((uint64_t)units > s->limit ||
+      (size_t)units + 2 > s->limit - s->len) {
     return ser_reject(s, GOLPO_QJS_REASON_TOO_LARGE, GOLPO_QJS_DETAIL_NONE,
-                      "value larger than 2 MiB of JSON");
+                      "value larger than the output limit");
   }
   size_t len = 0;
   /* cesu8 = false: a surrogate pair becomes one 4-byte sequence, a lone
@@ -1007,7 +1055,7 @@ static int ser_object(ser *s, JSValueConst obj) {
    * sb_malloc), so an object with a million keys is rejected without
    * materialising its key list. The bound is conservative: properties
    * holding undefined (omitted from the output) are charged too. */
-  size_t remaining = GOLPO_QJS_MAX_VALUE_BYTES - s->len;
+  size_t remaining = s->limit - s->len;
   size_t left = remaining >= 1 ? (remaining - 1) / 5 : 0;
   sb->soft_cap = (left + 1) * sizeof(JSPropertyEnum);
   sb->soft_refused = false;
@@ -1019,14 +1067,14 @@ static int ser_object(ser *s, JSValueConst obj) {
     if (sb->soft_refused && sb->fault == GOLPO_QJS_OK) {
       clear_exception(ctx);
       return ser_reject(s, GOLPO_QJS_REASON_TOO_LARGE, GOLPO_QJS_DETAIL_NONE,
-                        "too many properties for 2 MiB of JSON");
+                        "too many properties for the output limit");
     }
     return ser_engine_error(s, "object keys could not be listed");
   }
   if (n > left) {
     JS_FreePropertyEnum(ctx, tab, n);
     return ser_reject(s, GOLPO_QJS_REASON_TOO_LARGE, GOLPO_QJS_DETAIL_NONE,
-                      "too many properties for 2 MiB of JSON");
+                      "too many properties for the output limit");
   }
   int st = ser_put(s, "{", 1);
   bool first = true;
@@ -1187,6 +1235,7 @@ static int32_t value_to_json(golpo_qjs_sandbox *sb, JSValue v,
   s.sb = sb;
   s.ctx = ctx;
   s.path = path;
+  s.limit = GOLPO_QJS_MAX_VALUE_BYTES;
   int st = ser_value(&s, v);
   JS_FreeValue(ctx, v);
   if (sb->fault != GOLPO_QJS_OK) st = ST_FAULT;
@@ -1206,6 +1255,89 @@ static int32_t value_to_json(golpo_qjs_sandbox *sb, JSValue v,
     default:
       free(s.buf);
       return result_code(out, GOLPO_QJS_E_INTERNAL, "out of host memory");
+  }
+}
+
+/* Copies an OWN data property `name` of the non-proxy object `obj` (no
+ * getter runs) into *v (a new reference). Returns 1 when found, 0 when
+ * absent or not a data property. */
+static int own_data(JSContext *ctx, JSValueConst obj, const char *name,
+                    JSValue *v) {
+  if (!JS_IsObject(obj) || JS_IsProxy(obj)) return 0;
+  JSAtom atom = JS_NewAtom(ctx, name);
+  if (atom == JS_ATOM_NULL) {
+    clear_exception(ctx);
+    return 0;
+  }
+  JSPropertyDescriptor d;
+  int r = JS_GetOwnProperty(ctx, &d, obj, atom);
+  JS_FreeAtom(ctx, atom);
+  if (r < 0) {
+    clear_exception(ctx);
+    return 0;
+  }
+  if (r == 0) return 0;
+  JS_FreeValue(ctx, d.getter);
+  JS_FreeValue(ctx, d.setter);
+  if (d.flags & JS_PROP_GETSET) {
+    JS_FreeValue(ctx, d.value);
+    return 0;
+  }
+  *v = d.value;
+  return 1;
+}
+
+/* (API version 4) The error-taxonomy fields of a thrown Error, as a small
+ * JSON object in out->json: own data properties `code` and `reason`
+ * (strings) and `retryAfterSeconds` (a finite number), read without running
+ * plugin code. Nothing is written when none is present or the record would
+ * exceed GOLPO_QJS_MAX_THROWN_DETAIL_BYTES. */
+static void thrown_details(golpo_qjs_sandbox *sb, JSValueConst exc,
+                           golpo_qjs_result *out) {
+  JSContext *ctx = sb->ctx;
+  static const char *const names[] = {"code", "reason", "retryAfterSeconds"};
+  JSValue rec = JS_UNDEFINED;
+  for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+    JSValue v = JS_UNDEFINED;
+    if (own_data(ctx, exc, names[i], &v) != 1) continue;
+    bool usable = i < 2 ? JS_IsString(v) : JS_IsNumber(v);
+    if (usable && i == 2) {
+      double d = 0;
+      usable = JS_ToFloat64(ctx, &d, v) == 0 && isfinite(d);
+    }
+    if (!usable) {
+      JS_FreeValue(ctx, v);
+      continue;
+    }
+    if (JS_IsUndefined(rec)) {
+      rec = JS_NewObjectProto(ctx, sb->object_proto);
+      if (JS_IsException(rec)) {
+        clear_exception(ctx);
+        JS_FreeValue(ctx, v);
+        return;
+      }
+    }
+    if (JS_DefinePropertyValueStr(ctx, rec, names[i], v, JS_PROP_C_W_E) < 0) {
+      clear_exception(ctx);
+    }
+  }
+  if (JS_IsUndefined(rec)) return;
+  path_seg path[GOLPO_QJS_MAX_VALUE_DEPTH + 1];
+  ser s;
+  memset(&s, 0, sizeof s);
+  s.sb = sb;
+  s.ctx = ctx;
+  s.path = path;
+  s.limit = GOLPO_QJS_MAX_THROWN_DETAIL_BYTES;
+  int st = ser_value(&s, rec);
+  JS_FreeValue(ctx, rec);
+  if (st == ST_OK) {
+    s.buf[s.len] = '\0';
+    free(out->json);
+    out->json = s.buf;
+    out->json_len = s.len;
+  } else {
+    free(s.buf);
   }
 }
 
@@ -1934,6 +2066,8 @@ GOLPO_QJS_EXPORT golpo_qjs_sandbox *golpo_qjs_sandbox_new(
 
   sb->ctx = JS_NewContextRaw(sb->rt);
   if (sb->ctx == NULL) goto fail;
+  /* The host bridge's member functions find their sandbox here. */
+  JS_SetContextOpaque(sb->ctx, sb);
   if (!install_intrinsics(sb) || !capture_value_intrinsics(sb) ||
       sb->fault != GOLPO_QJS_OK) {
     goto fail;
@@ -1961,6 +2095,12 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_sandbox_free(golpo_qjs_sandbox *sb) {
     return GOLPO_QJS_E_STATE;
   }
   sb->magic = 0;
+  /* Nothing below reads the flag; drop the caller's pointer first so that
+   * no path can touch it once its owner may free it (review of task 2.5). */
+  sb->cancel_flag = NULL;
+  host_clear(sb);
+  free(sb->host);
+  sb->host = NULL;
   if (sb->has_pending) JS_FreeValue(sb->ctx, sb->pending);
   sb->has_pending = false;
   free_value_intrinsics(sb);
@@ -2088,6 +2228,7 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_eval(golpo_qjs_sandbox *sb,
     memcpy(name, filename, filename_len);
     name[filename_len] = '\0';
   }
+  sb->ran_code = true;
   int eval_flags = JS_EVAL_TYPE_GLOBAL;
   if (flags & GOLPO_QJS_EVAL_STRICT) eval_flags |= JS_EVAL_FLAG_STRICT;
   JSValue v = JS_Eval(sb->ctx, src, source_len, name, eval_flags);
@@ -2127,6 +2268,7 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_call(golpo_qjs_sandbox *sb,
     JS_FreeValue(ctx, fn);
     return leave(sb, code);
   }
+  sb->ran_code = true;
   JSValue ret = JS_Call(ctx, fn, JS_UNDEFINED, n, argv);
   for (int i = 0; i < n; i++) JS_FreeValue(ctx, argv[i]);
   JS_FreeValue(ctx, fn);
@@ -2210,4 +2352,633 @@ GOLPO_QJS_EXPORT void golpo_qjs_flag_store(int32_t *flag, int32_t value) {
 GOLPO_QJS_EXPORT int32_t golpo_qjs_flag_load(int32_t *flag) {
   if (flag == NULL) return 0;
   return __atomic_load_n(flag, __ATOMIC_SEQ_CST);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Host bridge (API version 4, task 2.6). How plugin code reaches the host:
+ *
+ * - The host defines members (golpo_qjs_host_define) and installs them
+ *   (golpo_qjs_host_install) BEFORE any plugin code runs. Each member is a
+ *   native function (JS_NewCFunctionData) whose only state is its member
+ *   index (the `magic` value): there is no JS-visible bridge object, port,
+ *   id table or callback a plugin could replace or observe. `host`, its
+ *   namespaces and the functions are frozen, the objects have a null
+ *   prototype, and `globalThis.host` is non-writable and non-configurable,
+ *   so plugin code can neither replace nor shadow it on the global object.
+ * - Calling an async member serialises its arguments with the structural
+ *   serializer (no plugin code runs, same limits as a returned value), then
+ *   creates a promise with the realm's intrinsic Promise (never the
+ *   plugin's `Promise` global) and queues a request with a fresh id chosen
+ *   here. Plugin code never sees or chooses ids, so it cannot address
+ *   another request; the resolving functions stay in this table, out of
+ *   the plugin's reach.
+ * - The host drains the queue with golpo_qjs_host_next and later settles
+ *   each taken request exactly once with golpo_qjs_host_settle; the entry
+ *   is removed before any JS runs, so a duplicate or late settle finds
+ *   nothing (GOLPO_QJS_E_NOT_FOUND) and runs nothing. Values given to the
+ *   plugin are built by the strict JSON reader (pristine objects).
+ * - Notify members (logging) queue an entry and return undefined; their
+ *   size and number are bounded here and the excess is counted, not kept. */
+
+static void host_entry_free(golpo_qjs_sandbox *sb, host_entry *e) {
+  free(e->json);
+  e->json = NULL;
+  if (!e->notify) {
+    JS_FreeValue(sb->ctx, e->resolve);
+    JS_FreeValue(sb->ctx, e->reject);
+  }
+  e->resolve = JS_UNDEFINED;
+  e->reject = JS_UNDEFINED;
+}
+
+static void host_remove(golpo_qjs_sandbox *sb, int i) {
+  host_entry *e = &sb->host[i];
+  if (!e->posted) sb->host_bytes -= e->len;
+  if (e->notify) {
+    sb->host_notify--;
+  } else {
+    sb->host_async--;
+  }
+  host_entry_free(sb, e);
+  memmove(&sb->host[i], &sb->host[i + 1],
+          (size_t)(sb->host_len - i - 1) * sizeof(host_entry));
+  sb->host_len--;
+}
+
+/* Drops every outstanding request without running any code. */
+static void host_clear(golpo_qjs_sandbox *sb) {
+  for (int i = 0; i < sb->host_len; i++) host_entry_free(sb, &sb->host[i]);
+  sb->host_len = 0;
+  sb->host_async = 0;
+  sb->host_notify = 0;
+  sb->host_bytes = 0;
+}
+
+/* Appends a request (taking `json` and the resolving functions); false
+ * when the table is full or ids are exhausted (nothing is taken then). */
+static bool host_push(golpo_qjs_sandbox *sb, int32_t member, bool notify,
+                      int32_t flags, char *json, size_t len, JSValue resolve,
+                      JSValue reject) {
+  if (sb->host == NULL) {
+    sb->host = calloc(HOST_ENTRY_CAP, sizeof(host_entry));
+    if (sb->host == NULL) return false;
+  }
+  if (sb->host_len >= HOST_ENTRY_CAP || sb->host_last_id == UINT32_MAX) {
+    return false;
+  }
+  host_entry *e = &sb->host[sb->host_len++];
+  e->id = ++sb->host_last_id;
+  e->member = member;
+  e->flags = flags;
+  e->notify = notify;
+  e->posted = false;
+  e->json = json;
+  e->len = len;
+  e->resolve = resolve;
+  e->reject = reject;
+  sb->host_bytes += len;
+  if (notify) {
+    sb->host_notify++;
+  } else {
+    sb->host_async++;
+  }
+  return true;
+}
+
+/* Serialises call arguments as a JSON array under `limit` bytes. Trailing
+ * undefined arguments are dropped and other undefined arguments become null
+ * (as JSON.stringify does for array elements); everything else follows the
+ * rules for values leaving the sandbox, with the arguments array itself not
+ * counting towards depth or items. On ST_REJECT `out` holds the reason. */
+static int args_to_json(golpo_qjs_sandbox *sb, int argc, JSValueConst *argv,
+                        size_t limit, char **json, size_t *len,
+                        golpo_qjs_result *out) {
+  path_seg path[GOLPO_QJS_MAX_VALUE_DEPTH + 2];
+  ser s;
+  memset(&s, 0, sizeof s);
+  s.sb = sb;
+  s.ctx = sb->ctx;
+  s.path = path;
+  s.limit = limit;
+  while (argc > 0 && JS_IsUndefined(argv[argc - 1])) argc--;
+  int st;
+  if (argc > GOLPO_QJS_MAX_ARGS) {
+    st = ser_reject(&s, GOLPO_QJS_REASON_TOO_MANY_ITEMS, GOLPO_QJS_DETAIL_NONE,
+                    "more than 64 arguments");
+  } else {
+    st = ser_put(&s, "[", 1);
+    for (int i = 0; st == ST_OK && i < argc; i++) {
+      if (i > 0) st = ser_put(&s, ",", 1);
+      if (st != ST_OK) break;
+      path[0].kind = SEG_INDEX;
+      path[0].index = (uint32_t)i;
+      s.path_len = 1;
+      st = ser_value(&s, JS_IsUndefined(argv[i]) ? JS_NULL : argv[i]);
+      s.path_len = 0;
+    }
+    if (st == ST_OK) st = ser_put(&s, "]", 1);
+  }
+  if (sb->fault != GOLPO_QJS_OK) st = ST_FAULT;
+  if (st == ST_OK) {
+    s.buf[s.len] = '\0';
+    *json = s.buf;
+    *len = s.len;
+    return ST_OK;
+  }
+  free(s.buf);
+  if (st == ST_REJECT) {
+    result_reason(out, s.reason, s.detail, s.message, &s.where);
+  }
+  return st;
+}
+
+/* Defines a string data property (writable, configurable). */
+static int define_text(JSContext *ctx, JSValueConst obj, const char *name,
+                       const char *text) {
+  JSValue v = JS_NewString(ctx, text);
+  if (JS_IsException(v)) return -1;
+  return JS_DefinePropertyValueStr(ctx, obj, name, v,
+                                   JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
+}
+
+/* A promise rejected with an Error carrying the error-taxonomy fields
+ * `code` ("plugin-fault"), `reason` and `message` (name "PluginError"),
+ * created from the realm's intrinsics. Used for refusals the shim decides
+ * itself, before anything reaches the host. */
+static JSValue host_refusal(golpo_qjs_sandbox *sb, const char *reason,
+                            const char *message) {
+  JSContext *ctx = sb->ctx;
+  JSValue err = JS_NewError(ctx);
+  if (JS_IsException(err)) return err;
+  if (define_text(ctx, err, "name", "PluginError") < 0 ||
+      define_text(ctx, err, "message", message) < 0 ||
+      define_text(ctx, err, "code", "plugin-fault") < 0 ||
+      define_text(ctx, err, "reason", reason) < 0) {
+    JS_FreeValue(ctx, err);
+    return JS_EXCEPTION;
+  }
+  JSValue funcs[2];
+  JSValue promise = JS_NewPromiseCapability(ctx, funcs);
+  if (JS_IsException(promise)) {
+    JS_FreeValue(ctx, err);
+    return promise;
+  }
+  JSValue r = JS_Call(ctx, funcs[1], JS_UNDEFINED, 1, (JSValueConst *)&err);
+  JS_FreeValue(ctx, err);
+  JS_FreeValue(ctx, funcs[0]);
+  JS_FreeValue(ctx, funcs[1]);
+  if (JS_IsException(r)) {
+    JS_FreeValue(ctx, promise);
+    return r;
+  }
+  JS_FreeValue(ctx, r);
+  return promise;
+}
+
+static bool reason_is_limit(int32_t reason) {
+  return reason == GOLPO_QJS_REASON_TOO_DEEP ||
+         reason == GOLPO_QJS_REASON_TOO_MANY_ITEMS ||
+         reason == GOLPO_QJS_REASON_TOO_LARGE;
+}
+
+/* A fault noticed inside a member function: the fault is sticky, so the
+ * engine stops at its next interrupt poll whatever this throws. */
+static JSValue host_fault(JSContext *ctx) { return JS_Throw(ctx, JS_NULL); }
+
+static JSValue host_async(golpo_qjs_sandbox *sb, int32_t member, int argc,
+                          JSValueConst *argv) {
+  JSContext *ctx = sb->ctx;
+  if (sb->host_async >= GOLPO_QJS_MAX_HOST_PENDING ||
+      sb->host_len >= HOST_ENTRY_CAP) {
+    return host_refusal(sb, "host-call-limit",
+                        "too many host calls are in flight");
+  }
+  char *json = NULL;
+  size_t len = 0;
+  golpo_qjs_result refusal;
+  result_init(&refusal);
+  int st = args_to_json(sb, argc, argv, GOLPO_QJS_MAX_VALUE_BYTES, &json, &len,
+                        &refusal);
+  if (st == ST_FAULT) {
+    golpo_qjs_result_free(&refusal);
+    return host_fault(ctx);
+  }
+  if (st == ST_REJECT) {
+    char message[GOLPO_QJS_MAX_PATH_BYTES + 256];
+    snprintf(message, sizeof message, "host call arguments refused: %s at %s",
+             refusal.error_message ? refusal.error_message : "",
+             refusal.error_path ? refusal.error_path : "$");
+    const char *reason =
+        reason_is_limit(refusal.reason) ? "output-limit" : "invalid-output";
+    golpo_qjs_result_free(&refusal);
+    return host_refusal(sb, reason, message);
+  }
+  golpo_qjs_result_free(&refusal);
+  if (st != ST_OK) return JS_ThrowInternalError(ctx, "out of host memory");
+  if (len > GOLPO_QJS_MAX_HOST_QUEUED_BYTES - sb->host_bytes) {
+    free(json);
+    return host_refusal(sb, "host-call-limit",
+                        "too much host call data is waiting");
+  }
+  JSValue funcs[2];
+  JSValue promise = JS_NewPromiseCapability(ctx, funcs);
+  if (JS_IsException(promise)) {
+    free(json);
+    return promise;
+  }
+  if (!host_push(sb, member, false, 0, json, len, funcs[0], funcs[1])) {
+    free(json);
+    JS_FreeValue(ctx, funcs[0]);
+    JS_FreeValue(ctx, funcs[1]);
+    JS_FreeValue(ctx, promise);
+    return host_refusal(sb, "host-call-limit",
+                        "too many host calls are in flight");
+  }
+  return promise;
+}
+
+static JSValue host_notify(golpo_qjs_sandbox *sb, int32_t member, int argc,
+                           JSValueConst *argv) {
+  JSContext *ctx = sb->ctx;
+  if (sb->host_notify >= GOLPO_QJS_MAX_NOTIFY_QUEUED ||
+      sb->host_len >= HOST_ENTRY_CAP) {
+    if (sb->host_dropped < UINT32_MAX) sb->host_dropped++;
+    return JS_UNDEFINED;
+  }
+  int32_t flags = 0;
+  /* The message: a string is cut to GOLPO_QJS_NOTIFY_TEXT_BYTES (converting
+   * a string primitive runs no JS); any other value is kept as is. */
+  JSValue text;
+  JSValueConst first = argc > 0 ? argv[0] : JS_UNDEFINED;
+  if (JS_IsString(first)) {
+    size_t l = 0;
+    const char *c = JS_ToCStringLen(ctx, &l, first);
+    if (c == NULL) {
+      if (sb->fault != GOLPO_QJS_OK) return host_fault(ctx);
+      clear_exception(ctx);
+      text = JS_NewString(ctx, "");
+    } else {
+      size_t n = utf8_cut(c, l, GOLPO_QJS_NOTIFY_TEXT_BYTES);
+      if (n < l) flags |= GOLPO_QJS_HOST_FLAG_TRUNCATED;
+      text = JS_NewStringLen(ctx, c, n);
+      JS_FreeCString(ctx, c);
+    }
+    if (JS_IsException(text)) {
+      if (sb->fault != GOLPO_QJS_OK) return host_fault(ctx);
+      clear_exception(ctx);
+      text = JS_NULL;
+    }
+  } else {
+    text = JS_DupValue(ctx, first);
+  }
+  JSValueConst attempt[2] = {text, argc > 1 ? argv[1] : JS_UNDEFINED};
+  int n = JS_IsUndefined(attempt[1]) ? 1 : 2;
+  char *json = NULL;
+  size_t len = 0;
+  int st = ST_REJECT;
+  /* 1: message and fields; 2: the message alone; 3: no arguments at all
+   * (the host shows a placeholder). */
+  for (int round = 0; round < 3 && st == ST_REJECT; round++) {
+    golpo_qjs_result refusal;
+    result_init(&refusal);
+    if (round == 1) {
+      if (n == 2) flags |= GOLPO_QJS_HOST_FLAG_FIELDS_DROPPED;
+      n = 1;
+    } else if (round == 2) {
+      flags |= GOLPO_QJS_HOST_FLAG_REFUSED;
+      n = 0;
+    }
+    st = args_to_json(sb, n, attempt, GOLPO_QJS_MAX_NOTIFY_BYTES, &json, &len,
+                      &refusal);
+    golpo_qjs_result_free(&refusal);
+  }
+  JS_FreeValue(ctx, text);
+  if (st == ST_FAULT) return host_fault(ctx);
+  bool kept = st == ST_OK &&
+              len <= GOLPO_QJS_MAX_HOST_QUEUED_BYTES - sb->host_bytes &&
+              host_push(sb, member, true, flags, json, len, JS_UNDEFINED,
+                        JS_UNDEFINED);
+  if (!kept) {
+    if (st == ST_OK) free(json);
+    if (sb->host_dropped < UINT32_MAX) sb->host_dropped++;
+  }
+  return JS_UNDEFINED;
+}
+
+static JSValue host_member_fn(JSContext *ctx, JSValueConst this_val, int argc,
+                              JSValueConst *argv, int magic,
+                              JSValueConst *func_data) {
+  (void)this_val;
+  (void)func_data;
+  golpo_qjs_sandbox *sb = JS_GetContextOpaque(ctx);
+  if (!sandbox_valid(sb) || magic < 0 || magic >= sb->member_count) {
+    return JS_ThrowTypeError(ctx, "host member unavailable");
+  }
+  if (sb->fault != GOLPO_QJS_OK) return host_fault(ctx);
+  return sb->members[magic].kind == GOLPO_QJS_HOST_NOTIFY
+             ? host_notify(sb, magic, argc, argv)
+             : host_async(sb, magic, argc, argv);
+}
+
+/* Validates a member name: one or two segments joined by '.', each an
+ * ASCII letter followed by letters or digits. Returns the length of the
+ * first segment, or 0 when invalid. */
+static size_t member_name_ok(const char *name, size_t len) {
+  if (name == NULL || len == 0 || len > GOLPO_QJS_MAX_HOST_NAME_BYTES) return 0;
+  size_t dot = 0;
+  bool start = true;
+  for (size_t i = 0; i < len; i++) {
+    char c = name[i];
+    bool alpha = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    bool digit = c >= '0' && c <= '9';
+    if (c == '.') {
+      if (start || dot != 0) return 0;
+      dot = i;
+      start = true;
+    } else if (start ? alpha : (alpha || digit)) {
+      start = false;
+    } else {
+      return 0;
+    }
+  }
+  if (start) return 0;
+  return dot != 0 ? dot : len;
+}
+
+/* Claims the sandbox for a call that runs no JS. */
+static int32_t touch(golpo_qjs_sandbox *sb) {
+  if (!sandbox_valid(sb)) return GOLPO_QJS_E_INVALID_HANDLE;
+  if (__atomic_exchange_n(&sb->busy, 1, __ATOMIC_SEQ_CST) != 0) {
+    return GOLPO_QJS_E_STATE;
+  }
+  return GOLPO_QJS_OK;
+}
+
+static int32_t untouch(golpo_qjs_sandbox *sb, int32_t code) {
+  __atomic_store_n(&sb->busy, 0, __ATOMIC_SEQ_CST);
+  return code;
+}
+
+GOLPO_QJS_EXPORT int32_t golpo_qjs_host_define(golpo_qjs_sandbox *sb,
+                                               const char *name,
+                                               size_t name_len, int32_t kind) {
+  int32_t code = touch(sb);
+  if (code != GOLPO_QJS_OK) return code;
+  if (sb->host_installed || sb->ran_code) return untouch(sb, GOLPO_QJS_E_STATE);
+  size_t head = member_name_ok(name, name_len);
+  if (head == 0 || sb->member_count >= GOLPO_QJS_MAX_HOST_MEMBERS ||
+      (kind != GOLPO_QJS_HOST_ASYNC && kind != GOLPO_QJS_HOST_NOTIFY)) {
+    return untouch(sb, GOLPO_QJS_E_INVALID_ARGUMENT);
+  }
+  bool spaced = head != name_len;
+  for (int i = 0; i < sb->member_count; i++) {
+    const char *other = sb->members[i].name;
+    size_t olen = strlen(other);
+    const char *odot = memchr(other, '.', olen);
+    size_t ohead = odot != NULL ? (size_t)(odot - other) : olen;
+    /* The same name, or a function and a namespace of the same name. */
+    bool same = olen == name_len && memcmp(other, name, name_len) == 0;
+    bool clash = ohead == head && memcmp(other, name, head) == 0 &&
+                 (odot != NULL) != spaced;
+    if (same || clash) return untouch(sb, GOLPO_QJS_E_INVALID_ARGUMENT);
+  }
+  host_member *m = &sb->members[sb->member_count++];
+  memcpy(m->name, name, name_len);
+  m->name[name_len] = '\0';
+  m->kind = kind;
+  return untouch(sb, GOLPO_QJS_OK);
+}
+
+/* Freezes `obj` (ours: no proxy, no plugin code runs). */
+static bool freeze(JSContext *ctx, JSValueConst obj) {
+  return JS_FreezeObject(ctx, obj) == 1;
+}
+
+GOLPO_QJS_EXPORT int32_t golpo_qjs_host_install(golpo_qjs_sandbox *sb,
+                                                golpo_qjs_result *out) {
+  int32_t code = enter(sb, out);
+  if (code != GOLPO_QJS_OK) return code;
+  if (sb->host_installed || sb->ran_code) {
+    return leave(sb, result_code(out, GOLPO_QJS_E_STATE,
+                                 "host is installed once, before any code"));
+  }
+  JSContext *ctx = sb->ctx;
+  JSValue host = JS_NewObjectProto(ctx, JS_NULL);
+  JSValue spaces[GOLPO_QJS_MAX_HOST_MEMBERS];
+  char space_names[GOLPO_QJS_MAX_HOST_MEMBERS][GOLPO_QJS_MAX_HOST_NAME_BYTES + 1];
+  int nspaces = 0;
+  bool ok = !JS_IsException(host);
+  for (int i = 0; ok && i < sb->member_count; i++) {
+    char name[GOLPO_QJS_MAX_HOST_NAME_BYTES + 1];
+    memcpy(name, sb->members[i].name, sizeof name);
+    char *dot = strchr(name, '.');
+    const char *leaf = name;
+    JSValueConst target = host;
+    if (dot != NULL) {
+      *dot = '\0';
+      leaf = dot + 1;
+      int k = 0;
+      while (k < nspaces && strcmp(space_names[k], name) != 0) k++;
+      if (k == nspaces) {
+        JSValue space = JS_NewObjectProto(ctx, JS_NULL);
+        if (JS_IsException(space)) {
+          ok = false;
+          break;
+        }
+        spaces[k] = space;
+        snprintf(space_names[k], sizeof space_names[k], "%s", name);
+        nspaces++;
+        ok = JS_DefinePropertyValueStr(ctx, host, name, JS_DupValue(ctx, space),
+                                       JS_PROP_ENUMERABLE) >= 0;
+        if (!ok) break;
+      }
+      target = spaces[k];
+    }
+    JSValue fn = JS_NewCFunctionData2(ctx, host_member_fn, leaf, 0, i, 0, NULL);
+    if (JS_IsException(fn) || !freeze(ctx, fn)) {
+      JS_FreeValue(ctx, fn);
+      ok = false;
+      break;
+    }
+    ok = JS_DefinePropertyValueStr(ctx, target, leaf, fn, JS_PROP_ENUMERABLE) >=
+         0;
+  }
+  for (int k = 0; k < nspaces; k++) {
+    ok = ok && freeze(ctx, spaces[k]);
+    JS_FreeValue(ctx, spaces[k]);
+  }
+  ok = ok && freeze(ctx, host);
+  if (ok) {
+    JSValue global = JS_GetGlobalObject(ctx);
+    /* Non-writable, non-configurable: `host = x`, `delete host` and a
+     * redefinition all fail, and a global lexical `host` is a SyntaxError. */
+    ok = JS_DefinePropertyValueStr(ctx, global, "host", JS_DupValue(ctx, host),
+                                   0) == 1;
+    JS_FreeValue(ctx, global);
+  }
+  JS_FreeValue(ctx, host);
+  if (!ok) {
+    if (JS_HasException(ctx)) clear_exception(ctx);
+    if (sb->fault == GOLPO_QJS_OK) set_fault(sb, GOLPO_QJS_E_INTERNAL);
+    return leave(sb, result_code(out, sb->fault, fault_message(sb->fault)));
+  }
+  sb->host_installed = true;
+  return leave(sb, result_code(out, GOLPO_QJS_OK, NULL));
+}
+
+GOLPO_QJS_EXPORT int32_t golpo_qjs_host_next(golpo_qjs_sandbox *sb,
+                                             golpo_qjs_host_request *out) {
+  if (out != NULL) memset(out, 0, sizeof(*out));
+  int32_t code = touch(sb);
+  if (code != GOLPO_QJS_OK) return code;
+  if (out == NULL) return untouch(sb, GOLPO_QJS_E_INVALID_ARGUMENT);
+  for (int i = 0; i < sb->host_len; i++) {
+    host_entry *e = &sb->host[i];
+    if (e->posted) continue;
+    out->id = e->id;
+    out->member = e->member;
+    out->kind = e->notify ? GOLPO_QJS_HOST_NOTIFY : GOLPO_QJS_HOST_ASYNC;
+    out->flags = e->flags;
+    out->args_json = e->json;
+    out->args_len = e->len;
+    sb->host_bytes -= e->len;
+    e->json = NULL;
+    e->len = 0;
+    e->posted = true;
+    if (e->notify) host_remove(sb, i);
+    return untouch(sb, GOLPO_QJS_OK);
+  }
+  return untouch(sb, GOLPO_QJS_E_NOT_FOUND);
+}
+
+GOLPO_QJS_EXPORT void golpo_qjs_host_request_free(
+    golpo_qjs_host_request *request) {
+  if (request == NULL) return;
+  free(request->args_json);
+  memset(request, 0, sizeof(*request));
+}
+
+GOLPO_QJS_EXPORT int32_t golpo_qjs_host_outstanding(golpo_qjs_sandbox *sb) {
+  if (!sandbox_valid(sb)) return -1;
+  return sb->host_async;
+}
+
+GOLPO_QJS_EXPORT int64_t golpo_qjs_host_take_dropped(golpo_qjs_sandbox *sb) {
+  if (touch(sb) != GOLPO_QJS_OK) return -1;
+  int64_t n = sb->host_dropped;
+  sb->host_dropped = 0;
+  untouch(sb, GOLPO_QJS_OK);
+  return n;
+}
+
+/* Builds the rejection value of a host error from the parsed object `info`
+ * (consumed): an Error from the realm's intrinsic Error.prototype holding
+ * a copy of the object's own properties, named "PluginError" unless the
+ * object names it. */
+static JSValue host_error_value(golpo_qjs_sandbox *sb, JSValue info) {
+  JSContext *ctx = sb->ctx;
+  JSValue err = JS_NewError(ctx);
+  JSPropertyEnum *tab = NULL;
+  uint32_t n = 0;
+  bool ok = !JS_IsException(err) &&
+            JS_GetOwnPropertyNames(ctx, &tab, &n, info,
+                                   JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) == 0;
+  bool named = false;
+  JSAtom name_atom = JS_NewAtom(ctx, "name");
+  ok = ok && name_atom != JS_ATOM_NULL;
+  for (uint32_t i = 0; ok && i < n; i++) {
+    JSPropertyDescriptor d;
+    /* `info` was built by the strict reader: data properties only. */
+    int r = JS_GetOwnProperty(ctx, &d, info, tab[i].atom);
+    if (r != 1) {
+      ok = r == 0;
+      continue;
+    }
+    JS_FreeValue(ctx, d.getter);
+    JS_FreeValue(ctx, d.setter);
+    if (tab[i].atom == name_atom) named = true;
+    ok = JS_DefinePropertyValue(ctx, err, tab[i].atom, d.value,
+                                JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE) >= 0;
+  }
+  if (name_atom != JS_ATOM_NULL) JS_FreeAtom(ctx, name_atom);
+  if (tab != NULL) JS_FreePropertyEnum(ctx, tab, n);
+  JS_FreeValue(ctx, info);
+  if (ok && !named) ok = define_text(ctx, err, "name", "PluginError") >= 0;
+  if (!ok) {
+    JS_FreeValue(ctx, err);
+    if (!JS_HasException(ctx)) JS_ThrowInternalError(ctx, "no host error");
+    return JS_EXCEPTION;
+  }
+  return err;
+}
+
+GOLPO_QJS_EXPORT int32_t golpo_qjs_host_settle(golpo_qjs_sandbox *sb,
+                                               uint32_t id, int32_t ok,
+                                               const char *json, size_t len,
+                                               golpo_qjs_result *out) {
+  int32_t code = enter(sb, out);
+  if (code != GOLPO_QJS_OK) return code;
+  if (json == NULL || len == 0 || (ok != 0 && ok != 1)) {
+    return leave(sb, result_code(out, GOLPO_QJS_E_INVALID_ARGUMENT,
+                                 "invalid settle arguments"));
+  }
+  int idx = -1;
+  for (int i = 0; i < sb->host_len; i++) {
+    host_entry *e = &sb->host[i];
+    if (e->id == id && !e->notify && e->posted) {
+      idx = i;
+      break;
+    }
+  }
+  if (idx < 0) {
+    return leave(sb, result_code(out, GOLPO_QJS_E_NOT_FOUND,
+                                 "no host request with that id is waiting"));
+  }
+  JSContext *ctx = sb->ctx;
+  JSValue argv[GOLPO_QJS_MAX_ARGS];
+  int n = 0;
+  code = json_to_args(sb, json, len, argv, &n, out);
+  if (code != GOLPO_QJS_OK) return leave(sb, code);
+  if (n != 1 || (ok == 0 && (!JS_IsObject(argv[0]) || JS_IsArray(argv[0])))) {
+    for (int i = 0; i < n; i++) JS_FreeValue(ctx, argv[i]);
+    out->reason = GOLPO_QJS_REASON_MALFORMED_JSON;
+    return leave(sb, result_code(out, GOLPO_QJS_E_INVALID_ARGUMENT,
+                                 ok ? "a result is an array of one value"
+                                    : "an error is an array of one object"));
+  }
+  JSValue value = ok ? argv[0] : host_error_value(sb, argv[0]);
+  if (JS_IsException(value)) return leave(sb, finish_exception(sb, out));
+  /* Remove the request before any JS runs: whatever resolving does (a
+   * plugin `then` getter on Object.prototype runs here, under the limits),
+   * this id can never be settled again. host_remove frees the other
+   * resolving function. */
+  host_entry *e = &sb->host[idx];
+  JSValue fn;
+  if (ok) {
+    fn = e->resolve;
+    e->resolve = JS_UNDEFINED;
+  } else {
+    fn = e->reject;
+    e->reject = JS_UNDEFINED;
+  }
+  host_remove(sb, idx);
+  JSValue r = JS_Call(ctx, fn, JS_UNDEFINED, 1, (JSValueConst *)&value);
+  JS_FreeValue(ctx, fn);
+  JS_FreeValue(ctx, value);
+  if (JS_IsException(r)) return leave(sb, finish_exception(sb, out));
+  JS_FreeValue(ctx, r);
+  if (sb->fault != GOLPO_QJS_OK) {
+    return leave(sb, result_code(out, sb->fault, fault_message(sb->fault)));
+  }
+  return leave(sb, result_code(out, GOLPO_QJS_OK, NULL));
+}
+
+GOLPO_QJS_EXPORT int32_t golpo_qjs_abandon(golpo_qjs_sandbox *sb) {
+  int32_t code = touch(sb);
+  if (code != GOLPO_QJS_OK) return code;
+  host_clear(sb);
+  if (sb->has_pending) JS_FreeValue(sb->ctx, sb->pending);
+  sb->pending = JS_UNDEFINED;
+  sb->has_pending = false;
+  return untouch(sb, GOLPO_QJS_OK);
 }

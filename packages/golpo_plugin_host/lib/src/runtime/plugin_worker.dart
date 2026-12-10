@@ -2,8 +2,19 @@
 /// for one plugin. The native sandbox handle is created, used and freed
 /// only here; the main isolate talks to it through [worker_protocol.dart]
 /// messages and shares only the native cancel flag.
+///
+/// Calls (design D3, promise bridging): the worker invokes the entry point,
+/// then pumps pending promise jobs; after every entry into the sandbox it
+/// drains the shim's host-request queue, posting `host` messages for async
+/// members and `log` messages for `host.log.*`. While the entry promise is
+/// pending and host requests are outstanding the worker returns to its
+/// event loop and waits for `hostResult` / `hostError` (or `cancel`);
+/// settling a request runs the plugin again. A promise with no pending job
+/// and no outstanding host request can never settle and ends the call at
+/// once. One call at a time.
 library;
 
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
@@ -20,18 +31,27 @@ import 'runtime_errors.dart';
 import 'worker_protocol.dart';
 
 /// Entry point of a worker isolate. [toMain] receives a [WorkerHello] first,
-/// then one reply per request, and [DisposedReply] last.
+/// then one reply per request (with `host` and `log` messages of a call
+/// before its reply), and [DisposedReply] last.
 void pluginWorkerMain(SendPort toMain) {
   final inbox = ReceivePort('plugin worker');
   final worker = _Worker(toMain);
   toMain.send(WorkerHello(inbox.sendPort).toWire());
   inbox.listen((wire) {
+    // The main isolate is trusted; a malformed message is a host bug and
+    // kills this isolate (the main side then sees it exit).
     final msg = WorkerMessage.fromWire(wire);
     switch (msg) {
       case LoadRequest():
         worker.load(msg);
       case CallRequest():
         worker.call(msg);
+      case HostResultMessage(:final callId, :final json):
+        worker.hostSettled(callId, msg.id, ok: true, json: json);
+      case HostErrorMessage(:final callId, :final errorJson):
+        worker.hostSettled(callId, msg.id, ok: false, json: errorJson);
+      case CancelRequest():
+        worker.cancel(msg.id);
       case DisposeRequest():
         inbox.close();
         final freed = worker.release();
@@ -42,12 +62,40 @@ void pluginWorkerMain(SendPort toMain) {
   });
 }
 
+/// The `host.log.*` members, always installed first (indices 0..3).
+const _logMembers = ['log.debug', 'log.info', 'log.warn', 'log.error'];
+
+const _pending = GOLPO_QJS_PENDING;
+
+/// The log accounting of a bundle load or of one call.
+class _Slot {
+  _Slot(this.id);
+
+  /// The call id, or 0 for the bundle load.
+  final int id;
+  int logs = 0;
+  int dropped = 0;
+}
+
+/// The call in flight.
+final class _Call extends _Slot {
+  _Call(super.id, this.entryPoint);
+
+  final String entryPoint;
+
+  /// Host requests posted to the main isolate and not yet settled.
+  final posted = <int>{};
+}
+
 final class _Worker {
   _Worker(this.toMain);
 
   final SendPort toMain;
   QuickJsSandbox? _sandbox;
   SandboxLimits? _limits;
+  Pointer<Int32> _flag = nullptr;
+  List<String> _members = const [];
+  _Call? _active;
 
   void _reply(WorkerMessage m) => toMain.send(m.toWire());
 
@@ -56,10 +104,14 @@ final class _Worker {
     _reply(ErrorReply(id, error, fatal: fatal));
   }
 
+  /// Whether the main isolate has asked running code to stop.
+  bool get _cancelling => golpo_qjs_flag_load(_flag) != 0;
+
   /// Frees the sandbox, if any. True when nothing is left allocated.
   bool release() {
     final sb = _sandbox;
     _sandbox = null;
+    _active = null;
     return sb == null || sb.free() == GOLPO_QJS_OK;
   }
 
@@ -100,13 +152,15 @@ final class _Worker {
       return;
     }
 
-    // 2. Create the runtime under the limits and evaluate the bundle once.
+    // 2. Create the runtime under the limits, install the host bridge
+    //    before any plugin code exists, and evaluate the bundle once.
     final QuickJsSandbox sb;
+    _flag = Pointer<Int32>.fromAddress(req.cancelFlagAddress);
     try {
       sb = QuickJsSandbox.create(
         memoryLimit: req.limits.memoryBytes,
         maxStackSize: req.limits.stackBytes,
-        cancelFlag: Pointer<Int32>.fromAddress(req.cancelFlagAddress),
+        cancelFlag: _flag,
         cpuBudget: req.limits.cpuBudget,
       );
     } on SandboxCreateException catch (e) {
@@ -119,7 +173,36 @@ final class _Worker {
     }
     _sandbox = sb;
     _limits = req.limits;
+    _members = [..._logMembers, ...req.hostMembers];
+    for (final (i, name) in _members.indexed) {
+      final kind = i < _logMembers.length
+          ? GOLPO_QJS_HOST_NOTIFY
+          : GOLPO_QJS_HOST_ASYNC;
+      if (sb.defineHost(name, kind) != GOLPO_QJS_OK) {
+        _fail(
+          req.id,
+          PluginFault(
+            PluginFaultReason.runtimeError,
+            message: 'host member $name could not be defined',
+          ),
+          fatal: true,
+        );
+        return;
+      }
+    }
+    final installed = sb.installHost();
+    if (installed.code != GOLPO_QJS_OK) {
+      _fail(req.id, _faultOf(sb, installed), fatal: true);
+      return;
+    }
+    final slot = _Slot(0);
     final evaluated = sb.evalBytes(bytes);
+    // Top-level code cannot await, so a host request it made has nobody
+    // waiting for its answer: it is dropped (its promise never settles).
+    // Its log entries are delivered.
+    _drain(slot, null);
+    sb.abandon();
+    _flushDropped(slot);
     // The completion value of the script is ignored: a refused value
     // (REJECTED, e.g. a bundle ending in a function expression) is not a
     // failure, and the serializer never runs plugin code.
@@ -157,83 +240,342 @@ final class _Worker {
     _reply(ResultReply(req.id));
   }
 
-  /// Minimal synchronous call (task 2.5): runs [CallRequest.entryPoint] and
-  /// the plugin's own promise jobs to completion under a fresh CPU budget.
-  /// Host requests, deadlines and cancellation of a single call are task
-  /// 2.6/2.7.
+  /// Starts call [req] under a fresh CPU budget and pumps it as far as it
+  /// goes without the host.
   void call(CallRequest req) {
     final sb = _sandbox;
     final limits = _limits;
-    if (sb == null || limits == null) {
+    if (sb == null || limits == null || _active != null) {
       _fail(
         req.id,
-        const PluginFault(
+        PluginFault(
           PluginFaultReason.runtimeError,
-          message: 'no runtime is loaded',
+          entryPoint: req.entryPoint,
+          message: _active != null
+              ? 'a call is already in flight'
+              : 'no runtime is loaded',
         ),
         fatal: false,
       );
       return;
     }
+    final c = _Call(req.id, req.entryPoint);
+    _active = c;
+    // Cancelled before it started: run nothing.
+    if (_cancelling) {
+      _end(c, ErrorReply(c.id, const PluginCallCancelled(), fatal: false));
+      return;
+    }
     final budget = sb.setBudget(limits.cpuBudget);
-    var r = budget == GOLPO_QJS_OK
+    final r = budget == GOLPO_QJS_OK
         ? sb.call(req.entryPoint, req.argsJson)
         : SandboxResult(budget, null, '', 'budget not set', '');
-    while (r.code == GOLPO_QJS_PENDING) {
-      final (jobs, executed) = sb.runJobs();
-      if (jobs.code != GOLPO_QJS_OK) {
-        r = jobs;
-        break;
+    _pump(c, r);
+  }
+
+  /// A `hostResult` / `hostError` for host request [id] of call [callId].
+  /// Anything that does not match a request posted for the call in flight
+  /// (late, duplicate, for a cancelled or finished call) is ignored.
+  void hostSettled(
+    int callId,
+    int id, {
+    required bool ok,
+    required String json,
+  }) {
+    final c = _active;
+    final sb = _sandbox;
+    if (c == null || sb == null || c.id != callId || !c.posted.remove(id)) {
+      return;
+    }
+    if (_cancelling) {
+      _cancelled(c);
+      return;
+    }
+    var r = sb.settleHost(id, ok: ok, json: json);
+    if (r.code == GOLPO_QJS_E_INVALID_ARGUMENT) {
+      // The strict reader refused the host's value (limits): the plugin's
+      // promise rejects instead, with the reason a plugin's own oversized
+      // value gets.
+      final reason = _isLimit(r.reason)
+          ? PluginFaultReason.outputLimit
+          : PluginFaultReason.invalidOutput;
+      r = sb.settleHost(
+        id,
+        ok: false,
+        json: HostErrorMessage(
+          id,
+          callId: callId,
+          code: 'plugin-fault',
+          reason: reason.wireName,
+          message: 'the host result was refused: ${r.message} at ${r.path}',
+        ).errorJson,
+      );
+    }
+    if (r.code == GOLPO_QJS_E_NOT_FOUND) return;
+    _pump(c, r.code == GOLPO_QJS_OK ? _pendingResult : r);
+  }
+
+  /// A `cancel` for call [callId]; ignored unless it is in flight (it may
+  /// have ended while the request travelled).
+  void cancel(int callId) {
+    final c = _active;
+    if (c != null && c.id == callId) _cancelled(c);
+  }
+
+  void _cancelled(_Call c) =>
+      _end(c, ErrorReply(c.id, const PluginCallCancelled(), fatal: false));
+
+  /// Runs [c] until its promise settles, it must wait for the host, or it
+  /// can never settle. [r] is the outcome of the last entry.
+  void _pump(_Call c, SandboxResult r) {
+    final sb = _sandbox!;
+    var last = r;
+    while (true) {
+      _drain(c, c);
+      if (last.code != _pending) {
+        _settled(c, last);
+        return;
       }
-      r = sb.poll();
-      if (r.code == GOLPO_QJS_PENDING && executed == 0) {
-        // Only a host operation (task 2.6) could settle it now.
-        _fail(
-          req.id,
-          PluginFault(
-            PluginFaultReason.runtimeError,
-            entryPoint: req.entryPoint,
-            message: 'the call waits on something nothing will settle',
+      final (jobs, executed) = sb.runJobs();
+      _drain(c, c);
+      if (jobs.code != GOLPO_QJS_OK) {
+        _settled(c, jobs);
+        return;
+      }
+      last = sb.poll();
+      if (last.code == _pending && executed == 0) {
+        if (sb.hostOutstanding > 0) return; // wait for the host
+        _end(
+          c,
+          ErrorReply(
+            c.id,
+            PluginFault(
+              PluginFaultReason.timeout,
+              entryPoint: c.entryPoint,
+              message:
+                  'the call can never settle: no promise job is pending and '
+                  'no host request is outstanding',
+            ),
+            fatal: false,
           ),
-          fatal: false,
         );
         return;
       }
     }
+  }
+
+  /// Ends [c] with the settled outcome [r].
+  void _settled(_Call c, SandboxResult r) {
+    final sb = _sandbox!;
+    final entryPoint = c.entryPoint;
     switch (r.code) {
       case GOLPO_QJS_OK:
-        _reply(ResultReply(req.id, json: r.json));
+        _end(c, ResultReply(c.id, json: r.json));
       case GOLPO_QJS_E_REJECTED:
-        _fail(
-          req.id,
-          PluginFault(
-            switch (r.reason) {
-              GOLPO_QJS_REASON_TOO_DEEP ||
-              GOLPO_QJS_REASON_TOO_MANY_ITEMS ||
-              GOLPO_QJS_REASON_TOO_LARGE => PluginFaultReason.outputLimit,
-              _ => PluginFaultReason.invalidOutput,
-            },
-            entryPoint: req.entryPoint,
-            message: '${r.message} at ${r.path}',
+        _end(
+          c,
+          ErrorReply(
+            c.id,
+            PluginFault(
+              _isLimit(r.reason)
+                  ? PluginFaultReason.outputLimit
+                  : PluginFaultReason.invalidOutput,
+              entryPoint: entryPoint,
+              message: _cut('${r.message} at ${r.path}'),
+            ),
+            fatal: false,
           ),
-          fatal: false,
         );
       case GOLPO_QJS_E_NOT_FOUND:
-        _fail(
-          req.id,
-          PluginFault(
-            PluginFaultReason.missingEntryPoint,
-            entryPoint: req.entryPoint,
-            message: r.message,
+        _end(
+          c,
+          ErrorReply(
+            c.id,
+            PluginFault(
+              PluginFaultReason.missingEntryPoint,
+              entryPoint: entryPoint,
+              message: r.message,
+            ),
+            fatal: false,
           ),
-          fatal: false,
+        );
+      case GOLPO_QJS_E_EXCEPTION:
+        // A thrown value or rejection is a plugin error: the runtime stays.
+        _end(
+          c,
+          ErrorReply(
+            c.id,
+            PluginFault(
+              PluginFaultReason.exception,
+              entryPoint: entryPoint,
+              message: _cut(
+                [r.name, r.message].where((s) => s.isNotEmpty).join(': '),
+              ),
+              thrown: _thrownOf(r),
+            ),
+            fatal: false,
+          ),
+        );
+      case GOLPO_QJS_E_INVALID_ARGUMENT:
+        // The host's own call arguments were refused; nothing ran.
+        _end(
+          c,
+          ErrorReply(
+            c.id,
+            PluginFault(
+              PluginFaultReason.runtimeError,
+              entryPoint: entryPoint,
+              message: _cut(
+                'call arguments refused: ${r.message} at ${r.path}',
+              ),
+            ),
+            fatal: false,
+          ),
         );
       default:
-        final fault = _faultOf(sb, r, entryPoint: req.entryPoint);
         // Design D4: never resume a runtime that faulted.
-        _fail(req.id, fault, fatal: sb.fault != GOLPO_QJS_OK);
+        final fault = _faultOf(sb, r, entryPoint: entryPoint);
+        _end(c, ErrorReply(c.id, fault, fatal: sb.fault != GOLPO_QJS_OK));
     }
   }
+
+  /// Finishes [c] with [reply]: every outstanding host request and the
+  /// kept promise are dropped (late answers find nothing), dropped log
+  /// entries are reported, and the runtime is freed for a fatal reply.
+  void _end(_Call c, WorkerMessage reply) {
+    if (!identical(_active, c)) return;
+    _active = null;
+    final sb = _sandbox;
+    final fatal = reply is ErrorReply && reply.fatal;
+    if (sb != null && !fatal) sb.abandon();
+    _flushDropped(c);
+    if (fatal) release();
+    _reply(reply);
+  }
+
+  /// Takes every queued host request: async ones are posted for [call]
+  /// (dropped when there is none: the bundle load), log entries are
+  /// delivered under [slot]'s bound.
+  void _drain(_Slot slot, _Call? call) {
+    final sb = _sandbox;
+    if (sb == null) return;
+    for (var r = sb.nextHostRequest(); r != null; r = sb.nextHostRequest()) {
+      if (r.member < 0 || r.member >= _members.length) continue;
+      final member = _members[r.member];
+      if (r.kind == GOLPO_QJS_HOST_NOTIFY) {
+        _log(slot, member, r);
+      } else if (call != null) {
+        call.posted.add(r.id);
+        _reply(
+          HostRequestMessage(
+            r.id,
+            callId: call.id,
+            member: member,
+            argsJson: r.argsJson,
+          ),
+        );
+      }
+    }
+    slot.dropped += sb.takeDroppedNotifications();
+  }
+
+  void _log(_Slot slot, String member, HostRequestRecord r) {
+    if (slot.logs >= maxLogEntriesPerCall) {
+      slot.dropped++;
+      return;
+    }
+    slot.logs++;
+    final level = PluginLogLevel.values.byName(member.substring(4));
+    final args = jsonDecode(r.argsJson) as List<Object?>;
+    final first = args.isEmpty ? null : args.first;
+    var message = switch (first) {
+      _ when r.flags & GOLPO_QJS_HOST_FLAG_REFUSED != 0 =>
+        '[the log message could not be recorded]',
+      null => '',
+      final String s => s,
+      final other => jsonEncode(other),
+    };
+    final truncated = r.flags & GOLPO_QJS_HOST_FLAG_TRUNCATED != 0;
+    String? fields;
+    var fieldsDropped = r.flags & GOLPO_QJS_HOST_FLAG_FIELDS_DROPPED != 0;
+    if (args.length > 1) {
+      final f = args[1];
+      if (f is Map<String, Object?>) {
+        final text = jsonEncode(f);
+        if (text.length <= maxLogFieldsChars) {
+          fields = text;
+        } else {
+          fieldsDropped = true;
+        }
+      } else if (f != null) {
+        fieldsDropped = true;
+      }
+    }
+    if (fieldsDropped) message = '$message [fields omitted]';
+    if (truncated || message.length > maxLogMessageChars) {
+      message = '${_prefix(message, maxLogMessageChars - 1)}…';
+    }
+    _reply(
+      LogMessage(slot.id, level: level, message: message, fieldsJson: fields),
+    );
+  }
+
+  /// Reports how many log entries [slot] dropped, once.
+  void _flushDropped(_Slot slot) {
+    final sb = _sandbox;
+    if (sb != null) slot.dropped += sb.takeDroppedNotifications();
+    if (slot.dropped == 0) return;
+    _reply(
+      LogMessage(
+        slot.id,
+        level: PluginLogLevel.warn,
+        message: '',
+        dropped: slot.dropped,
+      ),
+    );
+    slot.dropped = 0;
+  }
+}
+
+final _pendingResult = SandboxResult(GOLPO_QJS_PENDING, null, '', '', '');
+
+bool _isLimit(int reason) =>
+    reason == GOLPO_QJS_REASON_TOO_DEEP ||
+    reason == GOLPO_QJS_REASON_TOO_MANY_ITEMS ||
+    reason == GOLPO_QJS_REASON_TOO_LARGE;
+
+/// At most [max] UTF-16 units of [s], never ending inside a surrogate pair.
+String _prefix(String s, int max) {
+  if (s.length <= max) return s;
+  var n = max;
+  final last = s.codeUnitAt(n - 1);
+  if (last >= 0xD800 && last <= 0xDBFF) n--;
+  return s.substring(0, n);
+}
+
+String _cut(String s) => _prefix(s, maxWorkerErrorChars);
+
+/// The error-taxonomy record of a thrown value (shim API version 4).
+PluginThrown _thrownOf(SandboxResult r) {
+  String? code;
+  String? reason;
+  num? retry;
+  final json = r.json;
+  if (json != null) {
+    final d = jsonDecode(json);
+    if (d is Map<String, Object?>) {
+      if (d['code'] case final String s) code = s;
+      if (d['reason'] case final String s) reason = s;
+      if (d['retryAfterSeconds'] case final num n) retry = n;
+    }
+  }
+  return PluginThrown(
+    name: r.name,
+    message: r.message,
+    code: code,
+    reason: reason,
+    retryAfterSeconds: retry,
+  );
 }
 
 /// The stored bundle bytes. Throws [PluginDamaged] when they cannot be used.
@@ -284,10 +626,10 @@ PluginFault _faultOf(QuickJsSandbox sb, SandboxResult r, {String? entryPoint}) {
     GOLPO_QJS_E_CPU_BUDGET => PluginFaultReason.cpuLimit,
     GOLPO_QJS_E_MEMORY || GOLPO_QJS_E_STACK => PluginFaultReason.memoryLimit,
     GOLPO_QJS_E_EXCEPTION => PluginFaultReason.exception,
-    // Cancelled (the runtime is being torn down), internal engine errors
-    // and caller errors.
+    // Cancelled (the runtime is being torn down, or the call was cancelled
+    // while running), internal engine errors and caller errors.
     _ => PluginFaultReason.runtimeError,
   };
   final text = [r.name, r.message].where((s) => s.isNotEmpty).join(': ');
-  return PluginFault(reason, entryPoint: entryPoint, message: text);
+  return PluginFault(reason, entryPoint: entryPoint, message: _cut(text));
 }

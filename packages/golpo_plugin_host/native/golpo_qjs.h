@@ -114,7 +114,7 @@ extern "C" {
 #endif
 
 /* Version of this C API; bump on any change to a signature or code. */
-#define GOLPO_QJS_API_VERSION 3
+#define GOLPO_QJS_API_VERSION 4
 
 /* Status codes (returned by entry points and stored in golpo_qjs_result.code). */
 #define GOLPO_QJS_OK 0
@@ -138,8 +138,9 @@ extern "C" {
 /* golpo_qjs_call: no own data property of that name holding a function on
  * the global object (getters are never invoked to find out). */
 #define GOLPO_QJS_E_NOT_FOUND 10
-/* Wrong state: no call in flight for golpo_qjs_poll_result, or the sandbox
- * is already inside an entry point (re-entry or a second thread). */
+/* Wrong state: no call in flight for golpo_qjs_poll_result, the sandbox
+ * is already inside an entry point (re-entry or a second thread), or the
+ * host bridge is defined or installed after plugin code ran. */
 #define GOLPO_QJS_E_STATE 11
 /* Unexpected engine state; treat as a fault and free the sandbox. */
 #define GOLPO_QJS_E_INTERNAL 12
@@ -211,6 +212,32 @@ extern "C" {
 #define GOLPO_QJS_MAX_NAME_BYTES 256 /* function names and file names */
 #define GOLPO_QJS_MAX_ARGS 64        /* elements of the arguments array */
 
+/* Host bridge bounds (API version 4; see "Host bridge" below). */
+#define GOLPO_QJS_MAX_HOST_MEMBERS 32     /* members per sandbox */
+#define GOLPO_QJS_MAX_HOST_NAME_BYTES 64  /* "name" or "namespace.name" */
+#define GOLPO_QJS_MAX_HOST_PENDING 64     /* async requests not yet settled */
+#define GOLPO_QJS_MAX_NOTIFY_QUEUED 256   /* notify entries not yet taken */
+/* JSON bytes of all requests not yet taken (async and notify). */
+#define GOLPO_QJS_MAX_HOST_QUEUED_BYTES ((size_t)4 << 20)
+/* One notify entry's arguments, serialised, and its message text. */
+#define GOLPO_QJS_MAX_NOTIFY_BYTES ((size_t)16 << 10)
+#define GOLPO_QJS_NOTIFY_TEXT_BYTES ((size_t)8 << 10)
+/* The error-taxonomy record of a thrown Error (golpo_qjs_result.json). */
+#define GOLPO_QJS_MAX_THROWN_DETAIL_BYTES ((size_t)1 << 10)
+
+/* Host member kinds. */
+#define GOLPO_QJS_HOST_ASYNC 0  /* returns a promise the host settles */
+#define GOLPO_QJS_HOST_NOTIFY 1 /* fire and forget (logging); returns
+                                 * undefined */
+
+/* golpo_qjs_host_request.flags of a notify entry. */
+#define GOLPO_QJS_HOST_FLAG_TRUNCATED 1      /* message cut to
+                                              * GOLPO_QJS_NOTIFY_TEXT_BYTES */
+#define GOLPO_QJS_HOST_FLAG_FIELDS_DROPPED 2 /* the second argument did not
+                                              * fit or was refused */
+#define GOLPO_QJS_HOST_FLAG_REFUSED 4        /* the message itself was
+                                              * refused; args_json is [] */
+
 /* Opaque sandbox: one QuickJS runtime with exactly one context. */
 typedef struct golpo_qjs_sandbox golpo_qjs_sandbox;
 
@@ -226,7 +253,10 @@ typedef struct golpo_qjs_result {
   /* Same value the entry point returned. */
   int32_t code;
   /* GOLPO_QJS_OK: the value as compact UTF-8 JSON, or NULL (length 0) when
-   * the value is undefined. */
+   * the value is undefined. GOLPO_QJS_E_EXCEPTION (API version 4): for a
+   * thrown Error with own data properties `code`/`reason` (strings) or
+   * `retryAfterSeconds` (finite number), a JSON object of those, else
+   * NULL. */
   char *json;
   size_t json_len;
   /* Errors: the thrown Error's `name` ("" for non-Error values and for
@@ -252,6 +282,20 @@ typedef struct golpo_qjs_result {
   char *error_path;
   size_t error_path_len;
 } golpo_qjs_result;
+
+/* A request taken from the host bridge queue (API version 4). Buffers are
+ * malloc'd; release them with golpo_qjs_host_request_free. */
+typedef struct golpo_qjs_host_request {
+  /* Chosen by the shim: unique per sandbox, increasing from 1. */
+  uint32_t id;
+  /* Index of the member in definition order (golpo_qjs_host_define). */
+  int32_t member;
+  int32_t kind;  /* GOLPO_QJS_HOST_ASYNC or GOLPO_QJS_HOST_NOTIFY */
+  int32_t flags; /* GOLPO_QJS_HOST_FLAG_* (notify only) */
+  /* The arguments as a compact UTF-8 JSON array (NUL-terminated). */
+  char *args_json;
+  size_t args_len;
+} golpo_qjs_host_request;
 
 /* Returns GOLPO_QJS_API_VERSION of the compiled library. */
 int32_t golpo_qjs_api_version(void);
@@ -367,6 +411,104 @@ int32_t golpo_qjs_poll_result(golpo_qjs_sandbox *sandbox,
 /* Frees the buffers of `result` and zeroes it. Safe on a zeroed result and
  * on NULL. */
 void golpo_qjs_result_free(golpo_qjs_result *result);
+
+/*
+ * Host bridge (API version 4). How plugin code calls host services.
+ *
+ * Before any plugin code runs, the host defines its members with
+ * golpo_qjs_host_define and calls golpo_qjs_host_install once. This creates
+ * the global `host`: a frozen object with a null prototype whose own
+ * enumerable, non-writable properties are the members (a dotted name such
+ * as "storage.get" creates a frozen null-prototype namespace object
+ * `host.storage`). Each member is a frozen native function whose only state
+ * is its index; `globalThis.host` is non-writable and non-configurable. The
+ * plugin can wreck its own globals (Promise, Object.prototype, Function
+ * .prototype) but cannot reach request ids, resolving functions or the
+ * queue, which live in this shim outside the JS heap's reach.
+ *
+ * Calling an async member: the arguments are serialised as a JSON array by
+ * the structural serializer (same rules and limits as values leaving the
+ * sandbox; trailing undefined arguments are dropped, others become null);
+ * a refusal returns a promise rejected with an Error {name: "PluginError",
+ * code: "plugin-fault", reason: "output-limit" | "invalid-output", message}
+ * without reaching the host. Beyond GOLPO_QJS_MAX_HOST_PENDING outstanding
+ * requests or GOLPO_QJS_MAX_HOST_QUEUED_BYTES waiting bytes the promise is
+ * rejected the same way with reason "host-call-limit". Otherwise a request
+ * is queued and a pending promise (the realm's intrinsic Promise) returned.
+ *
+ * Calling a notify member never throws for its arguments and returns
+ * undefined: the first argument (a string is cut to
+ * GOLPO_QJS_NOTIFY_TEXT_BYTES) and the second are serialised under
+ * GOLPO_QJS_MAX_NOTIFY_BYTES, dropping the second and then the first if
+ * they do not fit (see the GOLPO_QJS_HOST_FLAG_* flags). Beyond
+ * GOLPO_QJS_MAX_NOTIFY_QUEUED queued entries an entry is dropped and
+ * counted (golpo_qjs_host_take_dropped).
+ *
+ * The host drains requests with golpo_qjs_host_next after every entry
+ * point, settles each async one at most once with golpo_qjs_host_settle,
+ * and drops everything outstanding with golpo_qjs_abandon when a call ends
+ * or is cancelled. golpo_qjs_sandbox_free drops everything too.
+ */
+
+/* Defines member `name` (`name_len` bytes: one or two segments joined by
+ * '.', each an ASCII letter followed by letters or digits, at most
+ * GOLPO_QJS_MAX_HOST_NAME_BYTES) of kind GOLPO_QJS_HOST_ASYNC or
+ * GOLPO_QJS_HOST_NOTIFY. Its index is the number of members defined
+ * before it. GOLPO_QJS_E_INVALID_ARGUMENT for a bad name or kind, a
+ * duplicate, a name that is both a function and a namespace, or more than
+ * GOLPO_QJS_MAX_HOST_MEMBERS; GOLPO_QJS_E_STATE after install or once
+ * plugin code ran. Runs no JS. */
+int32_t golpo_qjs_host_define(golpo_qjs_sandbox *sandbox, const char *name,
+                              size_t name_len, int32_t kind);
+
+/* Installs `host` with the defined members (possibly none). Once per
+ * sandbox and before any golpo_qjs_eval or golpo_qjs_call
+ * (GOLPO_QJS_E_STATE otherwise). Runs no plugin code. */
+int32_t golpo_qjs_host_install(golpo_qjs_sandbox *sandbox,
+                               golpo_qjs_result *out);
+
+/* Takes the oldest request not yet taken: GOLPO_QJS_OK with *out filled,
+ * or GOLPO_QJS_E_NOT_FOUND when there is none. A taken async request waits
+ * for golpo_qjs_host_settle; a taken notify entry is finished. Runs no
+ * JS. */
+int32_t golpo_qjs_host_next(golpo_qjs_sandbox *sandbox,
+                            golpo_qjs_host_request *out);
+
+/* Frees the buffers of `request` and zeroes it. Safe on NULL. */
+void golpo_qjs_host_request_free(golpo_qjs_host_request *request);
+
+/* Async requests not yet settled or abandoned (taken or not), or -1 for an
+ * invalid handle. */
+int32_t golpo_qjs_host_outstanding(golpo_qjs_sandbox *sandbox);
+
+/* Returns the number of notify entries dropped since the last call and
+ * resets it (-1 for an invalid or busy handle). */
+int64_t golpo_qjs_host_take_dropped(golpo_qjs_sandbox *sandbox);
+
+/*
+ * Settles the taken async request `id`. With `ok` 1, `json` (`len` bytes)
+ * is a JSON array holding exactly the result value, and the promise is
+ * resolved with it; with `ok` 0 it is a JSON array holding one object, and
+ * the promise is rejected with an Error (the realm's intrinsic
+ * Error.prototype) carrying that object's properties, named "PluginError"
+ * unless the object has a `name`. Values are built by the strict JSON
+ * reader (see "Values entering the sandbox"), so refusals give
+ * GOLPO_QJS_E_INVALID_ARGUMENT with a reason and leave the request
+ * waiting (settle it again, for example with an error). The request is
+ * removed before any JS runs; resolving may run plugin code (a `then`
+ * getter), under the limits. GOLPO_QJS_E_NOT_FOUND when no taken request
+ * with that id is waiting (never taken, already settled, abandoned): then
+ * nothing runs.
+ */
+int32_t golpo_qjs_host_settle(golpo_qjs_sandbox *sandbox, uint32_t id,
+                              int32_t ok, const char *json, size_t len,
+                              golpo_qjs_result *out);
+
+/* Drops, without running any code, the promise kept by golpo_qjs_call and
+ * every outstanding host request (their promises never settle; late
+ * settles find nothing). Used when a call ends, is cancelled or never
+ * settles. */
+int32_t golpo_qjs_abandon(golpo_qjs_sandbox *sandbox);
 
 /* Atomic (sequentially consistent) store and load of a cancel flag. Safe
  * from any thread at any time while the flag is alive; never touches a

@@ -6,6 +6,17 @@
 /// freed exactly once, by [QuickJsSandbox.free]; a [NativeFinalizer] frees it
 /// as a backstop if the owner is dropped without freeing (for example when
 /// the worker isolate dies).
+///
+/// Why the backstop cannot race with the worker (review of task 2.5): the
+/// finalizer is attached to the [QuickJsSandbox] object, which only the
+/// worker isolate references, and runs only once that object is
+/// unreachable. The object is [Finalizable], so it stays reachable for the
+/// whole of every method that passes its handle to native code: no
+/// finalizer can run while a shim entry point is executing. An explicit
+/// [QuickJsSandbox.free] detaches it after the shim confirmed the free, and
+/// the shim's own busy flag turns any overlap into a refusal
+/// (`GOLPO_QJS_E_STATE`: leak, never a double free). A worker killed while
+/// inside a native call dies only after that call returns.
 library;
 
 import 'dart:convert';
@@ -273,12 +284,122 @@ final class QuickJsSandbox implements Finalizable {
   /// Settles the promise kept by [call].
   SandboxResult poll() => _run((out) => golpo_qjs_poll_result(handle, out));
 
-  /// Frees the sandbox. Only the first call frees; later calls return
-  /// `GOLPO_QJS_OK` without touching native memory.
+  /// Defines host member [name] of [kind] (`GOLPO_QJS_HOST_ASYNC` or
+  /// `GOLPO_QJS_HOST_NOTIFY`) before [installHost] (status code).
+  int defineHost(String name, int kind) {
+    final n = NativeBytes(name);
+    try {
+      return golpo_qjs_host_define(_live, n.chars, n.length, kind);
+    } finally {
+      n.free();
+    }
+  }
+
+  /// Installs the frozen `host` global with the defined members; before
+  /// any plugin code runs.
+  SandboxResult installHost() =>
+      _run((out) => golpo_qjs_host_install(handle, out));
+
+  /// Takes the oldest queued host request, or null when there is none (or
+  /// the sandbox is unusable).
+  HostRequestRecord? nextHostRequest() {
+    _checkLive();
+    final out = calloc<golpo_qjs_host_request>();
+    try {
+      if (golpo_qjs_host_next(handle, out) != GOLPO_QJS_OK) return null;
+      final r = out.ref;
+      return HostRequestRecord(
+        id: r.id,
+        member: r.member,
+        kind: r.kind,
+        flags: r.flags,
+        argsJson: _text(r.args_json, r.args_len) ?? '[]',
+      );
+    } finally {
+      golpo_qjs_host_request_free(out);
+      calloc.free(out);
+    }
+  }
+
+  /// Async host requests not yet settled or abandoned.
+  int get hostOutstanding => golpo_qjs_host_outstanding(_live);
+
+  /// Notify entries dropped since the last read (resets the count).
+  int takeDroppedNotifications() {
+    final n = golpo_qjs_host_take_dropped(_live);
+    return n < 0 ? 0 : n;
+  }
+
+  /// Settles taken host request [id]: resolves with the single value in the
+  /// JSON array [json] when [ok], else rejects with an error built from
+  /// the single object in it.
+  SandboxResult settleHost(int id, {required bool ok, required String json}) {
+    final j = NativeBytes(json);
+    try {
+      return _run(
+        (out) => golpo_qjs_host_settle(
+          handle,
+          id,
+          ok ? 1 : 0,
+          j.chars,
+          j.length,
+          out,
+        ),
+      );
+    } finally {
+      j.free();
+    }
+  }
+
+  /// Drops the kept call promise and every outstanding host request
+  /// without running code (status code).
+  int abandon() => golpo_qjs_abandon(_live);
+
+  /// Frees the sandbox. Only the first successful call frees; later calls
+  /// return `GOLPO_QJS_OK` without touching native memory.
+  ///
+  /// The state stays truthful (review of task 2.5): when the shim refuses
+  /// because the sandbox is inside an entry point on another thread
+  /// (`GOLPO_QJS_E_STATE`, impossible for the single owning isolate, which
+  /// cannot be inside a native call while it runs this), nothing was freed,
+  /// [isFreed] stays false and the finalizer stays attached as the
+  /// backstop, so the sandbox is neither leaked silently nor freed twice.
   int free() {
     if (_freed) return GOLPO_QJS_OK;
+    final code = golpo_qjs_sandbox_free(handle);
+    if (code == GOLPO_QJS_E_STATE) return code;
+    // OK, or INVALID_HANDLE (nothing left to free): either way the handle
+    // is dead and the finalizer must never see it.
     _freed = true;
     _finalizer.detach(this);
-    return golpo_qjs_sandbox_free(handle);
+    return code;
   }
+}
+
+/// One request taken from the sandbox's host bridge queue
+/// (`golpo_qjs_host_request`).
+final class HostRequestRecord {
+  const HostRequestRecord({
+    required this.id,
+    required this.member,
+    required this.kind,
+    required this.flags,
+    required this.argsJson,
+  });
+
+  /// Chosen by the shim; unique per sandbox, increasing from 1.
+  final int id;
+
+  /// Index of the member in definition order.
+  final int member;
+
+  /// `GOLPO_QJS_HOST_ASYNC` or `GOLPO_QJS_HOST_NOTIFY`.
+  final int kind;
+
+  /// `GOLPO_QJS_HOST_FLAG_*` of a notify entry.
+  final int flags;
+
+  /// The arguments as a JSON array, serialised by the structural
+  /// serializer.
+  final String argsJson;
 }

@@ -10,6 +10,9 @@ library;
 
 import 'dart:ffi' as ffi;
 
+@ffi.Native<ffi.Int32 Function(ffi.Pointer<golpo_qjs_sandbox>)>()
+external int golpo_qjs_abandon(ffi.Pointer<golpo_qjs_sandbox> sandbox);
+
 @ffi.Native<ffi.Int32 Function()>()
 external int golpo_qjs_api_version();
 
@@ -61,6 +64,75 @@ external int golpo_qjs_flag_load(ffi.Pointer<ffi.Int32> flag);
 
 @ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Int32>, ffi.Int32)>()
 external void golpo_qjs_flag_store(ffi.Pointer<ffi.Int32> flag, int value);
+
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<golpo_qjs_sandbox>,
+    ffi.Pointer<ffi.Char>,
+    ffi.Size,
+    ffi.Int32,
+  )
+>()
+external int golpo_qjs_host_define(
+  ffi.Pointer<golpo_qjs_sandbox> sandbox,
+  ffi.Pointer<ffi.Char> name,
+  int name_len,
+  int kind,
+);
+
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<golpo_qjs_sandbox>,
+    ffi.Pointer<golpo_qjs_result>,
+  )
+>()
+external int golpo_qjs_host_install(
+  ffi.Pointer<golpo_qjs_sandbox> sandbox,
+  ffi.Pointer<golpo_qjs_result> out,
+);
+
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<golpo_qjs_sandbox>,
+    ffi.Pointer<golpo_qjs_host_request>,
+  )
+>()
+external int golpo_qjs_host_next(
+  ffi.Pointer<golpo_qjs_sandbox> sandbox,
+  ffi.Pointer<golpo_qjs_host_request> out,
+);
+
+@ffi.Native<ffi.Int32 Function(ffi.Pointer<golpo_qjs_sandbox>)>()
+external int golpo_qjs_host_outstanding(ffi.Pointer<golpo_qjs_sandbox> sandbox);
+
+@ffi.Native<ffi.Void Function(ffi.Pointer<golpo_qjs_host_request>)>()
+external void golpo_qjs_host_request_free(
+  ffi.Pointer<golpo_qjs_host_request> request,
+);
+
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<golpo_qjs_sandbox>,
+    ffi.Uint32,
+    ffi.Int32,
+    ffi.Pointer<ffi.Char>,
+    ffi.Size,
+    ffi.Pointer<golpo_qjs_result>,
+  )
+>()
+external int golpo_qjs_host_settle(
+  ffi.Pointer<golpo_qjs_sandbox> sandbox,
+  int id,
+  int ok,
+  ffi.Pointer<ffi.Char> json,
+  int len,
+  ffi.Pointer<golpo_qjs_result> out,
+);
+
+@ffi.Native<ffi.Int64 Function(ffi.Pointer<golpo_qjs_sandbox>)>()
+external int golpo_qjs_host_take_dropped(
+  ffi.Pointer<golpo_qjs_sandbox> sandbox,
+);
 
 @ffi.Native<
   ffi.Int32 Function(
@@ -136,7 +208,7 @@ external int golpo_qjs_set_cpu_budget(
   int budget_us,
 );
 
-const int GOLPO_QJS_API_VERSION = 3;
+const int GOLPO_QJS_API_VERSION = 4;
 
 const int GOLPO_QJS_DETAIL_ARRAY_HOLE = 7;
 
@@ -194,19 +266,43 @@ const int GOLPO_QJS_GLOBAL_FUNCTION = 1;
 
 const int GOLPO_QJS_GLOBAL_NOT_FUNCTION = 3;
 
+const int GOLPO_QJS_HOST_ASYNC = 0;
+
+const int GOLPO_QJS_HOST_FLAG_FIELDS_DROPPED = 2;
+
+const int GOLPO_QJS_HOST_FLAG_REFUSED = 4;
+
+const int GOLPO_QJS_HOST_FLAG_TRUNCATED = 1;
+
+const int GOLPO_QJS_HOST_NOTIFY = 1;
+
 const int GOLPO_QJS_MAX_ARGS = 64;
 
 const int GOLPO_QJS_MAX_ARGS_BYTES = 2097152;
 
+const int GOLPO_QJS_MAX_HOST_MEMBERS = 32;
+
+const int GOLPO_QJS_MAX_HOST_NAME_BYTES = 64;
+
+const int GOLPO_QJS_MAX_HOST_PENDING = 64;
+
+const int GOLPO_QJS_MAX_HOST_QUEUED_BYTES = 4194304;
+
 const int GOLPO_QJS_MAX_MEMORY_LIMIT = 1073741824;
 
 const int GOLPO_QJS_MAX_NAME_BYTES = 256;
+
+const int GOLPO_QJS_MAX_NOTIFY_BYTES = 16384;
+
+const int GOLPO_QJS_MAX_NOTIFY_QUEUED = 256;
 
 const int GOLPO_QJS_MAX_PATH_BYTES = 512;
 
 const int GOLPO_QJS_MAX_SOURCE_BYTES = 67108864;
 
 const int GOLPO_QJS_MAX_STACK_SIZE = 8388608;
+
+const int GOLPO_QJS_MAX_THROWN_DETAIL_BYTES = 1024;
 
 const int GOLPO_QJS_MAX_VALUE_BYTES = 2097152;
 
@@ -217,6 +313,8 @@ const int GOLPO_QJS_MAX_VALUE_ITEMS = 5000;
 const int GOLPO_QJS_MIN_MEMORY_LIMIT = 1048576;
 
 const int GOLPO_QJS_MIN_STACK_SIZE = 32768;
+
+const int GOLPO_QJS_NOTIFY_TEXT_BYTES = 8192;
 
 const int GOLPO_QJS_OK = 0;
 
@@ -243,6 +341,41 @@ const int GOLPO_QJS_REASON_TOO_LARGE = 7;
 const int GOLPO_QJS_REASON_TOO_MANY_ITEMS = 6;
 
 const int GOLPO_QJS_REASON_UNSUPPORTED_TYPE = 3;
+
+final class golpo_qjs_host_request extends ffi.Struct {
+  @ffi.Uint32()
+  external int id;
+
+  @ffi.Int32()
+  external int member;
+
+  @ffi.Int32()
+  external int kind;
+
+  @ffi.Int32()
+  external int flags;
+
+  external ffi.Pointer<ffi.Char> args_json;
+
+  @ffi.Size()
+  external int args_len;
+
+  static ffi.Pointer<golpo_qjs_host_request> $allocate(
+    ffi.Allocator $allocator, {
+    required int id,
+    required int member,
+    required int kind,
+    required int flags,
+    required ffi.Pointer<ffi.Char> args_json,
+    required int args_len,
+  }) => $allocator<golpo_qjs_host_request>()
+    ..ref.id = id
+    ..ref.member = member
+    ..ref.kind = kind
+    ..ref.flags = flags
+    ..ref.args_json = args_json
+    ..ref.args_len = args_len;
+}
 
 final class golpo_qjs_result extends ffi.Struct {
   @ffi.Int32()
