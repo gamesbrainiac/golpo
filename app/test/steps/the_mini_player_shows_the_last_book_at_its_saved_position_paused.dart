@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/library_harness.dart';
 import '../support/player_harness.dart';
+import '../support/player_ui_harness.dart' show byTooltipMessage;
 import '../support/restore_harness.dart';
 
 /// Usage: the mini player shows the last book at its saved position, paused
@@ -16,8 +17,8 @@ Future<void> theMiniPlayerShowsTheLastBookAtItsSavedPositionPaused(
   expect(bar, findsOneWidget);
   expect(find.descendant(of: bar, matching: find.text('Dune')), findsWidgets);
   // Paused: the button offers Play, and nothing sounds.
-  expect(find.byTooltip('Play'), findsOneWidget);
-  expect(find.byTooltip('Pause'), findsNothing);
+  expect(byTooltipMessage('Play'), findsOneWidget);
+  expect(byTooltipMessage('Pause'), findsNothing);
   expect(testPlayer.backend.status.playing, isFalse);
   expect(testPlayer.backend.callsNamed('play'), isEmpty);
   final state = appEngine(tester).state;

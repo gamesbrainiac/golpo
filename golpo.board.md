@@ -117,6 +117,9 @@ agents:
   ply-307: { model: sonnet, role: builder }
   plg-208: { model: opus, role: builder }
   lib-312: { model: sonnet, role: builder }
+  plg-209: { model: sonnet, role: builder }
+  lib-314: { model: sonnet, role: builder }
+  lib-110: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1510,17 +1513,24 @@ Log:
 - 2026-12-10T02:07:45Z lib-109: done
 
 ### LIB-110 Add missing-file row state with relocate and remove actions, accessible labels
-status: backlog
+status: doing
+agent: lib-110
+lease: 2026-12-10T04:40:00Z
 depends: LIB-109, LIB-302, LIB-116
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
+updated: 2026-12-10T03:55:00Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget test for relocate keeps progress, semantics test passes)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:54:51Z lead: moved to ready
+- 2026-12-10T03:55:00Z lib-110: claimed
 
 ### LIB-111 Implement backup export (versioned JSON zip, no audio) with a `BackupSection` registry so other features add optional sections with empty-library and no-space handling
 status: done
@@ -2219,25 +2229,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-312 Implement delete with confirmation that always removes the files, folder counts, unloading a loaded book through `BookLauncher`, and failure handling
-status: doing
+status: done
 agent: lib-312
-lease: 2026-12-10T04:18:59Z
 depends: LIB-303, LIB-103, LIB-317, LIB-318
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-10T03:33:59Z
+updated: 2026-12-10T03:50:54Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (deletion tests with fake file system pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (deletion tests with fake file system pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:19:49Z lead: moved to ready
 - 2026-12-10T03:20:51Z lib-312: claimed
 - 2026-12-10T03:33:59Z lib-312: heartbeat
+- 2026-12-10T03:50:50Z lib-312: checked acceptance item 1
+- 2026-12-10T03:50:51Z lib-312: checked acceptance item 2
+- 2026-12-10T03:50:53Z lib-312: delete flow: core LibraryDeleter, row actions menu, confirmation, 5 scenarios un-deferred
+- 2026-12-10T03:50:54Z lib-312: done
 
 ### LIB-313 Implement multi-select mode with bulk move, bind, mark finished and delete, accessible announcements
 status: backlog
@@ -2253,17 +2266,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-314 Build continue-listening card with a resume control that calls `BookLauncher` and fallback rules
-status: backlog
+status: doing
+agent: lib-314
+lease: 2026-12-10T04:34:31Z
 depends: LIB-303, LIB-105, LIB-318, LIB-317
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
+updated: 2026-12-10T03:49:31Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget tests for shown, hidden and deleted-book cases pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:49:09Z lead: moved to ready
+- 2026-12-10T03:49:31Z lib-314: claimed
 
 ### LIB-315 Implement per-book and total storage usage views, available offline
 status: backlog
@@ -3074,24 +3094,27 @@ Log:
 - 2026-12-10T01:53:10Z ply-306: done
 
 ### PLY-307 Add accessibility semantics for all controls and the adjustable scrubber
-status: doing
+status: done
 agent: ply-307
-lease: 2026-12-10T03:59:38Z
 depends: PLY-303
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
-updated: 2026-12-10T03:14:38Z
+updated: 2026-12-10T03:45:45Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (semantics scenarios green with the Flutter semantics tester)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (semantics scenarios green with the Flutter semantics tester)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:14:16Z lead: moved to ready
 - 2026-12-10T03:14:38Z ply-307: claimed
+- 2026-12-10T03:45:42Z ply-307: checked acceptance item 1
+- 2026-12-10T03:45:43Z ply-307: checked acceptance item 2
+- 2026-12-10T03:45:43Z ply-307: accessibility semantics and adjustable scrubber done, commits 7113c70 and efb2737
+- 2026-12-10T03:45:45Z ply-307: done
 
 ### PLY-308 Add text-scaling and small-screen layouts and the in-player error state
 status: done
@@ -4373,11 +4396,14 @@ Log:
 - 2026-12-10T03:38:59Z plg-208: done
 
 ### PLG-209 Implement idle unload after 5 minutes and an LRU cap of 6 loaded runtimes
-status: backlog
+status: doing
+agent: plg-209
+lease: 2026-12-10T04:30:17Z
 depends: PLG-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-10T03:45:17Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.9. Model tier: sonnet.
 
@@ -4385,18 +4411,30 @@ Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/runtime/idle_unload_test.dart
 - [ ] `make check` passes
 
+Log:
+- 2026-12-10T03:43:57Z lead: moved to ready
+- 2026-12-10T03:45:17Z plg-209: claimed
+
 ### PLG-210 Add the bounded per-plugin log store (`plugin_logs` Drift table, 1,000 entries / 512 KB per plugin) with call id and entry point fields
-status: backlog
+status: done
 depends: PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
+updated: 2026-12-10T04:00:01Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/logging/log_store_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/logging/log_store_test.dart
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T03:43:57Z lead: moved to ready
+- 2026-12-10T03:59:55Z plg-210: checked acceptance item 1
+- 2026-12-10T03:59:56Z plg-210: checked acceptance item 2
+- 2026-12-10T04:00:00Z plg-210: log store committed a02ee52; make check green after merging main
+- 2026-12-10T04:00:01Z plg-210: done
 
 ### PLG-211 Implement secret redaction applied before storage and export (secure-storage values, Authorization/Cookie/Set-Cookie, token-like query parameters, content keys)
 status: backlog

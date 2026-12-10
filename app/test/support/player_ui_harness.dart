@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
@@ -49,6 +50,15 @@ class PlayerScenario {
   /// Whether the book is a two-file book whose first file is missing, so
   /// loading it ends in an error.
   bool fileError = false;
+
+  /// The semantics tree, kept on for a scenario that has a screen reader on.
+  SemanticsHandle? screenReader;
+
+  /// The engine's position before the step under test acted.
+  Duration? positionBefore;
+
+  /// The semantics nodes the screen reader walked over, in order.
+  List<SemanticsNode> walked = const [];
 
   /// The held scrubber drag (finger down, not released), if any.
   TestGesture? scrubDrag;
@@ -242,3 +252,52 @@ Future<void> expectPlayerUsable(WidgetTester tester, String reason) async {
   }
   expect(tester.takeException(), isNull, reason: reason);
 }
+
+/// Turns the semantics tree on for the rest of the test, as a screen reader
+/// does. Does nothing when it is on already.
+void ensureScreenReader(WidgetTester tester) {
+  final scenario = playerScenario;
+  if (scenario.screenReader != null) return;
+  scenario.screenReader = tester.ensureSemantics();
+}
+
+/// Turns the screen reader off again. The last step of a scenario that turned
+/// it on calls this: the test framework fails a test that ends with the
+/// semantics tree held.
+void releaseScreenReader() {
+  playerScenario.screenReader?.dispose();
+  playerScenario.screenReader = null;
+}
+
+/// The semantics node of the widget with [key].
+SemanticsNode nodeOf(WidgetTester tester, Key key) =>
+    tester.getSemantics(find.byKey(key));
+
+/// What a screen reader or switch does to the node of [key]: performs
+/// [action] on it, failing when the node does not offer it.
+void performSemantics(WidgetTester tester, Key key, SemanticsAction action) {
+  final node = nodeOf(tester, key);
+  expect(
+    node.getSemanticsData().hasAction(action),
+    isTrue,
+    reason: '$key offers $action',
+  );
+  node.owner!.performAction(node.id, action);
+}
+
+/// The player's tooltip with [message]. The tooltip is for sighted users
+/// (long press, hover) and stays out of the semantics, which carry the label
+/// once, so `find.byTooltip` (which looks at the semantics) does not see it.
+Finder byTooltipMessage(String message) => find.byWidgetPredicate(
+  (widget) => widget is Tooltip && widget.message == message,
+  description: 'Tooltip "$message"',
+);
+
+/// The transport controls in the order a screen reader moves over them.
+const transportKeys = [
+  playerPreviousChapterKey,
+  playerSkipBackKey,
+  playerPlayPauseKey,
+  playerSkipForwardKey,
+  playerNextChapterKey,
+];

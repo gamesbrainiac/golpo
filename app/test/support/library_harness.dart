@@ -6,12 +6,14 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/library/delete_book.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library/testing.dart';
 
 import 'player_harness.dart';
+import 'test_file_system.dart';
 
 String? _storageDir;
 
@@ -206,6 +208,7 @@ List<Override> libraryOverrides({Override? database, String? storagePath}) {
             : null;
       },
     ),
+    libraryFileSystemProvider.overrideWithValue(testFileSystem),
     scanExistenceCheckerProvider.overrideWithValue(_testChecker()),
     bookExistenceCheckerProvider.overrideWithValue(_testChecker()),
     ...playerOverrides(),

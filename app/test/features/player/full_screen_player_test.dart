@@ -35,7 +35,7 @@ void main() {
     await tester.tap(find.byKey(playerPlayPauseKey));
     await settlePlayer(tester);
     expect(_backend.status.playing, isFalse);
-    expect(find.byTooltip('Play'), findsOneWidget);
+    expect(byTooltipMessage('Play'), findsOneWidget);
 
     await tester.tap(find.byKey(playerSkipForwardKey));
     await settlePlayer(tester);
@@ -91,13 +91,13 @@ void main() {
     final handle = tester.ensureSemantics();
     await ensurePlayerOpen(tester);
     for (final label in ['Close player', 'Previous chapter', 'Next chapter']) {
-      expect(find.byTooltip(label), findsOneWidget, reason: label);
+      expect(byTooltipMessage(label), findsOneWidget, reason: label);
     }
     for (final label in [
       'Skip back 15 seconds',
       'Pause',
       'Skip forward 30 seconds',
-      'Playback speed, 1.0×',
+      'Speed, 1.0 times',
       'Sleep timer',
       'Bookmarks',
       'Audio output, Phone',
