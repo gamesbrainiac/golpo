@@ -10,7 +10,6 @@ Feature: Entry points are gated by capability
     Then the host never calls the entry point "acquire"
     And the plugin is never offered as an acquisition route
 
-  @wip @PLG-418
   Scenario: Texts entry points need the texts capability
     Given a plugin declaring only the capabilities "search" and "source"
     And the plugin also exports the entry points "searchTexts" and "getTextDownload"
@@ -18,7 +17,6 @@ Feature: Entry points are gated by capability
     And the host never calls the entry point "getTextDownload"
     And the plugin is never offered as a source of companion texts
 
-  @wip @PLG-418
   Scenario: Disabled texts plugin is not called
     Given a plugin declaring the capability "texts"
     And the user has disabled the plugin
