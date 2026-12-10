@@ -216,11 +216,10 @@ final class _Lab {
       clock: clock,
       wallClock: () => DateTime.utc(2026, 12, 10),
       observerFor: (id) => observers.putIfAbsent(id, RecordingObserver.new),
-      runtimeFactory: (bundle, members, observer) {
+      runtimeFactory: (bundle, observer) {
         final rt = PluginRuntime(
           bundle,
           limits: limits[bundle.pluginId] ?? _fast,
-          hostMembers: members,
           hostDispatcher: dispatcher,
           logSink: sink,
           observer: observer,
@@ -278,8 +277,8 @@ final class _Lab {
         capabilities: capabilities,
         bundlePath: file.path,
         sha256: _sha(file.readAsBytesSync()),
+        networkDomains: const ['example.org'],
       ),
-      hostMembers: const ['fetch'],
     );
     return id;
   }
@@ -1124,48 +1123,63 @@ void main() {
     // Records the scheduler's current rule (PLG-302 may change it): a plugin
     // that only ever throws deliberate `host.PluginError`s with the
     // non-fault codes of the taxonomy is never suspended, however often.
-    test('a plugin that only throws taxonomy codes is not suspended '
-        '(current rule: those exceptions do not count as faults)', () async {
-      final lab = _Lab();
-      final id = await lab.installSource('''
-        function hostile(code) {
-          const e = new Error('hostile ' + code);
-          e.code = code;
-          return e;
+    test(
+      'a plugin that only throws host.PluginError taxonomy codes is not '
+      'suspended, and a look-alike Error with a code counts as a fault',
+      () async {
+        final lab = _Lab();
+        final id = await lab.installSource('''
+        function search(code) { throw new host.PluginError(code, 'hostile ' + code); }
+        async function getDetails(code) {
+          throw new host.PluginError(code, 'hostile ' + code);
         }
-        function search(code) { throw hostile(code); }
-        async function getDetails(code) { throw hostile(code); }
       ''');
-      const codes = [
-        'auth-required',
-        'not-entitled',
-        'rate-limited',
-        'network',
-      ];
-      for (var i = 0; i < 3 * pluginFaultSuspendThreshold; i++) {
-        final code = codes[i % 4];
-        for (final entry in ['search', 'getDetails']) {
-          final result = await lab.call(id, entry, [code]);
-          expect(result, _fault(PluginFaultReason.exception));
-          expect(
-            (result! as PluginFault).thrown?.code,
-            code,
-            reason: '$entry throws the code and the host sees it',
-          );
+        const codes = [
+          'auth-required',
+          'not-entitled',
+          'rate-limited',
+          'network',
+        ];
+        for (var i = 0; i < 3 * pluginFaultSuspendThreshold; i++) {
+          final code = codes[i % 4];
+          for (final entry in ['search', 'getDetails']) {
+            final result = await lab.call(id, entry, [code]);
+            expect(
+              result,
+              isA<PluginReportedError>(),
+              reason: '$entry throws $code and the host reports it as such',
+            );
+          }
         }
-      }
-      expect(lab.scheduler.suspensionOf(id), isNull);
-      expect(
-        lab.obs(id).faults,
-        hasLength(6 * pluginFaultSuspendThreshold),
-        reason: 'recorded as faults events, but not counted',
-      );
-      // Any other code (or none) does count.
-      for (var i = 0; i < pluginFaultSuspendThreshold; i++) {
-        await lab.call(id, 'search', ['made-up']);
-      }
-      expect(lab.scheduler.suspensionOf(id), isNotNull);
-    });
+        expect(lab.scheduler.suspensionOf(id), isNull);
+        expect(
+          lab.obs(id).faults,
+          isEmpty,
+          reason: 'taxonomy errors are not reported as faults',
+        );
+        // Any other code does count.
+        for (var i = 0; i < pluginFaultSuspendThreshold; i++) {
+          await lab.call(id, 'search', ['made-up']);
+        }
+        expect(lab.scheduler.suspensionOf(id), isNotNull);
+
+        // An ordinary Error that merely carries a taxonomy code is not a
+        // PluginError: it is a fault and counts toward suspension.
+        final fake = await lab.installSource('''
+        function search(code) {
+          const e = new Error('look-alike ' + code);
+          e.code = code;
+          throw e;
+        }
+        function getDetails() { return 1; }
+      ''');
+        for (var i = 0; i < pluginFaultSuspendThreshold; i++) {
+          final result = await lab.call(fake, 'search', [codes[i % 4]]);
+          expect(result, _fault(PluginFaultReason.exception));
+        }
+        expect(lab.scheduler.suspensionOf(fake), isNotNull);
+      },
+    );
   });
 
   test('the fixtures are valid: the unknown shape of every fixture is '
