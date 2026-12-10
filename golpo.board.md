@@ -118,6 +118,7 @@ agents:
   plg-208: { model: opus, role: builder }
   lib-312: { model: sonnet, role: builder }
   plg-209: { model: sonnet, role: builder }
+  lib-314: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2220,25 +2221,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-312 Implement delete with confirmation that always removes the files, folder counts, unloading a loaded book through `BookLauncher`, and failure handling
-status: doing
+status: done
 agent: lib-312
-lease: 2026-12-10T04:18:59Z
 depends: LIB-303, LIB-103, LIB-317, LIB-318
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-10T03:33:59Z
+updated: 2026-12-10T03:50:54Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (deletion tests with fake file system pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (deletion tests with fake file system pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:19:49Z lead: moved to ready
 - 2026-12-10T03:20:51Z lib-312: claimed
 - 2026-12-10T03:33:59Z lib-312: heartbeat
+- 2026-12-10T03:50:50Z lib-312: checked acceptance item 1
+- 2026-12-10T03:50:51Z lib-312: checked acceptance item 2
+- 2026-12-10T03:50:53Z lib-312: delete flow: core LibraryDeleter, row actions menu, confirmation, 5 scenarios un-deferred
+- 2026-12-10T03:50:54Z lib-312: done
 
 ### LIB-313 Implement multi-select mode with bulk move, bind, mark finished and delete, accessible announcements
 status: backlog
@@ -2254,17 +2258,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-314 Build continue-listening card with a resume control that calls `BookLauncher` and fallback rules
-status: backlog
+status: doing
+agent: lib-314
+lease: 2026-12-10T04:34:31Z
 depends: LIB-303, LIB-105, LIB-318, LIB-317
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
+updated: 2026-12-10T03:49:31Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget tests for shown, hidden and deleted-book cases pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:49:09Z lead: moved to ready
+- 2026-12-10T03:49:31Z lib-314: claimed
 
 ### LIB-315 Implement per-book and total storage usage views, available offline
 status: backlog
