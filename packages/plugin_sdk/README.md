@@ -60,6 +60,10 @@ npm run docs:build -- --docs <dir> --out <dir>      # any docs folder and output
 
 Exit codes: `0` the pages were built; `1` the docs have problems, each printed as `<page>:<line>: <message>`, and nothing is written; `2` bad arguments. A page needs front matter with `title` and `targets` (the host API version, such as `"1.0"`). The build fails on a missing include, a path outside the repository, an include cycle, an unsupported Markdown construct or a broken link. Its Markdown conversion uses `markdown-it` (pinned), and the pages load no external resources. The generator is in `src/docs/`; tests are in `test/docs-build.test.ts`.
 
+## Generated reference pages (`docs:gen:host`)
+
+The pages in `docs/plugins/reference/` are generated from the SDK's sources and committed. `npm run docs:gen:host` writes `reference/host-api.md` from `types/host.d.ts` (read with the TypeScript compiler API) and `policy/limits.json`; `npm run docs:gen:host -- --check` writes nothing and exits `1` with `reference/host-api.md: generated content is out of date; run npm run docs:gen:host` when the committed page differs, which `npm run check` runs. Both take `--docs <docs/plugins dir>`; the repository root is `<docs>/../..`. Generation stops (exit `1`) when a member of `host` has no doc comment or a doc comment names a limit that `limits.json` lacks, so a new host function cannot ship undocumented. The shared plumbing (arguments, exit codes, drift report, Markdown helpers, compiler program) is `src/docs/gen-core.ts`, `gen-ts.ts` and `gen-limits.ts`; the host page is `gen-host.ts`; tests are in `test/docs-gen-host.test.ts`.
+
 ## Conformance suite (`golpo-plugin test --conformance`)
 
 `golpo-plugin test --conformance [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>]` tells you, before you

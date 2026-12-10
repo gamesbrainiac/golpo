@@ -49,7 +49,7 @@ export interface JsonObject {
 // Errors (section 5).
 
 /**
- * The five error codes (section 5.2). `auth-required`, `not-entitled`, `rate-limited` and `network` are
+ * The five error codes. `auth-required`, `not-entitled`, `rate-limited` and `network` are
  * not faults; `plugin-fault` means the plugin broke the contract or the sandbox limits and counts
  * toward suspension.
  */
@@ -66,7 +66,7 @@ export type AuthRequiredReason = 'cancelled' | 'sign-in-unavailable';
 /** Reasons of `not-entitled`: `not-found` (a plugin may use it): the store no longer lists the title. */
 export type NotEntitledReason = 'not-found';
 
-/** Reasons of `rate-limited`, all made by the host (section 5.4). A plugin gives none. */
+/** Reasons of `rate-limited`, all made by the host. A plugin gives none. */
 export type RateLimitedReason =
   | 'secure-storage-locked'
   | 'queue-full'
@@ -74,7 +74,7 @@ export type RateLimitedReason =
   | 'back-off'
   | 'sign-in-busy';
 
-/** Reasons of `network`, all made by the host (section 5.4). A plugin gives none. */
+/** Reasons of `network`, all made by the host. A plugin gives none. */
 export type NetworkReason =
   | 'offline'
   | 'insecure-scheme'
@@ -90,7 +90,7 @@ export type NetworkReason =
   | 'aborted'
   | 'invalid-json';
 
-/** Reasons of `plugin-fault`, all made by the host (section 5.4). A plugin's own reason on a `plugin-fault` is dropped. */
+/** Reasons of `plugin-fault`, all made by the host. A plugin's own reason on a `plugin-fault` is dropped. */
 export type PluginFaultReason =
   | 'invalid-request'
   | 'invalid-argument'
@@ -129,12 +129,15 @@ export type PluginErrorReason = PluginErrorReasons[PluginErrorCode];
  * (`maxPluginErrorMessageChars`) once the host reports it, with secrets replaced by `[redacted]`.
  */
 export interface PluginError<C extends PluginErrorCode = PluginErrorCode> extends Error {
+  /** The error code: test it to tell the kinds of failure apart. */
   readonly code: C;
+  /** Plain text for the log and for people, not for code to parse. */
   readonly message: string;
   /** Present only when a reason was given (by the plugin from its small vocabulary, or by the host). */
   readonly reason?: PluginErrorReasons[C];
-  /** Seconds to wait; the host honours it only for `rate-limited` (rounded up, at most 3600). */
+  /** Seconds to wait; the host honours it only for `rate-limited` (rounded up, at most 3600, `maxPluginRetryAfterSeconds`). */
   readonly retryAfterSeconds?: number;
+  /** Where the error was made, when the sandbox records it. */
   readonly stack?: string;
 }
 
@@ -158,8 +161,8 @@ export interface PluginErrorRetryOptions {
 }
 
 /**
- * `host.PluginError(code, message?, options?)`: call it with or without `new` and throw the result
- * (section 3.3, 5.1). Only the reasons a plugin may use are accepted: `cancelled` for `auth-required`
+ * `host.PluginError(code, message?, options?)`: call it with or without `new` and throw the result.
+ * Only the reasons a plugin may use are accepted: `cancelled` for `auth-required`
  * and `not-found` for `not-entitled`; any other reason is dropped by the host. A thrown value that is
  * not a `PluginError`, and `plugin-fault`, are reported as a fault with reason `exception`. At run time
  * a `code` that is not a string, a `message` that is neither a string nor `undefined`, or options
@@ -276,9 +279,10 @@ export interface FetchResponse<Body> {
 /**
  * `host.fetch(url, options?)`: one HTTPS request to a host on `permissions.network`. Resolves for every
  * HTTP answer; rejects with a `PluginError` of code `network` (reasons in `NetworkReason`: offline,
- * `domain-not-allowed`, `insecure-scheme`, `timeout` after 20 seconds, ...) or `plugin-fault` reason
- * `invalid-request`. At most 6 requests run at once per plugin, 5 redirects are followed, and a body
- * over 2 MiB is refused with `response-too-large`.
+ * `domain-not-allowed`, `insecure-scheme`, `timeout`, ...) or `plugin-fault` reason
+ * `invalid-request`. At most 6 requests run at once per plugin (`fetchMaxConcurrent`), 5 redirects are
+ * followed (`fetchMaxRedirects`), the call fails with `timeout` after 20 seconds (`fetchDeadlineMs`), and a
+ * body over 2 MiB (`maxPluginValueBytes`) is refused with `response-too-large`.
  */
 export interface HostFetch {
   (
@@ -298,7 +302,7 @@ export interface HostFetch {
 
 /**
  * `host.storage`: the plugin's private key-value store (persists across restarts and updates, wiped
- * on removal). Keys are 1 to 256 UTF-16 units without NUL or lone surrogates; 1 MiB in total
+ * on removal). Keys are 1 to 256 UTF-16 units (`maxStorageKeyChars`) without NUL or lone surrogates; 1 MiB in total
  * (`pluginStorageQuotaBytes`), 1000 entries (`maxStorageEntries`). Failures reject with `plugin-fault`
  * reasons `invalid-argument`, `storage-quota` or `host-error`.
  */
@@ -316,10 +320,11 @@ export interface HostStorage {
 /**
  * `host.secureStorage`: a private store in the platform keychain, granted only with
  * `permissions.secureStorage: true`. Keys are 1 to 64 characters of `A-Z a-z 0-9 _ -`
- * (`maxSecureStorageKeyChars`), values strings of at most 8 KiB of UTF-8, at most 32 entries.
+ * (`maxSecureStorageKeyChars`), values strings of at most 8 KiB of UTF-8 (`maxSecureStorageValueBytes`), at most 32 entries
+ * (`maxSecureStorageEntries`).
  * Failures reject with `plugin-fault` reasons `invalid-argument`, `storage-quota`,
  * `secure-storage-unavailable` or `host-error`, or `rate-limited` reason `secure-storage-locked`
- * (retry after 60 seconds).
+ * (retry after 60 seconds, `secureStorageLockedRetryAfterSeconds`).
  */
 export interface HostSecureStorage {
   /** The stored string, or `null`. */
@@ -344,21 +349,25 @@ export interface HostSettings {
 // ---------------------------------------------------------------------------
 // host.log (section 3.9).
 
-/** The structured part of a log entry: a JSON object of at most 4000 characters as JSON text; a larger or non-object `fields` is dropped. */
+/** The structured part of a log entry: a JSON object of at most 4000 characters (`maxLogFieldsChars`) as JSON text; a larger or non-object `fields` is dropped. */
 export type LogFields = JsonObject;
 
-/**
- * One log method: writes one entry to the plugin's own log and returns nothing (it does not wait). A
- * non-string message is written as its JSON text, a missing one as an empty string; the message is cut
- * to 2000 characters. Registered secrets are redacted.
- */
+/** One log method of `host.log`: `(message?, fields?)`. */
 export type LogMethod = (message?: JsonValue, fields?: LogFields) => void;
 
-/** `host.log`. */
+/**
+ * `host.log`: writes entries to the plugin's own log, at four levels. A method writes one entry and returns
+ * nothing (it does not wait). A non-string message is written as its JSON text, a missing one as an empty
+ * string; the message is cut to 2000 characters (`maxLogMessageChars`). Registered secrets are redacted.
+ */
 export interface HostLog {
+  /** Writes a `debug` entry: detail for tracing a problem. */
   readonly debug: LogMethod;
+  /** Writes an `info` entry: something that happened as expected. */
   readonly info: LogMethod;
+  /** Writes a `warn` entry: something unexpected that the plugin handled. */
   readonly warn: LogMethod;
+  /** Writes an `error` entry: something that failed. */
   readonly error: LogMethod;
 }
 

@@ -13,7 +13,7 @@ Every page targets host API 1.0. The `targets` field in each page's front matter
 
 ## Pages
 
-The list below is the plan. Each entry is plain text until its page is written.
+The list below is the plan. Each entry is plain text until its page is written, then it becomes a link.
 
 - Getting started: `guides/getting-started.md`, a first search plugin from an empty folder to an installed package
 - Capability guides: `guides/search.md`, `guides/source.md`, `guides/account.md`, `guides/metadata.md`, `guides/progress-sync.md`, `guides/texts.md`
@@ -22,7 +22,7 @@ The list below is the plan. Each entry is plain text until its page is written.
 - Publishing: `guides/publishing.md`
 - Troubleshooting: `guides/troubleshooting.md`
 - Glossary: `guides/glossary.md`
-- Reference (generated from the SDK types and schemas): `reference/manifest.md`, `reference/host-api.md`, `reference/entry-points.md`, `reference/errors.md`, `reference/limits.md`
+- Reference (generated from the SDK types and schemas): `reference/manifest.md`, [reference/host-api.md](reference/host-api.md), `reference/entry-points.md`, `reference/errors.md`, `reference/limits.md`
 
 Complete example plugins live in `examples/`. Guides include their code from there instead of copying it.
 
