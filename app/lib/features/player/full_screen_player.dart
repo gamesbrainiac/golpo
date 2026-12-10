@@ -9,6 +9,7 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
+import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
@@ -701,7 +702,7 @@ class _ChapterButton extends StatelessWidget {
   }
 }
 
-class _Transport extends StatelessWidget {
+class _Transport extends ConsumerWidget {
   const _Transport({
     required this.state,
     required this.engine,
@@ -715,8 +716,13 @@ class _Transport extends StatelessWidget {
   final int? chapterIndex;
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, box) => _row(context, box.maxWidth));
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Rebuilds when an interval is changed in the playback settings.
+    ref.watch(playbackSettingsChangesProvider);
+    return LayoutBuilder(
+      builder: (context, box) => _row(context, box.maxWidth),
+    );
+  }
 
   Widget _row(BuildContext context, double width) {
     final palette =

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
+import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -55,6 +56,8 @@ class MiniPlayer extends ConsumerWidget {
         ? 'Loading…'
         : (state.chapterTitle ?? _nonEmpty(book?.author));
     final playing = state.isPlaying;
+    // Rebuilds when the interval is changed in the playback settings.
+    ref.watch(playbackSettingsChangesProvider);
     final forward = engine.skipForwardInterval.inSeconds;
     final location = book?.coverLocation;
     final coverBytes = location == null
@@ -165,7 +168,10 @@ class MiniPlayer extends ConsumerWidget {
                     ),
                     _MiniButton(
                       buttonKey: miniPlayerSkipForwardKey,
-                      icon: Icons.forward_30,
+                      icon: _forwardIcons[forward],
+                      glyph: _forwardIcons.containsKey(forward)
+                          ? null
+                          : _SkipNumber(seconds: forward),
                       label: 'Skip forward $forward seconds',
                       onPressed: () => unawaited(engine.skipForward()),
                     ),
@@ -183,17 +189,64 @@ class MiniPlayer extends ConsumerWidget {
 
 String? _nonEmpty(String? text) => (text == null || text.isEmpty) ? null : text;
 
+/// The Material icons that carry their own number; any other interval draws
+/// its number in a [_SkipNumber].
+const _forwardIcons = <int, IconData>{
+  5: Icons.forward_5,
+  10: Icons.forward_10,
+  30: Icons.forward_30,
+};
+
+/// A forward arrow with [seconds] in it, for intervals Material has no icon
+/// for.
+class _SkipNumber extends StatelessWidget {
+  const _SkipNumber({required this.seconds});
+
+  final int seconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox.square(
+      dimension: 24,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Transform.flip(flipX: true, child: const Icon(Icons.replay)),
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1,
+              child: Text(
+                '$seconds',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 8,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MiniButton extends StatelessWidget {
   const _MiniButton({
     required this.buttonKey,
-    required this.icon,
+    this.icon,
+    this.glyph,
     required this.label,
     required this.onPressed,
   });
 
   /// The key of the button itself, so a finder lands on the node that is read.
   final Key buttonKey;
-  final IconData icon;
+
+  /// The icon, unless [glyph] draws it.
+  final IconData? icon;
+  final Widget? glyph;
   final String label;
   final VoidCallback onPressed;
 
@@ -205,7 +258,9 @@ class _MiniButton extends StatelessWidget {
       excludeFromSemantics: true,
       child: IconButton(
         key: buttonKey,
-        icon: Icon(icon, semanticLabel: label),
+        icon: glyph == null
+            ? Icon(icon, semanticLabel: label)
+            : Semantics(label: label, excludeSemantics: true, child: glyph),
         onPressed: onPressed,
         constraints: const BoxConstraints(
           minWidth: GolpoSizes.minTapTarget,

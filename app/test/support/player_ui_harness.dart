@@ -1,8 +1,11 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
+import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -59,6 +62,9 @@ class PlayerScenario {
 
   /// The semantics nodes the screen reader walked over, in order.
   List<SemanticsNode> walked = const [];
+
+  /// The semantics node a screen reader focused on the settings screen.
+  SemanticsNode? focusedNode;
 
   /// The held scrubber drag (finger down, not released), if any.
   TestGesture? scrubDrag;
@@ -301,3 +307,40 @@ const transportKeys = [
   playerSkipForwardKey,
   playerNextChapterKey,
 ];
+
+/// Opens the playback settings from the Settings tab, as a user does, unless
+/// they are open already.
+Future<void> openPlaybackSettings(WidgetTester tester) async {
+  await ensureGolpoApp(tester);
+  if (find.byKey(skipBackRowKey).evaluate().isNotEmpty) return;
+  if (find.byKey(playbackSettingsRowKey).evaluate().isEmpty) {
+    await tester.tap(navDestination('Settings'));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byKey(playbackSettingsRowKey));
+  await tester.pumpAndSettle();
+}
+
+/// What a screen reader says for [node]: its label, then "on" or "off" when
+/// it is a switch.
+String spokenText(SemanticsNode node) {
+  final data = node.getSemanticsData();
+  final state = switch (data.flagsCollection.isToggled) {
+    Tristate.isTrue => ', on',
+    Tristate.isFalse => ', off',
+    Tristate.none => '',
+  };
+  return '${data.label}$state';
+}
+
+/// Taps the skip row at [rowKey] and then the choice of [seconds].
+Future<void> chooseSkipInterval(
+  WidgetTester tester,
+  Key rowKey,
+  int seconds,
+) async {
+  await tester.tap(find.byKey(rowKey));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(skipOptionKey(seconds)));
+  await tester.pumpAndSettle();
+}

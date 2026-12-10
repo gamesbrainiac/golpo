@@ -81,6 +81,7 @@ final class MediaSessionController {
   final bool Function(String path) _coverExists;
   MediaSessionOptions _options;
   StreamSubscription<PlaybackState>? _subscription;
+  StreamSubscription<void>? _settings;
   MediaSessionItem? _item;
   MediaSessionState? _state;
   bool _stopped = false;
@@ -102,6 +103,7 @@ final class MediaSessionController {
   /// Starts following the engine and publishes its current state.
   void start() {
     _subscription ??= engine.states.listen(_onEngine);
+    _settings ??= engine.settingsChanges.listen((_) => refresh());
     _onEngine(engine.state);
   }
 
@@ -109,6 +111,8 @@ final class MediaSessionController {
   Future<void> dispose() async {
     await _subscription?.cancel();
     _subscription = null;
+    await _settings?.cancel();
+    _settings = null;
   }
 
   /// Changes the options (for example iOS chapter commands when the route
@@ -119,7 +123,7 @@ final class MediaSessionController {
   }
 
   /// Re-evaluates the engine state now, for changes that the engine does
-  /// not emit (the skip intervals changed in settings).
+  /// not emit; it runs by itself when the engine reports a settings change.
   void refresh() => _onEngine(engine.state);
 
   void _onEngine(PlaybackState s) {

@@ -52,6 +52,13 @@ abstract interface class PlaybackSettingsStore {
   /// Saves the mixing switch.
   Future<void> setMixWithOthers({required bool on});
 
+  /// Whether the next book starts when a book ends (queue first, then the
+  /// folder's next book); on when never set.
+  Future<bool> autoPlayNext();
+
+  /// Saves the auto-play switch.
+  Future<void> setAutoPlayNext({required bool on});
+
   /// Whether the notification permission was ever asked for; false when
   /// never set. Asked once, ever (see `NotificationPermissionPolicy`).
   Future<bool> notificationPermissionAsked();
@@ -73,6 +80,7 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   Duration _skipBack = defaultSkipBack;
   Duration _skipForward = defaultSkipForward;
   bool _mix = false;
+  bool _autoPlay = true;
   bool _asked = false;
 
   @override
@@ -113,6 +121,12 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
 
   @override
   Future<void> setMixWithOthers({required bool on}) async => _mix = on;
+
+  @override
+  Future<bool> autoPlayNext() async => _autoPlay;
+
+  @override
+  Future<void> setAutoPlayNext({required bool on}) async => _autoPlay = on;
 
   @override
   Future<bool> notificationPermissionAsked() async => _asked;

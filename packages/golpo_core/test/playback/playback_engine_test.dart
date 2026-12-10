@@ -2123,6 +2123,21 @@ void main() {
       expect(rig.backend.callsNamed('seek'), isEmpty);
     });
 
+    test('settings changes are announced once per changed value', () async {
+      final rig = Rig();
+      var heard = 0;
+      final sub = rig.engine.settingsChanges.listen((_) => heard++);
+      addTearDown(sub.cancel);
+      await rig.engine.setSkipForwardInterval(_s(45));
+      await rig.engine.setSkipForwardInterval(_s(45));
+      await rig.engine.setSkipBackInterval(_s(20));
+      await rig.engine.setSmartRewind(
+        SmartRewindPolicy.standard().withEnabled(false),
+      );
+      await pumpEventQueue();
+      expect(heard, 3);
+    });
+
     test('a changed interval applies to the next press and persists', () async {
       final rig = Rig();
       await rig.engine.load(_one);
@@ -2532,6 +2547,13 @@ final class _FailingSettings implements PlaybackSettingsStore {
 
   @override
   Future<void> setMixWithOthers({required bool on}) =>
+      Future.error(StateError('gone'));
+
+  @override
+  Future<bool> autoPlayNext() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setAutoPlayNext({required bool on}) =>
       Future.error(StateError('gone'));
 
   @override

@@ -13,6 +13,7 @@ class TestPlayer {
   late final FakeAudioBackend backend = FakeAudioBackend(
     clock,
     defaultDuration: const Duration(hours: 1),
+    maxVolume: 2,
   );
 
   /// File names (as stored, for example `a.mp3`) the book source reports as

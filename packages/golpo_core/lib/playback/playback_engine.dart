@@ -224,6 +224,7 @@ final class PlaybackEngine {
   );
   late final List<StreamSubscription<Object?>> _subscriptions;
   final _states = StreamController<PlaybackState>.broadcast();
+  final _settingsChanges = StreamController<void>.broadcast();
 
   PlaybackState _state = PlaybackState.initial;
 
@@ -258,6 +259,12 @@ final class PlaybackEngine {
   /// Emits every change of [state] (asynchronously, without replay). Closes
   /// on [dispose].
   Stream<PlaybackState> get states => _states.stream;
+
+  /// Emits when a setting that [states] do not carry changes: the skip
+  /// intervals, the smart rewind policy and volume boost (asynchronously,
+  /// without replay, once per call that changed a value). Lets the UI and the
+  /// media session refresh labels. Closes on [dispose].
+  Stream<void> get settingsChanges => _settingsChanges.stream;
 
   /// Whether a [load] was ever requested of this engine (or it was
   /// disposed). True from the moment [load] is called, before the load
@@ -437,8 +444,10 @@ final class PlaybackEngine {
   /// and never changes position or speed.
   Future<void> setVolumeBoost({required bool on}) {
     if (_disposed || !volumeBoostAvailable) return Future.value();
+    final changed = volumeBoost != on;
     _boost = on;
     _boostKnown = true;
+    if (changed) _settingsChanges.add(null);
     final write = _writeSetting(() => _settings.setVolumeBoost(on: on));
     final applied = _command(_Kind.volume, (gen) => _applyVolume());
     return Future.wait([write, applied]).then((_) {});
@@ -458,8 +467,10 @@ final class PlaybackEngine {
   /// that is already running.
   Future<void> setSmartRewind(SmartRewindPolicy policy) {
     if (_disposed) return Future.value();
+    final changed = _rewind != policy;
     _rewind = policy;
     _rewindKnown = true;
+    if (changed) _settingsChanges.add(null);
     return _writeSetting(() => _settings.setSmartRewind(policy));
   }
 
@@ -476,8 +487,10 @@ final class PlaybackEngine {
   Future<void> setSkipBackInterval(Duration interval) {
     checkSkipInterval(interval);
     if (_disposed) return Future.value();
+    final changed = _skipBack != interval;
     _skipBack = interval;
     _skipBackKnown = true;
+    if (changed) _settingsChanges.add(null);
     return _writeSetting(() => _settings.setSkipBack(interval));
   }
 
@@ -486,8 +499,10 @@ final class PlaybackEngine {
   Future<void> setSkipForwardInterval(Duration interval) {
     checkSkipInterval(interval);
     if (_disposed) return Future.value();
+    final changed = _skipForward != interval;
     _skipForward = interval;
     _skipForwardKnown = true;
+    if (changed) _settingsChanges.add(null);
     return _writeSetting(() => _settings.setSkipForward(interval));
   }
 
@@ -1055,6 +1070,7 @@ final class PlaybackEngine {
       await s.cancel();
     }
     await _states.close();
+    await _settingsChanges.close();
   }
 
   /// Pauses the loaded book, saves its position under its own id (recording

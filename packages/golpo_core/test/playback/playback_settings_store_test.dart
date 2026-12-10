@@ -79,6 +79,7 @@ void main() {
       expect(await store.volumeBoost(), isFalse);
       expect(await store.smartRewind(), SmartRewindPolicy.standard());
       expect(await store.mixWithOthers(), isFalse);
+      expect(await store.autoPlayNext(), isTrue);
       expect(await store.all(), isEmpty);
     });
 
@@ -98,6 +99,7 @@ void main() {
       await store.setVolumeBoost(on: true);
       await store.setSmartRewind(custom);
       await store.setMixWithOthers(on: true);
+      await store.setAutoPlayNext(on: false);
       expect(await store.notificationPermissionAsked(), isFalse);
       await store.setNotificationPermissionAsked();
 
@@ -108,8 +110,10 @@ void main() {
       expect(await again.volumeBoost(), isTrue);
       expect(await again.smartRewind(), custom);
       expect(await again.mixWithOthers(), isTrue);
+      expect(await again.autoPlayNext(), isFalse);
       expect(await again.notificationPermissionAsked(), isTrue);
       expect(await again.all(), {
+        'autoPlayNext': '0',
         'defaultSpeedHundredths': '140',
         'mixWithOthers': '1',
         'notificationPermissionAsked': '1',
@@ -122,6 +126,8 @@ void main() {
       expect(await store.volumeBoost(), isFalse);
       await again.setMixWithOthers(on: false);
       expect(await store.mixWithOthers(), isFalse);
+      await again.setAutoPlayNext(on: true);
+      expect(await store.autoPlayNext(), isTrue);
     });
 
     test(

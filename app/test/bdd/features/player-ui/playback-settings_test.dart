@@ -16,11 +16,11 @@ void main() {
     testWidgets('''Change the forward interval''', (tester) async {
       await theUserSetsSkipForwardToSecondsAndRestartsTheApp(tester, 45);
       await theSettingShowsAndThePlayersForwardButtonShows(tester, 45, 45);
-    }, tags: ['wip']);
+    });
     testWidgets('''Settings are accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theAutoplaySwitchIsFocused(tester);
       await itReads(tester, 'Auto-play next book, on');
-    }, tags: ['wip']);
+    });
   });
 }

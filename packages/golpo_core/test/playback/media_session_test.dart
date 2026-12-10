@@ -378,6 +378,17 @@ void main() {
       );
     });
 
+    test('a changed interval is published without a refresh call', () async {
+      h = _Harness();
+      await h.load(_plain);
+      await h.engine.setSkipForwardInterval(_s(45));
+      await pumpEventQueue();
+      expect(
+        h.port.state!.control(MediaSessionCommand.fastForward)!.label,
+        'Skip forward 45 seconds',
+      );
+    });
+
     test('equal items are never published twice', () async {
       h = _Harness();
       await h.play(_chaptered);

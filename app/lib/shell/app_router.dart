@@ -4,6 +4,7 @@ import 'package:golpo/features/library/library_folder_screen.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_screen.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
+import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/player/player_transition.dart';
 import 'package:golpo/features/search/search_screen.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
@@ -51,7 +52,18 @@ GoRouter buildRouter({String initialLocation = AppRoutes.library}) {
           ),
           _branch('search', AppRoutes.search, const SearchScreen()),
           _branch('downloads', AppRoutes.downloads, const DownloadsScreen()),
-          _branch('settings', AppRoutes.settings, const SettingsScreen()),
+          _branch(
+            'settings',
+            AppRoutes.settings,
+            const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: playbackSettingsRoutePath,
+                name: playbackSettingsRouteName,
+                builder: (context, state) => const PlaybackSettingsScreen(),
+              ),
+            ],
+          ),
         ],
       ),
     ],
