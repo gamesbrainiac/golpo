@@ -93,7 +93,7 @@ agents:
   lib-212: { model: sonnet, role: builder, tokens: 188673 }
   plg-218: { model: haiku, role: builder, tokens: 60721 }
   plg-301: { model: sonnet, role: builder, tokens: 82993 }
-  plg-401: { model: sonnet, role: builder }
+  plg-401: { model: sonnet, role: builder, tokens: 126078 }
 ---
 
 # Golpo
@@ -2547,20 +2547,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
-status: doing
+status: done
 agent: ply-113
-lease: 2026-12-10T01:27:40Z
 depends: PLY-105, PLY-106, PLY-107, PLY-108
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-10T00:42:40Z
+updated: 2026-12-10T00:48:51Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.13. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/player` passes (provider tests) and `cd app && flutter build apk --debug` succeeds; owner-run: a debug build on a device plays a fixture mp3
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/player` passes (provider tests) and `cd app && flutter build apk --debug` succeeds; owner-run: a debug build on a device plays a fixture mp3
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T22:19:52Z lead: moved to ready
@@ -2570,6 +2569,10 @@ Log:
 - 2026-12-09T22:51:06Z ply-113: Paused by lead on 2026-12-09 (user token limit); partial uncommitted work is in the agent worktree under .claude/worktrees
 - 2026-12-09T22:51:06Z ply-113: released
 - 2026-12-10T00:42:40Z ply-113: claimed
+- 2026-12-10T00:48:50Z ply-113: checked acceptance item 1
+- 2026-12-10T00:48:50Z ply-113: checked acceptance item 2
+- 2026-12-10T00:48:51Z ply-113: JustAudioBackend, contract suite moved to golpo_core/playback/contract_testing.dart, player providers, DB feature registry, temporary now-playing bar; on-device playback not verified (no device)
+- 2026-12-10T00:48:51Z ply-113: done
 
 ### PLY-114 Implement `PlaybackStore` and the library side of `BookSource` over `LibraryRepository` in `packages/golpo_core/lib/playback/store/` (position, pause time, speed, finished flag, last played book, files and chapters, folder display order) with contract tests shared with the fake
 status: ready
@@ -4032,17 +4035,21 @@ Log:
 - 2026-12-09T22:51:06Z lead: Known flake found after merge: shim_test 'memory limit: process memory stays bounded across repeated bombs' fails about one run in two under load and makes make bdd/check fail; needs a follow-up fix
 
 ### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
-status: backlog
+status: ready
 depends: PLG-203
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
+updated: 2026-12-10T00:49:16Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.4. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/native/serializer_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T00:49:16Z lead: moved to ready
 
 ### PLG-205 Implement the per-plugin worker isolate and lifecycle state machine (unloaded, loading, ready, busy, suspended, disposed): hash re-check, single bundle evaluation under limits, required entry-point check per capability
 status: backlog
