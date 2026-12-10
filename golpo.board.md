@@ -142,6 +142,7 @@ agents:
   plg-304: { model: sonnet, role: builder }
   plg-403: { model: opus, role: builder }
   plg-118: { model: opus, role: builder }
+  plg-308: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -4259,17 +4260,23 @@ Log:
 - 2026-12-10T06:50:06Z plg-117: done
 
 ### PLG-118 Implement `permissions.signIn` validation in `packages/golpo_core/lib/src/plugins/`: required and non-empty with `account`, forbidden without it, exact host names each matched by the network allowlist, recorded for consent and the sign-in service
-status: backlog
+status: doing
+agent: plg-118
+lease: 2026-12-10T07:56:25Z
 depends: PLG-117, PLG-104
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
+updated: 2026-12-10T07:11:25Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.18. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/plugins/sign_in_domains_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T07:11:25Z plg-118: claimed
 
 ### PLG-119 Make the unpacked-source adapter request `signature` and the icon beside the manifest and treat only 404, 410 or an absent release asset as unsigned, failing every other outcome with `package.signature-unavailable` before anything is staged
 status: backlog
@@ -4827,12 +4834,12 @@ Log:
 ### PLG-307 Implement `host.secureStorage` (`get`, `set`, `remove`) over the keychain/keystore with `golpo.plugin.<id>.` namespacing, this-device-only accessibility, backup exclusion and 32 x 8 KB quota
 status: doing
 agent: plg-307
-lease: 2026-12-10T07:38:11Z
+lease: 2026-12-10T07:53:45Z
 depends: PLG-302
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T06:53:11Z
+updated: 2026-12-10T07:08:45Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.7. Model tier: opus.
 
@@ -4843,19 +4850,28 @@ Acceptance:
 Log:
 - 2026-12-10T06:37:47Z lead: moved to ready
 - 2026-12-10T06:53:11Z plg-307: claimed
+- 2026-12-10T06:57:34Z plg-307: heartbeat
+- 2026-12-10T07:02:22Z plg-307: heartbeat
+- 2026-12-10T07:08:45Z plg-307: heartbeat
 
 ### PLG-308 Implement `host.settings.get`/`all` with declared defaults and `host.log.debug|info|warn|error` wired to the log store
-status: backlog
+status: doing
+agent: plg-308
+lease: 2026-12-10T07:44:20Z
 depends: PLG-302, PLG-211
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, host services
+updated: 2026-12-10T06:59:20Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.8. Model tier: haiku.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/services/settings_log_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T06:59:20Z plg-308: claimed
 
 ### PLG-309 Network security tests: undeclared domain, HTTP, redirect off allowlist, DNS rebinding to private addresses, IPv6 loopback, IPv4-mapped and NAT64 embedded private addresses, Authorization on a cross-host redirect, Host/Proxy header smuggling, cross-plugin cookie isolation, oversized and slow-loris responses
 status: backlog
@@ -4972,24 +4988,28 @@ Log:
 - 2026-12-10T06:30:25Z plg-402: done
 
 ### PLG-403 Add `DownloadDescriptor` and `ContentKey` types with validation: allowlisted HTTPS file URLs, cipher scheme set `aes-128-ctr`/`aes-256-ctr`/`aes-256-gcm`, key and IV lengths
-status: doing
+status: done
 agent: plg-403
-lease: 2026-12-10T07:39:24Z
 depends: PLG-402, PLG-104
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T06:54:24Z
+updated: 2026-12-10T07:11:07Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.3. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/download_descriptor_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/download_descriptor_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T06:48:45Z plg-403: claimed
 - 2026-12-10T06:54:24Z plg-403: heartbeat
+- 2026-12-10T06:58:53Z plg-403: heartbeat
+- 2026-12-10T07:11:07Z plg-403: checked acceptance item 1
+- 2026-12-10T07:11:07Z plg-403: checked acceptance item 2
+- 2026-12-10T07:11:07Z plg-403: DownloadDescriptor/ContentKey validation in contracts/download_descriptor.dart; 304 tests; make check green (3240b9f + merge 60a4e6a)
+- 2026-12-10T07:11:07Z plg-403: done
 
 ### PLG-404 Implement `PluginGateway` with typed, capability-gated methods `search`, `getDetails`, `getAccount`, `signIn`, `signOut`, `getDownload`, `lookupMetadata`, `pushProgress`, `pullProgress` and logging of dropped items
 status: backlog
