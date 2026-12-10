@@ -95,6 +95,7 @@ import 'installed_plugins.dart';
 import 'package_integrity.dart';
 import 'package_verifier.dart';
 import 'publisher_keys.dart';
+import 'rotation_source.dart';
 
 /// Whether a package whose bundle hashes to [bundleSha256] is revoked (the
 /// shipped revocation list of task 5.3 lists package hashes as well as
@@ -316,7 +317,10 @@ final class PluginInstaller {
       final PinAccepted decision;
       final InstalledPlugin? existing;
       try {
-        switch (await trustStore.evaluatePackage(verified)) {
+        switch (await trustStore.evaluatePackage(
+          verified,
+          rotationStatements: rotationStatementsOf(source),
+        )) {
           case final PinRefused refused:
             return PublisherRefused(refused);
           case final PinAccepted accepted:
@@ -452,6 +456,26 @@ final class PluginInstaller {
       orphanPins: [for (final r in orphans) r.read<String>('plugin_id')],
     );
   });
+
+  /// Runs [body] under this root's install lock, the one install commits
+  /// and [recover] take (the update path, task 5.6, commits under it).
+  Future<T> underRootLock<T>(Future<T> Function() body) =>
+      _state.lock.run(body);
+
+  /// Whether [target] holds exactly [verified]'s staged files with their
+  /// recorded hashes (the update path's post-rename check).
+  Future<bool> committedFilesMatch(
+    Directory target,
+    VerifiedPackage verified,
+  ) => _committedFilesMatch(target, verified);
+
+  /// Asks [hook] with this installer's consent timeout; null when accepted,
+  /// otherwise why not (the update path's consent).
+  Future<InstallCancelReason?> askConsent(
+    ConsentHook hook,
+    ConsentRequest request,
+    InstallCancellation cancel,
+  ) => _askConsent(hook, request, cancel);
 
   Future<InstallOutcome> _commit({
     required VerifiedPackage verified,
