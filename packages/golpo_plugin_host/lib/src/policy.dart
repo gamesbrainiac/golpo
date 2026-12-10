@@ -219,3 +219,32 @@ const int maxPluginErrorMessageChars = 200;
 /// error: 1 hour. The spec sets no number; a larger value is clamped so a
 /// plugin cannot shut one of its entry points out for days by mistake.
 const int maxPluginRetryAfterSeconds = 3600;
+
+/// Shortest registered secret, in UTF-16 code units after trimming, that log
+/// redaction matches by value (plugin-sandbox spec, "Secret redaction in
+/// logs"; the spec names no length, so 6 is our choice). Shorter values
+/// would shred ordinary text; the pattern rules still apply to them.
+const int minRedactedSecretChars = 6;
+
+/// Longest registered secret matched by value. A longer one cannot appear
+/// whole in a stored entry (messages and fields are capped well below it);
+/// the JSON string leaves of such a value are still registered.
+const int maxRedactedSecretChars = 4096;
+
+/// Most secrets registered per plugin for log redaction; adding another
+/// forgets the oldest.
+const int maxRedactedSecretsPerPlugin = 128;
+
+/// Most rewrite passes log redaction makes over one string before it gives
+/// up and replaces the whole string with the redaction marker.
+const int maxRedactionPasses = 4;
+
+/// Deepest nesting of a log entry's fields that redaction walks; anything
+/// deeper is replaced by the redaction marker.
+const int maxRedactionDepth = 64;
+
+/// Work units (characters and automaton steps scanned) log redaction may
+/// spend per UTF-16 code unit of a string, per pass, before it gives up and
+/// replaces the string with the redaction marker. Every scanner is linear,
+/// so legitimate input stays far below it; it is a hard backstop.
+const int redactionWorkPerChar = 400;

@@ -1,6 +1,7 @@
 # Tags for `dart test --tags <tag>`. Domain BDD scenarios are tagged with their
 # capability (the directory under features/, see golpo_bdd's capabilityOf).
 tags:
+  bookmarks:
   library-import:
   library-persistence:
   playback-background:

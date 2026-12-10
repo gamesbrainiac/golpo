@@ -248,7 +248,7 @@ void main() {
       expect(_table(path, 'settings'), {'watch.folder': '/x'});
       expect(
         _rows(path, 'SELECT version FROM feature_schema').single['version'],
-        1,
+        2,
       );
     });
 
@@ -305,8 +305,8 @@ void main() {
   test('the table is registered under the feature id', () {
     final feature = playbackLibraryFeature();
     expect(feature.id, 'playback');
-    expect(feature.tables, ['playback_settings']);
-    expect(feature.latestVersion, 1);
+    expect(feature.tables, ['playback_settings', 'playback_bookmarks']);
+    expect(feature.latestVersion, 2);
     expect(feature.backupSections, isEmpty);
   });
 

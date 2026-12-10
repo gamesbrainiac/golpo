@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
@@ -24,6 +25,9 @@ class TestPlayer {
   /// open a prompt.
   final FakeNotificationPermissionPort permission =
       FakeNotificationPermissionPort(NotificationPermissionStatus.granted);
+
+  /// The audio output route: the phone speaker until a scenario moves it.
+  final FakeOutputRouteSource routes = FakeOutputRouteSource();
 }
 
 TestPlayer? _current;
@@ -49,6 +53,7 @@ List<Override> playerOverrides() {
     audioBackendProvider.overrideWithValue(player.backend),
     playbackClockProvider.overrideWithValue(player.clock),
     notificationPermissionPortProvider.overrideWithValue(player.permission),
+    outputRouteSourceProvider.overrideWithValue(player.routes),
     playbackFileExistsProvider.overrideWithValue(
       (path) async => !player.missingFiles.any(path.endsWith),
     ),

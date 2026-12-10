@@ -78,7 +78,7 @@ const _readingOrder = [
   'Speed, 1.0 times',
   'Sleep timer',
   'Bookmarks',
-  'Audio output, Phone',
+  'Output: Phone',
 ];
 
 void main() {
@@ -101,7 +101,7 @@ void main() {
         (playerSpeedKey, 'Speed, 1.0 times'),
         (playerSleepTimerKey, 'Sleep timer'),
         (playerBookmarksKey, 'Bookmarks'),
-        (playerOutputKey, 'Audio output, Phone'),
+        (playerOutputKey, 'Output: Phone'),
       ];
       for (final (key, label) in controls) {
         final data = _data(tester, key);

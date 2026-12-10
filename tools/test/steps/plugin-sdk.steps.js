@@ -1,0 +1,429 @@
+import { Given, When, Then } from '@cucumber/cucumber';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+import {
+  GOOD_ENTRIES,
+  OFFLINE_ENV,
+  bundlePath,
+  createProject,
+  editManifest,
+  output,
+  readManifest,
+  requireCli,
+  runCli,
+  runTool,
+  sdk,
+  sdkDir,
+  sha256File,
+  tamperPackage,
+  writeSource,
+} from '../support/sdk.js';
+
+// Steps of the @plugin-sdk scenarios (task REF-101). They shell out to the `golpo-plugin` CLI
+// of packages/plugin_sdk through ../support/sdk.js. File setup and output assertions are real;
+// a step that needs the CLI fails with "golpo-plugin CLI not built yet" until REF-102 onward
+// provide it. Deferred scenarios never reach these steps (tools/bdd/tooling-skip.js).
+
+/** A step whose behaviour only the named task can define. */
+const pending = (task, what) => {
+  throw new Error(`pending (${task}): ${what}`);
+};
+
+const setPath = (obj, path, value) => {
+  const keys = path.split('.');
+  const last = keys.pop();
+  const parent = keys.reduce((o, k) => (o[k] ??= {}), obj);
+  if (value === undefined) delete parent[last];
+  else parent[last] = value === 'true' ? true : value === 'false' ? false : value;
+};
+
+const listing = (dir) => readdirSync(dir).filter((n) => n !== '.git').sort();
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+}
+
+// ---- project and source setup -------------------------------------------------------------
+
+Given('an empty working directory', function () {
+  sdk(this);
+});
+
+Given('a non-empty directory {string} exists', function (dir) {
+  sdk(this);
+  this.writeFile(`${dir}/keep.txt`, 'existing content\n');
+  this.sdk.snapshot = { dir, files: listing(join(this.repoDir, dir)) };
+});
+
+Given('a plugin project declaring the capabilities {string}', function (caps) {
+  createProject(this, caps.split(',').map((c) => c.trim()));
+});
+
+Given('the manifest sets {string} to {string}', function (path, value) {
+  editManifest(this, (m) => setPath(m, path, value));
+});
+
+Given('the manifest is missing {string}', function (path) {
+  editManifest(this, (m) => setPath(m, path, undefined));
+});
+
+Given('the manifest allows the network permission {string}', function (permission) {
+  editManifest(this, (m) => m.permissions.network.push(permission));
+});
+
+Given('the manifest allows only the domain {string}', function (domain) {
+  editManifest(this, (m) => {
+    m.permissions.network = [domain];
+  });
+});
+
+Given('the source implements {string} with a valid result', function (entry) {
+  assert.ok(GOOD_ENTRIES[entry], `no valid sample implementation for ${entry}`);
+  sdk(this).entries[entry] = GOOD_ENTRIES[entry];
+  writeSource(this);
+});
+
+Given('the source implements {string} returning an item without {string}', function (entry, property) {
+  assert.equal(entry, 'search', 'only search items are modelled');
+  const item = { id: 'b1', title: 'A Book' };
+  delete item[property];
+  sdk(this).entries.search = `async (query, page) => ({ items: [${JSON.stringify(item)}], nextPage: null })`;
+  writeSource(this);
+});
+
+Given('the source calls {string}', function (expression) {
+  sdk(this).preamble += `\nasync function unused() {\n  await ${expression};\n}\nvoid unused;\n`;
+  writeSource(this);
+});
+
+Given('the source implements {string} so that its third parameter is exactly typed as {string}', function (entry, type) {
+  const s = sdk(this);
+  s.preamble +=
+    `\ntype Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;\n`;
+  s.entries[entry] =
+    `async (id, method, options) => {\n    const exact: Equal<typeof options, ${type}> = true;\n    void exact;\n    throw new Error('unused');\n  }`;
+  writeSource(this);
+});
+
+Given('the source uses a member introduced after API minor {string}', function (minor) {
+  pending('REF-104', `the SDK types must expose a member added after API minor ${minor} to use as a fixture`);
+});
+
+Given('the source imports {string}', function (specifier) {
+  sdk(this).preamble += `\nimport * as imported from '${specifier}';\nvoid imported;\n`;
+  writeSource(this);
+});
+
+Given('the source embeds more than {int} MB of text', function (megabytes) {
+  const s = sdk(this);
+  s.preamble += `\nconst padding = '${'x'.repeat(megabytes * 1024 * 1024 + 1024)}';\n`;
+  s.entries.search = `async (query, page) => ({ items: [{ id: padding, title: 'A Book' }], nextPage: null })`;
+  writeSource(this);
+});
+
+Given('a test plugin whose {string} runs:', function (entry, body) {
+  const s = sdk(this);
+  if (!existsSync(join(this.repoDir, 'manifest.json'))) createProject(this, ['search']);
+  s.entries = { [entry]: `async (query, page) => {\n${body}\n    return { items: [], nextPage: null };\n  }` };
+  writeSource(this);
+});
+
+Given('a test plugin declaring {string} that returns valid pages with stable ids', function (caps) {
+  createProject(this, caps.split(',').map((c) => c.trim()));
+});
+
+Given('a plugin project declaring only the capability {string}', function (cap) {
+  createProject(this, [cap]);
+  this.sdk.entries = {};
+  writeSource(this);
+});
+
+Given('the machine has no network access', function () {
+  Object.assign(sdk(this).env, OFFLINE_ENV);
+});
+
+Given('a generated signing key {string}', function (file) {
+  runCli(this, `golpo-plugin keygen --out ${file}`);
+  this.assertExitCode(0);
+});
+
+Given('no signing key is provided by file or environment', function () {
+  sdk(this).env.GOLPO_PLUGIN_KEY = '';
+});
+
+Given('an unsigned package {string}', function (file) {
+  runCli(this, 'golpo-plugin build');
+  this.assertExitCode(0);
+  runCli(this, `golpo-plugin pack --out ${file}`);
+  this.assertExitCode(0);
+});
+
+Given('a signed package {string}', function (file) {
+  runCli(this, 'golpo-plugin keygen --out dev.key');
+  this.assertExitCode(0);
+  runCli(this, 'golpo-plugin build');
+  this.assertExitCode(0);
+  runCli(this, `golpo-plugin pack --out ${file}`);
+  this.assertExitCode(0);
+  runCli(this, `golpo-plugin sign ${file} --key dev.key`);
+  this.assertExitCode(0);
+});
+
+Given('a recorded fixture for {string} answering {int} with the body {string}', function (request, status, body) {
+  sdk(this);
+  const [method, url] = request.split(' ');
+  this.writeFile(
+    'fixtures/recorded.json',
+    JSON.stringify({ request: { method, url }, response: { status, headers: {}, body } }, null, 2) + '\n',
+  );
+});
+
+Given('a live endpoint answering with a {string} header and an {string} field', function (header, field) {
+  pending('REF-112', `needs a loopback HTTPS endpoint answering with ${header} and ${field} for record mode`);
+});
+
+Given('a vector in the shared set that the SDK validator disagrees with', function () {
+  const s = sdk(this);
+  const dir = join(this.repoDir, 'vectors');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, 'manifest-disagreement.json'),
+    JSON.stringify([{ name: 'disagreeing-vector', input: { id: 'My Plugin' }, expectedErrors: [] }], null, 2),
+  );
+  s.env.GOLPO_PLUGIN_VECTORS = dir;
+});
+
+Given('the SDK targets host API minor {string}', function (minor) {
+  pending('REF-117', `needs the SDK's stated target minor (${minor}) to be readable and asserted`);
+});
+
+// ---- actions ------------------------------------------------------------------------------
+
+When('the author runs {string}', function (command) {
+  runCli(this, command);
+});
+
+When('the author successfully runs {string}', function (command) {
+  runCli(this, command);
+  this.assertExitCode(0);
+});
+
+When('the author builds the plugin twice', function () {
+  const bundles = [];
+  for (let i = 0; i < 2; i += 1) {
+    runCli(this, 'golpo-plugin build');
+    this.assertExitCode(0);
+    bundles.push({ bytes: readFileSync(bundlePath(this)), hash: readManifest(this).bundle.sha256 });
+  }
+  this.sdk.bundles = bundles;
+});
+
+When('the author type-checks the project', function () {
+  const tsc = join(sdkDir, 'node_modules/.bin/tsc');
+  if (!existsSync(tsc)) throw new Error(`golpo-plugin CLI not built yet: ${tsc} does not exist (npm ci in packages/plugin_sdk)`);
+  runTool(this, tsc, ['--noEmit', '-p', '.']);
+});
+
+When('the harness calls {string}', function (entry) {
+  runCli(this, 'golpo-plugin build');
+  this.assertExitCode(0);
+  runCli(this, `golpo-plugin test --call ${entry}`);
+});
+
+When('the author records fixtures with {string}', function (command) {
+  runCli(this, command);
+});
+
+When('one byte of the bundle in {string} is changed', function (file) {
+  tamperPackage(this, file);
+});
+
+When('the shared vector tests run in the SDK', function () {
+  requireCli();
+  runTool(this, 'npx', ['vitest', 'run', 'test/validate.test.ts'], { cwd: sdkDir });
+});
+
+When('the SDK package contents are listed', function () {
+  requireCli();
+  runTool(this, 'npm', ['pack', '--dry-run', '--json'], { cwd: sdkDir });
+  this.assertExitCode(0);
+});
+
+// ---- outcomes -----------------------------------------------------------------------------
+
+Then('the command succeeds', function () {
+  this.assertExitCode(0);
+});
+
+Then('the command fails', function () {
+  this.assertFailed();
+});
+
+Then('the type check succeeds', function () {
+  this.assertExitCode(0);
+});
+
+Then('the type check fails', function () {
+  this.assertFailed();
+});
+
+Then('all commands succeeded', function () {
+  const { results } = sdk(this);
+  assert.ok(results.length > 0, 'no command was run');
+  for (const r of results) assert.equal(r.code, 0, `${r.command} exited ${r.code}\n${r.stdout}${r.stderr}`);
+});
+
+Then('the output names {string}', function (text) {
+  this.assertOutputContains(text);
+});
+
+Then('the output names {string} and {string}', function (a, b) {
+  this.assertOutputContains(a);
+  this.assertOutputContains(b);
+});
+
+Then('the output lists {string}, {string} and {string} together', function (a, b, c) {
+  this.assertFailed();
+  for (const code of [a, b, c]) this.assertOutputContains(code);
+});
+
+Then('the output reports the bundle size and the limit {string}', function (limit) {
+  this.assertOutputContains(limit);
+  assert.match(output(this), /\d[\d.,]*\s*(MB|MiB|KB|bytes)/i, 'expected the bundle size in the output');
+});
+
+Then('the output reports the package as unsigned', function () {
+  assert.match(output(this), /unsigned/i);
+});
+
+Then('the output shows the public key and the key id', function () {
+  assert.match(output(this), /public/i);
+  assert.match(output(this), /key ?id/i);
+});
+
+Then('the output shows the key id and the bundle hash', function () {
+  assert.match(output(this), /key ?id/i);
+  this.assertOutputContains(readManifest(this).bundle.sha256);
+});
+
+Then('the output contains no private key material', function () {
+  const key = readFileSync(join(this.repoDir, 'dev.key'), 'utf8');
+  const fragments = key.split(/[^A-Za-z0-9+/=_-]+/).filter((f) => f.length >= 16);
+  assert.ok(fragments.length > 0, 'the key file holds no recognisable key material');
+  for (const f of fragments) assert.ok(!output(this).includes(f), 'private key material found in the output');
+});
+
+Then('the output warns that types for API version {string} are unavailable', function (version) {
+  assert.match(output(this), /warn/i);
+  this.assertOutputContains(version);
+  assert.match(output(this), /unavailable/i);
+});
+
+Then('the output names the directory {string}', function (dir) {
+  this.assertOutputContains(dir);
+});
+
+Then('the directory {string} is unchanged', function (dir) {
+  assert.deepEqual(listing(join(this.repoDir, dir)), this.sdk.snapshot.files);
+});
+
+Then('no project directory was created', function () {
+  assert.deepEqual(listing(this.repoDir), []);
+});
+
+Then('the project builds and its tests pass offline', function () {
+  const project = join(this.repoDir, 'org.example.books');
+  this.sdk.env = { ...this.sdk.env, ...OFFLINE_ENV };
+  for (const args of [['run', 'build'], ['test']]) {
+    runTool(this, 'npm', args, { cwd: project });
+    this.assertExitCode(0);
+  }
+});
+
+Then('both bundles are byte-identical and carry the same hash', function () {
+  const [a, b] = this.sdk.bundles;
+  assert.ok(a.bytes.equals(b.bytes), 'bundles differ');
+  assert.ok(a.hash && a.hash === b.hash, 'bundle.sha256 differs or is empty');
+  assert.equal(a.hash, sha256File(bundlePath(this)));
+});
+
+Then('the private key file {string} is readable only by its owner', function (file) {
+  const mode = statSync(join(this.repoDir, file)).mode & 0o777;
+  assert.equal(mode & 0o077, 0, `mode is ${mode.toString(8)}`);
+});
+
+Then('the output explains how to provide a key with {string} or {string}', function (flag, variable) {
+  this.assertFailed();
+  this.assertOutputContains(flag);
+  this.assertOutputContains(variable);
+});
+
+Then('the harness aborts the call with {string} reason {string}', function (kind, reason) {
+  this.assertFailed();
+  this.assertOutputContains(kind);
+  this.assertOutputContains(reason);
+});
+
+Then('the call rejects with {string} reason {string}', function (kind, reason) {
+  this.assertOutputContains(kind);
+  this.assertOutputContains(reason);
+});
+
+Then('the plugin receives status {int} and body {string}', function (status, body) {
+  this.assertExitCode(0);
+  this.assertOutputContains(`status=${status}`);
+  this.assertOutputContains(body);
+});
+
+Then('the test fails naming the request {string}', function (request) {
+  this.assertFailed();
+  this.assertOutputContains(request);
+});
+
+Then('no network connection was attempted', function () {
+  assert.doesNotMatch(output(this), /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|127\.0\.0\.1:9/);
+});
+
+Then('the harness rejects the result naming the accessor property {string}', function (property) {
+  this.assertFailed();
+  this.assertOutputContains(property);
+  assert.match(output(this), /accessor|getter/i);
+});
+
+Then('the saved fixture contains redaction markers instead of {string} and {string}', function (a, b) {
+  const files = walk(join(this.repoDir, 'fixtures'));
+  assert.ok(files.length > 0, 'no fixture was saved');
+  const text = files.map((f) => readFileSync(f, 'utf8')).join('\n');
+  assert.match(text, /redact/i);
+  assert.ok(!text.includes(a) && !text.includes(b), 'a secret value was saved');
+});
+
+Then('the suite reports all {string} checks as passed', function (capability) {
+  this.assertExitCode(0);
+  assert.match(output(this), new RegExp(capability, 'i'));
+  assert.doesNotMatch(output(this), /\bfail(ed)?\b/i);
+});
+
+Then('the suite fails the {string} check and explains that {string} must be used', function (check, rule) {
+  this.assertFailed();
+  this.assertOutputContains(check);
+  this.assertOutputContains(rule);
+});
+
+Then('no search, source or account checks are run', function () {
+  assert.doesNotMatch(output(this), /\b(search|source|account)\b/i);
+});
+
+Then('the documentation defined by plugin-author-docs is present', function () {
+  const files = JSON.parse(this.result.stdout)[0].files.map((f) => f.path);
+  assert.ok(files.some((f) => /^docs(-dist)?\//.test(f)), `no documentation among: ${files.join(', ')}`);
+});
+
+Then('the run fails naming the vector {string}', function (name) {
+  this.assertFailed();
+  this.assertOutputContains(name);
+});

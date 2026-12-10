@@ -88,8 +88,9 @@ void main() {
 
   PluginLogStore open({LogRedactor? redactor}) => PluginLogStore(
     db,
+    secrets: InMemorySecretRegistry(),
     clock: clock,
-    redactor: redactor ?? identityLogRedactor,
+    extraRedactor: redactor,
   );
 
   Future<int> rawCount([String? plugin]) async {
@@ -454,7 +455,12 @@ void main() {
       store.add(_entry('one SECRET'));
       store.add(_entry('two'));
       await store.flush();
-      final exporting = PluginLogStore(db, clock: clock, redactor: _redact);
+      final exporting = PluginLogStore(
+        db,
+        secrets: InMemorySecretRegistry(),
+        clock: clock,
+        extraRedactor: _redact,
+      );
       final out = await exporting.export('p1');
       expect(out.map((r) => r.message), ['one [redacted]', 'two']);
     });

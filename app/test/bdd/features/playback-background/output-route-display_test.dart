@@ -21,11 +21,11 @@ void main() {
         tester,
         'Output: Buds, Bluetooth',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Route disappears''', (tester) async {
       await theChosenOutputDisconnects(tester);
       await theRouteChanges(tester);
       await theControlShowsTheIconOfTheNewActiveRoute(tester);
-    }, tags: ['wip']);
+    });
   });
 }
