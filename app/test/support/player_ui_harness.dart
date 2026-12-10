@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
-import 'package:golpo/features/player/now_playing_bar.dart';
+import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,7 +85,9 @@ Future<void> ensureBookLoaded(WidgetTester tester) async {
           : const [],
     ),
   );
+  final pumped = golpoAppPumped;
   await ensureGolpoApp(tester);
+  if (pumped) await tester.pumpAndSettle();
   await tester.tap(find.text(scenario.title));
   await settlePlayer(tester);
   final engine = ProviderScope.containerOf(
@@ -98,16 +100,11 @@ Future<void> ensureBookLoaded(WidgetTester tester) async {
   await settlePlayer(tester);
 }
 
-/// Opens the full-screen player by tapping the now-playing bar, unless it is
+/// Opens the full-screen player by tapping the mini player, unless it is
 /// open already.
 Future<void> ensurePlayerOpen(WidgetTester tester) async {
   await ensureBookLoaded(tester);
   if (find.byKey(playerCoverKey).evaluate().isNotEmpty) return;
-  await tester.tap(
-    find.descendant(
-      of: find.byKey(nowPlayingBarKey),
-      matching: find.text(playerScenario.title),
-    ),
-  );
+  await tester.tap(find.byKey(miniPlayerOpenKey));
   await tester.pumpAndSettle();
 }

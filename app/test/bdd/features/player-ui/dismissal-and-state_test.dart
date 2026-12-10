@@ -18,7 +18,7 @@ void main() {
       await theFullscreenPlayerIsOpenAndPlaying(tester);
       await theUserSwipesDown(tester);
       await thePlayerClosesAndAudioContinues(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Error state in the player''', (tester) async {
       await aFileErrorOccurs(tester);
       await thePlayerIsOpen(tester);

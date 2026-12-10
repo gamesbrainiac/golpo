@@ -1,5 +1,5 @@
 import 'package:go_router/go_router.dart';
-import 'package:golpo/features/player/now_playing_bar.dart';
+import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/shell/golpo_navigation_bar.dart';
 import 'package:golpo/shell/golpo_navigation_rail.dart';
 import 'package:golpo/shell/shell_layout.dart';
@@ -58,13 +58,13 @@ class AppShell extends StatelessWidget {
                 removeLeft: rail && !rtl,
                 removeRight: rail && rtl,
                 removeBottom: !rail,
-                // The temporary now-playing bar (PLY-113) sits under the
-                // content: above the bottom bar, or at the content's bottom
-                // beside the rail. The mini player (task 3.6) replaces it.
+                // The mini player sits under the content: above the bottom
+                // bar, or at the content's bottom beside the rail. It is
+                // empty while no book is loaded.
                 child: Column(
                   children: [
                     Expanded(child: navigationShell),
-                    const NowPlayingBar(),
+                    const MiniPlayer(),
                   ],
                 ),
               ),

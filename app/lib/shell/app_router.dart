@@ -4,6 +4,7 @@ import 'package:golpo/features/library/library_folder_screen.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_screen.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
+import 'package:golpo/features/player/player_transition.dart';
 import 'package:golpo/features/search/search_screen.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/shell/app_shell.dart';
@@ -24,7 +25,11 @@ GoRouter buildRouter({String initialLocation = AppRoutes.library}) {
       GoRoute(
         path: playerRoutePath,
         name: playerRouteName,
-        builder: (context, state) => const FullScreenPlayer(),
+        pageBuilder: (context, state) => playerTransitionPage(
+          key: state.pageKey,
+          child: const FullScreenPlayer(),
+          disableAnimations: MediaQuery.disableAnimationsOf(context),
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

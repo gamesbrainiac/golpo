@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
+import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,7 +62,7 @@ void main() {
     await tester.tap(find.byKey(playerCloseKey));
     await tester.pumpAndSettle();
     expect(find.byKey(playerCoverKey), findsNothing);
-    expect(find.byKey(const ValueKey('now-playing-bar')), findsOneWidget);
+    expect(find.byKey(miniPlayerKey), findsOneWidget);
   });
 
   testWidgets('a book with a cover image shows it', (tester) async {
@@ -70,12 +71,7 @@ void main() {
     await pumpGolpoApp(tester);
     await tester.tap(find.text(book.title));
     await settlePlayer(tester);
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('now-playing-bar')),
-        matching: find.text('Dune'),
-      ),
-    );
+    await tester.tap(find.byKey(miniPlayerOpenKey));
     await tester.pumpAndSettle();
     expect(
       find.descendant(

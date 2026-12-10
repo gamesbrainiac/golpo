@@ -24,7 +24,7 @@ void main() {
       await noBookIsLoaded(tester);
       await theUserStartsABook(tester);
       await theMiniPlayerAppearsOnEveryTab(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Mini player in landscape''', (tester) async {
       await aPhoneInLandscapeWithABookLoaded(tester);
       await theLibraryTabIsShown(tester);
@@ -36,11 +36,11 @@ void main() {
       await theMiniPlayerIsVisible(tester);
       await theUserTapsIt(tester);
       await theFullscreenPlayerOpens(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Toggle from the mini player''', (tester) async {
       await theMiniPlayerIsVisibleAndPlaying(tester);
       await theUserTapsItsPlaypauseButton(tester);
       await playbackPausesAndTheFullscreenPlayerDoesNotOpen(tester);
-    }, tags: ['wip']);
+    });
   });
 }

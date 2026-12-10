@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/player_ui_harness.dart';
+
 /// Usage: the user starts a book
-Future<void> theUserStartsABook(WidgetTester tester) async {
-  throw UnimplementedError();
-}
+Future<void> theUserStartsABook(WidgetTester tester) =>
+    ensureBookLoaded(tester);

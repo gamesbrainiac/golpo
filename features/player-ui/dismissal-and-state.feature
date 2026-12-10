@@ -2,7 +2,6 @@
 Feature: Dismissal and state
   The full-screen player closes by swiping down or a close control and shows the engine state.
 
-  @wip @PLY-306
   Scenario: Swipe down
     Given the full-screen player is open and playing
     When the user swipes down

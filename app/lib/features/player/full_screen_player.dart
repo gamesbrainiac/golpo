@@ -78,40 +78,42 @@ class FullScreenPlayer extends ConsumerWidget {
         Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
     final state = ref.watch(playbackStateProvider).value;
     final engine = ref.watch(playbackEngineProvider).value;
-    return Scaffold(
-      backgroundColor: palette.ground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Padding(
-                padding: const EdgeInsets.all(GolpoSpacing.md),
-                child: _IconTap(
-                  key: playerCloseKey,
-                  icon: Icons.keyboard_arrow_down,
-                  label: 'Close player',
-                  onPressed: () {
-                    if (context.canPop()) context.pop();
-                  },
+    return _SwipeDownToClose(
+      child: Scaffold(
+        backgroundColor: palette.ground,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.all(GolpoSpacing.md),
+                  child: _IconTap(
+                    key: playerCloseKey,
+                    icon: Icons.keyboard_arrow_down,
+                    label: 'Close player',
+                    onPressed: () {
+                      if (context.canPop()) context.pop();
+                    },
+                  ),
                 ),
               ),
-            ),
-            if (state == null || engine == null || state.bookId == null)
-              const Expanded(child: SizedBox.shrink())
-            else
-              Expanded(
-                child: _PlayerBody(
-                  state: state,
-                  engine: engine,
-                  onOpenChapters: onOpenChapters,
-                  onOpenSpeed: onOpenSpeed,
-                  onOpenSleepTimer: onOpenSleepTimer,
-                  onOpenBookmarks: onOpenBookmarks,
-                  onOpenOutput: onOpenOutput,
+              if (state == null || engine == null || state.bookId == null)
+                const Expanded(child: SizedBox.shrink())
+              else
+                Expanded(
+                  child: _PlayerBody(
+                    state: state,
+                    engine: engine,
+                    onOpenChapters: onOpenChapters,
+                    onOpenSpeed: onOpenSpeed,
+                    onOpenSleepTimer: onOpenSleepTimer,
+                    onOpenBookmarks: onOpenBookmarks,
+                    onOpenOutput: onOpenOutput,
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -576,6 +578,27 @@ class _IconTap extends StatelessWidget {
         minWidth: GolpoSizes.minTapTarget,
         minHeight: GolpoSizes.minTapTarget,
       ),
+    );
+  }
+}
+
+/// Closes the player when the user flings downwards. A scrolling body keeps
+/// its own vertical drag (the close control and the system back gesture
+/// still close it there).
+class _SwipeDownToClose extends StatelessWidget {
+  const _SwipeDownToClose({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onVerticalDragEnd: (details) {
+        if ((details.primaryVelocity ?? 0) > 300 && context.canPop()) {
+          context.pop();
+        }
+      },
+      child: child,
     );
   }
 }

@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/player/now_playing_bar.dart';
+import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/settings/settings_screen.dart';
+import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,12 +14,11 @@ import '../../support/library_harness.dart';
 import '../../support/player_harness.dart';
 import '../../support/shell_harness.dart';
 
-final _bar = find.byKey(nowPlayingBarKey);
-final _playPause = find.byKey(const ValueKey('now-playing-play-pause'));
-final _skipBack = find.byKey(const ValueKey('now-playing-skip-back'));
-final _skipForward = find.byKey(const ValueKey('now-playing-skip-forward'));
-final _retry = find.byKey(const ValueKey('now-playing-retry'));
-final _skipFile = find.byKey(const ValueKey('now-playing-skipFile'));
+final _bar = find.byKey(miniPlayerKey);
+final _playPause = find.byKey(miniPlayerPlayPauseKey);
+final _skipForward = find.byKey(miniPlayerSkipForwardKey);
+final _retry = find.byKey(miniPlayerRetryKey);
+final _skipFile = find.byKey(miniPlayerSkipFileKey);
 
 FakeAudioBackend get _backend => testPlayer.backend;
 
@@ -71,7 +73,7 @@ void main() {
     expect(_backend.calls, isEmpty);
   });
 
-  testWidgets('tapping a book loads and plays it and shows the bar', (
+  testWidgets('tapping a book loads and plays it and shows the mini player', (
     tester,
   ) async {
     final book = await testLibrary.addBook('Dune');
@@ -82,21 +84,24 @@ void main() {
     expect(load.args.first, [BackendSource(_path(book.id, 'a.mp3'))]);
     expect(_backend.callsNamed('play'), hasLength(1));
     expect(_backend.status.isSounding, isTrue);
-    expect(find.descendant(of: _bar, matching: find.text('Dune')), findsOne);
-    expect(find.text('0:00 / 1:00:00'), findsOneWidget);
+    expect(
+      find.descendant(of: _bar, matching: find.text('Dune')),
+      findsAtLeast(1),
+    );
+    expect(find.byTooltip('Skip forward 30 seconds'), findsOneWidget);
     expect(find.byTooltip('Pause'), findsOneWidget);
   });
 
-  testWidgets('the bar follows the position as the clock advances', (
-    tester,
-  ) async {
+  testWidgets('the progress line follows the position', (tester) async {
     await testLibrary.addBook('Dune');
     await pumpGolpoApp(tester);
     await _tapBook(tester, 'Dune');
-    await _play(tester, const Duration(seconds: 65));
-    expect(find.text('1:05 / 1:00:00'), findsOneWidget);
-    await _play(tester, const Duration(minutes: 1));
-    expect(find.text('2:05 / 1:00:00'), findsOneWidget);
+    double progress() => tester
+        .widget<LinearProgressIndicator>(find.byKey(miniPlayerProgressKey))
+        .value!;
+    expect(progress(), 0);
+    await _play(tester, const Duration(minutes: 30));
+    expect(progress(), closeTo(0.5, 0.01));
   });
 
   testWidgets('play, pause and the skip buttons drive the engine', (
@@ -115,13 +120,7 @@ void main() {
 
     await tester.tap(_skipForward);
     await _settle(tester);
-    expect(find.text('1:30 / 1:00:00'), findsOneWidget);
     expect(_backend.position, const Duration(seconds: 90));
-
-    await tester.tap(_skipBack);
-    await _settle(tester);
-    expect(_backend.position, const Duration(seconds: 75));
-    expect(find.byTooltip('Skip back 15 seconds'), findsOneWidget);
     expect(find.byTooltip('Skip forward 30 seconds'), findsOneWidget);
 
     await tester.tap(_playPause);
@@ -207,7 +206,6 @@ void main() {
     expect(_retry, findsNothing);
     expect(_backend.currentIndex, 1);
     expect(_backend.status.isSounding, isTrue);
-    expect(find.text('1:00:00 / 2:00:00'), findsOneWidget);
   });
 
   testWidgets('Retry plays once the file is back', (tester) async {
@@ -230,10 +228,10 @@ void main() {
     await pumpGolpoApp(tester);
     await _tapBook(tester, 'Dune');
     expect(
-      find.bySemanticsLabel(RegExp(r'^Now playing: Dune, 0:00 / 1:00:00')),
+      find.bySemanticsLabel(RegExp(r'^Open player: Dune')),
       findsOneWidget,
     );
-    for (final button in [_skipBack, _playPause, _skipForward]) {
+    for (final button in [_playPause, _skipForward]) {
       final size = tester.getSize(button);
       expect(size.width, greaterThanOrEqualTo(44));
       expect(size.height, greaterThanOrEqualTo(44));
@@ -261,13 +259,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(_bar, findsOneWidget);
         final window = tester.view.physicalSize;
-        for (final target in [
-          _skipBack,
-          _playPause,
-          _skipForward,
-          _retry,
-          _skipFile,
-        ]) {
+        for (final target in [_playPause, _skipForward, _retry, _skipFile]) {
           final rect = tester.getRect(target);
           expect(rect.height, greaterThanOrEqualTo(44), reason: '$target');
           expect(rect.bottom, lessThanOrEqualTo(window.height));
@@ -282,5 +274,143 @@ void main() {
         }
       });
     }
+  });
+
+  group('shell integration', () {
+    final player = find.byKey(const ValueKey('player-close'));
+
+    Future<void> openFromMini(WidgetTester tester) async {
+      await tester.tap(find.byKey(miniPlayerOpenKey));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (name, model, landscape) in [
+      ('bar layout', phone, false),
+      ('rail layout', tablet, true),
+    ]) {
+      testWidgets('visible on every tab in the $name', (tester) async {
+        useDevice(tester, model, landscape: landscape);
+        await testLibrary.addBook('Dune');
+        await pumpGolpoApp(tester);
+        await _tapBook(tester, 'Dune');
+        for (final destination in primaryDestinations) {
+          await tester.tap(navDestination(destination.label));
+          await tester.pumpAndSettle();
+          expect(_bar, findsOneWidget, reason: destination.label);
+          final rect = tester.getRect(_bar);
+          if (landscape) {
+            final rail = tester.getRect(
+              find.byKey(const ValueKey('shell-rail')),
+            );
+            expect(rect.left, greaterThanOrEqualTo(rail.right));
+            expect(
+              rect.bottom,
+              closeTo(
+                tester.view.physicalSize.height / tester.view.devicePixelRatio,
+                1,
+              ),
+            );
+          } else {
+            final bar = tester.getRect(find.byKey(const ValueKey('shell-bar')));
+            expect(rect.bottom, lessThanOrEqualTo(bar.top + 0.5));
+          }
+        }
+      });
+    }
+
+    testWidgets('open and dismiss keep the tab and the playback', (
+      tester,
+    ) async {
+      await testLibrary.addBook('Dune');
+      await pumpGolpoApp(tester);
+      await _tapBook(tester, 'Dune');
+      await tester.tap(navDestination('Settings'));
+      await tester.pumpAndSettle();
+      await _play(tester, const Duration(seconds: 10));
+
+      await openFromMini(tester);
+      expect(player, findsOneWidget);
+      expect(_bar, findsNothing, reason: 'the player covers the shell');
+      await tester.tap(player);
+      await tester.pumpAndSettle();
+
+      expect(player, findsNothing);
+      expect(_bar, findsOneWidget);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(_backend.status.isSounding, isTrue);
+      expect(_backend.position, const Duration(seconds: 10));
+    });
+
+    testWidgets('system back dismisses the player instead of leaving', (
+      tester,
+    ) async {
+      await testLibrary.addBook('Dune');
+      await pumpGolpoApp(tester);
+      await _tapBook(tester, 'Dune');
+      await openFromMini(tester);
+      expect(player, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(player, findsNothing);
+      expect(_bar, findsOneWidget);
+      expect(systemPops, isEmpty);
+    });
+
+    testWidgets('a swipe up on the mini player opens the player', (
+      tester,
+    ) async {
+      await testLibrary.addBook('Dune');
+      await pumpGolpoApp(tester);
+      await _tapBook(tester, 'Dune');
+      await tester.fling(
+        find.byKey(miniPlayerOpenKey),
+        const Offset(0, -200),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(player, findsOneWidget);
+    });
+
+    testWidgets('the player slides up, and not with reduced motion', (
+      tester,
+    ) async {
+      await testLibrary.addBook('Dune');
+      await pumpGolpoApp(tester);
+      await _tapBook(tester, 'Dune');
+      final height =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+
+      await tester.tap(find.byKey(miniPlayerOpenKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(player, findsOneWidget);
+      expect(tester.getTopLeft(player).dy, greaterThan(height / 4));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(player).dy, lessThan(height / 4));
+      await tester.tap(player);
+      await tester.pumpAndSettle();
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(miniPlayerOpenKey));
+      await tester.pump();
+      expect(tester.getTopLeft(player).dy, lessThan(height / 4));
+      await tester.tap(player);
+      await tester.pump();
+      expect(player, findsNothing);
+    });
+
+    testWidgets('the mini player follows the dark theme', (tester) async {
+      await testLibrary.addBook('Dune');
+      await pumpGolpoApp(tester);
+      await _tapBook(tester, 'Dune');
+      final material = tester.widget<Material>(_bar);
+      final palette = Theme.of(tester.element(_bar)).extension<GolpoPalette>()!;
+      expect(material.color, palette.raised);
+    });
   });
 }
