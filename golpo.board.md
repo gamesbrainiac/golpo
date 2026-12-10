@@ -105,6 +105,8 @@ agents:
   plg-205: { model: opus, role: builder }
   ply-305: { model: sonnet, role: builder }
   ply-207: { model: sonnet, role: builder }
+  plg-206: { model: opus, role: builder }
+  lib-318: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2285,17 +2287,24 @@ Log:
 - 2026-12-09T20:23:00Z lib-317: done
 
 ### LIB-318 Define the `BookLauncher` interface in `packages/golpo_core/lib/library/` (open, resume, unload a book) with a fake, and wire the row tap and the missing-file case to it
-status: backlog
+status: doing
+agent: lib-318
+lease: 2026-12-10T03:00:50Z
 depends: LIB-303, LIB-109
 group: add-library
 priority: urgent
 tags: model:sonnet, m1, library organization
+updated: 2026-12-10T02:15:50Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.18. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library/open_book_test.dart` passes (tap opens, missing-file shows recovery, fake launcher records calls)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T02:15:35Z lead: moved to ready
+- 2026-12-10T02:15:50Z lib-318: claimed
 
 ### LIB-319 Add landscape and wide layouts for the Library tab, folder navigation, selection mode and the import and duplicate dialogs
 status: backlog
@@ -2750,17 +2759,21 @@ Log:
 - 2026-12-10T01:50:55Z ply-204: done
 
 ### PLY-205 Handle headset and Bluetooth buttons including double-press next and no-book-loaded press
-status: backlog
+status: ready
 depends: PLY-203
 group: add-playback
 priority: low
 tags: model:sonnet, background playback
+updated: 2026-12-10T02:15:35Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags playback-background` passes (button scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T02:15:35Z lead: moved to ready
 
 ### PLY-206 Define `OutputRoute`, `OutputRouteSource`, the output kind icons and a fake route source in `packages/golpo_core/lib/playback/output/` and `app/lib/features/audio_output/`, and add the route observation provider (kind, device name, availability) that feeds the output icon and its accessible label; picking outputs belongs to group 7
 status: backlog
@@ -2967,24 +2980,27 @@ Log:
 - 2026-12-10T01:52:42Z ply-304: done
 
 ### PLY-305 Build the speed picker with presets, 0.05 slider and apply-to-book or default choice
-status: doing
+status: done
 agent: ply-305
-lease: 2026-12-10T02:43:09Z
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
-updated: 2026-12-10T01:58:09Z
+updated: 2026-12-10T02:21:45Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (speed picker scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (speed picker scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T01:57:02Z lead: moved to ready
 - 2026-12-10T01:58:09Z ply-305: claimed
+- 2026-12-10T02:21:42Z ply-305: checked acceptance item 1
+- 2026-12-10T02:21:42Z ply-305: checked acceptance item 2
+- 2026-12-10T02:21:43Z ply-305: speed picker sheet built; 2 scenarios green; make check passes
+- 2026-12-10T02:21:45Z ply-305: done
 
 ### PLY-306 Build the mini player in the app shell scaffold and the open and dismiss transitions
 status: done
@@ -4198,17 +4214,24 @@ Log:
 - 2026-12-10T02:09:51Z plg-205: done
 
 ### PLG-206 Implement the main-isolate/worker message protocol and promise bridging (`load`, `call`, `host`, `hostResult`, `hostError`, `result`, `error`, `cancel`, `log`) with pending-job pumping
-status: backlog
+status: doing
+agent: plg-206
+lease: 2026-12-10T03:00:47Z
 depends: PLG-205
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
+updated: 2026-12-10T02:15:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.6. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/runtime/bridge_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T02:15:35Z lead: moved to ready
+- 2026-12-10T02:15:47Z plg-206: claimed
 
 ### PLG-207 Implement the watchdog: CPU budget excluding host waits, per-entry-point wall-clock deadlines, cancellation that aborts pending host operations, worker abandonment after a 2 second grace, and runtime recreation after any limit fault
 status: backlog
