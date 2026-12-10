@@ -48,11 +48,14 @@
 // `GOLPO_RECORD=1`; see recordModeRequested) and refused when `CI` is set unless
 // the caller allows it (the scheduled re-recording job of design D5 does; set
 // `GOLPO_RECORD_ALLOW_CI=1`). Every request goes through the same checks, then to
-// the real server (Node's fetch, redirects followed by this module hop by hop
-// under the app's rules, never off the allowlist, https only), and each hop is
-// written as a fixture with secrets removed (redact.ts). Record mode does not
-// vet resolved addresses and cannot pin them: it runs on the author's machine
-// for allowlisted names, and the app still vets addresses at run time.
+// the real server (redirects followed by this module hop by hop under the
+// app's rules, never off the allowlist, https only), and each hop is written as
+// a fixture with secrets removed (redact.ts). The default transport
+// (vetted-transport.ts, REF-113) applies the app's address rule: every address
+// the name resolves to must be public, and the socket connects only to a vetted
+// address, so plugin code cannot reach the author's loopback or local network
+// through an allowlisted name. A caller-supplied `transport` replaces it (tests
+// use a loopback server that way).
 import { Buffer } from 'node:buffer';
 import { DomainAllowlist } from '../manifest/allowlist.js';
 import { getLimits, type Limits } from '../policy/limits.js';
@@ -69,6 +72,7 @@ import {
   writeFixtureFile,
 } from './fixtures.js';
 import { isSecretHeader, isSecretName, REDACTED, Redactor, redactQuery } from './redact.js';
+import { vettedTransport } from './vetted-transport.js';
 
 /** The host members this module answers (`HarnessEngineOptions.hostMembers`). */
 export const MOCK_FETCH_MEMBERS: readonly string[] = ['fetch'];
@@ -189,7 +193,7 @@ export interface RecordEvent {
 export interface RecordOptions {
   /** Values to remove from everything written (raw, base64 and URL-encoded forms), on top of the automatic rules. */
   readonly secrets?: readonly string[];
-  /** The real network. Default: Node's fetch (`nodeTransport`). */
+  /** The real network. Default: `vettedTransport()` (the app's address rule, connection pinned to a vetted address). */
   readonly transport?: LiveTransport;
   /** The environment the CI guard reads. Default: process.env. */
   readonly env?: Readonly<Record<string, string | undefined>>;
@@ -425,6 +429,10 @@ export class MockFetch {
     let redirects = 0;
     for (;;) {
       const hop = await source({ method, url, headers: { ...headers }, body });
+      // The response head limit of every hop (secure_http_client.dart `_send`, fetchMaxResponseHeaderBytes).
+      let headBytes = 0;
+      for (const [name, values] of Object.entries(hop.headers)) for (const v of values) headBytes += name.length + v.length;
+      if (headBytes > f.fetchMaxResponseHeaderBytes) throw network('response-too-large');
       const locations = hop.headers['location'];
       if (!REDIRECT_STATUSES.has(hop.status) || locations === undefined) return this.result(call, method, url, hop);
       if (redirects === f.fetchMaxRedirects) throw network('too-many-redirects');
@@ -561,7 +569,7 @@ export class MockFetch {
   private readonly liveAndRecord = async (hop: HopRequest): Promise<HopResponse> => {
     const record = this.record as RecordOptions;
     this.log(hop);
-    const transport = record.transport ?? nodeTransport;
+    const transport = record.transport ?? vettedTransport();
     const maxBytes = this.resultLimit === null ? this.limits.fetch.fetchMaxResponseBytes : Math.min(this.resultLimit, this.limits.fetch.fetchMaxResponseBytes);
     const response = await transport(
       { method: hop.method, url: hop.url.display, headers: hop.headers, body: hop.body },

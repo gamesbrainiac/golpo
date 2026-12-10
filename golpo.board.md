@@ -6183,17 +6183,21 @@ Log:
 - 2026-12-10T16:15:59Z plg-603: done
 
 ### PLG-604 Build the plugin detail screen: account card with offline last-known values, "What this plugin can access", version/publisher, log link and Remove with confirmation
-status: backlog
+status: ready
 depends: PLG-603, PLG-407
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin management ui
+updated: 2026-12-10T16:32:14Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/plugin_detail_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T16:32:14Z lead: moved to ready
 
 ### PLG-605 Generate settings rows from the manifest settings schema (string, boolean, enum, integer) and persist edits
 status: backlog
@@ -7404,17 +7408,21 @@ Log:
 - 2026-12-10T06:07:10Z ref-102: done
 
 ### REF-103 Write `types/host.d.ts` for host API 1.0 (apiVersion, fetch with User-Agent pass-through, storage, secureStorage, auth with `callbackUrl` and only for `account`, settings, log, PluginError) from `host-api-v1.md`, with type tests
-status: backlog
+status: ready
 depends: REF-102, PLG-413, PLG-423
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T16:32:14Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run test:types passes the valid and wrong-shape fixtures
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T16:32:14Z lead: moved to ready
 
 ### REF-104 Write `types/entry-points.d.ts` and the `definePlugin` helper that gates entry points by declared capabilities and `apiVersion`, including the manifest's `permissions.signIn`, details `sampleUrl` and `sizeBytes`, `acquire(id, method, { confirmationToken })`, descriptors and `contentKey`
 status: backlog
@@ -7614,26 +7622,29 @@ Log:
 - 2026-12-10T15:53:16Z lead: moved to done
 
 ### REF-113 Add permission enforcement to the mock host (allowlist, HTTPS, redirects, limits, absent secureStorage) plus fake storage, secure storage, settings with quotas and a controllable clock, driven by the shared network and storage vectors
-status: doing
+status: done
 agent: ref-113
-lease: 2026-12-10T17:06:51Z
 depends: REF-112, PLG-309, PLG-310, PLG-313
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T16:21:51Z
+updated: 2026-12-10T16:34:13Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.13. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/mock-permissions.test.ts passes all shared vectors
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/mock-permissions.test.ts passes all shared vectors
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T15:53:28Z lead: moved to ready
 - 2026-12-10T15:56:09Z ref-113: claimed
 - 2026-12-10T16:09:36Z ref-113: heartbeat
 - 2026-12-10T16:21:51Z ref-113: heartbeat
+- 2026-12-10T16:34:13Z ref-113: checked acceptance item 1
+- 2026-12-10T16:34:13Z ref-113: checked acceptance item 2
+- 2026-12-10T16:34:13Z ref-113: MockHost (grant table, fetch, storage/secureStorage/settings fakes with quotas, log, MockClock driving plugin Date); host-services.json vectors proven in Dart; record mode vets addresses; commit 11e7ba0 + merge 58f27e0
+- 2026-12-10T16:34:13Z ref-113: done
 
 ### REF-114 Implement the per-capability conformance suite and `golpo-plugin test --conformance` against the runtime's well-behaved fixture plugin
 status: backlog
@@ -8046,11 +8057,12 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-404 Add the seeded catalogue of at least 12 public-domain titles with per-marketplace availability and no prices, generated standard and high quality chapter audio, search with paging and marketplace, and the unauthenticated sample endpoint
-status: backlog
+status: ready
 depends: REF-402
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T16:32:14Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.4. Model tier: sonnet.
 
@@ -8058,18 +8070,25 @@ Acceptance:
 - [ ] cd tools/mock-store && npm test -- catalogue passes search, unknown-marketplace and sample cases
 - [ ] `make check` passes
 
+Log:
+- 2026-12-10T16:32:14Z lead: moved to ready
+
 ### REF-405 Add `tools/mock-store/pki/gen.sh` for the development CA and server certificate with SANs and serve the API over TLS
-status: backlog
+status: ready
 depends: REF-402
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T16:32:14Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/mock-store && npm test -- tls passes a request validated against the generated CA
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T16:32:14Z lead: moved to ready
 
 ### REF-406 Implement the authorization page with seeded users, PKCE code issuance, checks against the two registered flavour callback addresses and accessible markup
 status: backlog
