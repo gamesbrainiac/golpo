@@ -21,6 +21,7 @@ final class PluginInstallInfo {
     this.networkDomains = const [],
     this.signInDomains = const [],
     this.usesSecureStorage = false,
+    this.settings = const [],
   });
 
   final String pluginId;
@@ -48,6 +49,10 @@ final class PluginInstallInfo {
 
   /// The manifest's `permissions.secureStorage`.
   final bool usesSecureStorage;
+
+  /// The manifest's `settings` schema, in declared order (the adapter copies
+  /// `InstalledPlugin.manifest.settings`).
+  final List<SettingField> settings;
 }
 
 /// The one seam between the plugin screens and the plugin host.

@@ -11,7 +11,7 @@ The same statement is served by `/about` (and, in a later task, a header on lice
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton, catalogue and TLS (tasks REF-402, REF-404, REF-405). Sign-in, tokens, purchases, library, downloads, licence,
+Status: skeleton, catalogue, TLS and the sign-in page (tasks REF-402, REF-404, REF-405, REF-406). Tokens, purchases, library, downloads, licence,
 faults, packages and the podman image arrive in tasks REF-403 onward (openspec change
 `add-reference-plugins`, group 4).
 
@@ -84,6 +84,7 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 | `GET /v1/titles/:id` | none | Title details with chapters, digests and sizes. |
 | `GET /v1/titles/:id/sample` | none | Unencrypted MP3 sample clip (10 s). |
 | `GET /v1/titles/:id/cover` | none | Generated PNG cover. |
+| `GET\|POST /oauth/authorize` | none | Sign-in page and code issuance, see below. |
 | `POST /admin/reset` | `x-control-token` | `200 {"status":"reset"}`: state returns to the seed, faults cleared. |
 
 Errors always have the body `{"error": "<code>", "message": "<text>"}`: `not-found` (404),
@@ -130,6 +131,37 @@ are the same in every process. `standard` is 64 kbps mono (about 8 KB per second
 (about 16 KB per second); chapters last 5 to 10 seconds, so the whole catalogue is a few MB. The files
 decode with ffmpeg and macOS CoreAudio (`afinfo`); they contain silence, not speech or tones. Covers are
 generated 240 px PNG gradients.
+
+## Sign-in (task REF-406)
+
+`GET /oauth/authorize` renders the sign-in page; the form posts back to the same path with the same query string
+(the body holds only `username`, `password`, `form_token`, and `cancel=1` for the Cancel button). The token
+endpoint (`POST /oauth/token`) is task REF-407. Authorization code flow with PKCE:
+
+- Parameters (each at most once; others, including `scope`, are ignored): `response_type=code`, `client_id`
+  (`org.golpo.mockstore`), `redirect_uri` (byte-for-byte equal to `golpo-plugin://callback/org.golpo.mockstore` or
+  `golpo-open-plugin://callback/org.golpo.mockstore`: no case, prefix, query, slash or encoding leniency), `state`
+  (required, 1 to 512 printable ASCII, echoed unchanged), `code_challenge` (43 base64url characters) and
+  `code_challenge_method=S256`. `plain` and a missing method are refused.
+- Order: client, then redirect address (failure: HTML error page, status 400, never a redirect, the address is not
+  echoed); then, with the address trusted, `response_type` (`unsupported_response_type`), `state`, PKCE
+  (`invalid_request`): these 303 to the callback with `error`, `error_description` and `state` (when valid).
+- Wrong password and unknown user give the same 200 page ("The username or password is incorrect."), the
+  parameters kept, the username re-shown, a fresh form token. Checks are constant time and an unknown user costs
+  one decoy comparison. There is no lock-out (the spec has none).
+- Success: 303 to the callback with `code` and `state`. Cancel: 303 with `error=access_denied` and `state`.
+- Form token: `v1.<expiry>.<HMAC-SHA256>` bound to client, redirect address, state and challenge, keyed with a
+  per-process random secret, valid 10 minutes, stateless. A missing, altered, expired or foreign token re-renders
+  the page with status 400. Cancel needs no token (it only redirects to a validated address).
+- Codes: 32 random bytes (base64url, 43 characters), 60 s lifetime on the injectable clock, stored in
+  `state.authorizationCodes` as `{ code, clientId, redirectUri, codeChallenge, codeChallengeMethod: 'S256',
+  accountId, issuedAt, expiresAt, used }` for the token task; expired ones are pruned on issue; reset clears them.
+- Headers on every page: `Content-Security-Policy: default-src 'none'; style-src 'nonce-...'; form-action 'self'
+  golpo-plugin: golpo-open-plugin:; frame-ancestors 'none'; base-uri 'none'`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. `form-action`
+  lists the callback schemes because Chromium applies it to the redirect after the POST (checked in Chromium: the
+  redirect to `golpo-plugin://` goes through); the server-side exact match remains the real check.
+- No scripts, fonts, images or other resources. Logs never carry queries, bodies, passwords or codes.
 
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 

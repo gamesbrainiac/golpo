@@ -194,6 +194,12 @@ agents:
   ref-405: { model: sonnet, role: builder }
   ref-103: { model: sonnet, role: builder }
   ref-404: { model: sonnet, role: builder }
+  ref-104: { model: sonnet, role: builder }
+  ref-406: { model: sonnet, role: builder }
+  ref-114: { model: sonnet, role: builder }
+  ref-201: { model: sonnet, role: builder }
+  plg-605: { model: sonnet, role: builder }
+  ref-407: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6210,17 +6216,27 @@ Log:
 - 2026-12-10T17:06:10Z plg-604: done
 
 ### PLG-605 Generate settings rows from the manifest settings schema (string, boolean, enum, integer) and persist edits
-status: backlog
+status: done
+agent: plg-605
 depends: PLG-604
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin management ui
+updated: 2026-12-10T17:36:34Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/settings_rows_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/settings_rows_test.dart
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T17:11:09Z lead: moved to ready
+- 2026-12-10T17:29:03Z plg-605: claimed
+- 2026-12-10T17:36:34Z plg-605: checked acceptance item 1
+- 2026-12-10T17:36:34Z plg-605: checked acceptance item 2
+- 2026-12-10T17:36:34Z plg-605: settings rows on detail screen, PluginSettingsPort, 54 widget tests, make check green after merge
+- 2026-12-10T17:36:34Z plg-605: done
 
 ### PLG-606 Build the Add plugin screen: the built-in plugins with install state and "Restore built-in plugins" in both flavours, and the link entry area only outside safe mode (no registry in v1)
 status: backlog
@@ -7442,17 +7458,27 @@ Log:
 - 2026-12-10T17:00:39Z ref-103: done
 
 ### REF-104 Write `types/entry-points.d.ts` and the `definePlugin` helper that gates entry points by declared capabilities and `apiVersion`, including the manifest's `permissions.signIn`, details `sampleUrl` and `sizeBytes`, `acquire(id, method, { confirmationToken })`, descriptors and `contentKey`
-status: backlog
+status: done
+agent: ref-104
 depends: REF-103, PLG-423
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T17:36:35Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:types shows undeclared-capability and later-minor usage fail to compile
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:types shows undeclared-capability and later-minor usage fail to compile
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T17:11:08Z lead: moved to ready
+- 2026-12-10T17:14:08Z ref-104: claimed
+- 2026-12-10T17:36:35Z ref-104: checked acceptance item 1
+- 2026-12-10T17:36:35Z ref-104: checked acceptance item 2
+- 2026-12-10T17:36:35Z ref-104: definePlugin(declaration, entries) and types/entry-points.d.ts; typed-api scenarios green; commit 14b57ba
+- 2026-12-10T17:36:35Z ref-104: done
 
 ### REF-105 Generate `policy/limits.json` from `packages/golpo_plugin_host/lib/src/policy.dart` and add the CI drift check plus the shared-vector loader for `tools/plugin-fixtures/vectors/`
 status: done
@@ -7664,17 +7690,25 @@ Log:
 - 2026-12-10T16:34:13Z ref-113: done
 
 ### REF-114 Implement the per-capability conformance suite and `golpo-plugin test --conformance` against the runtime's well-behaved fixture plugin
-status: backlog
+status: doing
+agent: ref-114
+lease: 2026-12-10T18:30:21Z
 depends: REF-113, PLG-411
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T17:45:21Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npx vitest run test/conformance.test.ts passes the fixture plugin and fails a plugin that throws a string
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T17:11:09Z lead: moved to ready
+- 2026-12-10T17:14:11Z ref-114: claimed
+- 2026-12-10T17:45:21Z ref-114: heartbeat
 
 ### REF-115 Write author docs and the build-a-search-plugin walkthrough, the docs-match-types check and a CI runner that executes the walkthrough commands
 status: backlog
@@ -7768,17 +7802,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-201 Write `features/plugin-librivox/*.feature` mirroring every plugin-librivox spec scenario except the journey (tagged `@plugin-librivox`) with failing step definitions on the SDK harness
-status: backlog
+status: done
+agent: ref-201
 depends: FND-208
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-10T17:43:27Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @plugin-librivox scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @plugin-librivox scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T17:11:09Z lead: moved to ready
+- 2026-12-10T17:14:11Z ref-201: claimed
+- 2026-12-10T17:43:26Z ref-201: checked acceptance item 1
+- 2026-12-10T17:43:26Z ref-201: checked acceptance item 2
+- 2026-12-10T17:43:27Z ref-201: plugin-librivox features (23 scenarios, all deferred) and SDK-harness steps; journey left to REF-601
+- 2026-12-10T17:43:27Z ref-201: done
 
 ### REF-202 Scaffold the plugin project with manifest (id, capabilities, network domains `librivox.org`, `archive.org`, `*.archive.org` and `*.us.archive.org`, no secure storage) and development signing script
 status: backlog
@@ -8120,30 +8164,47 @@ Log:
 - 2026-12-10T16:55:55Z ref-405: done
 
 ### REF-406 Implement the authorization page with seeded users, PKCE code issuance, checks against the two registered flavour callback addresses and accessible markup
-status: backlog
+status: done
+agent: ref-406
 depends: REF-405
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T17:26:21Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- authorize passes success, wrong-password and accessibility-attribute cases
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test -- authorize passes success, wrong-password and accessibility-attribute cases
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T17:11:08Z lead: moved to ready
+- 2026-12-10T17:14:10Z ref-406: claimed
+- 2026-12-10T17:26:21Z ref-406: checked acceptance item 1
+- 2026-12-10T17:26:21Z ref-406: checked acceptance item 2
+- 2026-12-10T17:26:21Z ref-406: sign-in page, PKCE codes, form token, tests and BDD done; commit 3b35217
+- 2026-12-10T17:26:21Z ref-406: done
 
 ### REF-407 Implement the token endpoint, access-token expiry, refresh rotation with reuse detection, revoke and 401 handling
-status: backlog
+status: doing
+agent: ref-407
+lease: 2026-12-10T18:26:17Z
 depends: REF-406
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T17:41:17Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/mock-store && npm test -- tokens passes rotation, reuse revocation and expiry cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T17:34:17Z lead: moved to ready
+- 2026-12-10T17:41:17Z ref-407: claimed
 
 ### REF-408 Implement account balances and idempotent credit-only acquisition with money-method rejection, insufficient-credit and already-owned errors
 status: backlog

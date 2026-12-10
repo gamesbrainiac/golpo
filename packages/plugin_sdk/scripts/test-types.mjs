@@ -26,8 +26,18 @@ const typesDir = join(root, 'types');
 const fixtures = join(root, 'test-types');
 
 // Valid projects that must exist: one per way a manifest can grant host members.
-const REQUIRED_VALID = ['no-grants', 'network', 'secure-storage', 'account', 'all-grants', 'explicit-host'];
-const REQUIRED_WRONG = ['no-grants', 'network', 'account', 'secure-storage', 'all-grants'];
+const REQUIRED_VALID = [
+  'no-grants', 'network', 'secure-storage', 'account', 'all-grants', 'explicit-host',
+  // definePlugin (task 1.4): the capabilities, the conformance plugin, and a pretend later minor.
+  'define-search', 'define-network', 'define-account', 'define-secure-storage', 'define-metadata-progress',
+  'define-texts', 'define-all', 'define-pretend-minor',
+];
+const REQUIRED_WRONG = [
+  'no-grants', 'network', 'account', 'secure-storage', 'all-grants',
+  // definePlugin: undeclared capability and missing entry points, the declaration against the project's grants,
+  // shapes of arguments and results, and use of a member of a later API minor.
+  'define-gating', 'define-declaration', 'define-shapes', 'define-later-minor',
+];
 
 const baseOptions = {
   target: ts.ScriptTarget.ES2022,
@@ -48,6 +58,8 @@ const baseOptions = {
     '@golpo/plugin-sdk': [join(typesDir, 'index.d.ts')],
     '@golpo/plugin-sdk/host': [join(typesDir, 'host.d.ts')],
     '@golpo/plugin-sdk/contracts': [join(typesDir, 'contracts.d.ts')],
+    '@golpo/plugin-sdk/entry-points': [join(typesDir, 'entry-points.d.ts')],
+    '@golpo/plugin-sdk/plugin': [join(typesDir, 'index.d.ts')],
   },
 };
 
@@ -87,8 +99,10 @@ function compile(files, extra) {
   });
 }
 
+// GOLPO_TYPES_VERBOSE=1 prints the whole message chain of a diagnostic (to pick the text of a marker).
+const verbose = process.env.GOLPO_TYPES_VERBOSE === '1';
 const show = (d) =>
-  `${d.file === null ? '(global)' : relative(root, d.file)}:${d.line} TS${d.code} ${d.message.split('\n')[0]}`;
+  `${d.file === null ? '(global)' : relative(root, d.file)}:${d.line} TS${d.code} ${verbose ? d.message : d.message.split('\n')[0]}`;
 
 const failures = [];
 let validFiles = 0;

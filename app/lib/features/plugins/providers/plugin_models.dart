@@ -120,6 +120,7 @@ final class InstalledPluginView {
     this.networkDomains = const [],
     this.signInDomains = const [],
     this.usesSecureStorage = false,
+    this.settings = const [],
   });
 
   /// Joins a record's [info] (null when the record is unreadable) with the
@@ -143,6 +144,7 @@ final class InstalledPluginView {
     networkDomains: info?.networkDomains ?? const [],
     signInDomains: info?.signInDomains ?? const [],
     usesSecureStorage: info?.usesSecureStorage ?? false,
+    settings: info?.settings ?? const [],
   );
 
   final String pluginId;
@@ -166,6 +168,9 @@ final class InstalledPluginView {
   final List<String> signInDomains;
   final bool usesSecureStorage;
 
+  /// The declared settings, in manifest order.
+  final List<SettingField> settings;
+
   /// Whether the detail screen shows an account card.
   bool get hasAccount => capabilities.contains(PluginCapability.account);
 
@@ -183,6 +188,7 @@ final class InstalledPluginView {
       other.iconPath == iconPath &&
       other.userEnabled == userEnabled &&
       other.usesSecureStorage == usesSecureStorage &&
+      _sameSettings(other.settings, settings) &&
       _sameList(other.networkDomains, networkDomains) &&
       _sameList(other.signInDomains, signInDomains) &&
       other.suspension?.kind == suspension?.kind &&
@@ -199,6 +205,10 @@ final class InstalledPluginView {
 }
 
 bool _sameList(List<String> a, List<String> b) =>
+    a.length == b.length &&
+    [for (final (i, x) in a.indexed) x == b[i]].every((e) => e);
+
+bool _sameSettings(List<SettingField> a, List<SettingField> b) =>
     a.length == b.length &&
     [for (final (i, x) in a.indexed) x == b[i]].every((e) => e);
 

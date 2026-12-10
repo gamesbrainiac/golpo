@@ -3,9 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/plugins/list/plugin_list_screen.dart'
+    show isPluginHostNotWired;
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/features/plugins/providers/plugin_settings.dart';
+import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
@@ -205,6 +209,45 @@ PluginLock _lock() => const PluginLock(
   subject: 'a',
   reason: 'Security problem',
 );
+
+class _SettingsPort implements PluginSettingsPort {
+  _SettingsPort(this.values);
+
+  final Map<String, Object?> values;
+  final changes = StreamController<void>.broadcast();
+  var readThrows = false;
+  var writeThrows = false;
+  var status = SettingWriteStatus.saved;
+
+  Future<void> close() => changes.close();
+
+  @override
+  Stream<void> settingsChanges(String pluginId) => changes.stream;
+
+  @override
+  Future<Map<String, Object?>> readSettings(String pluginId) async {
+    if (readThrows) throw StateError('read');
+    return {...values};
+  }
+
+  @override
+  Future<SettingWriteStatus> writeSetting(
+    String pluginId,
+    String key,
+    Object value,
+  ) async {
+    if (writeThrows) throw StateError('write');
+    if (status == SettingWriteStatus.saved) values[key] = value;
+    return status;
+  }
+
+  @override
+  Future<SettingWriteStatus> resetSetting(String pluginId, String key) async {
+    if (writeThrows) throw StateError('write');
+    if (status == SettingWriteStatus.saved) values.remove(key);
+    return status;
+  }
+}
 
 Future<void> _pump() async {
   for (var i = 0; i < 8; i++) {
@@ -934,6 +977,124 @@ void main() {
         {'a'},
         <String>{},
       ]);
+    });
+  });
+
+  group('settings', () {
+    final region = SettingField(
+      key: 'region',
+      label: 'Region',
+      type: SettingType.enumeration,
+      defaultValue: 'us',
+      options: const [
+        SettingOption(value: 'us', label: 'US'),
+        SettingOption(value: 'uk', label: 'UK'),
+      ],
+    );
+
+    test(
+      'the install record carries the declared schema to the view',
+      () async {
+        host
+          ..infos = [
+            PluginInstallInfo(
+              pluginId: 'a',
+              name: 'A',
+              version: '1.0.0',
+              trust: PluginTrust.firstParty,
+              publisher: 'P',
+              capabilities: const {},
+              settings: [region],
+            ),
+          ]
+          ..status = [_status('a')];
+        final c = _container(host);
+        _keep(c, installedPluginsProvider);
+        await _pump();
+        expect(c.read(pluginStatusProvider('a')).value!.settings, [region]);
+      },
+    );
+
+    test('a record without settings has none', () async {
+      host
+        ..infos = [_info('a')]
+        ..status = [_status('a')];
+      final c = _container(host);
+      _keep(c, installedPluginsProvider);
+      await _pump();
+      expect(c.read(pluginStatusProvider('a')).value!.settings, isEmpty);
+    });
+
+    test(
+      'stored values follow the change stream and stop on dispose',
+      () async {
+        final port = _SettingsPort({'region': 'uk'});
+        addTearDown(port.close);
+        final c = ProviderContainer(
+          overrides: [pluginSettingsPortProvider.overrideWithValue(port)],
+        );
+        c.listen(pluginStoredSettingsProvider('a'), (_, _) {});
+        await _pump();
+        expect(c.read(pluginStoredSettingsProvider('a')).value, {
+          'region': 'uk',
+        });
+        port.values['region'] = 'us';
+        port.changes.add(null);
+        await _pump();
+        expect(c.read(pluginStoredSettingsProvider('a')).value, {
+          'region': 'us',
+        });
+        c.dispose();
+        await _pump();
+        expect(port.changes.hasListener, isFalse);
+      },
+    );
+
+    test('a failing read is an error state', () async {
+      final port = _SettingsPort({})..readThrows = true;
+      addTearDown(port.close);
+      final c = ProviderContainer(
+        overrides: [pluginSettingsPortProvider.overrideWithValue(port)],
+      );
+      addTearDown(c.dispose);
+      c.listen(pluginStoredSettingsProvider('a'), (_, _) {});
+      await _pump();
+      expect(c.read(pluginStoredSettingsProvider('a')).hasError, isTrue);
+    });
+
+    test('actions map the port result to a typed outcome', () async {
+      final port = _SettingsPort({});
+      addTearDown(port.close);
+      final c = ProviderContainer(
+        overrides: [pluginSettingsPortProvider.overrideWithValue(port)],
+      );
+      addTearDown(c.dispose);
+      final actions = c.read(pluginSettingsActionsProvider);
+      expect(await actions.save('a', region, 'uk'), isA<SettingSaved>());
+      expect(port.values['region'], 'uk');
+      // Checked before the port is called.
+      expect(await actions.save('a', region, 'fr'), isA<SettingRejected>());
+      expect(port.values['region'], 'uk');
+      port.status = SettingWriteStatus.rejected;
+      expect(await actions.save('a', region, 'us'), isA<SettingRejected>());
+      port.status = SettingWriteStatus.notInstalled;
+      expect(await actions.save('a', region, 'us'), isA<SettingSaveFailed>());
+      expect(await actions.reset('a', 'region'), isA<SettingSaveFailed>());
+      port.status = SettingWriteStatus.saved;
+      expect(await actions.reset('a', 'region'), isA<SettingSaved>());
+      expect(port.values, isEmpty);
+      port.writeThrows = true;
+      expect(await actions.save('a', region, 'uk'), isA<SettingSaveFailed>());
+      expect(await actions.reset('a', 'region'), isA<SettingSaveFailed>());
+    });
+
+    test('the port is unwired until the composition root supplies it', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      expect(
+        () => c.read(pluginSettingsPortProvider),
+        throwsA(predicate<Object>(isPluginHostNotWired)),
+      );
     });
   });
 

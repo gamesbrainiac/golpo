@@ -137,21 +137,66 @@ export function editManifest(world, edit) {
   world.writeFile('manifest.json', JSON.stringify(m, null, 2) + '\n');
 }
 
-/** Entry-point implementations that type-check against the SDK types (shapes provisional). */
+/** Entry-point implementations that type-check against the SDK types (REF-104: the contract shapes are required). */
 export const GOOD_ENTRIES = {
-  search: `async (query, page) => ({ items: [{ id: 'b1', title: 'A Book' }], nextPage: null })`,
-  getDetails: `async (id) => ({ id, title: 'A Book', description: 'A book.' })`,
+  search: `async (query, page) => ({ items: [{ id: 'b1', title: 'A Book', authors: ['An Author'], availability: 'free' }], nextPage: null })`,
+  getDetails: `async (id) => ({ id, title: 'A Book', authors: ['An Author'], availability: 'free', description: 'A book.' })`,
+  getDownload: `async (id) => ({ files: [{ url: 'https://example.org/book.mp3', sizeBytes: 1, mimeType: 'audio/mpeg' }] })`,
+  signIn: `async () => {}`,
+  signOut: `async () => {}`,
+  getAccount: `async () => ({ signedIn: false })`,
+  acquire: `async (id, method, options) => ({ status: 'owned' })`,
+  lookupMetadata: `async (query) => []`,
+  pushProgress: `async (entries) => ({ accepted: entries.length })`,
+  pullProgress: `async (since) => []`,
+  searchTexts: `async (query, page) => ({ items: [] })`,
+  getTextDownload: `async (id, format) => ({ file: { url: 'https://example.org/book.txt' }, format })`,
 };
 
-/** Write src/index.ts from the entries registered on the world. */
+/** The entry points each capability requires (host-api-v1.md section 2; the SDK's drift test keeps its own copy equal). */
+export const CAPABILITY_ENTRY_POINTS = {
+  search: ['search', 'getDetails'],
+  source: ['getDownload'],
+  account: ['signIn', 'signOut', 'getAccount', 'acquire'],
+  metadata: ['lookupMetadata'],
+  'progress-sync': ['pushProgress', 'pullProgress'],
+  texts: ['searchTexts', 'getTextDownload'],
+};
+
+/** Valid implementations of every entry point the capabilities require. */
+export function defaultEntries(capabilities) {
+  return Object.fromEntries(capabilities.flatMap((c) => CAPABILITY_ENTRY_POINTS[c] ?? []).map((name) => [name, GOOD_ENTRIES[name]]));
+}
+
+const literal = (value) => JSON.stringify(value);
+
+/**
+ * Write src/index.ts from the entries registered on the world. The declaration given to `definePlugin` and the
+ * project's `GolpoHostGrants` (src/golpo-grants.d.ts) are written from manifest.json, which is how an author keeps
+ * the three equal.
+ */
 export function writeSource(world) {
   const s = sdk(world);
+  const m = readManifest(world);
+  const permissions = {
+    ...(m.permissions?.network === undefined ? {} : { network: m.permissions.network }),
+    ...(m.permissions?.secureStorage === undefined ? {} : { secureStorage: m.permissions.secureStorage }),
+    ...(m.permissions?.signIn === undefined ? {} : { signIn: m.permissions.signIn }),
+  };
+  const declaration = { apiVersion: m.apiVersion, capabilities: m.capabilities, permissions };
+  const grants = [
+    `apiVersion: ${literal(m.apiVersion)};`,
+    ...((m.permissions?.network ?? []).length > 0 ? ['network: true;'] : []),
+    ...(m.permissions?.secureStorage === true ? ['secureStorage: true;'] : []),
+    ...(m.capabilities.includes('account') ? ['account: true;'] : []),
+  ];
+  world.writeFile('src/golpo-grants.d.ts', `interface GolpoHostGrants {\n  ${grants.join('\n  ')}\n}\n`);
   const body = Object.entries(s.entries)
     .map(([name, impl]) => `  ${name}: ${impl},`)
     .join('\n');
   world.writeFile(
     'src/index.ts',
-    `import { definePlugin } from '${sdkImportName()}';\n${s.preamble}\nexport default definePlugin({\n${body}\n});\n`,
+    `import { definePlugin } from '${sdkImportName()}';\n${s.preamble}\nexport default definePlugin(${literal(declaration)}, {\n${body}\n});\n`,
   );
 }
 
@@ -160,7 +205,13 @@ export function createProject(world, capabilities) {
   const s = sdk(world);
   const m = baseManifest();
   m.capabilities = capabilities;
+  if (capabilities.includes('account')) {
+    // The account capability needs sign-in hosts, which the network list must match.
+    m.permissions.network.push('login.example.org');
+    m.permissions.signIn = ['login.example.org'];
+  }
   world.writeFile('manifest.json', JSON.stringify(m, null, 2) + '\n');
+  const name = sdkImportName();
   world.writeFile(
     'tsconfig.json',
     JSON.stringify(
@@ -172,8 +223,11 @@ export function createProject(world, capabilities) {
           module: 'ESNext',
           moduleResolution: 'Bundler',
           skipLibCheck: true,
-          baseUrl: '.',
-          paths: { [sdkImportName()]: [sdkDir] },
+          paths: {
+            [name]: [sdkDir],
+            [`${name}/host`]: [join(sdkDir, 'types/host.d.ts')],
+            [`${name}/entry-points`]: [join(sdkDir, 'types/entry-points.d.ts')],
+          },
         },
         include: ['src'],
       },
@@ -181,7 +235,7 @@ export function createProject(world, capabilities) {
       2,
     ),
   );
-  s.entries = { search: GOOD_ENTRIES.search };
+  s.entries = defaultEntries(capabilities);
   s.preamble = '';
   writeSource(world);
 }

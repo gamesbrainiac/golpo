@@ -7,6 +7,7 @@ import {
   OFFLINE_ENV,
   bundlePath,
   createProject,
+  defaultEntries,
   editManifest,
   output,
   readManifest,
@@ -16,6 +17,7 @@ import {
   runTool,
   sdk,
   sdkDir,
+  sdkImportName,
   sha256File,
   tamperPackage,
   writeSource,
@@ -90,7 +92,7 @@ Given('the source implements {string} with a valid result', function (entry) {
 
 Given('the source implements {string} returning an item without {string}', function (entry, property) {
   assert.equal(entry, 'search', 'only search items are modelled');
-  const item = { id: 'b1', title: 'A Book' };
+  const item = { id: 'b1', title: 'A Book', authors: ['An Author'], availability: 'free' };
   delete item[property];
   sdk(this).entries.search = `async (query, page) => ({ items: [${JSON.stringify(item)}], nextPage: null })`;
   writeSource(this);
@@ -110,8 +112,26 @@ Given('the source implements {string} so that its third parameter is exactly typ
   writeSource(this);
 });
 
+// API 1.0 is the only minor, so the SDK ships no later member. The scenario adds a clearly marked TEST ONLY pretend
+// minor to the project the way the SDK itself will add a real one (module augmentation of the version registry in
+// types/host.d.ts and types/entry-points.d.ts), and uses its member.
 Given('the source uses a member introduced after API minor {string}', function (minor) {
-  pending('REF-104', `the SDK types must expose a member added after API minor ${minor} to use as a fixture`);
+  assert.equal(minor, '1.0', 'only a member after 1.0 can be modelled');
+  const s = sdk(this);
+  this.writeFile(
+    'src/pretend-minor.d.ts',
+    [
+      '// TEST ONLY: a pretend API 1.1 with one host member.',
+      `import '${sdkImportName()}';`,
+      `declare module '${sdkImportName()}/host' {`,
+      "  interface ApiMinorsUpTo { readonly '1.1': '1.0' | '1.1' }",
+      "  interface HostMembersSince { readonly '1.1': { readonly pretendClipboard: { read(): Promise<string> } } }",
+      '}',
+      '',
+    ].join('\n'),
+  );
+  s.preamble += '\nasync function unused() {\n  await host.pretendClipboard.read();\n}\nvoid unused;\n';
+  writeSource(this);
 });
 
 Given('the source imports {string}', function (specifier) {
@@ -129,7 +149,10 @@ Given('the source embeds more than {int} MB of text', function (megabytes) {
 Given('a test plugin whose {string} runs:', function (entry, body) {
   const s = sdk(this);
   if (!existsSync(join(this.repoDir, 'manifest.json'))) createProject(this, ['search']);
-  s.entries = { [entry]: `async (query, page) => {\n${body}\n    return { items: [], nextPage: null };\n  }` };
+  s.entries = {
+    ...defaultEntries(readManifest(this).capabilities),
+    [entry]: `async (query, page) => {\n${body}\n    return { items: [], nextPage: null };\n  }`,
+  };
   writeSource(this);
 });
 

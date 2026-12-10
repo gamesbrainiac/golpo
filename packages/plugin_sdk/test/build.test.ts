@@ -183,14 +183,43 @@ describe('bundle shape', () => {
     expect(() => load(read(clash, 'plugin.js'))).toThrow(/replace an existing global/);
   });
 
-  it('provides definePlugin from @golpo/plugin-sdk without pulling in the SDK itself', async () => {
+  it('provides the real definePlugin from @golpo/plugin-sdk without pulling in the SDK itself', async () => {
     const dir = project({
-      'src/index.ts': `import { definePlugin } from '@golpo/plugin-sdk';\nexport default definePlugin({ async search() { return 7; } });\n`,
+      'src/index.ts': `import { definePlugin } from '@golpo/plugin-sdk';\nexport default definePlugin({ apiVersion: '1.0', capabilities: ['search'] }, { async search() { return 7; }, async getDetails() { return 8; } });\n`,
     });
     await mustBuild(dir);
     const text = read(dir, 'plugin.js').toString('utf8');
     expect(text).not.toContain('node:');
-    await expect((load(text)['search'] as () => Promise<number>)()).resolves.toBe(7);
+    // Nothing of the SDK's Node side is in the bundle: only the run-time module of definePlugin.
+    for (const word of ['esbuild', 'HarnessEngine', 'buildPlugin', 'checkDeclaration']) expect(text).not.toContain(word);
+    const entries = load(text);
+    await expect((entries['search'] as () => Promise<number>)()).resolves.toBe(7);
+    expect(Object.keys(entries).sort()).toEqual(['getDetails', 'search']);
+  });
+
+  it('takes definePlugin from the /plugin subpath too, as the same module', async () => {
+    const dir = project({
+      'src/index.ts': `import { definePlugin } from '@golpo/plugin-sdk';\nimport { definePlugin as again } from '@golpo/plugin-sdk/plugin';\nexport default again({ apiVersion: '1.0', capabilities: ['source'] }, { async getDownload() { return { same: definePlugin === again }; } });\n`,
+    });
+    await mustBuild(dir);
+    await expect((load(read(dir, 'plugin.js').toString('utf8'))['getDownload'] as () => Promise<unknown>)()).resolves.toEqual({ same: true });
+  });
+
+  it('checks the declaration when the bundle loads (a TypeError the sandbox reports as a runtime error)', async () => {
+    const cases: [string, RegExp][] = [
+      [`definePlugin({ apiVersion: '1.0', capabilities: ['search'] }, { async search() { return 1; } })`, /missing entry points: getDetails \(search\)/],
+      [`definePlugin({ apiVersion: '1.0', capabilities: ['download'] }, {})`, /unknown capability "download"/],
+      [`definePlugin({ apiVersion: 'v1', capabilities: [] }, {})`, /apiVersion must be a string like "1.0"/],
+      [`definePlugin({ apiVersion: '1.0', capabilities: ['account'] }, {})`, /the account capability needs permissions.signIn/],
+      [`definePlugin({ apiVersion: '1.0', capabilities: ['search'], permissions: { signIn: ['a.example.org'] } }, {})`, /permissions.signIn needs the account capability/],
+      [`definePlugin({ apiVersion: '1.0', capabilities: ['search', 'search'] }, {})`, /declared twice/],
+      [`definePlugin({ async search() {} })`, /apiVersion must be a string/],
+    ];
+    for (const [index, [call, message]] of cases.entries()) {
+      const dir = project({ 'src/index.ts': `import { definePlugin } from '@golpo/plugin-sdk';\nexport default ${call};\n` }, baseManifest, `declaration-${index}`);
+      await mustBuild(dir);
+      expect(() => load(read(dir, 'plugin.js').toString('utf8'))).toThrow(message);
+    }
   });
 });
 

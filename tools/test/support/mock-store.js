@@ -296,7 +296,9 @@ export async function submitSignIn({ username, password = SEED.password, redirec
   const query = authorizeQuery({ redirectUri, challenge });
   const page = await request('GET', `${WIRE.authorize}?${query}`);
   assert.equal(page.status, 200, `authorization page answered ${page.status}: ${page.text.slice(0, 200)}`);
-  return request('POST', `${WIRE.authorize}?${query}`, { form: { username, password, approve: '1' } });
+  // The page carries a short-lived form token (CSRF protection); a browser posts it back with the credentials.
+  const formToken = /name="form_token" value="([^"]*)"/.exec(page.text)?.[1] ?? '';
+  return request('POST', `${WIRE.authorize}?${query}`, { form: { username, password, form_token: formToken, approve: '1' } });
 }
 
 export function codeFrom(res) {

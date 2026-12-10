@@ -1,4 +1,5 @@
-// Drift guard (REF-103): types/host.d.ts and types/contracts.d.ts against the host API document
+// Drift guard (REF-103, extended by REF-104 for types/entry-points.d.ts and src/plugin/define-plugin.ts):
+// types/host.d.ts and types/contracts.d.ts against the host API document
 // (packages/golpo_plugin_host/doc/host-api-v1.md). The document is checked against the app's code by
 // tool/check_api_doc.dart (the member table against host_api.dart, the error lists against the code),
 // so a type that agrees with the document agrees with the app. Fails when a member is added,
@@ -8,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { CAPABILITY_ENTRY_POINTS } from '../src/plugin/define-plugin.js';
 import { describe, expect, it } from 'vitest';
 
 const sdkDir = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -244,5 +246,55 @@ suite('host.d.ts against host-api-v1.md', () => {
     const formats = /`format`, one of\s+`epub`, `mobi` or `txt`/.test(section(text, '## 2. Capabilities and entry points'));
     expect(formats, 'the document lists the text formats').toBe(true);
     expect(sorted(literals(declaredType('contracts.d.ts', 'TextFormat')))).toEqual(['epub', 'mobi', 'txt']);
+  });
+
+  it('has exactly the entry points and arguments of section 2, with the capability table of the document', () => {
+    const text = section(doc(), '## 2. Capabilities and entry points');
+
+    // Entry points and their argument names: the `### name(args)` headings.
+    const fromDoc = new Map<string, string[]>();
+    for (const m of text.matchAll(/^### `(\w+)\(([^)]*)\)`$/gm)) {
+      fromDoc.set(m[1] ?? '', (m[2] ?? '').split(',').map((a) => a.trim()).filter((a) => a !== ''));
+    }
+    expect(fromDoc.size, 'the entry point headings were read').toBe(12);
+    const fromTypes = new Map<string, string[]>();
+    for (const property of declaredType('entry-points.d.ts', 'EntryPoints').getProperties()) {
+      const signatures = checker.getTypeOfSymbol(property).getCallSignatures();
+      expect(signatures.length, `${property.name} has one signature`).toBe(1);
+      fromTypes.set(property.name, (signatures[0]?.getParameters() ?? []).map((p) => p.name));
+    }
+    expect(sorted([...fromTypes.keys()])).toEqual(sorted([...fromDoc.keys()]));
+    for (const [name, args] of fromDoc) expect(fromTypes.get(name), `arguments of ${name}`).toEqual(args);
+
+    // The capability table: types, the run-time table and the document agree, in the document's order.
+    const table = new Map<string, string[]>();
+    for (const [capability, entryPoints] of tableRows(text.split(/^### /m)[0] ?? '')) table.set(ticks(capability ?? '')[0] ?? '', ticks(entryPoints ?? ''));
+    expect(table.size, 'the capability table was read').toBe(6);
+    const typed = new Map<string, string[]>();
+    for (const property of declaredType('entry-points.d.ts', 'CapabilityEntryPoints').getProperties()) {
+      typed.set(property.name, literals(checker.getTypeOfSymbol(property)));
+    }
+    expect(sorted([...typed.keys()])).toEqual(sorted([...table.keys()]));
+    for (const [capability, names] of table) {
+      expect(sorted(typed.get(capability) ?? []), `types: ${capability}`).toEqual(sorted(names));
+      expect([...(CAPABILITY_ENTRY_POINTS[capability] ?? [])], `run time: ${capability}`).toEqual(names);
+    }
+    expect(sorted(Object.keys(CAPABILITY_ENTRY_POINTS))).toEqual(sorted([...table.keys()]));
+    // Every entry point belongs to exactly one capability, and API 1.0 has no optional entry point.
+    expect(sorted([...table.values()].flat())).toEqual(sorted([...fromDoc.keys()]));
+    const optional = declaredType('entry-points.d.ts', 'CapabilityOptionalEntryPoints');
+    for (const property of optional.getProperties()) {
+      expect(checker.typeToString(checker.getTypeOfSymbol(property)), `optional entry points of ${property.name}`).toBe('never');
+    }
+  });
+
+  it('keeps the API minor registry to the one minor the document describes', () => {
+    expect(literals(declaredType('host.d.ts', 'ApiVersion'))).toEqual(['1.0']);
+    for (const name of ['HostMembersSince', 'OptionalEntryPointsSince']) {
+      const file = name === 'HostMembersSince' ? 'host.d.ts' : 'entry-points.d.ts';
+      const type = declaredType(file, name);
+      expect(sorted(type.getProperties().map((p) => p.name)), name).toEqual(['1.0']);
+      expect(checker.getTypeOfSymbol(type.getProperties()[0] as ts.Symbol).getProperties(), `${name} adds nothing in 1.0`).toEqual([]);
+    }
   });
 });

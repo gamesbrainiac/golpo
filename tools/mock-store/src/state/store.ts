@@ -21,6 +21,27 @@ export interface Settings {
 }
 
 /**
+ * An issued authorization code, in the shape the token endpoint (REF-407) needs: it finds the entry by
+ * `code`, checks `expiresAt` against the clock, `used` (single use), `clientId` and `redirectUri` (must equal
+ * the token request's), verifies the PKCE verifier against `codeChallenge` (`codeChallengeMethod` is always
+ * `S256`) and issues tokens for `accountId`.
+ */
+export interface AuthorizationCode {
+  /** 256 random bits, base64url (43 characters). */
+  code: string;
+  clientId: string;
+  redirectUri: string;
+  codeChallenge: string;
+  codeChallengeMethod: 'S256';
+  accountId: string;
+  /** Milliseconds on the injectable clock. */
+  issuedAt: number;
+  expiresAt: number;
+  /** Set to true by the token endpoint when the code is exchanged. */
+  used: boolean;
+}
+
+/**
  * Everything the service remembers. Nothing is persisted. Later tasks add their collections here
  * (tokens, purchases, faults) and `freshState` gives each an empty or seeded start.
  */
@@ -29,6 +50,7 @@ export interface MockState {
   titles: CatalogueTitle[];
   clients: SeedClient[];
   accounts: Account[];
+  authorizationCodes: AuthorizationCode[];
   settings: Settings;
 }
 
@@ -43,6 +65,7 @@ export function freshState(seed: Seed): MockState {
     titles: seed.titles.map((t) => structuredClone(t)),
     clients: seed.clients.map((c) => ({ clientId: c.clientId, redirectUris: [...c.redirectUris] })),
     accounts: seed.users.map(freshAccount),
+    authorizationCodes: [],
     settings: { accessTokenTtlSeconds: 15 * 60, downloadUrlTtlSeconds: 10 * 60 },
   });
 }

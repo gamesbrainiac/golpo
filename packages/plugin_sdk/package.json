@@ -10,7 +10,15 @@
   "types": "./types/index.d.ts",
   "exports": {
     ".": {
-      "types": "./types/index.d.ts"
+      "types": "./types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./types/index.d.ts",
+      "default": "./dist/plugin/index.js"
+    },
+    "./entry-points": {
+      "types": "./types/entry-points.d.ts"
     },
     "./host": {
       "types": "./types/host.d.ts"
