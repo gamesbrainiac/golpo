@@ -132,6 +132,8 @@ agents:
   ply-211: { model: sonnet, role: builder }
   plg-303: { model: opus, role: builder }
   ref-102: { model: haiku, role: builder }
+  plg-402: { model: sonnet, role: builder }
+  plg-501: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4891,17 +4893,23 @@ Log:
 - 2026-12-10T00:46:31Z plg-401: done
 
 ### PLG-402 Add value types and validators in `packages/golpo_core/lib/src/plugins/contracts/` for search items, details, account summary, availability, metadata candidates and progress entries, with per-item drop semantics
-status: backlog
+status: doing
+agent: plg-402
+lease: 2026-12-10T06:56:30Z
 depends: PLG-401
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
+updated: 2026-12-10T06:11:30Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/plugins/contracts_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T06:11:30Z plg-402: claimed
 
 ### PLG-403 Add `DownloadDescriptor` and `ContentKey` types with validation: allowlisted HTTPS file URLs, cipher scheme set `aes-128-ctr`/`aes-256-ctr`/`aes-256-gcm`, key and IV lengths
 status: backlog
@@ -5177,17 +5185,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-501 Write the non-UI `features/plugin-management/*.feature` scenarios (bundled plugins, trust, API incompatibility, updates, revocation list, removal, safe mode) with failing steps
-status: backlog
+status: done
+agent: plg-501
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
+updated: 2026-12-10T06:19:36Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every non-UI @plugin-management scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every non-UI @plugin-management scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T06:18:18Z plg-501: claimed
+- 2026-12-10T06:19:32Z plg-501: checked acceptance item 1
+- 2026-12-10T06:19:32Z plg-501: checked acceptance item 2
+- 2026-12-10T06:19:35Z plg-501: 23 non-UI plugin-management scenarios written, all wip-tagged; check green
+- 2026-12-10T06:19:36Z plg-501: done
 
 ### PLG-502 Implement the trust store: the shipped first-party public key in `assets/trust/`, two-level trust classification (first-party, unverified), per-plugin key pinning including unsigned pins, and rotation statements
 status: backlog
