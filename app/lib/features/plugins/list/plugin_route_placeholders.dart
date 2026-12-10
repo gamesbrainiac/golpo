@@ -2,19 +2,19 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-// Route targets of the Plugins list that later tasks build: the plugin detail
-// screen (6.4) and the Add plugin screen (6.6). Each replaces its placeholder
+// Route targets of the Plugins list that later tasks build: the plugin log
+// screen (6.9) and the Add plugin screen (6.6). Each replaces its placeholder
 // at the same route, so the list's navigation does not change.
 
-/// Placeholder of the detail screen of [pluginId] until task 6.4.
-class PluginDetailPlaceholder extends StatelessWidget {
-  const PluginDetailPlaceholder({super.key, required this.pluginId});
+/// Placeholder of the log screen of [pluginId] until task 6.9.
+class PluginLogPlaceholder extends StatelessWidget {
+  const PluginLogPlaceholder({super.key, required this.pluginId});
 
   final String pluginId;
 
   @override
   Widget build(BuildContext context) =>
-      _Placeholder(title: 'Plugin', detail: pluginId);
+      _Placeholder(title: 'Activity log', detail: pluginId);
 }
 
 /// Placeholder of the Add plugin screen until task 6.6.

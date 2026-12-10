@@ -170,7 +170,7 @@ class _Loading extends StatelessWidget {
 }
 
 /// Whether [error] is the "host not wired yet" error of the port.
-bool _isNotWired(Object error) {
+bool isPluginHostNotWired(Object error) {
   if (error is UnimplementedError) return true;
   if (error is ProviderException) return error.exception is UnimplementedError;
   return false;
@@ -186,7 +186,7 @@ class _LoadError extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    final notWired = _isNotWired(error);
+    final notWired = isPluginHostNotWired(error);
     final title = notWired
         ? 'Plugins are not available yet'
         : "Couldn't load plugins";

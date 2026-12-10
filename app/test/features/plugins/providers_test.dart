@@ -485,6 +485,37 @@ void main() {
       expect(a.read().requireValue!.state, isA<PluginUiDisabled>());
     });
 
+    test('carries the access declared by the install record', () async {
+      host
+        ..infos = [
+          const PluginInstallInfo(
+            pluginId: 'a',
+            name: 'a',
+            version: '1.0.0',
+            trust: PluginTrust.unverified,
+            publisher: 'P',
+            capabilities: {PluginCapability.account},
+            networkDomains: ['api.x.test', '*.cdn.x.test'],
+            signInDomains: ['login.x.test'],
+            usesSecureStorage: true,
+          ),
+          _info('b'),
+        ]
+        ..status = [_status('a'), _status('b')];
+      final c = _container(host);
+      final a = _keep(c, pluginStatusProvider('a'));
+      final b = _keep(c, pluginStatusProvider('b'));
+      await _pump();
+      final view = a.read().requireValue!;
+      expect(view.networkDomains, ['api.x.test', '*.cdn.x.test']);
+      expect(view.signInDomains, ['login.x.test']);
+      expect(view.usesSecureStorage, isTrue);
+      final none = b.read().requireValue!;
+      expect(none.networkDomains, isEmpty);
+      expect(none.signInDomains, isEmpty);
+      expect(none.usesSecureStorage, isFalse);
+    });
+
     test('shows the error of the list', () async {
       host.failInstalled = StateError('x');
       final c = _container(host);
@@ -864,11 +895,26 @@ void main() {
       );
       host.removeOutcome = Removed('a', clean);
       expect(await actions.remove('a'), isA<PluginRemoved>());
-      host.removeOutcome = RemovedWithLeftovers('a', dirty);
       expect(
-        (await actions.remove('a') as PluginRemovedWithLeftovers).failedSteps,
-        ['cookies'],
+        (await actions.remove('a') as PluginRemoved).remoteSession,
+        RemoteSessionStatus.notNeeded,
       );
+      host.removeOutcome = RemovedWithLeftovers('a', dirty);
+      final leftovers = await actions.remove('a') as PluginRemovedWithLeftovers;
+      expect(leftovers.failedSteps, ['cookies']);
+      expect(leftovers.remoteSession, RemoteSessionStatus.signedOut);
+      for (final (host_, ui) in [
+        (RemoteSignOut.failed, RemoteSessionStatus.failed),
+        (RemoteSignOut.timedOut, RemoteSessionStatus.timedOut),
+      ]) {
+        host.removeOutcome = Removed(
+          'a',
+          RemoveReport(signOut: host_, steps: const []),
+        );
+        final out = await actions.remove('a') as PluginRemoved;
+        expect(out.remoteSession, ui);
+        expect(out.remoteSession.mayRemain, isTrue);
+      }
       host.removeOutcome = const RemoveNotInstalled('a');
       expect(await actions.remove('a'), isA<PluginRemoveNotInstalled>());
       host.removeOutcome = const RemoveFailed('a', 'tombstone', 'IOException');

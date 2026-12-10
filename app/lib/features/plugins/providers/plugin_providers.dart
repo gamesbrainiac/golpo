@@ -331,9 +331,12 @@ class PluginActions extends Notifier<Set<String>> {
       _busy(pluginId, () async {
         try {
           return switch (await _host.remove(pluginId)) {
-            Removed() => const PluginRemoved(),
+            Removed(:final report) => PluginRemoved(
+              remoteSession: mapRemoteSignOut(report.signOut),
+            ),
             RemovedWithLeftovers(:final report) => PluginRemovedWithLeftovers(
               report.failedSteps,
+              remoteSession: mapRemoteSignOut(report.signOut),
             ),
             RemoveNotInstalled() => const PluginRemoveNotInstalled(),
             RemoveFailed() => const PluginRemoveFailed(),

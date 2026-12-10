@@ -117,6 +117,9 @@ final class InstalledPluginView {
     this.signerKeyId,
     this.iconPath,
     this.suspension,
+    this.networkDomains = const [],
+    this.signInDomains = const [],
+    this.usesSecureStorage = false,
   });
 
   /// Joins a record's [info] (null when the record is unreadable) with the
@@ -137,6 +140,9 @@ final class InstalledPluginView {
     signerKeyId: info?.signerKeyId,
     iconPath: info?.iconPath,
     suspension: _suspensionOf(status.suspension),
+    networkDomains: info?.networkDomains ?? const [],
+    signInDomains: info?.signInDomains ?? const [],
+    usesSecureStorage: info?.usesSecureStorage ?? false,
   );
 
   final String pluginId;
@@ -152,6 +158,13 @@ final class InstalledPluginView {
   final String? signerKeyId;
   final String? iconPath;
   final PluginSuspensionInfo? suspension;
+
+  /// Hosts the plugin may connect to, as declared (exact or `*.` patterns).
+  final List<String> networkDomains;
+
+  /// Hosts its sign-in sheet may open.
+  final List<String> signInDomains;
+  final bool usesSecureStorage;
 
   /// Whether the detail screen shows an account card.
   bool get hasAccount => capabilities.contains(PluginCapability.account);
@@ -169,6 +182,9 @@ final class InstalledPluginView {
       other.signerKeyId == signerKeyId &&
       other.iconPath == iconPath &&
       other.userEnabled == userEnabled &&
+      other.usesSecureStorage == usesSecureStorage &&
+      _sameList(other.networkDomains, networkDomains) &&
+      _sameList(other.signInDomains, signInDomains) &&
       other.suspension?.kind == suspension?.kind &&
       other.suspension?.since == suspension?.since &&
       _sameState(other.state, state) &&
@@ -181,6 +197,10 @@ final class InstalledPluginView {
   @override
   String toString() => 'InstalledPluginView($pluginId, $state)';
 }
+
+bool _sameList(List<String> a, List<String> b) =>
+    a.length == b.length &&
+    [for (final (i, x) in a.indexed) x == b[i]].every((e) => e);
 
 bool _sameState(PluginUiState a, PluginUiState b) => switch ((a, b)) {
   (PluginUiEnabled(), PluginUiEnabled()) => true,
@@ -480,14 +500,46 @@ sealed class PluginRemoveOutcome {
 }
 
 final class PluginRemoved extends PluginRemoveOutcome {
-  const PluginRemoved();
+  const PluginRemoved({this.remoteSession = RemoteSessionStatus.notNeeded});
+
+  /// How signing out of the store went.
+  final RemoteSessionStatus remoteSession;
 }
+
+/// How the remote sign-out that comes first in a removal went.
+enum RemoteSessionStatus {
+  /// Not tried (no account, or not signed in).
+  notNeeded,
+
+  /// The store session was ended.
+  signedOut,
+
+  /// The plugin could not end it (offline, error, plugin off).
+  failed,
+
+  /// It did not finish in time.
+  timedOut;
+
+  /// Whether the store session may still be valid.
+  bool get mayRemain => this == failed || this == timedOut;
+}
+
+RemoteSessionStatus mapRemoteSignOut(RemoteSignOut s) => switch (s) {
+  RemoteSignOut.notNeeded => RemoteSessionStatus.notNeeded,
+  RemoteSignOut.done => RemoteSessionStatus.signedOut,
+  RemoteSignOut.failed => RemoteSessionStatus.failed,
+  RemoteSignOut.timedOut => RemoteSessionStatus.timedOut,
+};
 
 /// Removed, but some data could not be wiped (the host retries on next
 /// start). [failedSteps] names the host's wipe steps.
 final class PluginRemovedWithLeftovers extends PluginRemoveOutcome {
-  const PluginRemovedWithLeftovers(this.failedSteps);
+  const PluginRemovedWithLeftovers(
+    this.failedSteps, {
+    this.remoteSession = RemoteSessionStatus.notNeeded,
+  });
   final List<String> failedSteps;
+  final RemoteSessionStatus remoteSession;
 }
 
 final class PluginRemoveNotInstalled extends PluginRemoveOutcome {

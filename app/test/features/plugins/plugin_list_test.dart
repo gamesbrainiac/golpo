@@ -4,6 +4,8 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart'
+    show detailNameKey;
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
@@ -683,7 +685,8 @@ void main() {
       await tester.tap(find.byKey(pluginInfoKey('mock.store')));
       await tester.pumpAndSettle();
       expect(find.byKey(pluginListKey), findsNothing);
-      expect(find.text('mock.store'), findsOneWidget);
+      expect(find.byKey(detailNameKey), findsOneWidget);
+      expect(find.text('Mock Store'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byKey(pluginListKey), findsOneWidget);

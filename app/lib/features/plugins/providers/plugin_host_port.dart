@@ -18,6 +18,9 @@ final class PluginInstallInfo {
     required this.capabilities,
     this.signerKeyId,
     this.iconPath,
+    this.networkDomains = const [],
+    this.signInDomains = const [],
+    this.usesSecureStorage = false,
   });
 
   final String pluginId;
@@ -34,6 +37,17 @@ final class PluginInstallInfo {
 
   /// Absolute path of the installed icon file, when the plugin ships one.
   final String? iconPath;
+
+  /// The manifest's `permissions.network`, in declared order: exact hosts and
+  /// `*.example.com` patterns, already validated ASCII (the adapter copies
+  /// `InstalledPlugin.manifest.permissions.network`).
+  final List<String> networkDomains;
+
+  /// The canonical sign-in hosts (`permissions.signInDomains`).
+  final List<String> signInDomains;
+
+  /// The manifest's `permissions.secureStorage`.
+  final bool usesSecureStorage;
 }
 
 /// The one seam between the plugin screens and the plugin host.

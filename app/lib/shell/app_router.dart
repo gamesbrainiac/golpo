@@ -6,6 +6,7 @@ import 'package:golpo/features/library/library_screen.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/player/player_transition.dart';
+import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_route_placeholders.dart';
 import 'package:golpo/features/search/search_screen.dart';
@@ -77,9 +78,18 @@ GoRouter buildRouter({String initialLocation = AppRoutes.library}) {
                   GoRoute(
                     path: pluginDetailRoutePattern,
                     name: pluginDetailRouteName,
-                    builder: (context, state) => PluginDetailPlaceholder(
+                    builder: (context, state) => PluginDetailScreen(
                       pluginId: state.pathParameters['id'] ?? '',
                     ),
+                    routes: [
+                      GoRoute(
+                        path: pluginLogRoutePath,
+                        name: pluginLogRouteName,
+                        builder: (context, state) => PluginLogPlaceholder(
+                          pluginId: state.pathParameters['id'] ?? '',
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
