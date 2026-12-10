@@ -62,6 +62,56 @@ void pluginWorkerMain(SendPort toMain) {
   });
 }
 
+/// A worker that stalls, for the watchdog's abandonment tests (task 2.7):
+/// before evaluating a bundle ([WorkerStall.beforeLoad]) and before entering
+/// an entry point ([WorkerStall.beforeCall]) it blocks its thread, in a
+/// native sleep (like a native call that ignores the interrupt and returns
+/// later) or, with [WorkerStall.spin], in a Dart loop that only an
+/// immediate kill ends (a wedged isolate). Spawned only through the
+/// runtime's test seam; not exported from the package.
+void pluginWorkerMainStalling((SendPort, WorkerStall) args) {
+  _stall = args.$2;
+  pluginWorkerMain(args.$1);
+}
+
+/// How a test worker stalls; see [pluginWorkerMainStalling].
+final class WorkerStall {
+  const WorkerStall({
+    this.beforeLoad = Duration.zero,
+    this.beforeCall = Duration.zero,
+    this.spin = false,
+    this.reached,
+  });
+
+  final Duration beforeLoad;
+  final Duration beforeCall;
+  final bool spin;
+
+  /// Receives `'load'` or `'call'` when the worker reaches that stall
+  /// point: for a call, after its cancel check and just before plugin code
+  /// runs, so a cancel the test makes from then on interrupts running code.
+  final SendPort? reached;
+}
+
+/// Set only in a worker spawned by [pluginWorkerMainStalling].
+WorkerStall? _stall;
+
+void _stallFor(String stage, Duration Function(WorkerStall) which) {
+  final stall = _stall;
+  if (stall == null) return;
+  stall.reached?.send(stage);
+  final d = which(stall);
+  if (d <= Duration.zero) return;
+  if (!stall.spin) {
+    sleep(d);
+    return;
+  }
+  final watch = Stopwatch()..start();
+  while (watch.elapsed < d) {
+    // Busy: the VM still polls for an immediate kill on the back edge.
+  }
+}
+
 /// The `host.log.*` members, always installed first (indices 0..3).
 const _logMembers = ['log.debug', 'log.info', 'log.warn', 'log.error'];
 
@@ -127,6 +177,7 @@ final class _Worker {
       );
       return;
     }
+    _stallFor('load', (s) => s.beforeLoad);
     // 1. Read the stored bundle once and hash exactly the bytes that will be
     //    evaluated (no window between check and use).
     final Uint8List bytes;
@@ -266,6 +317,7 @@ final class _Worker {
       _end(c, ErrorReply(c.id, const PluginCallCancelled(), fatal: false));
       return;
     }
+    _stallFor('call', (s) => s.beforeCall);
     final budget = sb.setBudget(limits.cpuBudget);
     final r = budget == GOLPO_QJS_OK
         ? sb.call(req.entryPoint, req.argsJson)

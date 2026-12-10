@@ -10,16 +10,23 @@
 /// killed, the call fails with `plugin-fault` reason `runtime-error`, and
 /// nothing the message asked for happens.
 ///
-/// Seams for later tasks: 2.7 (watchdog) observes calls through
-/// [PluginCallObserver], cancels with [PluginRuntime.cancel] passing its own
-/// outcome (`plugin-fault` reason `timeout`), and recreates the runtime with
-/// [PluginRuntime.unload] and [PluginRuntime.load]; 2.8 queues calls in
-/// front of [PluginRuntime.call] (one call at a time here: a second call
-/// while busy is an [IllegalTransition]) and decides when to
-/// [PluginRuntime.suspend]; 2.9 calls [PluginRuntime.unload] for idle and
-/// least-recently-used runtimes; 2.10/2.11 implement [PluginLogSink]; group
-/// 3 implements [HostDispatcher] and decides the granted `hostMembers`
-/// (version and capability gating, task 3.2).
+/// The watchdog (task 2.7, design D4) lives here too: every load and call
+/// runs under a wall-clock [CallDeadline] (`policy.dart`), an expired one
+/// cancels with `plugin-fault` reason `timeout`, a worker that does not
+/// confirm a cancel within [PluginRuntime.cancelGrace] is abandoned, and a
+/// limit fault leaves the runtime unloaded so that [PluginRuntime.run]
+/// recreates it for the next call. The CPU budget is the shim's (per call,
+/// host waits excluded).
+///
+/// Seams for later tasks: 2.8 queues calls in front of [PluginRuntime.run]
+/// (one call at a time here: a second call while busy is an
+/// [IllegalTransition]), counts the faults reported to
+/// [PluginCallObserver.faulted] and decides when to [PluginRuntime.suspend];
+/// 2.9 calls [PluginRuntime.unload] for idle and least-recently-used
+/// runtimes; 2.19 pauses and resumes [PluginRuntime.deadlineOf];
+/// 2.10/2.11 implement [PluginLogSink]; group 3 implements [HostDispatcher]
+/// and decides the granted `hostMembers` (version and capability gating,
+/// task 3.2).
 library;
 
 import 'dart:async';
@@ -36,6 +43,7 @@ import 'host_bridge.dart';
 import 'plugin_worker.dart';
 import 'runtime_errors.dart';
 import 'runtime_state.dart';
+import 'watchdog.dart';
 import 'worker_protocol.dart';
 
 /// What a runtime loads: the installed plugin's verified facts.
@@ -81,7 +89,11 @@ final class PluginRuntime {
   /// `storage.get`, ...; `host.log.*` is always present), at most 28
   /// well-formed names, none under `log`; requests go to [hostDispatcher]
   /// (without one every request is refused). Log entries go to [logSink];
-  /// [observer] sees calls and host waits.
+  /// [observer] sees calls, host waits and faults.
+  ///
+  /// The watchdog's timing ([callDeadline], [loadDeadline], [cancelGrace],
+  /// [abandonedKillDelay]) defaults to `policy.dart` and is measured on
+  /// [clock] (the real clock by default; tests inject a fake one).
   PluginRuntime(
     this.bundle, {
     this.limits = defaultSandboxLimits,
@@ -90,8 +102,14 @@ final class PluginRuntime {
     this.hostDispatcher,
     this.logSink,
     this.observer,
+    WatchdogClock? clock,
+    this.callDeadline = pluginCallDeadlineFor,
+    this.loadDeadline = pluginLoadDeadline,
+    this.cancelGrace = pluginCancelGrace,
+    this.abandonedKillDelay = pluginAbandonedWorkerKillDelay,
   }) : entryPoints = requiredEntryPoints(bundle.capabilities),
-       hostMembers = List.unmodifiable(hostMembers) {
+       hostMembers = List.unmodifiable(hostMembers),
+       clock = clock ?? SystemWatchdogClock() {
     final seen = <String>{};
     for (final m in this.hostMembers) {
       final head = m.split('.').first;
@@ -121,13 +139,39 @@ final class PluginRuntime {
   final PluginLogSink? logSink;
   final PluginCallObserver? observer;
 
+  /// The clock deadlines and graces are measured on.
+  final WatchdogClock clock;
+
+  /// The wall-clock deadline of a call to an entry point (default: the
+  /// table in `policy.dart`).
+  final Duration Function(String entryPoint) callDeadline;
+
+  /// The wall-clock deadline of a load.
+  final Duration loadDeadline;
+
+  /// How long the worker may take to confirm a cancel before it is
+  /// abandoned (design D4's 2 seconds).
+  final Duration cancelGrace;
+
+  /// How long an abandoned worker may keep running before it is killed
+  /// immediately.
+  final Duration abandonedKillDelay;
+
   PluginRuntimeState _state = PluginRuntimeState.unloaded;
   final _states = StreamController<PluginRuntimeState>.broadcast();
   _WorkerConnection? _worker;
   PluginRuntimeException? _lastFailure;
   _ActiveCall? _active;
+  CallDeadline? _loadDeadline;
   int _loadLogs = 0;
   int _nextId = 1;
+  int _loads = 0;
+
+  /// Abandoned workers of this runtime that have not exited yet.
+  final _abandoned = <_WorkerConnection>{};
+
+  /// Test seam ([PluginRuntimeTesting]): how the next worker stalls.
+  WorkerStall? _nextStall;
 
   /// The current state.
   PluginRuntimeState get state => _state;
@@ -150,6 +194,25 @@ final class PluginRuntime {
 
   /// Host requests of the call in flight that are waiting for a service.
   int get pendingHostRequests => _active?.ops.length ?? 0;
+
+  /// How many loads succeeded so far: each one is a fresh QuickJS runtime
+  /// (with the bundle re-hashed and re-evaluated), so a change shows that
+  /// the runtime was recreated.
+  int get loadCount => _loads;
+
+  /// The wall-clock deadline of call [callId] while it is in flight, else
+  /// null. Task 2.19 pauses it while a host-owned sheet waits for the user.
+  CallDeadline? deadlineOf(int callId) {
+    final call = _active;
+    return call != null && call.id == callId ? call.deadline : null;
+  }
+
+  /// The deadline of the load in progress, if any.
+  CallDeadline? get loadDeadlineInProgress => _loadDeadline;
+
+  /// Abandoned workers of this runtime still running (stuck in native code
+  /// or wedged); see [AbandonedWorkers] for the process-wide counts.
+  int get abandonedWorkersRunning => _abandoned.length;
 
   void _moveTo(PluginRuntimeState to) {
     if (!_state.canMoveTo(to)) {
@@ -183,43 +246,135 @@ final class PluginRuntime {
   /// [PluginDamaged] (hash mismatch, unreadable bundle: nothing evaluated)
   /// or [PluginFault] (evaluation fault, missing entry point, worker died).
   /// [PluginRuntimeDisposed] when disposed before or during the load.
+  ///
+  /// The load runs under [loadDeadline]: when it passes, running top-level
+  /// code is interrupted and the load fails with `plugin-fault` reason
+  /// `timeout` (the worker is abandoned if it does not stop within
+  /// [cancelGrace]). Refused with `runtime-error`, before anything starts,
+  /// while [pluginMaxAbandonedWorkers] abandoned workers of this plugin are
+  /// still running.
   Future<void> load() async {
     _require(const {PluginRuntimeState.unloaded}, 'load');
+    if (_abandoned.length >= pluginMaxAbandonedWorkers) {
+      final refused = PluginFault(
+        PluginFaultReason.runtimeError,
+        message:
+            '${_abandoned.length} abandoned workers of this plugin are still '
+            'running',
+      );
+      _lastFailure = refused;
+      throw refused;
+    }
     _moveTo(PluginRuntimeState.loading);
     _loadLogs = 0;
-    final conn = _WorkerConnection(exitGrace, _onWorkerLost, _onWorkerEvent);
+    final conn = _WorkerConnection(
+      exitGrace,
+      _onWorkerLost,
+      _onWorkerEvent,
+      stall: _nextStall,
+    );
+    _nextStall = null;
     _worker = conn;
-    try {
-      await conn.start(bundle.pluginId);
-      final reply = await conn.request(
-        LoadRequest(
-          _nextId++,
-          bundlePath: bundle.bundlePath,
-          expectedSha256: bundle.sha256,
-          entryPoints: entryPoints,
-          hostMembers: hostMembers,
-          limits: limits,
-          cancelFlagAddress: conn.cancelFlag.address,
-        ),
-      );
-      if (!identical(_worker, conn)) throw const PluginRuntimeDisposed();
-      if (reply is ErrorReply) throw reply.error;
-      if (reply is! ResultReply) {
-        throw PluginFault(
-          PluginFaultReason.runtimeError,
-          message: 'unexpected ${reply.type} reply to load',
-        );
+    PluginFault? timedOut;
+    Timer? grace;
+    final deadline = CallDeadline(loadDeadline, clock, () {
+      if (!identical(_worker, conn) || _state != PluginRuntimeState.loading) {
+        return;
       }
-      _lastFailure = null;
-      _moveTo(PluginRuntimeState.ready);
+      timedOut = PluginFault(
+        PluginFaultReason.timeout,
+        message: 'the load did not finish within its $loadDeadline deadline',
+      );
+      golpo_qjs_flag_store(conn.cancelFlag, 1);
+      grace = clock.timer(cancelGrace, () {
+        if (!identical(_worker, conn)) return;
+        _worker = null;
+        _lastFailure = timedOut;
+        _moveTo(PluginRuntimeState.unloaded);
+        _abandon(conn, timedOut!);
+      });
+    });
+    _loadDeadline = deadline;
+    try {
+      await _loadWith(conn, () => timedOut);
+      _loads++;
     } on PluginRuntimeException catch (e) {
-      if (identical(_worker, conn)) _lose(conn, e);
-      // Otherwise disposed, or the worker died: already torn down there.
+      final failure = timedOut ?? e;
+      if (identical(_worker, conn)) _lose(conn, failure);
+      // Otherwise disposed, abandoned, or the worker died: already torn
+      // down there.
       if (_state == PluginRuntimeState.disposed) {
         throw const PluginRuntimeDisposed();
       }
-      rethrow;
+      if (failure is PluginFault) {
+        _reportFault(
+          PluginFaultEvent(
+            pluginId: bundle.pluginId,
+            fault: failure,
+            runtimeDiscarded: true,
+            workerAbandoned: conn.abandoned,
+          ),
+        );
+      }
+      throw failure;
+    } finally {
+      deadline.stop();
+      grace?.cancel();
+      if (identical(_loadDeadline, deadline)) _loadDeadline = null;
     }
+  }
+
+  /// The load proper on [conn]; throws a [PluginRuntimeException] on any
+  /// failure (also when [timedOut] reports that the deadline passed, even if
+  /// the worker finished meanwhile).
+  Future<void> _loadWith(
+    _WorkerConnection conn,
+    PluginFault? Function() timedOut,
+  ) async {
+    await conn.start(bundle.pluginId);
+    final reply = await conn.request(
+      LoadRequest(
+        _nextId++,
+        bundlePath: bundle.bundlePath,
+        expectedSha256: bundle.sha256,
+        entryPoints: entryPoints,
+        hostMembers: hostMembers,
+        limits: limits,
+        cancelFlagAddress: conn.cancelFlag.address,
+      ),
+    );
+    if (!identical(_worker, conn)) throw const PluginRuntimeDisposed();
+    if (reply is ErrorReply) throw reply.error;
+    if (reply is! ResultReply) {
+      throw PluginFault(
+        PluginFaultReason.runtimeError,
+        message: 'unexpected ${reply.type} reply to load',
+      );
+    }
+    // The deadline passed while the reply travelled: the cancel flag is
+    // set, so this runtime is not used.
+    final late = timedOut();
+    if (late != null) throw late;
+    _lastFailure = null;
+    _moveTo(PluginRuntimeState.ready);
+  }
+
+  /// Calls [entryPoint] like [call], loading the runtime first when it is
+  /// unloaded: never loaded, unloaded when idle (task 2.9), or freed by a
+  /// limit fault, so the call after a fault gets a fresh runtime with the
+  /// bundle re-hashed and re-evaluated (spec: "the next call starts a fresh
+  /// runtime"; recreation is lazy). A failed load fails the call with the
+  /// load's error. Refused like [call] in other states.
+  Future<Object?> run(
+    String entryPoint, [
+    List<Object?> args = const [],
+  ]) async {
+    if (!entryPoints.contains(entryPoint)) {
+      throw ArgumentError.value(entryPoint, 'entryPoint', 'not declared');
+    }
+    jsonEncode(args);
+    if (_state == PluginRuntimeState.unloaded) await load();
+    return call(entryPoint, args);
   }
 
   /// Calls [entryPoint] with the JSON-encodable [args]: ready -> busy ->
@@ -232,7 +387,8 @@ final class PluginRuntime {
   /// and answered. Fails with [PluginFault] (reason `exception` for a throw
   /// or rejection, with [PluginFault.thrown]; `output-limit` /
   /// `invalid-output` for a refused result; `timeout` for a promise that can
-  /// never settle; limit reasons), [PluginCallCancelled] (or the outcome
+  /// never settle or when the wall-clock deadline for [entryPoint] passes,
+  /// host waits included; limit reasons), [PluginCallCancelled] (or the outcome
   /// given to [cancel]), or [PluginRuntimeDisposed]. [entryPoint] must be
   /// one of [entryPoints] ([ArgumentError] otherwise; capability gating
   /// proper is the gateway's), and [args] must be JSON-encodable
@@ -251,7 +407,44 @@ final class PluginRuntime {
     final call = _ActiveCall(_nextId++, entryPoint);
     _active = call;
     _moveTo(PluginRuntimeState.busy);
+    final limit = callDeadline(entryPoint);
+    call.deadline = CallDeadline(limit, clock, () {
+      cancel(
+        call.id,
+        outcome: PluginFault(
+          PluginFaultReason.timeout,
+          entryPoint: entryPoint,
+          message: 'the call did not finish within its $limit deadline',
+        ),
+      );
+    });
     _notify((o) => o.callStarted(call.id, entryPoint));
+    try {
+      return await _complete(conn, call, argsJson);
+    } on PluginFault catch (fault) {
+      if (_state != PluginRuntimeState.disposed) {
+        _reportFault(
+          PluginFaultEvent(
+            pluginId: bundle.pluginId,
+            callId: call.id,
+            entryPoint: entryPoint,
+            fault: fault,
+            runtimeDiscarded: !identical(_worker, conn),
+            workerAbandoned: call.abandoned,
+          ),
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// Sends [call] to [conn] and turns the reply into its outcome.
+  Future<Object?> _complete(
+    _WorkerConnection conn,
+    _ActiveCall call,
+    String argsJson,
+  ) async {
+    final entryPoint = call.entryPoint;
     WorkerMessage? reply;
     PluginRuntimeException? failure;
     try {
@@ -321,7 +514,10 @@ final class PluginRuntime {
   /// without running more plugin code (the runtime stays). The call's
   /// future then fails with [outcome] (the watchdog passes `plugin-fault`
   /// reason `timeout`), never with a result. It completes once the worker
-  /// confirmed (or died; task 2.7 abandons a worker that never answers).
+  /// confirmed, or after [cancelGrace] without a confirmation: then the
+  /// worker is abandoned (killed before its next event, immediately after
+  /// [abandonedKillDelay]), the runtime is unloaded and the next [run]
+  /// starts a fresh worker.
   bool cancel(
     int callId, {
     PluginRuntimeException outcome = const PluginCallCancelled(),
@@ -338,8 +534,30 @@ final class PluginRuntime {
     golpo_qjs_flag_store(conn.cancelFlag, 1);
     _abortHostRequests(call);
     conn.send(CancelRequest(callId));
+    call.grace = clock.timer(cancelGrace, () {
+      if (!identical(_active, call) || !identical(_worker, conn)) return;
+      // The worker did not confirm: stop waiting for it.
+      call.abandoned = true;
+      _worker = null;
+      _lastFailure = outcome;
+      _moveTo(PluginRuntimeState.unloaded);
+      _abandon(conn, outcome);
+    });
     return true;
   }
+
+  /// Gives up on [conn]: it is killed, its pending requests fail with
+  /// [error] at once, and it is tracked until its isolate exits.
+  void _abandon(_WorkerConnection conn, PluginRuntimeException error) {
+    _abandoned.add(conn);
+    unawaited(
+      conn
+          .abandon(error, clock, abandonedKillDelay)
+          .whenComplete(() => _abandoned.remove(conn)),
+    );
+  }
+
+  void _reportFault(PluginFaultEvent event) => _notify((o) => o.faulted(event));
 
   /// ready -> unloaded: disposes of the runtime and its worker (idle unload
   /// and LRU, task 2.9). Completes when the worker has exited, with whether
@@ -391,18 +609,6 @@ final class PluginRuntime {
     return conn?.close() ?? Future.value(true);
   }
 
-  /// Feeds [wire] to the main-side message handler as if the current worker
-  /// had sent it. For tests of the protocol checks (forged or malformed
-  /// worker messages); does nothing without a worker.
-  void handleWorkerMessageForTesting(Object? wire) => _worker?._onMessage(wire);
-
-  /// Sends [wire] to the current worker as if this side had sent it, in
-  /// order with every other message. For tests of the worker's checks
-  /// (late, duplicate or unknown `hostResult`); does nothing without a
-  /// worker.
-  void sendToWorkerForTesting(Map<String, Object?> wire) =>
-      _worker?._sendWire(wire);
-
   /// The worker died without being asked to (uncaught error, isolate exit,
   /// protocol violation).
   void _onWorkerLost(_WorkerConnection conn, String why) {
@@ -429,6 +635,8 @@ final class PluginRuntime {
 
   /// The call ended (any outcome): nothing of it may keep running.
   void _endCall(_ActiveCall call) {
+    call.deadline?.stop();
+    call.grace?.cancel();
     _abortHostRequests(call);
     if (identical(_active, call)) _active = null;
     _notify((o) => o.callEnded(call.id));
@@ -661,6 +869,43 @@ final class _ActiveCall {
 
   /// Set by [PluginRuntime.cancel]: the outcome the call ends with.
   PluginRuntimeException? cancelOutcome;
+
+  /// The wall-clock deadline (set as the call starts).
+  CallDeadline? deadline;
+
+  /// Runs from the cancel until the worker confirms; abandons it on expiry.
+  Timer? grace;
+
+  /// Whether the worker was abandoned during this call.
+  bool abandoned = false;
+}
+
+/// Process-wide (per main isolate) counts of abandoned plugin workers, for
+/// diagnostics and tests. An abandoned worker is killed "before its next
+/// event": a worker stuck in native code finishes the event it is in when
+/// that returns, and since the cancel flag is set, that event ends by
+/// interrupting the plugin and freeing its runtime on the worker's own
+/// thread (the only thread that may free it). Only a worker still running
+/// after [PluginRuntime.abandonedKillDelay] is killed where it is; its
+/// runtime is then reclaimed by the garbage collector's finalizer, never
+/// freed from the main isolate (native memory another thread may still be
+/// executing in is never freed). [unconfirmed] counts those.
+abstract final class AbandonedWorkers {
+  static int _total = 0;
+  static int _running = 0;
+  static int _unconfirmed = 0;
+
+  /// Workers abandoned so far.
+  static int get total => _total;
+
+  /// Abandoned workers whose isolate has not exited yet (each holds a
+  /// thread and, until it returns, its runtime's memory).
+  static int get running => _running;
+
+  /// Abandoned workers that exited without confirming that their runtime
+  /// was freed: each runtime (at most the heap limit) waits for the
+  /// garbage collector's finalizer.
+  static int get unconfirmed => _unconfirmed;
 }
 
 /// One dispatched host request.
@@ -680,12 +925,18 @@ final class _HostOp {
 /// about, so a (compromised) worker cannot fake its own exit and get the
 /// cancel flag freed while it still runs.
 final class _WorkerConnection {
-  _WorkerConnection(this._exitGrace, this._onLost, this._onEvent);
+  _WorkerConnection(this._exitGrace, this._onLost, this._onEvent, {this.stall});
 
   /// Id of the dispose request (requests count from 1).
   static const _disposeId = 0;
 
   final Duration _exitGrace;
+
+  /// Test seam: spawn a stalling worker ([pluginWorkerMainStalling]).
+  final WorkerStall? stall;
+
+  /// Whether the runtime gave up on this worker ([abandon]).
+  bool abandoned = false;
   final void Function(_WorkerConnection, String) _onLost;
   final void Function(_WorkerConnection, WorkerMessage) _onEvent;
 
@@ -712,13 +963,22 @@ final class _WorkerConnection {
     _inbox.listen(_onMessage);
     _control.listen(_onControl);
     try {
-      isolate = await Isolate.spawn(
-        pluginWorkerMain,
-        _inbox.sendPort,
-        onExit: _control.sendPort,
-        onError: _control.sendPort,
-        debugName: 'plugin $pluginId',
-      );
+      final stall = this.stall;
+      isolate = stall == null
+          ? await Isolate.spawn(
+              pluginWorkerMain,
+              _inbox.sendPort,
+              onExit: _control.sendPort,
+              onError: _control.sendPort,
+              debugName: 'plugin $pluginId',
+            )
+          : await Isolate.spawn(
+              pluginWorkerMainStalling,
+              (_inbox.sendPort, stall),
+              onExit: _control.sendPort,
+              onError: _control.sendPort,
+              debugName: 'plugin $pluginId (stalling)',
+            );
     } on Object catch (e) {
       final fault = PluginFault(
         PluginFaultReason.runtimeError,
@@ -797,6 +1057,10 @@ final class _WorkerConnection {
           if (!_closing) throw const FormatException('unrequested disposed');
           _freed = freed;
         case ResultReply() || ErrorReply():
+          // A fatal error reply is sent after the worker freed its runtime
+          // (an abandoned worker's last word when it returns from native
+          // code).
+          if (msg is ErrorReply && msg.fatal) _freed = true;
           final c = _pending.remove(msg.id);
           if (c != null) {
             c.complete(msg);
@@ -862,9 +1126,60 @@ final class _WorkerConnection {
         ),
       );
     }
-    // A worker stuck in native code is killed once it returns from it (task
-    // 2.7 abandons workers that never return).
+    // A worker stuck in native code is killed once it returns from it.
     final grace = Timer(_exitGrace, kill);
     return _exited.future.whenComplete(grace.cancel);
   }
+
+  /// Gives up on the worker without waiting for it (it did not confirm a
+  /// cancel in time): running code is interrupted through the cancel flag,
+  /// every pending request fails with [error] now, and the isolate is
+  /// killed before its next event, so a worker stuck in native code still
+  /// ends the event it is in (which frees its runtime, the flag being set)
+  /// and runs nothing after it. A worker still running after [killDelay]
+  /// is killed immediately. The cancel flag is freed only when the isolate
+  /// has exited. Completes then, with whether the worker confirmed that its
+  /// runtime was freed. Never blocks.
+  Future<bool> abandon(
+    PluginRuntimeException error,
+    WatchdogClock clock,
+    Duration killDelay,
+  ) {
+    if (_closing || _exited.isCompleted) return _exited.future;
+    _closing = true;
+    abandoned = true;
+    golpo_qjs_flag_store(cancelFlag, 1);
+    _failPending(error);
+    // Null while the spawn is in progress: start() kills it on arrival.
+    isolate?.kill(priority: Isolate.beforeNextEvent);
+    final escalate = clock.timer(killDelay, kill);
+    AbandonedWorkers._total++;
+    AbandonedWorkers._running++;
+    return _exited.future.then((freed) {
+      escalate.cancel();
+      AbandonedWorkers._running--;
+      if (!freed) AbandonedWorkers._unconfirmed++;
+      return freed;
+    });
+  }
+}
+
+/// Test seams, hidden from the package's public API (the library export
+/// hides this extension; tests import `src/runtime/plugin_runtime.dart`).
+extension PluginRuntimeTesting on PluginRuntime {
+  /// Feeds [wire] to the main-side message handler as if the current worker
+  /// had sent it. For tests of the protocol checks (forged or malformed
+  /// worker messages); does nothing without a worker.
+  void handleWorkerMessageForTesting(Object? wire) => _worker?._onMessage(wire);
+
+  /// Sends [wire] to the current worker as if this side had sent it, in
+  /// order with every other message. For tests of the worker's checks
+  /// (late, duplicate or unknown `hostResult`); does nothing without a
+  /// worker.
+  void sendToWorkerForTesting(Map<String, Object?> wire) =>
+      _worker?._sendWire(wire);
+
+  /// The next worker this runtime spawns stalls as [stall] says (a worker
+  /// stuck in native code, or a wedged isolate), for the abandonment tests.
+  void stallNextWorkerForTesting(WorkerStall stall) => _nextStall = stall;
 }

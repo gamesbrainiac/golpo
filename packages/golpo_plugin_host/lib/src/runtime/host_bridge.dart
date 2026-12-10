@@ -7,6 +7,7 @@ library;
 
 import 'dart:async';
 
+import 'watchdog.dart';
 import 'worker_protocol.dart';
 
 export 'worker_protocol.dart' show PluginLogLevel;
@@ -145,12 +146,12 @@ abstract interface class PluginLogSink {
   void add(PluginLogEntry entry);
 }
 
-/// Observes the calls of one runtime: the seam for the watchdog (task 2.7),
-/// which owns wall-clock deadlines and cancels through
-/// `PluginRuntime.cancel`. CPU time is charged by the shim only while plugin
-/// code runs, so host waits never count against the CPU budget; these
-/// events say when a call is waiting for the host. Methods are called on
-/// the main isolate and must not throw.
+/// Observes the calls of one runtime. The watchdog (task 2.7, inside
+/// `PluginRuntime`) owns wall-clock deadlines; CPU time is charged by the
+/// shim only while plugin code runs, so host waits never count against the
+/// CPU budget; these events say when a call is waiting for the host and
+/// report every fault. Methods are called on the main isolate and must not
+/// throw.
 abstract class PluginCallObserver {
   const PluginCallObserver();
 
@@ -165,4 +166,9 @@ abstract class PluginCallObserver {
 
   /// Call [callId] completed (with a value or an error).
   void callEnded(int callId) {}
+
+  /// A load or call ended with a `plugin-fault` (task 2.8 counts these to
+  /// suspend a plugin; the log records them). Called before the caller's
+  /// future completes with [PluginFaultEvent.fault].
+  void faulted(PluginFaultEvent event) {}
 }
