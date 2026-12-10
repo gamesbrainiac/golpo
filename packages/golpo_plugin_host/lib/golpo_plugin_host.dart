@@ -10,6 +10,9 @@ export 'src/install/publisher_keys.dart';
 export 'src/install/signature_file.dart';
 export 'src/logging/log_store.dart';
 export 'src/logging/plugin_library_feature.dart';
+export 'src/logging/redaction.dart';
+export 'src/logging/secret_registry.dart'
+    show InMemorySecretRegistry, SecretMatcher, SecretRegistry, redactionMarker;
 export 'src/policy.dart';
 export 'src/runtime/host_bridge.dart';
 export 'src/runtime/plugin_runtime.dart' hide PluginRuntimeTesting;

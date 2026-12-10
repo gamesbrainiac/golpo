@@ -13,22 +13,17 @@ import '../policy.dart';
 import '../runtime/host_bridge.dart';
 import '../runtime/worker_protocol.dart'
     show PluginLogLevel, maxHostMemberChars;
+import 'redaction.dart';
+import 'secret_registry.dart';
 
-/// Rewrites an entry so it holds no secret. The store applies it to every
-/// entry before the entry is buffered (so nothing unredacted is ever held for
-/// storage) and again to every entry on export.
+/// Rewrites an entry. The store applies its built-in [SecretRedactor] to
+/// every entry before the entry is buffered (so nothing unredacted is ever
+/// held for storage) and again to every entry on export; an extra
+/// [LogRedactor] given to the store runs before it and cannot replace it.
 ///
 /// Must be pure and fast. When it throws, the store replaces the entry with a
 /// host notice instead of storing the original.
 typedef LogRedactor = PluginLogEntry Function(PluginLogEntry entry);
-
-/// The redactor used until task 2.11 supplies the real one: returns [entry]
-/// unchanged.
-///
-/// TEMPORARY: task 2.11 (secret redaction) replaces this default. Production
-/// code must pass the real redactor to [PluginLogStore]; nothing else in the
-/// store may bypass the seam.
-PluginLogEntry identityLogRedactor(PluginLogEntry entry) => entry;
 
 /// A stored log entry as read back.
 final class StoredPluginLog {
@@ -101,16 +96,19 @@ final class PluginLogStats {
 ///   counted in [failedWrites] and [lostEntries].
 final class PluginLogStore implements PluginLogSink {
   /// A store on [db], which must have `pluginLibraryFeature` registered.
-  /// [clock] stamps entries and schedules the delayed flush; [redactor] is
-  /// the redaction seam of task 2.11.
+  /// [clock] stamps entries and schedules the delayed flush. Every entry is
+  /// redacted against [secrets] and the pattern rules of [SecretRedactor]
+  /// before it is buffered and again on export; there is no way to turn
+  /// that off. [extraRedactor], when given, runs before the built-in one.
   PluginLogStore(
     this.db, {
+    required SecretRegistry secrets,
     this._clock = const SystemClock(),
-    this._redactor = identityLogRedactor,
+    this._extraRedactor,
     this.flushDelay = logFlushDelay,
     this.flushBatchEntries = logFlushBatchEntries,
     this.maxBufferedEntries = maxBufferedLogEntries,
-  });
+  }) : _redactor = SecretRedactor(secrets).redact;
 
   /// The library database.
   final LibraryDatabase db;
@@ -126,6 +124,7 @@ final class PluginLogStore implements PluginLogSink {
 
   final Clock _clock;
   final LogRedactor _redactor;
+  final LogRedactor? _extraRedactor;
 
   final List<_Row> _buffer = [];
   final Map<String, int> _bufferDropped = {};
@@ -475,11 +474,13 @@ final class PluginLogStore implements PluginLogSink {
     await clear(pluginId);
   }
 
-  /// Redacts, makes safe and bounds [entry]. Always applies the redactor.
+  /// Redacts, makes safe and bounds [entry]. Always applies the built-in
+  /// redactor, last.
   _Row _prepare(PluginLogEntry entry, DateTime time) {
     PluginLogEntry redacted;
     try {
-      redacted = _redactor(entry);
+      final extra = _extraRedactor;
+      redacted = _redactor(extra == null ? entry : extra(entry));
     } on Object {
       redacted = PluginLogEntry(
         pluginId: entry.pluginId,
