@@ -2,6 +2,7 @@
 /// playback.
 library;
 
+import 'library_sort.dart';
 import 'models.dart';
 
 /// The longest folder name accepted, in characters (after trimming).
@@ -98,6 +99,27 @@ abstract interface class LibraryRepository {
 
   /// Like [listChildren], emitting again after every change to the library.
   Stream<List<LibraryItem>> watchChildren(String? parentId);
+
+  /// Children of [parentId] in the order of [sort], skipping the first
+  /// [offset] and returning at most [limit] (all when null). The order is
+  /// total (see [LibrarySort]), so consecutive pages never skip or repeat an
+  /// item while the library does not change in between.
+  Future<List<LibraryItem>> listChildrenSorted(
+    String? parentId,
+    LibrarySort sort, {
+    int offset = 0,
+    int? limit,
+  });
+
+  /// Like [listChildrenSorted], emitting again after every change to the
+  /// children or to the progress of a book (it moves the recently played
+  /// order).
+  Stream<List<LibraryItem>> watchChildrenSorted(
+    String? parentId,
+    LibrarySort sort, {
+    int offset = 0,
+    int? limit,
+  });
 
   /// Renames a book or folder; the id does not change. A folder name must not
   /// collide with a sibling folder (`nameConflict`) and must not be longer

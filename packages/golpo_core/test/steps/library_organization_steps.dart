@@ -4,6 +4,7 @@
 library;
 
 import 'library_folder_steps.dart';
+import 'library_sort_steps.dart';
 import 'registry.dart';
 
 void _pending(StepRegistry registry, String text) {
@@ -15,8 +16,8 @@ void _pending(StepRegistry registry, String text) {
 /// Registers the steps of `features/library-organization` tagged `@domain`.
 void registerLibraryOrganizationSteps(StepRegistry registry) {
   registerLibraryFolderSteps(registry);
+  registerLibrarySortSteps(registry);
   for (final text in [
-    'the current level has the books {string}, {string} and {string}',
     'the user binds the books {string}, {string} and {string}',
     'the current level lists {int} book',
     'the bound book has the parts {string}, {string} and {string} in order',
@@ -28,12 +29,6 @@ void registerLibraryOrganizationSteps(StepRegistry registry) {
     'the user unbinds the book {string}',
     'the current level lists the separate books {string} and {string}',
     'each part keeps its own metadata',
-    'the current level has the book {string} by {string}, the book {string} by {string} and the book {string} by {string}',
-    'the user picks the sort {string}',
-    'the items are ordered {string}, {string}, {string}',
-    'the book {string} was played before the book {string}',
-    'the user picked the sort {string}',
-    'the sort {string} is applied',
     'the library has the book {string} in the folder path {string} and the book {string} in the root',
     'the user types {string} into the search',
     'the search lists the book {string} with the folder path {string}',
