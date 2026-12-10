@@ -222,6 +222,11 @@ agents:
   ref-412: { model: sonnet, role: builder }
   txt-412: { model: sonnet, role: builder }
   ref-714: { model: sonnet, role: builder }
+  ref-503: { model: haiku, role: builder }
+  ref-715: { model: sonnet, role: builder }
+  txt-403: { model: sonnet, role: builder }
+  ref-716: { model: sonnet, role: builder }
+  ref-302: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -8066,17 +8071,21 @@ Log:
 - 2026-12-10T22:34:02Z ref-301: done
 
 ### REF-302 Scaffold the plugin project with a metadata-only manifest and record fixtures for ISBN, text, empty, 429 and 503 responses
-status: backlog
+status: ready
 depends: REF-301, REF-110, REF-112
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, open library plugin (`plugins/org.golpo.openlibrary/`)
+updated: 2026-12-10T22:40:29Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.2. Model tier: haiku.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.openlibrary && npx golpo-plugin validate passes and the fixtures directory lists every case
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T22:40:29Z lead: moved to ready
 
 ### REF-303 Implement ISBN lookup with checksum validation, hyphen handling, confidence 1 and fallback to text
 status: backlog
@@ -8477,17 +8486,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-416 Write `tools/mock-store/README.md` documenting endpoints, seed users, the scheme, fault switches and podman usage, plus a CI job that builds the image with podman and runs the service contract tests
-status: backlog
+status: ready
 depends: REF-412, REF-403
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T22:40:29Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.16. Model tier: haiku.
 
 Acceptance:
 - [ ] the mock-store CI job passes and its log shows podman build and podman run
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T22:40:29Z lead: moved to ready
 
 ### REF-417 Turn the @mock-store step definitions green
 status: backlog
@@ -8614,17 +8627,24 @@ Log:
 - 2026-12-10T19:54:41Z ref-502: done
 
 ### REF-503 Record fixtures from the running mock store for sign-in exchange, refresh, account, search, details, purchase, licence and each fault
-status: backlog
+status: doing
+agent: ref-503
+lease: 2026-12-10T23:28:53Z
 depends: REF-502, REF-412, REF-112
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-10T22:43:53Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.3. Model tier: haiku.
 
 Acceptance:
 - [ ] ls plugins/org.golpo.mockstore/fixtures shows every case with tokens and keys redacted
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T22:40:29Z lead: moved to ready
+- 2026-12-10T22:43:53Z ref-503: claimed
 
 ### REF-504 Implement `signIn` with PKCE, `host.auth.callbackUrl` as redirect and `host.auth.openSignIn`, the code exchange and secure-storage token writes
 status: backlog
@@ -9145,30 +9165,50 @@ Log:
 - 2026-12-10T22:24:02Z ref-714: done
 
 ### REF-715 Implement the error code reference generator (host error codes and validation error codes with the host behaviour each triggers) and the troubleshooting-entry-per-code check
-status: backlog
+status: done
+agent: ref-715
 depends: REF-702, REF-106
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-10T23:04:23Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run docs:gen:errors && git diff --exit-code docs/plugins/reference/errors.md
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run docs:gen:errors && git diff --exit-code docs/plugins/reference/errors.md
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T22:40:30Z lead: moved to ready
+- 2026-12-10T22:44:06Z ref-715: claimed
+- 2026-12-10T23:04:22Z ref-715: checked acceptance item 1
+- 2026-12-10T23:04:22Z ref-715: checked acceptance item 2
+- 2026-12-10T23:04:22Z ref-715: error reference generator and troubleshooting check committed ed07b69
+- 2026-12-10T23:04:23Z ref-715: done
 
 ### REF-716 Implement the limits, permissions (including sign-in domains) and trust levels (first-party and unverified) reference generator from `policy/limits.json` and the manifest schema with the drift check
-status: backlog
+status: doing
+agent: ref-716
+lease: 2026-12-10T23:44:16Z
 depends: REF-702, REF-105
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-10T22:59:16Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run docs:gen:limits && git diff --exit-code docs/plugins/reference/limits.md
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T22:40:37Z lead: moved to ready
+- 2026-12-10T22:44:06Z ref-716: claimed
+- 2026-12-10T22:55:55Z ref-716: heartbeat
+- 2026-12-10T22:59:03Z ref-716: heartbeat
+- 2026-12-10T22:59:16Z ref-716: heartbeat
 
 ### REF-717 Write the security, privacy and sandbox guidance (data and token handling, log redaction, minimal permissions, a table of what the sandbox forbids with reason and alternative)
 status: backlog
@@ -10350,17 +10390,25 @@ Log:
 - 2026-12-10T21:32:57Z txt-402: done
 
 ### TXT-403 Add the `texts` conformance suite to the SDK (valid shapes, dropped items, unknown format, content key, oversize, off-allowlist URL, rate-limit mapping) and the texts-aware mock host
-status: backlog
+status: doing
+agent: txt-403
+lease: 2026-12-10T23:39:09Z
 depends: TXT-402, REF-114
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
+updated: 2026-12-10T22:54:09Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm test -- conformance-texts passes against a reference fixture plugin
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T22:40:29Z lead: moved to ready
+- 2026-12-10T22:44:06Z txt-403: claimed
+- 2026-12-10T22:54:09Z txt-403: heartbeat
 
 ### TXT-404 Add TSDoc comments and manifest-schema descriptions for every `texts` type, field and error in `packages/plugin_sdk/` so the generated plugin references cover them; the in-depth texts guide itself is owned by add-reference-plugins task 7.10
 status: backlog
