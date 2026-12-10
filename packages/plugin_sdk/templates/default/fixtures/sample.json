@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://books.example.org/search?q=dune"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "results": [
+              {
+                "id": "dune",
+                "title": "Dune",
+                "authors": ["Frank Herbert"]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://books.example.org/books/dune"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "id": "dune",
+            "title": "Dune",
+            "authors": ["Frank Herbert"],
+            "description": "A desert planet, a spice and a prophecy."
+          }
+        }
+      }
+    }
+  ]
+}

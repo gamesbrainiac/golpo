@@ -35,7 +35,8 @@
     "engine/golpo_qjs.wasm",
     "engine/provenance.json",
     "README.md",
-    "policy/"
+    "policy/",
+    "templates/"
   ],
   "engines": {
     "node": ">=22.13.0"

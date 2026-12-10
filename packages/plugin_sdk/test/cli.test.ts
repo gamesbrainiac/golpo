@@ -39,10 +39,10 @@ describe('golpo-plugin CLI placeholder', () => {
     }
   });
 
-  it('reports a named command as not implemented yet and exits 2', () => {
+  it('treats init without a directory as a usage error and exits 2', () => {
     const io = capture();
     expect(run(['init'], io)).toBe(EXIT_USAGE);
-    expect(io.stderr).toContain('command not implemented yet: init');
+    expect(io.stderr).toContain('init takes exactly one directory, got 0');
     expect(io.stdout).toBe('');
   });
 

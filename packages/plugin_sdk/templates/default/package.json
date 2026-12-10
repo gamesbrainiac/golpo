@@ -1,0 +1,12 @@
+{
+  "name": "org.example.sample",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "validate": "golpo-plugin validate",
+    "build": "golpo-plugin build",
+    "test": "golpo-plugin test --conformance",
+    "pack": "golpo-plugin pack",
+    "sign": "golpo-plugin sign ."
+  }
+}

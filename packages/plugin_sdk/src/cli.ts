@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCommand } from './commands/build.js';
+import { initCommand } from './commands/init.js';
 import { packCommand } from './commands/pack.js';
 import { testCommand } from './commands/test.js';
 import { validateCommand } from './commands/validate.js';
@@ -18,6 +19,7 @@ export const COMMANDS = ['init', 'validate', 'build', 'keygen', 'sign', 'pack', 
 
 /** Commands that exist so far, with their handlers. */
 const IMPLEMENTED: Readonly<Record<string, typeof keygenCommand>> = {
+  init: initCommand,
   keygen: keygenCommand,
   validate: validateCommand,
   sign: signCommand,

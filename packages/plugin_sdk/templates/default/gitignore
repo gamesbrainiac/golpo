@@ -1,0 +1,4 @@
+node_modules/
+*.golpo
+*.key
+*.key.pub

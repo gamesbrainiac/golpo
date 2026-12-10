@@ -2,10 +2,37 @@
 
 Tools for writing Golpo plugins: types, a test harness and the `golpo-plugin` CLI.
 
-This package is being built task by task. `--help`, `--version`, `build`, `keygen`, `sign`, `validate`, `pack`, `verify` and
-`test --conformance` work; the other commands (`init`, and `test` without `--conformance`) exit with code 2 and
-"command not implemented yet" until their tasks land. Exit codes: 0 success, 1 the command failed,
-2 usage error.
+This package is being built task by task. `--help`, `--version`, `init`, `build`, `keygen`, `sign`, `validate`, `pack`,
+`verify` and `test --conformance` work; `test` without `--conformance` exits with code 2 and "only the conformance suite
+is available so far" until its task lands. Exit codes: 0 success, 1 the command failed, 2 usage error.
+
+## Starting a plugin (`init`)
+
+```sh
+golpo-plugin init org.example.books                  # id from the directory name, name "Books"
+golpo-plugin init books --id org.example.books --name "Example Books"
+```
+
+`golpo-plugin init <directory> [--id <id>] [--name <name>] [--capabilities search]` creates a search plugin project
+from `templates/default/` in this package: `manifest.json` (capability `search`, network domain `books.example.org`),
+`src/index.ts` (`definePlugin` with `search` and `getDetails` calling `host.fetch`), `src/golpo-grants.d.ts` (the grants
+the types read), `fixtures/sample.json` (the recorded answers to those two requests), `conformance.json` (the sample
+query `dune`), `package.json` (scripts `validate`, `build`, `test`, `pack`, `sign`), `tsconfig.json`, `README.md` and
+`.gitignore`. Then, in the project directory, `npm run validate`, `npm run build` and `npm run test` pass with no
+network access and no `npm install`.
+
+- The id is checked with the manifest validator (the app's rules): an invalid id is refused with the
+  `manifest.invalid-field` error for `id` and the same exit code as a failed validation. Without `--id` the directory name
+  is the id, so a name such as `My Plugin` needs `--id`. The name defaults to the last id segment, capitalised.
+- A directory that exists and is not empty is refused and nothing is written. An empty one is used. Files are created
+  with exclusive open, so `init` never overwrites or deletes anything.
+- `--capabilities` takes `search` only; the template is the only one so far.
+- Exit codes: 0 created, 1 refused (invalid id or name, non-empty directory, I/O error; nothing written), 2 usage.
+- The scripts and `tsconfig.json` point at this SDK by absolute path (the `node` that ran `init` and `bin/golpo-plugin.js`
+  of this package), because the SDK is not published to npm yet. A project moved to another machine needs those paths
+  changed; when the SDK is installed as a package, `golpo-plugin` on the PATH can replace them.
+- `test/init.test.ts` scaffolds into a temporary directory and runs `validate`, `build` and `test --conformance` on it
+  through the CLI, with the network disabled (proxies, `fetch`, sockets and DNS fail if used).
 
 ## Development
 
