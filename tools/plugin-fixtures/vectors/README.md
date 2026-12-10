@@ -246,10 +246,10 @@ plugin code sees (`plugin-fault`/`invalid-request` for a malformed request).
 Messages are not part of the contract. Success is `{ "ok": true }` plus the
 section's result.
 
-**`limits`** are the host's (`policy.dart`): `maxRedirects` 5,
-`maxResolvedAddresses` 16, `maxRequestHeaders` 64, `maxRequestHeaderBytes`
-32768 (names plus values), `maxUrlLength` 8192 (UTF-16 code units),
-`maxUserAgentChars` 256. A test fails if the host changes them.
+**`limits`** are the host's, named as in `policy.dart` and the SDK's `policy/limits.json`: `fetchMaxRedirects` 5,
+`fetchMaxResolvedAddresses` 16, `fetchMaxRequestHeaders` 64, `fetchMaxRequestHeaderBytes`
+32768 (names plus values), `fetchMaxUrlLength` 8192 (UTF-16 code units),
+`fetchMaxUserAgentChars` 256. A test fails if the host changes them.
 
 **`world`** is the fixed setting:
 
@@ -274,7 +274,7 @@ section and stable (they are the test's names).
   in order; empty means no address) for the host of `addressUrl`, which is
   then fetched. Refused: no connection is made. `ok`: the first address is
   connected. Every address of an answer is vetted, also those past
-  `maxResolvedAddresses`; an empty answer is `dns-failed`.
+  `fetchMaxResolvedAddresses`; an empty answer is `dns-failed`.
 - `redirectCases`: `{ location, expected, reaches }`, the `Location` of a 302
   answered by `redirectUrl`. Nothing but the host of `redirectUrl` and
   `reaches` (a host or `null`) is resolved or requested.

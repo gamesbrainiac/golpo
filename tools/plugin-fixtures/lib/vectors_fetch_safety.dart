@@ -16,12 +16,12 @@ import 'vectors_support.dart';
 /// The limits the cases assume; equal to the constants of
 /// `packages/golpo_plugin_host/lib/src/policy.dart` (a test checks it).
 const fetchSafetyLimits = <String, int>{
-  'maxRedirects': 5,
-  'maxResolvedAddresses': 16,
-  'maxRequestHeaders': 64,
-  'maxRequestHeaderBytes': 32 * 1024,
-  'maxUrlLength': 8 * 1024,
-  'maxUserAgentChars': 256,
+  'fetchMaxRedirects': 5,
+  'fetchMaxResolvedAddresses': 16,
+  'fetchMaxRequestHeaders': 64,
+  'fetchMaxRequestHeaderBytes': 32 * 1024,
+  'fetchMaxUrlLength': 8 * 1024,
+  'fetchMaxUserAgentChars': 256,
 };
 
 /// The allowlist of the URL refusal and equivalent spelling cases.
@@ -493,8 +493,8 @@ void _urls(_Builder b) {
     // Length.
     ..url(
       'URL over the length limit',
-      'One character over limits.maxUrlLength (UTF-16 code units).',
-      'https://api.example.org/${'a' * (fetchSafetyLimits['maxUrlLength']! - 23)}',
+      'One character over limits.fetchMaxUrlLength (UTF-16 code units).',
+      'https://api.example.org/${'a' * (fetchSafetyLimits['fetchMaxUrlLength']! - 23)}',
       _domain,
     )
     // Other schemes.
@@ -540,7 +540,7 @@ void _urls(_Builder b) {
 
 void _equivalents(_Builder b) {
   const api = 'api.example.org';
-  final max = fetchSafetyLimits['maxUrlLength']!;
+  final max = fetchSafetyLimits['fetchMaxUrlLength']!;
   b
     ..same(
       'upper case',
@@ -598,7 +598,7 @@ void _equivalents(_Builder b) {
     )
     ..same(
       'URL at the length limit',
-      'Exactly limits.maxUrlLength (UTF-16 code units).',
+      'Exactly limits.fetchMaxUrlLength (UTF-16 code units).',
       'https://api.example.org/${'a' * (max - 24)}',
       api,
     );
@@ -646,7 +646,7 @@ void _addresses(_Builder b) {
     ], _ok)
     ..answer(
       'seventeen public addresses (control)',
-      'More than limits.maxResolvedAddresses public answers are fine; the '
+      'More than limits.fetchMaxResolvedAddresses public answers are fine; the '
           'first is connected.',
       [for (var i = 1; i <= 17; i++) '93.184.216.$i'],
       _ok,
@@ -792,7 +792,7 @@ void _addresses(_Builder b) {
     )
     ..answer(
       'sixteen public then one private',
-      'Addresses past limits.maxResolvedAddresses are vetted too.',
+      'Addresses past limits.fetchMaxResolvedAddresses are vetted too.',
       [for (var i = 1; i <= 16; i++) '93.184.216.$i', '127.0.0.1'],
       _address,
     )
@@ -902,8 +902,8 @@ void _redirects(_Builder b) {
     )
     ..redirect(
       'target over the length limit',
-      'A target longer than limits.maxUrlLength is refused unresolved.',
-      'https://cdn.example.org/${'a' * fetchSafetyLimits['maxUrlLength']!}',
+      'A target longer than limits.fetchMaxUrlLength is refused unresolved.',
+      'https://cdn.example.org/${'a' * fetchSafetyLimits['fetchMaxUrlLength']!}',
       _domain,
     )
     ..redirect(
@@ -955,11 +955,11 @@ Map<String, Object?> _got(
 }) => {'url': url, 'method': method, 'body': ?body, 'headers': ?headers};
 
 void _chains(_Builder b) {
-  final max = fetchSafetyLimits['maxRedirects']!;
+  final max = fetchSafetyLimits['fetchMaxRedirects']!;
   b
     ..chain(
       'five redirects are followed',
-      'limits.maxRedirects hops are followed.',
+      'limits.fetchMaxRedirects hops are followed.',
       request: {'url': 'https://api.example.org/c0'},
       server: [
         for (var i = 0; i < max; i++)
@@ -973,7 +973,7 @@ void _chains(_Builder b) {
     )
     ..chain(
       'the sixth redirect is refused unfetched',
-      'One hop over limits.maxRedirects fails before the target is fetched.',
+      'One hop over limits.fetchMaxRedirects fails before the target is fetched.',
       request: {'url': 'https://api.example.org/d0'},
       server: [
         for (var i = 0; i <= max; i++)
@@ -1221,17 +1221,17 @@ void _headers(_Builder b) {
     )
     ..header(
       'too many headers',
-      'More than limits.maxRequestHeaders headers.',
+      'More than limits.fetchMaxRequestHeaders headers.',
       {
-        for (var i = 0; i <= fetchSafetyLimits['maxRequestHeaders']!; i++)
+        for (var i = 0; i <= fetchSafetyLimits['fetchMaxRequestHeaders']!; i++)
           'X-$i': 'v',
       },
       _invalid,
     )
     ..header(
       'headers too large',
-      'Names plus values over limits.maxRequestHeaderBytes.',
-      {'X-Big': 'a' * (fetchSafetyLimits['maxRequestHeaderBytes']! + 1)},
+      'Names plus values over limits.fetchMaxRequestHeaderBytes.',
+      {'X-Big': 'a' * (fetchSafetyLimits['fetchMaxRequestHeaderBytes']! + 1)},
       _invalid,
     )
     ..header('Host', hostOwned, {'Host': 'evil.test'}, stripped('host'))
@@ -1345,9 +1345,9 @@ void _methods(_Builder b) {
 }
 
 void _userAgents(_Builder b) {
-  final max = fetchSafetyLimits['maxUserAgentChars']!;
+  final max = fetchSafetyLimits['fetchMaxUserAgentChars']!;
   const rule =
-      'A plugin User-Agent of 1 to limits.maxUserAgentChars printable ASCII '
+      'A plugin User-Agent of 1 to limits.fetchMaxUserAgentChars printable ASCII '
       'characters is sent unchanged; anything else gets the default.';
   b
     ..userAgent(

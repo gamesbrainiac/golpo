@@ -619,12 +619,12 @@ void main() {
   group('the fetch-safety vectors', () {
     test('their limits are the host policy and their world is this one', () {
       expect(_vectors.limits, {
-        'maxRedirects': fetchMaxRedirects,
-        'maxResolvedAddresses': fetchMaxResolvedAddresses,
-        'maxRequestHeaders': fetchMaxRequestHeaders,
-        'maxRequestHeaderBytes': fetchMaxRequestHeaderBytes,
-        'maxUrlLength': fetchMaxUrlLength,
-        'maxUserAgentChars': fetchMaxUserAgentChars,
+        'fetchMaxRedirects': fetchMaxRedirects,
+        'fetchMaxResolvedAddresses': fetchMaxResolvedAddresses,
+        'fetchMaxRequestHeaders': fetchMaxRequestHeaders,
+        'fetchMaxRequestHeaderBytes': fetchMaxRequestHeaderBytes,
+        'fetchMaxUrlLength': fetchMaxUrlLength,
+        'fetchMaxUserAgentChars': fetchMaxUserAgentChars,
       });
       final world = _vectors.world;
       expect(world.allowlist, _wideAllowlist);

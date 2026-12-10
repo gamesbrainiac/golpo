@@ -319,12 +319,12 @@ File fetchSafetyFile() {
 }
 
 const _limitNames = {
-  'maxRedirects',
-  'maxResolvedAddresses',
-  'maxRequestHeaders',
-  'maxRequestHeaderBytes',
-  'maxUrlLength',
-  'maxUserAgentChars',
+  'fetchMaxRedirects',
+  'fetchMaxResolvedAddresses',
+  'fetchMaxRequestHeaders',
+  'fetchMaxRequestHeaderBytes',
+  'fetchMaxUrlLength',
+  'fetchMaxUserAgentChars',
 };
 
 /// A JSON object whose members must be exactly [members].
