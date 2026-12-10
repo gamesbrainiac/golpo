@@ -170,3 +170,31 @@ const int maxLogFieldsChars = 4000;
 /// when the call ends, so a plugin spamming its log cannot flood the main
 /// isolate (the store keeps the most recent 1,000 per plugin anyway).
 const int maxLogEntriesPerCall = 200;
+
+/// Most entries the log store keeps per plugin; older ones are evicted in the
+/// same transaction as the insert that exceeds the bound (plugin-sandbox
+/// spec, "Per-plugin structured logs").
+const int maxLogEntriesPerPlugin = 1000;
+
+/// Most stored bytes of log entries per plugin (512 KB). A stored entry
+/// counts the UTF-8 length of its message, plus the UTF-8 length of its
+/// fields JSON (0 when it has none), plus [logRowOverheadBytes].
+const int maxLogBytesPerPlugin = 512 * 1024;
+
+/// The fixed per-row cost added to every stored log entry's size, standing
+/// for the ids, timestamp, level, call id and entry point columns and the
+/// index entry. A deliberate round figure, not a measurement.
+const int logRowOverheadBytes = 64;
+
+/// Most log entries the log store holds in memory while waiting for the next
+/// flush. When a flood exceeds it the oldest buffered entries are dropped
+/// and counted, and the flush records a host notice with the count.
+const int maxBufferedLogEntries = 500;
+
+/// How many buffered log entries make the store flush without waiting for
+/// [logFlushDelay].
+const int logFlushBatchEntries = 100;
+
+/// How long the log store waits after the first buffered entry before it
+/// writes the buffer in one transaction.
+const Duration logFlushDelay = Duration(milliseconds: 250);
