@@ -29,7 +29,7 @@ const SKIPPED_DIRS = new Set(['examples', 'node_modules']);
  * Every Markdown page under the docs folder, relative to it with posix separators, sorted. A file whose name starts
  * with `_` is a fragment for `<!-- include: -->`, not a page.
  */
-function listPages(docsDir: string): string[] {
+export function listPages(docsDir: string): string[] {
   const pages: string[] = [];
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {

@@ -4,13 +4,11 @@ Feature: Documentation quality checks
   documented, the docs change with the API, links work and the prose follows the
   style rule.
 
-  @wip @REF-703
   Scenario: Broken sample fails CI
     Given the plugin author documentation source
     When a sample no longer type-checks against the SDK types
     Then CI fails naming the page and line
 
-  @wip @REF-703
   Scenario: Unmarked sample
     Given the plugin author documentation source
     When a fenced code block has no sample mark

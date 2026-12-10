@@ -21,7 +21,7 @@ export interface SourceFile {
   readonly lines: readonly string[];
 }
 
-const DIRECTIVE = /^<!--\s*include:\s*(\S+?)\s*-->$/;
+const DIRECTIVE = /^<!--\s*include:\s*(\S+?)(?:\s+(.+?))?\s*-->$/;
 const INCLUDE_WORD = /<!--\s*include:/;
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
 
@@ -61,7 +61,7 @@ export function expandIncludes(file: SourceFile, layout: Layout, diag: Diagnosti
       diag.add(file.label, index + 1, 'include directive must be alone on its line: <!-- include: path -->');
       return;
     }
-    out.push(...includeLines(directive[1] ?? '', file, index + 1, layout, diag, chain));
+    out.push(...includeLines(directive[1] ?? '', directive[2], file, index + 1, layout, diag, chain));
   });
   return out;
 }
@@ -73,6 +73,7 @@ function closesFence(text: string, open: string): boolean {
 
 function includeLines(
   path: string,
+  marks: string | undefined,
   from: SourceFile,
   line: number,
   layout: Layout,
@@ -95,18 +96,21 @@ function includeLines(
   const label = labelOf(layout, target);
   const content = readFileSync(target, 'utf8');
   if (extname(target).toLowerCase() === '.md') {
+    if (marks !== undefined) return fail('is a Markdown file: a sample mark only applies to a code file');
     return expandIncludes({ label, abs: target, lines: splitLines(content) }, layout, diag, [...chain, target]);
   }
-  return codeLines(content, target, label, from, line);
+  return codeLines(content, target, label, from, line, marks);
 }
 
-/** A code file as a fenced block. The fence is longer than any backtick run in the code, so the code cannot close it. */
-function codeLines(content: string, target: string, label: string, from: SourceFile, line: number): SourceLine[] {
+/**
+ * A code file as a fenced block. The words after the path in the directive (`<!-- include: a.ts run entry=search -->`)
+ * follow the language in the info string: they are the sample mark and its attributes. The fence is longer than any backtick run in the code, so the code cannot close it. */
+function codeLines(content: string, target: string, label: string, from: SourceFile, line: number, marks: string | undefined): SourceLine[] {
   const longest = Math.max(0, ...[...content.matchAll(/`+/g)].map((run) => run[0].length));
   const fence = '`'.repeat(Math.max(3, longest + 1));
   const ext = extname(target).slice(1).toLowerCase();
   const lang = /^[a-z0-9]+$/.test(ext) ? ext : 'text';
   const at = { label: from.label, abs: from.abs, line };
   const body = splitLines(content).map((text, index) => ({ text, label, abs: target, line: index + 1 }));
-  return [{ text: `${fence}${lang}`, ...at }, ...body, { text: fence, ...at }];
+  return [{ text: `${fence}${lang}${marks === undefined ? '' : ` ${marks}`}`, ...at }, ...body, { text: fence, ...at }];
 }

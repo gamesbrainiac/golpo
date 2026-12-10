@@ -29,3 +29,7 @@ Complete example plugins live in `examples/`. Guides include their code from the
 ## Conventions
 
 Read [STYLE.md](STYLE.md) before you write a page. It sets the writing rules and how code samples are marked.
+
+## Checking the samples
+
+Every `ts` or `js` code block in these pages has a mark: `run`, `typecheck` or `illustrative`. Run `npm run test:docs` in `packages/plugin_sdk/` to compile the samples against the SDK types and run the `run` samples on the harness. A block with no mark fails. STYLE.md lists the marks and their attributes.

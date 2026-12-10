@@ -29,11 +29,64 @@ These rules apply to every page in `docs/plugins/`.
 
 ## Code samples
 
-- Mark every fenced block with a word after its language: `ts run`, `ts typecheck` or `ts illustrative`.
-- `run` marks code or commands that run in CI on the SDK harness.
-- `typecheck` marks code that compiles against the SDK types but does not run.
-- `illustrative` marks an excerpt for explanation only. It is never compiled. It must not contain plugin code.
-- Shell commands use the mark `sh run`. Put the output a command should print in a following `text output` block.
+Every fenced block in a `ts` or `js` language (also written `typescript` or `javascript`) needs a mark after the language. A block with no mark fails the docs check. Other languages (`json`, `sh`, `text`, `md`) need no mark.
+
+- `ts run` compiles the code against the SDK types and runs it on the SDK harness. The page states the call and the result.
+- `ts typecheck` compiles the code against the SDK types and does not run it.
+- `ts illustrative` is an excerpt for explanation. It is never compiled. Use it rarely. It must not contain plugin code: no `definePlugin`, no SDK import, no `host.` call and no `export`. Mark such code `typecheck` instead.
+- Shell commands use the mark `sh run`. Put the output a command should print in a following `text output` block. The tutorial check runs these blocks.
+
+Run `npm run test:docs` in `packages/plugin_sdk/` to check every sample. Name a page to check only that page, for example `npm run test:docs -- guides/search`. Add `--verbose` to list the samples that pass. A problem prints as `<page>:<line>: <message>`.
+
+### Attributes
+
+Attributes follow the mark as `key=value`. Write a value that has spaces in double quotes. An unknown attribute is an error. A `ts illustrative` block takes none.
+
+- `capabilities=search,source` names the capabilities of the sample's manifest.
+- `network=books.example.org,*.example.net` names the hosts the manifest may reach. Without it `host.fetch` does not exist, as for a plugin with no network permission.
+- `secureStorage=true` grants `host.secureStorage`.
+- `manifest=../examples/search/manifest.json` takes all three from a manifest file instead. Do not combine it with the three above.
+- `preamble=_context.ts` puts the code of a hidden file before the sample. Use it when a fragment needs a declaration to compile. Lines in the page still match: an error is reported at the line of the sample.
+- `entry=search` (run only) names the entry point the page calls. It is required.
+- `fixtures=../fixtures/search` (run only) names a folder of `host.fetch` answers. Paths are relative to the page and stay inside the repository. The network is never used: a request with no fixture fails the sample.
+
+Each sample compiles as its own module, with strict settings and only the ES2022 library. The `@golpo/plugin-sdk` imports resolve to the SDK's types.
+
+### How a run sample states its call and result
+
+Put these blocks right after the sample, with nothing between them:
+
+- `json input` holds the arguments of the call as a JSON array. Leave it out for a call with no arguments.
+- `json output` holds the result the call must return.
+- `json error` holds `{ "code": "...", "reason": "..." }` when the call must fail with that error. The reason is optional. A plugin that throws something other than a `host.PluginError` fails with code `plugin-fault` and reason `exception`.
+
+Write one of `json output` and `json error`. A run sample without either fails.
+
+This is a complete example. It shows the blocks in a `text` fence so that the check does not run them:
+
+````text
+```ts run entry=add
+export function add(a: number, b: number): number {
+  return a + b;
+}
+```
+
+```json input
+[2, 3]
+```
+
+```json output
+5
+```
+````
+
+An included code file takes its mark from the directive. Write the mark and its attributes after the path:
+
+```text
+<!-- include: ../examples/search/src/index.ts typecheck -->
+```
+
+The words after the path are the mark and attributes of the block the build makes. A problem in an included file is reported at the include line, followed by the file and line in square brackets.
 
 ## Including code
 
