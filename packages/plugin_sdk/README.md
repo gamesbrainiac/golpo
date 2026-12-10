@@ -19,4 +19,16 @@ npm run build     # compile src/ to dist/
 node bin/golpo-plugin.js --version   # the bin runs dist/, so build first
 ```
 
-`make check` runs the lint, typecheck and test steps. `make setup` installs the dependencies.
+`npm run check` runs lint, typecheck, `check:policy` and the tests; `make check` runs the same steps.
+
+## Limits and shared vectors
+
+`policy/limits.json` holds the plugin limits and ships in the package. It is generated, never
+edited: `cd packages/golpo_plugin_host && fvm dart run tool/export_limits.dart` writes it (and the
+host's own copy) from `lib/src/policy.dart`. `npm run check:policy` fails when it differs from the
+generator's output (it needs the Dart toolchain; outside the monorepo it reports that there is
+nothing to compare with and passes). `src/policy/limits.ts` loads it with typed accessors and throws
+on an unknown `format` or a missing key.
+
+`src/testing/vectors.ts` loads the language-neutral vectors in `tools/plugin-fixtures/vectors/`
+(internal and test-only: they are not shipped in the package). `make setup` installs the dependencies.
