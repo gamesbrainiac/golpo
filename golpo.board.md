@@ -134,6 +134,8 @@ agents:
   ref-102: { model: haiku, role: builder }
   plg-402: { model: sonnet, role: builder }
   plg-501: { model: sonnet, role: builder }
+  plg-601: { model: sonnet, role: builder }
+  ply-603: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3621,17 +3623,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-603 Prepare the first human test on the Samsung Galaxy Tab S8 (SM-X700): write the test script in `docs/first-device-test.md` (install, import files from the tablet, library in portrait and landscape, play, chapters, speed, skip, scrub, background audio, media notification, rotate while playing, resume after closing the app), build and install with `make install-android`, and record the owner's results and issues as new board tasks
-status: backlog
+status: doing
+agent: ply-603
+lease: 2026-12-10T07:15:12Z
 depends: PLY-312, PLY-313, PLY-303, PLY-304, PLY-305, PLY-204, PLY-211, PLY-207, PLY-109, LIB-303, LIB-212, LIB-203, LIB-217, LIB-314, FND-107, FND-409, FND-408
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, integration
+updated: 2026-12-10T06:30:12Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` passes on the commit that is installed, the script lists every step with its expected result, and the owner-run results are recorded in the document
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T06:30:12Z ply-603: claimed
 
 ### PLY-701 Write `features/audio-output/*.feature` for the requirements from "Supported outputs" to "Automatic route changes" (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions and a fake Cast client (the fake route source comes from 2.6)
 status: backlog
@@ -4722,12 +4730,12 @@ Log:
 ### PLG-303 Implement the secure HTTP client: HTTPS only, allowlist check, Dart-side DNS resolution with private/loopback/link-local/CGNAT/multicast/unspecified blocking (also inside IPv4-mapped IPv6 and NAT64 addresses), connection to the vetted IP with SNI, manual redirects re-checked per hop (max 5) that drop `Authorization`, `Proxy-Authorization` and caller-set `Cookie` when the host changes
 status: doing
 agent: plg-303
-lease: 2026-12-10T06:43:29Z
+lease: 2026-12-10T07:13:35Z
 depends: PLG-302, PLG-104
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T05:58:29Z
+updated: 2026-12-10T06:28:35Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.3. Model tier: opus.
 
@@ -4738,6 +4746,7 @@ Acceptance:
 Log:
 - 2026-12-10T05:56:14Z lead: moved to ready
 - 2026-12-10T05:58:29Z plg-303: claimed
+- 2026-12-10T06:28:35Z plg-303: heartbeat
 
 ### PLG-304 Implement `host.fetch` on top of the client: request/response mapping, `responseType` text/json/bytes, 10 MB cap, 20 s timeout, 6 concurrent requests, forbidden header stripping, plugin-set User-Agent pass-through with the default `Golpo/<version> (plugin <id>)`, offline detection
 status: backlog
@@ -5601,12 +5610,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-601 Write the UI `features/plugin-management/*.feature` scenarios (list, detail, add, consent, permission diff, log viewer, accessibility) as bdd_widget_test features with failing steps
-status: ready
+status: doing
+agent: plg-601
+lease: 2026-12-10T07:10:25Z
 depends: FND-409
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin management ui
-updated: 2026-12-10T06:25:11Z
+updated: 2026-12-10T06:25:25Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.1. Model tier: sonnet.
 
@@ -5616,6 +5627,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T06:25:11Z lead: moved to ready
+- 2026-12-10T06:25:25Z plg-601: claimed
 
 ### PLG-602 Add Riverpod providers exposing installed plugins, status, account summaries, credit alerts and built-in plugin entries to `app/lib/features/plugins/`
 status: backlog
