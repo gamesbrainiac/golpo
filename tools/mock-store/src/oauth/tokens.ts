@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { activeFault } from '../faults.ts';
 import type { AccessTokenRecord, MockState, RefreshTokenRecord, TokenFamily } from '../state/store.ts';
 
 /** 256 random bits each, base64url (43 characters). */
@@ -20,12 +21,13 @@ export function hashToken(token: string): string {
 const newToken = (): string => randomBytes(TOKEN_BYTES).toString('base64url');
 
 /**
- * Access-token lifetime in seconds (add the account as a parameter when a per-account fault needs it). The one place the lifetime is decided, so the
- * `expired-token` fault of the faults task (REF-412) hooks in here (it returns 0 or less for a flagged
- * account, which makes the token expired the moment it is issued).
+ * Access-token lifetime in seconds for tokens issued to `accountId`. The one place the lifetime is decided: an
+ * active `expired-token` fault (the account's or a global one) makes it 0, so tokens issued while it is on
+ * are expired the moment they are issued (`expires_in: 0`). The fault also rejects tokens issued earlier (see
+ * `requireAccount`).
  */
-export function accessTtlSeconds(state: MockState): number {
-  return state.settings.accessTokenTtlSeconds;
+export function accessTtlSeconds(state: MockState, accountId: string): number {
+  return activeFault(state, 'expired-token', accountId) ? 0 : state.settings.accessTokenTtlSeconds;
 }
 
 /** Drops everything that can no longer matter: expired access tokens and whole expired families. */
@@ -41,7 +43,7 @@ function mint(state: MockState, family: TokenFamily, now: number): IssuedTokens 
   const { settings } = state;
   const accessToken = newToken();
   const refreshToken = newToken();
-  const ttl = accessTtlSeconds(state);
+  const ttl = accessTtlSeconds(state, family.accountId);
   const access: AccessTokenRecord = {
     hash: hashToken(accessToken),
     familyId: family.id,

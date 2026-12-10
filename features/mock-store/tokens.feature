@@ -16,7 +16,6 @@ Feature: Token lifetime, refresh and revocation
     When a rotated refresh token is presented again
     Then the store answers "invalid_grant" and revokes all tokens in that family
 
-  @wip @REF-412
   Scenario: Expired access token
     Given the mock store is running with its seed data
     And the test enables the "expired-token" fault for account "reader"

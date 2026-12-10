@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { activeFault, trigger } from '../faults.ts';
 import { requireAccount } from '../http/bearer.ts';
 import { HttpError } from '../http/errors.ts';
 import { readJsonObject, sendJson } from '../http/json.ts';
@@ -89,6 +90,13 @@ export const purchaseRoutes: RouteModule = ({ store }) => [
       if (!title.creditEligible) throw new HttpError(422, 'not-credit-eligible', 'the title cannot be acquired with a credit');
       if (mine.some((p) => p.titleId === titleId)) throw new HttpError(409, 'already-owned', 'the account already owns this title');
       if (!Number.isInteger(account.credits) || account.credits < CREDIT_COST) {
+        throw new HttpError(402, 'insufficient-credits', 'the account does not have enough credits');
+      }
+      // REF-412 insufficient-credit fault: refused exactly like a real shortage, before anything is written. It is
+      // consumed only when it makes the difference (the account could have paid), after every normal check.
+      const forced = activeFault(state, 'insufficient-credit', account.id);
+      if (forced) {
+        trigger(state, forced);
         throw new HttpError(402, 'insufficient-credits', 'the account does not have enough credits');
       }
       account.credits -= CREDIT_COST;

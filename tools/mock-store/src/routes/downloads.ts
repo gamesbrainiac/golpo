@@ -2,6 +2,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { DOWNLOAD_PREFIX } from '../content/index.ts';
 import { parseByteRange } from '../content/range.ts';
+import { activeFault, corruptChunks, trigger } from '../faults.ts';
 import { purchaseById } from '../entitlement.ts';
 import { HttpError } from '../http/errors.ts';
 import type { RouteContext } from '../http/router.ts';
@@ -55,7 +56,11 @@ export const downloadRoutes: RouteModule = ({ store, content }) => {
       return;
     }
     // Streamed with backpressure, encrypted chunk by chunk from `start` on.
-    await pipeline(Readable.from(content.encryptRange(purchase, title, file, start, end)), res);
+    // REF-412 corrupt-file fault (a GET only; the headers above are the true ones, so only the digest differs).
+    const corrupt = activeFault(state, 'corrupt-file', purchase.accountId, (f) => f.chapter === undefined || f.chapter === target.chapterIndex);
+    const chunks = content.encryptRange(purchase, title, file, start, end);
+    if (corrupt) trigger(state, corrupt);
+    await pipeline(Readable.from(corrupt ? corruptChunks(chunks, start, size) : chunks), res);
   };
   const path = `${DOWNLOAD_PREFIX}/:purchaseId/:quality/:chapter`;
   return [
