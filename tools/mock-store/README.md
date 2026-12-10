@@ -12,7 +12,7 @@ The same statement is served by `/about` (and, in a later task, a header on lice
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
 Status: skeleton (task REF-402). Catalogue, sign-in, tokens, purchases, library, downloads, licence,
-faults, TLS, packages and the podman image arrive in tasks REF-403 onward (openspec change
+faults, packages and the podman image arrive in tasks REF-403 onward (openspec change
 `add-reference-plugins`, group 4).
 
 ## Run
@@ -22,6 +22,7 @@ there is no build step and no runtime dependency).
 
 ```sh
 npm --prefix tools/mock-store ci
+sh tools/mock-store/pki/gen.sh                                          # once: development CA and server certificate (see TLS below)
 MOCK_STORE_CONTROL_TOKEN=dev-token node tools/mock-store/src/main.ts   # or: npm --prefix tools/mock-store start
 npm --prefix tools/mock-store test        # vitest, in-process on ephemeral loopback ports
 npm --prefix tools/mock-store run lint
@@ -38,7 +39,40 @@ npm --prefix tools/mock-store run typecheck
 | `MOCK_STORE_PORT` | `8443` | Port (`0` picks a free one). |
 | `MOCK_STORE_SEED_DIR` | `seed/` next to this file | Directory with the seed JSON files. |
 | `MOCK_STORE_CONTROL_TOKEN` | unset | Token for the admin interface. Unset means the admin interface answers 403 `admin-disabled`. |
+| `MOCK_STORE_TLS_CERT` | `pki/server.pem` | Server certificate (PEM) the service presents. |
+| `MOCK_STORE_TLS_KEY` | `pki/server.key` | Its private key (PEM). |
+| `MOCK_STORE_INSECURE_HTTP` | unset | `1` serves plain HTTP instead of HTTPS (explicit opt-in for tests; cannot be combined with the two variables above). |
 | `MOCK_STORE_MAX_BODY_BYTES` | `1048576` | Largest accepted request body (413 above it). |
+
+## TLS and the development CA
+
+The service serves **HTTPS only** (TLS 1.2 or newer, HTTP/1.1; no plain-HTTP listener beside it) with a
+certificate issued by a repository-generated **development CA**. The app's plugin fetch stack only
+speaks validated HTTPS, so development builds (and only those, task `add-reference-plugins` D9) trust
+this CA for `mock-store.golpo.test`. Without a certificate the service refuses to start and says how to
+create one. `createApp()` itself defaults to plain HTTP so in-process unit tests need no certificate;
+`main` never does unless `MOCK_STORE_INSECURE_HTTP=1`.
+
+```sh
+sh tools/mock-store/pki/gen.sh          # writes ca.pem, ca.key, server.pem, server.key next to the script
+sh tools/mock-store/pki/gen.sh --out D  # elsewhere (the tests use a temp directory)
+sh tools/mock-store/pki/gen.sh --force  # replace the CA too (invalidates trust installed anywhere)
+rm tools/mock-store/pki/*.pem tools/mock-store/pki/*.key   # remove everything generated
+```
+
+- Needs `openssl` (OpenSSL 1.1.1+ or LibreSSL 3+; both tested). Keys are EC P-256, mode `0600`.
+- Idempotent: an existing CA is never replaced without `--force`; a missing or soon-expiring server
+  certificate is reissued from it. It prints the CA path and SHA-256 fingerprint, never key material.
+- CA: valid 10 years, `CA:TRUE, pathlen:0`, `keyCertSign, cRLSign`, **critical name constraints**
+  limited to `golpo.test`, `localhost`, `127.0.0.0/8`, `::1` and `10.0.2.2`, so a leaked CA key cannot
+  impersonate any other site for a client that honours constraints.
+- Server certificate: valid 397 days (Apple platforms reject more than 398), `serverAuth`, SANs
+  `mock-store.golpo.test`, `localhost`, `127.0.0.1`, `::1`, `10.0.2.2` (the Android emulator's alias for the host).
+- Generated files are git-ignored (`pki/.gitignore`) and a test fails if a private key is ever tracked
+  under `tools/mock-store/`.
+
+**The CA is for development only.** Never install it in a system, browser or phone trust store that is
+used for normal browsing; trust it only inside an emulator, simulator or debug build.
 
 ## Endpoints so far
 
