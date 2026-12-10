@@ -26,7 +26,13 @@ Future<void> main(List<String> args) async {
   final root = Directory(out)..createSync(recursive: true);
   // Remove what an earlier run wrote, so deleted items do not linger. Only
   // the generator's own directories are touched.
-  for (final dir in const ['keys', 'good', 'corpus']) {
+  for (final dir in const [
+    'keys',
+    'good',
+    'corpus',
+    'sign-in',
+    'signature-responses',
+  ]) {
     final d = Directory('${root.path}/$dir');
     if (d.existsSync()) d.deleteSync(recursive: true);
   }

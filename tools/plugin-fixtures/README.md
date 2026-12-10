@@ -21,6 +21,8 @@ fails when two runs differ or when the committed files are stale.
 | `keys/keyring.json` | the keyring tests inject (first-party key, one pinned unverified key) |
 | `good/*.golpo`, `good.json` | packages that must be accepted, with the expected trust |
 | `corpus/*.golpo`, `corpus.json` | hostile packages, each with `{file, description, expectedCode}` |
+| `sign-in/manifests.json` | manifests with `permissions.signIn`, valid and invalid, each with the expected validation result (PLG-117; for tasks 1.18 and 1.21) |
+| `signature-responses/responses.json` | canned answers to the `signature` request of an unpacked package, each with the expected outcome (PLG-117; for tasks 1.19 and 1.21) |
 
 **The keys are TEST ONLY.** Their seeds are public in `keys.json`; they must
 never appear in a real keyring or be used to sign a real package.

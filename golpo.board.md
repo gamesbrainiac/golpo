@@ -139,6 +139,9 @@ agents:
   plg-306: { model: sonnet, role: builder }
   plg-117: { model: sonnet, role: builder }
   plg-307: { model: opus, role: builder }
+  plg-304: { model: sonnet, role: builder }
+  plg-403: { model: opus, role: builder }
+  plg-118: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -4233,24 +4236,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-117 Write the "Declared sign-in domains" and "Signature fetch errors fail the install" scenarios into `features/plugin-package/` tagged `@plugin-package` and `@wip <task-id>`, with fixtures for sign-in manifests and signature responses
-status: doing
+status: done
 agent: plg-117
-lease: 2026-12-10T07:24:22Z
 depends: PLG-101, PLG-113
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-10T06:39:22Z
+updated: 2026-12-10T06:50:06Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports both requirements' scenarios covered or deferred and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports both requirements' scenarios covered or deferred and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T06:37:47Z lead: moved to ready
 - 2026-12-10T06:39:22Z plg-117: claimed
+- 2026-12-10T06:50:05Z plg-117: checked acceptance item 1
+- 2026-12-10T06:50:05Z plg-117: checked acceptance item 2
+- 2026-12-10T06:50:05Z plg-117: scenarios already existed (PLG-101); added sign-in and signature-response fixtures via generator
+- 2026-12-10T06:50:06Z plg-117: done
 
 ### PLG-118 Implement `permissions.signIn` validation in `packages/golpo_core/lib/src/plugins/`: required and non-empty with `account`, forbidden without it, exact host names each matched by the network allowlist, recorded for consent and the sign-in service
 status: backlog
@@ -4764,17 +4770,23 @@ Log:
 - 2026-12-10T06:37:36Z plg-303: done
 
 ### PLG-304 Implement `host.fetch` on top of the client: request/response mapping, `responseType` text/json/bytes, 10 MB cap, 20 s timeout, 6 concurrent requests, forbidden header stripping, plugin-set User-Agent pass-through with the default `Golpo/<version> (plugin <id>)`, offline detection
-status: backlog
+status: doing
+agent: plg-304
+lease: 2026-12-10T07:33:35Z
 depends: PLG-303
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
+updated: 2026-12-10T06:48:35Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/services/fetch_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T06:48:35Z plg-304: claimed
 
 ### PLG-305 Implement the per-plugin persistent cookie jar (`plugin_cookies` table) used by fetch
 status: backlog
@@ -4790,32 +4802,37 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-306 Implement `host.storage` (`get`, `set`, `remove`, `keys`) over `plugin_kv` with 1 MB quota and 256-character keys
-status: doing
+status: done
 agent: plg-306
-lease: 2026-12-10T07:24:16Z
 depends: PLG-302
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
-updated: 2026-12-10T06:39:16Z
+updated: 2026-12-10T06:55:06Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/services/storage_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/services/storage_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T06:37:47Z lead: moved to ready
 - 2026-12-10T06:39:16Z plg-306: claimed
+- 2026-12-10T06:55:06Z plg-306: checked acceptance item 1
+- 2026-12-10T06:55:06Z plg-306: checked acceptance item 2
+- 2026-12-10T06:55:06Z plg-306: host.storage over plugin_kv (plugin feature v2), 3 scenarios green, commit 38bdb5f
+- 2026-12-10T06:55:06Z plg-306: done
 
 ### PLG-307 Implement `host.secureStorage` (`get`, `set`, `remove`) over the keychain/keystore with `golpo.plugin.<id>.` namespacing, this-device-only accessibility, backup exclusion and 32 x 8 KB quota
-status: ready
+status: doing
+agent: plg-307
+lease: 2026-12-10T07:38:11Z
 depends: PLG-302
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T06:37:47Z
+updated: 2026-12-10T06:53:11Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.7. Model tier: opus.
 
@@ -4825,6 +4842,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T06:37:47Z lead: moved to ready
+- 2026-12-10T06:53:11Z plg-307: claimed
 
 ### PLG-308 Implement `host.settings.get`/`all` with declared defaults and `host.log.debug|info|warn|error` wired to the log store
 status: backlog
@@ -4954,17 +4972,24 @@ Log:
 - 2026-12-10T06:30:25Z plg-402: done
 
 ### PLG-403 Add `DownloadDescriptor` and `ContentKey` types with validation: allowlisted HTTPS file URLs, cipher scheme set `aes-128-ctr`/`aes-256-ctr`/`aes-256-gcm`, key and IV lengths
-status: backlog
+status: doing
+agent: plg-403
+lease: 2026-12-10T07:39:24Z
 depends: PLG-402, PLG-104
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
+updated: 2026-12-10T06:54:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.3. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/plugins/download_descriptor_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T06:48:45Z plg-403: claimed
+- 2026-12-10T06:54:24Z plg-403: heartbeat
 
 ### PLG-404 Implement `PluginGateway` with typed, capability-gated methods `search`, `getDetails`, `getAccount`, `signIn`, `signOut`, `getDownload`, `lookupMetadata`, `pushProgress`, `pullProgress` and logging of dropped items
 status: backlog

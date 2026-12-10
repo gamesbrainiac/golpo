@@ -14,7 +14,11 @@
 ///   the trust the verifier must report;
 /// * `corpus/*.golpo` and `corpus.json`: hostile packages, each with the error
 ///   code the install pipeline (archive reader, then verifier) must reject it
-///   with.
+///   with;
+/// * `sign-in/manifests.json`: manifests with `permissions.signIn`, valid and
+///   invalid, each with the validation result expected (task PLG-117);
+/// * `signature-responses/responses.json`: canned answers to the `signature`
+///   request of an unpacked package, each with the outcome expected (PLG-117).
 ///
 /// TEST ONLY: the seeds are public in `keys.json`. Never put one of these keys
 /// in a real keyring.
@@ -24,6 +28,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cryptography/dart.dart';
+import 'package:golpo_bdd/plugin_package_fixture.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
@@ -95,6 +100,8 @@ Future<Map<String, Uint8List>> generateFixtures() async {
       ],
     }),
   );
+  put('sign-in/manifests.json', _json(_signInManifests()));
+  put('signature-responses/responses.json', _json(_signatureResponses()));
   return Map.fromEntries(
     out.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
   );
@@ -1557,4 +1564,276 @@ List<int> _addLittleEndian(List<int> a, List<int> b) {
     carry = v >> 8;
   }
   return out;
+}
+
+/// Manifests for the "Declared sign-in domains" requirement (task PLG-117).
+/// Each item is `{name, description, manifest, expected}` where `expected` is
+/// `{valid: true, signInDomains: [...]}` or `{valid: false, code, field,
+/// value?}`. Pure data: nothing here validates a manifest. TEST ONLY.
+Map<String, Object?> _signInManifests() {
+  Map<String, Object?> manifest({
+    required List<String> capabilities,
+    required List<String> network,
+    Object? signIn,
+  }) => PluginPackageFixture.valid().withManifest({
+    'capabilities': capabilities,
+    'permissions': {
+      'network': network,
+      'signIn': ?signIn,
+      'secureStorage': true,
+    },
+  }).manifestJson();
+
+  Map<String, Object?> item(
+    String name,
+    String description,
+    Map<String, Object?> manifest,
+    Map<String, Object?> expected,
+  ) => {
+    'name': name,
+    'description': description,
+    'manifest': manifest,
+    'expected': expected,
+  };
+
+  Map<String, Object?> invalid(
+    PackageErrorCode code,
+    String field, [
+    String? value,
+  ]) => {'valid': false, 'code': code.code, 'field': field, 'value': ?value};
+
+  const account = ['account', 'search'];
+  const store = ['*.mockstore.test'];
+  const inconsistent = PackageErrorCode.manifestInconsistentPermissions;
+  const badPermission = PackageErrorCode.manifestInvalidPermission;
+  return {
+    'note':
+        'TEST ONLY manifests with permissions.signIn. expected is the '
+        'validation result: valid with the recorded sign-in domains, or the '
+        'error code, field and offending value. Items marked "beyond the '
+        'spec scenarios" follow the exact-host rule of the requirement and '
+        'the network permission rules; no scenario names them.',
+    'items': [
+      item(
+        'account-with-sign-in',
+        'Scenario "Account plugin with sign-in domains"',
+        manifest(
+          capabilities: account,
+          network: store,
+          signIn: ['login.mockstore.test'],
+        ),
+        {
+          'valid': true,
+          'signInDomains': ['login.mockstore.test'],
+        },
+      ),
+      item(
+        'account-two-sign-in-hosts',
+        'Several exact sign-in hosts, each matched by an exact or wildcard '
+            'network entry (beyond the spec scenarios)',
+        manifest(
+          capabilities: account,
+          network: ['*.mockstore.test', 'auth.mockstore.example'],
+          signIn: ['login.mockstore.test', 'auth.mockstore.example'],
+        ),
+        {
+          'valid': true,
+          'signInDomains': ['login.mockstore.test', 'auth.mockstore.example'],
+        },
+      ),
+      item(
+        'account-without-sign-in',
+        'Scenario "Account plugin without sign-in domains"',
+        manifest(capabilities: account, network: store),
+        invalid(inconsistent, 'permissions.signIn'),
+      ),
+      item(
+        'account-empty-sign-in',
+        'account with an empty permissions.signIn list; the requirement says '
+            'non-empty (beyond the spec scenarios)',
+        manifest(capabilities: account, network: store, signIn: <String>[]),
+        invalid(inconsistent, 'permissions.signIn'),
+      ),
+      item(
+        'sign-in-outside-network',
+        'Scenario "Sign-in domain outside the network permissions"',
+        manifest(
+          capabilities: account,
+          network: ['librivox.org'],
+          signIn: ['accounts.example.com'],
+        ),
+        invalid(badPermission, 'permissions.signIn', 'accounts.example.com'),
+      ),
+      item(
+        'sign-in-without-account',
+        'Scenario "Sign-in domains without account"',
+        manifest(
+          capabilities: ['search'],
+          network: ['login.example.com'],
+          signIn: ['login.example.com'],
+        ),
+        invalid(inconsistent, 'permissions.signIn'),
+      ),
+      item(
+        'sign-in-wildcard',
+        'A wildcard sign-in entry; sign-in hosts must be exact '
+            '(beyond the spec scenarios)',
+        manifest(
+          capabilities: account,
+          network: store,
+          signIn: ['*.mockstore.test'],
+        ),
+        invalid(badPermission, 'permissions.signIn', '*.mockstore.test'),
+      ),
+      item(
+        'sign-in-public-suffix',
+        'A bare public-suffix sign-in entry (beyond the spec scenarios)',
+        manifest(capabilities: account, network: store, signIn: ['*.com']),
+        invalid(badPermission, 'permissions.signIn', '*.com'),
+      ),
+      item(
+        'sign-in-with-scheme',
+        'A sign-in entry with a scheme and path instead of a host name '
+            '(beyond the spec scenarios)',
+        manifest(
+          capabilities: account,
+          network: store,
+          signIn: ['https://login.mockstore.test/signin'],
+        ),
+        invalid(
+          badPermission,
+          'permissions.signIn',
+          'https://login.mockstore.test/signin',
+        ),
+      ),
+      item(
+        'sign-in-ip-literal',
+        'An IP literal sign-in entry (beyond the spec scenarios)',
+        manifest(
+          capabilities: account,
+          network: ['192.168.1.10'],
+          signIn: ['192.168.1.10'],
+        ),
+        invalid(badPermission, 'permissions.signIn', '192.168.1.10'),
+      ),
+    ],
+  };
+}
+
+/// Canned answers to the request for `signature` beside an unpacked package,
+/// for "Signature fetch errors fail the install" (task PLG-117). Each item is
+/// `{name, description, response, expected}`. A response is `{status,
+/// headers?, bodyBase64?, bodyLength?}` or `{failure: timeout | offline |
+/// absent-release-asset}`; `bodyLength` without `bodyBase64` stands for that
+/// many bytes, so the oversize cases cost nothing to store. `expected` is
+/// `unsigned`, `fetched` (the body goes on to verification) or the install
+/// error code. Pure data: nothing here fetches. TEST ONLY.
+Map<String, Object?> _signatureResponses() {
+  final unavailable = PackageErrorCode.packageSignatureUnavailable.code;
+  final signatureBody = base64Encode(signatureBytes);
+  const limit = 5 * 1024 * 1024;
+  Map<String, Object?> item(
+    String name,
+    String description,
+    Map<String, Object?> response,
+    String expected,
+  ) => {
+    'name': name,
+    'description': description,
+    'response': response,
+    'expected': expected,
+  };
+  return {
+    'note':
+        'TEST ONLY canned responses to the request for "signature". '
+        'expected is unsigned (only 404, 410 or an absent release asset), '
+        'fetched (the body goes on to signature verification), or the error '
+        'code that fails the install. bodyLength without bodyBase64 stands '
+        'for that many bytes. maxSignatureBytes is the limit the fetcher '
+        'must enforce.',
+    'maxSignatureBytes': limit,
+    'items': [
+      item('ok', 'A signature served normally', {
+        'status': 200,
+        'headers': {'content-type': 'application/json'},
+        'bodyBase64': signatureBody,
+      }, 'fetched'),
+      item('not-found-404', 'Scenario "Unpacked package without a signature"', {
+        'status': 404,
+      }, 'unsigned'),
+      item('gone-410', 'HTTP 410 also means unsigned', {
+        'status': 410,
+      }, 'unsigned'),
+      item('absent-release-asset', 'A release without a signature asset', {
+        'failure': 'absent-release-asset',
+      }, 'unsigned'),
+      item('timeout', 'Scenario "Signature request times out"', {
+        'failure': 'timeout',
+      }, unavailable),
+      item('offline', 'No connection when the signature is requested', {
+        'failure': 'offline',
+      }, unavailable),
+      item('server-error-503', 'Scenario "Signature server error"', {
+        'status': 503,
+      }, unavailable),
+      item('server-error-500', 'Any 5xx fails the install', {
+        'status': 500,
+      }, unavailable),
+      item('forbidden-403', 'Anything but 404 or 410 fails the install', {
+        'status': 403,
+      }, unavailable),
+      item(
+        'redirect-off-allowed-host',
+        'A redirect to a host the fetcher refuses (private address)',
+        {
+          'status': 302,
+          'headers': {'location': 'https://192.168.1.10/signature'},
+        },
+        unavailable,
+      ),
+      item('redirect-to-http', 'A redirect to a non-HTTPS address', {
+        'status': 302,
+        'headers': {'location': 'http://plugins.example.test/signature'},
+      }, unavailable),
+      item('oversize-declared', 'content-length above the 5 MB limit', {
+        'status': 200,
+        'headers': {'content-length': '${limit + 1}'},
+        'bodyLength': limit + 1,
+      }, unavailable),
+      item(
+        'oversize-streamed',
+        'A body that runs past the limit with no content-length',
+        {'status': 200, 'bodyLength': limit + 1},
+        unavailable,
+      ),
+      item(
+        'wrong-content-type',
+        'Content type is ignored; the body goes on to verification',
+        {
+          'status': 200,
+          'headers': {'content-type': 'text/html'},
+          'bodyBase64': signatureBody,
+        },
+        'fetched',
+      ),
+      item(
+        'empty-body',
+        'An empty 200 body goes on to verification (it is not a not-found '
+            'answer, so never unsigned)',
+        {'status': 200, 'bodyLength': 0},
+        'fetched',
+      ),
+      item(
+        'truncated-body',
+        'Half of a signature file goes on to verification (never unsigned)',
+        {
+          'status': 200,
+          'bodyBase64': base64Encode(
+            signatureBytes.sublist(0, signatureBytes.length ~/ 2),
+          ),
+        },
+        'fetched',
+      ),
+    ],
+  };
 }

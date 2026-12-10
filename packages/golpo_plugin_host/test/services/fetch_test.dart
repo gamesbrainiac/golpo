@@ -1007,7 +1007,7 @@ async function getDetails(id) { return id; }
 
     HostServiceRouter router([PluginFetchService? svc]) =>
         HostServiceRouter()
-          ..register('fetch', (r) => (svc ?? fetcher).handle(r));
+          ..addAll({'fetch': (r) => (svc ?? fetcher).handle(r)});
 
     test('a plugin without network domains has no host.fetch', () async {
       final rt = await load(
@@ -1109,10 +1109,10 @@ async function search(url, options) {
             cancellation: HostCallCancellation(),
           ),
         ),
-        _rejects('plugin-fault', 'host-unavailable'),
+        _rejects('plugin-fault', 'unknown-member'),
       );
-      r.register('fetch', (_) async => 1);
-      expect(() => r.register('fetch', (_) async => 2), throwsStateError);
+      r.addAll({'fetch': (_) async => 1});
+      expect(() => r.addAll({'fetch': (_) async => 2}), throwsStateError);
     });
   });
 }

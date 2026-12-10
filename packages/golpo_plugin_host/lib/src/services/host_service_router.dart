@@ -1,40 +1,47 @@
-/// Routes host calls to services by member name (`fetch`, `storage.get`,
-/// ...). Each service registers the members it implements; a member nobody
-/// registered fails with `plugin-fault` reason `host-unavailable`.
+/// A minimal [HostDispatcher] that routes a host request by its member name
+/// (`storage.get`, `secureStorage.set`, ...) to the handler registered for
+/// it, so each host service (storage, secure storage, settings, ...) plugs
+/// in with its own map of handlers.
 library;
 
 import '../runtime/host_bridge.dart';
 
-/// One host member's implementation.
+/// Handles one host member. The plugin id is [HostRequest.pluginId]; the
+/// handler validates [HostRequest.args] itself and fails with a
+/// [HostCallError].
 typedef HostMemberHandler = Future<Object?> Function(HostRequest request);
 
-/// A [HostDispatcher] that looks the member up in a table.
+/// Routes host requests by member name.
 final class HostServiceRouter implements HostDispatcher {
-  HostServiceRouter([Map<String, HostMemberHandler> members = const {}])
-    : _members = {...members};
+  /// A router with no routes; add them with [addAll].
+  HostServiceRouter();
 
-  final Map<String, HostMemberHandler> _members;
+  final Map<String, HostMemberHandler> _routes = {};
 
-  /// Registers [handler] for [member]. A member can have one handler.
-  void register(String member, HostMemberHandler handler) {
-    if (_members.containsKey(member)) {
-      throw StateError('host member $member already has a handler');
+  /// Registers [handlers] (member name to handler). A member may be
+  /// registered once: a duplicate is a programming error and throws
+  /// [StateError] before anything of [handlers] is added.
+  void addAll(Map<String, HostMemberHandler> handlers) {
+    for (final member in handlers.keys) {
+      if (_routes.containsKey(member)) {
+        throw StateError('Host member $member is already routed');
+      }
     }
-    _members[member] = handler;
+    _routes.addAll(handlers);
   }
 
   @override
   Future<Object?> dispatch(HostRequest request) {
-    final handler = _members[request.member];
+    final handler = _routes[request.member];
     if (handler == null) {
       return Future.error(
         const HostCallError(
           'plugin-fault',
-          'This host member is not available',
-          reason: 'host-unavailable',
+          'the host member is not available',
+          reason: 'unknown-member',
         ),
       );
     }
-    return handler(request);
+    return Future.sync(() => handler(request));
   }
 }
