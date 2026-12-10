@@ -2959,24 +2959,27 @@ Log:
 - 2026-12-10T04:28:07Z ply-210: done
 
 ### PLY-211 Implement the Android media notification content and actions (title, "Chapter N · Author", cover, output kind icon described by the device name, seek bar, previous, rewind, play or pause, forward, next, with add bookmark in the overflow) with interval-aware labels and tap-to-open in `app/lib/platform/audio/` and `app/android/`
-status: doing
+status: done
 agent: ply-211
-lease: 2026-12-10T06:43:23Z
 depends: PLY-210, PLY-203, PLY-206, PLY-502
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
-updated: 2026-12-10T05:58:23Z
+updated: 2026-12-10T06:24:41Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags playback-background` passes (handler unit tests for actions and metadata pass and the Android notification scenarios go green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags playback-background` passes (handler unit tests for actions and metadata pass and the Android notification scenarios go green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T05:52:10Z lead: moved to ready
 - 2026-12-10T05:58:23Z ply-211: claimed
+- 2026-12-10T06:24:41Z ply-211: checked acceptance item 1
+- 2026-12-10T06:24:41Z ply-211: checked acceptance item 2
+- 2026-12-10T06:24:41Z ply-211: b603e93: notification content, Add bookmark custom action, tap-to-open; make check green
+- 2026-12-10T06:24:41Z ply-211: done
 
 ### PLY-212 Implement the iOS lock-screen and Control Centre card with scrubber, rewind, play or pause, forward following the configured intervals, no output icon, and chapter remote commands only while a Bluetooth or wired route is current
 status: backlog
@@ -4895,12 +4898,12 @@ Log:
 ### PLG-402 Add value types and validators in `packages/golpo_core/lib/src/plugins/contracts/` for search items, details, account summary, availability, metadata candidates and progress entries, with per-item drop semantics
 status: doing
 agent: plg-402
-lease: 2026-12-10T06:56:30Z
+lease: 2026-12-10T07:09:08Z
 depends: PLG-401
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-10T06:11:30Z
+updated: 2026-12-10T06:24:08Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.2. Model tier: sonnet.
 
@@ -4910,6 +4913,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T06:11:30Z plg-402: claimed
+- 2026-12-10T06:24:08Z plg-402: heartbeat
 
 ### PLG-403 Add `DownloadDescriptor` and `ContentKey` types with validation: allowlisted HTTPS file URLs, cipher scheme set `aes-128-ctr`/`aes-256-ctr`/`aes-256-gcm`, key and IV lengths
 status: backlog
@@ -5597,17 +5601,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-601 Write the UI `features/plugin-management/*.feature` scenarios (list, detail, add, consent, permission diff, log viewer, accessibility) as bdd_widget_test features with failing steps
-status: backlog
+status: ready
 depends: FND-409
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin management ui
+updated: 2026-12-10T06:25:11Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports every UI @plugin-management scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T06:25:11Z lead: moved to ready
 
 ### PLG-602 Add Riverpod providers exposing installed plugins, status, account summaries, credit alerts and built-in plugin entries to `app/lib/features/plugins/`
 status: backlog
