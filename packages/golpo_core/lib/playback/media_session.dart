@@ -9,6 +9,7 @@
 /// commands into engine commands.
 library;
 
+import 'output/output_route.dart';
 import 'playback_state.dart';
 
 /// The platform whose media controls are published. The action sets differ
@@ -69,15 +70,33 @@ enum MediaSessionCommand {
   /// Stop: save, pause and remove the notification.
   stop,
 
-  /// Add a bookmark at the current position. Reserved: the bookmarks task
-  /// enables it (Android overflow); it is not published before.
+  /// Add a bookmark at the current position (Android overflow action).
   addBookmark,
+}
+
+/// What the Add bookmark control shows after it was used: the platform has
+/// no toast for a notification action, so the control itself changes (its
+/// label and, in the app, its icon) for a few seconds.
+enum BookmarkFeedback {
+  /// Nothing happened lately.
+  none,
+
+  /// A bookmark was just created.
+  added,
+
+  /// There was a bookmark in that second already (not an error).
+  existing,
 }
 
 /// One control button of the media controls.
 final class MediaSessionControl {
   /// Creates a control.
-  const MediaSessionControl(this.command, this.label, {this.enabled = true});
+  const MediaSessionControl(
+    this.command,
+    this.label, {
+    this.enabled = true,
+    this.feedback = BookmarkFeedback.none,
+  });
 
   /// What the button sends.
   final MediaSessionCommand command;
@@ -90,19 +109,69 @@ final class MediaSessionControl {
   /// the last chapter). Platforms without a disabled look omit it.
   final bool enabled;
 
+  /// For Add bookmark: what the last use led to, shown until it expires.
+  final BookmarkFeedback feedback;
+
   @override
   bool operator ==(Object other) =>
       other is MediaSessionControl &&
       other.command == command &&
       other.label == label &&
-      other.enabled == enabled;
+      other.enabled == enabled &&
+      other.feedback == feedback;
 
   @override
-  int get hashCode => Object.hash(command, label, enabled);
+  int get hashCode => Object.hash(command, label, enabled, feedback);
 
   @override
   String toString() =>
       'MediaSessionControl(${command.name}, "$label"${enabled ? '' : ', off'})';
+}
+
+/// The audio output the notification describes: an icon for the [kind] with
+/// the device name as its description (Android 13 and later draw the
+/// output switcher from the active route themselves; the app publishes the
+/// route description beside the item, see `GolpoAudioHandler`).
+final class MediaSessionOutput {
+  /// Creates an output.
+  const MediaSessionOutput({required this.kind, this.deviceName});
+
+  /// The output of [route], or null when there is no output at all.
+  static MediaSessionOutput? of(OutputRoute route) => route.available
+      ? MediaSessionOutput(kind: route.kind, deviceName: route.name)
+      : null;
+
+  /// What kind of output it is.
+  final OutputKind kind;
+
+  /// The device name ("Buds"), when known.
+  final String? deviceName;
+
+  /// What the icon is described as: the device name, else the kind's name.
+  String get description {
+    final name = deviceName?.trim();
+    return name == null || name.isEmpty ? kind.displayName : name;
+  }
+
+  /// The sentence a screen reader says, like the player's output label:
+  /// "Output: Buds, Bluetooth", or "Output: Bluetooth" without a name.
+  String get label {
+    final name = description;
+    final kindName = kind.displayName;
+    return name == kindName ? 'Output: $kindName' : 'Output: $name, $kindName';
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MediaSessionOutput &&
+      other.kind == kind &&
+      other.deviceName == deviceName;
+
+  @override
+  int get hashCode => Object.hash(kind, deviceName);
+
+  @override
+  String toString() => 'MediaSessionOutput($kind, $deviceName)';
 }
 
 /// The single item of the session: the current book (there is no queue).
@@ -119,6 +188,8 @@ final class MediaSessionItem {
     required this.duration,
     this.artist,
     this.album,
+    this.subtitle,
+    this.output,
     this.artwork,
     this.chapterIndex,
     this.chapterCount = 0,
@@ -134,8 +205,17 @@ final class MediaSessionItem {
   /// The author, when known.
   final String? artist;
 
-  /// The current chapter title (shown as the third line), when known.
+  /// The current chapter title, when known.
   final String? album;
+
+  /// The second line of the Android notification and the lock screen:
+  /// "Chapter 3 · Bram Stoker" (see [mediaSessionSubtitle]), null when
+  /// there is neither a chapter number nor an author.
+  final String? subtitle;
+
+  /// The current audio output (Android only), null when unknown or when
+  /// there is none.
+  final MediaSessionOutput? output;
 
   /// The artwork: a `file:` URI of the stored cover, or of the default
   /// Golpo artwork when the book has none; null when neither is available.
@@ -162,6 +242,8 @@ final class MediaSessionItem {
       other.title == title &&
       other.artist == artist &&
       other.album == album &&
+      other.subtitle == subtitle &&
+      other.output == output &&
       other.artwork == artwork &&
       other.duration == duration &&
       other.chapterIndex == chapterIndex &&
@@ -174,6 +256,8 @@ final class MediaSessionItem {
     title,
     artist,
     album,
+    subtitle,
+    output,
     artwork,
     duration,
     chapterIndex,
@@ -348,8 +432,7 @@ final class MediaSessionOptions {
   /// Off by default, so the card keeps its skip buttons.
   final bool chapterCommandsOnIos;
 
-  /// Whether "Add bookmark" is offered (Android overflow). Off until the
-  /// bookmarks task implements the command.
+  /// Whether "Add bookmark" is offered (Android overflow).
   final bool bookmarks;
 
   /// A copy with the given fields replaced.
@@ -364,6 +447,13 @@ final class MediaSessionOptions {
 /// The most buttons an Android media notification shows.
 const int androidMaxControls = 5;
 
+/// "Add bookmark", or what it says while it shows its [feedback].
+String addBookmarkLabel(BookmarkFeedback feedback) => switch (feedback) {
+  BookmarkFeedback.none => 'Add bookmark',
+  BookmarkFeedback.added => 'Bookmark added',
+  BookmarkFeedback.existing => 'Bookmark already here',
+};
+
 /// "Skip back 15 seconds".
 String skipBackLabel(Duration interval) =>
     'Skip back ${interval.inSeconds} seconds';
@@ -371,6 +461,20 @@ String skipBackLabel(Duration interval) =>
 /// "Skip forward 30 seconds".
 String skipForwardLabel(Duration interval) =>
     'Skip forward ${interval.inSeconds} seconds';
+
+/// The second line, "Chapter N · Author": the chapter number (one-based)
+/// only when the book has more than one chapter, the author only when known,
+/// both joined by " · ". A book without chapters shows the author alone, a
+/// book without an author the chapter alone; with neither it is null.
+String? mediaSessionSubtitle(PlaybackState state) {
+  final author = state.book?.author?.trim();
+  final index = state.chapterIndex;
+  final parts = [
+    if (hasChapterNavigation(state) && index != null) 'Chapter ${index + 1}',
+    if (author != null && author.isNotEmpty) author,
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
 
 /// Whether [state]'s book has chapters to move between.
 bool hasChapterNavigation(PlaybackState state) => state.chapterCount > 1;
@@ -391,6 +495,7 @@ bool hasChapterNavigation(PlaybackState state) => state.chapterCount > 1;
   required MediaSessionOptions options,
   required Duration skipBack,
   required Duration skipForward,
+  BookmarkFeedback bookmarkFeedback = BookmarkFeedback.none,
 }) {
   final playPause = state.isPlaying
       ? const MediaSessionControl(MediaSessionCommand.pause, 'Pause')
@@ -428,9 +533,10 @@ bool hasChapterNavigation(PlaybackState state) => state.chapterCount > 1;
         controls,
         [
           if (options.bookmarks)
-            const MediaSessionControl(
+            MediaSessionControl(
               MediaSessionCommand.addBookmark,
-              'Add bookmark',
+              addBookmarkLabel(bookmarkFeedback),
+              feedback: bookmarkFeedback,
             ),
         ],
       );
@@ -500,8 +606,13 @@ String mediaSessionErrorMessage(PlaybackError? error) {
 }
 
 /// The item for [state], or null when no book is open. [artwork] is the
-/// cover (or default artwork) URI chosen by the caller.
-MediaSessionItem? mediaSessionItem(PlaybackState state, {Uri? artwork}) {
+/// cover (or default artwork) URI chosen by the caller; [output] is the
+/// current output (Android only).
+MediaSessionItem? mediaSessionItem(
+  PlaybackState state, {
+  Uri? artwork,
+  MediaSessionOutput? output,
+}) {
   final book = state.book;
   final id = state.bookId;
   if (id == null) return null;
@@ -511,6 +622,8 @@ MediaSessionItem? mediaSessionItem(PlaybackState state, {Uri? artwork}) {
     title: book?.title ?? state.error?.bookTitle ?? '',
     artist: book?.author,
     album: state.chapterTitle,
+    subtitle: mediaSessionSubtitle(state),
+    output: output,
     artwork: artwork,
     duration: scoped ? state.chapterDuration : state.total,
     chapterIndex: state.chapterIndex,
@@ -526,6 +639,7 @@ MediaSessionState mediaSessionState(
   required Duration skipBack,
   required Duration skipForward,
   required DateTime now,
+  BookmarkFeedback bookmarkFeedback = BookmarkFeedback.none,
 }) {
   if (state.status == PlaybackStatus.idle) return MediaSessionState.idle(now);
   final (processing, playing) = mediaSessionProcessing(state.status);
@@ -534,6 +648,7 @@ MediaSessionState mediaSessionState(
     options: options,
     skipBack: skipBack,
     skipForward: skipForward,
+    bookmarkFeedback: bookmarkFeedback,
   );
   final scoped = hasChapterNavigation(state);
   final length = scoped ? state.chapterDuration : state.total;

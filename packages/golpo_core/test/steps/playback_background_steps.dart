@@ -4,7 +4,8 @@
 /// is playing`) are defined once in `playback_world.dart` and
 /// `playback_engine_steps.dart`. The media session steps (PLY-203) are in
 /// `playback_media_session_steps.dart`; the headset button steps (PLY-205) in
-/// `playback_media_button_steps.dart`; the interruption, becoming-noisy and
+/// `playback_media_button_steps.dart`; the Android notification steps
+/// (PLY-211) in `playback_media_notification_steps.dart`; the interruption, becoming-noisy and
 /// mixing steps (PLY-204) in `playback_audio_session_steps.dart`; the
 /// notification permission steps (PLY-207) in
 /// `playback_notification_permission_steps.dart`; the restore steps (PLY-208)
@@ -13,6 +14,7 @@ library;
 
 import 'playback_audio_session_steps.dart';
 import 'playback_media_button_steps.dart';
+import 'playback_media_notification_steps.dart';
 import 'playback_media_session_steps.dart';
 import 'playback_notification_permission_steps.dart';
 import 'playback_restore_steps.dart';
@@ -21,25 +23,12 @@ import 'registry.dart';
 /// Registers the steps of `features/playback-background` tagged `@domain`.
 void registerPlaybackBackgroundSteps(StepRegistry registry) {
   registerPlaybackMediaSessionSteps(registry);
+  registerPlaybackMediaNotificationSteps(registry);
   registerPlaybackAudioSessionSteps(registry);
   registerPlaybackMediaButtonSteps(registry);
   registerPlaybackNotificationPermissionSteps(registry);
   registerPlaybackRestoreSteps(registry);
   for (final text in [
-    'chapter 3 of a book by {string} plays on a Bluetooth device {string}',
-    'the media notification is expanded',
-    'it shows the title, {string}, the cover, the Bluetooth icon described as {string}, a seek bar and the five actions',
-    'a book is playing at 12:30',
-    'the user taps {string} in the notification overflow',
-    'a bookmark is created at 12:30 and playback continues',
-    'the user taps next chapter in the notification',
-    'playback moves to chapter 4 and the line reads {string}',
-    'playback is in the last chapter',
-    'the notification is shown',
-    'the next chapter action is disabled',
-    'the notification shows the Bluetooth icon for {string}',
-    'audio moves to the phone speaker',
-    'the notification shows the phone icon',
     'a book is playing on iOS',
     'Control Centre is opened',
     'it shows cover, title, chapter and author, a scrubber, rewind, play or pause and forward',

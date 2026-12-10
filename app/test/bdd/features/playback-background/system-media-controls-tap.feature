@@ -3,7 +3,6 @@
 Feature: Tapping the media controls
   Tapping the body of the media notification or lock-screen card opens the player.
 
-  @wip
   Scenario: Tap opens the player
     Given the media notification or lock-screen card is shown
     When the user taps its body

@@ -115,6 +115,17 @@ final playbackStateProvider = StreamProvider<PlaybackState>((ref) async* {
   yield* engine.states;
 });
 
+/// Bookmark rules over the library's bookmarks (the library database opened
+/// with the `playback` feature registered). Used by the media notification's
+/// Add bookmark action, which may run with no UI.
+final bookmarkServiceProvider = FutureProvider<BookmarkService>((ref) async {
+  final db = await ref.watch(libraryDatabaseProvider.future);
+  return BookmarkService(
+    DriftBookmarkStore(db),
+    clock: ref.watch(playbackClockProvider),
+  );
+});
+
 /// How the media session is connected to the engine (overridable in tests).
 final mediaSessionConnectorProvider = Provider<MediaSessionConnector>(
   (ref) => connectAudioService,
@@ -128,6 +139,14 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   final handler = await ref.watch(mediaSessionConnectorProvider)(engine);
   // Task 2.5: a play button with no book loaded starts the last listened one.
   handler?.openLastPlayed = ref.read(playLastPlayedBookProvider);
+  // Task 2.11: the notification's Add bookmark works with no UI, through the
+  // same service as the bookmark list; the output route is shown in the
+  // Android notification.
+  handler?.addBookmark = (bookId, positionMs) async =>
+      (await ref.read(bookmarkServiceProvider.future)).add(bookId, positionMs);
+  if (handler != null && handler.platform == MediaSessionPlatform.android) {
+    observeOutputRoute(ref, handler.updateRoute);
+  }
   // Task 2.8: a press that started the app (queued before the engine was
   // attached) runs now.
   unawaited(handler?.deliverPending());
@@ -145,6 +164,7 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   }
   ref.onDispose(() {
     handler?.openLastPlayed = null;
+    handler?.addBookmark = null;
     unawaited(handler?.detach());
   });
   return handler;

@@ -27,6 +27,22 @@ enum OutputKind {
   unknown,
 }
 
+/// The short names of the output kinds, as the player and the media
+/// notification say them.
+extension OutputKindName on OutputKind {
+  /// "Phone", "Headphones", "Bluetooth", "Car", "AirPlay", "Cast" or
+  /// "Speaker" (an output of no known kind).
+  String get displayName => switch (this) {
+    OutputKind.phoneSpeaker => 'Phone',
+    OutputKind.wiredHeadphones => 'Headphones',
+    OutputKind.bluetooth => 'Bluetooth',
+    OutputKind.car => 'Car',
+    OutputKind.airPlay => 'AirPlay',
+    OutputKind.cast => 'Cast',
+    OutputKind.unknown => 'Speaker',
+  };
+}
+
 /// One audio output: its [kind], the [name] of the device when it is known
 /// and whether any output is [available] at all.
 final class OutputRoute {

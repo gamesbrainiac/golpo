@@ -101,7 +101,13 @@ final class PlaybackWorld {
           ),
       ];
       source.add(
-        PlayableBook(id: id, title: 'A book', files: files, chapters: chapters),
+        PlayableBook(
+          id: id,
+          title: 'A book',
+          author: 'Author',
+          files: files,
+          chapters: chapters,
+        ),
       );
       for (final f in files) {
         durations[f.location] = decoded[f.index] ?? f.duration;

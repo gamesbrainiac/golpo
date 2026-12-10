@@ -6,6 +6,18 @@ import 'package:golpo_core/golpo_core.dart';
 
 bool _fileExists(String path) => File(path).existsSync();
 
+/// The name of the custom action behind the Add bookmark control, as
+/// audio_service hands it to [GolpoAudioHandler.customAction].
+const String addBookmarkActionName = 'addBookmark';
+
+/// The status-bar-sized vector of the Add bookmark control
+/// (`res/drawable/ic_action_add_bookmark.xml`, kept by `res/raw/keep.xml`).
+const String addBookmarkIcon = 'drawable/ic_action_add_bookmark';
+
+/// The same control right after it worked (a check mark on the bookmark,
+/// `res/drawable/ic_action_bookmark_added.xml`).
+const String bookmarkAddedIcon = 'drawable/ic_action_bookmark_added';
+
 /// The audio_service handler: the single bridge between the platform media
 /// session (Android media notification and `MediaSession`, iOS lock screen,
 /// Control Centre and remote commands, headset buttons) and the one
@@ -28,6 +40,21 @@ bool _fileExists(String path) => File(path).existsSync();
 /// stored cover, or of the default artwork when the book has none or the
 /// file is gone; audio_service reads `file:` art directly (no download,
 /// no cache) and Android downscales it (`artDownscaleWidth`).
+///
+/// **Notification content** (Android; the lock screen shows the same
+/// metadata): the first line is the book title and the second line
+/// "Chapter N · Author" ([MediaSessionItem.subtitle]), both as display
+/// fields so the system uses them instead of its artist and album fallbacks;
+/// the cover is the large icon; the item's duration and the playback
+/// position feed the seek bar (`MediaAction.seek` is published). The output
+/// route goes into the item's display description ("Output: Buds,
+/// Bluetooth") and extras. What Android draws from it is the system's
+/// business: see `docs/first-device-test.md`.
+///
+/// **Add bookmark** is a custom action in the overflow (after the five
+/// buttons): [customAction] runs it through the controller, which calls
+/// [addBookmark]. It works with no activity (headless) and a press that
+/// arrives before [attach] is kept until [deliverPending].
 ///
 /// **Commands**: play, pause, seek, rewind and fast forward (the engine's
 /// skip intervals), skip to next and previous (chapters), stop, task
@@ -63,7 +90,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   /// Tells whether a cover file still exists.
   final bool Function(String path) coverExists;
 
-  /// Whether Add bookmark is offered (off until the bookmarks task).
+  /// Whether Add bookmark is offered (Android overflow).
   final bool bookmarks;
 
   MediaSessionController? _controller;
@@ -79,6 +106,25 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   }
 
   Future<void> Function()? _openLastPlayed;
+
+  /// Adds a manual bookmark for the Add bookmark action (null: the action
+  /// does nothing). Applies to the current and to later attachments.
+  BookmarkAdder? get addBookmark => _addBookmark;
+  set addBookmark(BookmarkAdder? value) {
+    _addBookmark = value;
+    _controller?.bookmarkAdder = value;
+  }
+
+  BookmarkAdder? _addBookmark;
+
+  /// Sets the current output route for the notification (Android shows it
+  /// with the item); remembered for a later attachment.
+  void updateRoute(OutputRoute route) {
+    _route = route;
+    _controller?.updateRoute(route);
+  }
+
+  OutputRoute? _route;
 
   /// The press window of the headset hook (default 400 ms).
   final Duration pressWindow;
@@ -102,7 +148,11 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
       options: MediaSessionOptions(platform: platform, bookmarks: bookmarks),
       defaultArtwork: defaultArtwork,
       coverExists: coverExists,
-    )..start();
+      bookmarkAdder: _addBookmark,
+    );
+    final route = _route;
+    if (route != null) controller.updateRoute(route);
+    controller.start();
     _buttons = MediaButtonController(
       controller: controller,
       clock: clock,
@@ -153,15 +203,22 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
 
   /// Runs the presses that arrived before [attach], in order, through the
   /// button policy (so a play with no book loaded opens the last played
-  /// book through [openLastPlayed]). Does nothing while detached. The app
-  /// calls it after [attach] and after setting [openLastPlayed].
+  /// book through [openLastPlayed]), then an Add bookmark that arrived the
+  /// same way. Does nothing while detached. The app calls it after [attach]
+  /// and after setting [openLastPlayed] and [addBookmark].
   Future<void> deliverPending() async {
     while (_pending.isNotEmpty) {
       final buttons = _buttons;
       if (buttons == null) return;
       await buttons.press(_pending.removeAt(0));
     }
+    if (_pendingBookmark && _controller != null) {
+      _pendingBookmark = false;
+      await _run(MediaSessionCommand.addBookmark);
+    }
   }
+
+  bool _pendingBookmark = false;
 
   Future<void> _press(MediaButtonEvent event) {
     final buttons = _buttons;
@@ -192,6 +249,28 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
         svc.MediaButton.next => MediaButtonEvent.next,
         svc.MediaButton.previous => MediaButtonEvent.previous,
       });
+
+  /// The custom actions of the notification: Add bookmark. Never throws
+  /// into the platform. Before the first [attach] (a killed app started by
+  /// a press on the notification's overflow action) the request waits for
+  /// [deliverPending]; after [detach] it is ignored.
+  @override
+  Future<dynamic> customAction(
+    String name, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    if (name != addBookmarkActionName) return super.customAction(name, extras);
+    try {
+      if (_controller != null) {
+        await _run(MediaSessionCommand.addBookmark);
+      } else if (!_wasAttached) {
+        _pendingBookmark = true;
+      }
+    } on Object {
+      // The platform must never see an error from a notification action.
+    }
+    return null;
+  }
 
   @override
   Future<void> pause() => _run(MediaSessionCommand.pause);
@@ -249,10 +328,17 @@ svc.MediaItem toMediaItem(MediaSessionItem item) => svc.MediaItem(
   album: item.album,
   artUri: item.artwork,
   duration: item.duration,
+  displayTitle: item.title,
+  displaySubtitle: item.subtitle,
+  displayDescription: item.output?.label,
   extras: {
     'chapterIndex': ?item.chapterIndex,
     'chapterCount': item.chapterCount,
     'chapterScoped': item.chapterScoped,
+    if (item.output case final output?) ...{
+      'outputKind': output.kind.name,
+      'outputDescription': output.description,
+    },
   },
 );
 
@@ -268,13 +354,15 @@ svc.AudioProcessingState toProcessingState(MediaSessionProcessing processing) =>
     };
 
 /// The audio_service control for [control], or null for a command that has
-/// no platform control yet (Add bookmark: task 2.11 adds its custom action
-/// and icon).
+/// no platform control (the scrubber's seek).
 ///
-/// The icons are audio_service's own drawables. On Android 13 and later
-/// audio_service turns rewind and fast forward into custom actions, so the
-/// system media controls show previous, rewind, play or pause, forward and
-/// next.
+/// The icons are audio_service's own drawables, except Add bookmark's,
+/// which are Golpo's (a custom action, see [addBookmarkActionName]). On
+/// Android 13 and later audio_service turns rewind, fast forward and the
+/// custom action into session custom actions; the system lays out previous,
+/// play or pause and next in fixed slots and puts custom actions in the
+/// remaining ones in order, so rewind and forward come first and Add
+/// bookmark, last, is the one that overflows when all five buttons show.
 svc.MediaControl? toMediaControl(MediaSessionControl control) {
   final (icon, action) = switch (control.command) {
     MediaSessionCommand.play => ('play_arrow', svc.MediaAction.play),
@@ -293,8 +381,18 @@ svc.MediaControl? toMediaControl(MediaSessionControl control) {
       svc.MediaAction.skipToNext,
     ),
     MediaSessionCommand.stop => ('stop', svc.MediaAction.stop),
-    MediaSessionCommand.seek || MediaSessionCommand.addBookmark => (null, null),
+    MediaSessionCommand.addBookmark => (null, null),
+    MediaSessionCommand.seek => (null, null),
   };
+  if (control.command == MediaSessionCommand.addBookmark) {
+    return svc.MediaControl.custom(
+      androidIcon: control.feedback == BookmarkFeedback.none
+          ? addBookmarkIcon
+          : bookmarkAddedIcon,
+      label: control.label,
+      name: addBookmarkActionName,
+    );
+  }
   if (icon == null || action == null) return null;
   return svc.MediaControl(
     androidIcon: 'drawable/audio_service_$icon',
@@ -313,13 +411,14 @@ svc.MediaAction? _systemAction(MediaSessionCommand command) =>
 
 /// The audio_service state for [state]. Disabled controls are left out
 /// (the platforms have no disabled look), so the compact indices refer to
-/// the enabled ones. The overflow is not published yet (see
-/// [toMediaControl]). Play/pause toggling is always accepted, for headset
-/// buttons.
+/// the enabled ones. The overflow (Add bookmark) follows the controls, so
+/// those indices stay valid. Play/pause toggling is always accepted, for
+/// headset buttons.
 svc.PlaybackState toPlaybackState(MediaSessionState state) {
   final controls = [
     for (final c in state.controls)
       if (c.enabled) ?toMediaControl(c),
+    for (final c in state.overflow) ?toMediaControl(c),
   ];
   return svc.PlaybackState(
     processingState: toProcessingState(state.processing),

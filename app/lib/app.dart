@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/import/import_announcements.dart';
+import 'package:golpo/features/player/notification_taps.dart';
 import 'package:golpo/features/player/playback_restore.dart';
 import 'package:golpo/features/player/player_lifecycle.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
@@ -24,8 +27,17 @@ class _GolpoAppState extends ConsumerState<GolpoApp> {
     initialLocation: widget.initialLocation,
   );
 
+  StreamSubscription<void>? _notificationTaps;
+
+  @override
+  void initState() {
+    super.initState();
+    _notificationTaps = openPlayerOnNotificationTaps(ref, _router);
+  }
+
   @override
   void dispose() {
+    unawaited(_notificationTaps?.cancel());
     _router.dispose();
     super.dispose();
   }

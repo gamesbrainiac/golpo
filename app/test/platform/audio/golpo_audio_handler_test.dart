@@ -457,14 +457,24 @@ void main() {
       expect(rig.state.controls[0].label, 'Skip back 20 seconds');
     });
 
-    test('Add bookmark has no platform control yet', () {
+    test('Add bookmark is a custom control (PLY-211)', () {
+      rig = _Rig();
+      final control = toMediaControl(
+        const MediaSessionControl(
+          MediaSessionCommand.addBookmark,
+          'Add bookmark',
+        ),
+      );
+      expect(control?.action, svc.MediaAction.custom);
+      expect(control?.customAction?.name, addBookmarkActionName);
+      expect(control?.androidIcon, addBookmarkIcon);
+    });
+
+    test('the seek has no control of its own', () {
       rig = _Rig();
       expect(
         toMediaControl(
-          const MediaSessionControl(
-            MediaSessionCommand.addBookmark,
-            'Add bookmark',
-          ),
+          const MediaSessionControl(MediaSessionCommand.seek, 'Seek'),
         ),
         isNull,
       );

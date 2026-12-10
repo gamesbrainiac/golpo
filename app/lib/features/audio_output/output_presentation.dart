@@ -21,15 +21,7 @@ IconData outputKindIcon(OutputKind kind) => switch (kind) {
 };
 
 /// The short name of an output [kind], also the text under the icon.
-String outputKindName(OutputKind kind) => switch (kind) {
-  OutputKind.phoneSpeaker => 'Phone',
-  OutputKind.wiredHeadphones => 'Headphones',
-  OutputKind.bluetooth => 'Bluetooth',
-  OutputKind.car => 'Car',
-  OutputKind.airPlay => 'AirPlay',
-  OutputKind.cast => 'Cast',
-  OutputKind.unknown => 'Speaker',
-};
+String outputKindName(OutputKind kind) => kind.displayName;
 
 /// The text under the icon of [route].
 String outputText(OutputRoute route) =>

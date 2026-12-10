@@ -3,8 +3,10 @@ library;
 
 import 'dart:async';
 
+import 'bookmark.dart';
 import 'clock.dart';
 import 'media_session.dart';
+import 'output/output_route.dart';
 import 'playback_engine.dart';
 import 'playback_state.dart';
 
@@ -19,6 +21,16 @@ enum TaskRemovedOutcome {
   /// removes the notification and lets the service end.
   stopped,
 }
+
+/// Adds a manual bookmark at [positionMs] of [bookId] (the app wires
+/// `BookmarkService.add`).
+typedef BookmarkAdder = Future<BookmarkAdded> Function(
+  String bookId,
+  int positionMs,
+);
+
+/// How long the Add bookmark control shows that it worked.
+const Duration bookmarkFeedbackDuration = Duration(seconds: 3);
 
 /// Publishes the engine's state to a [MediaSessionPort] and runs the
 /// platform's commands on the engine. Platform-neutral; the app's
@@ -37,7 +49,18 @@ enum TaskRemovedOutcome {
 /// (scrubber position, relative to the chapter when the item is chapter
 /// scoped), rewind and fast forward (the engine's skip intervals, read when
 /// pressed), previous and next chapter (ignored when the book has fewer than
-/// two chapters), stop. Add bookmark is reserved and ignored.
+/// two chapters), stop, and add bookmark (see [bookmarkAdder]).
+///
+/// **Add bookmark** adds a manual bookmark at the engine's position for the
+/// loaded book, whatever the UI is doing (a headless start included), and
+/// playback goes on. It never throws: with no book, no [bookmarkAdder] or a
+/// failing store it does nothing. A bookmark in the same second already is
+/// not an error. The control then reads "Bookmark added" (or "Bookmark
+/// already here") for [bookmarkFeedbackDuration], the one feedback a
+/// notification action can give.
+///
+/// **Output.** [updateRoute] sets the current output; on Android it is
+/// published with the item (kind icon described by the device name).
 ///
 /// **Lifecycle**: on Android the foreground service follows
 /// [MediaSessionState.playing]; [stop] publishes the idle state (the
@@ -57,6 +80,7 @@ final class MediaSessionController {
     required this._options,
     this.defaultArtwork,
     this._coverExists = _always,
+    this.bookmarkAdder,
     this.positionTolerance = const Duration(seconds: 1),
   });
 
@@ -74,6 +98,11 @@ final class MediaSessionController {
   /// The artwork for books without a cover (a bundled Golpo image).
   final Uri? defaultArtwork;
 
+  /// Adds bookmarks for the Add bookmark command; settable because the app
+  /// wires it after the handler already runs headless. Null: the command
+  /// does nothing.
+  BookmarkAdder? bookmarkAdder;
+
   /// How far the engine's position may drift from the platform's
   /// extrapolation before the state is published again.
   final Duration positionTolerance;
@@ -85,6 +114,9 @@ final class MediaSessionController {
   MediaSessionItem? _item;
   MediaSessionState? _state;
   bool _stopped = false;
+  OutputRoute? _route;
+  BookmarkFeedback _feedback = BookmarkFeedback.none;
+  Timer? _feedbackTimer;
 
   /// The options in effect.
   MediaSessionOptions get options => _options;
@@ -109,6 +141,8 @@ final class MediaSessionController {
 
   /// Stops following the engine. Publishes nothing more.
   Future<void> dispose() async {
+    _feedbackTimer?.cancel();
+    _feedbackTimer = null;
     await _subscription?.cancel();
     _subscription = null;
     await _settings?.cancel();
@@ -119,6 +153,14 @@ final class MediaSessionController {
   /// changes, or bookmarks) and republishes.
   void updateOptions(MediaSessionOptions options) {
     _options = options;
+    refresh();
+  }
+
+  /// Sets the current output route and republishes the item when it
+  /// changed (Android only; iOS has no output icon).
+  void updateRoute(OutputRoute route) {
+    if (_route == route) return;
+    _route = route;
     refresh();
   }
 
@@ -137,7 +179,14 @@ final class MediaSessionController {
     // published again, even when it is the same book.
     if (s.status == PlaybackStatus.idle) _item = null;
     final now = clock.now();
-    final item = mediaSessionItem(s, artwork: _artworkFor(s));
+    final route = _route;
+    final item = mediaSessionItem(
+      s,
+      artwork: _artworkFor(s),
+      output: route != null && _options.platform == MediaSessionPlatform.android
+          ? MediaSessionOutput.of(route)
+          : null,
+    );
     if (item != null && item != _item) {
       _item = item;
       port.publishItem(item);
@@ -148,6 +197,7 @@ final class MediaSessionController {
       skipBack: engine.skipBackInterval,
       skipForward: engine.skipForwardInterval,
       now: now,
+      bookmarkFeedback: _feedback,
     );
     final last = _state;
     if (last != null && last.sameShapeAs(next)) {
@@ -207,9 +257,36 @@ final class MediaSessionController {
       case MediaSessionCommand.stop:
         return stop();
       case MediaSessionCommand.addBookmark:
-        // Reserved for the bookmarks task; not published before.
-        return Future.value();
+        return _addBookmark();
     }
+  }
+
+  Future<void> _addBookmark() async {
+    final adder = bookmarkAdder;
+    final s = engine.state;
+    final id = s.bookId;
+    if (adder == null || id == null || s.status == PlaybackStatus.idle) return;
+    try {
+      final result = await adder(id, s.position.inMilliseconds);
+      _showFeedback(
+        result.created ? BookmarkFeedback.added : BookmarkFeedback.existing,
+      );
+    } on Object {
+      // A failing store must not reach the platform; the bookmark list in
+      // the app is where the user finds out what exists.
+    }
+  }
+
+  void _showFeedback(BookmarkFeedback feedback) {
+    if (_subscription == null) return;
+    _feedback = feedback;
+    _feedbackTimer?.cancel();
+    _feedbackTimer = clock.schedule(bookmarkFeedbackDuration, () {
+      _feedback = BookmarkFeedback.none;
+      _feedbackTimer = null;
+      if (_subscription != null) refresh();
+    });
+    refresh();
   }
 
   /// The book position of a scrubber [position].

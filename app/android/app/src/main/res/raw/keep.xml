@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- audio_service looks the notification icon up by name at run time, so the
-     release resource shrinker must keep it (task PLY-203). -->
+<!-- audio_service looks the notification icon and the button icons up by name
+     at run time (Resources.getIdentifier), so the release resource shrinker
+     must keep them (tasks PLY-203 and PLY-211): the status bar icon, the Add
+     bookmark button in both states, and audio_service's own button drawables
+     (play, pause, skip, rewind, forward, stop). -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_golpo" />
+    tools:keep="@drawable/ic_stat_golpo,@drawable/ic_action_add_bookmark,@drawable/ic_action_bookmark_added,@drawable/audio_service_*" />

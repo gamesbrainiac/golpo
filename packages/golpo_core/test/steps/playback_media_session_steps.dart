@@ -42,6 +42,25 @@ final class MediaSessionWorld {
   /// Something to compare with later.
   Object? remembered;
 
+  /// Whether the Android overflow offers Add bookmark (PLY-211 scenarios;
+  /// set before the first session is used).
+  bool bookmarks = false;
+
+  /// The output route the session is told about (set before the first
+  /// session is used; change it later through the controller).
+  OutputRoute? route;
+
+  /// The bookmark store behind Add bookmark.
+  final FakeBookmarkStore bookmarkStore = FakeBookmarkStore([
+    PlaybackWorld.bookId,
+  ]);
+
+  /// The bookmark service the notification's Add bookmark uses.
+  late final BookmarkService bookmarkService = BookmarkService(
+    bookmarkStore,
+    clock: playback.clock,
+  );
+
   /// The session for [on] (default [platform]), started on first use.
   MediaSessionController controller([MediaSessionPlatform? on]) =>
       _session(on).$1;
@@ -57,9 +76,16 @@ final class MediaSessionWorld {
       engine: playback.engine,
       port: port,
       clock: playback.clock,
-      options: MediaSessionOptions(platform: on ?? platform),
+      options: MediaSessionOptions(
+        platform: on ?? platform,
+        bookmarks: bookmarks,
+      ),
       defaultArtwork: defaultArtwork,
-    )..start();
+      bookmarkAdder: bookmarkService.add,
+    );
+    final initial = route;
+    if (initial != null) controller.updateRoute(initial);
+    controller.start();
     return (controller, port);
   });
 }

@@ -94,13 +94,93 @@ What to expect since the audio_service handler (task 2.3):
   listening, so reopening and tapping the book continues where it stopped.
 - Swiping Golpo away from recents while playing keeps playing; while paused it stops the
   notification.
-- Still missing: tapping the notification opens the app but not yet the player screen
-  (2.11); "Chapter N · Author" line, output icon and Add bookmark action (2.11);
-  the switch for mixing with other audio (settings screen, 3.10). Resuming after
-  Android killed the app is 2.8, below.
+- Still missing: the switch for mixing with other audio (settings screen, 3.10). The
+  "Chapter N · Author" line, the output description, the Add bookmark action and tapping
+  the notification to open the player (2.11) are in the "Media notification" section
+  below. Resuming after Android killed the app is 2.8, below.
 - Interruptions follow Golpo's own rules (2.4), listed under "Interruptions" below.
 - If a file is missing or cannot be decoded the bar shows a one-line error with Retry
   (and Skip file when a later file exists).
+
+### Media notification (2.11; not yet verified on a device)
+
+Everything below is tested with fakes only (what Golpo publishes, what each action does,
+the tap handling). What Android draws from it is only visible on the tablet, and it is
+Android 13/14 (One UI) that decides it. Use a book with several chapters, an author and a
+cover, and a second book without chapters. Play for a minute with the screen on, then pull
+down the notification shade and expand the Golpo media card.
+
+Lines and picture:
+
+1. First line: the book title. Second line: `Chapter N · Author` with N the number of the
+   chapter now playing (for example `Chapter 3 · Bram Stoker`), exactly with the middle dot.
+   Cross into the next chapter (or tap next chapter): the line goes to N+1 within a second
+   and the seek bar restarts. A book with one chapter or none shows the author alone
+   (`Bram Stoker`); a book without an author shows `Chapter 3` alone.
+2. The cover is the large picture; a book without a cover shows the gold "G" on dark blue.
+3. The seek bar covers the current chapter (the whole book for a book without chapters):
+   its left time starts at 0:00 at each chapter start, and dragging it moves playback.
+
+Buttons (expanded card), left to right:
+
+4. Previous chapter, skip back 15 s, pause (play when paused), skip forward 30 s, next
+   chapter. Touch and hold or use TalkBack: each should read its label ("Previous chapter",
+   "Skip back 15 seconds", "Pause", "Skip forward 30 seconds", "Next chapter"). Change the
+   intervals in Settings > Playback to 20 and 45 and look again: the labels say 20 and 45
+   and each press moves by that amount.
+5. In the last chapter the next chapter button is gone (or greyed); in the first chapter
+   previous stays (it restarts the chapter). A book without chapters shows only skip back,
+   play/pause and skip forward.
+6. The collapsed card shows three: skip back, play/pause, skip forward (on Android 13 and
+   later the system chooses the collapsed layout itself, so note what you see).
+
+Add bookmark:
+
+7. Add bookmark is a custom action placed after the five buttons. Android 13 and later put
+   previous, play/pause and next in fixed slots and fill the other slots with the custom
+   actions in order (skip back, skip forward, then Add bookmark), so with all five buttons
+   shown there may be NO slot for it on the card; in a book without chapters (no previous
+   or next) there is. Report where, or whether, you can see a bookmark button (a bookmark
+   with a plus). In the notification itself (not the card) before Android 13 it is not
+   shown at all. This is the Android limit the design accepts; the bookmark button in the
+   app is the reliable way.
+8. If you can see it: note the position (say 12:30), tap it. Expected: the icon turns into
+   a bookmark with a check mark for about 3 seconds, then back; playback never pauses. Open
+   the book's bookmarks in the app: a bookmark at about 12:30 exists. Tap the button twice
+   within the same second: still one bookmark, no error.
+9. Same with the screen locked (if the button shows on the lock screen) and with the app
+   swiped away from recents while playing.
+
+Output:
+
+10. Connect Bluetooth headphones named, say, "Buds". On Android 13 and later the card shows
+    the output switcher chip (the system draws it from the active route and names it
+    itself, "Buds" or the phone/tablet speaker); the app cannot set that icon. Before
+    Android 13 the small line next to the app name reads `Output: Buds, Bluetooth`. Report
+    what the chip shows, and whether it changes when you switch to the tablet speaker (the
+    app-side description then reads `Output: Phone`; the player's own output control in the
+    app shows the same route).
+
+Tap to open:
+
+11. From the background: play, press Home so Golpo is in the background (open another app
+    if you like), pull down the shade and tap the card (not a button). Expected: Golpo comes
+    to the front on the full-screen player for that book, not the Library; pressing back
+    closes the player. Tap the card again while the player is open: nothing stacks (one
+    back press leaves the player).
+12. After the process was killed: pause at a noted position, press Home, run
+    `~/Library/Android/sdk/platform-tools/adb shell am kill me.nafiulis.golpo`, check
+    `adb shell pidof me.nafiulis.golpo` prints nothing and that the notification is still
+    shown, then tap the body of the notification. Expected: Golpo opens on the full-screen
+    player for the last book, at its saved position, paused (nothing starts playing by
+    itself). If it opens on the Library instead, note it: the click is only delivered to the
+    app after the media service started, so this is the case most likely to need a fix.
+13. Lock screen: lock the tablet while playing, wake it and tap the media card body. Expected:
+    after unlocking, Golpo shows the full-screen player.
+
+Please report: the two lines as shown, which buttons were visible and where, whether Add
+bookmark was visible and worked, what the output chip showed, and for each tap test whether
+the player opened and how long it took.
 
 ### Interruptions (2.4; not yet verified on a device)
 

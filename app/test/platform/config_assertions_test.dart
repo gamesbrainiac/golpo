@@ -8,6 +8,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/platform/audio/golpo_audio_handler.dart'
+    show addBookmarkIcon, bookmarkAddedIcon;
 
 String _read(String path) {
   final file = File(path);
@@ -155,6 +157,50 @@ void main() {
         reason:
             'audio_service looks the icon up by name; res/raw/keep.xml must '
             'keep it from the resource shrinker.',
+      );
+    });
+
+    // PLY-211: the Add bookmark button's icons, named by the handler's
+    // constants (audio_service resolves them by name at run time).
+    for (final icon in [addBookmarkIcon, bookmarkAddedIcon]) {
+      final name = icon.split('/').last;
+      test('$name is a theme-free vector kept in release builds', () {
+        final xml = _read('android/app/src/main/res/drawable/$name.xml');
+        expect(xml, contains('<vector'));
+        expect(
+          xml,
+          isNot(contains('?attr/')),
+          reason: 'Notification icons cannot use theme attributes.',
+        );
+        expect(xml, isNot(contains('?android:attr/')));
+        expect(
+          _read('android/app/src/main/res/raw/keep.xml'),
+          contains('@drawable/$name'),
+          reason: 'res/raw/keep.xml must keep $name from the shrinker.',
+        );
+      });
+    }
+
+    test('audio_service button drawables are kept in release builds', () {
+      expect(
+        _read('android/app/src/main/res/raw/keep.xml'),
+        contains('@drawable/audio_service_*'),
+        reason:
+            'audio_service names its button drawables at run time '
+            '(play, pause, skip, rewind, forward).',
+      );
+    });
+
+    test('tapping the notification returns to the one activity', () {
+      final tag = _element(manifest, 'activity', '.MainActivity');
+      expect(tag, isNotNull);
+      expect(
+        tag,
+        contains('android:launchMode="singleTop"'),
+        reason:
+            'A notification tap must reach the running activity through '
+            'onNewIntent (audio_service reports it as notificationClicked), '
+            'not stack a second one.',
       );
     });
   });

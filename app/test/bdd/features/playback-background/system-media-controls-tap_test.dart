@@ -15,6 +15,6 @@ void main() {
       await theMediaNotificationOrLockscreenCardIsShown(tester);
       await theUserTapsItsBody(tester);
       await golpoOpensOnTheFullscreenPlayerForThatBook(tester);
-    }, tags: ['wip']);
+    });
   });
 }

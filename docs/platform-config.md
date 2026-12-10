@@ -14,7 +14,8 @@ Native configuration for background audio (task PLY-202). Configured for `audio_
 | Android manifest | `<receiver ...MediaButtonReceiver>` with `MEDIA_BUTTON` filter, exported | Headset and Bluetooth buttons | audio_service |
 | `MainActivity.kt` | extends `AudioServiceActivity` | UI and service share one Flutter engine | audio_service |
 | `res/drawable/ic_stat_golpo.xml` | White headphones vector | Status bar icon of the playback notification (task 2.3) | `AudioServiceConfig.androidNotificationIcon` |
-| `res/raw/keep.xml` | `tools:keep="@drawable/ic_stat_golpo"` | audio_service looks the icon up by name, so the release resource shrinker must keep it | release builds |
+| `res/drawable/ic_action_add_bookmark.xml`, `res/drawable/ic_action_bookmark_added.xml` | White vectors, no theme attributes: a bookmark with a plus, and with a check mark for a few seconds after a bookmark was added | The Add bookmark custom action of the media notification (task 2.11) | `golpo_audio_handler.dart` (`addBookmarkIcon`, `bookmarkAddedIcon`) |
+| `res/raw/keep.xml` | `tools:keep` of `ic_stat_golpo`, both bookmark icons and `audio_service_*` | audio_service looks these drawables up by name at run time, so the release resource shrinker must keep them | release builds |
 | `build.gradle.kts` | `minSdk = 26` | Project minimum | config.yaml |
 | iOS `Info.plist` | `UIBackgroundModes` = `audio` | Keep playing in the background and with the screen locked | audio_service, just_audio |
 | iOS project | deployment target 16.1 | Project minimum | config.yaml |
@@ -37,6 +38,21 @@ Set from Dart in `app/lib/platform/audio/audio_service_setup.dart` (`playbackSer
 | Rewind / forward intervals | the engine's skip intervals at registration | iOS uses them as the skip buttons' labels |
 
 No manifest value or permission changed in task 2.3.
+
+### Content and actions (task 2.11)
+
+No manifest change and no permission. The activity stays `singleTop`, which is what lets a tap on the notification reach the running activity (`onNewIntent`, reported by audio_service as `AudioService.notificationClicked`) instead of stacking a second one.
+
+| What | Where it comes from | Notes |
+|---|---|---|
+| First line | `MediaItem.displayTitle` = book title | The system uses the display fields before artist and album |
+| Second line | `MediaItem.displaySubtitle` = "Chapter N · Author" (chapter number only for books with more than one chapter, author only when known) | Built in `golpo_core` (`mediaSessionSubtitle`) |
+| Cover | `MediaItem.artUri` | As before: stored cover or the default artwork |
+| Seek bar | `MediaItem.duration` (current chapter, or the book without chapters), playback position, `MediaAction.seek` | As before |
+| Output | `MediaItem.displayDescription` = "Output: Buds, Bluetooth" and extras `outputKind`, `outputDescription`; Android only | The output switcher chip on Android 13 and later is drawn by the system from the active route; an app cannot set its icon |
+| Actions | previous chapter, rewind, play or pause, forward, next chapter; then Add bookmark as a custom action | Android 13 and later show previous, play or pause and next in fixed slots and the custom actions (rewind, forward, bookmark, in that order) in the remaining ones, so with all five buttons the bookmark has no slot on the media card; before Android 13 a custom action is not a notification button at all |
+| Add bookmark | `PlaybackState` custom action `addBookmark` -> `GolpoAudioHandler.customAction` -> `BookmarkService.add` | Works in the background and with no activity; the icon switches to the check mark for 3 seconds |
+| Tap | `PendingIntent` of audio_service to `MainActivity` with action `com.ryanheise.audioservice.NOTIFICATION_CLICK` | Dart opens the player in `notification_taps.dart` |
 
 ## Deliberately absent
 

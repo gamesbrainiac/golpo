@@ -6,8 +6,7 @@ import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/library/delete_flow.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/relocate_flow.dart';
-import 'package:golpo/features/player/full_screen_player.dart'
-    show playerRoutePath;
+import 'package:golpo/features/player/player_navigation.dart';
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
 import 'package:material_ui/material_ui.dart';
 
@@ -79,24 +78,11 @@ Future<void> _showRecovery(
   );
 }
 
-/// The routers that have a full-screen player pushed by [_showPlayer] still
-/// open (the route location changes only after the push is processed).
-final _playerPushed = Expando<bool>('player pushed');
-
 /// Opens the full-screen player unless it is open already (a double tap
 /// opens it once).
 void _showPlayer(BuildContext context) {
   final router = GoRouter.maybeOf(context);
-  if (router == null || _playerPushed[router] == true) return;
-  if (router.routerDelegate.currentConfiguration.uri.path == playerRoutePath) {
-    return;
-  }
-  _playerPushed[router] = true;
-  unawaited(
-    router
-        .push<void>(playerRoutePath)
-        .whenComplete(() => _playerPushed[router] = null),
-  );
+  if (router != null) showPlayerRoute(router);
 }
 
 /// Checks the files of [bookId] now. A check that cannot run (no database

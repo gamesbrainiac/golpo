@@ -44,8 +44,10 @@ const String playbackNotificationIcon = 'drawable/ic_stat_golpo';
 ///   restoring after that is task 2.8.
 /// - The channel is "Playback" (importance low, set by audio_service: no
 ///   sound, no pop-up), no badge.
-/// - Tapping the notification opens the app (`MainActivity`); opening the
-///   player route on tap is task 2.11.
+/// - Tapping the notification (and the lock-screen card, through the
+///   session activity) starts `MainActivity` with audio_service's click
+///   action; `AudioService.notificationClicked` then fires and the app opens
+///   the player (`notification_taps.dart`, task 2.11).
 /// - Artwork is downscaled to 512 x 512 on Android, enough for the
 ///   notification and the lock screen without holding a full-size bitmap.
 /// - [skipBack] and [skipForward] set the iOS skip buttons' preferred
@@ -118,6 +120,7 @@ Future<GolpoAudioHandler> _register(PlaybackEngine engine) async {
           ? MediaSessionPlatform.ios
           : MediaSessionPlatform.android,
       defaultArtwork: artwork,
+      bookmarks: true,
     ),
     config: playbackServiceConfig(
       skipBack: engine.skipBackInterval,
