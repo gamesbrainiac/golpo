@@ -4,7 +4,11 @@ library;
 
 export 'src/gateway/account_service.dart';
 export 'src/gateway/gateway_arguments.dart'
-    show ArgumentProblem, PluginMetadataQuery, PluginSearchQuery;
+    show
+        ArgumentProblem,
+        PluginMetadataQuery,
+        PluginSearchQuery,
+        PluginTextQuery;
 export 'src/gateway/gateway_plugins.dart';
 export 'src/gateway/gateway_result.dart';
 export 'src/gateway/plugin_gateway.dart';

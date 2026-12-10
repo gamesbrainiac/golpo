@@ -183,11 +183,6 @@ DateTime get _hour {
 DateTime _t(int minutes) =>
     _hour.subtract(const Duration(hours: 3)).add(Duration(minutes: minutes));
 
-ContractContext get _context => ContractContext(
-  allowlist: DomainAllowlist.fromManifest(_manifest),
-  now: DateTime.now(),
-);
-
 void main() {
   setUpAll(() async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -663,75 +658,62 @@ void main() {
     });
 
     test(
-      'texts: both entry points, as the gateway will validate them',
+      'texts: search, paging, download, refresh and the missing format',
       () async {
-        // The gateway has no texts methods yet (task 4.16 adds them); call the
-        // entry points through the scheduler and validate with the contracts
-        // the gateway will use, so the fixture is proven well-behaved now.
-        final firstRaw = await _scheduler.call(
+        final firstResult = await _gateway.searchTexts(
           _pluginId,
-          'searchTexts',
-          args: [
-            {'text': 'a'},
-            null,
-          ],
+          const PluginTextQuery(text: 'a'),
         );
-        final first = validateTextSearchResult(firstRaw, _context);
-        expect(first, isA<ContractAccepted<TextSearchPage>>());
-        first as ContractAccepted<TextSearchPage>;
-        expect(first.issues, isEmpty);
-        expect(first.omittedIssues, 0);
-        expect(first.value.items.map((t) => t.id), ['pg345', 'pg84']);
-        expect(first.value.nextPage, 'p2');
-        expect(first.value.items.first.formats.map((f) => f.format), [
+        final first = firstResult.valueOrNull!;
+        expect((firstResult as GatewaySuccess).issueCount, 0);
+        expect(first.items.map((t) => t.id), ['pg345', 'pg84']);
+        expect(first.nextPage, 'p2');
+        expect(first.items.first.formats.map((f) => f.format), [
           TextFormat.epub,
           TextFormat.txt,
         ]);
-        final secondRaw = await _scheduler.call(
+        final secondResult = await _gateway.searchTexts(
           _pluginId,
-          'searchTexts',
-          args: [
-            {'text': 'a'},
-            first.value.nextPage,
-          ],
+          const PluginTextQuery(text: 'a'),
+          page: first.nextPage,
         );
-        final second = validateTextSearchResult(
-          secondRaw,
-          _context,
-        ) as ContractAccepted<TextSearchPage>;
-        expect(second.issues, isEmpty);
-        expect(second.value.items.single.id, 'pg1342');
-        expect(second.value.nextPage, isNull);
+        expect((secondResult as GatewaySuccess).issueCount, 0);
+        final second = secondResult.valueOrNull!;
+        expect(second.items.single.id, 'pg1342');
+        expect(second.nextPage, isNull);
 
-        final raw = await _scheduler.call(
+        final downloadResult = await _gateway.getTextDownload(
           _pluginId,
-          'getTextDownload',
-          args: ['pg345', 'epub'],
+          'pg345',
+          TextFormat.epub,
         );
-        final download = validateTextDownloadDescriptor(
-          raw,
-          _context,
-          requested: TextFormat.epub,
-        ) as ContractAccepted<TextDownloadDescriptor>;
-        expect(download.issues, isEmpty);
-        expect(download.value.format, TextFormat.epub);
-        expect(download.value.file.sizeBytes, 600000);
+        expect((downloadResult as GatewaySuccess).issueCount, 0);
+        final download = downloadResult.valueOrNull!;
+        expect(download.format, TextFormat.epub);
+        expect(download.file.sizeBytes, 600000);
         expect(
-          download.value.file.url.toString(),
+          download.file.url.toString(),
           'https://cdn.example.org/texts/pg345.epub',
         );
+        // The store's link lasts an hour: no refresh yet, and the same object
+        // comes back; an hour on, the plugin is asked again.
+        expect(download.expiresAt, isNotNull);
+        final kept = await _gateway.freshTextDownload(
+          _pluginId,
+          'pg345',
+          TextFormat.epub,
+          current: download,
+        );
+        expect(kept.valueOrNull, same(download));
 
         // A format the text does not have: not-entitled, not-found.
-        await expectLater(
-          _scheduler.call(_pluginId, 'getTextDownload', args: ['pg84', 'txt']),
-          throwsA(
-            isA<PluginNotEntitled>().having(
-              (e) => e.reason,
-              'reason',
-              'not-found',
-            ),
-          ),
-        );
+        final missing = (await _gateway.getTextDownload(
+          _pluginId,
+          'pg84',
+          TextFormat.txt,
+        )).errorOrNull!;
+        expect(missing.code, GatewayErrorCode.notEntitled);
+        expect(missing.reason, 'not-found');
       },
     );
 

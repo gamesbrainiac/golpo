@@ -17,6 +17,17 @@ final class PluginSearchQuery {
   final String? narrator;
 }
 
+/// `searchTexts`'s first argument: `{ text, author?, language? }`.
+final class PluginTextQuery {
+  const PluginTextQuery({required this.text, this.author, this.language});
+
+  final String text;
+  final String? author;
+
+  /// A BCP 47 tag such as `en` or `pt-BR`; the plugin sees it canonicalised.
+  final String? language;
+}
+
 /// `lookupMetadata`'s argument: `{ title, authors, isbn?, asin? }`.
 final class PluginMetadataQuery {
   const PluginMetadataQuery({
@@ -85,6 +96,27 @@ Map<String, Object?> encodeSearchQuery(PluginSearchQuery q) => {
   'text': q.text,
   'author': ?q.author,
   'narrator': ?q.narrator,
+};
+
+ArgumentProblem? checkTextQuery(PluginTextQuery q) {
+  if (!_cleanText(q.text, maxGatewayQueryChars)) {
+    return const ArgumentProblem('query.text');
+  }
+  final author = q.author;
+  if (author != null && !_cleanText(author, maxGatewayQueryChars)) {
+    return const ArgumentProblem('query.author');
+  }
+  final language = q.language;
+  if (language != null && canonicalLanguageTag(language) == null) {
+    return const ArgumentProblem('query.language');
+  }
+  return null;
+}
+
+Map<String, Object?> encodeTextQuery(PluginTextQuery q) => {
+  'text': q.text,
+  'author': ?q.author,
+  'language': ?(q.language == null ? null : canonicalLanguageTag(q.language!)),
 };
 
 final _isbn = RegExp(r'^(?:\d{9}[\dXx]|\d{13})$');

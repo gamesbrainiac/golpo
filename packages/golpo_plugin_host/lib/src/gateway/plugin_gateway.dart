@@ -42,20 +42,23 @@
 ///   sheet is PLG-219 (`PluginScheduler.deadlineOf`). Wiping secure storage
 ///   after `signOut` and caching the account summary belong to 4.7.
 /// - 4.9 (back-off): the gateway reports `rate-limited` with its
-///   `retryAfterSeconds` and does not remember it.
-/// - 4.16 (texts): `searchTexts` and `getTextDownload` will be two more
-///   methods over the same private call path.
+///   `retryAfterSeconds` and does not remember it, except for the two text
+///   entry points (task 4.16: per plugin and entry point, plus the offline
+///   short-circuit), which 4.9 generalises.
+/// - 4.16 (texts): `searchTexts`, `getTextDownload` and `freshTextDownload`.
 library;
 
 import 'package:golpo_core/golpo_core.dart';
 
 import '../logging/secret_registry.dart';
+import '../policy.dart';
 import '../runtime/host_bridge.dart';
 import '../runtime/plugin_scheduler.dart';
 import '../runtime/runtime_errors.dart';
 import 'gateway_arguments.dart';
 import 'gateway_plugins.dart';
 import 'gateway_result.dart';
+import 'progress_sync.dart' show SyncConnectivity;
 import 'spend_confirmation.dart';
 
 /// How many issue paths a dropped-items log entry lists.
@@ -74,6 +77,7 @@ final class PluginGateway {
     PluginLogSink? logSink,
     this.secrets,
     DateTime Function()? now,
+    this.connectivity,
   }) : _log = logSink,
        _now = now ?? DateTime.now;
 
@@ -82,6 +86,15 @@ final class PluginGateway {
   final SecretRegistry? secrets;
   final PluginLogSink? _log;
   final DateTime Function() _now;
+
+  /// Whether the device is online; the text methods answer `network` reason
+  /// `offline` without calling the plugin when it says no. Null: assume
+  /// online (the plugin's own `network` errors still map as usual).
+  final SyncConnectivity? connectivity;
+
+  /// Text entry points shut after a plugin-reported `rate-limited`, by
+  /// `<pluginId>/<entryPoint>`, until the stored time.
+  final Map<String, DateTime> _backoffUntil = {};
 
   // -------------------------------------------------------------------------
   // search capability.
@@ -349,6 +362,177 @@ final class PluginGateway {
     cancellation: cancellation,
     validate: validateProgressPull,
   );
+
+  // -------------------------------------------------------------------------
+  // texts capability (task 4.16).
+
+  /// `searchTexts(query, page)`: one page of companion texts; [page] is the
+  /// opaque `nextPage` of the previous page, or null for the first. Items
+  /// without a usable format are dropped and unknown formats removed (logged).
+  Future<GatewayResult<TextSearchPage>> searchTexts(
+    String pluginId,
+    PluginTextQuery query, {
+    String? page,
+    CallCancellation? cancellation,
+  }) => _runText(
+    pluginId,
+    'searchTexts',
+    problem: checkTextQuery(query) ?? checkPageToken(page),
+    args: () => [encodeTextQuery(query), page],
+    cancellation: cancellation,
+    validate: validateTextSearchResult,
+  );
+
+  /// `getTextDownload(id, format)`: the validated single-file descriptor for
+  /// [format]. A format the text does not have is `not-entitled` reason
+  /// `not-found`. Header values are registered with the [SecretRegistry].
+  /// The descriptor may already be (nearly) expired: a downloader calls
+  /// [freshTextDownload] right before it transfers.
+  Future<GatewayResult<TextDownloadDescriptor>> getTextDownload(
+    String pluginId,
+    String id,
+    TextFormat format, {
+    CallCancellation? cancellation,
+  }) => _runText(
+    pluginId,
+    'getTextDownload',
+    problem: checkBookId(id),
+    args: () => [id, format.wireName],
+    cancellation: cancellation,
+    validate: (raw, ctx) =>
+        validateTextDownloadDescriptor(raw, ctx, requested: format),
+    onAccepted: _registerTextSecrets,
+  );
+
+  /// The descriptor a downloader may start a transfer with: [current] when
+  /// it is for [format] and does not need a refresh at the host clock's now
+  /// (no `expiresAt`, or more than 60 seconds left), otherwise a new one from
+  /// [getTextDownload]. A plugin that keeps answering with descriptors that
+  /// need a refresh is asked at most [maxTextDescriptorRefreshAttempts]
+  /// times, then the result is [GatewayErrorCode.unavailable] reason
+  /// `descriptor-expired` (not a plugin fault: a wrong device clock looks the
+  /// same). Back-off, offline and every other failure of [getTextDownload]
+  /// are returned as they are.
+  Future<GatewayResult<TextDownloadDescriptor>> freshTextDownload(
+    String pluginId,
+    String id,
+    TextFormat format, {
+    required TextDownloadDescriptor current,
+    CallCancellation? cancellation,
+  }) async {
+    if (current.format == format && !current.needsRefresh(_now())) {
+      return GatewaySuccess(current);
+    }
+    for (
+      var attempt = 0;
+      attempt < maxTextDescriptorRefreshAttempts;
+      attempt++
+    ) {
+      final result = await getTextDownload(
+        pluginId,
+        id,
+        format,
+        cancellation: cancellation,
+      );
+      if (result is! GatewaySuccess<TextDownloadDescriptor>) return result;
+      if (!result.value.needsRefresh(_now())) return result;
+    }
+    return _fail(
+      pluginId,
+      'getTextDownload',
+      GatewayErrorCode.unavailable,
+      reason: 'descriptor-expired',
+    );
+  }
+
+  /// The common path of the text methods: gate, arguments, back-off, offline,
+  /// then [_run]. Back-off is per plugin and entry point (spec: `searchTexts`
+  /// shut while `getTextDownload` stays callable). Only an answer the plugin
+  /// gave itself starts one; the host's own queue refusals (`queue-full`,
+  /// `queue-wait`) do not. A success lifts it. Task 4.9 generalises this to
+  /// every entry point.
+  Future<GatewayResult<T>> _runText<T>(
+    String pluginId,
+    String entryPoint, {
+    required List<Object?> Function() args,
+    required ContractResult<T> Function(Object? raw, ContractContext context)
+    validate,
+    required ArgumentProblem? problem,
+    CallCancellation? cancellation,
+    void Function(String pluginId, T value)? onAccepted,
+  }) async {
+    const capability = PluginCapability.texts;
+    final refusal = _gate<T>(pluginId, entryPoint, capability);
+    if (refusal != null) return refusal;
+    if (problem != null) {
+      return _fail(
+        pluginId,
+        entryPoint,
+        GatewayErrorCode.invalidArgument,
+        reason: problem.argument,
+      );
+    }
+    final key = '$pluginId/$entryPoint';
+    final until = _backoffUntil[key];
+    if (until != null) {
+      final remaining = until.difference(_now());
+      if (remaining > Duration.zero) {
+        return GatewayFailure(
+          GatewayError(
+            code: GatewayErrorCode.rateLimited,
+            pluginId: pluginId,
+            entryPoint: entryPoint,
+            reason: 'back-off',
+            retryAfterSeconds: (remaining.inMilliseconds / 1000).ceil(),
+            pluginSuspended: scheduler.suspensionOf(pluginId) != null,
+            suspensionReason: scheduler.suspensionOf(pluginId)?.reason,
+          ),
+        );
+      }
+    }
+    final net = connectivity;
+    if (net != null && !await net.isOnline()) {
+      return _fail(
+        pluginId,
+        entryPoint,
+        GatewayErrorCode.network,
+        reason: 'offline',
+      );
+    }
+    final result = await _run<T>(
+      pluginId,
+      entryPoint,
+      capability,
+      args: args,
+      cancellation: cancellation,
+      validate: validate,
+      onAccepted: onAccepted,
+    );
+    switch (result) {
+      case GatewaySuccess<T>():
+        _backoffUntil.remove(key);
+      case GatewayFailure<T>(:final error):
+        if (error.code == GatewayErrorCode.rateLimited &&
+            error.reason != 'queue-full' &&
+            error.reason != 'queue-wait') {
+          final seconds = error.retryAfterSeconds;
+          _backoffUntil[key] = _now().add(
+            seconds == null
+                ? gatewayDefaultBackoff
+                : Duration(seconds: seconds),
+          );
+        }
+    }
+    return result;
+  }
+
+  void _registerTextSecrets(String pluginId, TextDownloadDescriptor d) {
+    final registry = secrets;
+    if (registry == null) return;
+    for (final value in d.file.headers.values) {
+      registry.add(pluginId, value);
+    }
+  }
 
   // -------------------------------------------------------------------------
   // Shared path.

@@ -176,6 +176,18 @@ const int maxPluginValueItems = 5000;
 /// argument.
 const int maxGatewayQueryChars = 256;
 
+/// How long the gateway keeps an entry point shut after a `rate-limited`
+/// answer that gave no `retryAfterSeconds` (texts today; task 4.9 applies it
+/// to every entry point). The spec sets no number; one minute matches
+/// "Try again in a minute" and the progress sync's own default.
+const Duration gatewayDefaultBackoff = Duration(seconds: 60);
+
+/// Most calls `PluginGateway.freshTextDownload` makes to get a descriptor
+/// that does not need a refresh. A plugin whose descriptors are always
+/// expired (or a device clock far ahead of the plugin's) would otherwise be
+/// called forever.
+const int maxTextDescriptorRefreshAttempts = 3;
+
 /// Longest title of a metadata lookup: the contract's own title limit (300)
 /// bounds what the app sends as it bounds what a plugin returns.
 const int maxGatewayMetadataTitleChars = 300;
