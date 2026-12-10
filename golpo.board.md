@@ -186,6 +186,10 @@ agents:
   ref-112: { model: sonnet, role: builder }
   plg-602: { model: sonnet, role: builder }
   ref-401: { model: sonnet, role: builder }
+  ref-113: { model: opus, role: builder }
+  plg-603: { model: sonnet, role: builder }
+  ref-402: { model: sonnet, role: builder }
+  plg-423: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -5582,17 +5586,24 @@ Log:
 - 2026-12-10T11:59:57Z plg-422: done
 
 ### PLG-423 Document `host.auth.callbackUrl`, `permissions.signIn`, the sign-in warning, `sampleUrl`, `sizeBytes`, the `acquire` token parameter, User-Agent pass-through and balance monitoring in `doc/host-api-v1.md`, remove `@wip` from the 4.19 scenarios and turn them green
-status: backlog
+status: doing
+agent: plg-423
+lease: 2026-12-10T16:41:18Z
 depends: PLG-420, PLG-421, PLG-422, PLG-418, PLG-313
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
+updated: 2026-12-10T15:56:18Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.23. Model tier: sonnet.
 
 Acceptance:
 - [ ] `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host passes and make bdd shows the 4.19 scenarios green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T15:53:28Z lead: moved to ready
+- 2026-12-10T15:56:18Z plg-423: claimed
 
 ### PLG-501 Write the non-UI `features/plugin-management/*.feature` scenarios (bundled plugins, trust, API incompatibility, updates, revocation list, removal, safe mode) with failing steps
 status: done
@@ -6146,17 +6157,24 @@ Log:
 - 2026-12-10T13:48:59Z plg-602: done
 
 ### PLG-603 Build the Plugins list screen under Settings with status labels, trust badge, capability chips, toggle and empty state, per the mockups
-status: backlog
+status: doing
+agent: plg-603
+lease: 2026-12-10T16:41:13Z
 depends: PLG-602
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin management ui
+updated: 2026-12-10T15:56:13Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/plugin_list_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T15:53:28Z lead: moved to ready
+- 2026-12-10T15:56:13Z plg-603: claimed
 
 ### PLG-604 Build the plugin detail screen: account card with offline last-known values, "What this plugin can access", version/publisher, log link and Remove with confirmation
 status: backlog
@@ -7590,17 +7608,24 @@ Log:
 - 2026-12-10T15:53:16Z lead: moved to done
 
 ### REF-113 Add permission enforcement to the mock host (allowlist, HTTPS, redirects, limits, absent secureStorage) plus fake storage, secure storage, settings with quotas and a controllable clock, driven by the shared network and storage vectors
-status: backlog
+status: doing
+agent: ref-113
+lease: 2026-12-10T16:41:09Z
 depends: REF-112, PLG-309, PLG-310, PLG-313
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T15:56:09Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.13. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npx vitest run test/mock-permissions.test.ts passes all shared vectors
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T15:53:28Z lead: moved to ready
+- 2026-12-10T15:56:09Z ref-113: claimed
 
 ### REF-114 Implement the per-capability conformance suite and `golpo-plugin test --conformance` against the runtime's well-behaved fixture plugin
 status: backlog
@@ -7977,17 +8002,27 @@ Log:
 - 2026-12-10T13:52:11Z ref-401: done
 
 ### REF-402 Scaffold the TypeScript service with in-memory state loaded from `seed/`, the `/healthz` and `/about` endpoints (including the own-scheme and no-third-party-DRM statement) and the reset function
-status: backlog
+status: done
+agent: ref-402
 depends: REF-401
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
+updated: 2026-12-10T16:08:10Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test passes health, about and reset tests
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test passes health, about and reset tests
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T15:53:28Z lead: moved to ready
+- 2026-12-10T15:56:17Z ref-402: claimed
+- 2026-12-10T16:08:06Z ref-402: checked acceptance item 1
+- 2026-12-10T16:08:07Z ref-402: checked acceptance item 2
+- 2026-12-10T16:08:09Z ref-402: scaffold, health, about, reset done; commit 1bf2ceb; make check green
+- 2026-12-10T16:08:10Z ref-402: done
 
 ### REF-403 Add the `Containerfile`, kube YAML, `make mock-store-up`, `mock-store-kube` and `mock-store-down` targets and the `tools/guardrails/no-docker.sh` check wired into `make check`
 status: backlog
