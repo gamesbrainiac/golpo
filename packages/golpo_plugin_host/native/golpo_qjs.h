@@ -64,8 +64,7 @@
  *   objects: only OWN, ENUMERABLE, STRING-keyed properties, read through
  *     property descriptors, in the engine's own-key order (integer keys
  *     ascending, then insertion order). Non-enumerable properties are
- *     skipped unread. A property holding undefined is omitted (it still
- *     counts as an item). A getter or setter is GOLPO_QJS_REASON_ACCESSOR;
+ *     skipped unread. A property holding undefined is omitted. A getter or setter is GOLPO_QJS_REASON_ACCESSOR;
  *     an enumerable symbol key is UNSUPPORTED_TYPE/SYMBOL_KEY.
  *   arrays: exactly the indices 0..length-1, read as own data properties;
  *     a missing index (hole) is UNSUPPORTED_TYPE/ARRAY_HOLE, undefined is
@@ -85,10 +84,14 @@
  *   limits, checked while walking and before anything is allocated for
  *     them: output at most GOLPO_QJS_MAX_VALUE_BYTES (TOO_LARGE); at most
  *     GOLPO_QJS_MAX_VALUE_DEPTH nested containers, the outermost counting 1
- *     (TOO_DEEP); at most GOLPO_QJS_MAX_VALUE_ITEMS items in the whole
- *     value, where an item is one array element (holes included) or one
- *     enumerable own property (TOO_MANY_ITEMS). The walk also polls the
- *     cancel flag and CPU budget.
+ *     (TOO_DEEP); at most GOLPO_QJS_MAX_VALUE_ITEMS array elements (holes
+ *     included) summed over the whole value (TOO_MANY_ITEMS; object
+ *     properties do not count). An object's enumerable own keys are
+ *     counted before they are listed and refused as TOO_LARGE when more
+ *     than (remaining output bytes - 1) / 5 (each property costs at least
+ *     5 bytes; omitted undefined-valued properties are charged too). The
+ *     walk also polls the cancel flag and CPU budget every 64 values and
+ *     properties.
  *
  * Values entering the sandbox (golpo_qjs_call arguments) are read by the
  * shim's own strict JSON reader (RFC 8259; no BOM, no duplicate keys, no
@@ -97,8 +100,8 @@
  * intrinsic Object.prototype and arrays from the intrinsic Array.prototype.
  * Setters or getters a plugin planted on Object.prototype or Array.prototype
  * (indices and `__proto__` included) never run; a `__proto__` key becomes an
- * own data property. The same byte, depth and item limits apply (the
- * arguments array itself does not count towards depth or items).
+ * own data property. The same byte, depth and array-element limits apply
+ * (the arguments array itself does not count towards depth or items).
  */
 #ifndef GOLPO_QJS_H
 #define GOLPO_QJS_H
@@ -155,7 +158,8 @@ extern "C" {
 #define GOLPO_QJS_REASON_UNSUPPORTED_TYPE 3 /* see golpo_qjs_result.detail */
 #define GOLPO_QJS_REASON_CYCLE 4            /* an object contains itself */
 #define GOLPO_QJS_REASON_TOO_DEEP 5         /* > GOLPO_QJS_MAX_VALUE_DEPTH */
-#define GOLPO_QJS_REASON_TOO_MANY_ITEMS 6   /* > GOLPO_QJS_MAX_VALUE_ITEMS */
+#define GOLPO_QJS_REASON_TOO_MANY_ITEMS 6   /* > GOLPO_QJS_MAX_VALUE_ITEMS
+                                             * array elements */
 #define GOLPO_QJS_REASON_TOO_LARGE 7        /* > GOLPO_QJS_MAX_VALUE_BYTES */
 #define GOLPO_QJS_REASON_INVALID_STRING 8   /* lone surrogate / bad UTF-8 */
 #define GOLPO_QJS_REASON_MALFORMED_JSON 9   /* arguments only: not strict JSON */
@@ -190,7 +194,7 @@ extern "C" {
  * sandbox spec "Output size limit"; mirrored in lib/src/policy.dart). */
 #define GOLPO_QJS_MAX_VALUE_BYTES ((size_t)2 << 20) /* 2 MiB of JSON text */
 #define GOLPO_QJS_MAX_VALUE_DEPTH 32   /* nested arrays/objects */
-#define GOLPO_QJS_MAX_VALUE_ITEMS 5000 /* array elements + object properties */
+#define GOLPO_QJS_MAX_VALUE_ITEMS 5000 /* array elements, whole value */
 #define GOLPO_QJS_MAX_ARGS_BYTES GOLPO_QJS_MAX_VALUE_BYTES
 /* Longest golpo_qjs_result.error_path, in bytes (ASCII). */
 #define GOLPO_QJS_MAX_PATH_BYTES 512

@@ -272,6 +272,7 @@ static void test_serializer(void) {
              "Object.defineProperty(Object.prototype, 'x', h);"
              "Object.defineProperty(Array.prototype, '1', h);"
              "globalThis.big = {}; for (let i = 0; i < 2e5; i++) big[i] = i;"
+             "globalThis.huge = {}; for (let i = 0; i < 5e5; i++) huge[i] = 0;"
              "function id(x) { return x; }"
              "function echo(...a) { return a; }"
              "0",
@@ -295,7 +296,17 @@ static void test_serializer(void) {
                " return v; })()",
                rej, GOLPO_QJS_REASON_TOO_DEEP);
   expect_value(sb, "new Array(4e9)", rej, GOLPO_QJS_REASON_TOO_MANY_ITEMS);
-  expect_value(sb, "({w: big})", rej, GOLPO_QJS_REASON_TOO_MANY_ITEMS);
+  /* Properties are bounded by bytes: big fits the key bound but its
+   * output does not; huge is refused before its keys are listed. */
+  expect_value(sb, "({w: big})", rej, GOLPO_QJS_REASON_TOO_LARGE);
+  expect_value(sb, "({w: huge})", rej, GOLPO_QJS_REASON_TOO_LARGE);
+  expect_value(sb,
+               "(() => { const o = {}; for (let i = 0; i < 5e4; i++)"
+               " o['k' + i] = i; return o; })()",
+               ok, 0);
+  expect_value(sb, "[Array.from({length: 2499}, () => 0), Array.from({length: 2499}, () => 0)]", ok, 0);
+  expect_value(sb, "[Array.from({length: 2499}, () => 0), Array.from({length: 2500}, () => 0)]", rej,
+               GOLPO_QJS_REASON_TOO_MANY_ITEMS);
   expect_value(sb, "'x'.repeat(2 * 1024 * 1024 - 2)", ok, 0);
   expect_value(sb, "'\\u0001'.repeat(400000)", rej, GOLPO_QJS_REASON_TOO_LARGE);
   expect_value(sb, "'\\u00e9'.repeat(3e6)", rej, GOLPO_QJS_REASON_TOO_LARGE);

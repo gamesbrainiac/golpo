@@ -51,7 +51,8 @@ const int maxPluginValueBytes = 2 * 1024 * 1024;
 /// Must equal `GOLPO_QJS_MAX_VALUE_DEPTH`.
 const int maxPluginValueDepth = 32;
 
-/// Most items in such a value: 5,000, counting every array element and
-/// every enumerable object property in the whole value. Must equal
-/// `GOLPO_QJS_MAX_VALUE_ITEMS`.
+/// Most array items in such a value: 5,000 array elements (holes included)
+/// summed over the whole value (spec: "5,000 array items"); object
+/// properties do not count and are bounded by [maxPluginValueBytes]. Must
+/// equal `GOLPO_QJS_MAX_VALUE_ITEMS`.
 const int maxPluginValueItems = 5000;

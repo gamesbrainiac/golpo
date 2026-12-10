@@ -947,7 +947,7 @@ static int ser_array(ser *s, JSValueConst arr) {
   if (!(len >= 0)) return ser_engine_error(s, "array length unavailable");
   if (len > (double)(GOLPO_QJS_MAX_VALUE_ITEMS - s->items)) {
     return ser_reject(s, GOLPO_QJS_REASON_TOO_MANY_ITEMS,
-                      GOLPO_QJS_DETAIL_NONE, "more than 5000 items");
+                      GOLPO_QJS_DETAIL_NONE, "more than 5000 array elements");
   }
   uint32_t n = (uint32_t)len;
   s->items += n;
@@ -997,11 +997,18 @@ static int ser_object(ser *s, JSValueConst obj) {
   golpo_qjs_sandbox *sb = s->sb;
   JSPropertyEnum *tab = NULL;
   uint32_t n = 0;
-  /* Listing the keys allocates one table of (keys * sizeof(JSPropertyEnum))
-   * bytes after counting them natively. A table larger than the items still
-   * allowed is refused softly (no fault, see sb_malloc), so an object with
-   * a million keys is rejected without materialising its key list. */
-  size_t left = GOLPO_QJS_MAX_VALUE_ITEMS - s->items;
+  /* Object properties do not count as items; they are bounded by bytes.
+   * Every property costs at least 5 bytes of output (`"":0` plus a comma,
+   * the braces paying for the last comma), so an object with n properties
+   * needs at least 5n + 1 bytes and at most (remaining - 1) / 5 can fit.
+   * This is checked BEFORE the keys are listed: listing allocates one table
+   * of (keys * sizeof(JSPropertyEnum)) bytes after counting them natively,
+   * and a table larger than that bound is refused softly (no fault, see
+   * sb_malloc), so an object with a million keys is rejected without
+   * materialising its key list. The bound is conservative: properties
+   * holding undefined (omitted from the output) are charged too. */
+  size_t remaining = GOLPO_QJS_MAX_VALUE_BYTES - s->len;
+  size_t left = remaining >= 1 ? (remaining - 1) / 5 : 0;
   sb->soft_cap = (left + 1) * sizeof(JSPropertyEnum);
   sb->soft_refused = false;
   int r = JS_GetOwnPropertyNames(
@@ -1011,20 +1018,21 @@ static int ser_object(ser *s, JSValueConst obj) {
   if (r < 0) {
     if (sb->soft_refused && sb->fault == GOLPO_QJS_OK) {
       clear_exception(ctx);
-      return ser_reject(s, GOLPO_QJS_REASON_TOO_MANY_ITEMS,
-                        GOLPO_QJS_DETAIL_NONE, "more than 5000 items");
+      return ser_reject(s, GOLPO_QJS_REASON_TOO_LARGE, GOLPO_QJS_DETAIL_NONE,
+                        "too many properties for 2 MiB of JSON");
     }
     return ser_engine_error(s, "object keys could not be listed");
   }
   if (n > left) {
     JS_FreePropertyEnum(ctx, tab, n);
-    return ser_reject(s, GOLPO_QJS_REASON_TOO_MANY_ITEMS,
-                      GOLPO_QJS_DETAIL_NONE, "more than 5000 items");
+    return ser_reject(s, GOLPO_QJS_REASON_TOO_LARGE, GOLPO_QJS_DETAIL_NONE,
+                      "too many properties for 2 MiB of JSON");
   }
-  s->items += n;
   int st = ser_put(s, "{", 1);
   bool first = true;
   for (uint32_t i = 0; st == ST_OK && i < n; i++) {
+    /* Omitted (undefined) properties visit no value: poll here too. */
+    if ((st = ser_poll(s)) != ST_OK) break;
     JSAtom atom = tab[i].atom;
     path_seg *seg = &s->path[s->path_len++];
     seg->kind = SEG_ATOM;
@@ -1438,7 +1446,7 @@ static int rd_value(reader *r, JSValue *out);
 static int rd_item(reader *r) {
   if (r->items >= GOLPO_QJS_MAX_VALUE_ITEMS) {
     return rd_reject(r, GOLPO_QJS_REASON_TOO_MANY_ITEMS, GOLPO_QJS_DETAIL_NONE,
-                     "more than 5000 items");
+                     "more than 5000 array elements");
   }
   r->items++;
   return ST_OK;
@@ -1531,9 +1539,9 @@ static int rd_object(reader *r, JSValue *out) {
         break;
       }
       r->p++;
+      /* Object properties are not items (bounded by the 2 MiB input). */
       JSValue v = JS_UNDEFINED;
-      st = rd_item(r);
-      if (st == ST_OK) st = rd_value(r, &v);
+      st = rd_value(r, &v);
       /* Define, never assign: no setter (including the __proto__ accessor
        * of Object.prototype) is consulted, and `__proto__` becomes an own
        * data property. */

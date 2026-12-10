@@ -596,8 +596,8 @@ void main() {
       _expectUsable(sb);
     });
 
-    test('items: 5000 pass, 5001 are refused, counted over the whole '
-        'value', () {
+    test('items: 5000 array elements pass, 5001 are refused, summed over '
+        'the whole value', () {
       final sb = _sandbox();
       expect(_out(sb, 'new Array(5000).fill(0)').code, GOLPO_QJS_OK);
       _expectRejected(
@@ -605,33 +605,32 @@ void main() {
         reason: GOLPO_QJS_REASON_TOO_MANY_ITEMS,
         path: r'$',
       );
-      const keys =
-          '(n) => { const o = {}; for (let i = 0; i < n; i++) o["k" + i] = i; '
-          'return o; }';
-      expect(_out(sb, '($keys)(5000)').code, GOLPO_QJS_OK);
-      _expectRejected(
-        _out(sb, '($keys)(5001)'),
-        reason: GOLPO_QJS_REASON_TOO_MANY_ITEMS,
-        path: r'$',
+      // Elements of nested arrays are summed: 2 + 2499 + 2499 = 5000.
+      expect(
+        _out(sb, '[new Array(2499).fill(0), new Array(2499).fill(0)]').code,
+        GOLPO_QJS_OK,
       );
-      // 2 properties + 2500 + 2498 elements = 5000.
+      _expectRejected(
+        _out(sb, '[new Array(2499).fill(0), new Array(2500).fill(0)]'),
+        reason: GOLPO_QJS_REASON_TOO_MANY_ITEMS,
+        path: r'$[1]',
+      );
+      // Object properties do not count: 2500 + 2500 elements under keys.
       expect(
         _out(
           sb,
-          '{a: new Array(2500).fill(0), b: new Array(2498).fill(0)}',
+          '{a: new Array(2500).fill(0), b: new Array(2500).fill(0)}',
         ).code,
         GOLPO_QJS_OK,
       );
       _expectRejected(
-        _out(sb, '{a: new Array(2500).fill(0), b: new Array(2499).fill(0)}'),
+        _out(sb, '{a: new Array(2500).fill(0), b: new Array(2501).fill(0)}'),
         reason: GOLPO_QJS_REASON_TOO_MANY_ITEMS,
         path: r'$.b',
       );
-      // Properties holding undefined are omitted but still counted:
-      // 2 + 4997 + 1 = 5000 passes, 2 + 4997 + 2 does not.
-      expect(_out(sb, '[new Array(4997).fill(0), {v: 1}]').code, GOLPO_QJS_OK);
+      // Holes count as elements.
       _expectRejected(
-        _out(sb, '[new Array(4997).fill(0), {u: undefined, v: 1}]'),
+        _out(sb, '[new Array(4998).fill(0), new Array(1)]'),
         reason: GOLPO_QJS_REASON_TOO_MANY_ITEMS,
         path: r'$[1]',
       );
@@ -644,6 +643,47 @@ void main() {
         ),
         reason: GOLPO_QJS_REASON_TOO_MANY_ITEMS,
         path: r'$[4]',
+      );
+      _expectUsable(sb);
+    });
+
+    test('a search page of 1,000 items with 6 fields each is accepted', () {
+      final sb = _sandbox();
+      final r = _out(
+        sb,
+        '{items: Array.from({length: 1000}, (_, i) => ({id: "b" + i, '
+        'title: "Title " + i, authors: ["Author"], narrators: ["Narrator"], '
+        'durationSeconds: 3600 + i, availability: "free"})), nextPage: "p2"}',
+      );
+      expect(r.code, GOLPO_QJS_OK, reason: '$r');
+      final page = r.value! as Map<String, Object?>;
+      expect(page['items'], hasLength(1000));
+      expect(page['nextPage'], 'p2');
+    });
+
+    test('objects without arrays are bounded only by bytes', () {
+      final sb = _sandbox(memoryLimit: 128 << 20);
+      const keys =
+          '(n, v) => { const o = {}; for (let i = 0; i < n; i++) o["k" + i] = v; '
+          'return o; }';
+      // 50,000 properties: far beyond 5,000, well within 2 MiB.
+      final wide = _out(sb, '($keys)(50000, 1)');
+      expect(wide.code, GOLPO_QJS_OK, reason: '$wide');
+      expect((wide.value! as Map).length, 50000);
+      // Real output over 2 MiB is refused as too large while writing.
+      _expectRejected(
+        _out(sb, '($keys)(100000, "x".repeat(20))'),
+        reason: GOLPO_QJS_REASON_TOO_LARGE,
+      );
+      // The key count is checked before listing, at 5 bytes per property:
+      // (2 MiB - 1) / 5 = 419430 properties may be listed.
+      const maxProps = (2 * _mib - 1) ~/ 5;
+      final omitted = _out(sb, '($keys)($maxProps, undefined)');
+      expect(omitted.json, '{}', reason: '$omitted');
+      _expectRejected(
+        _out(sb, '($keys)(${maxProps + 1}, undefined)'),
+        reason: GOLPO_QJS_REASON_TOO_LARGE,
+        path: r'$',
       );
       _expectUsable(sb);
     });
@@ -745,7 +785,7 @@ void main() {
       sw.stop();
       _expectRejected(
         r,
-        reason: GOLPO_QJS_REASON_TOO_MANY_ITEMS,
+        reason: GOLPO_QJS_REASON_TOO_LARGE,
         path: r'$.wrapper',
       );
       expect(sw.elapsed, lessThan(const Duration(seconds: 1)));
@@ -1088,16 +1128,19 @@ void main() {
       );
       String items(int a, int b) => jsonEncode([
         List.filled(a, 0),
-        {for (var i = 0; i < b; i++) 'k$i': i},
+        {
+          'wide': {for (var i = 0; i < 6000; i++) 'k$i': i},
+          'list': List.filled(b, 0),
+        },
       ]);
-      // 4000 elements + 1000 properties = 5000 (the argument list itself
-      // does not count).
+      // 4000 + 1000 elements = 5000; the 6000 properties and the argument
+      // list itself do not count.
       expect(sb.call('id', items(4000, 1000)).code, GOLPO_QJS_OK);
       _expectRejected(
         sb.call('echo', items(4000, 1001)),
         code: GOLPO_QJS_E_INVALID_ARGUMENT,
         reason: GOLPO_QJS_REASON_TOO_MANY_ITEMS,
-        path: r'$[1].k1000',
+        path: r'$[1].list[1000]',
       );
       // Exactly 2 MiB of argument text, echoed back as exactly 2 MiB.
       final exact = '["${'x' * (2 * _mib - 4)}"]';
