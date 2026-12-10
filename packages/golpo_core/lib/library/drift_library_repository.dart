@@ -498,6 +498,29 @@ class DriftLibraryRepository implements LibraryRepository {
     await _closeUp(row.parentId);
   });
 
+  @override
+  Future<DeletionImpact> deletionImpact(String id) async {
+    final row = await _row(id);
+    if (row == null) return const DeletionImpact(exists: false);
+    final bookIds = await _bookIdsUnder(id);
+    final folders = await _db
+        .customSelect(
+          'WITH RECURSIVE tree(id) AS ('
+          'SELECT id FROM items WHERE id = ?1 '
+          'UNION ALL SELECT i.id FROM items i JOIN tree t '
+          'ON i.parent_id = t.id) '
+          'SELECT count(*) AS n FROM items JOIN tree USING (id) '
+          'WHERE items.kind = ?2 AND items.id <> ?1',
+          variables: [Variable.withString(id), Variable.withString('folder')],
+        )
+        .getSingle();
+    return DeletionImpact(
+      exists: true,
+      bookIds: bookIds,
+      folderCount: folders.read<int>('n'),
+    );
+  }
+
   // -- helpers --------------------------------------------------------------
 
   /// Ids of the books at or below [id].

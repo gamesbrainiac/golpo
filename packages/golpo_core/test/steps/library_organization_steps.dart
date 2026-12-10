@@ -3,6 +3,7 @@
 /// implements it.
 library;
 
+import 'library_delete_steps.dart';
 import 'library_folder_steps.dart';
 import 'registry.dart';
 
@@ -15,6 +16,7 @@ void _pending(StepRegistry registry, String text) {
 /// Registers the steps of `features/library-organization` tagged `@domain`.
 void registerLibraryOrganizationSteps(StepRegistry registry) {
   registerLibraryFolderSteps(registry);
+  registerLibraryDeleteSteps(registry);
   for (final text in [
     'the current level has the books {string}, {string} and {string}',
     'the user binds the books {string}, {string} and {string}',
@@ -45,7 +47,6 @@ void registerLibraryOrganizationSteps(StepRegistry registry) {
     'the user marks the book {string} finished',
     'the book {string} shows {int}% progress',
     'the book {string} is listed under the {string} filter',
-    'the library holds the book {string} with an audio file',
     'the user changes the title of {string} to {string}',
     'the library lists the book {string}',
     'searching {string} lists the book {string}',
@@ -56,16 +57,6 @@ void registerLibraryOrganizationSteps(StepRegistry registry) {
     'the library holds the book {string} with a custom cover and an embedded cover',
     'the user removes the custom cover of {string}',
     'the book {string} shows its embedded cover',
-    'the library holds the book {string} with progress, a bookmark and an audio file',
-    'the user deletes the book {string} and confirms',
-    'the book {string} is no longer in the library',
-    'its progress and bookmark are removed',
-    'its audio file is removed from the device',
-    'the book {string} is loaded in the player',
-    'playback stops and the player unloads the book before its audio file is removed',
-    'the library holds the book {string} with an audio file that cannot be removed',
-    'the book {string} is still in the library',
-    'an error naming {string} is reported',
     'the library holds the book {string} whose files take {int} bytes',
     'the user opens the details of {string}',
     'the size of {string} is shown as {string}',

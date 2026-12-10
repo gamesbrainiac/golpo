@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/library/delete_flow.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/open_book.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
+import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/widgets/adaptive_columns.dart';
 import 'package:golpo/widgets/empty_state.dart';
@@ -167,25 +169,34 @@ class LibraryRow extends ConsumerWidget {
         final summary =
             ref.watch(folderSummaryProvider(folder)).value ??
             FolderSummary.empty;
-        return FolderRow(
+        return RowWithActions(
           title: folder.title,
-          bookCount: summary.bookCount,
-          playedFraction: summary.playedFraction,
-          onTap: () => context.push(libraryFolderLocation(folder.id)),
+          onDelete: () => unawaited(confirmAndDelete(context, ref, folder)),
+          child: FolderRow(
+            title: folder.title,
+            bookCount: summary.bookCount,
+            playedFraction: summary.playedFraction,
+            onTap: () => context.push(libraryFolderLocation(folder.id)),
+          ),
         );
       case final LibraryBook book:
         final coverPath = book.coverPath;
-        return BookRow(
+        return RowWithActions(
           title: book.title,
-          author: book.author,
-          sourceLabel: sourceLabelFor(book.sourceId),
-          imageBytes: coverPath == null
-              ? null
-              : ref.watch(coverBytesProvider(coverPath)).value,
-          progress:
-              ref.watch(bookRowProvider(book)).value ?? const BookNotStarted(),
-          availability: ref.watch(bookAvailabilityProvider(book.id)).value,
-          onTap: () => unawaited(openBook(context, ref, book)),
+          onDelete: () => unawaited(confirmAndDelete(context, ref, book)),
+          child: BookRow(
+            title: book.title,
+            author: book.author,
+            sourceLabel: sourceLabelFor(book.sourceId),
+            imageBytes: coverPath == null
+                ? null
+                : ref.watch(coverBytesProvider(coverPath)).value,
+            progress:
+                ref.watch(bookRowProvider(book)).value ??
+                const BookNotStarted(),
+            availability: ref.watch(bookAvailabilityProvider(book.id)).value,
+            onTap: () => unawaited(openBook(context, ref, book)),
+          ),
         );
     }
   }
