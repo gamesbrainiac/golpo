@@ -7,6 +7,7 @@ import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/open_book.dart';
+import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
@@ -181,9 +182,13 @@ class LibraryRow extends ConsumerWidget {
         );
       case final LibraryBook book:
         final coverPath = book.coverPath;
+        final availability = ref.watch(bookAvailabilityProvider(book.id)).value;
         return RowWithActions(
           title: book.title,
           onDelete: () => unawaited(confirmAndDelete(context, ref, book)),
+          onLocate: availability == null || availability.isAvailable
+              ? null
+              : () => unawaited(locateMissingFiles(context, ref, book)),
           child: BookRow(
             title: book.title,
             author: book.author,
@@ -194,7 +199,7 @@ class LibraryRow extends ConsumerWidget {
             progress:
                 ref.watch(bookRowProvider(book)).value ??
                 const BookNotStarted(),
-            availability: ref.watch(bookAvailabilityProvider(book.id)).value,
+            availability: availability,
             onTap: () => unawaited(openBook(context, ref, book)),
           ),
         );

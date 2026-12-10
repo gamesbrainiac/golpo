@@ -20,14 +20,14 @@ void main() {
         tester,
         'File missing',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Relocate the file''', (tester) async {
       await theUserPicksAReplacementFileForAMissingBook(tester);
       await theBookIsReconnectedAndKeepsItsProgressAndMetadata(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Remove the entry''', (tester) async {
       await theUserChoosesToRemoveAMissingBook(tester);
       await itsEntryAndProgressAreDeleted(tester);
-    }, tags: ['wip']);
+    });
   });
 }

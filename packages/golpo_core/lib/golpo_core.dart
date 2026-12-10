@@ -44,6 +44,7 @@ export 'library/models.dart';
 export 'library/normalize.dart';
 export 'library/progress_store.dart';
 export 'library/relative_path.dart';
+export 'library/relocate/library_relocator.dart';
 export 'library/settings_store.dart';
 export 'library/storage_root.dart';
 export 'library/tag_metadata_reader.dart';

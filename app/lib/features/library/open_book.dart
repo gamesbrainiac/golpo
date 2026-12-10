@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/book_launcher_provider.dart';
+import 'package:golpo/features/library/delete_flow.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
+import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/player/full_screen_player.dart'
     show playerRoutePath;
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
@@ -37,7 +39,7 @@ Future<void> openBook(
   final status = await _checkedStatus(ref, book.id);
   if (!context.mounted) return;
   if (status == AvailabilityStatus.missing) {
-    await showMissingFileDialog(context, title: book.title);
+    await _showRecovery(context, ref, book);
     return;
   }
   final result = await launcher.open(book.id);
@@ -46,11 +48,28 @@ Future<void> openBook(
     case BookLaunchResult.opened:
       _showPlayer(context);
     case BookLaunchResult.missingFiles:
-      await showMissingFileDialog(context, title: book.title);
+      await _showRecovery(context, ref, book);
     case BookLaunchResult.notFound:
       // The book was deleted meanwhile; its row is going away.
       break;
   }
+}
+
+/// The recovery dialog of [book] with its actions: find the files again
+/// (the picker and copy of `locateMissingFiles`) or remove the book (the
+/// delete confirmation of `confirmAndDelete`, so every destructive action
+/// asks the same way).
+Future<void> _showRecovery(
+  BuildContext context,
+  WidgetRef ref,
+  LibraryBook book,
+) {
+  return showMissingFileDialog(
+    context,
+    title: book.title,
+    onLocate: () => unawaited(locateMissingFiles(context, ref, book)),
+    onRemove: () => unawaited(confirmAndDelete(context, ref, book)),
+  );
 }
 
 /// The routers that have a full-screen player pushed by [_showPlayer] still
@@ -89,43 +108,63 @@ Future<AvailabilityStatus> _checkedStatus(WidgetRef ref, String bookId) async {
 /// Explains that the files of [title] are gone and offers the recovery
 /// choices of the spec: find the file again, remove the entry, or cancel.
 ///
-/// Finding the file and removing the entry arrive with the missing-file
-/// actions task (add-library 1.10, LIB-110), which enables them here; until
-/// then they are shown disabled so the choices are visible and Cancel is the
-/// only live action.
+/// A choice closes the dialog and then calls [onLocate] or [onRemove]; a
+/// choice without a callback is shown disabled. Each action is labelled for
+/// a screen reader with the book it acts on.
 Future<void> showMissingFileDialog(
   BuildContext context, {
   required String title,
   VoidCallback? onLocate,
   VoidCallback? onRemove,
 }) {
+  const minimum = Size(48, 48);
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      key: missingFileDialogKey,
-      title: const Text('File missing'),
-      content: Text(
-        'The audio files of "$title" are not on this device any more. '
-        'Your place in the book is kept.',
-      ),
-      actions: [
-        TextButton(
-          key: missingFileLocateKey,
-          onPressed: onLocate,
-          child: const Text('Find the file'),
+    builder: (dialogContext) {
+      VoidCallback? closeThen(VoidCallback? action) {
+        if (action == null) return null;
+        return () {
+          Navigator.of(dialogContext).pop();
+          action();
+        };
+      }
+
+      return AlertDialog(
+        key: missingFileDialogKey,
+        scrollable: true,
+        title: Semantics(header: true, child: const Text('File missing')),
+        content: Text(
+          'The audio files of "$title" are not on this device any more. '
+          'Your place in the book is kept.',
         ),
-        TextButton(
-          key: missingFileRemoveKey,
-          onPressed: onRemove,
-          child: const Text('Remove from library'),
-        ),
-        TextButton(
-          key: missingFileCancelKey,
-          autofocus: true,
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Cancel'),
-        ),
-      ],
-    ),
+        actions: [
+          TextButton(
+            key: missingFileLocateKey,
+            style: TextButton.styleFrom(minimumSize: minimum),
+            onPressed: closeThen(onLocate),
+            child: Text(
+              'Find the file',
+              semanticsLabel: 'Find the file for $title',
+            ),
+          ),
+          TextButton(
+            key: missingFileRemoveKey,
+            style: TextButton.styleFrom(minimumSize: minimum),
+            onPressed: closeThen(onRemove),
+            child: Text(
+              'Remove from library',
+              semanticsLabel: 'Remove $title from library',
+            ),
+          ),
+          TextButton(
+            key: missingFileCancelKey,
+            autofocus: true,
+            style: TextButton.styleFrom(minimumSize: minimum),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      );
+    },
   );
 }

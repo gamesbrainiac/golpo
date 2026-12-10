@@ -13,6 +13,19 @@ final class TestFileSystem implements ImportFileSystem {
   /// Absolute paths of directories that were created explicitly.
   final Set<String> directories = {};
 
+  /// Contents of files that have some (picked files, copies); a file without
+  /// an entry here counts as one byte long and reads as empty.
+  final Map<String, Uint8List> data = {};
+
+  /// Called after a rename succeeded, with both paths.
+  void Function(String from, String to)? onRename;
+
+  /// Adds the file [path] holding [bytes].
+  void addFileWithBytes(String path, List<int> bytes) {
+    files.add(path);
+    data[path] = Uint8List.fromList(bytes);
+  }
+
   /// Paths passed to [delete], in order.
   final List<String> deleted = [];
 
@@ -31,7 +44,7 @@ final class TestFileSystem implements ImportFileSystem {
   @override
   Future<ImportEntryInfo?> stat(String path) async {
     if (files.contains(path)) {
-      return const ImportEntryInfo(isFile: true, sizeBytes: 1);
+      return ImportEntryInfo(isFile: true, sizeBytes: data[path]?.length ?? 1);
     }
     if (_isDirectory(path)) {
       return const ImportEntryInfo(isFile: false, sizeBytes: 0);
@@ -52,6 +65,7 @@ final class TestFileSystem implements ImportFileSystem {
       }
     }
     files.removeWhere((f) => f == path || f.startsWith('$path/'));
+    data.removeWhere((f, _) => f == path || f.startsWith('$path/'));
     directories.removeWhere((d) => d == path || d.startsWith('$path/'));
   }
 
@@ -71,27 +85,66 @@ final class TestFileSystem implements ImportFileSystem {
     if (!files.add(path)) {
       throw ImportIoException(ImportIoErrorKind.alreadyExists, path);
     }
-    return _NoopWriter();
+    final bytes = BytesBuilder(copy: false);
+    return _CollectingWriter(bytes, () => data[path] = bytes.takeBytes());
   }
 
   @override
   Future<String> resolveLinks(String path) async => path;
 
   @override
-  Future<ChunkReader> openRead(String path) =>
-      throw UnimplementedError('openRead');
+  Future<ChunkReader> openRead(String path) async {
+    if (!files.contains(path)) {
+      throw ImportIoException(ImportIoErrorKind.notFound, path);
+    }
+    return _BytesReader(data[path] ?? Uint8List(0));
+  }
 
   @override
-  Future<void> rename(String from, String to) =>
-      throw UnimplementedError('rename');
+  Future<void> rename(String from, String to) async {
+    if (!files.remove(from)) {
+      throw ImportIoException(ImportIoErrorKind.notFound, from);
+    }
+    files.add(to);
+    final bytes = data.remove(from);
+    if (bytes != null) data[to] = bytes;
+    onRename?.call(from, to);
+  }
 }
 
-final class _NoopWriter implements ChunkWriter {
+final class _CollectingWriter implements ChunkWriter {
+  _CollectingWriter(this._bytes, this._onClose);
+
+  final BytesBuilder _bytes;
+  final void Function() _onClose;
+
   @override
-  Future<void> write(Uint8List buffer, int length) async {}
+  Future<void> write(Uint8List buffer, int length) async =>
+      _bytes.add(Uint8List.sublistView(buffer, 0, length));
 
   @override
   Future<void> flush() async {}
+
+  @override
+  Future<void> close() async => _onClose();
+}
+
+final class _BytesReader implements ChunkReader {
+  _BytesReader(this._bytes);
+
+  final Uint8List _bytes;
+  int _position = 0;
+
+  @override
+  Future<int> readInto(Uint8List buffer, int length) async {
+    final n = (_bytes.length - _position).clamp(0, length);
+    buffer.setRange(0, n, _bytes, _position);
+    _position += n;
+    return n;
+  }
+
+  @override
+  Future<void> setPosition(int position) async => _position = position;
 
   @override
   Future<void> close() async {}

@@ -7,17 +7,27 @@ const rowActionsKey = ValueKey('row-actions');
 /// Key of the Delete entry of the actions menu.
 const rowDeleteKey = ValueKey('row-action-delete');
 
+/// Key of the "Find the file" entry of a missing or partly missing book.
+const rowLocateKey = ValueKey('row-action-locate');
+
+/// Key of the "Remove from library" entry of a missing or partly missing
+/// book (it deletes through the same confirmation as Delete).
+const rowRemoveKey = ValueKey('row-action-remove');
+
 /// A library row with a trailing actions menu beside it.
 ///
 /// The menu is a separate, labelled control of at least 44 points, outside
 /// the row's own tap target (the row itself stays one semantic node), so a
-/// screen reader reaches "Actions for Dune" next to the row. Today it holds
-/// Delete; the other item actions join it as their tasks land.
+/// screen reader reaches "Actions for Dune" next to the row. It holds Delete;
+/// a book with missing files (see [onLocate]) gets "Find the file" and
+/// "Remove from library" instead, and the other item actions join as their
+/// tasks land.
 class RowWithActions extends StatelessWidget {
   const RowWithActions({
     super.key,
     required this.title,
     required this.onDelete,
+    this.onLocate,
     required this.child,
   });
 
@@ -26,6 +36,11 @@ class RowWithActions extends StatelessWidget {
 
   /// Called when Delete is chosen from the menu.
   final VoidCallback onDelete;
+
+  /// Called when "Find the file" is chosen. Set only for a book with missing
+  /// files; it then replaces Delete with "Remove from library" (the same
+  /// delete, worded for what the user sees).
+  final VoidCallback? onLocate;
 
   /// The row.
   final Widget child;
@@ -43,18 +58,43 @@ class RowWithActions extends StatelessWidget {
           iconSize: 24,
           constraints: const BoxConstraints(minWidth: 160),
           itemBuilder: (context) => [
-            PopupMenuItem<void>(
-              key: rowDeleteKey,
-              onTap: onDelete,
-              child: Semantics(
-                label: 'Delete $title',
-                excludeSemantics: true,
-                child: const Text('Delete'),
+            if (onLocate != null) ...[
+              _item(
+                key: rowLocateKey,
+                onTap: onLocate!,
+                label: 'Find the file for $title',
+                text: 'Find the file',
               ),
-            ),
+              _item(
+                key: rowRemoveKey,
+                onTap: onDelete,
+                label: 'Remove $title from library',
+                text: 'Remove from library',
+              ),
+            ] else
+              _item(
+                key: rowDeleteKey,
+                onTap: onDelete,
+                label: 'Delete $title',
+                text: 'Delete',
+              ),
           ],
         ),
       ],
+    );
+  }
+
+  PopupMenuItem<void> _item({
+    required Key key,
+    required VoidCallback onTap,
+    required String label,
+    required String text,
+  }) {
+    return PopupMenuItem<void>(
+      key: key,
+      onTap: onTap,
+      height: 48,
+      child: Semantics(label: label, excludeSemantics: true, child: Text(text)),
     );
   }
 }
