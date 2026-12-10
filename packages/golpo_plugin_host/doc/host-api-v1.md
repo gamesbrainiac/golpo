@@ -185,9 +185,11 @@ async function getDownload(id) {
 
 - Arguments: none.
 - Returns: nothing. The host ignores the result.
-- Errors: any of the five codes. After `signOut` resolves, the spec
-  says the host wipes the plugin's secure storage. The wipe is a later
-  task (the code comment names task 4.7).
+- Errors: any of the five codes. After `signOut` returns, fails or
+  times out, the host wipes the plugin's secure storage
+  (`PluginAccountService.signOut`). The wipe runs even when the plugin's
+  own `signOut` failed, so a plugin cannot keep tokens the user asked to
+  remove. `host.storage` and settings are kept.
 
 Excerpt from the fixture:
 
