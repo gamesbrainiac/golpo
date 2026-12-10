@@ -122,6 +122,8 @@ agents:
   lib-110: { model: sonnet, role: builder }
   plg-211: { model: opus, role: builder }
   ply-310: { model: sonnet, role: builder }
+  ply-210: { model: sonnet, role: builder }
+  ply-501: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2841,17 +2843,21 @@ Log:
 - 2026-12-10T02:30:51Z ply-205: done
 
 ### PLY-206 Define `OutputRoute`, `OutputRouteSource`, the output kind icons and a fake route source in `packages/golpo_core/lib/playback/output/` and `app/lib/features/audio_output/`, and add the route observation provider (kind, device name, availability) that feeds the output icon and its accessible label; picking outputs belongs to group 7
-status: backlog
+status: ready
 depends: PLY-203
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
+updated: 2026-12-10T04:21:34Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/playback/output` passes (route scenarios with the fake route source)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T04:21:34Z lead: moved to ready
 
 ### PLY-207 Add the Android 13 notification permission flow (ask once at first play, keep playing when denied)
 status: done
@@ -2914,17 +2920,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-210 Add Gherkin scenarios to `features/playback-background/` for the Android media notification, iOS lock-screen controls, tap-to-open, configured intervals and permission-denied behaviour, with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: ply-210
+lease: 2026-12-10T05:06:48Z
 depends: PLY-201
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
+updated: 2026-12-10T04:21:48Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` shows the new scenarios red and traceability lists none missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T04:20:44Z lead: moved to ready
+- 2026-12-10T04:21:48Z ply-210: claimed
 
 ### PLY-211 Implement the Android media notification content and actions (title, "Chapter N · Author", cover, output kind icon described by the device name, seek bar, previous, rewind, play or pause, forward, next, with add bookmark in the overflow) with interval-aware labels and tap-to-open in `app/lib/platform/audio/` and `app/android/`
 status: backlog
@@ -3161,24 +3174,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-310 Build the playback settings screen (skip intervals, smart rewind and step table, auto-play next, mixing with other audio, Android-only boost) in `app/lib/features/player/` with labels and 44 pt targets
-status: doing
+status: done
 agent: ply-310
-lease: 2026-12-10T04:52:25Z
 depends: PLY-302, PLY-105, PLY-108
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
-updated: 2026-12-10T04:07:25Z
+updated: 2026-12-10T04:27:18Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (settings scenarios)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (settings scenarios)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T04:07:11Z lead: moved to ready
 - 2026-12-10T04:07:25Z ply-310: claimed
+- 2026-12-10T04:18:09Z ply-310: heartbeat
+- 2026-12-10T04:27:17Z ply-310: checked acceptance item 1
+- 2026-12-10T04:27:18Z ply-310: checked acceptance item 2
+- 2026-12-10T04:27:18Z ply-310: playback settings screen built; make check green; commit 85f8e66 plus merge of main
+- 2026-12-10T04:27:18Z ply-310: done
 
 ### PLY-311 Build the queue UI (add to queue from library row actions and the player, list, move up and down, clear with confirmation)
 status: backlog
@@ -3424,17 +3441,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-501 Write `features/bookmarks/*.feature` for every bookmarks scenario (tag @bookmarks) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: ply-501
+lease: 2026-12-10T05:06:50Z
 depends: PLY-101
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, bookmarks
+updated: 2026-12-10T04:21:50Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` shows new scenarios red and traceability complete
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T04:20:44Z lead: moved to ready
+- 2026-12-10T04:21:50Z ply-501: claimed
 
 ### PLY-502 Add the Drift bookmarks table with a cascade on book delete, its migration registered through the library registration API and `BookmarkService` with add, edit, delete and duplicate guard
 status: backlog
@@ -4457,12 +4481,12 @@ Log:
 ### PLG-211 Implement secret redaction applied before storage and export (secure-storage values, Authorization/Cookie/Set-Cookie, token-like query parameters, content keys)
 status: doing
 agent: plg-211
-lease: 2026-12-10T04:49:08Z
+lease: 2026-12-10T05:10:37Z
 depends: PLG-210
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-10T04:04:08Z
+updated: 2026-12-10T04:25:37Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.11. Model tier: opus.
 
@@ -4473,6 +4497,7 @@ Acceptance:
 Log:
 - 2026-12-10T04:03:56Z lead: moved to ready
 - 2026-12-10T04:04:08Z plg-211: claimed
+- 2026-12-10T04:25:37Z plg-211: heartbeat
 
 ### PLG-212 Sandbox-escape security tests: enumerate all reachable globals against an allowlist snapshot, attempt fs/module/network/eval escalation, cross-plugin globals and prototype pollution
 status: backlog
