@@ -1,0 +1,31 @@
+{
+  "id": "org.golpo.librivox",
+  "name": "LibriVox",
+  "version": "0.1.0",
+  "author": {
+    "name": "Golpo"
+  },
+  "description": "Free public-domain audiobooks from the LibriVox catalogue: search, details and per-chapter downloads. No account.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search",
+    "source"
+  ],
+  "permissions": {
+    "network": [
+      "librivox.org",
+      "archive.org",
+      "*.archive.org",
+      "*.us.archive.org"
+    ],
+    "secureStorage": false
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": ""
+  },
+  "icon": {
+    "file": "icon.svg",
+    "sha256": "177562526412ff0d929bf42310ae8ab17ed16eac4f66d47a835bfff48831f48d"
+  }
+}

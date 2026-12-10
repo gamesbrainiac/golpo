@@ -15,7 +15,6 @@ Feature: LibriVox package and permissions
     When a file URL on "archive.org" redirects to "https://ia800204.us.archive.org/"
     Then the host's per-hop check accepts the redirect because "*.us.archive.org" is declared
 
-  @wip @REF-202
   Scenario: No account entry points
     Given the LibriVox plugin is loaded on the harness
     When the plugin is loaded

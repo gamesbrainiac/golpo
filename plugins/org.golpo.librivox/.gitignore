@@ -1,0 +1,10 @@
+node_modules/
+# Local builds: the bundle, the signature and packages made by scripts/sign-dev.sh.
+plugin.js
+signature
+dist/
+*.golpo
+# Development signing key (generated on first use by scripts/sign-dev.sh). Never commit it.
+.dev-keys/
+*.key
+*.key.pub
