@@ -4973,17 +4973,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-312 Write the "Plugin-set User-Agent" scenarios and the embedded-private-address and cross-host Authorization scenarios into `features/plugin-host-api/host_services.feature` tagged `@wip 3.13`
-status: backlog
+status: done
+agent: plg-312
 depends: PLG-301
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
+updated: 2026-12-10T09:03:12Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports them covered or deferred and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports them covered or deferred and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-10T09:00:31Z plg-312: claimed
+- 2026-12-10T09:02:45Z plg-312: checked acceptance item 1
+- 2026-12-10T09:02:47Z plg-312: checked acceptance item 2
+- 2026-12-10T09:02:59Z plg-312: All four scenarios already written by PLG-301 with @wip @PLG-313; verified, no change needed
+- 2026-12-10T09:03:12Z plg-312: done
 
 ### PLG-313 Write the fetch-safety vectors `tools/plugin-fixtures/vectors/fetch-safety.json` (addresses including IPv4-mapped and NAT64, redirect chains, header cases, User-Agent values) consumed by the network policy tests, remove `@wip` from the 3.12 scenarios and turn them green
 status: backlog
@@ -5520,12 +5529,12 @@ Log:
 ### PLG-506 Implement the update path shared by bundled-version, link and same-id installs: pinned-key match, unsigned never replacing signed, downgrade refusal, and permission-diff computation (including sign-in domains) that holds the old version until re-consent
 status: doing
 agent: plg-506
-lease: 2026-12-10T09:29:17Z
+lease: 2026-12-10T09:45:18Z
 depends: PLG-502, PLG-504
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-10T08:44:17Z
+updated: 2026-12-10T09:00:18Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.6. Model tier: opus.
 
@@ -5536,6 +5545,7 @@ Acceptance:
 Log:
 - 2026-12-10T08:42:20Z lead: moved to ready
 - 2026-12-10T08:44:17Z plg-506: claimed
+- 2026-12-10T09:00:18Z plg-506: heartbeat
 
 ### PLG-507 Apply revocations from the shipped list at launch, persist them, and lock the plugin as disabled with the reason
 status: backlog
