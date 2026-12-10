@@ -79,6 +79,8 @@ Future<PluginRuntime> _plugin(ScenarioContext ctx) async {
       sha256: hexOf(const DartSha256().hashSync(file.readAsBytesSync()).bytes),
       apiVersion: declared is ApiVersion ? declared : const ApiVersion(1, 0),
       networkDomains: const ['example.org'],
+      // Set by "a plugin without the {string} permission" (PLG-307).
+      secureStorage: ctx['secureStorage'] == true,
     ),
     hostApi: HostApiSurface(
       supported: host is HostApiSupport ? host : hostSupportedApi,

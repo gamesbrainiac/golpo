@@ -10,8 +10,9 @@
 /// {string}", "a plugin declares apiVersion {string}") are reused, not
 /// redefined. The host-object steps of PLG-302 are real and live in
 /// `host_object_steps.dart`; the fetch steps PLG-303 made real live in
-/// `secure_fetch_steps.dart`, and the key-value storage steps of PLG-306 in
-/// `storage_steps.dart`.
+/// `secure_fetch_steps.dart`, the key-value storage steps of PLG-306 in
+/// `storage_steps.dart`, and the secure-storage steps of PLG-307 in
+/// `secure_storage_steps.dart`.
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
@@ -20,9 +21,7 @@ import 'package:golpo_bdd/golpo_bdd.dart';
 /// and `{int}` marking parameters. Keywords are not part of a match.
 const _pluginHostApiSteps = <String>[
   // Host object and versioning (the rest are in host_object_steps.dart).
-  'a plugin without the {string} permission',
   'a plugin that does not declare the {string} capability',
-  'it is undefined',
   'no sign-in sheet can be opened by that plugin',
   // Fetch.
   'a plugin allowed to fetch from {string} and {string}',
@@ -37,14 +36,8 @@ const _pluginHostApiSteps = <String>[
   'plugin {string} is sent a cookie by {string}',
   'plugin {string} fetches {string}',
   'the request from plugin {string} carries no cookie from plugin {string}',
-  // Key-value storage: see storage_steps.dart.
-  // Secure storage.
-  'an account plugin with the {string} permission',
-  'the plugin sets the secure key {string} to a token',
-  'the value is stored in the platform secure store',
-  'the value is not in the app database or plugin storage',
-  'plugin {string} has stored the secure key {string}',
-  'a different plugin with secure storage reads the secure key {string}',
+  // Key-value and secure storage: see storage_steps.dart and
+  // secure_storage_steps.dart.
   // Settings.
   'a plugin that declares the setting {string} with the default {string}',
   'the user has never changed {string}',

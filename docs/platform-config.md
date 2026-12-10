@@ -54,6 +54,20 @@ No manifest change and no permission. The activity stays `singleTop`, which is w
 | Add bookmark | `PlaybackState` custom action `addBookmark` -> `GolpoAudioHandler.customAction` -> `BookmarkService.add` | Works in the background and with no activity; the icon switches to the check mark for 3 seconds |
 | Tap | `PendingIntent` of audio_service to `MainActivity` with action `com.ryanheise.audioservice.NOTIFICATION_CLICK` | Dart opens the player in `notification_taps.dart` |
 
+## Plugin secure storage (PLG-307)
+
+`host.secureStorage` (design D6) is stored with `flutter_secure_storage` 11.2.0 (pinned in `app/pubspec.yaml`; Android code and Google Tink 1.23.0 inside it, iOS through `flutter_secure_storage_darwin` 0.4.3). The adapter is `app/lib/platform/secure_storage/flutter_secure_key_value_store.dart`; the service, namespacing and quota are in `packages/golpo_plugin_host/lib/src/services/secure_storage_service.dart`. No permission is added: the package's Android manifest is empty.
+
+| Platform | Where | Setting | Why |
+|---|---|---|---|
+| iOS | Keychain, generic passwords, service `me.nafiulis.golpo.secure-storage` | `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable` false | Readable by background plugin work after the first unlock; never synced to iCloud Keychain; never restored to another device |
+| Android | `shared_prefs/FlutterSecureStorage.xml` (AES-GCM values), `FlutterSecureKeyStorage.xml` (the AES key wrapped by a non-exportable Android Keystore RSA key), `FlutterSecureStorageConfiguration*.xml` | `resetOnError: false`, default file names, no biometrics | The package default would delete every stored item after one error |
+| Android manifest | `<application android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules">` | Both files exclude the four files above (Auto Backup on Android 11 and lower; cloud backup and device-to-device transfer on 12 and higher). Only excludes are listed, so all other app data is backed up as before (audio and covers are task LIB-119) | Values never leave the device; a restored wrapped key could not be unwrapped on new hardware anyway |
+
+Asserted by `app/test/platform/config_assertions_test.dart` (backup rules) and `app/test/platform/secure_storage/flutter_secure_key_value_store_test.dart` (options). Not observable without a device: that the keychain items really carry the accessibility class and are absent after restoring a backup to another device, that `adb shell bmgr backupnow` and a device-to-device transfer leave the `FlutterSecureStorage*.xml` files out, and how the keychain behaves before the first unlock after a restart (expected: `rate-limited` reason `secure-storage-locked`).
+
+iOS keeps keychain items when the app is deleted. Plugin management must therefore call `PluginSecureStorageService.deleteForPlugin` before every fresh install of a plugin id (not only on removal), so a new plugin never inherits an old one's tokens.
+
 ## Deliberately absent
 
 `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` (use the system file picker), `RECORD_AUDIO`, any location permission, `SYSTEM_ALERT_WINDOW`. No Bluetooth or local-network iOS usage strings yet (Cast is a later task).
