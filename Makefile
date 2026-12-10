@@ -55,3 +55,14 @@ trace: ## Check spec scenarios have feature scenarios
 
 check: ## Run every local gate (format, analyze, test, bdd, trace)
 	tools/check.sh
+
+# --- TXT-412: Project Gutenberg release gate (start) ---
+# Bundling refuses while the owner's sign-off in plugins/org.golpo.gutenberg/POLICY.md is missing.
+# The bundling script itself is add-reference-plugins task 2.9 (tools/bundle-plugins.sh); until it
+# exists this target only runs the gate. Tasks 2.9 and add-companion-texts 4.13 should call the
+# gate per plugin instead, so that only the Gutenberg plugin's inclusion is gated.
+.PHONY: bundle-plugins
+bundle-plugins: ## Bundle first-party plugins into app/assets/plugins (refuses without the Gutenberg policy sign-off)
+	tools/guardrails/gutenberg-policy-signoff.sh
+	@if [ -x tools/bundle-plugins.sh ]; then tools/bundle-plugins.sh; else echo "no plugin bundling script yet (add-reference-plugins 2.9 adds tools/bundle-plugins.sh)"; fi
+# --- TXT-412: Project Gutenberg release gate (end) ---

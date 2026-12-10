@@ -73,4 +73,11 @@ else
   status=1
 fi
 
+if sh "$REPO_ROOT/tools/guardrails/test/gutenberg-policy-signoff_test.sh"; then
+  echo "gutenberg policy sign-off gate: PASS"
+else
+  echo "gutenberg policy sign-off gate: FAIL"
+  status=1
+fi
+
 exit "$status"
