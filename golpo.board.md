@@ -126,6 +126,8 @@ agents:
   ply-501: { model: sonnet, role: builder }
   plg-302: { model: opus, role: builder }
   plg-213: { model: sonnet, role: builder }
+  ply-502: { model: sonnet, role: builder }
+  ply-206: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2845,21 +2847,27 @@ Log:
 - 2026-12-10T02:30:51Z ply-205: done
 
 ### PLY-206 Define `OutputRoute`, `OutputRouteSource`, the output kind icons and a fake route source in `packages/golpo_core/lib/playback/output/` and `app/lib/features/audio_output/`, and add the route observation provider (kind, device name, availability) that feeds the output icon and its accessible label; picking outputs belongs to group 7
-status: ready
+status: done
+agent: ply-206
 depends: PLY-203
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
-updated: 2026-12-10T04:21:34Z
+updated: 2026-12-10T04:43:41Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/playback/output` passes (route scenarios with the fake route source)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/playback/output` passes (route scenarios with the fake route source)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T04:21:34Z lead: moved to ready
+- 2026-12-10T04:43:40Z ply-206: claimed
+- 2026-12-10T04:43:40Z ply-206: checked acceptance item 1
+- 2026-12-10T04:43:41Z ply-206: checked acceptance item 2
+- 2026-12-10T04:43:41Z ply-206: route model, fake, audio_session source, provider, player output control; 2 scenarios green
+- 2026-12-10T04:43:41Z ply-206: done
 
 ### PLY-207 Add the Android 13 notification permission flow (ask once at first play, keep playing when denied)
 status: done
@@ -3469,17 +3477,24 @@ Log:
 - 2026-12-10T04:34:30Z ply-501: done
 
 ### PLY-502 Add the Drift bookmarks table with a cascade on book delete, its migration registered through the library registration API and `BookmarkService` with add, edit, delete and duplicate guard
-status: backlog
+status: doing
+agent: ply-502
+lease: 2026-12-10T05:24:25Z
 depends: PLY-501, PLY-102, LIB-117
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, bookmarks
+updated: 2026-12-10T04:39:25Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags bookmarks` passes (service unit tests and a migration test pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T04:39:10Z lead: moved to ready
+- 2026-12-10T04:39:25Z ply-502: claimed
 
 ### PLY-503 Add automatic bookmarks on play and long skip with the 20 item cap and settings
 status: backlog
