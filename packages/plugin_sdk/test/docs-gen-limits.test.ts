@@ -46,11 +46,11 @@ afterEach(() => {
 function repo(): { docs: string; limits: string; fragment: (name: string) => string } {
   const docs = join(scratch, 'docs', 'plugins');
   mkdirSync(join(docs, 'reference'), { recursive: true });
-  for (const name of ['_trust-levels.md', '_consent-text.md']) cpSync(join(realDocs, 'reference', name), join(docs, 'reference', name));
   const sdk = join(scratch, 'packages', 'plugin_sdk');
+  cpSync(join(sdkDir, 'src', 'docs', 'fragments'), join(sdk, 'src', 'docs', 'fragments'), { recursive: true });
   cpSync(join(sdkDir, 'types'), join(sdk, 'types'), { recursive: true });
   cpSync(join(sdkDir, 'policy', 'limits.json'), join(sdk, 'policy', 'limits.json'));
-  return { docs, limits: join(sdk, 'policy', 'limits.json'), fragment: (name) => join(docs, 'reference', name) };
+  return { docs, limits: join(sdk, 'policy', 'limits.json'), fragment: (name) => join(sdk, 'src', 'docs', 'fragments', name) };
 }
 
 function editJson(path: string, change: (limits: Record<string, Record<string, unknown>>) => void): void {
@@ -264,7 +264,7 @@ describe('the generator', () => {
 
   it('stops when the consent fragment lacks a capability', () => {
     const { docs, fragment } = repo();
-    const file = fragment('_consent-text.md');
+    const file = fragment('consent-text.md');
     writeFileSync(file, readFileSync(file, 'utf8').replace('| `texts` |', '| `textz` |'));
     const result = run([], docs);
     expect(result.code).toBe(1);
@@ -273,7 +273,7 @@ describe('the generator', () => {
 
   it('stops when the trust fragment is missing', () => {
     const { docs, fragment } = repo();
-    rmSync(fragment('_trust-levels.md'));
+    rmSync(fragment('trust-levels.md'));
     expect(() => generateLimitsPage(layoutFor(docs))).toThrow(GenError);
   }, SLOW);
 
@@ -395,8 +395,8 @@ describe('trust levels', () => {
     if (!sources.every((file) => existsSync(file))) return;
     const corpus = sources.map((file) => readFileSync(file, 'utf8')).join('\n').replace(/\\'/g, "'").replace(/\s+/g, ' ').replace(/["'] ["']/g, '');
     let checked = 0;
-    for (const name of ['_trust-levels.md', '_consent-text.md']) {
-      const text = readFileSync(join(realDocs, 'reference', name), 'utf8');
+    for (const name of ['trust-levels.md', 'consent-text.md']) {
+      const text = readFileSync(join(sdkDir, 'src', 'docs', 'fragments', name), 'utf8');
       for (const match of text.matchAll(/"([^"]+)"/g)) {
         const quoted = (match[1] ?? '').replace(/\.$/, '');
         // A quoted text is a whole text of the app, or a start of one that carries a name after it.

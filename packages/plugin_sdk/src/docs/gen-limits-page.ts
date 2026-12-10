@@ -11,7 +11,7 @@
 // `reference/manifest.md` (REF-712).
 //
 // Part 3, the trust levels, is built from the package vectors (how each kind of signature ends up) and the
-// hand-maintained fragment `reference/_trust-levels.md` (what the user sees). A test compares the level names with
+// hand-maintained fragment `src/docs/fragments/trust-levels.md` (what the user sees). A test compares the level names with
 // the app's code.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,8 +39,8 @@ const SCRIPT = 'docs:gen:limits';
 const NOTICE_SOURCE = 'packages/plugin_sdk/policy/limits.json';
 const HOST_SOURCE = 'packages/plugin_sdk/types/host.d.ts';
 const ENTRY_POINTS_SOURCE = 'packages/plugin_sdk/types/entry-points.d.ts';
-const TRUST_FRAGMENT = 'reference/_trust-levels.md';
-const CONSENT_FRAGMENT = 'reference/_consent-text.md';
+const TRUST_FRAGMENT = 'trust-levels.md';
+const CONSENT_FRAGMENT = 'consent-text.md';
 
 // ---------------------------------------------------------------------------
 // The limits file and the descriptions.
@@ -405,8 +405,8 @@ function limitValueText(document: LimitsDocument, group: string, name: string, c
 }
 
 function fragment(layout: Layout, relative: string): string {
-  const path = join(layout.docsDir, relative);
-  if (!existsSync(path)) throw new GenError(`the fragment docs/plugins/${relative} is missing`);
+  const path = join(layout.repoRoot, SDK_DIR, 'src', 'docs', 'fragments', relative);
+  if (!existsSync(path)) throw new GenError(`the fragment ${SDK_DIR}/src/docs/fragments/${relative} is missing`);
   return readFileSync(path, 'utf8').trim();
 }
 
@@ -483,7 +483,7 @@ function permissionsPart(layout: Layout, types: TypeProgram, document: LimitsDoc
 
   const consent = fragment(layout, CONSENT_FRAGMENT);
   for (const capability of capabilities) {
-    if (!consent.includes(`| \`${capability}\` |`)) throw new GenError(`docs/plugins/${CONSENT_FRAGMENT} has no row for the capability ${capability}`);
+    if (!consent.includes(`| \`${capability}\` |`)) throw new GenError(`${SDK_DIR}/src/docs/fragments/${CONSENT_FRAGMENT} has no row for the capability ${capability}`);
   }
 
   return [
