@@ -102,9 +102,42 @@ per request with secrets replaced by `[REDACTED]`: credential headers (`Authoriz
 `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, names containing token, secret, password or credential),
 token-like query parameters, form and JSON body fields, and any value passed as `secrets`, in every
 spelling, also wherever a server echoes them. It refuses to run when `CI` is set unless
-`GOLPO_RECORD_ALLOW_CI=1` (the scheduled re-recording job). It does not vet resolved addresses.
-Not simulated: the plugin's cookie jar, the 20 second deadline (a fixture can fail with `timeout`) and
-the address checks (they need a resolver).
+`GOLPO_RECORD_ALLOW_CI=1` (the scheduled re-recording job). Its default transport (`vettedTransport`,
+REF-113) applies the app's address rule before connecting: every address the name resolves to must be
+public (`address-not-allowed` otherwise, `dns-failed` without one) and the socket connects only to a vetted
+address, so plugin code cannot reach the author's loopback or local network through an allowlisted name.
+Not simulated in replay: the plugin's cookie jar, the 20 second deadline and the six-request concurrency
+limit (a fixture can fail with `timeout`), and the address checks (replay resolves nothing).
+
+## Mock host (`MockHost`)
+
+`src/harness/mock-host.ts` (`MockHost`, REF-113) is the whole `host` of one plugin, built from its manifest
+as the app builds it: `new MockHost({ manifest, fixturesDir?, clock?, settings?, secrets? })`, then
+`host.load(bundle, { entryPoints })` (or `HarnessEngine.load(bundle, { ...host.engineOptions(), ... })`).
+
+- Members: the app's grant table (`HOST_API_MEMBERS`, `grantHostMembers`): `apiVersion`, `PluginError`,
+  `log.*`, `storage.*` and `settings.*` for every plugin; `fetch` only with a `permissions.network`
+  domain; `secureStorage.*` only with `permissions.secureStorage: true`; `auth.openSignIn` and
+  `auth.callbackUrl` only with the `account` capability. A member that is not granted is `undefined` on
+  `host`. Another API major or a newer minor throws `IncompatibleApiError` (the app refuses the plugin).
+- `host.fetch`: `MockFetch` above, from the manifest's allowlist.
+- `host.storage` (`FakeStorage`), `host.secureStorage` (`FakeSecureStorage`), `host.settings`
+  (`FakeSettings`): the app's key and value rules, quotas (an entry counts key bytes + the host's compact
+  JSON bytes + 64; 1 MiB and 1000 entries; secure storage 32 entries of 8 KiB), error codes and reasons.
+  Seed with `seed`/`setValues`, inspect with `snapshot`/`usedBytes`; make the keychain `locked` or
+  `unavailable` with `setState` or `lockUntil(time)`. Nothing persists between runs; two hosts share
+  nothing.
+- `host.log` (`MockLog`): entries formatted as the app records them (JSON messages, `[fields omitted]`,
+  truncation, 200 per call), with secure-storage values, `Authorization`/`Cookie` values sent with
+  `host.fetch` and declared `secrets` redacted; `host.log.entries` / `lines()`.
+- `host.calls`: every host call and its outcome. `auth.openSignIn` rejects with `auth-required` reason
+  `sign-in-unavailable` unless the test passes `openSignIn`.
+- Clock (`MockClock`, default start 2026-01-01T00:00:00Z; `advance`, `set`): the plugin's own `Date`
+  inside the engine, log time stamps and `lockUntil` read it and never real time. It does not move the
+  engine's CPU budget, the load and call deadlines or record mode's network deadline, which stay real.
+
+Every rule is checked against the app with the shared vectors (`host-services.json`, `fetch-safety.json`)
+in `test/mock-permissions.test.ts`.
 
 ## Bundling (`build`)
 

@@ -157,6 +157,7 @@ void main() {
         'allowlist.json',
         'canonical.json',
         'fetch-safety.json',
+        'host-services.json',
         'manifest.json',
         'package.json',
         'sandbox-results.json',

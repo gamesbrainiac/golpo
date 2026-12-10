@@ -8,8 +8,13 @@
 // `record` set the real requests of record mode go to a loopback server standing in for the
 // Internet (the SDK's real Node transport, scheme and host rewritten), saved to the directory.
 //
+// The host is the SDK's mock host (REF-113): the members the manifest is granted, as in the app, with the mock's
+// storage, secure storage, settings and log. Without an options file it is the host of a plugin whose manifest declares
+// nothing (no network, no secure storage). A call that fails because of a host.PluginError (one the plugin threw or a
+// host refusal it did not catch) also prints `rejected with <code> reason <reason>`.
+//
 // Usage: node harness-call.mjs <sdk dist/index.js> <bundle.js> <entry point> [args JSON array] [options.json]
-//   options: { allowlist: string[], fixturesDir: string, record?: { secrets?: string[], live: { headers, json } } }
+//   options: { manifest?: object, fixturesDir: string, record?: { secrets?: string[], live: { headers, json } } }
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
@@ -20,9 +25,8 @@ const { HarnessEngine, PluginFault } = sdk;
 const options = optionsFile ? JSON.parse(readFileSync(optionsFile, 'utf8')) : undefined;
 
 let liveServer;
-let mock;
+let record;
 if (options) {
-  let record;
   if (options.record) {
     // The author's machine, not CI: this stands in for `golpo-plugin test --record`.
     const { live } = options.record;
@@ -41,32 +45,30 @@ if (options) {
       onEvent: (e) => process.stdout.write(`recorded ${e.request} -> ${e.status}\n`),
     };
   }
-  mock = new sdk.MockFetch({
-    allowlist: options.allowlist,
-    fixturesDir: options.fixturesDir,
-    ...(record ? { record } : {}),
-  });
 }
 
 const onLog = (e) => {
-  const [message, fields] = e.args;
-  const level = e.member.slice('log.'.length);
-  process.stdout.write(`[${level}] ${typeof message === 'string' ? message : JSON.stringify(message)}`);
-  process.stdout.write(fields === undefined ? '\n' : ` ${JSON.stringify(fields)}\n`);
+  process.stdout.write(`[${e.level}] ${e.message}${e.fields === undefined ? '' : ` ${JSON.stringify(e.fields)}`}\n`);
 };
+const mock = new sdk.MockHost({
+  manifest: options?.manifest ?? {},
+  ...(options?.fixturesDir ? { fixturesDir: options.fixturesDir } : {}),
+  ...(record ? { record } : {}),
+  onLog,
+});
 
 let engine;
 try {
-  engine = await HarnessEngine.load(readFileSync(bundleFile), {
-    entryPoints: [entry],
-    onLog,
-    ...(mock ? { hostMembers: sdk.MOCK_FETCH_MEMBERS, onHostCall: mock.onHostCall } : {}),
-  });
+  engine = await mock.load(readFileSync(bundleFile), { entryPoints: [entry] });
   const result = await engine.call(entry, JSON.parse(argsJson));
   process.stdout.write(`${JSON.stringify(result)}\n`);
 } catch (e) {
   if (!(e instanceof PluginFault)) throw e;
   process.stderr.write(`${e.code} reason ${e.reason}${e.entryPoint ? ` in ${e.entryPoint}` : ''}: ${e.detail}\n`);
+  const thrown = e.thrown;
+  if (thrown?.origin !== undefined) {
+    process.stderr.write(`rejected with ${thrown.code} reason ${thrown.reason ?? '(none)'} (a host.PluginError from the ${thrown.origin})\n`);
+  }
   process.exitCode = 1;
 } finally {
   await engine?.dispose();
@@ -75,7 +77,7 @@ try {
 }
 // A request without a fixture fails the run even when the plugin swallowed the rejection.
 try {
-  mock?.assertNoUnmatched();
+  mock.assertNoUnmatched();
 } catch (e) {
   process.stderr.write(`${e.message}\n`);
   process.exitCode = 1;

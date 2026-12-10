@@ -276,11 +276,15 @@ export class EngineSandbox {
    * module compiled elsewhere (a worker receives the main thread's).
    * Throws EngineLoadError or SandboxCreateError.
    * @param {SandboxLimitsInput} limits
-   * @param {{ expected?: EngineIdentity, module?: WebAssembly.Module }} [options]
+   * `options.realtimeMs` answers the engine's CLOCK_REALTIME (the plugin's
+   * `Date`) in epoch milliseconds; the default is real time. The monotonic
+   * and CPU clocks (watchdog, CPU budget) are always real.
+   * @param {{ expected?: EngineIdentity, module?: WebAssembly.Module, realtimeMs?: () => number }} [options]
    * @returns {EngineSandbox}
    */
   static create(limits, options = {}) {
     const module = options.module ?? engineModule();
+    const realtimeMs = options.realtimeMs ?? Date.now;
     checkImports(module);
     /** @type {WebAssembly.Memory | undefined} */
     let memory;
@@ -292,7 +296,7 @@ export class EngineSandbox {
       /** @param {number} id @param {bigint} _precision @param {number} out */
       clock_time_get(id, _precision, out) {
         let ns;
-        if (id === CLOCK_REALTIME) ns = BigInt(Date.now()) * 1_000_000n;
+        if (id === CLOCK_REALTIME) ns = BigInt(Math.trunc(realtimeMs())) * 1_000_000n;
         else if (id === CLOCK_MONOTONIC) ns = process.hrtime.bigint();
         else if (id === CLOCK_THREAD_CPUTIME) {
           // The shim's CPU budget clock. Where Node has no thread CPU clock

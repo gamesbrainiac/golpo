@@ -11,7 +11,7 @@ The same statement is served by `/about` (and, in a later task, a header on lice
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton (task REF-402). Catalogue, sign-in, tokens, purchases, library, downloads, licence,
+Status: skeleton plus catalogue (tasks REF-402, REF-404). Sign-in, tokens, purchases, library, downloads, licence,
 faults, TLS, packages and the podman image arrive in tasks REF-403 onward (openspec change
 `add-reference-plugins`, group 4).
 
@@ -46,12 +46,56 @@ npm --prefix tools/mock-store run typecheck
 | --- | --- | --- |
 | `GET /healthz` | none | `200 {"status":"ok"}`; touches no state. |
 | `GET /about` | none | `200` with `name`, `description`, `version`, `scheme`, `schemeStatement`, `statement` (the no-third-party-DRM statement) and `notice`. |
+| `GET /v1/titles` | none | Catalogue search, see below. |
+| `GET /v1/titles/:id` | none | Title details with chapters, digests and sizes. |
+| `GET /v1/titles/:id/sample` | none | Unencrypted MP3 sample clip (10 s). |
+| `GET /v1/titles/:id/cover` | none | Generated PNG cover. |
 | `POST /admin/reset` | `x-control-token` | `200 {"status":"reset"}`: state returns to the seed, faults cleared. |
 
 Errors always have the body `{"error": "<code>", "message": "<text>"}`: `not-found` (404),
 `method-not-allowed` (405, with `Allow`), `unsupported-media-type` (415), `invalid-json` (400),
 `payload-too-large` (413), `unauthorized` (401, admin token missing or wrong), `admin-disabled` (403),
-`internal-error` (500).
+`internal-error` (500). Catalogue codes: `unknown-marketplace`, `invalid-limit`, `invalid-query`,
+`invalid-parameter` (unknown or repeated query name), `invalid-page-token` (all 400), `title-not-found`,
+`title-not-available` (404), `range-not-satisfiable` (416).
+
+## Catalogue (task REF-404)
+
+`seed/catalogue.json` holds 14 public-domain titles (authors who died in 1925 or earlier, original-language
+texts only so no translator copyright applies; each title records `publicDomain.firstPublished`,
+`authorDeathYear` and the basis, and seed validation refuses anything later than 1925). The narrator
+credit is the fictional "Golpo test audio". Marketplace cases: available everywhere (`dracula`), in one
+marketplace only (`moby-dick` us, `through-the-looking-glass` uk), unavailable in one
+(`the-picture-of-dorian-gray` not in us), not credit-eligible (`a-christmas-carol`), series (`Alice`).
+There is no price field anywhere (unknown seed fields are an error); a title is acquired with one credit
+when `creditEligible` is true.
+
+**Search** `GET /v1/titles?q=&marketplace=&limit=&pageToken=`: `q` (optional, at most 200 characters)
+matches title and authors, case, accent and punctuation blind, every word must occur; empty `q` lists
+everything. `marketplace` defaults to `us`; an unknown value is 400 `unknown-marketplace`. Results are
+ordered by normalised title then id. `limit` is 1 to 50 (default 20). `nextPage` (only when more results
+exist) is an opaque token (at most 512 characters) bound to the same `q` and marketplace and passed back
+as `pageToken`; anything else is 400 `invalid-page-token`. Body: `{ marketplace, total, items, nextPage? }`.
+Item: `id, title, authors, narrators, language, releaseDate, durationSeconds, series?, creditEligible,
+marketplaces, coverPath, samplePath`. Unknown query names are refused.
+
+**Details** `GET /v1/titles/:id[?marketplace=]` adds `description`, `publicDomain`, `sampleSeconds`,
+`sizeBytes` (total, standard quality), `qualities` and `chapters[] = { index, title, durationSeconds,
+audioSha256, audio: { standard: { sizeBytes, sha256 }, high: { ... } } }`. `audioSha256` is the digest of
+the plain standard-quality chapter file (what decryption must give back). With `marketplace` the title
+must be on sale there (404 `title-not-available`).
+
+**Sample** `GET|HEAD /v1/titles/:id/sample`: no sign-in, `audio/mpeg`, 10 s, single byte ranges (206/416),
+`ETag` and `If-None-Match` (304), `Cache-Control: public, max-age=3600`. Chapter files are not served by
+these routes; they come with a purchase (later task).
+
+**Generated audio** (`src/catalogue/`): nothing is committed or written to disk. Chapter files are
+silent MP3 (MPEG-1 Layer III, 44.1 kHz, constant bit rate) built by hand from valid frames with an ID3v2.3
+title tag, so no encoder or dependency is needed, every file has a distinct, stable SHA-256 and the bytes
+are the same in every process. `standard` is 64 kbps mono (about 8 KB per second), `high` is 128 kbps stereo
+(about 16 KB per second); chapters last 5 to 10 seconds, so the whole catalogue is a few MB. The files
+decode with ffmpeg and macOS CoreAudio (`afinfo`); they contain silence, not speech or tones. Covers are
+generated 240 px PNG gradients.
 
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 
@@ -66,7 +110,7 @@ here.
 - `users.json`: `reader` (3 credits), `empty` (0), `other` (3); all with the password
   `golpo-test-password` (a fixture value, never a secret).
 - `clients.json`: client `org.golpo.mockstore` with the two registered redirect addresses.
-- `catalogue.json`: marketplaces `us`, `uk`, `de`; titles are added by the catalogue task.
+- `catalogue.json`: marketplaces `us`, `uk`, `de`; 14 public-domain titles (see above).
 
 The seed is validated when the service starts; a malformed file stops it with a message naming the
 file and field. State lives in memory only, is a deep copy of the seed, and `reset` replaces it with a
