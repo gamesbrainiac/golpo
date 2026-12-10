@@ -4303,25 +4303,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-120 Write the language-neutral vectors `tools/plugin-fixtures/vectors/manifest.json`, `allowlist.json` and `package.json` (input and expected error code) and load them from the golpo_core and golpo_plugin_host tests
-status: doing
+status: done
 agent: plg-120
-lease: 2026-12-10T08:29:34Z
 depends: PLG-109, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, plugin package format and verification
-updated: 2026-12-10T07:44:34Z
+updated: 2026-12-10T07:56:59Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.20. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/vectors_test.dart && cd ../golpo_plugin_host && dart test test/install/vectors_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/vectors_test.dart && cd ../golpo_plugin_host && dart test test/install/vectors_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T07:25:31Z lead: moved to ready
 - 2026-12-10T07:28:10Z plg-120: claimed
 - 2026-12-10T07:44:34Z plg-120: heartbeat
+- 2026-12-10T07:56:59Z plg-120: checked acceptance item 1
+- 2026-12-10T07:56:59Z plg-120: checked acceptance item 2
+- 2026-12-10T07:56:59Z plg-120: vectors generated in tools/plugin-fixtures, loaders in golpo_core and golpo_plugin_host, make check green
+- 2026-12-10T07:56:59Z plg-120: done
 
 ### PLG-121 Remove `@wip` from the sign-in-domain and signature-fetch scenarios and turn their step definitions green
 status: backlog
@@ -4818,24 +4821,27 @@ Log:
 - 2026-12-10T07:14:28Z plg-304: done
 
 ### PLG-305 Implement the per-plugin persistent cookie jar (`plugin_cookies` table) used by fetch
-status: doing
+status: done
 agent: plg-305
-lease: 2026-12-10T08:35:47Z
 depends: PLG-304
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
-updated: 2026-12-10T07:50:47Z
+updated: 2026-12-10T07:57:25Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/services/cookie_jar_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/services/cookie_jar_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T07:25:31Z lead: moved to ready
 - 2026-12-10T07:50:47Z plg-305: claimed
+- 2026-12-10T07:57:19Z plg-305: checked acceptance item 1
+- 2026-12-10T07:57:20Z plg-305: checked acceptance item 2
+- 2026-12-10T07:57:25Z plg-305: cookie jar + plugin_cookies (plugin feature v3); make check green; commits adf70e1, merge a22b91f
+- 2026-12-10T07:57:25Z plg-305: done
 
 ### PLG-306 Implement `host.storage` (`get`, `set`, `remove`, `keys`) over `plugin_kv` with 1 MB quota and 256-character keys
 status: done
