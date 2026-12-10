@@ -13,6 +13,7 @@ in 1.13.
 | `manifest.json` | strict manifest reading, every manifest field rule, capability and permission consistency, sign-in domains, API compatibility | `packages/golpo_core/test/plugins/vectors_test.dart` |
 | `allowlist.json` | pattern grammar and canonical form, list rules, host and URL matching | the same test |
 | `package.json` | archive layout, entry names, sizes, hashes, signatures, manifest errors seen through the install pipeline | `packages/golpo_plugin_host/test/install/vectors_test.dart` |
+| `canonical.json` | RFC 8785 canonical bytes of strictly read JSON (what signatures cover) | checked when generated (`lib/vectors_canonical.dart`); staleness in the same test |
 | `fetch-safety.json` | `host.fetch`: refused and equivalent URLs, resolved-address classification, redirect targets and chains, request headers, methods, User-Agent | `packages/golpo_plugin_host/test/security/network_policy_test.dart` (loader `test/support/fetch_safety_vectors.dart`) and the plugin-host-api BDD steps |
 
 Everything here is plain UTF-8 JSON. A case has a unique `name`, a
@@ -219,6 +220,32 @@ unpacked form, which has no archive; `package.api-too-new` and
 `package.api-unsupported` are decided by the API compatibility check
 (`manifest.json`, `apiCompatibility`), not by reading an archive.
 
+## canonical.json
+
+```
+{ format, note, limits{maxManifestBytes, maxManifestDepth, maxSafeInteger}, cases[...], manifestCases[...] }
+```
+
+The pipeline under test: read the bytes with the strict reader of `manifest.json` (same rules and
+codes, but any top-level value), then serialise the value in the RFC 8785 (JCS) canonical form as
+UTF-8. That is the byte string publisher signatures cover (task REF-108).
+
+`cases`: `{ name, description, input, expected }`, `input` a content object, `expected` either
+`{ "ok": true, "canonical": "<canonical text>", "sha256": "<hex of its UTF-8>" }` or
+`{ "ok": false, "code": "manifest.duplicate-key", "field": "a" }` (`field` as in `manifest.json`).
+The inputs and expectations are written by hand from RFC 8785 (sections 3.2.2 to 3.2.4, the
+number table of appendix B) and the strict reader's rules; the generator runs each through the
+host and refuses to write the file if the host disagrees.
+
+`manifestCases`: one per case of `manifest.json`, same name, `expected` either
+`{ "ok": true, "sha256": "<hex SHA-256 of the canonical bytes>" }` or the strict-read error as
+above. Unlike the rest of this directory these values are computed by the host, which is the
+reference for the signed bytes; they let another implementation prove byte equality on the whole
+manifest corpus. Build the input bytes as `manifest.json` describes.
+
+One deliberate difference from RFC 8785: integer literals (no fraction or exponent) beyond 2^53-1
+are refused by the strict reader (I-JSON), so `9007199254740992` is rejected while
+`9007199254740992.0` reads and canonicalises to `9007199254740992`.
 ## fetch-safety.json
 
 ```

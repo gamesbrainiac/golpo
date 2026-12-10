@@ -1,14 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runValidate } from './commands/validate.js';
+import { validateCommand } from './commands/validate.js';
+import { keygenCommand, signCommand } from './sign/commands.js';
 
-/** Exit codes: 0 success, 2 usage or not-yet-implemented command. */
+/** Exit codes: 0 success, 1 the command failed, 2 usage or not-yet-implemented command. */
 export const EXIT_OK = 0;
+export const EXIT_FAILURE = 1;
 export const EXIT_USAGE = 2;
 
-/** Commands named by the plugin SDK design. Only the dispatcher exists so far. */
+/** Commands named by the plugin SDK design. */
 export const COMMANDS = ['init', 'validate', 'build', 'keygen', 'sign', 'pack', 'verify', 'test'] as const;
+
+/** Commands that exist so far, with their handlers. */
+const IMPLEMENTED: Readonly<Record<string, typeof keygenCommand>> = {
+  keygen: keygenCommand,
+  validate: validateCommand,
+  sign: signCommand,
+};
 
 export interface Output {
   out(text: string): void;
@@ -32,8 +41,8 @@ export function usage(): string {
   return [
     'Usage: golpo-plugin <command> [options]',
     '',
-    'Commands (not implemented yet, except validate):',
-    ...COMMANDS.map((name) => `  ${name}`),
+    'Commands:',
+    ...COMMANDS.map((name) => `  ${name}${name in IMPLEMENTED ? '' : ' (not implemented yet)'}`),
     '',
     'Options:',
     '  -h, --help     show this help and exit',
@@ -42,8 +51,15 @@ export function usage(): string {
   ].join('\n');
 }
 
+export interface RunOptions {
+  /** Environment the commands read (GOLPO_PLUGIN_KEY); default process.env. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  /** Directory relative paths resolve against; default process.cwd(). */
+  readonly cwd?: string;
+}
+
 /** Dispatches one command line and returns the process exit code. */
-export function run(argv: readonly string[], io: Output = consoleOutput): number {
+export function run(argv: readonly string[], io: Output = consoleOutput, options: RunOptions = {}): number {
   const [first] = argv;
   if (first === undefined) {
     io.err(usage());
@@ -57,7 +73,10 @@ export function run(argv: readonly string[], io: Output = consoleOutput): number
     io.out(`${readVersion()}\n`);
     return EXIT_OK;
   }
-  if (first === 'validate') return runValidate(argv.slice(1), io);
+  const command = IMPLEMENTED[first];
+  if (command !== undefined) {
+    return command(argv.slice(1), { io, env: options.env ?? process.env, cwd: options.cwd ?? process.cwd() });
+  }
   if ((COMMANDS as readonly string[]).includes(first)) {
     io.err(`command not implemented yet: ${first}\n`);
     return EXIT_USAGE;

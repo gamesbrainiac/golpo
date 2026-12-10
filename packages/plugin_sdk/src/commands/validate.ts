@@ -16,12 +16,12 @@
 // checks next to `checkManifestFile` and append to the same `errors` and
 // `warnings` lists, so one run keeps reporting everything at once.
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import type { Output } from '../cli.js';
+import { join, resolve } from 'node:path';
 import { makeError, type PackageError } from '../manifest/errors.js';
 import type { PluginManifest } from '../manifest/parse.js';
 import { validateManifestBytes } from '../manifest/validate.js';
 import { getLimits } from '../policy/limits.js';
+import type { CommandContext } from '../sign/commands.js';
 
 /** Exit codes of `validate`: 0 valid, 1 the manifest has errors, 2 usage. */
 export const EXIT_VALID = 0;
@@ -71,7 +71,8 @@ function unreadable(file: string, detail: string): PackageError {
 }
 
 /** Reads and validates the manifest at `target`: a plugin directory or a manifest file. */
-export function checkManifestFile(target: string): ValidationReport {
+export function checkManifestFile(targetPath: string, cwd: string = process.cwd()): ValidationReport {
+  const target = resolve(cwd, targetPath);
   let file = target;
   try {
     if (statSync(target).isDirectory()) file = join(target, MANIFEST_FILE);
@@ -114,7 +115,7 @@ export function formatReport(report: ValidationReport): string {
 }
 
 /** Runs `validate` with the arguments after the command name and returns the exit code. */
-export function runValidate(args: readonly string[], io: Output): number {
+export function validateCommand(args: readonly string[], { io, cwd }: CommandContext): number {
   const paths: string[] = [];
   for (const arg of args) {
     if (arg === '-h' || arg === '--help') {
@@ -131,7 +132,7 @@ export function runValidate(args: readonly string[], io: Output): number {
     io.err(`validate takes at most one path, got ${paths.length}\n${validateUsage()}`);
     return EXIT_VALIDATE_USAGE;
   }
-  const report = checkManifestFile(paths[0] ?? '.');
+  const report = checkManifestFile(paths[0] ?? '.', cwd);
   io.out(formatReport(report));
   return report.errors.length === 0 ? EXIT_VALID : EXIT_INVALID;
 }

@@ -1,0 +1,13 @@
+{
+	"version": "1.0.0",
+	"keyId": "ed25519:VpTSE6v2WMviQ5guhqhC6jZOvR-NF__NIoTrPU33aKk",
+	"bundle": { "sha256": "4a8ac10d7af61d823086db58627917e8b48aab97e177f6eb3931166ff230728c", "file": "plugin.js" },
+	"permissions": { "secureStorage": false, "network": [ "catalog.example.org" ] },
+	"apiVersion": "1.0",
+	"capabilities": [ "search" ],
+	"author": { "url": "https://example.org", "name": "Example Author" },
+	"description": "TEST ONLY sample signed by the plugin SDK: \u00e9è \ud83d\ude00 \"quoted\" \\ \/",
+	"x-sample": { "b": [ 1.50, 1E2, -0, 9007199254740991, 1e21 ], "\u20ac": "euro", "a": null },
+	"name": "SDK Signed Sample",
+	"id": "org.example.sdksigned"
+}

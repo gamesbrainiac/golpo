@@ -1,7 +1,8 @@
 /// Writer of the language-neutral vector files (task PLG-120):
 /// `manifest.json`, `allowlist.json` and `package.json`, plus
-/// `fetch-safety.json` (task PLG-313), read by the Dart tests of
-/// `golpo_core` and `golpo_plugin_host` and by the plugin SDK.
+/// `fetch-safety.json` (task PLG-313) and `canonical.json` (task REF-108),
+/// read by the Dart tests of `golpo_core` and `golpo_plugin_host` and by the
+/// plugin SDK.
 ///
 /// The cases are written by hand in `vectors_manifest.dart`,
 /// `vectors_allowlist.dart`, `vectors_package.dart` and
@@ -15,6 +16,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'vectors_allowlist.dart';
+import 'vectors_canonical.dart';
 import 'vectors_fetch_safety.dart';
 import 'vectors_manifest.dart';
 import 'vectors_package.dart';
@@ -32,6 +34,7 @@ Map<String, Uint8List> generateVectors(Directory fixtureRoot) {
   );
   return {
     'allowlist.json': encode(allowlistVectors()),
+    'canonical.json': encode(canonicalVectors()),
     'fetch-safety.json': _asciiOnly(encode(fetchSafetyVectors())),
     'manifest.json': encode(manifestVectors()),
     'package.json': encode(packageVectors(fixtureRoot)),

@@ -66,9 +66,12 @@ for that reason; the reader's size checks on it are unit tested.
 ## Language-neutral vectors
 
 `make plugin-fixtures` also writes `tools/plugin-fixtures/vectors/manifest.json`,
-`allowlist.json` and `package.json` (task PLG-120): the shared contract between
+`allowlist.json` and `package.json` (task PLG-120), and `canonical.json` (the
+RFC 8785 bytes signatures cover, task REF-108): the shared contract between
 the Dart host and the plugin SDK. The cases are written by hand in
-`lib/vectors_*.dart` and serialised by `bin/generate_vectors.dart`;
+`lib/vectors_*.dart` and serialised by `bin/generate_vectors.dart`
+(`vectors_canonical.dart` also checks its hand-written expectations against the
+host and refuses to write a file the host disagrees with);
 `packages/golpo_plugin_host/test/install/vectors_test.dart` fails when the
 committed files are stale. Schemas, encodings and the rule that changing an
 expected verdict is a spec change: `vectors/README.md`.

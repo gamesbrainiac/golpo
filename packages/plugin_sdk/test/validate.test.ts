@@ -19,6 +19,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DomainAllowlist, DomainPattern, DomainPatternError, validateAllowlist } from '../src/manifest/allowlist.js';
 import { ERROR_CODES, type PackageError } from '../src/manifest/errors.js';
+import { decodeStrictJson, StrictJsonError } from '../src/manifest/strict-json.js';
 import { validateManifestBytes } from '../src/manifest/validate.js';
 import { checkApiCompatibility, HOST_API, parseApiVersion } from '../src/manifest/versions.js';
 import { getLimits } from '../src/policy/limits.js';
@@ -314,6 +315,41 @@ if (extraDir !== undefined && extraDir !== '') describe('extra vectors (GOLPO_PL
       expect(codes, `vector ${entry['name'] as string}: ${describeErrors(result.errors)}`).toEqual(
         [...new Set(entry['expectedErrors'] as string[])].sort(),
       );
+    });
+  }
+});
+
+// The strict reader of this module (src/manifest/strict-json.ts) against the app's strict-read
+// verdict for every manifest case, as recorded in canonical.json by the Dart host: the same
+// accept or reject and, on rejection, the same code and field. (The signing code has its own
+// reader in src/sign/strict-json.ts; sign.test.ts runs the same file against that one.)
+describe('strict reader agrees with canonical.json for every manifest case', () => {
+  const canonical = loadVectors('canonical.json');
+  const verdicts = casesOf(canonical, 'manifestCases');
+
+  it('covers every manifest.json case', () => {
+    expect(verdicts.map((c) => c.name)).toEqual(manifestCases.map((c) => c.name));
+  });
+
+  const inputs = new Map(manifestCases.map((c) => [c.name, c]));
+  for (const v of verdicts) {
+    it(`strict read of ${v.name}`, () => {
+      const c = inputs.get(v.name) as VectorCase;
+      const bytes =
+        c['inputEncoding'] === 'json'
+          ? new TextEncoder().encode(JSON.stringify(c['input']))
+          : contentBytes(c['input'] as Json);
+      const expected = v['expected'] as { ok: boolean; code?: string; field?: string };
+      let actual: { ok: boolean; code?: string; field?: string };
+      try {
+        decodeStrictJson(bytes);
+        actual = { ok: true };
+      } catch (e) {
+        if (!(e instanceof StrictJsonError)) throw e;
+        actual = { ok: false, code: e.error.code, ...(e.error.field === undefined ? {} : { field: e.error.field }) };
+      }
+      if (expected.ok) expect(actual.ok).toBe(true);
+      else expect(actual).toEqual(expected);
     });
   }
 });
