@@ -8,6 +8,7 @@ library;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import 'library_availability_steps.dart';
 import 'library_backup_steps.dart';
 import 'library_feature_steps.dart';
 import 'library_migration_steps.dart';
@@ -118,25 +119,7 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   registry.define('results update without blocking typing', (ctx, args) {
     throw UnimplementedError('results update without blocking typing');
   });
-  registry.define(
-    'the book is flagged partial and available parts remain listed',
-    (ctx, args) {
-      throw UnimplementedError(
-        'the book is flagged partial and available parts remain listed',
-      );
-    },
-  );
-  registry.define('the library holds many books', (ctx, args) {
-    throw UnimplementedError('the library holds many books');
-  });
-  registry.define(
-    'the missing-file check runs in the background and the list appears immediately',
-    (ctx, args) {
-      throw UnimplementedError(
-        'the missing-file check runs in the background and the list appears immediately',
-      );
-    },
-  );
+  registerLibraryAvailabilitySteps(registry);
   registry.define('the user changes the theme and relaunches', (
     ctx,
     args,

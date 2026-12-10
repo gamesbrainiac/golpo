@@ -2,6 +2,8 @@
 library;
 
 export 'design/tokens.dart';
+export 'library/availability/book_availability.dart';
+export 'library/availability/library_availability.dart';
 export 'library/backup/backup_exporter.dart';
 export 'library/backup/backup_section.dart';
 export 'library/backup/zip_stream_writer.dart';
