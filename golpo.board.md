@@ -96,6 +96,8 @@ agents:
   plg-401: { model: sonnet, role: builder, tokens: 126078 }
   plg-204: { model: opus, role: builder }
   ply-203: { model: opus, role: builder }
+  ply-114: { model: opus, role: builder }
+  ply-302: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2577,21 +2579,27 @@ Log:
 - 2026-12-10T00:48:51Z ply-113: done
 
 ### PLY-114 Implement `PlaybackStore` and the library side of `BookSource` over `LibraryRepository` in `packages/golpo_core/lib/playback/store/` (position, pause time, speed, finished flag, last played book, files and chapters, folder display order) with contract tests shared with the fake
-status: ready
+status: done
+agent: ply-114
 depends: PLY-102, LIB-104, LIB-105, LIB-106, LIB-304
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-10T00:42:44Z
+updated: 2026-12-10T01:08:28Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.14. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/playback/store` passes (contract tests run against the fake and the Drift-backed adapter)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/playback/store` passes (contract tests run against the fake and the Drift-backed adapter)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T00:42:44Z lead: moved to ready
+- 2026-12-10T01:02:20Z ply-114: claimed
+- 2026-12-10T01:08:27Z ply-114: checked acceptance item 1
+- 2026-12-10T01:08:27Z ply-114: checked acceptance item 2
+- 2026-12-10T01:08:27Z ply-114: c833cba: contract suites moved to test/playback/store (102 tests, fake+Drift); adapter setSpeed now flushes, NaN speed rejected, fake source gained folders
+- 2026-12-10T01:08:28Z ply-114: done
 
 ### PLY-115 Write `features/playback-engine/*.feature` for the requirements from "Volume boost" to "Play while downloading" (tag @playback-engine, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -2840,17 +2848,24 @@ Log:
 - 2026-12-09T20:19:49Z ply-301: done
 
 ### PLY-302 Build the full-screen player layout with cover, titles, transport controls and the four-control row
-status: backlog
+status: doing
+agent: ply-302
+lease: 2026-12-10T01:47:48Z
 depends: PLY-301, PLY-113
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
+updated: 2026-12-10T01:02:48Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (layout scenarios green and golden image matches the mockup)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T01:02:15Z lead: moved to ready
+- 2026-12-10T01:02:48Z ply-302: claimed
 
 ### PLY-303 Build the scrubber with drag preview, elapsed, remaining and left-in-book times
 status: backlog
@@ -4046,12 +4061,12 @@ Log:
 ### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
 status: doing
 agent: plg-204
-lease: 2026-12-10T01:34:26Z
+lease: 2026-12-10T01:53:13Z
 depends: PLG-203
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T00:49:26Z
+updated: 2026-12-10T01:08:13Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.4. Model tier: opus.
 
@@ -4062,6 +4077,7 @@ Acceptance:
 Log:
 - 2026-12-10T00:49:16Z lead: moved to ready
 - 2026-12-10T00:49:26Z plg-204: claimed
+- 2026-12-10T01:08:13Z plg-204: heartbeat
 
 ### PLG-205 Implement the per-plugin worker isolate and lifecycle state machine (unloaded, loading, ready, busy, suspended, disposed): hash re-check, single bundle evaluation under limits, required entry-point check per capability
 status: backlog
