@@ -5529,26 +5529,29 @@ Log:
 - 2026-12-10T11:11:52Z plg-420: done
 
 ### PLG-421 Add the host-owned warning shown before every sign-in of an unverified account plugin, reject sign-in URLs outside `permissions.signIn`, ignore callbacks for another plugin's address, pause the call deadline through the watchdog while the sheet waits, and remove `@wip` from the 2.18 scenario
-status: doing
+status: done
 agent: plg-421
-lease: 2026-12-10T14:15:19Z
 depends: PLG-419, PLG-408, PLG-219, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T13:30:19Z
+updated: 2026-12-10T13:35:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.21. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/sign_in/ && cd ../packages/golpo_plugin_host && dart test test/security/sign_in_policy_test.dart && make bdd shows the 2.18 scenario green
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/sign_in/ && cd ../packages/golpo_plugin_host && dart test test/security/sign_in_policy_test.dart && make bdd shows the 2.18 scenario green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T12:54:08Z lead: moved to ready
 - 2026-12-10T12:56:28Z plg-421: claimed
 - 2026-12-10T13:22:23Z plg-421: heartbeat
 - 2026-12-10T13:30:19Z plg-421: heartbeat
+- 2026-12-10T13:35:24Z plg-421: checked acceptance item 1
+- 2026-12-10T13:35:24Z plg-421: checked acceptance item 2
+- 2026-12-10T13:35:24Z plg-421: Unverified sign-in warning (host decision via install trust, fail-safe), sanitised names, sign_in_policy_test (59 + 1 skipped finding), 2.18 green; commit 9dc2583, merge 814076f
+- 2026-12-10T13:35:24Z plg-421: done
 
 ### PLG-422 Implement `CreditLedger` (design D16): balances from every `getAccount`, fresh reads around each `acquire`, expected drops from confirmed costs, suspension, audit entry and host alert on an unexplained or larger drop
 status: done
