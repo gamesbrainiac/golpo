@@ -120,3 +120,16 @@ Future<List<ZipEntry>> signedPackageEntries(
     if (signatureBytes != null) ZipEntry('signature', signatureBytes),
   ];
 }
+
+/// A revocation list file for the `list` object [body] signed by [signer]
+/// (`RevocationList.messageToSign`), as the shipped asset is written.
+/// [keyId] overrides the key id written into the file.
+Future<Uint8List> signRevocationList(
+  Map<String, Object?> body,
+  TestSigningKey signer, {
+  String? keyId,
+}) async => RevocationList.encode(
+  body,
+  keyId: keyId ?? signer.keyId,
+  signature: await signer.signBytes(RevocationList.messageToSign(body)),
+);

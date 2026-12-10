@@ -1180,8 +1180,8 @@ void main() {
           final old = LibraryDatabase(NativeDatabase.memory());
           addTearDown(old.close);
           final steps = pluginLibraryFeature().steps;
-          expect(steps.map((s) => s.toVersion), [1, 2, 3, 4]);
-          expect(steps.last.name, pluginCookiesStepName);
+          expect(steps.map((s) => s.toVersion).take(4), [1, 2, 3, 4]);
+          expect(steps[3].name, pluginCookiesStepName);
           for (final step in steps.take(3)) {
             await step.apply(_Ctx(old));
           }
@@ -1195,7 +1195,7 @@ void main() {
             'VALUES (?, ?, ?, ?)',
             ['p', 'k', '{"v":1}', 80],
           );
-          await steps.last.apply(_Ctx(old));
+          await steps[3].apply(_Ctx(old));
 
           expect(
             (await old.customSelect('SELECT message FROM plugin_logs').get())
