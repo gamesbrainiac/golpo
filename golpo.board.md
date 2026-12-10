@@ -4312,25 +4312,28 @@ Log:
 - 2026-12-10T02:48:56Z plg-206: done
 
 ### PLG-207 Implement the watchdog: CPU budget excluding host waits, per-entry-point wall-clock deadlines, cancellation that aborts pending host operations, worker abandonment after a 2 second grace, and runtime recreation after any limit fault
-status: doing
+status: done
 agent: plg-207
-lease: 2026-12-10T03:50:25Z
 depends: PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T03:05:25Z
+updated: 2026-12-10T03:14:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.7. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:52:14Z lead: moved to ready
 - 2026-12-10T02:52:27Z plg-207: claimed
 - 2026-12-10T03:05:25Z plg-207: heartbeat
+- 2026-12-10T03:14:58Z plg-207: checked acceptance item 1
+- 2026-12-10T03:14:58Z plg-207: checked acceptance item 2
+- 2026-12-10T03:14:58Z plg-207: watchdog: per-entry-point deadlines, 2s cancel grace + abandonment, lazy recreation via run(), fault events; commit 5143f92 (merge 9260e12)
+- 2026-12-10T03:14:58Z plg-207: done
 
 ### PLG-208 Implement the per-plugin serial call queue (4 queued, then `rate-limited`), cross-plugin concurrency, and fault counting that suspends a plugin after 5 faults in 10 minutes
 status: backlog
