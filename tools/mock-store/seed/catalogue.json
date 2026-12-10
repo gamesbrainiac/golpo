@@ -1,4 +1,604 @@
 {
-  "marketplaces": ["us", "uk", "de"],
-  "titles": []
+  "marketplaces": [
+    "us",
+    "uk",
+    "de"
+  ],
+  "titles": [
+    {
+      "id": "dracula",
+      "title": "Dracula",
+      "authors": [
+        "Bram Stoker"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1897",
+      "description": "A solicitor travels to a remote castle in Transylvania and brings back a threat that reaches England. Told through letters, diaries and newspaper cuttings.",
+      "creditEligible": true,
+      "marketplaces": [
+        "us",
+        "uk",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1897,
+        "authorDeathYear": 1912,
+        "basis": "Bram Stoker died in 1912 and the work was first published in 1897."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 6
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 9
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 6
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 9
+        }
+      ]
+    },
+    {
+      "id": "frankenstein",
+      "title": "Frankenstein; or, The Modern Prometheus",
+      "authors": [
+        "Mary Shelley"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1818",
+      "description": "A young scientist gives life to a creature of his own making and cannot bear what he has done. A story of ambition, loneliness and responsibility.",
+      "creditEligible": true,
+      "marketplaces": [
+        "us",
+        "uk"
+      ],
+      "publicDomain": {
+        "firstPublished": 1818,
+        "authorDeathYear": 1851,
+        "basis": "Mary Shelley died in 1851 and the work was first published in 1818."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 5
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 8
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 5
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 8
+        }
+      ]
+    },
+    {
+      "id": "pride-and-prejudice",
+      "title": "Pride and Prejudice",
+      "authors": [
+        "Jane Austen"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1813",
+      "description": "Elizabeth Bennet, her four sisters and the question of who will marry whom, in a village where first impressions are rarely right.",
+      "creditEligible": true,
+      "marketplaces": [
+        "us",
+        "uk",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1813,
+        "authorDeathYear": 1817,
+        "basis": "Jane Austen died in 1817 and the work was first published in 1813."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 6
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 9
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 6
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 9
+        },
+        {
+          "title": "Chapter 5",
+          "durationSeconds": 6
+        }
+      ]
+    },
+    {
+      "id": "alice-in-wonderland",
+      "title": "Alice's Adventures in Wonderland",
+      "authors": [
+        "Lewis Carroll"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1865",
+      "series": {
+        "name": "Alice",
+        "position": 1
+      },
+      "description": "A girl follows a rabbit down a hole and meets a long run of puzzling creatures. A classic of nonsense and wordplay.",
+      "creditEligible": true,
+      "marketplaces": [
+        "us",
+        "uk",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1865,
+        "authorDeathYear": 1898,
+        "basis": "Lewis Carroll died in 1898 and the work was first published in 1865."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 10
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 7
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 10
+        }
+      ]
+    },
+    {
+      "id": "through-the-looking-glass",
+      "title": "Through the Looking-Glass",
+      "authors": [
+        "Lewis Carroll"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1871",
+      "series": {
+        "name": "Alice",
+        "position": 2
+      },
+      "description": "Alice steps through a mirror into a world laid out like a game of chess, where everything runs backwards.",
+      "creditEligible": true,
+      "marketplaces": [
+        "uk"
+      ],
+      "publicDomain": {
+        "firstPublished": 1871,
+        "authorDeathYear": 1898,
+        "basis": "Lewis Carroll died in 1898 and the work was first published in 1871."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 10
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 7
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 10
+        }
+      ]
+    },
+    {
+      "id": "moby-dick",
+      "title": "Moby-Dick; or, The Whale",
+      "authors": [
+        "Herman Melville"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1851",
+      "description": "Captain Ahab sails the Pequod after the white whale that took his leg, while Ishmael watches and tells the tale.",
+      "creditEligible": true,
+      "marketplaces": [
+        "us"
+      ],
+      "publicDomain": {
+        "firstPublished": 1851,
+        "authorDeathYear": 1891,
+        "basis": "Herman Melville died in 1891 and the work was first published in 1851."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 8
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 5
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 8
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 5
+        },
+        {
+          "title": "Chapter 5",
+          "durationSeconds": 8
+        }
+      ]
+    },
+    {
+      "id": "the-picture-of-dorian-gray",
+      "title": "The Picture of Dorian Gray",
+      "authors": [
+        "Oscar Wilde"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1890",
+      "description": "A beautiful young man stays unchanged while his portrait takes on the marks of his choices.",
+      "creditEligible": true,
+      "marketplaces": [
+        "uk",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1890,
+        "authorDeathYear": 1900,
+        "basis": "Oscar Wilde died in 1900 and the work was first published in 1890."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 5
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 8
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 5
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 8
+        }
+      ]
+    },
+    {
+      "id": "tom-sawyer",
+      "title": "The Adventures of Tom Sawyer",
+      "authors": [
+        "Mark Twain"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1876",
+      "series": {
+        "name": "Tom Sawyer and Huckleberry Finn",
+        "position": 1
+      },
+      "description": "Life on the Mississippi for a mischievous boy, a whitewashed fence, a graveyard at midnight and a cave.",
+      "creditEligible": true,
+      "marketplaces": [
+        "us",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1876,
+        "authorDeathYear": 1910,
+        "basis": "Mark Twain died in 1910 and the work was first published in 1876."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 9
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 6
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 9
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 6
+        }
+      ]
+    },
+    {
+      "id": "great-expectations",
+      "title": "Great Expectations",
+      "authors": [
+        "Charles Dickens"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1861",
+      "description": "Pip, an orphan, is given a fortune by a secret benefactor and learns what it costs.",
+      "creditEligible": true,
+      "marketplaces": [
+        "us",
+        "uk",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1861,
+        "authorDeathYear": 1870,
+        "basis": "Charles Dickens died in 1870 and the work was first published in 1861."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 6
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 9
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 6
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 9
+        },
+        {
+          "title": "Chapter 5",
+          "durationSeconds": 6
+        }
+      ]
+    },
+    {
+      "id": "a-christmas-carol",
+      "title": "A Christmas Carol",
+      "authors": [
+        "Charles Dickens"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1843",
+      "description": "A miser is visited by three spirits on Christmas Eve. This title is not credit-eligible in the mock store.",
+      "creditEligible": false,
+      "marketplaces": [
+        "us",
+        "uk",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1843,
+        "authorDeathYear": 1870,
+        "basis": "Charles Dickens died in 1870 and the work was first published in 1843."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 6
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 9
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 6
+        }
+      ]
+    },
+    {
+      "id": "jane-eyre",
+      "title": "Jane Eyre",
+      "authors": [
+        "Charlotte Brontë"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1847",
+      "description": "An orphaned governess takes a position at Thornfield Hall and meets its master and its secret.",
+      "creditEligible": true,
+      "marketplaces": [
+        "us",
+        "uk"
+      ],
+      "publicDomain": {
+        "firstPublished": 1847,
+        "authorDeathYear": 1855,
+        "basis": "Charlotte Brontë died in 1855 and the work was first published in 1847."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 10
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 7
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 10
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 7
+        },
+        {
+          "title": "Chapter 5",
+          "durationSeconds": 10
+        }
+      ]
+    },
+    {
+      "id": "wuthering-heights",
+      "title": "Wuthering Heights",
+      "authors": [
+        "Emily Brontë"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "en",
+      "releaseDate": "1847",
+      "description": "Two houses on the Yorkshire moors and a generation-spanning story of love, revenge and obsession.",
+      "creditEligible": true,
+      "marketplaces": [
+        "us",
+        "uk",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1847,
+        "authorDeathYear": 1848,
+        "basis": "Emily Brontë died in 1848 and the work was first published in 1847."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 10
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 7
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 10
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 7
+        }
+      ]
+    },
+    {
+      "id": "kinder-und-hausmaerchen",
+      "title": "Kinder- und Hausmärchen",
+      "authors": [
+        "Jacob Grimm",
+        "Wilhelm Grimm"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "de",
+      "releaseDate": "1812",
+      "description": "Eine Auswahl der bekannten Märchen der Brüder Grimm: Hexen, Prinzen, Zwerge und sprechende Tiere.",
+      "creditEligible": true,
+      "marketplaces": [
+        "uk",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1812,
+        "authorDeathYear": 1863,
+        "basis": "Jacob Grimm and Wilhelm Grimm died in 1863 and the work was first published in 1812."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 5
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 8
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 5
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 8
+        }
+      ]
+    },
+    {
+      "id": "madame-bovary",
+      "title": "Madame Bovary",
+      "authors": [
+        "Gustave Flaubert"
+      ],
+      "narrators": [
+        "Golpo test audio"
+      ],
+      "language": "fr",
+      "releaseDate": "1857",
+      "description": "Emma Bovary cherche dans les romans l’aventure que sa vie de province ne lui donne pas.",
+      "creditEligible": true,
+      "marketplaces": [
+        "uk",
+        "de"
+      ],
+      "publicDomain": {
+        "firstPublished": 1857,
+        "authorDeathYear": 1880,
+        "basis": "Gustave Flaubert died in 1880 and the work was first published in 1857."
+      },
+      "chapters": [
+        {
+          "title": "Chapter 1",
+          "durationSeconds": 8
+        },
+        {
+          "title": "Chapter 2",
+          "durationSeconds": 5
+        },
+        {
+          "title": "Chapter 3",
+          "durationSeconds": 8
+        },
+        {
+          "title": "Chapter 4",
+          "durationSeconds": 5
+        }
+      ]
+    }
+  ]
 }

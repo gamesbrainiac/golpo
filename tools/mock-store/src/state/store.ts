@@ -1,3 +1,4 @@
+import type { CatalogueTitle } from './catalogue-seed.ts';
 import type { Seed, SeedClient, SeedUser } from './seed.ts';
 
 /** Time source. Injected so later tasks (token expiry, URL expiry) can be tested without waiting. */
@@ -25,7 +26,7 @@ export interface Settings {
  */
 export interface MockState {
   marketplaces: string[];
-  titles: Record<string, unknown>[];
+  titles: CatalogueTitle[];
   clients: SeedClient[];
   accounts: Account[];
   settings: Settings;
@@ -39,7 +40,7 @@ function freshAccount(u: SeedUser): Account {
 export function freshState(seed: Seed): MockState {
   return structuredClone({
     marketplaces: [...seed.marketplaces],
-    titles: seed.titles.map((t) => ({ ...t })),
+    titles: seed.titles.map((t) => structuredClone(t)),
     clients: seed.clients.map((c) => ({ clientId: c.clientId, redirectUris: [...c.redirectUris] })),
     accounts: seed.users.map(freshAccount),
     settings: { accessTokenTtlSeconds: 15 * 60, downloadUrlTtlSeconds: 10 * 60 },

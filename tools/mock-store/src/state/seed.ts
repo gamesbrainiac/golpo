@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CatalogueSeedError, parseTitles } from './catalogue-seed.ts';
+import type { CatalogueTitle } from './catalogue-seed.ts';
 
 /** What `seed/` holds. Immutable: the state is always a deep copy of it (see store.ts). */
 export interface SeedUser {
@@ -18,8 +20,7 @@ export interface SeedClient {
 
 export interface Seed {
   readonly marketplaces: readonly string[];
-  /** Filled by the catalogue task (REF-404); validated only as an array of objects here. */
-  readonly titles: readonly Readonly<Record<string, unknown>>[];
+  readonly titles: readonly CatalogueTitle[];
   readonly users: readonly SeedUser[];
   readonly clients: readonly SeedClient[];
 }
@@ -88,6 +89,15 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+function parseCatalogueTitles(raw: unknown[], marketplaces: string[]): CatalogueTitle[] {
+  try {
+    return parseTitles(raw, marketplaces);
+  } catch (e) {
+    if (e instanceof CatalogueSeedError) throw new SeedError(e.message);
+    throw e;
+  }
+}
+
 /** Loads and validates `seed/*.json`. Throws a SeedError naming the file and field of the first problem. */
 export function loadSeed(dir: string): Seed {
   const catalogue = record(readJson(dir, 'catalogue.json'), 'catalogue.json');
@@ -96,9 +106,7 @@ export function loadSeed(dir: string): Seed {
   );
   if (marketplaces.length === 0) throw new SeedError('catalogue.json: marketplaces must not be empty');
   unique(marketplaces, 'catalogue.json: marketplaces');
-  const titles = array(catalogue['titles'], 'catalogue.json: titles').map((t, i) =>
-    record(t, `catalogue.json: titles[${i}]`),
-  );
+  const titles = parseCatalogueTitles(array(catalogue['titles'], 'catalogue.json: titles'), marketplaces);
 
   const users = array(record(readJson(dir, 'users.json'), 'users.json')['users'], 'users.json: users').map((u, i) => {
     const where = `users.json: users[${i}]`;
