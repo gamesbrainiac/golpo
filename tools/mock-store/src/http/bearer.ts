@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http';
+import { activeFault, trigger } from '../faults.ts';
 import { HttpError } from './errors.ts';
 import { sessionOf } from '../oauth/tokens.ts';
 import type { Session } from '../oauth/tokens.ts';
@@ -30,14 +31,38 @@ export interface Authenticated {
  * `{"error":"invalid_token","message":...}` in every case.
  */
 export function requireAccount(store: Pick<Store, 'state' | 'clock'>, req: IncomingMessage): Authenticated {
+  const found = lookup(store, req);
+  if (found === 'none') throw unauthorized(false);
+  if (found === 'invalid') throw unauthorized(true);
+  // REF-412 expired-token fault: a token that is valid in every other respect is refused as expired. It is
+  // counted (and a `times` budget used) only here, where it makes the difference.
+  const fault = activeFault(store.state, 'expired-token', found.account.id);
+  if (fault) {
+    trigger(store.state, fault);
+    throw unauthorized(true);
+  }
+  return found;
+}
+
+/**
+ * The account behind a valid bearer token, or null (no token, a bad one, or one the expired-token fault refuses).
+ * Never throws and consumes nothing: the fault hook of the service uses it to scope per-account faults.
+ */
+export function peekAccountId(store: Pick<Store, 'state' | 'clock'>, req: IncomingMessage): string | null {
+  const found = lookup(store, req);
+  if (found === 'none' || found === 'invalid') return null;
+  return activeFault(store.state, 'expired-token', found.account.id) ? null : found.account.id;
+}
+
+function lookup(store: Pick<Store, 'state' | 'clock'>, req: IncomingMessage): Authenticated | 'none' | 'invalid' {
   // Node keeps only the first of duplicate Authorization headers, so count them in the raw header list.
   let count = 0;
   for (let i = 0; i < req.rawHeaders.length; i += 2) if (req.rawHeaders[i]?.toLowerCase() === 'authorization') count++;
-  if (count === 0) throw unauthorized(false);
+  if (count === 0) return 'none';
   const token = count === 1 ? BEARER.exec(req.headers.authorization ?? '')?.[1] : undefined;
-  if (token === undefined) throw unauthorized(true);
+  if (token === undefined) return 'invalid';
   const session = sessionOf(store.state, token, store.clock());
   const account = session && store.state.accounts.find((a) => a.id === session.accountId);
-  if (!session || !account) throw unauthorized(true);
+  if (!session || !account) return 'invalid';
   return { account, session };
 }

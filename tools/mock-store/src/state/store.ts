@@ -1,3 +1,4 @@
+import type { Fault } from '../faults.ts';
 import type { CatalogueTitle } from './catalogue-seed.ts';
 import type { Seed, SeedClient, SeedUser } from './seed.ts';
 
@@ -118,6 +119,8 @@ export interface MockState {
   tokenFamilies: TokenFamily[];
   accessTokens: AccessTokenRecord[];
   refreshTokens: RefreshTokenRecord[];
+  /** Faults switched on through the admin interface (REF-412); reset clears them. */
+  faults: Fault[];
   settings: Settings;
 }
 
@@ -137,6 +140,7 @@ export function freshState(seed: Seed): MockState {
     tokenFamilies: [],
     accessTokens: [],
     refreshTokens: [],
+    faults: [],
     settings: {
       accessTokenTtlSeconds: 15 * 60,
       refreshTokenTtlSeconds: 30 * 24 * 3600,

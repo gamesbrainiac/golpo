@@ -12,8 +12,8 @@ on every licence response.
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases, the library and content protection with encrypted downloads and the licence endpoint (tasks REF-402, REF-404 to REF-411). The podman image is
-described under "Running in a container". Faults and packages arrive in tasks REF-412 onward (openspec change
+Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases, the library, content protection with encrypted downloads and the licence endpoint, and fault injection (tasks REF-402, REF-404 to REF-412). The podman image is
+described under "Running in a container". Packages arrive in later tasks (openspec change
 `add-reference-plugins`, group 4).
 
 ## Run
@@ -121,13 +121,14 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 | `GET /v1/titles/:id/licence?quality=` | bearer | Content key, per-file IVs and fresh signed URLs of an owned title, see Licence. |
 | `GET\|HEAD /v1/downloads/:purchaseId/:quality/:chapter` | signed URL (no bearer) | Encrypted chapter file with ranges, see Content protection. |
 | `POST /admin/reset` | `x-control-token` | `200 {"status":"reset"}`: state returns to the seed, faults cleared. |
+| `GET\|POST\|DELETE /admin/faults` | `x-control-token` | List, switch on and clear faults, see Fault injection. |
 | `POST /admin/config` | `x-control-token` | `{"downloadUrlTtlSeconds": n}` sets the download URL lifetime, see Content protection. |
 
 Errors always have the body `{"error": "<code>", "message": "<text>"}`: `not-found` (404),
 `method-not-allowed` (405, with `Allow`), `unsupported-media-type` (415), `invalid-json` (400),
 `payload-too-large` (413), `unauthorized` (401, admin token missing or wrong), `admin-disabled` (403),
 `internal-error` (500). Catalogue codes: `unknown-marketplace`, `invalid-limit`, `invalid-query`,
-`invalid-parameter` (unknown or repeated query name), `invalid-page-token` (all 400), `title-not-found`,
+`invalid-parameter` (unknown or repeated query name), `rate-limited` (429, only from the fault), `unknown-account` (404, admin), `invalid-page-token` (all 400), `title-not-found`,
 `title-not-available` (404), `range-not-satisfiable` (416). Library codes: `not-entitled` (403), `purchase-not-found` (404). Download codes: `url-invalid`, `url-expired` (403).
 
 ## Catalogue (task REF-404)
@@ -542,6 +543,58 @@ The seed is validated when the service starts; a malformed file stops it with a 
 file and field. State lives in memory only, is a deep copy of the seed, and `reset` replaces it with a
 new deep copy (no object is shared between resets).
 
+## Fault injection (task REF-412)
+
+Tests (and the owner during a manual journey) tell the store to misbehave, per account or globally. Everything is
+behind the control token: every `/admin/*` route answers `401 unauthorized` (one body and
+`WWW-Authenticate: X-Control-Token`) when the `x-control-token` header is missing or wrong, compared in constant
+time. The token is read **only** from that header (never a query string, never `Authorization`), and with
+`MOCK_STORE_CONTROL_TOKEN` unset the whole admin interface answers `403 admin-disabled` (no fault can ever be
+switched on). Requests are logged as `METHOD /path status Nms`, so neither the token nor fault parameters reach the log.
+Faults live in memory beside the other state: `POST /admin/reset` (or `app.reset()`) clears them with everything else.
+
+| Route | Meaning |
+| --- | --- |
+| `GET /admin/faults` | `200 {"faults":[{fault, account, times, ...parameters}]}` (`account` is the username or null, `times` the remaining triggerings or null). |
+| `POST /admin/faults` | Body (JSON, at most 1 KiB, no unknown or repeated fields) `{"fault": name, "account"?: username-or-id\|null, "times"?: 1..10000, ...parameters}`; `201` with the fault as listed. Setting a fault replaces the one of the same kind and scope. |
+| `DELETE /admin/faults` | Clears faults: all, or narrowed by `?account=<username-or-id>`, `?global=true` (not with `account`) and `?fault=<name>`. `200 {"cleared": n}`. |
+
+`account` absent or null makes the fault **global**; an unknown account is `404 unknown-account`. Without `times` a
+fault stays on until cleared; with `times` it removes itself after that many triggerings (the meaning of a
+triggering is given per fault). When both a per-account and a global fault of one kind exist, the account's wins
+(its parameters apply and the global one is not consumed); faults of different kinds combine. A faulted answer
+carries no marker header: it is the answer the real condition gives, so a recording of it is indistinguishable.
+Wire names (provisional names of REF-401 kept): `expired-token`, `rate-limit`, `slow-response`, `corrupt-file`,
+`insufficient-credit`; parameters `retryAfterSeconds`, `delayMs`, `chapter`.
+
+| Fault | Parameters | Behaviour |
+| --- | --- | --- |
+| `expired-token` | none | The account's access tokens are refused as expired: `401 invalid_token` with the bearer wrapper's exact headers and body. Both effects: existing tokens are refused while it is on, and tokens issued while it is on (sign-in or refresh) are expired on arrival (`expires_in: 0`; the hook is `accessTtlSeconds`). Refresh itself always works, so refresh-and-retry can be tested. A triggering is one refused bearer request; after `times` of them the fault is gone and tokens issued before it work again. |
+| `rate-limit` | `retryAfterSeconds` 1..3600 (default 1) | Every `/v1/` API request of the account (a valid bearer token; the catalogue too) answers `429` `{"error":"rate-limited","message":...}` with `Retry-After: <seconds>`, before the handler runs, so nothing changes (a faulted purchase never charges). Global: every `/v1/` request, with or without token. Not `/oauth/*`, `/healthz`, `/about`, downloads or admin. A triggering is one 429. |
+| `slow-response` | `delayMs` 1..10000 (default 100) | The same requests are held for `delayMs` on a timer (other requests are not blocked), then answered normally; a 429 fault may follow. A triggering is one delayed request. |
+| `corrupt-file` | `chapter` 0.. (default every chapter) | A GET of a download through a valid signed URL of one of the account's purchases serves the true ciphertext with the **first and last byte of the file inverted** (XOR 0xFF). Length and every header (including `ETag`) are those of the true file, and the licence still reports the true `sha256`, so only the digest check catches it. A range response is the exact slice of the corrupt file. A triggering is one GET (HEAD does not count). With a chapter filter a per-account fault for another chapter does not shadow a matching global one. |
+| `insufficient-credit` | none | A purchase that would have succeeded is refused with the real `402 insufficient-credits` status and body; the balance and records do not change and the idempotency key is not recorded. Authentication, validation, replay of an earlier success (201, original result), `already-owned` and the other normal refusals come first. A triggering is one forced refusal (an account that is really out of credits does not use the fault up). |
+
+Order for API requests: route match, then the faults above (slow, then 429; per-account faults need a valid token,
+so a bad token still gets its normal 401 first), then the handler with its normal authentication and validation;
+`expired-token` acts inside the bearer check, `insufficient-credit` at the balance check.
+
+### Driving a failure journey by hand (curl over TLS)
+
+```sh
+CA=tools/mock-store/pki/ca.pem            # the development CA (see TLS); add --resolve if you use the .test name
+S=https://127.0.0.1:8443                  # MOCK_STORE_CONTROL_TOKEN=dev-token must be set when the store starts
+ADMIN=(-H 'x-control-token: dev-token' -H 'content-type: application/json' --cacert "$CA")
+curl "${ADMIN[@]}" -X POST $S/admin/faults -d '{"fault":"rate-limit","account":"reader","retryAfterSeconds":30,"times":2}'
+curl "${ADMIN[@]}" -X POST $S/admin/faults -d '{"fault":"corrupt-file","account":"reader","chapter":0}'
+curl "${ADMIN[@]}" $S/admin/faults                       # what is on
+curl "${ADMIN[@]}" -X DELETE "$S/admin/faults?account=reader"
+curl "${ADMIN[@]}" -X POST $S/admin/reset                # seed state, no faults
+```
+
+Then use the app with the `reader` account: the next two API calls answer 429, and the first chapter downloads
+but fails its digest check.
+
 ## Reset
 
 - Over HTTP: `POST /admin/reset` with the `x-control-token` header. The comparison is constant time;
@@ -555,6 +608,7 @@ src/main.ts          entry: environment, listen, graceful shutdown on SIGINT and
 src/app.ts           createApp({ seedDir, clock, log, port, host, controlToken, ... })
 src/config.ts        environment variables and defaults
 src/service.ts       Service (store, config, version) and the RouteModule type
+src/faults.ts         fault kinds, scope lookup, triggering, corrupt-file bytes (REF-412)
 src/http/            router (404 and 405), strict JSON and size-limited body reading, errors, control token guard
 src/state/           seed loading and validation, in-memory Store with reset and the injectable Clock
 src/routes/          one module per feature; index.ts lists them

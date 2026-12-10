@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { configFromEnv, packageDir } from './config.ts';
 import type { Config } from './config.ts';
 import { ContentProtection } from './content/index.ts';
+import { applyApiFaults } from './http/api-faults.ts';
 import { HttpError, errorBody } from './http/errors.ts';
 import { sendJson } from './http/json.ts';
 import { Router } from './http/router.ts';
@@ -110,6 +111,7 @@ export function createApp(options: AppOptions = {}): App {
       const url = new URL(req.url ?? '/', 'http://mock-store.invalid');
       pathname = url.pathname;
       const { handler, params } = router.match(req.method ?? 'GET', pathname);
+      await applyApiFaults(store, req, pathname);
       await handler({ req, res, url, params });
     } catch (e) {
       respondError(res, e);
