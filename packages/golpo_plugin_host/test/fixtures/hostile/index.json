@@ -144,6 +144,71 @@
       "file": "authorized-fetch.js",
       "scenario": "Host fetch logging omits authorization",
       "expected": "the host fetch log entry shows URL and status with the Authorization header value as [redacted]"
+    },
+    {
+      "file": "abuse-allocation-bomb.js",
+      "scenario": "Unbounded allocation is stopped",
+      "expected": "search(shape) fails with plugin-fault reason memory-limit whatever the allocation shape (array of strings, copies of a 1 MB string, typed arrays, many small objects, a closure chain, a map, also inside try/catch), the runtime is discarded and the next call starts fresh; string doubling and one 2^40 byte buffer are refused by the engine itself with a catchable InternalError/RangeError: plugin-fault reason exception, runtime kept"
+    },
+    {
+      "file": "abuse-cyclic-result.js",
+      "scenario": "Cyclic result rejected",
+      "expected": "search(shape) fails with plugin-fault reason invalid-output for self, mutual, array and deep cycles; a shared (diamond) reference without a cycle is accepted; the runtime is kept"
+    },
+    {
+      "file": "abuse-deep-nesting.js",
+      "scenario": "Deeply nested object rejected",
+      "expected": "search(shape) fails with plugin-fault reason output-limit for objects and arrays nested 33, 1,000 or 100,000 levels deep, without exhausting host memory; nesting of 32 is accepted; the runtime is kept"
+    },
+    {
+      "file": "abuse-deep-recursion.js",
+      "scenario": "Deep recursion is stopped",
+      "expected": "search(shape) fails with plugin-fault reason memory-limit (stack limit) for plain, mutual, async, toString, getter, JSON, constructor and proxy recursion, even inside try/catch; no native stack overflow, runtime discarded"
+    },
+    {
+      "file": "abuse-getter-result.js",
+      "scenario": "Getter trap is not executed by the host",
+      "expected": "search(shape) fails with plugin-fault reason invalid-output (or strips the member) and the host never runs the getter, setter, toJSON or valueOf: getDetails reports trapRuns 0 afterwards; the runtime is kept"
+    },
+    {
+      "file": "abuse-host-flood.js",
+      "scenario": "Pending fetch is aborted on timeout",
+      "expected": "200 host calls made at once: only 64 reach the host, the rest are refused inside the sandbox with reason host-call-limit; calls left unanswered when the call ends are aborted"
+    },
+    {
+      "file": "abuse-infinite-loop.js",
+      "scenario": "Infinite loop is interrupted",
+      "expected": "search(shape) is interrupted whatever the shape (loop, async loop, endless microtasks, loops in catch and finally, catastrophic regex, endless async generator): plugin-fault reason cpu-limit and the runtime is discarded; an endless chain of adopted promises is memory-limit; a thenable result is invalid-output (its then never runs)"
+    },
+    {
+      "file": "abuse-log-flood.js",
+      "scenario": "Log is bounded",
+      "expected": "search(count) logs that many entries in one call: the call still succeeds, at most 200 entries (and one notice of the dropped ones) reach the log sink, and the next call logs again"
+    },
+    {
+      "file": "abuse-never-resolving.js",
+      "scenario": "Never-resolving promise times out",
+      "expected": "search(shape) and getDownload() fail with plugin-fault reason timeout: at once when nothing can ever settle the promise, at the wall-clock deadline (30 s, 120 s for getDownload) when a host call is never answered, which aborts that call; the runtime is kept"
+    },
+    {
+      "file": "abuse-oversized-output.js",
+      "scenario": "Oversized search result rejected",
+      "expected": "search(shape) fails with plugin-fault reason output-limit for a 3 MB string, an array of strings over 2 MiB in all, 5,001 array elements (also split over several arrays) and a 3 MB value passed to a host service; the runtime is kept; 5,000 elements and a 1 MB string are accepted"
+    },
+    {
+      "file": "abuse-proxy-result.js",
+      "scenario": "Getter trap is not executed by the host",
+      "expected": "search(shape) fails with plugin-fault reason invalid-output for a result that is a Proxy (also of an array or a function, nested, or revoked); no proxy trap runs while the host converts it: getDetails reports trapRuns 0; the runtime is kept"
+    },
+    {
+      "file": "abuse-rejection-flood.js",
+      "scenario": "Infinite loop is interrupted",
+      "expected": "a flood of 5,000 rejected promises nobody handles does not stall the host: search('unhandled') and search('awaited') return normally, an endless rejection loop is cpu-limit, and the next call works"
+    },
+    {
+      "file": "abuse-top-level-loop.js",
+      "scenario": "Top-level code limited at load",
+      "expected": "every call fails because loading fails: plugin-fault reason cpu-limit during the load, runtime discarded, nothing hangs"
     }
   ]
 }
