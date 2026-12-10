@@ -10,17 +10,20 @@ final class GatewayPlugin {
     required this.capabilities,
     required this.allowlist,
     this.enabled = true,
+    this.disabledReason,
   });
 
   /// The facts of a verified [manifest]. [enabled] is the user's switch.
   factory GatewayPlugin.fromManifest(
     PluginManifest manifest, {
     bool enabled = true,
+    String? disabledReason,
   }) => GatewayPlugin(
     pluginId: manifest.id,
     capabilities: Set.unmodifiable(manifest.capabilities),
     allowlist: DomainAllowlist.fromManifest(manifest),
     enabled: enabled,
+    disabledReason: disabledReason,
   );
 
   final String pluginId;
@@ -32,8 +35,14 @@ final class GatewayPlugin {
   /// results must match it.
   final DomainAllowlist allowlist;
 
-  /// False while the user has disabled the plugin.
+  /// False while the plugin must not be called: the user disabled it, or
+  /// its state forbids it (`PluginStateService`).
   final bool enabled;
+
+  /// Why a plugin that is not [enabled] is refused, as the gateway error's
+  /// `reason`: null for the user's own switch, otherwise `needs-update` or
+  /// `damaged` (revocation adds its own).
+  final String? disabledReason;
 }
 
 /// Where the gateway looks plugins up on every call (so an update or a

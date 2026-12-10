@@ -363,7 +363,12 @@ final class PluginGateway {
       return _fail(pluginId, entryPoint, GatewayErrorCode.notInstalled);
     }
     if (!plugin.enabled) {
-      return _fail(pluginId, entryPoint, GatewayErrorCode.disabled);
+      return _fail(
+        pluginId,
+        entryPoint,
+        GatewayErrorCode.disabled,
+        reason: plugin.disabledReason,
+      );
     }
     if (!plugin.capabilities.contains(capability) ||
         !capability.entryPoints.contains(entryPoint)) {
@@ -417,6 +422,17 @@ final class PluginGateway {
         cancellation: cancellation,
       );
     } on PluginRuntimeException catch (e) {
+      // A plugin disabled while the call ran is unregistered from the
+      // scheduler: report the switch, not an uninstall.
+      final now = plugins.plugin(pluginId);
+      if (e is PluginNotInstalled && now != null && !now.enabled) {
+        return _fail(
+          pluginId,
+          entryPoint,
+          GatewayErrorCode.disabled,
+          reason: now.disabledReason,
+        );
+      }
       return GatewayFailure(failureOf(pluginId, entryPoint, e, scheduler));
     } on ArgumentError {
       // The loaded version no longer declares the entry point (the plugin
