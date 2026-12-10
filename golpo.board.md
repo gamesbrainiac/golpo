@@ -2897,24 +2897,27 @@ Log:
 - 2026-12-10T01:16:48Z ply-302: done
 
 ### PLY-303 Build the scrubber with drag preview, elapsed, remaining and left-in-book times
-status: doing
+status: done
 agent: ply-303
-lease: 2026-12-10T02:05:05Z
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
-updated: 2026-12-10T01:20:05Z
+updated: 2026-12-10T01:34:21Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (scrubber scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (scrubber scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T01:19:47Z lead: moved to ready
 - 2026-12-10T01:20:05Z ply-303: claimed
+- 2026-12-10T01:34:20Z ply-303: checked acceptance item 1
+- 2026-12-10T01:34:20Z ply-303: checked acceptance item 2
+- 2026-12-10T01:34:20Z ply-303: scrubber built; player-ui green; make check passes (6b567fa)
+- 2026-12-10T01:34:21Z ply-303: done
 
 ### PLY-304 Build the chapter list sheet with current highlight and jump
 status: backlog
