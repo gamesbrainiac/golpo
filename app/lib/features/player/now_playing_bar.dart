@@ -9,6 +9,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -66,33 +68,36 @@ class NowPlayingBar extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Semantics(
-                      container: true,
-                      label:
-                          'Now playing: $title, $time'
-                          '${busy ? ', loading' : ''}',
-                      excludeSemantics: true,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: GolpoSpacing.md),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall,
-                            ),
-                            Text(
-                              busy ? '$time · Loading…' : time,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: palette.textSecondary,
+                    child: InkWell(
+                      onTap: () => unawaited(context.push(playerRoutePath)),
+                      child: Semantics(
+                        container: true,
+                        label:
+                            'Now playing: $title, $time'
+                            '${busy ? ', loading' : ''}',
+                        excludeSemantics: true,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: GolpoSpacing.md),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall,
                               ),
-                            ),
-                          ],
+                              Text(
+                                busy ? '$time · Loading…' : time,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: palette.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

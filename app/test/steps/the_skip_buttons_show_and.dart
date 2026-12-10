@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/full_screen_player.dart';
 
 /// Usage: the skip buttons show {15} and {30}
 Future<void> theSkipButtonsShowAnd(
@@ -6,5 +7,18 @@ Future<void> theSkipButtonsShowAnd(
   num param1,
   num param2,
 ) async {
-  throw UnimplementedError();
+  expect(
+    find.descendant(
+      of: find.byKey(playerSkipBackKey),
+      matching: find.text('${param1.toInt()}'),
+    ),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(
+      of: find.byKey(playerSkipForwardKey),
+      matching: find.text('${param2.toInt()}'),
+    ),
+    findsOneWidget,
+  );
 }

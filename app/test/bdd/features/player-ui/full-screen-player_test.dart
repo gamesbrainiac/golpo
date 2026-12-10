@@ -22,12 +22,12 @@ void main() {
       await aBookIsLoaded(tester);
       await theUserOpensTheFullscreenPlayer(tester);
       await allListedElementsAreVisibleWithTheCurrentBookData(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Skip labels reflect settings''', (tester) async {
       await skipBackIsSecondsAndSkipForwardIsSeconds(tester, 15, 30);
       await thePlayerIsShown(tester);
       await theSkipButtonsShowAnd(tester, 15, 30);
-    }, tags: ['wip']);
+    });
     testWidgets('''Output control shows an icon''', (tester) async {
       await audioPlaysOnThePhoneSpeaker(tester);
       await thePlayerIsShown(tester);
@@ -40,6 +40,6 @@ void main() {
       await aBookWithoutACover(tester);
       await thePlayerIsShown(tester);
       await aPlaceholderCoverWithTheBookTitleInitialIsDrawn(tester);
-    }, tags: ['wip']);
+    });
   });
 }
