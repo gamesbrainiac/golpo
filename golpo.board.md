@@ -203,6 +203,7 @@ agents:
   ref-701: { model: sonnet, role: builder }
   ref-501: { model: sonnet, role: builder }
   ref-408: { model: sonnet, role: builder }
+  ref-110: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -7604,12 +7605,14 @@ Log:
 - 2026-12-10T15:53:16Z lead: moved to done
 
 ### REF-110 Implement `golpo-plugin init` with the project template, sample fixture and passing test
-status: ready
+status: doing
+agent: ref-110
+lease: 2026-12-10T19:03:41Z
 depends: REF-104, REF-109
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T17:59:27Z
+updated: 2026-12-10T18:18:41Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.10. Model tier: haiku.
 
@@ -7619,6 +7622,9 @@ Acceptance:
 
 Log:
 - 2026-12-10T17:59:27Z lead: moved to ready
+- 2026-12-10T18:08:41Z ref-110: claimed
+- 2026-12-10T18:18:41Z ref-110: heartbeat
+- 2026-12-10T18:18:41Z ref-110: init, template, init.test.ts and REF-110 BDD scenarios done; running make check after merge of main (no-op)
 
 ### REF-111 Build the quickjs-ng WebAssembly engine from `packages/golpo_plugin_host/native/` and the harness runner enforcing the shared limits, global allowlist and structural serializer
 status: done
@@ -8220,24 +8226,27 @@ Log:
 - 2026-12-10T17:52:53Z ref-407: done
 
 ### REF-408 Implement account balances and idempotent credit-only acquisition with money-method rejection, insufficient-credit and already-owned errors
-status: doing
+status: done
 agent: ref-408
-lease: 2026-12-10T18:46:50Z
 depends: REF-407
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T18:01:50Z
+updated: 2026-12-10T18:26:25Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- purchase passes all five purchase scenarios
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test -- purchase passes all five purchase scenarios
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T17:59:27Z lead: moved to ready
 - 2026-12-10T18:01:50Z ref-408: claimed
+- 2026-12-10T18:26:24Z ref-408: checked acceptance item 1
+- 2026-12-10T18:26:24Z ref-408: checked acceptance item 2
+- 2026-12-10T18:26:24Z ref-408: credit-only idempotent purchases and live account balance; 44 purchase tests, 5 BDD scenarios green
+- 2026-12-10T18:26:25Z ref-408: done
 
 ### REF-409 Implement the account summary, library listing and entitlement checks with per-account isolation
 status: backlog
@@ -8754,24 +8763,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-701 Write `features/plugin-author-docs/*.feature` mirroring every plugin-author-docs spec scenario (tagged `@plugin-author-docs`) with failing step definitions that run the docs build and checks
-status: doing
+status: done
 agent: ref-701
-lease: 2026-12-10T18:46:10Z
 depends: FND-208, REF-101
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-10T18:01:10Z
+updated: 2026-12-10T18:26:01Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @plugin-author-docs scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @plugin-author-docs scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T17:59:27Z lead: moved to ready
 - 2026-12-10T18:01:10Z ref-701: claimed
+- 2026-12-10T18:26:00Z ref-701: checked acceptance item 1
+- 2026-12-10T18:26:01Z ref-701: checked acceptance item 2
+- 2026-12-10T18:26:01Z ref-701: 43 plugin-author-docs scenarios deferred by task id; registered in in-progress.txt
+- 2026-12-10T18:26:01Z ref-701: done
 
 ### REF-702 Scaffold `docs/plugins/` (README index, STYLE.md, page front matter with `targets`) and the static HTML generator in `packages/plugin_sdk/src/docs/` with an `npm run docs:build` command that fails on missing includes
 status: backlog
