@@ -2,8 +2,8 @@
 
 Tools for writing Golpo plugins: types, a test harness and the `golpo-plugin` CLI.
 
-This package is being built task by task. `--help`, `--version`, `build`, `keygen`, `sign` and `validate` work; the
-other commands (`init`, `pack`, `verify`, `test`) exit with code 2 and
+This package is being built task by task. `--help`, `--version`, `build`, `keygen`, `sign`, `validate`, `pack` and `verify` work; the
+other commands (`init`, `test`) exit with code 2 and
 "command not implemented yet" until their tasks land. Exit codes: 0 success, 1 the command failed,
 2 usage error.
 
@@ -183,3 +183,51 @@ The rules are a port of the app's Dart code (`src/manifest/`), run in CI against
 list; the data is under the Mozilla Public License 2.0 (see
 `packages/golpo_core/lib/src/plugins/psl/NOTICE.md`). Setting `GOLPO_PLUGIN_VECTORS` to a directory
 of `[{ name, input, expectedErrors }]` files adds those cases to the vector run.
+
+## Packing and verifying (`pack`, `verify`, `sign <file>.golpo`)
+
+```sh
+golpo-plugin pack [path] [--out <file>] [--allow-unsigned]
+golpo-plugin verify <file.golpo> [--allow-unsigned]
+golpo-plugin sign <file.golpo> [--key <file>]
+```
+
+The archive code is a port of the app's installer (`archive_reader.dart`, `package_verifier.dart`):
+`verify` gives the app's verdict and error codes for any file, and a package `pack` writes passes the
+app's real installer (`golpo_plugin_host/test/install/sdk_packed_sample_test.dart`). It uses Node
+built-ins only (no new dependency).
+
+- **Layout** (`src/package/archive.ts`): a plain single-disk zip holding `manifest.json`, the bundle and
+  the icon the manifest names, and `signature` when there is one, in that order, nothing else. Every entry
+  is stored (method 0), version needed 1.0, made by Unix 2.0, DOS time 00:00:00 on 1980-01-01, mode 0644,
+  no flags, extra fields or comments. Storing (instead of deflating) is what makes the archive
+  byte-reproducible on any machine: the same files always give the same bytes, whatever the path, the time,
+  the Node.js version or its zlib. The reader accepts deflate too (other tools write it).
+- **`pack`** reads only the named files (never dotfiles, key files, sources or other archives) and refuses a
+  symbolic link in place of any of them. Before writing it applies the app's checks to the files: manifest
+  rules (all errors at once), hash declarations, `bundle.sha256` and `icon.sha256` against the files, content
+  checks (no nested archive or native binary, PNG or SVG icon), the size limits of `policy/limits.json`, and
+  the signature. It then reads the finished archive back with the app's reader and verifier and writes it
+  through a temporary file and a rename, so a failure writes nothing and keeps an existing archive. The
+  default output is `<id>-<version>.golpo` in the plugin directory; `--out` must end in `.golpo`.
+- **Signatures in `pack`**: a `signature` beside the manifest that does not verify (stale after an edit, wrong
+  key, malformed) is never packed, with or without `--allow-unsigned`; a manifest that names a `keyId` without a
+  `signature` is refused like the app does (a stripped signature). A plugin with no signature at all is packed as
+  an unsigned package (the app installs it as unverified) with a warning on stderr; `--allow-unsigned` says that
+  is intended and silences the warning. Sign the archive afterwards with `sign <file>.golpo`.
+- **`sign <file>.golpo`** reads the archive with the app's reader, adds `keyId` to its manifest when it has none
+  (the rewrite `sign` does for a directory), signs the canonical manifest, and replaces the archive atomically,
+  the bundle and icon byte for byte. An archive the app would reject is not signed and stays as it was.
+  Signing the archive or the directory first gives the same bytes.
+- **`verify`** treats the file as hostile: the read is bounded by `maxArchiveBytes`, nothing is extracted,
+  every offset and size is checked, inflation stops at the declared size. It runs the app's checks in the app's
+  order and prints the app's codes (a manifest can have several; the first failing stage decides the rest).
+  Exit 0 only when the app would accept the package and it is signed. An unsigned package is reported as
+  unsigned and fails unless `--allow-unsigned` is given; a missing, malformed or non-verifying signature
+  (`package.bad-signature`) always fails. For a signed package it prints the key id, not a trust level: the app
+  gives first-party trust only to keys of its own keyring. `verify` of an unpacked directory is task REF-119.
+- Agreement is tested in `test/pack.test.ts` against every case of `tools/plugin-fixtures/vectors/package.json`,
+  every file of the hostile corpus and the good packages of `golpo_plugin_host/test/fixtures/packages/` (the
+  expected codes are read from the indexes the Dart tests use), and `test/fixtures/sdk-packed/` holds archives
+  packed here that the Dart installer accepts (`npm run fixtures:sdk-packed` regenerates them; a test fails when
+  they are stale).

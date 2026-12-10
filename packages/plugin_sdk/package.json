@@ -29,6 +29,7 @@
     "check:psl": "node scripts/export-psl.mjs --check",
     "fixtures:sdk-sample": "GOLPO_WRITE_SDK_SAMPLE=1 vitest run test/sign.test.ts -t \"SDK-signed sample\"",
     "fixtures:sdk-built": "GOLPO_WRITE_SDK_BUILT=1 vitest run test/build.test.ts -t \"is current\"",
+    "fixtures:sdk-packed": "GOLPO_WRITE_SDK_PACKED=1 vitest run test/pack.test.ts -t \"is current\"",
     "check": "npm run lint && npm run typecheck && npm run check:policy && npm run check:psl && npm run check:engine && npm test"
   },
   "dependencies": {

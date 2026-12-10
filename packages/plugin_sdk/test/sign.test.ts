@@ -622,12 +622,12 @@ describe('sign: key sources and hygiene', () => {
       ],
       ['no manifest', () => join(dir, 'nothing-here'), /does not exist/],
       [
-        'archive',
+        'a file that is not an archive',
         () => {
           writeFileSync(join(dir, 'p.golpo'), 'zip');
           return join(dir, 'p.golpo');
         },
-        /comes with `golpo-plugin pack`/,
+        /package\.unreadable: too short to be a zip archive/,
       ],
     ];
     for (const [label, make, message] of failures) {
