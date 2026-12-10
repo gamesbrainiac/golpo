@@ -11,8 +11,9 @@
 /// redefined. The host-object steps of PLG-302 are real and live in
 /// `host_object_steps.dart`; the fetch steps PLG-303 made real live in
 /// `secure_fetch_steps.dart`, the key-value storage steps of PLG-306 in
-/// `storage_steps.dart`, and the secure-storage steps of PLG-307 in
-/// `secure_storage_steps.dart`.
+/// `storage_steps.dart`, the secure-storage steps of PLG-307 in
+/// `secure_storage_steps.dart` and the cookie steps of PLG-305 in
+/// `cookie_jar_steps.dart`.
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
@@ -31,11 +32,6 @@ const _pluginHostApiSteps = <String>[
   'the server receives the User-Agent {string}',
   'the host name {string} resolves only to {string} or {string}',
   'the redirected request carries no {string} header',
-  // Cookies between plugins.
-  'plugin {string} and plugin {string} are both allowed to fetch from {string}',
-  'plugin {string} is sent a cookie by {string}',
-  'plugin {string} fetches {string}',
-  'the request from plugin {string} carries no cookie from plugin {string}',
   // Key-value and secure storage: see storage_steps.dart and
   // secure_storage_steps.dart.
   // Settings: see settings_log_steps.dart.

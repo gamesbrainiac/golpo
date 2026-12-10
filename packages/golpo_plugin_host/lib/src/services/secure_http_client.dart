@@ -271,14 +271,37 @@ final class SystemPinnedConnector implements PinnedConnector {
   }
 }
 
+/// The `Cookie` header made of the caller's [existing] header followed by
+/// the [extra] cookies of a hook, without any [extra] pair whose name the
+/// caller already set (names compare exactly), so a name is never sent
+/// twice. Pairs without `=` are kept as they are.
+String joinCookieHeaders(String existing, String extra) {
+  String nameOf(String pair) {
+    final eq = pair.indexOf('=');
+    return (eq < 0 ? pair : pair.substring(0, eq)).trim();
+  }
+
+  if (existing.trim().isEmpty) return extra;
+  final taken = {
+    for (final pair in existing.split(';'))
+      if (pair.trim().isNotEmpty) nameOf(pair),
+  };
+  final added = [
+    for (final pair in extra.split(';'))
+      if (pair.trim().isNotEmpty && !taken.contains(nameOf(pair))) pair.trim(),
+  ];
+  return added.isEmpty ? existing : '$existing; ${added.join('; ')}';
+}
+
 /// Per-hop hooks for the cookie jar (task 3.5) and anything else that must
 /// see every hop, redirects included.
 abstract interface class HopHooks {
   /// Extra headers for the hop to [url] (for example the jar's `Cookie`).
   /// They are validated like caller headers and computed afresh for each
   /// hop, so they are not dropped on a host change. A `cookie` here is
-  /// joined to a caller-set `Cookie` with `; `; any other name replaces the
-  /// caller's value.
+  /// joined to a caller-set `Cookie` with `; `, minus any cookie whose name
+  /// the caller already set (the caller's value wins, see
+  /// [joinCookieHeaders]); any other name replaces the caller's value.
   FutureOr<Map<String, String>> headersFor(Uri url);
 
   /// The head of every response, redirects included, before the next hop
@@ -525,7 +548,7 @@ final class SecureHttpClient {
         for (final MapEntry(:key, :value) in extra.entries) {
           final existing = hopHeaders[key];
           hopHeaders[key] = key == 'cookie' && existing != null
-              ? '$existing; $value'
+              ? joinCookieHeaders(existing, value)
               : value;
         }
         _checkHeaderTotals(hopHeaders);

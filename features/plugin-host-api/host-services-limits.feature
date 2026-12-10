@@ -10,7 +10,6 @@ Feature: Fetch limits and isolation
     Then the host stops reading at 10 MB
     And the promise rejects with network reason "response-too-large"
 
-  @wip @PLG-305
   Scenario: Cookies are not shared between plugins
     Given plugin "a" and plugin "b" are both allowed to fetch from "example.org"
     And plugin "a" is sent a cookie by "example.org"
