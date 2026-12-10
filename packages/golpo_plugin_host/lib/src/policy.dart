@@ -248,3 +248,55 @@ const int maxRedactionDepth = 64;
 /// replaces the string with the redaction marker. Every scanner is linear,
 /// so legitimate input stays far below it; it is a hard backstop.
 const int redactionWorkPerChar = 400;
+
+/// Largest response body of one `host.fetch`, counted after decompression:
+/// 10 MB (plugin-host-api spec, "Fetch limits and isolation"). The secure
+/// HTTP client stops reading there and fails with `network` reason
+/// `response-too-large`.
+const int fetchMaxResponseBytes = 10 * 1024 * 1024;
+
+/// Most redirects one fetch follows: 5 (plugin-host-api spec, "Fetch
+/// redirect and address safety"). A sixth redirect response fails the
+/// request with `network` reason `too-many-redirects`.
+const int fetchMaxRedirects = 5;
+
+/// Longest DNS lookup of one hop. The spec sets no number; the overall
+/// 20 second fetch deadline (task 3.4) bounds a whole request anyway.
+const Duration fetchDnsTimeout = Duration(seconds: 10);
+
+/// Longest TCP connect plus TLS handshake of one hop, across every vetted
+/// address tried. The spec sets no number.
+const Duration fetchConnectTimeout = Duration(seconds: 10);
+
+/// Longest wait from sending a request until the complete response head
+/// has arrived. An absolute bound, so a server dripping header bytes cannot
+/// hold the connection. The spec sets no number.
+const Duration fetchResponseHeadTimeout = Duration(seconds: 10);
+
+/// Longest gap between two body chunks while the reader is listening (and
+/// before it starts listening) before the response is aborted with
+/// `network` reason `timeout`. The spec sets no number.
+const Duration fetchIdleTimeout = Duration(seconds: 10);
+
+/// Longest URL accepted for a request or a redirect target, in UTF-16 code
+/// units. The spec sets no number.
+const int fetchMaxUrlLength = 8 * 1024;
+
+/// Most request headers one request may carry. The spec sets no number.
+const int fetchMaxRequestHeaders = 64;
+
+/// Largest total size of the request headers (names plus values). The spec
+/// sets no number.
+const int fetchMaxRequestHeaderBytes = 32 * 1024;
+
+/// Largest response head accepted (names plus values of all headers). The
+/// `dart:io` parser already refuses heads over 1 MB while reading; a head
+/// above this smaller bound fails with `network` reason
+/// `response-too-large` before anything reaches plugin code. The spec sets
+/// no number.
+const int fetchMaxResponseHeaderBytes = 64 * 1024;
+
+/// Most addresses of one DNS answer that are tried when connecting. Every
+/// address of the answer is vetted, and one that is not public fails the
+/// request, whether or not it would have been tried.
+const int fetchMaxResolvedAddresses = 16;

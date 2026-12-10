@@ -9,7 +9,8 @@
 /// plugin-sandbox files ("the plugin is loaded", "the host supports API
 /// {string}", "a plugin declares apiVersion {string}") are reused, not
 /// redefined. The host-object steps of PLG-302 are real and live in
-/// `host_object_steps.dart`.
+/// `host_object_steps.dart`; the fetch steps PLG-303 made real live in
+/// `secure_fetch_steps.dart`.
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
@@ -23,20 +24,14 @@ const _pluginHostApiSteps = <String>[
   'it is undefined',
   'no sign-in sheet can be opened by that plugin',
   // Fetch.
-  'a plugin allowed to fetch from {string}',
   'a plugin allowed to fetch from {string} and {string}',
-  'the plugin fetches {string}',
   'the plugin fetches {string} with the header {string} set to {string}',
   'the plugin fetches {string} with no User-Agent or one with control characters',
   'the promise resolves with the response status, headers and body',
-  'the promise rejects with network reason {string}',
   'the promise rejects promptly with network reason {string}',
   'no DNS lookup or connection is made',
   'no connection is made',
   'the server receives the User-Agent {string}',
-  'the server at {string} redirects to {string}',
-  '{string} is not contacted',
-  'the host name {string} resolves to {string}',
   'the host name {string} resolves only to {string} or {string}',
   'the redirected request carries no {string} header',
   'an allowed server streams a {int} MB body',

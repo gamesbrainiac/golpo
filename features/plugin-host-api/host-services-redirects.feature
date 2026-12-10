@@ -3,7 +3,6 @@ Feature: Fetch redirect and address safety
   Every redirect hop and every resolved address is checked, and credentials
   never follow a redirect to another host.
 
-  @wip @PLG-303
   Scenario: Redirect off the allowlist is blocked
     Given a plugin allowed to fetch from "example.org"
     And the server at "https://example.org/start" redirects to "https://tracker.example/"
@@ -11,7 +10,6 @@ Feature: Fetch redirect and address safety
     Then the promise rejects with network reason "domain-not-allowed"
     And "tracker.example" is not contacted
 
-  @wip @PLG-303
   Scenario: DNS rebinding to a private address is blocked
     Given a plugin allowed to fetch from "example.org"
     And the host name "example.org" resolves to "10.0.0.5"

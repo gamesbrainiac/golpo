@@ -1,0 +1,1207 @@
+/// The secure HTTP client under `host.fetch` (task 3.3 of add-plugin-runtime;
+/// design D5; plugin-host-api spec, "Allowlisted fetch" and "Fetch redirect
+/// and address safety"). It is the only path by which plugin code reaches
+/// the network, so it assumes the plugin, the DNS answer and the server are
+/// all hostile.
+///
+/// ## One request, step by step ([SecureHttpClient.send])
+///
+/// 1. The method, headers and body are validated ([SecureHttpFailure.invalidRequest]):
+///    a known method; header names are RFC 9110 tokens, values carry no
+///    CR, LF, NUL or other control character; the headers the client owns
+///    ([hostOwnedHeaders]: `Host`, framing, hop-by-hop, `Proxy-*`,
+///    `Accept-Encoding`) are refused, never merged; bounded count and size;
+///    no body on GET or HEAD.
+/// 2. The URL must be `https` ([SecureHttpFailure.insecureScheme]
+///    otherwise) and pass [DomainAllowlist.checkedUri]: no userinfo, port
+///    443 only, host matching the allowlist after IDNA, case and trailing
+///    dot normalisation; IP literals never match
+///    ([SecureHttpFailure.domainNotAllowed]). This happens before any DNS
+///    lookup or connection. From here on only the normalised host that was
+///    checked is used.
+/// 3. The host is resolved in Dart through the [HostResolver]. Every
+///    returned address is classified by [classifyAddress]; if any one is
+///    not public the request fails with
+///    [SecureHttpFailure.addressNotAllowed] and no connection is made
+///    (one private answer among public ones is treated as an attack, not
+///    skipped).
+/// 4. A TCP connection ([RawSocket]) is made through the [PinnedConnector]
+///    to a vetted address itself (never to the name, so there is no second
+///    resolution to rebind), trying the vetted addresses in order until one
+///    connects.
+/// 5. TLS is started on that socket with [RawSecureSocket.secure], giving
+///    the checked host name as `host`: it is sent as SNI and the
+///    certificate is verified against it (never against the IP) by the
+///    platform verifier. `onBadCertificate` always returns false, so no
+///    certificate error can be overridden. ALPN offers only `http/1.1`. A
+///    TLS failure fails the request ([SecureHttpFailure.tlsFailed]); other
+///    addresses are not tried. The client keeps the [RawSocket] so an abort
+///    can close it mid-handshake (`SecureSocket.secure` would detach it and
+///    make the connection unclosable until the server answers); the result
+///    is wrapped as a [Socket] by [PinnedTlsSocket].
+/// 6. A fresh `dart:io` [HttpClient] is created for this one hop, with its
+///    `connectionFactory` handing over exactly that TLS socket once (and
+///    refusing any proxy or other URL), `findProxy` fixed to `DIRECT`,
+///    redirects off, no persistent connection, no automatic decompression
+///    and no default User-Agent. It sends the request with `Host` set from
+///    the checked host and `Accept-Encoding: gzip`, and the response head
+///    must arrive within [SecureHttpTimeouts.responseHead].
+/// 7. For 301, 302, 303, 307 and 308 with a `Location`, the hop's
+///    connection is destroyed unread and steps 2-6 run again for the target
+///    (see "Redirects"). Otherwise the response is returned with its body
+///    as a stream ([SecureHttpResponse.body]).
+///
+/// Nothing is shared between hops, requests or plugins: every hop has its
+/// own connection and its own `HttpClient`, closed when the hop ends, so a
+/// pinned connection is never reused for another host and no cookie is
+/// stored here (the cookie jar of task 3.5 plugs in through [HopHooks]).
+///
+/// ## Redirects
+///
+/// At most [fetchMaxRedirects] are followed; the next redirect response
+/// fails with [SecureHttpFailure.tooManyRedirects] (a loop ends there too).
+/// The `Location` is resolved against the current URL and must pass the
+/// same checks as a first URL; a target that is not `https`, not on the
+/// allowlist, malformed or too long fails with
+/// [SecureHttpFailure.domainNotAllowed] (the spec gives that reason for
+/// every hop that fails the allowlist or HTTPS rule) and is never
+/// resolved or contacted. Its addresses are then vetted afresh. 303 turns
+/// any method but GET and HEAD into GET, 301 and 302 turn POST into GET
+/// (the Fetch standard's rules); a request turned into GET loses its body
+/// and its `Content-Type`, `Content-Encoding`, `Content-Language` and
+/// `Content-Location`. 307 and 308 keep method and body. When the target's
+/// host differs from the current hop's host, `Authorization`,
+/// `Proxy-Authorization` and the caller's `Cookie` are dropped for the
+/// rest of the request (also if a later hop returns to the first host).
+/// Port and scheme cannot differ (always https and 443), so "another host"
+/// and "another origin" are the same thing here. Statuses 300, 304, 305 and
+/// 306, and a redirect status without `Location`, are returned as they are.
+///
+/// ## Body, limits and cancellation
+///
+/// The body stream counts bytes after decompression and fails with
+/// [SecureHttpFailure.responseTooLarge] past the request's
+/// `maxResponseBytes` (a declared `Content-Length` above it fails before
+/// reading). Only gzip is asked for and decoded, fed to the decoder in
+/// small slices so a decompression bomb cannot expand far beyond the limit
+/// in memory; any other `Content-Encoding` fails with
+/// [SecureHttpFailure.protocolError]. A response head larger than
+/// [fetchMaxResponseHeaderBytes] fails with `response-too-large`. Each
+/// phase has its own timeout ([SecureHttpTimeouts]); a body that stalls
+/// for [SecureHttpTimeouts.idle] is aborted. The caller's `cancelled`
+/// future (task 3.4 passes `HostCallCancellation.whenCancelled`) aborts
+/// the request at any point (DNS, connect, handshake, head, body):
+/// pending sockets are destroyed, including one that finishes connecting
+/// after the abort. The overall 20 second deadline and the concurrency
+/// limit are task 3.4's.
+///
+/// ## Proxies, VPNs
+///
+/// System or environment proxies are never used, so no proxy can resolve
+/// names on the plugin's behalf. On a device with a VPN, DNS answers come
+/// from the VPN's resolver and packets go through the tunnel; the address
+/// checks still apply to whatever the resolver returns. Where a network
+/// enforces an HTTP proxy (PAC or MDM proxy settings, which `dart:io` does
+/// not read anyway), direct connections fail with `connect-failed` or
+/// `timeout`.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:golpo_core/golpo_core.dart';
+
+import '../policy.dart';
+import '../runtime/host_bridge.dart';
+import 'address_policy.dart';
+import 'pinned_tls_socket.dart';
+
+/// Why a secure request failed: the error `code` and `reason` delivered to
+/// plugin code, and a fixed message that never names an address.
+enum SecureHttpFailure {
+  /// The first URL is not `https` (spec reason).
+  insecureScheme(
+    'network',
+    'insecure-scheme',
+    'Only https URLs can be fetched',
+  ),
+
+  /// A URL or redirect target is not on the allowlist, or not acceptable
+  /// at all (spec reason).
+  domainNotAllowed(
+    'network',
+    'domain-not-allowed',
+    'The URL is not on this plugin\'s network allowlist',
+  ),
+
+  /// The host name resolved to an address plugins may not reach (spec
+  /// reason).
+  addressNotAllowed(
+    'network',
+    'address-not-allowed',
+    'The host name resolved to an address that is not allowed',
+  ),
+
+  /// The body (or the head) exceeded its limit (spec reason).
+  responseTooLarge(
+    'network',
+    'response-too-large',
+    'The response is larger than allowed',
+  ),
+
+  /// More than [fetchMaxRedirects] redirects.
+  tooManyRedirects('network', 'too-many-redirects', 'Too many redirects'),
+
+  /// DNS lookup failed or returned no address.
+  dnsFailed('network', 'dns-failed', 'The host name could not be resolved'),
+
+  /// No vetted address accepted a TCP connection.
+  connectFailed('network', 'connect-failed', 'Could not connect to the host'),
+
+  /// The TLS handshake or certificate verification failed.
+  tlsFailed('network', 'tls-failed', 'The secure connection failed'),
+
+  /// A phase took longer than allowed.
+  timeout('network', 'timeout', 'The request timed out'),
+
+  /// The connection broke or the server sent something that is not valid
+  /// HTTP (including an unsupported content encoding or a bad gzip body).
+  protocolError(
+    'network',
+    'protocol-error',
+    'The server sent an invalid response',
+  ),
+
+  /// The caller aborted the request.
+  aborted('network', 'aborted', 'The request was cancelled'),
+
+  /// The method, headers or body cannot be sent.
+  invalidRequest('plugin-fault', 'invalid-request', 'The request is not valid');
+
+  const SecureHttpFailure(this.code, this.reason, this.message);
+
+  /// The taxonomy code (plugin-host-api spec, "Error taxonomy").
+  final String code;
+
+  /// The reason token.
+  final String reason;
+
+  /// A fixed message, safe to show to plugin code.
+  final String message;
+}
+
+/// A failed secure request.
+final class SecureHttpException implements Exception {
+  SecureHttpException(this.failure, [this.detail]);
+
+  final SecureHttpFailure failure;
+
+  /// Host-side diagnostic text for logs. Never delivered to plugin code: it
+  /// may name addresses or headers.
+  final String? detail;
+
+  /// The error delivered to plugin code: code, reason and the fixed
+  /// message only.
+  HostCallError toHostCallError() =>
+      HostCallError(failure.code, failure.message, reason: failure.reason);
+
+  @override
+  String toString() =>
+      'SecureHttpException(${failure.code}/${failure.reason}'
+      '${detail == null ? '' : ': $detail'})';
+}
+
+/// Resolves host names to addresses. Injected so tests never touch real
+/// DNS.
+abstract interface class HostResolver {
+  /// Every address [host] (a normalised name, never an IP literal)
+  /// resolves to.
+  Future<List<InternetAddress>> lookup(String host);
+}
+
+/// [HostResolver] backed by the system resolver.
+final class SystemHostResolver implements HostResolver {
+  const SystemHostResolver();
+
+  @override
+  Future<List<InternetAddress>> lookup(String host) =>
+      InternetAddress.lookup(host);
+}
+
+/// Opens a TCP connection to one exact address. Injected so tests can route
+/// connections to loopback servers while recording the vetted address.
+abstract interface class PinnedConnector {
+  /// Starts a TCP connection to [address] (already vetted) on [port],
+  /// without resolving anything. A [RawSocket], so the client keeps a
+  /// handle it can close during the TLS handshake (see
+  /// `pinned_tls_socket.dart`).
+  PendingConnection startConnect(InternetAddress address, int port);
+}
+
+/// A TCP connection being made.
+final class PendingConnection {
+  PendingConnection(this.socket, this.cancel);
+
+  /// Completes with the connected socket.
+  final Future<RawSocket> socket;
+
+  /// Stops the attempt if it has not connected yet.
+  final void Function() cancel;
+}
+
+/// [PinnedConnector] backed by [RawSocket.startConnect].
+final class SystemPinnedConnector implements PinnedConnector {
+  const SystemPinnedConnector();
+
+  @override
+  PendingConnection startConnect(InternetAddress address, int port) {
+    ConnectionTask<RawSocket>? task;
+    var cancelled = false;
+    final socket = RawSocket.startConnect(address, port).then((t) {
+      task = t;
+      if (cancelled) t.cancel();
+      return t.socket;
+    });
+    return PendingConnection(socket, () {
+      cancelled = true;
+      task?.cancel();
+    });
+  }
+}
+
+/// Per-hop hooks for the cookie jar (task 3.5) and anything else that must
+/// see every hop, redirects included.
+abstract interface class HopHooks {
+  /// Extra headers for the hop to [url] (for example the jar's `Cookie`).
+  /// They are validated like caller headers and computed afresh for each
+  /// hop, so they are not dropped on a host change. A `cookie` here is
+  /// joined to a caller-set `Cookie` with `; `; any other name replaces the
+  /// caller's value.
+  FutureOr<Map<String, String>> headersFor(Uri url);
+
+  /// The head of every response, redirects included, before the next hop
+  /// starts (for example to store `Set-Cookie`).
+  void onResponse(Uri url, int statusCode, Map<String, List<String>> headers);
+}
+
+/// Timeouts of one hop. Defaults come from the policy file.
+final class SecureHttpTimeouts {
+  const SecureHttpTimeouts({
+    this.dns = fetchDnsTimeout,
+    this.connect = fetchConnectTimeout,
+    this.responseHead = fetchResponseHeadTimeout,
+    this.idle = fetchIdleTimeout,
+  });
+
+  /// One DNS lookup.
+  final Duration dns;
+
+  /// TCP connect (all vetted addresses together) plus the TLS handshake.
+  final Duration connect;
+
+  /// From sending the request until the whole response head is in.
+  final Duration responseHead;
+
+  /// Longest gap between body chunks (and before the body is listened to).
+  final Duration idle;
+}
+
+/// One request.
+final class SecureHttpRequest {
+  SecureHttpRequest(
+    this.url, {
+    this.method = 'GET',
+    this.headers = const {},
+    this.body,
+    this.maxResponseBytes = fetchMaxResponseBytes,
+    this.cancelled,
+    this.hooks,
+  });
+
+  /// The URL text as the plugin gave it.
+  final String url;
+
+  /// The method; case-insensitive for the standard ones.
+  final String method;
+
+  /// Caller headers. Names are case-insensitive and must be unique.
+  final Map<String, String> headers;
+
+  /// The request body, or null.
+  final List<int>? body;
+
+  /// The body limit, counted after decompression.
+  final int maxResponseBytes;
+
+  /// Completes when the request is no longer wanted; aborts it.
+  final Future<void>? cancelled;
+
+  /// Per-hop hooks, or null.
+  final HopHooks? hooks;
+}
+
+/// A response whose head has arrived. Its [body] must be read, or the
+/// response [abort]ed; an unread body is aborted after
+/// [SecureHttpTimeouts.idle].
+final class SecureHttpResponse {
+  SecureHttpResponse._({
+    required this.statusCode,
+    required this.reasonPhrase,
+    required this.url,
+    required this.redirectCount,
+    required this.headers,
+    required this._body,
+  });
+
+  final int statusCode;
+  final String reasonPhrase;
+
+  /// The final URL (after redirects), without fragment.
+  final Uri url;
+
+  /// How many redirects were followed.
+  final int redirectCount;
+
+  /// The response headers with lowercase names, as received (including
+  /// `content-encoding` and `content-length` of a decoded body).
+  final Map<String, List<String>> headers;
+
+  final _Body _body;
+
+  /// The body, decompressed. Single subscription. Fails with a
+  /// [SecureHttpException].
+  Stream<List<int>> get body => _body.stream;
+
+  /// Body bytes delivered so far (after decompression).
+  int get bytesReceived => _body.count;
+
+  /// Reads the whole body.
+  Future<Uint8List> readBytes() async {
+    final out = BytesBuilder(copy: false);
+    await for (final chunk in body) {
+      out.add(chunk);
+    }
+    return out.takeBytes();
+  }
+
+  /// Aborts the response and closes its connection; the body stream, if
+  /// listened to, fails with [SecureHttpFailure.aborted].
+  void abort() =>
+      _body.attempt.abort(SecureHttpException(SecureHttpFailure.aborted));
+}
+
+/// Headers the client sets or controls itself; a caller (or hook) setting
+/// one is refused with [SecureHttpFailure.invalidRequest]. Task 3.4 strips
+/// the plugin-facing forbidden headers before calling; this is the floor
+/// that no caller header can get past, so none can change the connection
+/// target, the framing or the transfer coding. Every name starting with
+/// `proxy-` is refused too.
+const Set<String> hostOwnedHeaders = {
+  'accept-encoding',
+  'connection',
+  'content-length',
+  'expect',
+  'host',
+  'http2-settings',
+  'keep-alive',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+};
+
+/// Headers dropped when a redirect goes to another host.
+const Set<String> credentialHeaders = {
+  'authorization',
+  'cookie',
+  'proxy-authorization',
+};
+
+/// Methods a request may use. CONNECT and TRACE are not among them.
+const Set<String> allowedMethods = {
+  'DELETE',
+  'GET',
+  'HEAD',
+  'OPTIONS',
+  'PATCH',
+  'POST',
+  'PUT',
+};
+
+const Set<int> _redirectStatuses = {301, 302, 303, 307, 308};
+
+/// Headers describing a body, dropped when a redirect turns the request
+/// into a GET.
+const Set<String> _bodyHeaders = {
+  'content-encoding',
+  'content-language',
+  'content-location',
+  'content-type',
+};
+
+final _token = RegExp(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$");
+
+/// Visible ASCII, space and tab: no CR, LF, NUL or other control, and no
+/// obs-text (bytes above 0x7F, which `dart:io` refuses in part and peers
+/// read differently); a plugin percent-encodes anything else.
+final _headerValue = RegExp(r'^[\t\x20-\x7E]*$');
+
+/// URL text that parsers disagree about (same rule as
+/// [DomainAllowlist.allowsUrl]).
+final _ambiguousUrlText = RegExp(r'[\\\s\x00-\x1F\x7F]');
+
+const _httpsPort = 443;
+const _gzipSlice = 4096;
+
+/// A secure HTTP client for one plugin: every request it sends is limited
+/// to [allowlist]. Holds no connection or state between requests.
+final class SecureHttpClient {
+  /// [trustedRootsForTesting] replaces the platform's trusted roots and
+  /// exists for tests with a throwaway CA only; production code never
+  /// passes it. Certificate errors can never be overridden either way.
+  SecureHttpClient({
+    required this.allowlist,
+    this._resolver = const SystemHostResolver(),
+    this._connector = const SystemPinnedConnector(),
+    this._timeouts = const SecureHttpTimeouts(),
+    SecurityContext? trustedRootsForTesting,
+  }) : _context = trustedRootsForTesting ?? _platformContext();
+
+  /// The hosts this plugin may reach.
+  final DomainAllowlist allowlist;
+
+  final HostResolver _resolver;
+  final PinnedConnector _connector;
+  final SecureHttpTimeouts _timeouts;
+  final SecurityContext _context;
+
+  static SecurityContext _platformContext() =>
+      SecurityContext(withTrustedRoots: true)
+        ..minimumTlsProtocolVersion = TlsProtocolVersion.tls1_2;
+
+  /// Sends [request], following redirects, and completes with the final
+  /// response once its head has arrived. Fails with a
+  /// [SecureHttpException] only.
+  Future<SecureHttpResponse> send(SecureHttpRequest request) async {
+    final attempt = _Attempt();
+    void cancel(Object? _) =>
+        attempt.abort(SecureHttpException(SecureHttpFailure.aborted));
+    final cancelled = request.cancelled;
+    if (cancelled != null) unawaited(cancelled.then(cancel, onError: cancel));
+    try {
+      return await _send(request, attempt);
+    } on Object catch (e) {
+      final error = _asFailure(e, SecureHttpFailure.protocolError);
+      attempt.abort(error);
+      throw attempt.abortError ?? error;
+    }
+  }
+
+  Future<SecureHttpResponse> _send(
+    SecureHttpRequest request,
+    _Attempt attempt,
+  ) async {
+    var method = _checkMethod(request.method);
+    final headers = _checkHeaders(request.headers);
+    List<int>? body = request.body;
+    if (body != null && (method == 'GET' || method == 'HEAD')) {
+      throw SecureHttpException(
+        SecureHttpFailure.invalidRequest,
+        'a $method request cannot have a body',
+      );
+    }
+    var uri = _checkFirstUrl(request.url);
+    var redirects = 0;
+    while (true) {
+      final hopHeaders = {...headers};
+      final hooks = request.hooks;
+      if (hooks != null) {
+        final extra = _checkHeaders(
+          await attempt.guard(Future.value(hooks.headersFor(uri))),
+          what: 'hook header',
+        );
+        for (final MapEntry(:key, :value) in extra.entries) {
+          final existing = hopHeaders[key];
+          hopHeaders[key] = key == 'cookie' && existing != null
+              ? '$existing; $value'
+              : value;
+        }
+        _checkHeaderTotals(hopHeaders);
+      }
+      final hop = await _hop(attempt, uri, method, hopHeaders, body);
+      hooks?.onResponse(uri, hop.response.statusCode, hop.headers);
+      final status = hop.response.statusCode;
+      final locations = hop.headers['location'];
+      if (!_redirectStatuses.contains(status) || locations == null) {
+        return _finish(
+          attempt,
+          hop,
+          uri,
+          method,
+          redirects,
+          request.maxResponseBytes,
+        );
+      }
+      attempt.endHop();
+      if (redirects == fetchMaxRedirects) {
+        throw SecureHttpException(SecureHttpFailure.tooManyRedirects);
+      }
+      redirects++;
+      if (locations.length != 1) {
+        throw SecureHttpException(
+          SecureHttpFailure.protocolError,
+          'redirect with ${locations.length} Location headers',
+        );
+      }
+      final next = _checkRedirectTarget(uri, locations.single);
+      if ((status == 303 && method != 'GET' && method != 'HEAD') ||
+          ((status == 301 || status == 302) && method == 'POST')) {
+        method = 'GET';
+        body = null;
+        headers.removeWhere((name, _) => _bodyHeaders.contains(name));
+      }
+      if (next.host != uri.host) {
+        headers.removeWhere((name, _) => credentialHeaders.contains(name));
+      }
+      uri = next;
+    }
+  }
+
+  /// One hop: resolve, vet, connect, handshake, send, read the head.
+  Future<_Hop> _hop(
+    _Attempt attempt,
+    Uri uri,
+    String method,
+    Map<String, String> headers,
+    List<int>? body,
+  ) async {
+    final host = uri.host;
+    final addresses = await _resolve(attempt, host);
+    final connection = _connect(attempt, host, addresses);
+    await connection;
+
+    final client = HttpClient()
+      ..findProxy = ((_) => 'DIRECT')
+      ..autoUncompress = false
+      ..userAgent = null
+      ..maxConnectionsPerHost = 1;
+    var handedOver = false;
+    client.connectionFactory = (target, proxyHost, proxyPort) {
+      if (handedOver ||
+          proxyHost != null ||
+          target.host != host ||
+          target.port != _httpsPort) {
+        return Future.error(
+          StateError('connection factory asked for an unvetted connection'),
+        );
+      }
+      handedOver = true;
+      return Future.value(ConnectionTask.fromSocket(connection, () {}));
+    };
+    attempt.own(() => client.close(force: true));
+
+    final HttpClientResponse response;
+    try {
+      final req = await attempt.guard(client.openUrl(method, uri));
+      req
+        ..followRedirects = false
+        ..maxRedirects = 0
+        ..persistentConnection = false;
+      req.headers
+        ..removeAll(HttpHeaders.acceptEncodingHeader)
+        ..removeAll(HttpHeaders.userAgentHeader);
+      for (final MapEntry(:key, :value) in headers.entries) {
+        req.headers.set(key, value);
+      }
+      req.headers.set(HttpHeaders.acceptEncodingHeader, 'gzip');
+      if (body != null) {
+        req
+          ..contentLength = body.length
+          ..add(body);
+      } else if (method != 'GET' && method != 'HEAD') {
+        req.contentLength = 0;
+      }
+      response = await attempt.guard(req.close(), _timeouts.responseHead);
+    } on Object catch (e) {
+      throw _asFailure(e, SecureHttpFailure.protocolError);
+    }
+
+    final responseHeaders = <String, List<String>>{};
+    var headBytes = 0;
+    response.headers.forEach((name, values) {
+      responseHeaders[name.toLowerCase()] = List.unmodifiable(values);
+      for (final v in values) {
+        headBytes += name.length + v.length;
+      }
+    });
+    if (headBytes > fetchMaxResponseHeaderBytes) {
+      throw SecureHttpException(
+        SecureHttpFailure.responseTooLarge,
+        'response head of $headBytes bytes',
+      );
+    }
+    return _Hop(response, Map.unmodifiable(responseHeaders));
+  }
+
+  Future<List<InternetAddress>> _resolve(_Attempt attempt, String host) async {
+    final List<InternetAddress> addresses;
+    try {
+      addresses = await attempt.guard(_resolver.lookup(host), _timeouts.dns);
+    } on SecureHttpException {
+      rethrow;
+    } on Object catch (e) {
+      throw SecureHttpException(SecureHttpFailure.dnsFailed, '$e');
+    }
+    if (addresses.isEmpty) {
+      throw SecureHttpException(SecureHttpFailure.dnsFailed, 'no addresses');
+    }
+    for (final address in addresses) {
+      final category = classifyAddress(address);
+      if (!category.isPublic) {
+        throw SecureHttpException(
+          SecureHttpFailure.addressNotAllowed,
+          '$host resolved to a ${category.name} address',
+        );
+      }
+    }
+    return addresses.take(fetchMaxResolvedAddresses).toList();
+  }
+
+  /// Connects to the first vetted address that accepts, then secures the
+  /// socket for [host]. The whole step shares one timeout.
+  Future<Socket> _connect(
+    _Attempt attempt,
+    String host,
+    List<InternetAddress> addresses,
+  ) async {
+    final budget = Stopwatch()..start();
+    Duration remaining() {
+      final left = _timeouts.connect - budget.elapsed;
+      return left.isNegative ? Duration.zero : left;
+    }
+
+    RawSocket? raw;
+    Object? lastError;
+    for (final address in addresses) {
+      try {
+        final task = _connector.startConnect(address, _httpsPort);
+        attempt.own(task.cancel);
+        unawaited(task.socket.then(attempt.ownRaw, onError: _ignore));
+        raw = await attempt.guard(task.socket, remaining());
+        break;
+      } on SecureHttpException {
+        rethrow;
+      } on Object catch (e) {
+        lastError = e;
+      }
+    }
+    if (raw == null) {
+      throw SecureHttpException(SecureHttpFailure.connectFailed, '$lastError');
+    }
+    final RawSecureSocket secure;
+    try {
+      // The handshake runs on [raw], which this attempt owns: closing it
+      // ends the handshake however the server behaves.
+      final handshake = RawSecureSocket.secure(
+        raw,
+        host: host,
+        context: _context,
+        onBadCertificate: _neverTrust,
+        supportedProtocols: const ['http/1.1'],
+      );
+      unawaited(handshake.then(attempt.ownRaw, onError: _ignore));
+      secure = await attempt.guard(handshake, remaining());
+    } on SecureHttpException {
+      rethrow;
+    } on Object catch (e) {
+      throw SecureHttpException(SecureHttpFailure.tlsFailed, '$e');
+    }
+    final socket = Future.value(PinnedTlsSocket(secure));
+    unawaited(socket.then(attempt.ownSocket));
+    return socket;
+  }
+
+  SecureHttpResponse _finish(
+    _Attempt attempt,
+    _Hop hop,
+    Uri uri,
+    String method,
+    int redirects,
+    int maxBytes,
+  ) {
+    final response = hop.response;
+    final encodings = [
+      for (final v in hop.headers['content-encoding'] ?? const <String>[])
+        for (final part in v.split(','))
+          if (part.trim().isNotEmpty) part.trim().toLowerCase(),
+    ]..removeWhere((e) => e == 'identity');
+    final bool gzipped;
+    // HEAD, 204 and 304 responses have no body whatever Content-Length says.
+    final bodiless =
+        method == 'HEAD' ||
+        response.statusCode == 204 ||
+        response.statusCode == 304;
+    if (encodings.isEmpty) {
+      gzipped = false;
+      if (!bodiless && response.contentLength > maxBytes) {
+        throw SecureHttpException(
+          SecureHttpFailure.responseTooLarge,
+          'declared length ${response.contentLength}',
+        );
+      }
+    } else if (encodings.length == 1 &&
+        (encodings.single == 'gzip' || encodings.single == 'x-gzip')) {
+      gzipped = true;
+    } else {
+      throw SecureHttpException(
+        SecureHttpFailure.protocolError,
+        'unsupported content encoding $encodings',
+      );
+    }
+    return SecureHttpResponse._(
+      statusCode: response.statusCode,
+      reasonPhrase: response.reasonPhrase,
+      url: uri,
+      redirectCount: redirects,
+      headers: hop.headers,
+      body: _Body(
+        attempt,
+        response,
+        gzipped: gzipped,
+        maxBytes: maxBytes,
+        idle: _timeouts.idle,
+      ),
+    );
+  }
+
+  Uri _checkFirstUrl(String url) {
+    if (url.length > fetchMaxUrlLength || _ambiguousUrlText.hasMatch(url)) {
+      throw SecureHttpException(SecureHttpFailure.domainNotAllowed, 'bad URL');
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null) {
+      throw SecureHttpException(SecureHttpFailure.domainNotAllowed, 'bad URL');
+    }
+    if (uri.scheme != 'https') {
+      throw SecureHttpException(SecureHttpFailure.insecureScheme);
+    }
+    return _checked(uri);
+  }
+
+  Uri _checkRedirectTarget(Uri current, String location) {
+    if (location.length > fetchMaxUrlLength ||
+        _ambiguousUrlText.hasMatch(location)) {
+      throw SecureHttpException(
+        SecureHttpFailure.domainNotAllowed,
+        'bad redirect target',
+      );
+    }
+    final ref = Uri.tryParse(location);
+    if (ref == null) {
+      throw SecureHttpException(
+        SecureHttpFailure.domainNotAllowed,
+        'bad redirect target',
+      );
+    }
+    final Uri target;
+    try {
+      target = current.resolveUri(ref);
+    } on FormatException {
+      throw SecureHttpException(
+        SecureHttpFailure.domainNotAllowed,
+        'bad redirect target',
+      );
+    }
+    if (target.toString().length > fetchMaxUrlLength) {
+      throw SecureHttpException(
+        SecureHttpFailure.domainNotAllowed,
+        'bad redirect target',
+      );
+    }
+    return _checked(target);
+  }
+
+  Uri _checked(Uri uri) {
+    final checked = allowlist.checkedUri(uri);
+    if (checked == null) {
+      throw SecureHttpException(
+        SecureHttpFailure.domainNotAllowed,
+        'not allowed: ${uri.scheme}://${uri.host}',
+      );
+    }
+    return checked.removeFragment();
+  }
+}
+
+bool _neverTrust(X509Certificate certificate) => false;
+
+String _checkMethod(String method) {
+  final upper = method.toUpperCase();
+  if (!_token.hasMatch(method) || !allowedMethods.contains(upper)) {
+    throw SecureHttpException(SecureHttpFailure.invalidRequest, 'method');
+  }
+  return upper;
+}
+
+/// [headers] with lowercase names and trimmed values, validated.
+Map<String, String> _checkHeaders(
+  Map<String, String> headers, {
+  String what = 'header',
+}) {
+  final out = <String, String>{};
+  for (final MapEntry(:key, :value) in headers.entries) {
+    if (!_token.hasMatch(key)) {
+      throw SecureHttpException(SecureHttpFailure.invalidRequest, '$what name');
+    }
+    final name = key.toLowerCase();
+    if (hostOwnedHeaders.contains(name) || name.startsWith('proxy-')) {
+      throw SecureHttpException(
+        SecureHttpFailure.invalidRequest,
+        '$what $name is set by the host',
+      );
+    }
+    if (!_headerValue.hasMatch(value)) {
+      throw SecureHttpException(
+        SecureHttpFailure.invalidRequest,
+        '$what $name value',
+      );
+    }
+    if (out.containsKey(name)) {
+      throw SecureHttpException(
+        SecureHttpFailure.invalidRequest,
+        '$what $name given twice',
+      );
+    }
+    out[name] = value.trim();
+  }
+  _checkHeaderTotals(out);
+  return out;
+}
+
+void _checkHeaderTotals(Map<String, String> headers) {
+  var size = 0;
+  for (final MapEntry(:key, :value) in headers.entries) {
+    size += key.length + value.length;
+  }
+  if (headers.length > fetchMaxRequestHeaders ||
+      size > fetchMaxRequestHeaderBytes) {
+    throw SecureHttpException(
+      SecureHttpFailure.invalidRequest,
+      'too many or too large headers',
+    );
+  }
+}
+
+/// [error] as a [SecureHttpException]: unchanged if it is one, otherwise
+/// classified by type, with [fallback] for socket and HTTP errors.
+SecureHttpException _asFailure(Object error, SecureHttpFailure fallback) =>
+    switch (error) {
+      SecureHttpException() => error,
+      TimeoutException() => SecureHttpException(SecureHttpFailure.timeout),
+      TlsException() => SecureHttpException(
+        SecureHttpFailure.tlsFailed,
+        '$error',
+      ),
+      _ => SecureHttpException(fallback, '$error'),
+    };
+
+void _ignore(Object _) {}
+
+final class _Hop {
+  _Hop(this.response, this.headers);
+
+  final HttpClientResponse response;
+  final Map<String, List<String>> headers;
+}
+
+/// The life of one request: the resources of its current hop, and its
+/// abort. Aborting (caller cancel, timeout, failure, or the end of the
+/// body) destroys every resource; [guard] makes any pending step fail with
+/// the abort's error at once.
+final class _Attempt {
+  var _resources = <void Function()>[];
+  final _listeners = <void Function(SecureHttpException)>[];
+  SecureHttpException? _abortError;
+  var _ended = false;
+
+  bool get isAborted => _abortError != null || _ended;
+
+  SecureHttpException? get abortError => _abortError;
+
+  /// Registers a disposal for the current hop; runs it at once when the
+  /// attempt is already over.
+  void own(void Function() dispose) {
+    if (isAborted) {
+      _run(dispose);
+    } else {
+      _resources.add(dispose);
+    }
+  }
+
+  /// Owns [socket] for the current hop: destroyed with the hop, or at once
+  /// when the attempt is already over (a socket that connects, or finishes
+  /// its handshake, after an abort is never left open).
+  void ownSocket(Socket socket) => own(socket.destroy);
+
+  /// [ownSocket] for a raw (or raw secure) socket.
+  void ownRaw(RawSocket socket) => own(() => unawaited(socket.close()));
+
+  /// Disposes of the current hop's resources (a redirect was received).
+  void endHop() {
+    final list = _resources;
+    _resources = [];
+    list.reversed.forEach(_run);
+  }
+
+  /// Ends the attempt with [error]: disposes of everything and fails every
+  /// guarded step. Only the first call counts.
+  void abort(SecureHttpException error) {
+    if (isAborted) return;
+    _abortError = error;
+    endHop();
+    for (final l in [..._listeners]) {
+      l(error);
+    }
+    _listeners.clear();
+  }
+
+  /// Ends the attempt normally (the body was read or dropped).
+  void end() {
+    if (isAborted) return;
+    _ended = true;
+    endHop();
+    _listeners.clear();
+  }
+
+  void Function() onAbort(void Function(SecureHttpException) listener) {
+    _listeners.add(listener);
+    return () => _listeners.remove(listener);
+  }
+
+  /// [work], failing with the abort's error as soon as the attempt is
+  /// aborted, and aborting it with [SecureHttpFailure.timeout] when
+  /// [timeout] passes first.
+  Future<T> guard<T>(Future<T> work, [Duration? timeout]) {
+    final error = _abortError;
+    if (error != null || _ended) {
+      work.ignore();
+      return Future.error(
+        error ?? SecureHttpException(SecureHttpFailure.aborted),
+      );
+    }
+    final done = Completer<T>();
+    Timer? timer;
+    void Function()? unlisten;
+    void settle() {
+      timer?.cancel();
+      unlisten?.call();
+    }
+
+    unlisten = onAbort((e) {
+      if (done.isCompleted) return;
+      settle();
+      done.completeError(e);
+    });
+    if (timeout != null) {
+      timer = Timer(timeout, () {
+        abort(SecureHttpException(SecureHttpFailure.timeout));
+      });
+    }
+    work.then(
+      (value) {
+        if (done.isCompleted) return;
+        settle();
+        done.complete(value);
+      },
+      onError: (Object e, StackTrace s) {
+        if (done.isCompleted) return;
+        settle();
+        done.completeError(e, s);
+      },
+    );
+    return done.future;
+  }
+
+  static void _run(void Function() dispose) {
+    try {
+      dispose();
+    } on Object {
+      // Disposal is best effort: a socket that is already gone throws.
+    }
+  }
+}
+
+/// The response body: counted, limited, decompressed and timed.
+final class _Body {
+  _Body(
+    this.attempt,
+    this._upstream, {
+    required this._gzipped,
+    required this._maxBytes,
+    required this._idle,
+  }) {
+    _out = StreamController<List<int>>(
+      onListen: _listen,
+      onPause: _pause,
+      onResume: _resume,
+      onCancel: _cancel,
+    );
+    attempt.onAbort(_fail);
+    _armIdle();
+  }
+
+  final _Attempt attempt;
+  final Stream<List<int>> _upstream;
+  final bool _gzipped;
+  final int _maxBytes;
+  final Duration _idle;
+  late final StreamController<List<int>> _out;
+  StreamSubscription<List<int>>? _subscription;
+  ByteConversionSink? _decoder;
+  Timer? _idleTimer;
+  var count = 0;
+  var _closed = false;
+
+  Stream<List<int>> get stream => _out.stream;
+
+  void _armIdle() {
+    _idleTimer?.cancel();
+    if (_closed) return;
+    _idleTimer = Timer(_idle, () {
+      attempt.abort(
+        SecureHttpException(SecureHttpFailure.timeout, 'idle body'),
+      );
+    });
+  }
+
+  void _listen() {
+    final error = attempt.abortError;
+    if (error != null) {
+      _closed = true;
+      _idleTimer?.cancel();
+      _out
+        ..addError(error)
+        ..close();
+      return;
+    }
+    if (attempt.isAborted) {
+      // Ended without error before anyone listened: nothing to deliver.
+      _out.close();
+      return;
+    }
+    _armIdle();
+    _subscription = _upstream.listen(
+      _onData,
+      onError: (Object e) {
+        _fail(
+          attempt.abortError ?? _asFailure(e, SecureHttpFailure.protocolError),
+        );
+      },
+      onDone: _onDone,
+      cancelOnError: true,
+    );
+  }
+
+  void _pause() {
+    _idleTimer?.cancel();
+    _subscription?.pause();
+  }
+
+  void _resume() {
+    _armIdle();
+    _subscription?.resume();
+  }
+
+  Future<void> _cancel() async {
+    _closed = true;
+    _idleTimer?.cancel();
+    final sub = _subscription;
+    _subscription = null;
+    attempt.end();
+    await sub?.cancel().catchError((Object _) {});
+  }
+
+  void _onData(List<int> data) {
+    if (_closed) return;
+    _armIdle();
+    try {
+      if (_gzipped) {
+        _decoder ??= gzip.decoder.startChunkedConversion(_CountingSink(this));
+        for (var i = 0; i < data.length && !_closed; i += _gzipSlice) {
+          final end = i + _gzipSlice < data.length
+              ? i + _gzipSlice
+              : data.length;
+          _decoder!.addSlice(data, i, end, false);
+        }
+      } else {
+        _deliver(data);
+      }
+    } on SecureHttpException catch (e) {
+      attempt.abort(e);
+    } on Object catch (e) {
+      attempt.abort(SecureHttpException(SecureHttpFailure.protocolError, '$e'));
+    }
+  }
+
+  void _deliver(List<int> chunk) {
+    if (chunk.isEmpty) return;
+    count += chunk.length;
+    if (count > _maxBytes) {
+      throw SecureHttpException(
+        SecureHttpFailure.responseTooLarge,
+        'more than $_maxBytes bytes',
+      );
+    }
+    _out.add(chunk);
+  }
+
+  void _onDone() {
+    if (_closed) return;
+    try {
+      _decoder?.close();
+    } on SecureHttpException catch (e) {
+      attempt.abort(e);
+      return;
+    } on Object catch (e) {
+      attempt.abort(SecureHttpException(SecureHttpFailure.protocolError, '$e'));
+      return;
+    }
+    _closed = true;
+    _idleTimer?.cancel();
+    _subscription = null;
+    attempt.end();
+    _out.close();
+  }
+
+  /// Ends the body with [error]; delivered at once, or on listen when
+  /// nobody listens yet.
+  void _fail(SecureHttpException error) {
+    if (_closed) return;
+    _closed = true;
+    _idleTimer?.cancel();
+    final sub = _subscription;
+    _subscription = null;
+    sub?.cancel().catchError((Object _) {});
+    if (_out.hasListener) {
+      _out
+        ..addError(error)
+        ..close();
+    }
+  }
+}
+
+/// Receives decoded gzip output and enforces the limit while the decoder is
+/// still producing it.
+final class _CountingSink implements Sink<List<int>> {
+  _CountingSink(this._body);
+
+  final _Body _body;
+
+  @override
+  void add(List<int> data) => _body._deliver(data);
+
+  @override
+  void close() {}
+}

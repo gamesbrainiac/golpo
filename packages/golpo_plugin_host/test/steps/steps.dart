@@ -13,6 +13,7 @@ import 'plugin_host_api_steps.dart';
 import 'plugin_management_steps.dart';
 import 'plugin_package_steps.dart';
 import 'plugin_sandbox_steps.dart';
+import 'secure_fetch_steps.dart';
 
 /// Builds the registry used to run this package's `@domain` features.
 StepRegistry buildHostDomainRegistry() {
@@ -23,5 +24,6 @@ StepRegistry buildHostDomainRegistry() {
   registerPluginManagementSteps(registry);
   registerPluginPackageSteps(registry);
   registerPluginSandboxSteps(registry);
+  registerSecureFetchSteps(registry);
   return registry;
 }
