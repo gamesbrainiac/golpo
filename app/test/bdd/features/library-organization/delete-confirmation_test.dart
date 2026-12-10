@@ -20,11 +20,11 @@ void main() {
       await theUserChoosesDeleteForTheFolder(tester, 'Sci-fi');
       await theConfirmationStatesThatBooksAreAffected(tester, 3);
       await nothingHasBeenRemovedYet(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Cancel''', (tester) async {
       await theLibraryHasTheBook(tester, 'Dune');
       await theUserChoosesDeleteForAndDismissesTheConfirmation(tester, 'Dune');
       await theRowOfIsStillListed(tester, 'Dune');
-    }, tags: ['wip']);
+    });
   });
 }
