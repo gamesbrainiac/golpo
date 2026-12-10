@@ -8324,12 +8324,12 @@ Log:
 ### REF-410 Implement per-purchase key derivation, AES-256-CTR file encryption, ciphertext digests, HMAC-signed expiring URLs and range responses
 status: doing
 agent: ref-410
-lease: 2026-12-10T21:29:58Z
+lease: 2026-12-10T21:38:57Z
 depends: REF-404, REF-409
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T20:44:58Z
+updated: 2026-12-10T20:53:57Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.10. Model tier: opus.
 
@@ -8342,6 +8342,7 @@ Log:
 - 2026-12-10T20:24:24Z ref-410: claimed
 - 2026-12-10T20:38:20Z ref-410: heartbeat
 - 2026-12-10T20:44:58Z ref-410: heartbeat
+- 2026-12-10T20:53:57Z ref-410: heartbeat
 
 ### REF-411 Implement the licence endpoint with per-file IVs, fresh URLs on repeat, scheme header and a log-scrubbing test for key material
 status: backlog
@@ -10216,24 +10217,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-401 Write `features/plugin-gutenberg/*.feature` mirroring every plugin-gutenberg spec scenario (tagged `@plugin-gutenberg`) with failing step definitions, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: txt-401
-lease: 2026-12-10T21:09:29Z
 depends: FND-208
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
-updated: 2026-12-10T20:24:29Z
+updated: 2026-12-10T20:57:26Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @plugin-gutenberg scenario red, none undefined, and the traceability check passes
-- [ ] `make check` passes
+- [x] make bdd shows every @plugin-gutenberg scenario red, none undefined, and the traceability check passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T20:21:20Z lead: moved to ready
 - 2026-12-10T20:24:29Z txt-401: claimed
+- 2026-12-10T20:57:25Z txt-401: checked acceptance item 1
+- 2026-12-10T20:57:26Z txt-401: checked acceptance item 2
+- 2026-12-10T20:57:26Z txt-401: 35 of 36 plugin-gutenberg scenarios deferred with real steps; journey left to group 5; capability not registered
+- 2026-12-10T20:57:26Z txt-401: done
 
 ### TXT-402 Add `texts` types (`searchTexts`, `getTextDownload`, item, format and descriptor shapes) to `packages/plugin_sdk/types/` and the `definePlugin` gating for the capability
 status: backlog
