@@ -3,7 +3,6 @@ Feature: States that it implements its own scheme
   The mock store says in /about and on licence responses that it is a Golpo test
   fixture implementing Golpo's own scheme and no third party's DRM.
 
-  @wip @REF-402
   Scenario: About endpoint
     Given the mock store is running with its seed data
     When a client requests "/about"

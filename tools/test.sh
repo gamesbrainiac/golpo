@@ -6,6 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/toolchain.sh"
 # shellcheck disable=SC1091 # sourced via SCRIPT_DIR, resolved at runtime
 source "$SCRIPT_DIR/lib/plugin-sdk.sh"
+# shellcheck disable=SC1091 # sourced via SCRIPT_DIR, resolved at runtime
+source "$SCRIPT_DIR/lib/mock-store.sh"
 cd "$REPO_ROOT"
 
 status=0
@@ -49,6 +51,14 @@ if npm --prefix "$PLUGIN_SDK_DIR" test; then
   echo "plugin_sdk (vitest): PASS"
 else
   echo "plugin_sdk (vitest): FAIL"
+  status=1
+fi
+
+mock_store_ensure_deps
+if npm --prefix "$MOCK_STORE_DIR" test; then
+  echo "mock_store (vitest): PASS"
+else
+  echo "mock_store (vitest): FAIL"
   status=1
 fi
 

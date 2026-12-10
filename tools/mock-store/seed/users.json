@@ -1,0 +1,7 @@
+{
+  "users": [
+    { "id": "u-reader", "username": "reader", "displayName": "Reader Seed", "password": "golpo-test-password", "credits": 3 },
+    { "id": "u-empty", "username": "empty", "displayName": "Empty Seed", "password": "golpo-test-password", "credits": 0 },
+    { "id": "u-other", "username": "other", "displayName": "Other Seed", "password": "golpo-test-password", "credits": 3 }
+  ]
+}

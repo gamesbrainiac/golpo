@@ -4,9 +4,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
-import { After } from '@cucumber/cucumber';
+import { After, AfterAll } from '@cucumber/cucumber';
 
 // Support for the @mock-store step definitions (task REF-401). They drive the mock store
 // service of tools/mock-store (built by REF-402 to REF-413) over real HTTP. Until that service
@@ -68,15 +68,34 @@ export const WIRE = {
 };
 
 /**
- * SEAM (REF-417): lifecycle of the service for the whole BDD run. Today nothing is started: the
- * service is expected to be running already (make mock-store-up, or make mock-store-node). REF-417
- * may start it here (podman) before the first scenario and stop it afterwards; keep the start
- * idempotent because scenarios call requireService() lazily and repeatedly.
+ * SEAM (REF-417): lifecycle of the service for the whole BDD run. REF-402 starts the service
+ * in-process on an ephemeral loopback port (plain HTTP: TLS arrives with REF-405) unless
+ * MOCK_STORE_URL names a service that is already running (make mock-store-up or
+ * make mock-store-node), in which case nothing is started. REF-417 replaces the in-process start
+ * by podman and TLS. The start is idempotent because scenarios call requireService() lazily and
+ * repeatedly; the service is stopped after the last scenario (AfterAll below).
  */
 export const serviceLifecycle = {
   started: false,
+  app: null,
   async start() {
+    if (this.started) return;
     this.started = true;
+    if (process.env.MOCK_STORE_URL) return;
+    const { createApp } = await import(pathToFileURL(join(mockStoreDir, 'src/app.ts')).href);
+    const app = createApp({ port: 0, host: '127.0.0.1', controlToken: config().controlToken });
+    const { url } = await app.listen();
+    this.app = app;
+    process.env.MOCK_STORE_URL = url;
+  },
+  async stop() {
+    const app = this.app;
+    this.app = null;
+    this.started = false;
+    if (app) {
+      delete process.env.MOCK_STORE_URL;
+      await app.close(500);
+    }
   },
 };
 
@@ -450,4 +469,8 @@ After(async function () {
       /* service not reachable: nothing to clean */
     }
   }
+});
+
+AfterAll(async function () {
+  await serviceLifecycle.stop();
 });

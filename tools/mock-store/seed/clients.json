@@ -1,0 +1,8 @@
+{
+  "clients": [
+    {
+      "clientId": "org.golpo.mockstore",
+      "redirectUris": ["golpo-plugin://callback/org.golpo.mockstore", "golpo-open-plugin://callback/org.golpo.mockstore"]
+    }
+  ]
+}
