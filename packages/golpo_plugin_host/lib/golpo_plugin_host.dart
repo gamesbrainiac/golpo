@@ -8,6 +8,8 @@ export 'src/gateway/gateway_arguments.dart'
 export 'src/gateway/gateway_plugins.dart';
 export 'src/gateway/gateway_result.dart';
 export 'src/gateway/plugin_gateway.dart';
+export 'src/gateway/progress_sync.dart';
+export 'src/gateway/spend_confirmation.dart';
 export 'src/install/archive_reader.dart';
 export 'src/install/ed25519_strict.dart';
 export 'src/install/package_integrity.dart';
