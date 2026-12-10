@@ -55,3 +55,16 @@ trace: ## Check spec scenarios have feature scenarios
 
 check: ## Run every local gate (format, analyze, test, bdd, trace)
 	tools/check.sh
+
+# --- mock store containers (REF-403, podman only) BEGIN ---
+.PHONY: mock-store-up mock-store-kube mock-store-down
+
+mock-store-up: ## Build the mock store image and run it with podman on https://127.0.0.1:8443
+	sh tools/mock-store/container.sh up
+
+mock-store-kube: ## Build the image and start the mock store with podman kube play (127.0.0.1:8443)
+	sh tools/mock-store/container.sh kube
+
+mock-store-down: ## Stop and remove the mock store container or pod (whichever runs)
+	sh tools/mock-store/container.sh down
+# --- mock store containers (REF-403, podman only) END ---
