@@ -107,6 +107,8 @@ agents:
   ply-207: { model: sonnet, role: builder }
   plg-206: { model: opus, role: builder }
   lib-318: { model: sonnet, role: builder }
+  ply-205: { model: sonnet, role: builder }
+  ply-313: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2759,21 +2761,27 @@ Log:
 - 2026-12-10T01:50:55Z ply-204: done
 
 ### PLY-205 Handle headset and Bluetooth buttons including double-press next and no-book-loaded press
-status: ready
+status: done
+agent: ply-205
 depends: PLY-203
 group: add-playback
 priority: low
 tags: model:sonnet, background playback
-updated: 2026-12-10T02:15:35Z
+updated: 2026-12-10T02:30:51Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags playback-background` passes (button scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags playback-background` passes (button scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:15:35Z lead: moved to ready
+- 2026-12-10T02:24:24Z ply-205: claimed
+- 2026-12-10T02:30:51Z ply-205: checked acceptance item 1
+- 2026-12-10T02:30:51Z ply-205: checked acceptance item 2
+- 2026-12-10T02:30:51Z ply-205: headset/Bluetooth button policy in golpo_core, 3 scenarios green, make check passes
+- 2026-12-10T02:30:51Z ply-205: done
 
 ### PLY-206 Define `OutputRoute`, `OutputRouteSource`, the output kind icons and a fake route source in `packages/golpo_core/lib/playback/output/` and `app/lib/features/audio_output/`, and add the route observation provider (kind, device name, availability) that feeds the output icon and its accessible label; picking outputs belongs to group 7
 status: backlog
@@ -3104,17 +3112,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-313 Add the landscape player layout (cover or text left, controls right) preserving playback on rotation
-status: backlog
+status: doing
+agent: ply-313
+lease: 2026-12-10T03:10:15Z
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
+updated: 2026-12-10T02:25:15Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (landscape layout scenario)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T02:24:35Z lead: moved to ready
+- 2026-12-10T02:25:15Z ply-313: claimed
 
 ### PLY-314 Make the chapter list, speed picker, sleep timer sheet, bookmark sheet and mini player fit landscape (mini player beside the rail) and rotate without closing
 status: backlog
