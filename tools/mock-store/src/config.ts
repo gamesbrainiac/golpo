@@ -12,6 +12,9 @@ export interface Config {
   /** Token for the admin interface. Null means the admin interface is disabled (every call answers 403). */
   controlToken: string | null;
   maxBodyBytes: number;
+  /** Server certificate (PEM) and private key (PEM). Both set means HTTPS; both null means plain HTTP (opt-in, see configFromEnv). */
+  tlsCertFile: string | null;
+  tlsKeyFile: string | null;
 }
 
 export const DEFAULT_HOST = '127.0.0.1';
@@ -24,14 +27,28 @@ function integer(name: string, value: string | undefined, fallback: number, min:
   return n;
 }
 
+export const DEFAULT_TLS_CERT_FILE = join(packageDir, 'pki', 'server.pem');
+export const DEFAULT_TLS_KEY_FILE = join(packageDir, 'pki', 'server.key');
+
 /** Reads the configuration from environment variables; every one is optional and has a safe default. */
 export function configFromEnv(env: Readonly<Record<string, string | undefined>> = process.env): Config {
   const token = env['MOCK_STORE_CONTROL_TOKEN'];
+  // HTTPS is the default: the certificate comes from MOCK_STORE_TLS_CERT and MOCK_STORE_TLS_KEY, or from
+  // the files `pki/gen.sh` writes next to it. Plain HTTP exists only as the explicit opt-in
+  // MOCK_STORE_INSECURE_HTTP=1 (in-process unit tests); it cannot be combined with a configured certificate.
+  const insecure = env['MOCK_STORE_INSECURE_HTTP'] === '1';
+  const cert = env['MOCK_STORE_TLS_CERT'] || null;
+  const key = env['MOCK_STORE_TLS_KEY'] || null;
+  if (insecure && (cert !== null || key !== null)) {
+    throw new Error('MOCK_STORE_INSECURE_HTTP=1 cannot be combined with MOCK_STORE_TLS_CERT or MOCK_STORE_TLS_KEY');
+  }
   return {
     host: env['MOCK_STORE_HOST'] || DEFAULT_HOST,
     port: integer('MOCK_STORE_PORT', env['MOCK_STORE_PORT'], DEFAULT_PORT, 0, 65535),
     seedDir: env['MOCK_STORE_SEED_DIR'] || join(packageDir, 'seed'),
     controlToken: token ? token : null,
     maxBodyBytes: integer('MOCK_STORE_MAX_BODY_BYTES', env['MOCK_STORE_MAX_BODY_BYTES'], DEFAULT_MAX_BODY_BYTES, 1, 64 * 1024 * 1024),
+    tlsCertFile: insecure ? null : (cert ?? DEFAULT_TLS_CERT_FILE),
+    tlsKeyFile: insecure ? null : (key ?? DEFAULT_TLS_KEY_FILE),
   };
 }

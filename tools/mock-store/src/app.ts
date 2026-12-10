@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
+import type { Server as HttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { configFromEnv, packageDir } from './config.ts';
@@ -27,13 +29,13 @@ export interface AppOptions extends Partial<Config> {
 }
 
 export interface RunningApp {
-  /** Base URL such as `http://127.0.0.1:41233`, known after `listen`. */
+  /** Base URL such as `https://127.0.0.1:41233` (`http:` only in the plain-HTTP opt-in), known after `listen`. */
   readonly url: string;
   readonly port: number;
 }
 
 export interface App {
-  readonly server: Server;
+  readonly server: HttpServer | HttpsServer;
   readonly service: Service;
   /** Restores the state to the seed and clears everything a test changed (in-process twin of POST /admin/reset). */
   reset(): void;
@@ -47,10 +49,27 @@ function packageVersion(): string {
   return pkg.version;
 }
 
-/** Builds the service. Pass `port: 0` to bind an ephemeral port. Throws SeedError for a malformed seed. */
+function readPem(label: string, file: string): Buffer {
+  try {
+    return readFileSync(file);
+  } catch (e) {
+    const reason = e instanceof Error && 'code' in e ? String(e.code) : 'unreadable';
+    throw new Error(
+      `cannot read the TLS ${label} ${file} (${reason}); generate the development PKI with "sh tools/mock-store/pki/gen.sh" ` +
+        'or set MOCK_STORE_TLS_CERT and MOCK_STORE_TLS_KEY (MOCK_STORE_INSECURE_HTTP=1 opts in to plain HTTP for tests)',
+    );
+  }
+}
+
+/**
+ * Builds the service. Pass `port: 0` to bind an ephemeral port. Throws SeedError for a malformed seed.
+ * It serves HTTPS (TLS 1.2 or newer, HTTP/1.1) when `tlsCertFile` and `tlsKeyFile` are given and plain HTTP
+ * otherwise: unlike `main` (which defaults to the generated PKI), `createApp` defaults to plain HTTP so
+ * in-process unit tests need no certificate. There is never a plain-HTTP listener beside the TLS one.
+ */
 export function createApp(options: AppOptions = {}): App {
   const { clock = systemClock, seed: givenSeed, log = () => {}, extraModules = [], ...overrides } = options;
-  const defaults = configFromEnv({});
+  const defaults = configFromEnv({ MOCK_STORE_INSECURE_HTTP: '1' });
   const config: Config = { ...defaults, ...stripUndefined(overrides) };
   const seed = givenSeed ?? loadSeed(config.seedDir);
   const store = new Store(seed, clock);
@@ -59,9 +78,25 @@ export function createApp(options: AppOptions = {}): App {
   const router = new Router();
   for (const module of [...routeModules, ...extraModules]) router.add(...module(service));
 
-  const server = createServer((req, res) => {
+  const onRequest = (req: IncomingMessage, res: ServerResponse): void => {
     void handle(req, res);
-  });
+  };
+  const { tlsCertFile: certFile, tlsKeyFile: keyFile } = config;
+  if ((certFile === null) !== (keyFile === null)) {
+    throw new Error('tlsCertFile and tlsKeyFile must be set together');
+  }
+  const tls = certFile !== null && keyFile !== null;
+  const server: HttpServer | HttpsServer = tls
+    ? createSecureServer(
+        {
+          cert: readPem('certificate', certFile),
+          key: readPem('private key', keyFile),
+          minVersion: 'TLSv1.2',
+          ALPNProtocols: ['http/1.1'],
+        },
+        onRequest,
+      )
+    : createServer(onRequest);
   // Slow-loris protection for a service that may sit on a shared CI host.
   server.requestTimeout = 30_000;
   server.headersTimeout = 10_000;
@@ -107,7 +142,7 @@ export function createApp(options: AppOptions = {}): App {
           server.off('error', reject);
           const { port, address } = server.address() as AddressInfo;
           const host = address.includes(':') ? `[${address}]` : address;
-          resolve({ url: `http://${host}:${port}`, port });
+          resolve({ url: `${tls ? 'https' : 'http'}://${host}:${port}`, port });
         });
       }),
     close: (graceMs = 2000) =>

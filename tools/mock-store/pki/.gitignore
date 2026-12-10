@@ -1,0 +1,4 @@
+# Generated development CA and server certificate. Never commit private keys.
+*
+!.gitignore
+!gen.sh
