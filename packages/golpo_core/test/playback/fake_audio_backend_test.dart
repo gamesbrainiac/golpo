@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/contract_testing.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:test/test.dart';
-
-import 'audio_backend_contract.dart';
 
 const _a = BackendSource('/books/x/a.mp3');
 const _b = BackendSource('/books/x/b.mp3');

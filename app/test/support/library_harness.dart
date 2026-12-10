@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
+
+import 'player_harness.dart';
 
 String? _storageDir;
 
@@ -32,11 +35,31 @@ String get testStorageRoot {
 /// [libraryOverrides] puts it under the app. It is closed when the test ends.
 class TestLibrary {
   TestLibrary() : db = LibraryDatabase(NativeDatabase.memory()) {
-    repository = DriftLibraryRepository(db);
+    features = LibraryFeatureRegistry()
+      ..register(playbackLibraryFeature(database: () => db));
+    repository = DriftLibraryRepository(db, features: features);
     progress = DriftProgressStore(db, interval: const Duration(days: 1));
   }
 
   final LibraryDatabase db;
+
+  /// The features registered like the app does (the playback settings).
+  late final LibraryFeatureRegistry features;
+
+  /// Creates the registered features' tables on the in-memory database (the
+  /// app's migration runner does this for a database file). Awaited by the
+  /// database override of [libraryOverrides].
+  late final Future<void> ready = _createFeatureTables();
+
+  Future<void> _createFeatureTables() async {
+    final context = _DriftMigrationContext(db);
+    for (final feature in features.features) {
+      for (final step in feature.steps) {
+        await step.apply(context);
+      }
+    }
+  }
+
   late final DriftLibraryRepository repository;
   late final DriftProgressStore progress;
 
@@ -104,6 +127,31 @@ class TestLibrary {
   }
 }
 
+/// Runs feature migration steps on a drift database.
+final class _DriftMigrationContext implements MigrationContext {
+  _DriftMigrationContext(this.db);
+
+  final LibraryDatabase db;
+
+  @override
+  Future<void> execute(String sql, [List<Object?> parameters = const []]) =>
+      db.customStatement(sql, parameters);
+
+  @override
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?> parameters = const [],
+  ]) async {
+    final rows = await db
+        .customSelect(
+          sql,
+          variables: [for (final p in parameters) Variable<Object>(p)],
+        )
+        .get();
+    return [for (final r in rows) r.data];
+  }
+}
+
 TestLibrary? _current;
 
 /// The in-memory library of the running test, created on first use.
@@ -127,7 +175,11 @@ List<Override> libraryOverrides({Override? database, String? storagePath}) {
   final root = storagePath ?? testStorageRoot;
   return [
     storageRootProvider.overrideWith((ref) async => FixedStorageRoot(root)),
-    database ?? libraryDatabaseProvider.overrideWith((ref) async => library.db),
+    database ??
+        libraryDatabaseProvider.overrideWith((ref) async {
+          await library.ready;
+          return library.db;
+        }),
     coverFileReaderProvider.overrideWith(
       (ref) => (absolutePath) async {
         final prefix = '$root/';
@@ -136,5 +188,6 @@ List<Override> libraryOverrides({Override? database, String? storagePath}) {
             : null;
       },
     ),
+    ...playerOverrides(),
   ];
 }

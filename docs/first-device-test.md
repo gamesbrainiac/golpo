@@ -49,6 +49,46 @@ For live development with hot reload, use `make run-android`. The debug APK is b
 `app/build/app/outputs/flutter-apk/app-debug.apk` (`make build-android-host` builds it
 without a device).
 
+## Hearing the first book
+
+Added by PLY-113 (the just_audio backend). The player screen does not exist yet: a slim,
+temporary "now playing" bar appears above the bottom navigation (or at the bottom of the
+content beside the rail in landscape) once a book is playing.
+
+1. Copy an audiobook to the tablet, for example into Downloads: an `.mp3` or `.m4b` file,
+   or a folder of `.mp3` files (USB file transfer, or download it on the tablet).
+2. Install and launch the debug build as in section 3 (`make install-android`).
+3. In Library, tap the Add books button (the plus), choose "Choose audio files" (or
+   "Choose a folder"), pick the file and wait for the import to finish. The book appears
+   in the list.
+4. Tap the book. Expected: sound within a second or two from the tablet speaker (turn the
+   media volume up), and the bar shows the title and `elapsed / total` time counting up.
+5. In the bar try Pause and Play, Skip back (15 s) and Skip forward (30 s); the time jumps
+   by those amounts. For a folder book, skip or let it play over a file boundary: there
+   should be no gap or click between files.
+6. Tap another book: the first stops and the new one starts. Tap the first one again: it
+   resumes where you left it (smart rewind may move it back a few seconds after a pause).
+7. Lock the screen while it plays, wait a minute, unlock.
+
+What to expect until the background task lands (audio_service handler, task 2.3, with
+the media notification and lock-screen controls in 2.11 and 2.12):
+
+- There is no media notification and no lock-screen or headset controls yet.
+- With the screen off, audio is played by the app without a foreground service. It
+  usually keeps playing for a while, but Android may stop or freeze the app after some
+  minutes in the background, especially with battery optimisation on. Treat background
+  playback as unsupported for now; note what happened.
+- Swiping Golpo away from recents stops the sound. The position is saved every 5 seconds
+  of listening and when the app goes to the background, so reopening and tapping the book
+  continues close to where it stopped.
+- Phone calls, another app starting music, and unplugging headphones pause playback
+  (just_audio's built-in handling; task 2.4 replaces it). After a call it resumes by itself.
+- If a file is missing or cannot be decoded the bar shows a one-line error with Retry
+  (and Skip file when a later file exists).
+
+Please report: the file type, whether sound started, any gap between files, whether
+pause, skip and resume worked, and how long audio continued with the screen locked.
+
 ## Troubleshooting
 
 - "device ... is unauthorised": unlock the tablet and accept the "Allow USB debugging"

@@ -1,11 +1,20 @@
-/// Behaviour every [AudioBackend] must show. Run against the fake now and
-/// against the just_audio adapter later.
+/// TEST SUPPORT ONLY. Behaviour every [AudioBackend] must show, as a test
+/// group to run against each implementation: the fake here and the
+/// just_audio adapter in the app (`app/test/platform/audio/`).
+///
+/// It lives under `lib/` so other packages' tests can import it
+/// (`import 'package:golpo_core/playback/contract_testing.dart';`). It is not
+/// exported from `golpo_core.dart`; production code must not import it. It
+/// uses `test_api` and `matcher` directly, so it runs under both `dart test`
+/// and `flutter test`.
 library;
 
 import 'dart:async';
 
-import 'package:golpo_core/golpo_core.dart';
-import 'package:test/test.dart';
+import 'package:matcher/expect.dart';
+import 'package:test_api/scaffolding.dart';
+
+import '../audio_backend.dart';
 
 /// Registers the contract tests under a group named [name].
 ///
