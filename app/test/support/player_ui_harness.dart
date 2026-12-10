@@ -97,6 +97,14 @@ List<NewBookChapter> _chapters(int count) {
   ];
 }
 
+/// The provider container of the running app.
+ProviderContainer appContainer(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+
+/// The playback engine of the running app (it must exist already).
+PlaybackEngine appEngine(WidgetTester tester) =>
+    appContainer(tester).read(playbackEngineProvider).requireValue;
+
 /// Lets the engine's queued work and the drift queries behind it finish.
 Future<void> settlePlayer(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
@@ -105,8 +113,9 @@ Future<void> settlePlayer(WidgetTester tester) async {
 }
 
 /// Seeds the scenario's book, starts the app, taps the book in the Library
-/// (which loads and plays it) and applies the skip intervals. Does nothing
-/// when that has happened already.
+/// (which loads and plays it and opens the full-screen player), closes the
+/// full-screen player again (so the mini player shows) and applies the skip
+/// intervals. Does nothing when that has happened already.
 Future<void> ensureBookLoaded(WidgetTester tester) async {
   final scenario = playerScenario;
   if (scenario.loaded) return;
@@ -135,6 +144,11 @@ Future<void> ensureBookLoaded(WidgetTester tester) async {
   if (pumped) await tester.pumpAndSettle();
   await tester.tap(find.text(scenario.title));
   await settlePlayer(tester);
+  await tester.pumpAndSettle();
+  if (find.byKey(playerCloseKey).evaluate().isNotEmpty) {
+    await tester.tap(find.byKey(playerCloseKey));
+    await tester.pumpAndSettle();
+  }
   final engine = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
   ).read(playbackEngineProvider).requireValue;

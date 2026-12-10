@@ -66,6 +66,7 @@ final class LibraryBookSource implements BookSource {
         bookId,
         missingIndexes: missing,
         missingNames: missingNames,
+        fileCount: details.files.length,
       );
     }
     final cover = details.book.coverPath;

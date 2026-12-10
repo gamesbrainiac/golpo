@@ -114,6 +114,9 @@ agents:
   ply-312: { model: opus, role: builder }
   plg-207: { model: opus, role: builder }
   lib-307: { model: sonnet, role: builder }
+  ply-307: { model: sonnet, role: builder }
+  plg-208: { model: opus, role: builder }
+  lib-312: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2141,24 +2144,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-307 Implement sort queries (title, author, recently played, recently added, manual) with persisted choice
-status: doing
+status: done
 agent: lib-307
-lease: 2026-12-10T03:52:18Z
 depends: LIB-106, LIB-303, LIB-105
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-10T03:07:18Z
+updated: 2026-12-10T03:28:26Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (sort tests and restart test pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (sort tests and restart test pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:06:58Z lead: moved to ready
 - 2026-12-10T03:07:18Z lib-307: claimed
+- 2026-12-10T03:28:26Z lib-307: checked acceptance item 1
+- 2026-12-10T03:28:26Z lib-307: checked acceptance item 2
+- 2026-12-10T03:28:26Z lib-307: sort queries, persisted choice, sort menu; commit 66bf2dd, merge e406dd8
+- 2026-12-10T03:28:26Z lib-307: done
 
 ### LIB-308 Implement status filters and no-match state
 status: backlog
@@ -2213,17 +2219,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-312 Implement delete with confirmation that always removes the files, folder counts, unloading a loaded book through `BookLauncher`, and failure handling
-status: backlog
+status: doing
+agent: lib-312
+lease: 2026-12-10T04:05:51Z
 depends: LIB-303, LIB-103, LIB-317, LIB-318
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-10T03:20:51Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (deletion tests with fake file system pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:19:49Z lead: moved to ready
+- 2026-12-10T03:20:51Z lib-312: claimed
 
 ### LIB-313 Implement multi-select mode with bulk move, bind, mark finished and delete, accessible announcements
 status: backlog
@@ -3060,17 +3073,24 @@ Log:
 - 2026-12-10T01:53:10Z ply-306: done
 
 ### PLY-307 Add accessibility semantics for all controls and the adjustable scrubber
-status: backlog
+status: doing
+agent: ply-307
+lease: 2026-12-10T03:59:38Z
 depends: PLY-303
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
+updated: 2026-12-10T03:14:38Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (semantics scenarios green with the Flutter semantics tester)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:14:16Z lead: moved to ready
+- 2026-12-10T03:14:38Z ply-307: claimed
 
 ### PLY-308 Add text-scaling and small-screen layouts and the in-player error state
 status: done
@@ -3135,25 +3155,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-312 Implement `BookLauncher` over the engine (open, resume, unload) and connect library row taps, the continue card and book deletion to it
-status: doing
+status: done
 agent: ply-312
-lease: 2026-12-10T03:41:00Z
 depends: PLY-113, PLY-114, PLY-306, LIB-318
 group: add-playback
 priority: urgent
 tags: model:opus, m1, player ui
-updated: 2026-12-10T02:56:00Z
+updated: 2026-12-10T03:14:36Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.12. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/player/book_launcher_test.dart` passes (tap opens, resume plays, delete unloads)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/player/book_launcher_test.dart` passes (tap opens, resume plays, delete unloads)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:41:54Z lead: moved to ready
 - 2026-12-10T02:46:00Z ply-312: claimed
 - 2026-12-10T02:56:00Z ply-312: heartbeat
+- 2026-12-10T03:13:17Z ply-312: heartbeat
+- 2026-12-10T03:14:35Z ply-312: checked acceptance item 1
+- 2026-12-10T03:14:35Z ply-312: checked acceptance item 2
+- 2026-12-10T03:14:35Z ply-312: PlaybackBookLauncher + engine unload + deleteBookProvider; row tap opens full screen; continue-card scenario retagged @wip @LIB-314 (card not built); commit 09641a0, merge 6d74b19 clean
+- 2026-12-10T03:14:36Z ply-312: done
 
 ### PLY-313 Add the landscape player layout (cover or text left, controls right) preserving playback on rotation
 status: done
@@ -4300,38 +4324,48 @@ Log:
 - 2026-12-10T02:48:56Z plg-206: done
 
 ### PLG-207 Implement the watchdog: CPU budget excluding host waits, per-entry-point wall-clock deadlines, cancellation that aborts pending host operations, worker abandonment after a 2 second grace, and runtime recreation after any limit fault
-status: doing
+status: done
 agent: plg-207
-lease: 2026-12-10T03:50:25Z
 depends: PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T03:05:25Z
+updated: 2026-12-10T03:14:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.7. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:52:14Z lead: moved to ready
 - 2026-12-10T02:52:27Z plg-207: claimed
 - 2026-12-10T03:05:25Z plg-207: heartbeat
+- 2026-12-10T03:14:58Z plg-207: checked acceptance item 1
+- 2026-12-10T03:14:58Z plg-207: checked acceptance item 2
+- 2026-12-10T03:14:58Z plg-207: watchdog: per-entry-point deadlines, 2s cancel grace + abandonment, lazy recreation via run(), fault events; commit 5143f92 (merge 9260e12)
+- 2026-12-10T03:14:58Z plg-207: done
 
 ### PLG-208 Implement the per-plugin serial call queue (4 queued, then `rate-limited`), cross-plugin concurrency, and fault counting that suspends a plugin after 5 faults in 10 minutes
-status: backlog
+status: doing
+agent: plg-208
+lease: 2026-12-10T04:05:50Z
 depends: PLG-207
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
+updated: 2026-12-10T03:20:50Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.8. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/runtime/scheduler_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:19:48Z lead: moved to ready
+- 2026-12-10T03:20:50Z plg-208: claimed
 
 ### PLG-209 Implement idle unload after 5 minutes and an LRU cap of 6 loaded runtimes
 status: backlog

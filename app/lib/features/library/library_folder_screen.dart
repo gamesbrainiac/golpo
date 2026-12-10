@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
+import 'package:golpo/features/library/widgets/library_sort_button.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/widgets/empty_state.dart';
@@ -60,11 +61,18 @@ class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
         ),
         trailing: missing
             ? null
-            : ImportAddButton(parentId: folderId, focusNode: _addFocus),
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const LibrarySortButton(),
+                  ImportAddButton(parentId: folderId, focusNode: _addFocus),
+                ],
+              ),
         children: [
           const ImportProgressStrip(),
           Expanded(
             child: level.when(
+              skipLoadingOnReload: true,
               loading: () => const LibraryLoading(),
               error: (_, _) => LibraryError(parentId: folderId),
               data: (data) {

@@ -16,6 +16,8 @@ import 'package:cryptography/dart.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
+import 'package:golpo_plugin_host/src/runtime/plugin_runtime.dart'
+    show PluginRuntimeTesting;
 import 'package:golpo_plugin_host/src/runtime/quickjs_sandbox.dart';
 import 'package:test/test.dart';
 

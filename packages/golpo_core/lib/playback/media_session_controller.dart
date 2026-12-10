@@ -129,6 +129,9 @@ final class MediaSessionController {
       _item = null;
       _state = null;
     }
+    // No book (never loaded, or unloaded): the next book's item is
+    // published again, even when it is the same book.
+    if (s.status == PlaybackStatus.idle) _item = null;
     final now = clock.now();
     final item = mediaSessionItem(s, artwork: _artworkFor(s));
     if (item != null && item != _item) {

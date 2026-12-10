@@ -5,6 +5,7 @@ import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
+import 'package:golpo/features/library/widgets/library_sort_button.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,11 +56,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return ImportFeedbackListener(
       child: PlaceholderScreen(
         title: 'Library',
-        trailing: ImportAddButton(focusNode: _addFocus),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const LibrarySortButton(),
+            ImportAddButton(focusNode: _addFocus),
+          ],
+        ),
         children: [
           const ImportProgressStrip(),
           Expanded(
             child: level.when(
+              skipLoadingOnReload: true,
               loading: () => const LibraryLoading(),
               error: (_, _) => const LibraryError(),
               data: (data) => data.items.isEmpty

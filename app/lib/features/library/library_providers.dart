@@ -146,3 +146,27 @@ final coverBytesProvider = FutureProvider.autoDispose
       if (absolute == null) return null;
       return ref.watch(coverFileReaderProvider)(absolute);
     });
+
+/// The library's sort choice, kept in the settings store and shared by every
+/// level. Reads the stored choice (the default until one is picked); [choose]
+/// updates it at once and stores it.
+final librarySortProvider =
+    AsyncNotifierProvider<LibrarySortChoice, LibrarySort>(
+      LibrarySortChoice.new,
+    );
+
+class LibrarySortChoice extends AsyncNotifier<LibrarySort> {
+  @override
+  Future<LibrarySort> build() async =>
+      _preference(await ref.watch(libraryDatabaseProvider.future)).read();
+
+  /// Applies [sort] now and stores it.
+  Future<void> choose(LibrarySort sort) async {
+    final db = await ref.read(libraryDatabaseProvider.future);
+    state = AsyncData(sort);
+    await _preference(db).write(sort);
+  }
+
+  LibrarySortPreference _preference(LibraryDatabase db) =>
+      LibrarySortPreference(DriftSettingsStore(db));
+}

@@ -68,6 +68,54 @@ const Duration pluginCpuBudget = Duration(seconds: 2);
 /// exit before it is killed (design D4's 2 second grace).
 const Duration pluginWorkerExitGrace = Duration(seconds: 2);
 
+/// Wall-clock deadline of an entry-point invocation whose entry point has
+/// no entry in [pluginCallDeadlines]: 30 seconds (plugin-sandbox spec,
+/// "Wall-clock call duration limit"). It covers the whole call, host waits
+/// included; only a host-owned sheet waiting for the user pauses it (task
+/// 2.19).
+const Duration pluginCallDeadline = Duration(seconds: 30);
+
+/// Per-entry-point wall-clock deadlines that differ from
+/// [pluginCallDeadline]: 120 seconds for `signIn`, `acquire` and
+/// `getDownload` (same spec requirement).
+const Map<String, Duration> pluginCallDeadlines = {
+  'acquire': Duration(seconds: 120),
+  'getDownload': Duration(seconds: 120),
+  'signIn': Duration(seconds: 120),
+};
+
+/// The wall-clock deadline of a call to [entryPoint].
+Duration pluginCallDeadlineFor(String entryPoint) =>
+    pluginCallDeadlines[entryPoint] ?? pluginCallDeadline;
+
+/// Wall-clock deadline of a load: spawning the worker, reading and hashing
+/// the bundle, evaluating its top-level code (itself bounded by
+/// [pluginCpuBudget]) and checking entry points. The spec sets no number;
+/// 10 seconds is far above a healthy load (well under a second) and below
+/// the shortest call deadline, so a stuck load never holds a caller longer
+/// than a stuck call would.
+const Duration pluginLoadDeadline = Duration(seconds: 10);
+
+/// How long the worker may take to confirm a cancel (a timed-out or
+/// cancelled call, a timed-out load) before it is abandoned: 2 seconds
+/// (design D4).
+const Duration pluginCancelGrace = Duration(seconds: 2);
+
+/// How long an abandoned worker may keep running before it is killed
+/// immediately. At abandonment it is killed "before its next event", which
+/// lets a worker stuck in native code free its own runtime when it returns;
+/// a worker still running after this delay is wedged in Dart code (a host
+/// bug) and is interrupted where it is, leaving its runtime to the garbage
+/// collector's finalizer.
+const Duration pluginAbandonedWorkerKillDelay = Duration(seconds: 10);
+
+/// Most abandoned workers of one plugin that may still be running (not yet
+/// exited) when a new load starts; a load beyond this fails with
+/// `plugin-fault` reason `runtime-error`. Bounds what one runaway plugin can
+/// hold (each abandoned worker keeps a thread and up to its heap limit
+/// until it returns); fault counting (task 2.8) suspends it long before.
+const int pluginMaxAbandonedWorkers = 2;
+
 /// Most array items in such a value: 5,000 array elements (holes included)
 /// summed over the whole value (spec: "5,000 array items"); object
 /// properties do not count and are bounded by [maxPluginValueBytes]. Must

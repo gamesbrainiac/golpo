@@ -27,6 +27,9 @@ enum SaveTrigger {
   /// Another book is being loaded.
   bookSwitch,
 
+  /// The book is being unloaded (for example before it is deleted).
+  unload,
+
   /// Playback reached the end of the book.
   endOfBook,
 

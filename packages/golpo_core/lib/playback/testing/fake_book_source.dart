@@ -63,6 +63,7 @@ final class FakeBookSource implements BookSource {
           for (final i in missing.toList()..sort())
             if (i < book.files.length) fileDisplayName(book.files[i].location),
         ],
+        fileCount: book.files.length,
       );
     }
     return book;

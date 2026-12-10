@@ -19,6 +19,6 @@ void main() {
       await aScreenReaderFocusesTheSortControl(tester);
       await theScreenReaderAnnouncesTheCurrentSort(tester, 'title');
       await theSortControlIsAtLeastPointsHighAndWide(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }
