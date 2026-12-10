@@ -8368,24 +8368,27 @@ Log:
 - 2026-12-10T21:07:13Z ref-410: done
 
 ### REF-411 Implement the licence endpoint with per-file IVs, fresh URLs on repeat, scheme header and a log-scrubbing test for key material
-status: doing
+status: done
 agent: ref-411
-lease: 2026-12-10T22:05:19Z
 depends: REF-410
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T21:20:19Z
+updated: 2026-12-10T21:44:00Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- licence
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test -- licence
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T21:17:08Z lead: moved to ready
 - 2026-12-10T21:20:19Z ref-411: claimed
+- 2026-12-10T21:43:59Z ref-411: checked acceptance item 1
+- 2026-12-10T21:44:00Z ref-411: checked acceptance item 2
+- 2026-12-10T21:44:00Z ref-411: licence endpoint, headers, log scrubbing test, BDD green (c4eecb5)
+- 2026-12-10T21:44:00Z ref-411: done
 
 ### REF-412 Implement the token-protected admin interface for expired-token, 429, slow-response, corrupt-file and insufficient-credit faults, per account or global
 status: backlog
