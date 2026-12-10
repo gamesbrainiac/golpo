@@ -44,6 +44,7 @@ const Map<String, Map<String, Object>> policyTable = {
     'pluginMaxQueuedCalls': pluginMaxQueuedCalls,
     'pluginQueueRetryAfterSeconds': pluginQueueRetryAfterSeconds,
     'pluginQueueWaitLimit': pluginQueueWaitLimit,
+    'pluginUserWaitCap': pluginUserWaitCap,
     'pluginFaultSuspendThreshold': pluginFaultSuspendThreshold,
     'pluginFaultWindow': pluginFaultWindow,
     'pluginIdleUnloadAfter': pluginIdleUnloadAfter,
