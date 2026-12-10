@@ -3,7 +3,6 @@ Feature: Browser sign-in with authorization code and PKCE
   An OAuth-style authorization page with seeded users, one-time codes that expire
   after 60 seconds, and only the two registered redirect addresses.
 
-  @wip @REF-407
   Scenario: Successful sign-in
     Given the mock store is running with its seed data
     When a user signs in with valid seeded credentials and approves
@@ -19,7 +18,6 @@ Feature: Browser sign-in with authorization code and PKCE
     When the user submits a wrong password
     Then the page shows an error and issues no code
 
-  @wip @REF-407
   Scenario: Replayed or wrong-verifier code
     Given the mock store is running with its seed data
     When a code is exchanged twice or with a wrong PKCE verifier

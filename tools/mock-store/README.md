@@ -11,8 +11,8 @@ The same statement is served by `/about` (and, in a later task, a header on lice
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton, catalogue, TLS and the sign-in page (tasks REF-402, REF-404, REF-405, REF-406). Tokens, purchases, library, downloads, licence,
-faults, packages and the podman image arrive in tasks REF-403 onward (openspec change
+Status: skeleton, catalogue, TLS, the sign-in page and tokens (tasks REF-402, REF-404 to REF-407). Purchases, library, downloads, licence,
+faults, packages and the podman image arrive in tasks REF-408 onward (openspec change
 `add-reference-plugins`, group 4).
 
 ## Run
@@ -85,6 +85,9 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 | `GET /v1/titles/:id/sample` | none | Unencrypted MP3 sample clip (10 s). |
 | `GET /v1/titles/:id/cover` | none | Generated PNG cover. |
 | `GET\|POST /oauth/authorize` | none | Sign-in page and code issuance, see below. |
+| `POST /oauth/token` | none (public client) | Code exchange and refresh, see Tokens. |
+| `POST /oauth/revoke` | none | Token revocation (RFC 7009), see Tokens. |
+| `GET /v1/account` | bearer | `200 {displayName, credits, ownedCount}` (owned count is 0 until purchases exist). First protected endpoint. |
 | `POST /admin/reset` | `x-control-token` | `200 {"status":"reset"}`: state returns to the seed, faults cleared. |
 
 Errors always have the body `{"error": "<code>", "message": "<text>"}`: `not-found` (404),
@@ -136,7 +139,7 @@ generated 240 px PNG gradients.
 
 `GET /oauth/authorize` renders the sign-in page; the form posts back to the same path with the same query string
 (the body holds only `username`, `password`, `form_token`, and `cancel=1` for the Cancel button). The token
-endpoint (`POST /oauth/token`) is task REF-407. Authorization code flow with PKCE:
+endpoint is described under Tokens. Authorization code flow with PKCE:
 
 - Parameters (each at most once; others, including `scope`, are ignored): `response_type=code`, `client_id`
   (`org.golpo.mockstore`), `redirect_uri` (byte-for-byte equal to `golpo-plugin://callback/org.golpo.mockstore` or
@@ -155,7 +158,7 @@ endpoint (`POST /oauth/token`) is task REF-407. Authorization code flow with PKC
   the page with status 400. Cancel needs no token (it only redirects to a validated address).
 - Codes: 32 random bytes (base64url, 43 characters), 60 s lifetime on the injectable clock, stored in
   `state.authorizationCodes` as `{ code, clientId, redirectUri, codeChallenge, codeChallengeMethod: 'S256',
-  accountId, issuedAt, expiresAt, used }` for the token task; expired ones are pruned on issue; reset clears them.
+  accountId, issuedAt, expiresAt, used, familyId? }` for the token endpoint; expired ones are pruned on issue; reset clears them.
 - Headers on every page: `Content-Security-Policy: default-src 'none'; style-src 'nonce-...'; form-action 'self'
   golpo-plugin: golpo-open-plugin:; frame-ancestors 'none'; base-uri 'none'`, `X-Frame-Options: DENY`,
   `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. `form-action`
@@ -163,13 +166,76 @@ endpoint (`POST /oauth/token`) is task REF-407. Authorization code flow with PKC
   redirect to `golpo-plugin://` goes through); the server-side exact match remains the real check.
 - No scripts, fonts, images or other resources. Logs never carry queries, bodies, passwords or codes.
 
+## Tokens (task REF-407)
+
+The client (`org.golpo.mockstore`) is **public**: no secret, PKCE is the proof. Both endpoints take
+`application/x-www-form-urlencoded` only (anything else: 400 `invalid_request`), each parameter at most once
+(a repeat is `invalid_request`), unknown parameters are ignored. Every answer, success or error, carries
+`Cache-Control: no-store` and `Pragma: no-cache`.
+
+**`POST /oauth/token`, `grant_type=authorization_code`**: `code`, `redirect_uri`, `client_id`, `code_verifier`, all
+required. Success: `200 {access_token, token_type:"Bearer", expires_in, refresh_token}` (`expires_in` in seconds).
+Errors are RFC 6749 5.2 JSON `{error, error_description}` with status 400 (there is no client authentication,
+so never 401): `invalid_request` (missing, empty, repeated or oversized parameter, wrong content type, verifier
+not 43 to 128 characters of `A-Za-z0-9-._~`), `invalid_client` (unknown `client_id`), `invalid_grant` (unknown,
+expired, used or foreign code, redirect address not identical, wrong verifier), `unsupported_grant_type`.
+Checks run in that order and the descriptions never contain a code, verifier or token.
+
+- Code expiry: expired when `expiresAt <= now` (60 s on the injectable clock; valid at 59.999 s).
+- **When a code is burned** (`used = true`): the exchange reached the code with a matching `client_id`, the code is
+  live (not expired, not used) and `redirect_uri` is identical to the bound one. From then on it is burned whatever
+  happens: a wrong verifier burns it (the right verifier afterwards fails). Not burned: a malformed or missing
+  parameter, an unknown client, a code bound to another client, a different redirect address, an expired code.
+  The verifier is compared in constant time (SHA-256 of both sides) with `BASE64URL(SHA256(verifier))`.
+- **Replay**: presenting a used code (matching client) answers `invalid_grant` and revokes the whole family issued
+  from it (RFC 6749 4.1.2). A code that was burned by a wrong verifier issued nothing, so there is nothing to
+  revoke. Codes are pruned once expired, so a replay after that finds an unknown code (`invalid_grant`, no revocation).
+
+**`grant_type=refresh_token`**: `refresh_token`, `client_id` required. Rotation: a live token is marked rotated and
+the answer is a new access and refresh token (same shape as above). `invalid_grant` for an unknown, expired, revoked
+or other-client token (another client changes nothing). **Reuse**: a token that was already rotated, or belongs to a
+revoked family, revokes the family (the legitimate holder is signed out too) and answers `invalid_grant`. An old
+access token of the family stays valid until it expires or the family is revoked (rotation alone does not revoke it).
+
+**Tokens and families**: access and refresh tokens are opaque, `crypto.randomBytes(32)` as base64url (43
+characters, 256 bits), never logged. Every sign-in is one *family* (all tokens descended from one code). State
+holds only SHA-256 hashes: `state.tokenFamilies[] {id, accountId, clientId, createdAt, expiresAt, revoked}`,
+`state.accessTokens[] {hash, familyId, accountId, clientId, issuedAt, expiresAt, revoked}`,
+`state.refreshTokens[] {hash, familyId, accountId, clientId, issuedAt, expiresAt, rotated}`; reset clears them.
+
+| Lifetime | Default | Setting (`state.settings`) |
+| --- | --- | --- |
+| Access token | 15 minutes | `accessTokenTtlSeconds` |
+| Refresh token (idle: renewed by each rotation) | 30 days | `refreshTokenTtlSeconds` |
+| Whole sign-in (family), absolute | 90 days | `refreshFamilyMaxSeconds` |
+
+All expiries are "expired when `expiresAt <= now`". Expired access tokens and ended families are pruned whenever
+tokens are issued, rotated or revoked. Rotated refresh tokens are kept until their family ends so reuse stays
+detectable. `accessTtlSeconds()` in `src/oauth/tokens.ts` decides the access lifetime: the `expired-token` fault
+(REF-412) hooks in there.
+
+**`POST /oauth/revoke`** (RFC 7009): `token` required, `client_id` and `token_type_hint` optional. The hint is
+ignored (both kinds are looked up). A refresh token revokes its whole family; an access token revokes only
+itself. Unknown, expired and already revoked tokens answer `200` too (no oracle); success is `200` with an empty
+body. An unknown `client_id` is `400 invalid_client`; a known one that does not own the token revokes nothing (still 200).
+
+**Bearer authentication for later tasks**: `requireAccount(store, req)` from `src/http/bearer.ts` returns
+`{ account, session }` or throws the 401. Call it first in the handler of every protected route (account, library,
+purchases, licence). It reads exactly one `Authorization: Bearer <token>` header (scheme in any case), never the
+query string. Missing header: `401`, `WWW-Authenticate: Bearer realm="golpo-mock-store"` (no `error` attribute,
+RFC 6750 3.1). Every other failure (second header, other scheme, malformed, unknown, expired or revoked token,
+signed-out family, refresh token used as access token): the same with `, error="invalid_token"`. The JSON body is
+`{"error":"invalid_token","message":"a valid access token is required"}` in all cases, so nothing says why. Tests
+use a probe route registered through `createApp({ extraModules })`.
+
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 
 Task REF-401's provisional paths and names are kept unless noted: `/healthz`, `/about`, `/v1/titles`,
 `/oauth/authorize`, `/oauth/token`, `/oauth/revoke`, `/v1/account`, `/v1/library`, `/v1/purchases`,
 `/admin/faults`, `/admin/reset`, `/admin/config`; control header `x-control-token`; error body
-`{"error": code}` as above; client id `org.golpo.mockstore`. Later tasks record further decisions
-here.
+`{"error": code, "message": text}` as above (OAuth endpoints use `error_description` instead of `message`); client id `org.golpo.mockstore`. Task REF-407 kept every name in `WIRE` (`/oauth/token`,
+`/oauth/revoke`, `grant_type`, `code`, `code_verifier`, `redirect_uri`, `client_id`, `refresh_token`, `access_token`).
+Later tasks record further decisions here.
 
 ## Seed (`seed/`)
 

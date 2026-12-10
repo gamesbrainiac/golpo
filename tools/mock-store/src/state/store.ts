@@ -17,6 +17,10 @@ export interface Account {
 /** Mutable runtime settings that the admin interface may change and reset restores. */
 export interface Settings {
   accessTokenTtlSeconds: number;
+  /** Idle lifetime of each refresh token (renewed by every rotation), default 30 days. */
+  refreshTokenTtlSeconds: number;
+  /** Hard cap on a whole sign-in (token family), measured from the sign-in, default 90 days. */
+  refreshFamilyMaxSeconds: number;
   downloadUrlTtlSeconds: number;
 }
 
@@ -37,8 +41,44 @@ export interface AuthorizationCode {
   /** Milliseconds on the injectable clock. */
   issuedAt: number;
   expiresAt: number;
-  /** Set to true by the token endpoint when the code is exchanged. */
+  /** Set to true by the token endpoint when the code is consumed (a successful or a wrong-verifier exchange). */
   used: boolean;
+  /** Family of the tokens issued from this code; set only by a successful exchange (replay revokes it). */
+  familyId?: string;
+}
+
+/** One sign-in: every access and refresh token descended from one code. Revoking it revokes them all. */
+export interface TokenFamily {
+  id: string;
+  accountId: string;
+  clientId: string;
+  createdAt: number;
+  /** Absolute end of the sign-in (`createdAt` + refreshFamilyMaxSeconds); the family is pruned after it. */
+  expiresAt: number;
+  revoked: boolean;
+}
+
+/** Tokens are stored as the SHA-256 (hex) of the opaque value, never the value itself. */
+export interface AccessTokenRecord {
+  hash: string;
+  familyId: string;
+  accountId: string;
+  clientId: string;
+  issuedAt: number;
+  expiresAt: number;
+  /** Revoked on its own through /oauth/revoke (family revocation is `TokenFamily.revoked`). */
+  revoked: boolean;
+}
+
+export interface RefreshTokenRecord {
+  hash: string;
+  familyId: string;
+  accountId: string;
+  clientId: string;
+  issuedAt: number;
+  expiresAt: number;
+  /** True once exchanged for a new pair; presenting it again is reuse. */
+  rotated: boolean;
 }
 
 /**
@@ -51,6 +91,9 @@ export interface MockState {
   clients: SeedClient[];
   accounts: Account[];
   authorizationCodes: AuthorizationCode[];
+  tokenFamilies: TokenFamily[];
+  accessTokens: AccessTokenRecord[];
+  refreshTokens: RefreshTokenRecord[];
   settings: Settings;
 }
 
@@ -66,7 +109,14 @@ export function freshState(seed: Seed): MockState {
     clients: seed.clients.map((c) => ({ clientId: c.clientId, redirectUris: [...c.redirectUris] })),
     accounts: seed.users.map(freshAccount),
     authorizationCodes: [],
-    settings: { accessTokenTtlSeconds: 15 * 60, downloadUrlTtlSeconds: 10 * 60 },
+    tokenFamilies: [],
+    accessTokens: [],
+    refreshTokens: [],
+    settings: {
+      accessTokenTtlSeconds: 15 * 60,
+      refreshTokenTtlSeconds: 30 * 24 * 3600,
+      refreshFamilyMaxSeconds: 90 * 24 * 3600, downloadUrlTtlSeconds: 10 * 60,
+    },
   });
 }
 
