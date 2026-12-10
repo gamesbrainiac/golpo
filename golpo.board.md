@@ -173,6 +173,7 @@ agents:
   plg-313: { model: opus, role: builder }
   plg-422: { model: opus, role: builder }
   plg-408: { model: opus, role: builder }
+  ref-108: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -7359,17 +7360,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-108 Implement RFC 8785 canonical JSON, ed25519 `keygen` and `sign` with owner-only key files, env-secret input and no key echo
-status: backlog
+status: doing
+agent: ref-108
+lease: 2026-12-10T12:32:51Z
 depends: REF-102, PLG-105, PLG-108
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T11:47:51Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.8. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npx vitest run test/sign.test.ts passes JCS test vectors and the key-hygiene cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T11:46:56Z lead: moved to ready
+- 2026-12-10T11:47:51Z ref-108: claimed
 
 ### REF-109 Implement `golpo-plugin pack` and `verify` producing and checking the `.golpo` layout with the app's error codes and the `--allow-unsigned` flag
 status: backlog
