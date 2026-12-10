@@ -55,7 +55,13 @@ enum GatewayErrorCode {
 
   /// The plugin was updated or the runtime shut down while the call waited;
   /// retrying is safe.
-  unavailable('unavailable');
+  unavailable('unavailable'),
+
+  /// `acquire` was refused because its `SpendConfirmation` does not cover
+  /// it: [GatewayError.reason] is the `SpendRefusal` (`spent`, `expired`,
+  /// `other-plugin`, `other-book`). The plugin was not called; the app asks
+  /// the user again.
+  confirmationRefused('confirmation-refused');
 
   const GatewayErrorCode(this.wireName);
 

@@ -56,6 +56,7 @@ import '../runtime/runtime_errors.dart';
 import 'gateway_arguments.dart';
 import 'gateway_plugins.dart';
 import 'gateway_result.dart';
+import 'spend_confirmation.dart';
 
 /// How many issue paths a dropped-items log entry lists.
 const int gatewayLoggedIssuePaths = 5;
@@ -180,6 +181,79 @@ final class PluginGateway {
     cancellation: cancellation,
     validate: (raw, ctx) => const ContractAccepted<void>(null),
   );
+
+  /// `acquire(id, method, { confirmationToken })`: spends credits, so it runs
+  /// only with the user's [confirmation] for exactly this plugin and title
+  /// (task 4.6; spec, "Host-confirmed acquisition"; design D8). This is the
+  /// only place in the host that calls the `acquire` entry point.
+  ///
+  /// 1. The confirmation is consumed first, synchronously, whatever happens
+  ///    next: of two concurrent calls with one confirmation only the first
+  ///    can reach the plugin, and a call that fails, times out or is refused
+  ///    leaves nothing to retry with (the app shows the sheet again: "Retry
+  ///    requires a fresh confirmation").
+  /// 2. A [method] other than `credit` is [GatewayErrorCode.pluginFault]
+  ///    reason `invalid-method` ("Non-credit method rejected"). The plugin
+  ///    did nothing wrong, so it is neither called nor charged a fault.
+  /// 3. A confirmation that is spent, expired, or for another plugin or
+  ///    title is [GatewayErrorCode.confirmationRefused] with the
+  ///    `SpendRefusal` as reason; the plugin is not called.
+  /// 4. Otherwise the usual gate (installed, enabled, `account` declared,
+  ///    not suspended) and call path run, with the confirmation's token as
+  ///    `confirmationToken` and the result validated as
+  ///    `{ status: 'owned' | 'pending' }`.
+  ///
+  /// There is no cancellation: once the plugin is called the spend may
+  /// happen, so the call runs to its result or its 120 second deadline. The
+  /// cost is the one the user confirmed from `getDetails`; this method does
+  /// not ask the plugin again (the credit ledger of task 4.22 checks the
+  /// balance around the call).
+  Future<GatewayResult<PluginAcquireResult>> acquire(
+    String pluginId,
+    String id,
+    String method,
+    SpendConfirmation confirmation,
+  ) {
+    const entryPoint = 'acquire';
+    final redemption = confirmation.redeemForAcquire(
+      pluginId: pluginId,
+      bookId: id,
+    );
+    if (method != confirmation.method.wireName) {
+      return Future.value(
+        _fail(
+          pluginId,
+          entryPoint,
+          GatewayErrorCode.pluginFault,
+          reason: 'invalid-method',
+        ),
+      );
+    }
+    switch (redemption) {
+      case SpendRefused(:final refusal):
+        return Future.value(
+          _fail(
+            pluginId,
+            entryPoint,
+            GatewayErrorCode.confirmationRefused,
+            reason: refusal.wireName,
+          ),
+        );
+      case SpendRedeemed(:final token):
+        return _run(
+          pluginId,
+          entryPoint,
+          PluginCapability.account,
+          problem: checkBookId(id),
+          args: () => [
+            id,
+            method,
+            {'confirmationToken': token},
+          ],
+          validate: (raw, ctx) => validateAcquireResult(raw),
+        );
+    }
+  }
 
   // -------------------------------------------------------------------------
   // source capability.

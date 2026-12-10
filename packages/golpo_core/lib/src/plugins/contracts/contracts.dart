@@ -3,6 +3,7 @@
 library;
 
 export 'account_summary.dart';
+export 'acquire_result.dart';
 export 'book_details.dart';
 export 'book_item.dart'
     show
