@@ -10400,25 +10400,28 @@ Log:
 - 2026-12-10T21:32:57Z txt-402: done
 
 ### TXT-403 Add the `texts` conformance suite to the SDK (valid shapes, dropped items, unknown format, content key, oversize, off-allowlist URL, rate-limit mapping) and the texts-aware mock host
-status: doing
+status: done
 agent: txt-403
-lease: 2026-12-10T23:39:09Z
 depends: TXT-402, REF-114
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
-updated: 2026-12-10T22:54:09Z
+updated: 2026-12-10T23:19:27Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm test -- conformance-texts passes against a reference fixture plugin
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm test -- conformance-texts passes against a reference fixture plugin
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T22:40:29Z lead: moved to ready
 - 2026-12-10T22:44:06Z txt-403: claimed
 - 2026-12-10T22:54:09Z txt-403: heartbeat
+- 2026-12-10T23:19:27Z txt-403: checked acceptance item 1
+- 2026-12-10T23:19:27Z txt-403: checked acceptance item 2
+- 2026-12-10T23:19:27Z txt-403: texts conformance: 5 new checks, texts config inputs, reference plugin, 13 vectors, conformance-texts tests; make check green after merging main
+- 2026-12-10T23:19:27Z txt-403: done
 
 ### TXT-404 Add TSDoc comments and manifest-schema descriptions for every `texts` type, field and error in `packages/plugin_sdk/` so the generated plugin references cover them; the in-depth texts guide itself is owned by add-reference-plugins task 7.10
 status: backlog
