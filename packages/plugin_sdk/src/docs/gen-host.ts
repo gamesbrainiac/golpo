@@ -11,6 +11,11 @@ import {
   EMPTY_DOC,
   type NamedType,
   type TypeProgram,
+  allText,
+  apiVersionOf,
+  checkTags,
+  firstParagraph,
+  firstSentence,
   docOfSignature,
   docOfSymbol,
   findDeclaration,
@@ -65,14 +70,7 @@ interface Member {
 
 const nameOf = (path: readonly string[]): string => `host.${path.join('.')}`;
 
-/** The tags a doc comment may carry. Anything else would be dropped silently, so it is refused. */
-const KNOWN_TAGS = new Set(['param', 'returns', 'throws', 'deprecated', 'since']);
-
-function checkTags(doc: Doc, context: string): void {
-  for (const tag of doc.tags) {
-    if (!KNOWN_TAGS.has(tag.name)) throw new GenError(`the doc comment of ${context} has the tag @${tag.name}, which the host API page does not render`);
-  }
-}
+const checkHostTags = (doc: Doc, context: string): void => checkTags(doc, context, 'the host API page');
 
 function grantOf(types: TypeProgram, bare: ts.Type, name: string, enclosing: ts.Node): string | undefined {
   const symbol = bare.getProperty(name);
@@ -109,7 +107,7 @@ function buildMember(ctx: Context, symbol: ts.Symbol, path: readonly string[]): 
     else if (typeDoc.text !== '' && typeDoc.text !== doc.text) doc = { text: `${doc.text}\n\n${typeDoc.text}`, tags: [...doc.tags, ...typeDoc.tags] };
   }
   if (doc.text === '') throw new GenError(`${context} has no doc comment: add one to ${SOURCE}`);
-  checkTags(doc, context);
+  checkHostTags(doc, context);
 
   const name = path[path.length - 1] ?? '';
   const constructSignatures = type.getConstructSignatures();
@@ -176,39 +174,14 @@ function buildMember(ctx: Context, symbol: ts.Symbol, path: readonly string[]): 
   };
 }
 
-/** The highest API minor the types declare: the largest key of `ApiMinorsUpTo`. */
-function apiVersionOf(types: TypeProgram, hostFile: ts.SourceFile): string {
-  const declaration = findDeclaration(hostFile, 'ApiMinorsUpTo');
-  const type = types.checker.getTypeAtLocation(declaration);
-  const versions = type.getProperties().map((property) => property.name);
-  const number = (version: string): number[] => version.split('.').map(Number);
-  const latest = versions
-    .filter((version) => /^\d+\.\d+$/.test(version))
-    .sort((a, b) => (number(a)[0] ?? 0) - (number(b)[0] ?? 0) || (number(a)[1] ?? 0) - (number(b)[1] ?? 0))
-    .pop();
-  if (latest === undefined) throw new GenError('ApiMinorsUpTo in host.d.ts declares no API version');
-  return latest;
-}
-
 function flatten(members: readonly Member[]): Member[] {
   return members.flatMap((member) => [member, ...flatten(member.children)]);
-}
-
-const firstParagraph = (doc: Doc): string => doc.text.split('\n\n')[0] ?? '';
-
-/** The first sentence of a text. */
-function firstSentence(text: string): string {
-  const match = /^.*?[.!?](?=\s+[A-Z`]|$)/s.exec(text);
-  return match?.[0] ?? text;
 }
 
 function grantText(grant: string | undefined): string {
   if (grant === undefined) return 'nothing (every plugin has it).';
   return `${grant.replace(/permissions\.\w+(?:: true)?/g, (token) => code(token))}.`;
 }
-
-/** The text of every tag as one string, for the scan for limit names. */
-const allText = (doc: Doc): string => [doc.text, ...doc.tags.map((tag) => tag.text)].join('\n');
 
 class Renderer {
   constructor(
@@ -273,7 +246,7 @@ class Renderer {
     const name = declaration.name.text;
     const symbol = checker.getSymbolAtLocation(declaration.name);
     const doc = symbol === undefined ? EMPTY_DOC : docOfSymbol(checker, symbol, name);
-    checkTags(doc, name);
+    checkHostTags(doc, name);
     const blocks: string[] = [`### ${code(name)}`, doc.text];
     const texts = [allText(doc)];
     const typeParameters = declaration.typeParameters?.map((parameter) => parameter.getText(this.hostFile)) ?? [];
@@ -317,7 +290,7 @@ export function generateHostPage(layout: Layout): string {
   const probeFile = sourceFileOf(types, PROBE_NAME);
   const probe = (name: string): ts.Type => types.checker.getTypeAtLocation(findDeclaration(probeFile, name));
   const ctx: Context = { types, hostFile, enclosing: hostFile };
-  const version = apiVersionOf(types, hostFile);
+  const version = apiVersionOf(types);
   const bare = probe('BareHost');
 
   const members = probe('FullHost')

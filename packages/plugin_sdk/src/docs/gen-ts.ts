@@ -184,3 +184,85 @@ export function referencedTypes(
     (a, b) => a.getSourceFile().fileName.localeCompare(b.getSourceFile().fileName) || a.pos - b.pos,
   );
 }
+
+// ---------------------------------------------------------------------------
+// Helpers shared by the pages that render doc comments.
+
+/** The first paragraph of a doc comment. */
+export const firstParagraph = (doc: Doc): string => doc.text.split('\n\n')[0] ?? '';
+
+/** The first sentence of a text. */
+export function firstSentence(text: string): string {
+  const match = /^.*?[.!?](?=\s+[A-Z`]|$)/s.exec(text);
+  return match?.[0] ?? text;
+}
+
+/** The text of a doc comment and of every tag as one string, for the scan for limit names. */
+export const allText = (doc: Doc): string => [doc.text, ...doc.tags.map((tag) => tag.text)].join('\n');
+
+/** The tags a doc comment may carry on the host API page. */
+const KNOWN_TAGS = new Set(['param', 'returns', 'throws', 'deprecated', 'since']);
+
+/** Refuses a tag the page would drop silently. `pageName` is how the message names the page, such as `the host API page`. */
+export function checkTags(doc: Doc, context: string, pageName: string): void {
+  for (const tag of doc.tags) {
+    if (!KNOWN_TAGS.has(tag.name)) throw new GenError(`the doc comment of ${context} has the tag @${tag.name}, which ${pageName} does not render`);
+  }
+}
+
+/** The highest API minor the types declare: the largest key of `ApiMinorsUpTo` in host.d.ts. */
+export function apiVersionOf(types: TypeProgram): string {
+  const hostFile = sourceFileOf(types, 'host.d.ts');
+  const declaration = findDeclaration(hostFile, 'ApiMinorsUpTo');
+  const type = types.checker.getTypeAtLocation(declaration);
+  const versions = type.getProperties().map((property) => property.name);
+  const number = (version: string): number[] => version.split('.').map(Number);
+  const latest = versions
+    .filter((version) => /^\d+\.\d+$/.test(version))
+    .sort((a, b) => (number(a)[0] ?? 0) - (number(b)[0] ?? 0) || (number(a)[1] ?? 0) - (number(b)[1] ?? 0))
+    .pop();
+  if (latest === undefined) throw new GenError('ApiMinorsUpTo in host.d.ts declares no API version');
+  return latest;
+}
+
+/** One property of an interface, as a table of fields shows it. */
+export interface Field {
+  readonly name: string;
+  /** True for `name?: T` and for a type wrapped in `Optional<...>` (which `unwrap` removes from `type`). */
+  readonly optional: boolean;
+  /** The type as written, with an `Optional<T>` wrapper replaced by `T`. */
+  readonly type: ts.TypeNode;
+  readonly typeText: string;
+  readonly doc: Doc;
+}
+
+/**
+ * The own properties of an interface, in source order. A property without a doc comment fails with `GenError`
+ * naming `Interface.field` and the file to fix. `optionalWrapper` names a generic alias (such as `Optional`)
+ * whose use marks a field optional.
+ */
+export function interfaceFields(
+  types: TypeProgram,
+  declaration: ts.InterfaceDeclaration,
+  source: string,
+  optionalWrapper: string,
+): Field[] {
+  const file = declaration.getSourceFile();
+  return declaration.members.flatMap((member): Field[] => {
+    if (!ts.isPropertySignature(member) || member.type === undefined) {
+      throw new GenError(`${declaration.name.text} has a member that is not a plain property (${nodeText(member, file, true)}); the page cannot render it`);
+    }
+    const name = member.name.getText(file);
+    const context = `${declaration.name.text}.${name}`;
+    const symbol = types.checker.getSymbolAtLocation(member.name);
+    const doc = symbol === undefined ? EMPTY_DOC : docOfSymbol(types.checker, symbol, context);
+    if (doc.text === '') throw new GenError(`${context} has no doc comment: add one to ${source}`);
+    let type = member.type;
+    let optional = member.questionToken !== undefined;
+    if (ts.isTypeReferenceNode(type) && type.typeName.getText(file) === optionalWrapper && type.typeArguments?.length === 1) {
+      optional = true;
+      type = type.typeArguments[0] ?? type;
+    }
+    return [{ name, optional, type, typeText: nodeText(type, file, true), doc }];
+  });
+}

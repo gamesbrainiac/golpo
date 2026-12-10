@@ -143,3 +143,15 @@ export function table(header: readonly string[], rows: readonly (readonly string
 export function page(blocks: readonly string[]): string {
   return `${blocks.filter((block) => block !== '').join('\n\n')}\n`;
 }
+
+/** The id the docs build gives a heading (see `slugOf` in markdown.ts), for links within a page. */
+export function anchor(headingText: string): string {
+  return (
+    headingText
+      .normalize('NFKD')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s-]/gu, '')
+      .trim()
+      .replace(/\s+/g, '-') || 'section'
+  );
+}

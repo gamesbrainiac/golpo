@@ -30,22 +30,25 @@ export type Availability = 'owned' | 'free' | { readonly credits: number };
 export interface BookItem {
   /** Opaque, 1 to 256 characters. A duplicate id in one result drops the later item. */
   id: string;
-  /** Display text, at most 300 code points. */
+  /** Display text, at most 300 code points (`titleMaxLength`). */
   title: string;
-  /** At most 20 names of at most 200 code points; names beyond 20 are cut. */
+  /** At most 20 names (`maxPeople`) of at most 200 code points (`personNameMaxLength`); names beyond 20 are cut. */
   authors: readonly string[];
+  /** The names of the narrators, with the limits of `authors`. */
   narrators?: Optional<readonly string[]>;
-  /** An integer from 0 to 31536000. */
+  /** An integer from 0 to 31536000 (`maxDurationSeconds`). */
   durationSeconds?: Optional<number>;
   /** HTTPS, printable ASCII, at most 2048 characters, no user info, default port. */
   coverUrl?: Optional<string>;
+  /** What the title costs the user. */
   availability: Availability;
 }
 
 /** What `search` resolves to. At most 100 valid items are kept. */
 export interface SearchPage {
+  /** The titles of this page. */
   items: readonly BookItem[];
-  /** An opaque token of 1 to 512 characters for the next page; leave it out on the last page. */
+  /** An opaque token of 1 to 512 characters (`pageTokenMaxLength`) for the next page; leave it out on the last page. */
   nextPage?: Optional<string>;
 }
 
@@ -85,7 +88,9 @@ export interface BookDetails extends BookItem {
   releaseDate?: Optional<string>;
   /** A canonical BCP 47 tag of at most 35 characters. */
   language?: Optional<string>;
+  /** The series the title belongs to. */
   series?: Optional<Series>;
+  /** The chapters, at most 1000 (`maxChapters`). */
   chapters?: Optional<readonly Chapter[]>;
   /**
    * The address of an audio sample: `https`, at most 2048 characters, printable ASCII, no user info, default
@@ -114,6 +119,7 @@ export interface MetadataCandidate extends BookDetails {
  * it cannot explain.
  */
 export interface AccountSummary {
+  /** Whether the user has a session. With `false` the other fields are ignored. */
   signedIn: boolean;
   /** Display text, at most 200 code points. */
   displayName?: Optional<string>;
@@ -125,6 +131,7 @@ export interface AccountSummary {
 
 /** What `acquire` resolves to. The cost and the balance cannot be reported here. */
 export interface AcquireResult {
+  /** `owned` when the title is now the user's, `pending` when the store has not finished yet. */
   status: 'owned' | 'pending';
 }
 
@@ -137,6 +144,7 @@ export interface ProgressEntry {
   bookId: string;
   /** A finite number from 0 to 31536000. */
   positionSeconds: number;
+  /** Whether the user finished the book. */
   finished: boolean;
   /** RFC 3339 with `Z` or an offset, at most 40 characters, year 1000 to 2999, at most one day ahead of the host clock. */
   updatedAt: string;
@@ -144,6 +152,7 @@ export interface ProgressEntry {
 
 /** What `pushProgress` resolves to: an integer from 0 up to the number of entries pushed. */
 export interface PushProgressResult {
+  /** How many of the pushed entries the store accepted. */
   accepted: number;
 }
 
@@ -155,7 +164,9 @@ export type ContentKeyScheme = 'aes-128-ctr' | 'aes-256-ctr' | 'aes-256-gcm';
 
 /** The fields every content key has. Key and IVs are standard base64 (RFC 4648, with padding) of exactly the scheme's length, and are registered as secrets. */
 export interface ContentKeyBase {
+  /** The cipher scheme. */
   scheme: ContentKeyScheme;
+  /** The key, standard base64 of the scheme's key length. */
   key: string;
 }
 
@@ -180,8 +191,9 @@ export interface DownloadFile {
   sizeBytes: number;
   /** `type/subtype`, lower case, at most 255 characters. */
   mimeType: string;
-  /** Exactly 64 lower-case hex digits. */
+  /** Exactly 64 lower-case hex digits: the SHA-256 of the file as served. */
   sha256?: Optional<string>;
+  /** Request headers the host sends for this file. */
   headers?: Optional<DescriptorHeaders>;
   /** Base64 of the cipher's IV length; only when the content key has `perFile: true`. */
   iv?: Optional<string>;
@@ -194,7 +206,9 @@ export interface DownloadFile {
 export interface DownloadDescriptor {
   /** 1 to 1000 files. */
   files: readonly DownloadFile[];
+  /** The chapters of the download, at most 1000 (`maxChapters`). */
   chapters?: Optional<readonly Chapter[]>;
+  /** How the files are encrypted; leave it out for plain files. */
   contentKey?: Optional<ContentKey>;
   /** RFC 3339: when the descriptor needs a refresh. Within 60 seconds of a transfer start the host calls `getDownload` again first. */
   expiresAt?: Optional<string>;
@@ -208,6 +222,7 @@ export type TextFormat = 'epub' | 'mobi' | 'txt';
 
 /** One format a text is offered in. A repeated format is removed; at most 16 entries are read. */
 export interface TextFormatOffer {
+  /** The format on offer. */
   format: TextFormat;
   /** A non-negative integer. */
   sizeBytes?: Optional<number>;
@@ -217,20 +232,27 @@ export interface TextFormatOffer {
 
 /** One text of `searchTexts`. It has no price or credit cost: `availability` and `price` must not be given. */
 export interface TextItem {
+  /** Opaque, 1 to 256 characters. */
   id: string;
+  /** Display text, at most 300 code points (`titleMaxLength`). */
   title: string;
+  /** At most 20 names (`maxPeople`) of at most 200 code points (`personNameMaxLength`). */
   authors: readonly string[];
   /** A canonical BCP 47 tag. */
   language?: Optional<string>;
   /** At least one valid entry. */
   formats: readonly TextFormatOffer[];
+  /** Must not be given: a text has no availability. */
   availability?: null | undefined;
+  /** Must not be given: a text has no price. */
   price?: null | undefined;
 }
 
 /** What `searchTexts` resolves to. At most 100 items are kept. */
 export interface TextSearchPage {
+  /** The texts of this page, at most 100 (`maxTextSearchItems`). */
   items: readonly TextItem[];
+  /** An opaque token of 1 to 512 characters (`pageTokenMaxLength`) for the next page; leave it out on the last page. */
   nextPage?: Optional<string>;
 }
 
@@ -240,7 +262,9 @@ export interface TextDownloadFile {
   url: string;
   /** An integer from 1 to 104857600 (100 MiB). */
   sizeBytes?: Optional<number>;
+  /** Exactly 64 lower-case hex digits: the SHA-256 of the file as served. */
   sha256?: Optional<string>;
+  /** Request headers the host sends for the file. */
   headers?: Optional<DescriptorHeaders>;
 }
 
@@ -249,9 +273,12 @@ export interface TextDownloadFile {
  * non-null value rejects the descriptor.
  */
 export interface TextDownloadDescriptor {
+  /** The file to download. */
   file: TextDownloadFile;
+  /** The format of the file; it must equal the requested one. */
   format: TextFormat;
   /** RFC 3339; a past date is accepted. */
   expiresAt?: Optional<string>;
+  /** Must not be given: a text download is never encrypted. */
   contentKey?: null | undefined;
 }

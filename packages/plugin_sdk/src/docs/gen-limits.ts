@@ -62,3 +62,24 @@ export function formatLimit(name: string, value: number): string {
   const unit = UNITS.find(([pattern]) => pattern.test(name))?.[1];
   return unit === undefined ? String(value) : `${value} ${unit}`;
 }
+
+/** How long a call to an entry point may run: `pluginCallDeadlineMs`, or the entry point's own `pluginCallDeadlinesMs` value. */
+export interface CallDeadlines {
+  readonly defaultMs: number;
+  readonly byEntryPoint: ReadonlyMap<string, number>;
+}
+
+export function loadCallDeadlines(layout: Layout): CallDeadlines {
+  const file = join(layout.repoRoot, SDK_DIR, 'policy', 'limits.json');
+  if (!existsSync(file)) throw new GenError(`${join(SDK_DIR, 'policy', 'limits.json')} not found`);
+  const parsed = JSON.parse(readFileSync(file, 'utf8')) as { limits?: { watchdog?: Record<string, unknown> } };
+  const watchdog = parsed.limits?.watchdog ?? {};
+  const defaultMs = watchdog['pluginCallDeadlineMs'];
+  const own = watchdog['pluginCallDeadlinesMs'];
+  if (typeof defaultMs !== 'number') throw new GenError('policy/limits.json has no watchdog.pluginCallDeadlineMs');
+  const byEntryPoint = new Map<string, number>();
+  if (typeof own === 'object' && own !== null) {
+    for (const [name, value] of Object.entries(own)) if (typeof value === 'number') byEntryPoint.set(name, value);
+  }
+  return { defaultMs, byEntryPoint };
+}

@@ -69,14 +69,17 @@ import type {
  * or trailing spaces. The host sends only the keys the user filled in.
  */
 export interface SearchQuery {
+  /** The words to search for: the title, or whatever the user typed. */
   readonly text: string;
+  /** The author the user filled in. */
   readonly author?: string;
+  /** The narrator the user filled in. */
   readonly narrator?: string;
 }
 
 /**
  * The page token: `null` for the first page, else the `nextPage` of the previous page (an opaque string
- * of 1 to 512 characters).
+ * of 1 to 512 characters, `pageTokenMaxLength`).
  */
 export type PageToken = string | null;
 
@@ -86,8 +89,11 @@ export type PageToken = string | null;
  * may use to restrict the results. A bad argument never reaches the plugin: the host answers `invalid-argument`.
  */
 export interface TextSearchQuery {
+  /** The words to search for. */
   readonly text: string;
+  /** The author the user filled in. */
   readonly author?: string;
+  /** A canonical BCP 47 tag to restrict the results to. */
   readonly language?: string;
 }
 
@@ -97,9 +103,13 @@ export interface TextSearchQuery {
  * final `X` is allowed); `asin` is exactly 10 letters or digits.
  */
 export interface MetadataQuery {
+  /** The title to match. */
   readonly title: string;
+  /** The authors to match. */
   readonly authors: readonly string[];
+  /** An ISBN-10 or ISBN-13, digits only. */
   readonly isbn?: string;
+  /** An ASIN: exactly 10 letters or digits. */
   readonly asin?: string;
 }
 
@@ -126,21 +136,25 @@ export type AcquireOptions = { confirmationToken: string };
 export interface EntryPoints {
   /**
    * `search` (capability `search`): one page of results. Returns a search page; at most 100 valid
-   * items are kept.
+   * items are kept (`maxSearchItems`).
+   * @param query What to look for.
+   * @param page `null` for the first page, else the `nextPage` of the previous page.
    */
   search(query: SearchQuery, page: PageToken): Promise<SearchPage>;
 
   /**
    * `getDetails` (capability `search`): the details of one title. The `id` in the result must equal the
-   * requested `id`, or the whole result is rejected with `id-mismatch`. Throw `not-entitled` with
-   * reason `not-found` when the store no longer lists the id.
+   * requested `id`, or the whole result is rejected with `id-mismatch`.
+   * @param id The id of an item of a search page.
+   * @throws `not-entitled` with reason `not-found` when the store no longer lists the id.
    */
   getDetails(id: ItemId): Promise<BookDetails>;
 
   /**
-   * `getDownload` (capability `source`): the download descriptor the host checks before any transfer.
-   * Throw `not-entitled` when the user does not own the title. The host may itself fail the call with
-   * `plugin-fault` reasons `invalid-descriptor` or `unsupported-cipher`. Deadline: 120 seconds.
+   * `getDownload` (capability `source`): the download descriptor the host checks before any transfer. The host may
+   * itself fail the call with `plugin-fault` reasons `invalid-descriptor` or `unsupported-cipher`.
+   * @param id The id of the title to download.
+   * @throws `not-entitled` when the user does not own the title.
    */
   getDownload(id: ItemId): Promise<DownloadDescriptor>;
 
@@ -148,9 +162,9 @@ export interface EntryPoints {
    * `signIn` (capability `account`): runs the sign-in. The usual body calls `host.auth.openSignIn` with an
    * authorization URL whose redirect address is `host.auth.callbackUrl`, exchanges the returned `code`
    * with `host.fetch`, and keeps the tokens in `host.secureStorage`. Returns nothing or an account
-   * summary; the host then reads the account with `getAccount`. Throw `auth-required` (reason
-   * `cancelled` when the user closes the sheet). Deadline: 120 seconds, paused while the sheet waits (at
-   * most 15 minutes per call).
+   * summary; the host then reads the account with `getAccount`. The deadline is paused while the sheet waits
+   * (at most `pluginUserWaitCapMs` per call).
+   * @throws `auth-required` (reason `cancelled` when the user closes the sheet).
    */
   // `void`, not `undefined`: `async signIn() {}` (no return) is the usual body.
   // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
@@ -163,9 +177,9 @@ export interface EntryPoints {
   signOut(): Promise<void>;
 
   /**
-   * `getAccount` (capability `account`): the account summary. Throw `auth-required` when the session has
-   * expired. The host calls it after a sign-in, on a refresh and before and after every `acquire`, and
-   * compares each reported `creditBalance` with what the user confirmed.
+   * `getAccount` (capability `account`): the account summary. The host calls it after a sign-in, on a refresh and
+   * before and after every `acquire`, and compares each reported `creditBalance` with what the user confirmed.
+   * @throws `auth-required` when the session has expired.
    */
   getAccount(): Promise<AccountSummary>;
 
@@ -173,42 +187,54 @@ export interface EntryPoints {
    * `acquire` (capability `account`): obtains the title for the cost the user confirmed. The host calls it
    * only after the user confirms the title and the cost (the item's `availability` credits and the
    * `credit` method of its details). Charge exactly that cost, once. `options.confirmationToken` is the
-   * idempotency key (see `AcquireOptions`). The host never cancels a running `acquire`. Deadline: 120
-   * seconds.
+   * idempotency key (see `AcquireOptions`). The host never cancels a running `acquire`.
+   * @param id The id of the title to obtain.
+   * @param method How to obtain it.
+   * @param options The confirmation token of the user's confirmation.
    */
   acquire(id: ItemId, method: AcquireRequestMethod, options: AcquireOptions): Promise<AcquireResult>;
 
-  /** `lookupMetadata` (capability `metadata`): at most 10 candidates (the rest are cut), sorted by `confidence`. */
+  /**
+   * `lookupMetadata` (capability `metadata`): candidate records for a title. At most 10 candidates are kept
+   * (`maxMetadataCandidates`; the rest are cut), sorted by `confidence`.
+   * @param query The title, authors and identifiers to match.
+   */
   lookupMetadata(query: MetadataQuery): Promise<readonly MetadataCandidate[]>;
 
   /**
-   * `pushProgress` (capability `progress-sync`): stores 1 to 1000 reading positions (an empty list is never
-   * sent); the book ids are distinct within one call, and only books acquired through this plugin are
-   * sent. Returns how many were accepted.
+   * `pushProgress` (capability `progress-sync`): stores reading positions. The host sends 1 to 1000 entries
+   * (`maxProgressEntries`; an empty list is never sent); the book ids are distinct within one call, and only books acquired through
+   * this plugin are sent. Returns how many were accepted.
+   * @param entries The reading positions to store.
    */
   pushProgress(entries: readonly ProgressEntry[]): Promise<PushProgressResult>;
 
   /**
-   * `pullProgress` (capability `progress-sync`): the entries updated after `since` (RFC 3339 UTC text, year
-   * 1000 to 2999), or all of them when `since` is `null`.
+   * `pullProgress` (capability `progress-sync`): the entries updated after `since`, or all of them when `since`
+   * is `null`.
+   * @param since RFC 3339 UTC text (year 1000 to 2999), or `null` for all entries.
    */
   pullProgress(since: string | null): Promise<readonly ProgressEntry[]>;
 
   /**
-   * `searchTexts` (capability `texts`): one page of text results (at most 100 items are kept; `nextPage` is an
-   * opaque token of 1 to 512 characters). After a `rate-limited` answer the host does not call it again for
-   * `retryAfterSeconds` (60 seconds without a value), and it reports `network` reason `offline` itself when
-   * the device is offline. Failures are `host.PluginError` with `auth-required`, `not-entitled`, `rate-limited`
-   * or `network`; the plugin never writes files.
+   * `searchTexts` (capability `texts`): one page of text results. At most 100 items are kept
+   * (`maxTextSearchItems`); `nextPage` is an opaque token of 1 to 512 characters. After a `rate-limited` answer the host does not call it
+   * again for `retryAfterSeconds` (60 seconds without a value), and it reports `network` reason `offline` itself
+   * when the device is offline. The plugin never writes files.
+   * @param query What to look for.
+   * @param page `null` for the first page, else the `nextPage` of the previous page.
+   * @throws `auth-required`, `not-entitled`, `rate-limited` or `network`.
    */
   searchTexts(query: TextSearchQuery, page: PageToken): Promise<TextSearchPage>;
 
   /**
-   * `getTextDownload` (capability `texts`): the descriptor of one format of a text; its `format` must equal
-   * the requested one. Throw `host.PluginError('not-entitled', message, { reason: 'not-found' })` when the text
-   * does not offer that format (the format-not-offered error). The descriptor has one `file` and no
-   * `contentKey`; the host enforces the allowlist, HTTPS and the 100 MiB size limit. It asks again, at most 3
-   * times, when the descriptor is about to expire.
+   * `getTextDownload` (capability `texts`): the descriptor of one format of a text. Its `format` must equal the
+   * requested one. The descriptor has one `file` and no `contentKey`; the host enforces the allowlist, HTTPS and
+   * the 100 MiB size limit (`maxTextDownloadBytes`). It asks again, at most 3 times
+   * (`maxTextDescriptorRefreshAttempts`), when the descriptor is about to expire.
+   * @param id The id of the text.
+   * @param format The format to download.
+   * @throws `host.PluginError('not-entitled', message, { reason: 'not-found' })` when the text does not offer that format (the format-not-offered error).
    */
   getTextDownload(id: ItemId, format: TextFormat): Promise<TextDownloadDescriptor>;
 }
