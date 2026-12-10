@@ -7616,12 +7616,12 @@ Log:
 ### REF-113 Add permission enforcement to the mock host (allowlist, HTTPS, redirects, limits, absent secureStorage) plus fake storage, secure storage, settings with quotas and a controllable clock, driven by the shared network and storage vectors
 status: doing
 agent: ref-113
-lease: 2026-12-10T16:54:36Z
+lease: 2026-12-10T17:06:51Z
 depends: REF-112, PLG-309, PLG-310, PLG-313
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T16:09:36Z
+updated: 2026-12-10T16:21:51Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.13. Model tier: opus.
 
@@ -7633,6 +7633,7 @@ Log:
 - 2026-12-10T15:53:28Z lead: moved to ready
 - 2026-12-10T15:56:09Z ref-113: claimed
 - 2026-12-10T16:09:36Z ref-113: heartbeat
+- 2026-12-10T16:21:51Z ref-113: heartbeat
 
 ### REF-114 Implement the per-capability conformance suite and `golpo-plugin test --conformance` against the runtime's well-behaved fixture plugin
 status: backlog
