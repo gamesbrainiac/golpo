@@ -154,6 +154,7 @@ void main() {
       final generated = generateVectors(fixtures.root);
       expect(generated.keys.toSet(), {
         'allowlist.json',
+        'canonical.json',
         'manifest.json',
         'package.json',
       });
