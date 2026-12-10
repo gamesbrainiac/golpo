@@ -68,11 +68,26 @@ Asserted by `app/test/platform/config_assertions_test.dart` (backup rules) and `
 
 iOS keeps keychain items when the app is deleted. Plugin management must therefore call `PluginSecureStorageService.deleteForPlugin` before every fresh install of a plugin id (not only on removal), so a new plugin never inherits an old one's tokens.
 
+## Plugin sign-in (PLG-408)
+
+`host.auth.openSignIn` (design D7). Code: `app/lib/features/plugins/sign_in/`; packages and their review: `docs/third-party-native.md`.
+
+| Platform | Where | Entry | Why |
+|---|---|---|---|
+| Android | manifest | `INTERNET` | The sign-in web view (and plugin traffic) in release builds |
+| Android | manifest | `<activity com.linusu.flutter_web_auth_2.CallbackActivity>` exported, `VIEW`/`BROWSABLE`, `<data scheme="${golpoCallbackScheme}" host="callback">` | A Custom Tab returns the callback to the app. Only the flavour's own scheme: `golpo-plugin` when the build passes `GOLPO_STORE_SAFE=true`, else `golpo-open-plugin` (`build.gradle.kts` reads the Flutter tool's `dart-defines`), so two installed flavours never receive each other's callbacks. Chrome's Auth Tab, used when available, returns the callback without the intent filter |
+| Android | `src/debug/` only | `network_security_config.xml`: cleartext to `127.0.0.1` | The sign-in integration test's loopback login page; release and profile builds allow no cleartext |
+| Android | `MainActivity.kt` / `SignInStore.kt` | channel `me.nafiulis.golpo/sign_in_store` | Wipes the WebView cookies, web storage and cache; reads named cookies (`HttpOnly` included) |
+| iOS | `AppDelegate.swift` | same channel | Wipes every data type of `WKWebsiteDataStore.default()`; reads cookies with attributes |
+| iOS | `Info.plist` | no `CFBundleURLTypes` (deliberately) | `ASWebAuthenticationSession` and the in-app web view intercept the callback scheme themselves; registering it would let any web page or app open Golpo with a forged callback |
+
+Known platform limits: another Android app can declare the same custom scheme and, if the user picks it, receive a Custom Tab redirect (plugins must use OAuth `state` and PKCE; the host API document says so). On iOS the app cannot close an `ASWebAuthenticationSession` sheet itself, so a sign-in that times out or is cancelled by the host ends its call at once but the system sheet stays until the user closes it (its result is discarded). `webview_flutter` offers no non-persistent data store, so the sheet wipes the app's default web store before and after every sign-in instead; if the app is killed while a sheet is open, that sheet's cookies stay on disk until the next sheet wipes them first.
+
 ## Deliberately absent
 
 `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` (use the system file picker), `RECORD_AUDIO`, any location permission, `SYSTEM_ALERT_WINDOW`. No Bluetooth or local-network iOS usage strings yet (Cast is a later task).
 
 ## Open items for later tasks
 
-- `INTERNET` is not declared in the main manifest (Flutter adds it to debug builds only). Release builds need it for any network audio or plugin traffic; add it, plus cleartext handling for just_audio's localhost proxy (`network_security_config`) and the iOS `NSAppTransportSecurity` setting, in the task that first streams or caches audio.
+- `INTERNET` is declared in the main manifest since PLG-408 (sign-in). Still open for the task that first streams or caches audio: cleartext handling for just_audio's localhost proxy in release builds (`network_security_config`; the debug-only one allows `127.0.0.1` for tests) and the iOS `NSAppTransportSecurity` setting.
 - Android 12+ may refuse to start a foreground service from the background. With `androidStopForegroundOnPause` the service leaves the foreground on pause; resuming from the notification, the lock screen or a headset is allowed because it comes through the media session. Resuming after the process was killed is task 2.8.

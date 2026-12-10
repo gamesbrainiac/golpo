@@ -20,7 +20,6 @@ Feature: Host API surface and versioning
     When the plugin reads "host.secureStorage"
     Then it is undefined
 
-  @wip @PLG-408
   Scenario: Sign-in absent without the account capability
     Given a plugin that does not declare the "account" capability
     When the plugin reads "host.auth"

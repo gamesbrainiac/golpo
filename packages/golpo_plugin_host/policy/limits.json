@@ -205,6 +205,13 @@
       "spendConfirmationLifetimeMs": 60000,
       "spendConfirmationTokenBytes": 16
     },
+    "signIn": {
+      "signInMaxUrlChars": 4096,
+      "signInMaxCallbackUrlChars": 8192,
+      "signInMaxCookieNames": 16,
+      "signInMaxCookieNameChars": 256,
+      "signInMaxCapturedCookies": 64
+    },
     "installer": {
       "installConsentTimeoutMs": 900000,
       "maxInstallOriginChars": 2048,

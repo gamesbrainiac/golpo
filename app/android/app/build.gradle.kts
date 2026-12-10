@@ -1,8 +1,30 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The Flutter tool passes --dart-define values as a comma-separated list of
+// base64 "NAME=value" entries in the `dart-defines` property.
+val dartDefines: Map<String, String> = run {
+    val out = HashMap<String, String>()
+    val raw = project.findProperty("dart-defines") as String? ?: ""
+    for (entry in raw.split(",")) {
+        if (entry.isEmpty()) continue
+        val decoded: String = try {
+            String(Base64.getDecoder().decode(entry), Charsets.UTF_8)
+        } catch (e: IllegalArgumentException) {
+            continue
+        }
+        val eq: Int = decoded.indexOf('=')
+        if (eq > 0) out[decoded.substring(0, eq)] = decoded.substring(eq + 1)
+    }
+    out
+}
+val golpoCallbackScheme: String =
+    if (dartDefines["GOLPO_STORE_SAFE"] == "true") "golpo-plugin" else "golpo-open-plugin"
 
 android {
     namespace = "me.nafiulis.golpo"
@@ -27,6 +49,10 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Plugin sign-in callback scheme (PLG-408): the store flavour's when
+        // the build passes GOLPO_STORE_SAFE=true, else the open flavour's,
+        // exactly like SignInFlavour.current in Dart.
+        manifestPlaceholders["golpoCallbackScheme"] = golpoCallbackScheme
     }
 
     buildTypes {

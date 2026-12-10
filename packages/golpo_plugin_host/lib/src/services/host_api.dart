@@ -20,7 +20,9 @@ import '../policy.dart';
 
 /// How a member exists in the sandbox.
 enum HostMemberKind {
-  /// A read-only value (`host.apiVersion`), installed by the shim.
+  /// A read-only string: `host.apiVersion` (installed by the shim itself)
+  /// or a namespaced value the runtime computes per plugin ([HostValue],
+  /// `host.auth.callbackUrl`).
   value,
 
   /// The `host.PluginError` constructor, installed by the shim.
@@ -64,6 +66,14 @@ enum HostGrant {
   };
 }
 
+/// Where the runtime takes a namespaced [HostMemberKind.value] member's
+/// string from.
+enum HostValue {
+  /// `host.auth.callbackUrl`: the plugin's sign-in callback address in this
+  /// build's flavour (`SignInCallbackAddress`).
+  signInCallbackUrl,
+}
+
 /// One member of the host API: [name] as seen from plugin code under
 /// `host` (`fetch`, `storage.get`), the [since] API version that added it
 /// (a minor version only adds optional members; a removal needs a new
@@ -74,12 +84,16 @@ final class HostApiMember {
     required this.kind,
     required this.since,
     this.grant = HostGrant.always,
+    this.value,
   });
 
   final String name;
   final HostMemberKind kind;
   final ApiVersion since;
   final HostGrant grant;
+
+  /// For a namespaced value member, what its string is; null otherwise.
+  final HostValue? value;
 
   /// Whether a plugin negotiated at [version] can see this member (grants
   /// aside): same major, and a minor at least [since]'s.
@@ -97,9 +111,9 @@ const _v1_0 = ApiVersion(1, 0);
 /// The host API of this app, every version. Add a member of a later minor
 /// with its `since`; plugins that declared an older minor never see it.
 ///
-/// `host.auth.callbackUrl` (a read-only value under `auth`) is added by the
-/// sign-in task (4.x, PLG-408), which also teaches the shim value members
-/// inside a namespace; until then `auth` holds only `openSignIn`.
+/// `host.auth.callbackUrl` is a read-only string under `auth` (shim API
+/// version 7 installs namespaced values); like `openSignIn` it exists only
+/// for plugins declaring `account`.
 const List<HostApiMember> hostApiMembers = [
   HostApiMember('apiVersion', kind: HostMemberKind.value, since: _v1_0),
   HostApiMember('PluginError', kind: HostMemberKind.constructor, since: _v1_0),
@@ -141,6 +155,13 @@ const List<HostApiMember> hostApiMembers = [
     since: _v1_0,
     grant: HostGrant.accountCapability,
   ),
+  HostApiMember(
+    'auth.callbackUrl',
+    kind: HostMemberKind.value,
+    since: _v1_0,
+    grant: HostGrant.accountCapability,
+    value: HostValue.signInCallbackUrl,
+  ),
   HostApiMember('settings.get', kind: HostMemberKind.async, since: _v1_0),
   HostApiMember('settings.all', kind: HostMemberKind.async, since: _v1_0),
 ];
@@ -172,6 +193,13 @@ final class HostApiGrant {
   List<String> get asyncMembers => [
     for (final m in members)
       if (m.kind == HostMemberKind.async) m.name,
+  ];
+
+  /// The granted namespaced value members (`auth.callbackUrl`), in table
+  /// order; `apiVersion` is not one of them (the shim installs it).
+  List<HostApiMember> get valueMembers => [
+    for (final m in members)
+      if (m.value != null) m,
   ];
 }
 
@@ -258,8 +286,15 @@ final class HostApiSurface {
       if (m.since.major != supported.major || m.since.minor > supported.minor) {
         out.add('${m.name}: since ${m.since} is outside the supported API');
       }
+      final computed = m.kind == HostMemberKind.value && spaced;
+      if (computed != (m.value != null)) {
+        out.add(
+          '${m.name}: a value member inside a namespace needs a HostValue, '
+          'and only such a member may have one',
+        );
+      }
       final fixed =
-          m.kind == HostMemberKind.value ||
+          (m.kind == HostMemberKind.value && !spaced) ||
           m.kind == HostMemberKind.constructor ||
           m.kind == HostMemberKind.notify;
       if (fixed && (m.since != first || m.grant != HostGrant.always)) {
@@ -278,7 +313,7 @@ final class HostApiSurface {
     }
     final shimOwned = {
       for (final m in members)
-        if (m.kind == HostMemberKind.value ||
+        if ((m.kind == HostMemberKind.value && m.value == null) ||
             m.kind == HostMemberKind.constructor)
           m.name,
     };
@@ -287,7 +322,7 @@ final class HostApiSurface {
       out.add('the shim installs exactly apiVersion and PluginError');
     }
     final asyncCount = members
-        .where((m) => m.kind == HostMemberKind.async)
+        .where((m) => m.kind == HostMemberKind.async || m.value != null)
         .length;
     if (asyncCount + hostLogMembers.length > maxHostMembers) {
       out.add('more members than the shim allows ($maxHostMembers)');

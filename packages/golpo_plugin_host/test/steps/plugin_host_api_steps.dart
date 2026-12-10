@@ -21,9 +21,8 @@ import 'package:golpo_bdd/golpo_bdd.dart';
 /// Every new step phrase used by the host-services features, with `{string}`
 /// and `{int}` marking parameters. Keywords are not part of a match.
 const _pluginHostApiSteps = <String>[
-  // Host object and versioning (the rest are in host_object_steps.dart).
-  'a plugin that does not declare the {string} capability',
-  'no sign-in sheet can be opened by that plugin',
+  // Host object and versioning: see host_object_steps.dart (the sign-in
+  // absence steps PLG-408 made real are there too).
   // Fetch.
   'a plugin allowed to fetch from {string} and {string}',
   'the plugin fetches {string} with the header {string} set to {string}',

@@ -229,6 +229,7 @@ void main() {
         'secureStorage.set',
         'secureStorage.remove',
         'auth.openSignIn',
+        'auth.callbackUrl',
       });
       for (final m in hostApiMembers) {
         expect(m.since, _v1_0, reason: m.name);
@@ -261,6 +262,7 @@ void main() {
       expect(grant(capabilities: {PluginCapability.account}), {
         ..._base,
         'auth.openSignIn',
+        'auth.callbackUrl',
       });
     });
 
@@ -456,6 +458,7 @@ void main() {
           'secureStorage.set',
           'secureStorage.remove',
           'auth.openSignIn',
+          'auth.callbackUrl',
         },
       ),
     ]) {
@@ -473,6 +476,66 @@ void main() {
         expect(m['fetch'], extra.contains('fetch') ? 'function' : isNull);
       });
     }
+
+    test('host.auth.callbackUrl is a read-only string naming the plugin, '
+        'only for account plugins', () async {
+      final rt = PluginRuntime(
+        _bundle(
+          _runner,
+          capabilities: {PluginCapability.search, PluginCapability.account},
+          id: 'org.example.store',
+        ),
+        limits: _limits,
+        signInFlavour: SignInFlavour.open,
+      );
+      addTearDown(rt.dispose);
+      await rt.load();
+      final r = await rt.call('search', [
+        r'''
+        'use strict';
+        const before = host.auth.callbackUrl;
+        let assigned = 'no';
+        try { host.auth.callbackUrl = 'x'; assigned = 'yes'; }
+        catch (e) { assigned = e instanceof TypeError ? 'type-error' : 'other'; }
+        const d = Object.getOwnPropertyDescriptor(host.auth, 'callbackUrl');
+        return {
+          before, after: host.auth.callbackUrl, assigned,
+          type: typeof before, writable: d.writable,
+          configurable: d.configurable, frozen: Object.isFrozen(host.auth),
+        };
+        ''',
+      ]);
+      expect(r, {
+        'before': 'golpo-open-plugin://callback/org.example.store',
+        'after': 'golpo-open-plugin://callback/org.example.store',
+        'assigned': 'type-error',
+        'type': 'string',
+        'writable': false,
+        'configurable': false,
+        'frozen': true,
+      });
+
+      final store = PluginRuntime(
+        _bundle(
+          _runner,
+          capabilities: {PluginCapability.search, PluginCapability.account},
+          id: 'org.example.store',
+        ),
+        limits: _limits,
+        signInFlavour: SignInFlavour.store,
+      );
+      addTearDown(store.dispose);
+      await store.load();
+      expect(
+        await store.call('search', ['return host.auth.callbackUrl;']),
+        'golpo-plugin://callback/org.example.store',
+      );
+      expect(
+        await _run('return typeof host.auth;'),
+        'undefined',
+        reason: 'a plugin without account has no host.auth at all',
+      );
+    });
 
     test('a member that is not granted does not exist at all', () async {
       final r = await _run(r'''

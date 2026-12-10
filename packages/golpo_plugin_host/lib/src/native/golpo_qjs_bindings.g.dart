@@ -85,6 +85,23 @@ external int golpo_qjs_host_define(
     ffi.Pointer<golpo_qjs_sandbox>,
     ffi.Pointer<ffi.Char>,
     ffi.Size,
+    ffi.Pointer<ffi.Char>,
+    ffi.Size,
+  )
+>()
+external int golpo_qjs_host_define_value(
+  ffi.Pointer<golpo_qjs_sandbox> sandbox,
+  ffi.Pointer<ffi.Char> name,
+  int name_len,
+  ffi.Pointer<ffi.Char> value,
+  int value_len,
+);
+
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<golpo_qjs_sandbox>,
+    ffi.Pointer<ffi.Char>,
+    ffi.Size,
     ffi.Pointer<golpo_qjs_result>,
   )
 >()
@@ -212,7 +229,7 @@ external int golpo_qjs_set_cpu_budget(
   int budget_us,
 );
 
-const int GOLPO_QJS_API_VERSION = 6;
+const int GOLPO_QJS_API_VERSION = 7;
 
 const int GOLPO_QJS_DETAIL_ARRAY_HOLE = 7;
 
@@ -280,6 +297,8 @@ const int GOLPO_QJS_HOST_FLAG_TRUNCATED = 1;
 
 const int GOLPO_QJS_HOST_NOTIFY = 1;
 
+const int GOLPO_QJS_HOST_VALUE = 2;
+
 const int GOLPO_QJS_MAX_ARGS = 64;
 
 const int GOLPO_QJS_MAX_ARGS_BYTES = 2097152;
@@ -291,6 +310,8 @@ const int GOLPO_QJS_MAX_HOST_NAME_BYTES = 64;
 const int GOLPO_QJS_MAX_HOST_PENDING = 64;
 
 const int GOLPO_QJS_MAX_HOST_QUEUED_BYTES = 4194304;
+
+const int GOLPO_QJS_MAX_HOST_VALUE_BYTES = 256;
 
 const int GOLPO_QJS_MAX_MEMORY_LIMIT = 1073741824;
 
