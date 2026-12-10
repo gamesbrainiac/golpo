@@ -8071,21 +8071,27 @@ Log:
 - 2026-12-10T22:34:02Z ref-301: done
 
 ### REF-302 Scaffold the plugin project with a metadata-only manifest and record fixtures for ISBN, text, empty, 429 and 503 responses
-status: ready
+status: done
+agent: ref-302
 depends: REF-301, REF-110, REF-112
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, open library plugin (`plugins/org.golpo.openlibrary/`)
-updated: 2026-12-10T22:40:29Z
+updated: 2026-12-10T23:17:28Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.2. Model tier: haiku.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.openlibrary && npx golpo-plugin validate passes and the fixtures directory lists every case
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.openlibrary && npx golpo-plugin validate passes and the fixtures directory lists every case
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T22:40:29Z lead: moved to ready
+- 2026-12-10T23:17:17Z ref-302: claimed
+- 2026-12-10T23:17:26Z ref-302: checked acceptance item 1
+- 2026-12-10T23:17:27Z ref-302: checked acceptance item 2
+- 2026-12-10T23:17:27Z ref-302: scaffold and fixtures committed on worktree branch as 41a2984; validate and make check pass on merged state; 5 real requests recorded, rest synthetic
+- 2026-12-10T23:17:28Z ref-302: done
 
 ### REF-303 Implement ISBN lookup with checksum validation, hyphen handling, confidence 1 and fallback to text
 status: backlog
@@ -9188,20 +9194,19 @@ Log:
 - 2026-12-10T23:04:23Z ref-715: done
 
 ### REF-716 Implement the limits, permissions (including sign-in domains) and trust levels (first-party and unverified) reference generator from `policy/limits.json` and the manifest schema with the drift check
-status: doing
+status: done
 agent: ref-716
-lease: 2026-12-10T23:44:16Z
 depends: REF-702, REF-105
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-10T22:59:16Z
+updated: 2026-12-10T23:17:08Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run docs:gen:limits && git diff --exit-code docs/plugins/reference/limits.md
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run docs:gen:limits && git diff --exit-code docs/plugins/reference/limits.md
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T22:40:37Z lead: moved to ready
@@ -9209,6 +9214,11 @@ Log:
 - 2026-12-10T22:55:55Z ref-716: heartbeat
 - 2026-12-10T22:59:03Z ref-716: heartbeat
 - 2026-12-10T22:59:16Z ref-716: heartbeat
+- 2026-12-10T23:08:55Z ref-716: heartbeat
+- 2026-12-10T23:17:07Z ref-716: checked acceptance item 1
+- 2026-12-10T23:17:07Z ref-716: checked acceptance item 2
+- 2026-12-10T23:17:08Z ref-716: limits, permissions and trust levels reference generator, page, drift check and tests; make check passes
+- 2026-12-10T23:17:08Z ref-716: done
 
 ### REF-717 Write the security, privacy and sandbox guidance (data and token handling, log redaction, minimal permissions, a table of what the sandbox forbids with reason and alternative)
 status: backlog
