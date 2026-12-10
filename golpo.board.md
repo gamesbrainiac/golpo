@@ -7858,21 +7858,27 @@ Log:
 - 2026-12-10T17:43:27Z ref-201: done
 
 ### REF-202 Scaffold the plugin project with manifest (id, capabilities, network domains `librivox.org`, `archive.org`, `*.archive.org` and `*.us.archive.org`, no secure storage) and development signing script
-status: ready
+status: done
+agent: ref-202
 depends: REF-201, REF-110
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-10T19:35:55Z
+updated: 2026-12-10T19:56:47Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.2. Model tier: haiku.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.librivox && npx golpo-plugin validate passes
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.librivox && npx golpo-plugin validate passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T19:35:55Z lead: moved to ready
+- 2026-12-10T19:56:39Z ref-202: claimed
+- 2026-12-10T19:56:46Z ref-202: checked acceptance item 1
+- 2026-12-10T19:56:46Z ref-202: checked acceptance item 2
+- 2026-12-10T19:56:47Z ref-202: scaffolded plugins/org.golpo.librivox (manifest, placeholder entry points, sign-dev.sh); commit 8dbe1f9; make check green; no-account scenario green
+- 2026-12-10T19:56:47Z ref-202: done
 
 ### REF-203 Record fixtures for search, empty search, details, archive metadata, a download redirect to an `ia*.us.archive.org` host, 429, 500 and malformed responses with the SDK record mode
 status: backlog
@@ -8482,24 +8488,27 @@ Log:
 - 2026-12-10T18:26:40Z ref-501: done
 
 ### REF-502 Scaffold the plugin project with the manifest (capabilities, network and sign-in domain, secureStorage, settings `marketplace` and `quality`) and a development publisher key
-status: doing
+status: done
 agent: ref-502
-lease: 2026-12-10T20:23:26Z
 depends: REF-501, REF-110
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-10T19:38:26Z
+updated: 2026-12-10T19:54:41Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.2. Model tier: haiku.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx golpo-plugin validate passes
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx golpo-plugin validate passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T19:35:55Z lead: moved to ready
 - 2026-12-10T19:38:26Z ref-502: claimed
+- 2026-12-10T19:54:40Z ref-502: checked acceptance item 1
+- 2026-12-10T19:54:41Z ref-502: checked acceptance item 2
+- 2026-12-10T19:54:41Z ref-502: scaffolded plugins/org.golpo.mockstore (manifest, skeleton entries, dev signing script, tests); Manifest validates green; make check green on 1ea1a88
+- 2026-12-10T19:54:41Z ref-502: done
 
 ### REF-503 Record fixtures from the running mock store for sign-in exchange, refresh, account, search, details, purchase, licence and each fault
 status: backlog
@@ -8826,12 +8835,12 @@ Log:
 ### REF-702 Scaffold `docs/plugins/` (README index, STYLE.md, page front matter with `targets`) and the static HTML generator in `packages/plugin_sdk/src/docs/` with an `npm run docs:build` command that fails on missing includes
 status: doing
 agent: ref-702
-lease: 2026-12-10T20:23:28Z
+lease: 2026-12-10T20:38:21Z
 depends: REF-701, REF-102
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-10T19:38:28Z
+updated: 2026-12-10T19:53:21Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.2. Model tier: haiku.
 
@@ -8842,6 +8851,7 @@ Acceptance:
 Log:
 - 2026-12-10T19:35:55Z lead: moved to ready
 - 2026-12-10T19:38:28Z ref-702: claimed
+- 2026-12-10T19:53:21Z ref-702: heartbeat
 
 ### REF-703 Implement the sample extractor and runner: sample marks (`run`, `typecheck`, `illustrative`), compile against the SDK types, run on the harness with fixtures, fail on unmarked blocks
 status: backlog
