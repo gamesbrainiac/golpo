@@ -13,3 +13,4 @@ add-plugin-runtime:plugin-sandbox
 add-plugin-runtime:plugin-host-api
 add-playback:bookmarks
 add-reference-plugins:mock-store
+add-reference-plugins:plugin-author-docs
