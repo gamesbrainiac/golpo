@@ -116,6 +116,32 @@ const Duration pluginAbandonedWorkerKillDelay = Duration(seconds: 10);
 /// until it returns); fault counting (task 2.8) suspends it long before.
 const int pluginMaxAbandonedWorkers = 2;
 
+/// Most calls of one plugin that may wait while another of its calls runs:
+/// 4 (plugin-sandbox spec, "Concurrency per plugin": with one call running,
+/// 4 more are queued and the 6th call fails with `rate-limited`).
+const int pluginMaxQueuedCalls = 4;
+
+/// The `retryAfterSeconds` hint of a `rate-limited` refusal by the
+/// scheduler. The spec sets no number; a queue slot frees as soon as one
+/// call ends, so the hint is short and a caller's back-off (task 4.9) does
+/// not shut the entry point out for long.
+const int pluginQueueRetryAfterSeconds = 1;
+
+/// Longest a call may wait in its plugin's queue before it starts; it then
+/// fails with `rate-limited` reason `queue-wait`. The spec is silent on
+/// queued time: a call's own wall-clock deadline starts when it starts
+/// running, and this separate bound keeps a caller behind four slow calls
+/// from waiting minutes for an answer. Twice the default call deadline.
+const Duration pluginQueueWaitLimit = Duration(seconds: 60);
+
+/// Faults within [pluginFaultWindow] that suspend a plugin: 5
+/// (plugin-sandbox spec, "Crash containment").
+const int pluginFaultSuspendThreshold = 5;
+
+/// The sliding window faults are counted in: 10 minutes. A fault exactly
+/// this old no longer counts.
+const Duration pluginFaultWindow = Duration(minutes: 10);
+
 /// Most array items in such a value: 5,000 array elements (holes included)
 /// summed over the whole value (spec: "5,000 array items"); object
 /// properties do not count and are bounded by [maxPluginValueBytes]. Must

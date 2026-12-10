@@ -2,7 +2,6 @@
 Feature: Sort control accessibility
   The sort control announces the current sort and is easy to hit.
 
-  @wip @LIB-307
   Scenario: Sort control accessibility
     Given the library has the book "Dune"
     And the sort is "title"

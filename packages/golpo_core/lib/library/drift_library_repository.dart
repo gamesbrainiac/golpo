@@ -10,6 +10,7 @@ import 'db/library_database.dart';
 import 'db/library_feature.dart';
 import 'db/tables.dart';
 import 'library_repository.dart';
+import 'library_sort.dart';
 import 'models.dart';
 import 'normalize.dart';
 import 'relative_path.dart';
@@ -342,6 +343,103 @@ class DriftLibraryRepository implements LibraryRepository {
       _childrenQuery(parentId)
           .watch()
           .map((rows) => [for (final row in rows) _toItem(row)]);
+
+  @override
+  Future<List<LibraryItem>> listChildrenSorted(
+    String? parentId,
+    LibrarySort sort, {
+    int offset = 0,
+    int? limit,
+  }) async => _sortedItems(
+    await _sortedQuery(parentId, sort, offset: offset, limit: limit).get(),
+    sort,
+    offset: offset,
+    limit: limit,
+  );
+
+  @override
+  Stream<List<LibraryItem>> watchChildrenSorted(
+    String? parentId,
+    LibrarySort sort, {
+    int offset = 0,
+    int? limit,
+  }) => _sortedQuery(parentId, sort, offset: offset, limit: limit).watch().map(
+    (rows) => _sortedItems(rows, sort, offset: offset, limit: limit),
+  );
+
+  /// The children of [parentId] ordered in SQL. Every order ends in the
+  /// normalised title, the exact title and the id, so it is total.
+  ///
+  /// Author order cannot be done in SQL: SQLite lower-cases ASCII only and
+  /// there is no normalised author column (a new column would need a schema
+  /// version). It reads the whole level in title order and [_sortedItems]
+  /// orders and slices it in Dart, which is correct for paging; it costs one
+  /// pass over the level's rows (cheap at 5,000 books).
+  Selectable<QueryRow> _sortedQuery(
+    String? parentId,
+    LibrarySort sort, {
+    required int offset,
+    required int? limit,
+  }) {
+    const tail = 'i.title_normalized, i.title, i.id';
+    // Folders first in every mode but manual ('folder' < 'book').
+    const foldersFirst = "i.kind = 'book'";
+    final order = switch (sort) {
+      LibrarySort.manual => 'i.sort_order, i.id',
+      LibrarySort.title || LibrarySort.author => '$foldersFirst, $tail',
+      LibrarySort.recentlyPlayed =>
+        '$foldersFirst, p.last_played_at IS NULL, p.last_played_at DESC, '
+            '$tail',
+      LibrarySort.recentlyAdded => '$foldersFirst, i.added_at DESC, $tail',
+    };
+    final paged = sort != LibrarySort.author;
+    return _db.customSelect(
+      'SELECT i.* FROM items i '
+      'LEFT JOIN progress p ON p.book_id = i.id '
+      'WHERE i.parent_id IS ?1 '
+      'ORDER BY $order'
+      '${paged ? ' LIMIT ?2 OFFSET ?3' : ''}',
+      variables: [
+        Variable<String>(parentId),
+        if (paged) Variable<int>(limit ?? -1),
+        if (paged) Variable<int>(offset),
+      ],
+      readsFrom: {_db.items, _db.progress},
+    );
+  }
+
+  List<LibraryItem> _sortedItems(
+    List<QueryRow> rows,
+    LibrarySort sort, {
+    required int offset,
+    required int? limit,
+  }) {
+    final items = [for (final r in rows) _db.items.map(r.data)];
+    if (sort != LibrarySort.author) return [for (final i in items) _toItem(i)];
+    String key(Item i) =>
+        i.kind == ItemKind.book ? normalizeTitle(i.author ?? '') : '';
+    int compare(Item a, Item b) {
+      final folders = (a.kind == ItemKind.book ? 1 : 0).compareTo(
+        b.kind == ItemKind.book ? 1 : 0,
+      );
+      if (folders != 0) return folders;
+      final ka = key(a);
+      final kb = key(b);
+      // Books without an author sort after the ones with one.
+      final blank = (ka.isEmpty ? 1 : 0).compareTo(kb.isEmpty ? 1 : 0);
+      if (blank != 0) return blank;
+      final byAuthor = ka.compareTo(kb);
+      if (byAuthor != 0) return byAuthor;
+      final byTitle = a.titleNormalized.compareTo(b.titleNormalized);
+      if (byTitle != 0) return byTitle;
+      final byExact = a.title.compareTo(b.title);
+      return byExact != 0 ? byExact : a.id.compareTo(b.id);
+    }
+
+    items.sort(compare);
+    final end = limit == null ? items.length : offset + limit;
+    return [for (final i in items.skip(offset).take(end - offset)) _toItem(i)];
+  }
 
   @override
   Future<void> rename(String id, String title) => _db.transaction(() async {

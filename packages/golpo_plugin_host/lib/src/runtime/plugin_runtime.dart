@@ -18,9 +18,9 @@
 /// recreates it for the next call. The CPU budget is the shim's (per call,
 /// host waits excluded).
 ///
-/// Seams for later tasks: 2.8 queues calls in front of [PluginRuntime.run]
-/// (one call at a time here: a second call while busy is an
-/// [IllegalTransition]), counts the faults reported to
+/// Seams for later tasks: `PluginScheduler` (2.8, `plugin_scheduler.dart`)
+/// queues calls in front of the runtime (one call at a time here: a second
+/// call while busy is an [IllegalTransition]), counts the faults reported to
 /// [PluginCallObserver.faulted] and decides when to [PluginRuntime.suspend];
 /// 2.9 calls [PluginRuntime.unload] for idle and least-recently-used
 /// runtimes; 2.19 pauses and resumes [PluginRuntime.deadlineOf];
@@ -167,8 +167,15 @@ final class PluginRuntime {
   int _nextId = 1;
   int _loads = 0;
 
-  /// Abandoned workers of this runtime that have not exited yet.
-  final _abandoned = <_WorkerConnection>{};
+  /// Abandoned workers of each plugin id that have not exited yet, kept
+  /// per id for the life of the main isolate rather than per runtime
+  /// object, so the [pluginMaxAbandonedWorkers] bound also holds when a
+  /// runtime is replaced (a plugin update, task 2.8) or recreated.
+  static final _abandonedById = <String, Set<_WorkerConnection>>{};
+
+  /// Abandoned workers of this plugin id that have not exited yet.
+  Set<_WorkerConnection> get _abandoned =>
+      _abandonedById[bundle.pluginId] ?? const {};
 
   /// Test seam ([PluginRuntimeTesting]): how the next worker stalls.
   WorkerStall? _nextStall;
@@ -210,8 +217,9 @@ final class PluginRuntime {
   /// The deadline of the load in progress, if any.
   CallDeadline? get loadDeadlineInProgress => _loadDeadline;
 
-  /// Abandoned workers of this runtime still running (stuck in native code
-  /// or wedged); see [AbandonedWorkers] for the process-wide counts.
+  /// Abandoned workers of this plugin id still running (stuck in native code
+  /// or wedged), from this runtime object or an earlier one with the same
+  /// id; see [AbandonedWorkers] for the process-wide counts.
   int get abandonedWorkersRunning => _abandoned.length;
 
   void _moveTo(PluginRuntimeState to) {
@@ -549,11 +557,15 @@ final class PluginRuntime {
   /// Gives up on [conn]: it is killed, its pending requests fail with
   /// [error] at once, and it is tracked until its isolate exits.
   void _abandon(_WorkerConnection conn, PluginRuntimeException error) {
-    _abandoned.add(conn);
+    final id = bundle.pluginId;
+    (_abandonedById[id] ??= {}).add(conn);
     unawaited(
-      conn
-          .abandon(error, clock, abandonedKillDelay)
-          .whenComplete(() => _abandoned.remove(conn)),
+      conn.abandon(error, clock, abandonedKillDelay).whenComplete(() {
+        final set = _abandonedById[id];
+        if (set != null && set.remove(conn) && set.isEmpty) {
+          _abandonedById.remove(id);
+        }
+      }),
     );
   }
 

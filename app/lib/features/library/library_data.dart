@@ -40,14 +40,15 @@ class LibraryLevel {
   String get pathTitle => path.map((f) => f.title).join(' / ');
 }
 
-/// The children of [parentId] (the root when null), live.
+/// The children of [parentId] (the root when null) in the chosen sort, live.
 ///
 /// For a folder it also resolves the path, and reports [LibraryLevel.missing]
 /// when the folder was deleted, so the screen can leave a not-found state.
 final libraryLevelProvider = StreamProvider.autoDispose
     .family<LibraryLevel, String?>((ref, parentId) async* {
       final repo = await ref.watch(libraryRepositoryProvider.future);
-      await for (final items in repo.watchChildren(parentId)) {
+      final sort = await ref.watch(librarySortProvider.future);
+      await for (final items in repo.watchChildrenSorted(parentId, sort)) {
         if (parentId == null) {
           yield LibraryLevel(items: items);
           continue;
