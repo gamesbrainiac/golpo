@@ -16,3 +16,5 @@ bash "$REPO_ROOT/packages/golpo_plugin_host/tool/check_no_inline_limits.sh"
 plugin_sdk_ensure_deps
 npm --prefix "$PLUGIN_SDK_DIR" run lint
 npm --prefix "$PLUGIN_SDK_DIR" run typecheck
+# policy/limits.json must be what the Dart generator writes now (REF-105).
+npm --prefix "$PLUGIN_SDK_DIR" run check:policy

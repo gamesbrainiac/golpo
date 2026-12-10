@@ -38,8 +38,9 @@
 ///   private call path.
 /// - 4.7 / 4.8 (account and sign-in): [signIn] and [signOut] only invoke the
 ///   entry points. The sign-in sheet is opened by the plugin through
-///   `host.auth.openSignIn` while the call runs; the watchdog pause for the
-///   sheet is PLG-219 (`PluginScheduler.deadlineOf`). Wiping secure storage
+///   `host.auth.openSignIn` while the call runs; its service pauses the
+///   call's deadline through `HostRequest.pauseForUser` (PLG-219), and
+///   `PluginScheduler.deadlineOf` reports it frozen. Wiping secure storage
 ///   after `signOut` and caching the account summary belong to 4.7.
 /// - 4.9 (back-off): the gateway reports `rate-limited` with its
 ///   `retryAfterSeconds` and does not remember it, except for the two text
