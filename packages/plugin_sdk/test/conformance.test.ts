@@ -99,6 +99,11 @@ describe("the runtime's well-behaved fixture plugin", () => {
       'texts.error-taxonomy',
       'texts.limits',
       'texts.paging',
+      'texts.stable-ids',
+      'texts.dropped-items',
+      'texts.format-request',
+      'texts.fresh-descriptor',
+      'texts.rate-limit',
       'bundle.fixtures',
       'bundle.host-members',
     ]);
@@ -113,7 +118,7 @@ describe("the runtime's well-behaved fixture plugin", () => {
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/^Conformance of test\.conformance\.store 1\.0\.0: search, source, account, metadata, progress-sync, texts\n/);
     expect(result.out).toContain('PASS  search.error-taxonomy');
-    expect(result.out).toMatch(/Conformant: 35 passed, 0 failed, 0 skipped, 0 warnings\n$/);
+    expect(result.out).toMatch(/Conformant: 40 passed, 0 failed, 0 skipped, 0 warnings\n$/);
   });
 
   it('fails a changed plugin whose requests no fixture answers (drift from the recorded store)', async () => {

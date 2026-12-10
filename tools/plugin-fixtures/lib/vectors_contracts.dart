@@ -2634,6 +2634,64 @@ List<_Case> _cases() {
     'items': [_text()],
     'nextPage': '',
   });
+  add('texts', 'format-upper-case', 'a format is case-sensitive', {
+    'items': [
+      _text({
+        'formats': [
+          {'format': 'EPUB'},
+          {'format': 'txt'},
+        ],
+      }),
+    ],
+  });
+  add('texts', 'size-beyond-safe-integer', 'a size beyond 2^53-1 is ignored', {
+    'items': [
+      _text({
+        'formats': [
+          {'format': 'epub', 'sizeBytes': 9007199254740992},
+        ],
+      }),
+    ],
+  });
+  add('texts', 'size-zero', 'a zero size of a format is a valid size', {
+    'items': [
+      _text({
+        'formats': [
+          {'format': 'epub', 'sizeBytes': 0},
+        ],
+      }),
+    ],
+  });
+  add('texts', 'authors-missing', 'a text without authors is dropped', {
+    'items': [
+      {
+        'id': 'a',
+        'title': 'T',
+        'formats': [
+          {'format': 'txt'},
+        ],
+      },
+      _text({'id': 'kept'}),
+    ],
+  });
+  add(
+    'texts',
+    'formats-not-a-list',
+    'formats that is not a list drops the text',
+    {
+      'items': [
+        _text({'formats': 'epub'}),
+        _text({'id': 'kept'}),
+      ],
+    },
+  );
+  add('texts', 'malformed-item-among-good', 'one bad item leaves the others', {
+    'items': [
+      _text({'id': 'a'}),
+      'not an item',
+      _text({'id': 'b'}),
+    ],
+  });
   add(
     'text-download',
     'valid',
@@ -2739,6 +2797,45 @@ List<_Case> _cases() {
     'file': {'url': 'https://api.example.org/t/1.txt'},
     'format': 'txt',
     'expiresAt': 'soon',
+  });
+  add(
+    'text-download',
+    'content-key-empty-object',
+    'an empty content key object still rejects',
+    {
+      'file': {'url': 'https://api.example.org/t/1.txt'},
+      'format': 'txt',
+      'contentKey': <String, Object?>{},
+    },
+  );
+  add('text-download', 'content-key-false', 'a false content key rejects', {
+    'file': {'url': 'https://api.example.org/t/1.txt'},
+    'format': 'txt',
+    'contentKey': false,
+  });
+  add('text-download', 'content-key-null', 'a null content key is absent', {
+    'file': {'url': 'https://api.example.org/t/1.txt'},
+    'format': 'txt',
+    'contentKey': null,
+  });
+  add('text-download', 'url-plain-http', 'a plain HTTP URL is rejected', {
+    'file': {'url': 'http://api.example.org/t/1.txt'},
+    'format': 'txt',
+  });
+  add('text-download', 'size-fraction', 'a fractional size is rejected', {
+    'file': {'url': 'https://api.example.org/t/1.txt', 'sizeBytes': 1.5},
+    'format': 'txt',
+  });
+  add('text-download', 'size-negative', 'a negative size is rejected', {
+    'file': {'url': 'https://api.example.org/t/1.txt', 'sizeBytes': -5},
+    'format': 'txt',
+  });
+  add('text-download', 'file-and-files', 'a files key beside file is refused', {
+    'file': {'url': 'https://api.example.org/t/1.txt'},
+    'files': [
+      {'url': 'https://api.example.org/t/1.txt'},
+    ],
+    'format': 'txt',
   });
   add('text-download', 'null-result', 'null is rejected as missing', null);
   add('text-download', 'not-an-object', 'a list is rejected', <Object?>[]);

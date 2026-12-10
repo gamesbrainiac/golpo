@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": { "method": "GET", "url": "https://catalogue.example.org/api/texts?q=tales&language=en" },
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "id": "t1",
+                "title": "Tales of the Lighthouse",
+                "authors": ["A. Keeper"],
+                "language": "en",
+                "formats": [
+                  { "format": "epub", "size": 120000, "label": "EPUB" },
+                  { "format": "txt", "size": 90000, "label": "Plain text" }
+                ]
+              },
+              {
+                "id": "t2",
+                "title": "Tales of the Harbour",
+                "authors": ["B. Mariner", "C. Pilot"],
+                "language": "en",
+                "formats": [
+                  { "format": "epub", "size": 200000 },
+                  { "format": "mobi", "size": 210000 },
+                  { "format": "txt", "size": 150000 }
+                ]
+              }
+            ],
+            "next": "p2"
+          }
+        }
+      }
+    },
+    {
+      "request": { "method": "GET", "url": "https://catalogue.example.org/api/texts?q=tales&language=en&page=p2" },
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "id": "t3",
+                "title": "Tales of the Lamp",
+                "authors": ["D. Wick"],
+                "language": "en",
+                "formats": [{ "format": "epub", "size": 80000, "label": "EPUB" }]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": { "method": "GET", "url": "https://catalogue.example.org/api/texts?q=throttled" },
+      "response": {
+        "status": 429,
+        "headers": { "content-type": "application/json; charset=utf-8", "retry-after": "7" },
+        "body": { "json": { "error": "rate-limited" } }
+      }
+    },
+    {
+      "request": { "method": "GET", "url": "https://catalogue.example.org/api/texts?q=broken" },
+      "response": {
+        "status": 500,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": { "json": { "error": "internal" } }
+      }
+    },
+    {
+      "request": { "method": "GET", "url": "https://catalogue.example.org/api/texts/t1/download?format=epub" },
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": { "json": { "url": "https://files.example.org/texts/t1.epub", "size": 120000, "expiresAt": "2099-01-01T00:00:00.000Z" } }
+      }
+    },
+    {
+      "request": { "method": "GET", "url": "https://catalogue.example.org/api/texts/t2/download?format=mobi" },
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": { "json": { "url": "https://files.example.org/texts/t2.mobi", "size": 210000 } }
+      }
+    },
+    {
+      "request": { "method": "GET", "url": "https://catalogue.example.org/api/texts/t1/download?format=mobi" },
+      "response": {
+        "status": 404,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": { "json": { "error": "no such format" } }
+      }
+    },
+    {
+      "request": { "method": "GET", "url": "https://catalogue.example.org/api/texts/t3/download?format=txt" },
+      "response": {
+        "status": 404,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": { "json": { "error": "no such format" } }
+      }
+    }
+  ]
+}

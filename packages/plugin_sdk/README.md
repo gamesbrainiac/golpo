@@ -84,7 +84,11 @@ Per capability (`search`, `source`, `account`, `metadata`, `progress-sync`, `tex
 | `<capability>.result-shape` | each result passes the app's contract validator; a rejection (`invalid-output`, `invalid-descriptor`, `unsupported-cipher`) fails, data the app would drop or cut (a bad field, an item without a title, a list over its limit) is a warning |
 | `<capability>.error-taxonomy` | failures are `host.PluginError` with `auth-required`, `not-entitled`, `rate-limited` or `network`; a thrown string or `Error`, an unknown code or the `plugin-fault` code are what the app records as `plugin-fault` reason `exception`; reasons and `retryAfterSeconds` the app discards warn |
 | `<capability>.limits` | no CPU, deadline, heap or result-size fault |
-| `search.stable-ids`, `search.paging`, `texts.paging` | the same query gives the same ids; a page token returns the next page, never a repeat or a loop |
+| `search.stable-ids`, `search.paging`, `texts.stable-ids`, `texts.paging` | the same query gives the same ids; a page token returns the next page, never a repeat or a loop |
+| `texts.dropped-items` | the app drops no item or format entry: a malformed item dropped beside good ones, an unknown or repeated format entry removed from its text, are warnings (with how many and why); a page the app drops every item of fails |
+| `texts.format-request` | a format the text does not offer (`texts.notOffered` in `conformance.json`) is answered `not-entitled` reason `not-found`; a descriptor for another format fails (`format-mismatch`), one for the unoffered format itself warns |
+| `texts.fresh-descriptor` | a text descriptor does not expire inside the app's 60 s refresh margin |
+| `texts.rate-limit` | a 429 scenario of `conformance.json` is reported as `rate-limited` with `retryAfterSeconds` (a missing, negative or non-finite one warns: the app waits 60 s; one over 3600 is capped); other mappings fail on `texts.error-taxonomy` |
 | `source.fresh-descriptor` | a descriptor does not expire inside the app's 60 s refresh margin |
 | `account.sign-in`, `account.sign-out` | `signIn` opens the sheet on a `permissions.signIn` host and leaves the account signed in; after `signOut` and the wipe of secure storage the app performs, `getAccount` says signed out |
 | `account.acquire-idempotency`, `account.acquire-requires-token` | repeating `acquire` with one confirmation token sends the same charging request; a call with no token does not charge |
@@ -95,6 +99,12 @@ the network) and an optional `conformance.json` beside the manifest with sample 
 `src/conformance/config.ts`; without it generic samples are used). Output: a report on stdout, one line per check (`PASS`, `FAIL`,
 `SKIP`) with what to fix, or `--json`. Exit code 0 when every check passed (warnings do not fail), 1 when a check failed, 2
 when the suite could not run (usage, invalid manifest, build failure, stale bundle, unreadable fixtures or configuration).
+For `texts`, `conformance.json` has `texts.query` (`text`, optional `author` and `language`, sent the way the gateway sends them, the language in
+canonical BCP 47 form), `texts.pages`, `texts.downloads` (`[{ "id", "format" }]` with `epub`, `mobi` or `txt`; by default the first format of the first
+text found) and `texts.notOffered` (`{ "id", "format" }`, a format that text lacks; the plugin's fixtures answer it with the store's 404). Rate-limit
+mapping is judged from an `errors` scenario with `expect.code` `rate-limited` for `searchTexts` or `getTextDownload` whose fixture answers 429.
+A texts-only plugin needs no other entry point: only `searchTexts` and `getTextDownload` are required and called. The reference texts-only
+plugin and its fixtures are `test/fixtures/texts-reference/`; `test/conformance-texts.test.ts` derives the broken variants from it.
 What it cannot check: cancellation (the harness has no cancel), the app's per-entry-point back-off and the
 offline short-circuit (they happen before the plugin is called), the sign-in sheet's page and cookies, a real
 store's idempotency (fixtures answer the same way each time, so the suite compares the charging requests the plugin

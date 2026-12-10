@@ -13,12 +13,15 @@
 //     "account":  { "signIn": true, "callbackQuery": "code=abc", "acquire": { "id": "B002" } },
 //     "metadata": { "queries": [{ "title": "Dracula", "authors": ["Bram Stoker"], "isbn": "9780141439846" }] },
 //     "progress": { "entries": [{ "bookId": "B001", "positionSeconds": 12.5, "finished": false }] },
-//     "texts":    { "query": { "text": "dracula" }, "pages": 3, "downloads": [{ "id": "pg345", "format": "epub" }] },
+//     "texts":    { "query": { "text": "dracula", "author": "stoker", "language": "en" }, "pages": 3,
+//                   "downloads": [{ "id": "pg345", "format": "epub" }],        // default: the first text's first format
+//                   "notOffered": { "id": "pg345", "format": "mobi" } },        // a format that text lacks (optional)
 //     "errors":   [{ "entry": "getDetails", "args": ["missing"], "expect": { "code": "not-entitled", "reason": "not-found" } }] }
 //
 // The errors list holds calls that must fail: the plugin's fixtures answer them with a failure (a 404, a 429)
 // and `expect` names the error the app should see (code, and optionally reason and retryAfterSeconds).
 import { readFileSync } from 'node:fs';
+import { canonicalLanguageTag } from '../contracts/text.js';
 
 export const CONFORMANCE_CONFIG_FORMAT = 1;
 export const CONFORMANCE_CONFIG_FILE = 'conformance.json';
@@ -78,7 +81,10 @@ export interface ConformanceConfig {
   readonly texts: {
     readonly query: TextQuery;
     readonly pages: number;
-    readonly downloads: readonly { readonly id: string; readonly format: string }[];
+    /** Texts to download, by id and wire format (`epub`, `mobi`, `txt`); empty: the first text of the first page. */
+    readonly downloads: readonly { readonly id: string; readonly format: 'epub' | 'mobi' | 'txt' }[];
+    /** A text and a format it does not offer: the plugin must answer `not-entitled` reason `not-found`. */
+    readonly notOffered?: { readonly id: string; readonly format: 'epub' | 'mobi' | 'txt' };
   };
   readonly errors: readonly ErrorScenario[];
 }
@@ -138,6 +144,23 @@ const metadataQuery = (v: unknown, path: string): MetadataQuery => {
   };
 };
 
+/** The host sends the canonical BCP 47 form of the language and refuses a tag it cannot canonicalise. */
+function textLanguage(tag: string): string {
+  return canonicalLanguageTag(tag) ?? fail('texts.query.language', `${JSON.stringify(tag)} is not a BCP 47 language tag: the app refuses the query (invalid-argument query.language)`);
+}
+
+const TEXT_FORMATS = ['epub', 'mobi', 'txt'] as const;
+
+function textFormat(value: unknown, path: string): (typeof TEXT_FORMATS)[number] {
+  const found = TEXT_FORMATS.find((f) => f === value);
+  return found ?? fail(path, `expected one of ${TEXT_FORMATS.join(', ')} (lower case, as the host sends it)`);
+}
+
+const textRef = (v: unknown, path: string): { id: string; format: (typeof TEXT_FORMATS)[number] } => {
+  const o = object(v, path, ['id', 'format']);
+  return { id: string(o['id'], `${path}.id`), format: textFormat(o['format'], `${path}.format`) };
+};
+
 const DEFAULT_ENTRY = { bookId: 'conformance-book', positionSeconds: 12.5, finished: false } as const;
 
 /** Parses the text of a `conformance.json`, applying the defaults. Throws ConformanceConfigError. */
@@ -160,7 +183,7 @@ export function parseConformanceConfig(text: string | undefined): ConformanceCon
   const acquire = account['acquire'] === undefined ? {} : object(account['acquire'], 'account.acquire', ['id']);
   const metadata = root['metadata'] === undefined ? {} : object(root['metadata'], 'metadata', ['queries']);
   const progress = root['progress'] === undefined ? {} : object(root['progress'], 'progress', ['entries']);
-  const texts = root['texts'] === undefined ? {} : object(root['texts'], 'texts', ['query', 'pages', 'downloads']);
+  const texts = root['texts'] === undefined ? {} : object(root['texts'], 'texts', ['query', 'pages', 'downloads', 'notOffered']);
   const secureStorage = root['secureStorage'] === undefined ? {} : object(root['secureStorage'], 'secureStorage', Object.keys(root['secureStorage'] as Obj));
   if (account['signIn'] !== undefined && typeof account['signIn'] !== 'boolean') fail('account.signIn', 'expected true or false');
   const detailsId = optString(search['detailsId'], 'search.detailsId');
@@ -210,16 +233,14 @@ export function parseConformanceConfig(text: string | undefined): ConformanceCon
       query: {
         text: string(textQuery['text'], 'texts.query.text'),
         ...(optString(textQuery['author'], 'texts.query.author') === undefined ? {} : { author: textQuery['author'] as string }),
-        ...(optString(textQuery['language'], 'texts.query.language') === undefined ? {} : { language: textQuery['language'] as string }),
+        ...(optString(textQuery['language'], 'texts.query.language') === undefined ? {} : { language: textLanguage(textQuery['language'] as string) }),
       },
       pages: pages(texts['pages'], 'texts.pages', 3),
       downloads:
         texts['downloads'] === undefined
           ? []
-          : list(texts['downloads'], 'texts.downloads', (v, path) => {
-              const o = object(v, path, ['id', 'format']);
-              return { id: string(o['id'], `${path}.id`), format: string(o['format'], `${path}.format`) };
-            }),
+          : list(texts['downloads'], 'texts.downloads', textRef),
+      ...(texts['notOffered'] === undefined ? {} : { notOffered: textRef(texts['notOffered'], 'texts.notOffered') }),
     },
     errors:
       root['errors'] === undefined

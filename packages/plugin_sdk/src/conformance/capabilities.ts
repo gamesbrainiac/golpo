@@ -4,6 +4,8 @@
 // or UTC text); the checks then judge what came back, by the app's validators and error rules.
 import {
   type ContractResult,
+  issueMessage,
+  rejectionMessage,
   validateAccountSummary,
   validateAcquireResult,
   validateDetails,
@@ -21,7 +23,7 @@ import { HostCallRejection } from '../harness/engine.js';
 import { signInCallbackUrl } from '../harness/mock-host.js';
 import type { Capability } from '../manifest/parse.js';
 import { getLimits } from '../policy/limits.js';
-import { type CallRecord, CAPABILITY_ENTRY_POINTS, type Context, describeFault, Findings, judgeErrors, judgeLimits, judgeResult } from './core.js';
+import { type CallRecord, CAPABILITY_ENTRY_POINTS, type Context, describeFault, Findings, judgeErrors, judgeLimits, judgeResult, PLUGIN_REASONS } from './core.js';
 import type { CheckResult } from './types.js';
 
 const DESCRIPTIONS = {
@@ -392,35 +394,178 @@ export async function runProgress(ctx: Context): Promise<CheckResult[]> {
 
 // ---- texts ----------------------------------------------------------------------------------------
 
+type TextFormat = 'epub' | 'mobi' | 'txt';
+
+const idsOfTexts = (value: unknown): string[] =>
+  isObject(value) && Array.isArray(value['items']) ? value['items'].flatMap((i) => (isObject(i) && typeof i['id'] === 'string' ? [i['id']] : [])) : [];
+
+/** How many raw items a `searchTexts` result holds, how many the app keeps and what it dropped. */
+function textPageCounts(
+  value: unknown,
+  verdict: ContractResult<{ readonly items: readonly unknown[] }> | undefined,
+): { raw: number; kept: number; dropped: string[]; formatsDropped: number } | undefined {
+  if (verdict?.ok !== true || !isObject(value) || !Array.isArray(value['items'])) return undefined;
+  const dropped = verdict.issues.filter((i) => i.kind === 'item-dropped').map(issueMessage);
+  const formatsDropped = verdict.issues.filter((i) => i.kind === 'field-dropped' && /\.formats\[\d+\]$/.test(i.path)).length;
+  return { raw: value['items'].length, kept: verdict.value.items.length, dropped, formatsDropped };
+}
+
 export async function runTexts(ctx: Context): Promise<CheckResult[]> {
   const { texts } = ctx.config;
   const validate = (value: unknown) => validateTextSearchResult(value, ctx.contract);
-  const pages = await pageThrough(ctx, 'searchTexts', (token) => [texts.query, token], validate, texts.pages);
-  const records = [...pages];
+  // The gateway's `encodeTextQuery`: text, then author and language when given (the language in canonical form).
+  const query = {
+    text: texts.query.text,
+    ...(texts.query.author === undefined ? {} : { author: texts.query.author }),
+    ...(texts.query.language === undefined ? {} : { language: texts.query.language }),
+  };
+  const pages = await pageThrough(ctx, 'searchTexts', (token) => [query, token], validate, texts.pages);
+  const again = await ctx.call('first page again', 'searchTexts', [query, null]);
+  const searches = [...pages, again];
   const firstValue = pages[0] === undefined ? undefined : valueOf(pages[0].outcome.kind === 'ok' ? validate(pages[0].outcome.value) : undefined);
-  const downloads: { id: string; format: string }[] = [...texts.downloads];
+  const downloads: { id: string; format: TextFormat }[] = [...texts.downloads];
   const sample = firstValue?.items[0];
   if (downloads.length === 0 && sample !== undefined && sample.formats[0] !== undefined) downloads.push({ id: sample.id, format: sample.formats[0].format });
-  for (const d of downloads) records.push(await ctx.call(`${d.format} of ${d.id}`, 'getTextDownload', [d.id, d.format]));
-  records.push(...(await errorScenarios(ctx, 'texts')));
+  const downloadRecords: CallRecord[] = [];
+  for (const d of downloads) downloadRecords.push(await ctx.call(`${d.format} of ${d.id}`, 'getTextDownload', [d.id, d.format]));
+  const probe =
+    texts.notOffered === undefined
+      ? undefined
+      : await ctx.call(`${texts.notOffered.format} of ${texts.notOffered.id}, a format it does not offer`, 'getTextDownload', [texts.notOffered.id, texts.notOffered.format]);
+  const errors = await errorScenarios(ctx, 'texts');
+  // The not-offered probe is judged by texts.format-request alone: it is meant to fail.
+  const records = [...searches, ...downloadRecords, ...errors];
+
   const out = standardChecks(
     'texts',
     ctx,
     records,
-    (r, v) =>
-      r.entry === 'getTextDownload'
-        ? validateTextDownloadDescriptor(v, ctx.contract, r.args[1] as 'epub' | 'mobi' | 'txt')
-        : validateTextSearchResult(v, ctx.contract),
+    (r, v) => (r.entry === 'getTextDownload' ? validateTextDownloadDescriptor(v, ctx.contract, r.args[1] as TextFormat) : validateTextSearchResult(v, ctx.contract)),
     (f) => {
       if (downloads.length === 0) f.warnings.push('getTextDownload was not exercised: no text was found; name one in conformance.json (texts.downloads)');
     },
   );
   const pagingF = new Findings();
-  pagingFindings(pagingF, 'searchTexts', pages, (v) => (isObject(v) && Array.isArray(v['items']) ? v['items'].flatMap((i) => (isObject(i) && typeof i['id'] === 'string' ? [i['id']] : [])) : []), (v) =>
-    isObject(v) && typeof v['nextPage'] === 'string' ? v['nextPage'] : undefined,
-  );
+  pagingFindings(pagingF, 'searchTexts', pages, idsOfTexts, (v) => (isObject(v) && typeof v['nextPage'] === 'string' ? v['nextPage'] : undefined));
   out.push(pagingF.result('texts.paging', 'texts', 'The page token a result names returns the next page, never the same page again'));
+
+  const stable = new Findings();
+  const a = pages[0]?.outcome.kind === 'ok' ? idsOfTexts(okValue(pages[0])) : undefined;
+  const b = again.outcome.kind === 'ok' ? idsOfTexts(okValue(again)) : undefined;
+  if (a === undefined || b === undefined) stable.skipped = true;
+  else if (JSON.stringify(a) !== JSON.stringify(b)) {
+    stable.failures.push(
+      `two identical searchTexts calls returned different ids (${a.slice(0, 3).join(', ')}... then ${b.slice(0, 3).join(', ')}...): ids must be stable, the app keys a stored text and its chapter match on them`,
+    );
+  } else stable.notes.push(`${a.length} text id(s) identical across two calls`);
+  out.push(stable.result('texts.stable-ids', 'texts', 'The same query returns the same text ids in the same order'));
+
+  const dropped = new Findings();
+  for (const r of searches) {
+    if (r.outcome.kind !== 'ok') continue;
+    const counts = textPageCounts(r.outcome.value, validate(r.outcome.value));
+    if (counts === undefined) continue;
+    dropped.judged++;
+    const where = `searchTexts (${r === again ? 'first page again' : r.label})`;
+    if (counts.raw > 0 && counts.kept === 0 && counts.dropped.length > 0) {
+      dropped.failures.push(
+        `${where}: the app drops every one of the ${counts.raw} item(s) (${counts.dropped.slice(0, 3).join('; ')}): the user sees no result for this page. An item needs id, title, authors and at least one format of epub, mobi or txt, and no availability or price`,
+      );
+    } else if (counts.dropped.length > 0) {
+      dropped.warnings.push(`${where}: the app drops ${counts.dropped.length} of ${counts.raw} item(s) and keeps the rest (${counts.dropped.slice(0, 3).join('; ')})`);
+    }
+    if (counts.formatsDropped > 0) {
+      dropped.warnings.push(
+        `${where}: the app removes ${counts.formatsDropped} format entr${counts.formatsDropped === 1 ? 'y' : 'ies'} (unknown format, repeated format or not an object) and keeps the text`,
+      );
+    }
+    if (counts.dropped.length === 0 && counts.formatsDropped === 0) dropped.notes.push(`${where}: all ${counts.raw} item(s) kept`);
+  }
+  if (dropped.judged === 0) dropped.skipped = true;
+  out.push(dropped.result('texts.dropped-items', 'texts', 'No item or format entry is dropped by the app: a malformed item is dropped alone (a warning), a page with nothing left fails'));
+
+  out.push(formatRequestCheck(ctx, probe, texts.notOffered));
+
+  const fresh = new Findings();
+  const margin = getLimits().contracts.descriptorRefreshMarginMs;
+  for (const r of downloadRecords) {
+    const descriptor = valueOf(r.outcome.kind === 'ok' ? validateTextDownloadDescriptor(r.outcome.value, ctx.contract, r.args[1] as TextFormat) : undefined);
+    if (descriptor === undefined) continue;
+    fresh.judged++;
+    if (descriptor.expiresAt !== undefined && Date.parse(descriptor.expiresAt) < ctx.host.clock.now() + margin) {
+      fresh.warnings.push(
+        `getTextDownload (${r.label}): expiresAt ${descriptor.expiresAt} is within ${margin / 1000} s of now (the mock clock) or past: the app calls getTextDownload again before a transfer, up to 3 times, then gives up with unavailable descriptor-expired`,
+      );
+    } else fresh.notes.push(`getTextDownload (${r.label}): the descriptor is valid for longer than the app's refresh margin`);
+  }
+  if (fresh.judged === 0) fresh.skipped = true;
+  out.push(fresh.result('texts.fresh-descriptor', 'texts', 'A text descriptor does not expire before a transfer can start (the app refreshes one that is within 60 s of expiry)'));
+
+  const rate = new Findings();
+  const limited = errors.filter((r) => r.expect?.code === 'rate-limited');
+  if (limited.length === 0) {
+    rate.notes.push('no rate-limited scenario for searchTexts or getTextDownload: add one to conformance.json (errors, with a fixture that answers 429) to cover the mapping');
+  }
+  for (const r of limited) {
+    // Another code or a fault is reported by texts.error-taxonomy.
+    if (r.outcome.kind !== 'error' || r.outcome.code !== 'rate-limited') continue;
+    rate.judged++;
+    if (r.outcome.retryAfterGiven === undefined) {
+      rate.warnings.push(`${r.entry} (${r.label}): rate-limited without retryAfterSeconds: the app then waits its default 60 s before calling ${r.entry} again; pass the store's Retry-After as retryAfterSeconds`);
+    } else if (r.outcome.retryAfterSeconds === undefined) {
+      rate.warnings.push(`${r.entry} (${r.label}): retryAfterSeconds ${String(r.outcome.retryAfterGiven)} is negative or not finite: the app drops it and waits its default 60 s`);
+    } else {
+      rate.notes.push(`${r.entry} (${r.label}): rate-limited, the app stops calling ${r.entry} for ${r.outcome.retryAfterSeconds} s (searchTexts and getTextDownload are shut separately)`);
+    }
+  }
+  if (limited.length > 0 && rate.judged === 0) rate.skipped = true;
+  out.push(rate.result('texts.rate-limit', 'texts', "A 429 is reported as host.PluginError rate-limited with the store's retryAfterSeconds (the app caps it and backs off per entry point)"));
   return out;
+}
+
+const FORMAT_REQUEST_DESCRIPTION = 'A format the text does not offer is answered not-entitled with reason not-found, never with another format';
+
+/** The judgement of the `texts.notOffered` probe: a format the text lacks is `not-entitled` reason `not-found`. */
+function formatRequestCheck(ctx: Context, probe: CallRecord | undefined, target: { readonly id: string; readonly format: TextFormat } | undefined): CheckResult {
+  const f = new Findings();
+  if (probe === undefined || target === undefined) {
+    f.notes.push('not exercised: name a text and a format it does not offer in conformance.json (texts.notOffered) to cover it');
+    return f.result('texts.format-request', 'texts', FORMAT_REQUEST_DESCRIPTION);
+  }
+  const o = probe.outcome;
+  const what = `getTextDownload (${probe.label})`;
+  const rule = "answer a format the text does not offer with throw host.PluginError('not-entitled', message, { reason: 'not-found' })";
+  switch (o.kind) {
+    case 'ok': {
+      f.judged++;
+      const verdict = validateTextDownloadDescriptor(o.value, ctx.contract, target.format);
+      if (!verdict.ok) {
+        f.failures.push(`${what} returned a descriptor the app rejects (${rejectionMessage(verdict.rejection)}): plugin-fault reason ${verdict.rejection.faultReason}. The plugin ignored the requested format; ${rule}`);
+      } else {
+        f.warnings.push(`${what} returned a ${target.format} descriptor although the text does not offer it: the app accepts it and the transfer is likely to fail; ${rule}`);
+      }
+      break;
+    }
+    case 'error': {
+      f.judged++;
+      const kept = o.origin === 'plugin' ? (PLUGIN_REASONS[o.code] ?? []).includes(o.reason ?? '') : true;
+      if (o.code === 'not-entitled' && o.reason === 'not-found' && kept) f.notes.push(`${what} reported not-entitled reason not-found`);
+      else if (o.code === 'not-entitled') f.warnings.push(`${what} reported not-entitled without reason "not-found": the app cannot tell a missing format from a refused one; ${rule}`);
+      else f.warnings.push(`${what} reported ${o.code}; the app's answer for a format the text lacks is not-entitled reason not-found: ${rule}`);
+      break;
+    }
+    case 'fault':
+      if (o.faultKind === 'missing-entry-point' || o.faultKind === 'no-fixture') {
+        f.skipped = true;
+        f.notes.push(
+          `${what}: no result to check (${o.faultKind}); see the check that reports it${o.faultKind === 'no-fixture' ? " (add the store's answer for this request, a 404, to the plugin's fixtures)" : ''}`,
+        );
+      } else {
+        f.judged++;
+        f.failures.push(describeFault(probe));
+      }
+  }
+  return f.result('texts.format-request', 'texts', FORMAT_REQUEST_DESCRIPTION);
 }
 
 // ---- scenarios ------------------------------------------------------------------------------------

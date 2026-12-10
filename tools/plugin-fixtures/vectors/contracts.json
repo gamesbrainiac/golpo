@@ -41845,6 +41845,357 @@
       }
     },
     {
+      "name": "texts/format-upper-case",
+      "description": "a format is case-sensitive",
+      "contract": "texts",
+      "input": {
+        "items": [
+          {
+            "id": "pg345",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "formats": [
+              {
+                "format": "EPUB"
+              },
+              {
+                "format": "txt"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "pg345",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "formats": [
+                {
+                  "format": "txt"
+                }
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].formats[0]",
+            "reason": "unknown-value",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "texts/size-beyond-safe-integer",
+      "description": "a size beyond 2^53-1 is ignored",
+      "contract": "texts",
+      "input": {
+        "items": [
+          {
+            "id": "pg345",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "formats": [
+              {
+                "format": "epub",
+                "sizeBytes": 9007199254740992
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "pg345",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "formats": [
+                {
+                  "format": "epub"
+                }
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "field-dropped",
+            "path": "items[0].formats[0].sizeBytes",
+            "reason": "out-of-range",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "texts/size-zero",
+      "description": "a zero size of a format is a valid size",
+      "contract": "texts",
+      "input": {
+        "items": [
+          {
+            "id": "pg345",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "formats": [
+              {
+                "format": "epub",
+                "sizeBytes": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "pg345",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "formats": [
+                {
+                  "format": "epub",
+                  "sizeBytes": 0
+                }
+              ]
+            }
+          ]
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "texts/authors-missing",
+      "description": "a text without authors is dropped",
+      "contract": "texts",
+      "input": {
+        "items": [
+          {
+            "id": "a",
+            "title": "T",
+            "formats": [
+              {
+                "format": "txt"
+              }
+            ]
+          },
+          {
+            "id": "kept",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "formats": [
+              {
+                "format": "epub",
+                "sizeBytes": 600000,
+                "label": "EPUB"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "kept",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "formats": [
+                {
+                  "format": "epub",
+                  "sizeBytes": 600000,
+                  "label": "EPUB"
+                }
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "item-dropped",
+            "path": "items[0].authors",
+            "reason": "missing-field",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "texts/formats-not-a-list",
+      "description": "formats that is not a list drops the text",
+      "contract": "texts",
+      "input": {
+        "items": [
+          {
+            "id": "pg345",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "formats": "epub"
+          },
+          {
+            "id": "kept",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "formats": [
+              {
+                "format": "epub",
+                "sizeBytes": 600000,
+                "label": "EPUB"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "kept",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "formats": [
+                {
+                  "format": "epub",
+                  "sizeBytes": 600000,
+                  "label": "EPUB"
+                }
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "item-dropped",
+            "path": "items[0].formats",
+            "reason": "not-a-list",
+            "index": 0
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "texts/malformed-item-among-good",
+      "description": "one bad item leaves the others",
+      "contract": "texts",
+      "input": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "formats": [
+              {
+                "format": "epub",
+                "sizeBytes": 600000,
+                "label": "EPUB"
+              }
+            ]
+          },
+          "not an item",
+          {
+            "id": "b",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "formats": [
+              {
+                "format": "epub",
+                "sizeBytes": 600000,
+                "label": "EPUB"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "items": [
+            {
+              "id": "a",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "formats": [
+                {
+                  "format": "epub",
+                  "sizeBytes": 600000,
+                  "label": "EPUB"
+                }
+              ]
+            },
+            {
+              "id": "b",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "formats": [
+                {
+                  "format": "epub",
+                  "sizeBytes": 600000,
+                  "label": "EPUB"
+                }
+              ]
+            }
+          ]
+        },
+        "issues": [
+          {
+            "kind": "item-dropped",
+            "path": "items[1]",
+            "reason": "not-an-object",
+            "index": 1
+          }
+        ],
+        "omitted": 0
+      }
+    },
+    {
       "name": "text-download/valid",
       "description": "a descriptor with one file and the requested format",
       "contract": "text-download",
@@ -42197,6 +42548,141 @@
         "ok": false,
         "reason": "invalid-date",
         "path": "expiresAt",
+        "faultReason": "invalid-descriptor"
+      }
+    },
+    {
+      "name": "text-download/content-key-empty-object",
+      "description": "an empty content key object still rejects",
+      "contract": "text-download",
+      "input": {
+        "file": {
+          "url": "https://api.example.org/t/1.txt"
+        },
+        "format": "txt",
+        "contentKey": {}
+      },
+      "expected": {
+        "ok": false,
+        "reason": "content-key-not-allowed",
+        "path": "contentKey",
+        "faultReason": "invalid-descriptor"
+      }
+    },
+    {
+      "name": "text-download/content-key-false",
+      "description": "a false content key rejects",
+      "contract": "text-download",
+      "input": {
+        "file": {
+          "url": "https://api.example.org/t/1.txt"
+        },
+        "format": "txt",
+        "contentKey": false
+      },
+      "expected": {
+        "ok": false,
+        "reason": "content-key-not-allowed",
+        "path": "contentKey",
+        "faultReason": "invalid-descriptor"
+      }
+    },
+    {
+      "name": "text-download/content-key-null",
+      "description": "a null content key is absent",
+      "contract": "text-download",
+      "input": {
+        "file": {
+          "url": "https://api.example.org/t/1.txt"
+        },
+        "format": "txt",
+        "contentKey": null
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "file": {
+            "url": "https://api.example.org/t/1.txt",
+            "headers": {}
+          },
+          "format": "txt"
+        },
+        "issues": [],
+        "omitted": 0
+      }
+    },
+    {
+      "name": "text-download/url-plain-http",
+      "description": "a plain HTTP URL is rejected",
+      "contract": "text-download",
+      "input": {
+        "file": {
+          "url": "http://api.example.org/t/1.txt"
+        },
+        "format": "txt"
+      },
+      "expected": {
+        "ok": false,
+        "reason": "invalid-url",
+        "path": "file.url",
+        "faultReason": "invalid-descriptor"
+      }
+    },
+    {
+      "name": "text-download/size-fraction",
+      "description": "a fractional size is rejected",
+      "contract": "text-download",
+      "input": {
+        "file": {
+          "url": "https://api.example.org/t/1.txt",
+          "sizeBytes": 1.5
+        },
+        "format": "txt"
+      },
+      "expected": {
+        "ok": false,
+        "reason": "out-of-range",
+        "path": "file.sizeBytes",
+        "faultReason": "invalid-descriptor"
+      }
+    },
+    {
+      "name": "text-download/size-negative",
+      "description": "a negative size is rejected",
+      "contract": "text-download",
+      "input": {
+        "file": {
+          "url": "https://api.example.org/t/1.txt",
+          "sizeBytes": -5
+        },
+        "format": "txt"
+      },
+      "expected": {
+        "ok": false,
+        "reason": "out-of-range",
+        "path": "file.sizeBytes",
+        "faultReason": "invalid-descriptor"
+      }
+    },
+    {
+      "name": "text-download/file-and-files",
+      "description": "a files key beside file is refused",
+      "contract": "text-download",
+      "input": {
+        "file": {
+          "url": "https://api.example.org/t/1.txt"
+        },
+        "files": [
+          {
+            "url": "https://api.example.org/t/1.txt"
+          }
+        ],
+        "format": "txt"
+      },
+      "expected": {
+        "ok": false,
+        "reason": "unexpected-field",
+        "path": "files",
         "faultReason": "invalid-descriptor"
       }
     },

@@ -51,7 +51,10 @@ export type Outcome =
       readonly kind: 'error';
       readonly code: string;
       readonly reason?: string;
+      /** What the app keeps (whole seconds, capped); absent when the plugin gave none or an unusable one. */
       readonly retryAfterSeconds?: number;
+      /** The number the plugin gave, before the app's rounding and cap. */
+      readonly retryAfterGiven?: number;
       readonly origin: 'plugin' | 'host';
       readonly message: string;
     }
@@ -91,6 +94,16 @@ export interface Context {
   call(label: string, entry: string, args: readonly unknown[], expect?: ExpectedError): Promise<CallRecord>;
 }
 
+/**
+ * What the app keeps of a `retryAfterSeconds` (`retryAfterSecondsOf`, only on a rate-limited error): nothing for a negative or non-finite value,
+ * otherwise whole seconds rounded up and clamped to `maxPluginRetryAfterSeconds`. `given` is the plugin's own number.
+ */
+export function retryFields(given: number, honoured: boolean): { retryAfterSeconds?: number; retryAfterGiven: number } {
+  const max = getLimits().logs.maxPluginRetryAfterSeconds;
+  if (!honoured || !Number.isFinite(given) || given < 0) return { retryAfterGiven: given };
+  return { retryAfterSeconds: given >= max ? max : Math.ceil(given), retryAfterGiven: given };
+}
+
 function classify(fault: PluginFault): Outcome {
   const thrown = fault.thrown;
   switch (fault.reason) {
@@ -101,7 +114,7 @@ function classify(fault: PluginFault): Outcome {
           kind: 'error',
           code: thrown.code,
           ...(thrown.reason === undefined ? {} : { reason: thrown.reason }),
-          ...(thrown.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: thrown.retryAfterSeconds }),
+          ...(thrown.retryAfterSeconds === undefined ? {} : retryFields(thrown.retryAfterSeconds, thrown.code === 'rate-limited')),
           origin: thrown.origin,
           message: thrown.message,
         };
@@ -241,7 +254,15 @@ export function judgeErrors(records: readonly CallRecord[], f: Findings): void {
           `${at(r)}: reason "${o.reason}" on a ${o.code} error is dropped by the app (it keeps ${kept.length === 0 ? 'no reason' : kept.map((k) => `"${k}"`).join(', ')} for this code)`,
         );
       }
-      if (o.retryAfterSeconds !== undefined && o.code !== 'rate-limited') {
+      if (o.code === 'rate-limited' && o.retryAfterGiven !== undefined) {
+        const cap = getLimits().logs.maxPluginRetryAfterSeconds;
+        if (o.retryAfterSeconds === undefined) {
+          f.warnings.push(`${at(r)}: retryAfterSeconds ${String(o.retryAfterGiven)} is negative or not a finite number, so the app drops it and waits its default back-off`);
+        } else if (o.retryAfterGiven > cap) {
+          f.warnings.push(`${at(r)}: retryAfterSeconds ${String(o.retryAfterGiven)} is over the cap: the app waits ${cap} s at most`);
+        }
+      }
+      if (o.retryAfterGiven !== undefined && o.code !== 'rate-limited') {
         f.warnings.push(`${at(r)}: retryAfterSeconds is only honoured on rate-limited errors; the app ignores it on ${o.code}`);
       }
     }
@@ -257,7 +278,7 @@ function judgeExpected(r: CallRecord, expect: ExpectedError, f: Findings): void 
   } else if (o.kind === 'error') {
     const reason = o.origin === 'plugin' ? (PLUGIN_REASONS[o.code] ?? []).includes(o.reason ?? '') : true;
     const kept = o.reason !== undefined && reason ? o.reason : undefined;
-    const retry = o.code === 'rate-limited' && o.retryAfterSeconds !== undefined ? Math.min(Math.ceil(o.retryAfterSeconds), getLimits().logs.maxPluginRetryAfterSeconds) : undefined;
+    const retry = o.retryAfterSeconds;
     if (o.code !== expect.code) f.failures.push(`${at(r)} reported ${article(o.code)} ${o.code} error, but the scenario expects ${want}`);
     else if (expect.reason !== undefined && kept !== expect.reason) {
       f.failures.push(`${at(r)} reported ${o.code} with reason ${kept === undefined ? 'none (the app dropped it or it was absent)' : `"${kept}"`}, but the scenario expects "${expect.reason}"`);

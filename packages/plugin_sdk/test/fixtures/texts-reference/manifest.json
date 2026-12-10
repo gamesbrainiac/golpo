@@ -1,0 +1,13 @@
+{
+  "id": "test.texts.reference",
+  "name": "Texts Reference (TEST ONLY)",
+  "version": "1.0.0",
+  "author": { "name": "Golpo test fixtures", "url": "https://example.org" },
+  "description": "TEST ONLY: a well-behaved texts-only plugin over a tiny synthetic catalogue.",
+  "apiVersion": "1.0",
+  "capabilities": ["texts"],
+  "permissions": {
+    "network": ["catalogue.example.org", "files.example.org"],
+    "secureStorage": false
+  }
+}

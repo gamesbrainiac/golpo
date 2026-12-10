@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "texts": {
+    "query": { "text": "tales", "language": "en" },
+    "pages": 3,
+    "downloads": [
+      { "id": "t1", "format": "epub" },
+      { "id": "t2", "format": "mobi" }
+    ],
+    "notOffered": { "id": "t1", "format": "mobi" }
+  },
+  "errors": [
+    {
+      "entry": "searchTexts",
+      "args": [{ "text": "throttled" }, null],
+      "expect": { "code": "rate-limited", "retryAfterSeconds": 7 }
+    },
+    {
+      "entry": "getTextDownload",
+      "args": ["t3", "txt"],
+      "expect": { "code": "not-entitled", "reason": "not-found" }
+    },
+    {
+      "entry": "searchTexts",
+      "args": [{ "text": "broken" }, null],
+      "expect": { "code": "network" }
+    }
+  ]
+}
