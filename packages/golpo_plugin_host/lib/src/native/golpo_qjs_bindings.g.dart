@@ -65,6 +65,23 @@ external void golpo_qjs_flag_store(ffi.Pointer<ffi.Int32> flag, int value);
 @ffi.Native<
   ffi.Int32 Function(
     ffi.Pointer<golpo_qjs_sandbox>,
+    ffi.Pointer<ffi.Char>,
+    ffi.Size,
+    ffi.Pointer<ffi.Int32>,
+    ffi.Pointer<golpo_qjs_result>,
+  )
+>()
+external int golpo_qjs_inspect_global(
+  ffi.Pointer<golpo_qjs_sandbox> sandbox,
+  ffi.Pointer<ffi.Char> name,
+  int name_len,
+  ffi.Pointer<ffi.Int32> out_kind,
+  ffi.Pointer<golpo_qjs_result> out,
+);
+
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<golpo_qjs_sandbox>,
     ffi.Pointer<golpo_qjs_result>,
   )
 >()
@@ -94,6 +111,9 @@ external int golpo_qjs_run_pending_jobs(
 @ffi.Native<ffi.Int32 Function(ffi.Pointer<golpo_qjs_sandbox>)>()
 external int golpo_qjs_sandbox_fault(ffi.Pointer<golpo_qjs_sandbox> sandbox);
 
+@ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Void>)>()
+external void golpo_qjs_sandbox_finalize(ffi.Pointer<ffi.Void> sandbox);
+
 @ffi.Native<ffi.Int32 Function(ffi.Pointer<golpo_qjs_sandbox>)>()
 external int golpo_qjs_sandbox_free(ffi.Pointer<golpo_qjs_sandbox> sandbox);
 
@@ -116,7 +136,7 @@ external int golpo_qjs_set_cpu_budget(
   int budget_us,
 );
 
-const int GOLPO_QJS_API_VERSION = 2;
+const int GOLPO_QJS_API_VERSION = 3;
 
 const int GOLPO_QJS_DETAIL_ARRAY_HOLE = 7;
 
@@ -165,6 +185,14 @@ const int GOLPO_QJS_E_REJECTED = 13;
 const int GOLPO_QJS_E_STACK = 6;
 
 const int GOLPO_QJS_E_STATE = 11;
+
+const int GOLPO_QJS_GLOBAL_ABSENT = 0;
+
+const int GOLPO_QJS_GLOBAL_ACCESSOR = 2;
+
+const int GOLPO_QJS_GLOBAL_FUNCTION = 1;
+
+const int GOLPO_QJS_GLOBAL_NOT_FUNCTION = 3;
 
 const int GOLPO_QJS_MAX_ARGS = 64;
 

@@ -12,7 +12,6 @@ Feature: Bundle integrity hash
     When the host checks the bundle hash
     Then the host rejects the package with error "package.hash-mismatch"
 
-  @wip @PLG-205
   Scenario: Bundle tampered on device after install
     Given an installed plugin
     And its stored bundle file is modified

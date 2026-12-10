@@ -7,8 +7,8 @@
 /// throws [UnimplementedError], so a scenario that loses its `@wip` tag before
 /// its task lands fails loudly instead of reporting "undefined". The stubs
 /// that remain belong to the unpacked-source (1.14, 1.15, 1.19), sign-in
-/// domain (1.18), reload-integrity (PLG-205) and store-safe (PLG-502, 527)
-/// tasks.
+/// domain (1.18) and store-safe (PLG-502, 527) tasks. The reload-integrity
+/// steps (PLG-205) are real and live in `reload_integrity_steps.dart`.
 library;
 
 import 'dart:convert';
@@ -18,6 +18,7 @@ import 'package:golpo_bdd/plugin_package_fixture.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import 'archive_steps.dart';
+import 'reload_integrity_steps.dart';
 import 'signature_steps.dart';
 
 /// Every step phrase used by `features/plugin-package/`, `{string}` marking
@@ -25,7 +26,6 @@ import 'signature_steps.dart';
 const _pluginPackageSteps = <String>[
   'App Store-safe mode is on',
   'a manifest at {string} that names the bundle {string}',
-  'an installed plugin',
   'an unpacked package directory with files:',
   'an unpacked package is offered',
   'an unpacked package signed by a publisher key the host knows',
@@ -37,9 +37,7 @@ const _pluginPackageSteps = <String>[
   'an unpacked package whose manifest response exceeds 256 KB',
   'it can only be installed as unverified',
   'it can only be installed as unverified, outside App Store-safe mode',
-  'its stored bundle file is modified',
   'nothing is staged',
-  'reinstall is offered',
   'the archive has no signature file',
   'the bundle cannot be found beside it',
   'the files are staged as an archive would be',
@@ -48,14 +46,11 @@ const _pluginPackageSteps = <String>[
   'the host fetches nothing from {string}',
   'the host fetches {string}',
   'the host refuses it with {string}',
-  'the host refuses to load it',
   'the host resolves the bundle',
   'the host stages the unpacked package',
   'the install fails with error {string}',
   'the package is not shown as unverified',
   'the package is treated as unsigned',
-  'the plugin is marked as {string}',
-  'the plugin is next loaded',
   'the plugin\'s sign-in domains record {string}',
   'the request for {string} answers HTTP 503',
   'the request for {string} answers not found',
@@ -67,6 +62,7 @@ const _pluginPackageSteps = <String>[
 void registerPluginPackageSteps(StepRegistry registry) {
   registerArchiveSteps(registry);
   registerSignatureSteps(registry);
+  registerReloadIntegritySteps(registry);
   _registerManifestSteps(registry);
   _registerApiVersionSteps(registry);
   registry

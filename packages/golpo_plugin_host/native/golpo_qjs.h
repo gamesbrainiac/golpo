@@ -114,7 +114,7 @@ extern "C" {
 #endif
 
 /* Version of this C API; bump on any change to a signature or code. */
-#define GOLPO_QJS_API_VERSION 2
+#define GOLPO_QJS_API_VERSION 3
 
 /* Status codes (returned by entry points and stored in golpo_qjs_result.code). */
 #define GOLPO_QJS_OK 0
@@ -180,6 +180,16 @@ extern "C" {
 #define GOLPO_QJS_DETAIL_PROTOTYPE 9   /* object or array with a foreign
                                         * prototype (class instance) */
 #define GOLPO_QJS_DETAIL_UNLISTABLE 10 /* own keys could not be listed */
+
+/* golpo_qjs_inspect_global kinds (API version 3): what an own property of
+ * the global object holds, found exactly as golpo_qjs_call finds a function
+ * and without running any plugin code. */
+#define GOLPO_QJS_GLOBAL_ABSENT 0       /* no own property of that name */
+#define GOLPO_QJS_GLOBAL_FUNCTION 1     /* a data property holding a callable
+                                         * value: golpo_qjs_call can call it */
+#define GOLPO_QJS_GLOBAL_ACCESSOR 2     /* a getter/setter (never invoked) */
+#define GOLPO_QJS_GLOBAL_NOT_FUNCTION 3 /* a data property holding anything
+                                         * else */
 
 /* golpo_qjs_eval flags. */
 #define GOLPO_QJS_EVAL_STRICT 1 /* evaluate the script in strict mode */
@@ -266,6 +276,12 @@ golpo_qjs_sandbox *golpo_qjs_sandbox_new(size_t memory_limit,
  * the same pointer twice is undefined behaviour (best-effort detected). */
 int32_t golpo_qjs_sandbox_free(golpo_qjs_sandbox *sandbox);
 
+/* golpo_qjs_sandbox_free for a Dart NativeFinalizer (API version 3): same
+ * effect, the status ignored (a sandbox busy on another thread is then
+ * leaked rather than freed under it). Never call it on a sandbox that was
+ * already freed: detach the finalizer when freeing explicitly. */
+void golpo_qjs_sandbox_finalize(void *sandbox);
+
 /* The sticky fault of the sandbox (GOLPO_QJS_E_CANCELLED, _CPU_BUDGET,
  * _MEMORY, _STACK or _INTERNAL), GOLPO_QJS_OK while healthy, or
  * GOLPO_QJS_E_INVALID_HANDLE. */
@@ -313,6 +329,20 @@ int32_t golpo_qjs_eval(golpo_qjs_sandbox *sandbox, const char *source,
 int32_t golpo_qjs_call(golpo_qjs_sandbox *sandbox, const char *name,
                        size_t name_len, const char *args_json, size_t args_len,
                        golpo_qjs_result *out);
+
+/*
+ * (API version 3) Stores in *out_kind a GOLPO_QJS_GLOBAL_* kind for the own
+ * property `name` (`name_len` bytes of UTF-8, at most
+ * GOLPO_QJS_MAX_NAME_BYTES) of the global object, looked up through its
+ * property descriptor exactly as golpo_qjs_call looks up the function it
+ * calls: no getter, setter, Proxy trap or other plugin code runs, and
+ * `let`/`const`/`class` bindings are absent. Used by the host to check a
+ * bundle's entry points after evaluation. GOLPO_QJS_OK, or a fault/caller
+ * error with *out_kind left GOLPO_QJS_GLOBAL_ABSENT.
+ */
+int32_t golpo_qjs_inspect_global(golpo_qjs_sandbox *sandbox, const char *name,
+                                 size_t name_len, int32_t *out_kind,
+                                 golpo_qjs_result *out);
 
 /*
  * Runs at most `max_jobs` (> 0) pending promise jobs, under the same cancel

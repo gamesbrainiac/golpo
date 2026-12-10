@@ -96,7 +96,12 @@ static void test_lifecycle(void) {
     CHECK(r.json != NULL && strcmp(r.json, "[1,\"two\",{\"three\":3}]") == 0,
           "json %s", r.json ? r.json : "(null)");
     golpo_qjs_result_free(&r);
-    golpo_qjs_sandbox_free(sb);
+    /* Alternate the two ways a sandbox is released (API version 3). */
+    if (i % 2 == 0) {
+      golpo_qjs_sandbox_free(sb);
+    } else {
+      golpo_qjs_sandbox_finalize(sb);
+    }
   }
   CHECK(golpo_qjs_sandbox_new(1024, 512 << 10, NULL) == NULL, "tiny heap");
   golpo_qjs_result r;
@@ -222,6 +227,38 @@ static void test_calls_and_jobs(void) {
   CHECK(golpo_qjs_call(sb, "echo", 4, "{", 1, &r) ==
             GOLPO_QJS_E_INVALID_ARGUMENT,
         "bad json");
+  golpo_qjs_result_free(&r);
+
+  /* Entry-point inspection (API version 3) never runs the getter. */
+  CHECK(eval(sb,
+             "globalThis.hits = 0; globalThis.notFn = 1;"
+             "Object.defineProperty(globalThis, 'acc',"
+             " { get() { hits++; return echo; } }); 0",
+             &r) == GOLPO_QJS_OK,
+        "inspect setup");
+  golpo_qjs_result_free(&r);
+  struct {
+    const char *name;
+    int32_t kind;
+  } kinds[] = {{"echo", GOLPO_QJS_GLOBAL_FUNCTION},
+               {"acc", GOLPO_QJS_GLOBAL_ACCESSOR},
+               {"notFn", GOLPO_QJS_GLOBAL_NOT_FUNCTION},
+               {"missing", GOLPO_QJS_GLOBAL_ABSENT}};
+  for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); i++) {
+    int32_t kind = -1;
+    CHECK(golpo_qjs_inspect_global(sb, kinds[i].name, strlen(kinds[i].name),
+                                   &kind, &r) == GOLPO_QJS_OK &&
+              kind == kinds[i].kind,
+          "inspect %s: %d", kinds[i].name, kind);
+    golpo_qjs_result_free(&r);
+  }
+  CHECK(golpo_qjs_inspect_global(sb, "echo", 4, NULL, &r) ==
+            GOLPO_QJS_E_INVALID_ARGUMENT,
+        "inspect null kind");
+  golpo_qjs_result_free(&r);
+  CHECK(eval(sb, "hits", &r) == GOLPO_QJS_OK && r.json != NULL &&
+            strcmp(r.json, "0") == 0,
+        "inspect ran the getter %s", r.json ? r.json : "(null)");
   golpo_qjs_result_free(&r);
 
   /* A long message is truncated on a UTF-8 boundary. */

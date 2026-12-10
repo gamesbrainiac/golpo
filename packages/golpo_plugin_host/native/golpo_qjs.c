@@ -1972,6 +1972,10 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_sandbox_free(golpo_qjs_sandbox *sb) {
   return GOLPO_QJS_OK;
 }
 
+GOLPO_QJS_EXPORT void golpo_qjs_sandbox_finalize(void *sandbox) {
+  (void)golpo_qjs_sandbox_free((golpo_qjs_sandbox *)sandbox);
+}
+
 GOLPO_QJS_EXPORT int32_t golpo_qjs_sandbox_fault(golpo_qjs_sandbox *sb) {
   if (!sandbox_valid(sb)) return GOLPO_QJS_E_INVALID_HANDLE;
   return sb->fault;
@@ -1999,6 +2003,60 @@ GOLPO_QJS_EXPORT uint64_t golpo_qjs_cpu_used_us(golpo_qjs_sandbox *sb) {
 
 /* ------------------------------------------------------------------------ */
 /* Entry points. */
+
+/* Looks up the own property `name` of the global object through its
+ * descriptor (no getter, setter or Proxy trap runs: the global object is an
+ * ordinary object) and classifies it. When `fn` is not NULL and the kind is
+ * GOLPO_QJS_GLOBAL_FUNCTION, *fn receives a new reference to the function.
+ * Returns -1 with an exception pending in the context on engine failure. */
+static int lookup_global(golpo_qjs_sandbox *sb, const char *name,
+                         size_t name_len, int32_t *kind, JSValue *fn) {
+  JSContext *ctx = sb->ctx;
+  *kind = GOLPO_QJS_GLOBAL_ABSENT;
+  JSAtom atom = JS_NewAtomLen(ctx, name, name_len);
+  if (atom == JS_ATOM_NULL) return -1;
+  JSValue global = JS_GetGlobalObject(ctx);
+  JSPropertyDescriptor d;
+  int r = JS_GetOwnProperty(ctx, &d, global, atom);
+  JS_FreeAtom(ctx, atom);
+  JS_FreeValue(ctx, global);
+  if (r < 0) return -1;
+  if (r == 1) {
+    if (d.flags & JS_PROP_GETSET) {
+      *kind = GOLPO_QJS_GLOBAL_ACCESSOR;
+    } else if (JS_IsFunction(ctx, d.value)) {
+      *kind = GOLPO_QJS_GLOBAL_FUNCTION;
+      if (fn != NULL) *fn = JS_DupValue(ctx, d.value);
+    } else {
+      *kind = GOLPO_QJS_GLOBAL_NOT_FUNCTION;
+    }
+    JS_FreeValue(ctx, d.value);
+    JS_FreeValue(ctx, d.getter);
+    JS_FreeValue(ctx, d.setter);
+  }
+  return 0;
+}
+
+GOLPO_QJS_EXPORT int32_t golpo_qjs_inspect_global(golpo_qjs_sandbox *sb,
+                                                  const char *name,
+                                                  size_t name_len,
+                                                  int32_t *out_kind,
+                                                  golpo_qjs_result *out) {
+  if (out_kind != NULL) *out_kind = GOLPO_QJS_GLOBAL_ABSENT;
+  int32_t code = enter(sb, out);
+  if (code != GOLPO_QJS_OK) return code;
+  if (name == NULL || name_len == 0 || name_len > GOLPO_QJS_MAX_NAME_BYTES ||
+      out_kind == NULL) {
+    return leave(sb, result_code(out, GOLPO_QJS_E_INVALID_ARGUMENT,
+                                 "invalid inspect arguments"));
+  }
+  int32_t kind = GOLPO_QJS_GLOBAL_ABSENT;
+  if (lookup_global(sb, name, name_len, &kind, NULL) < 0) {
+    return leave(sb, finish_exception(sb, out));
+  }
+  *out_kind = kind;
+  return leave(sb, result_code(out, GOLPO_QJS_OK, NULL));
+}
 
 GOLPO_QJS_EXPORT int32_t golpo_qjs_eval(golpo_qjs_sandbox *sb,
                                         const char *source, size_t source_len,
@@ -2051,24 +2109,12 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_call(golpo_qjs_sandbox *sb,
   JSContext *ctx = sb->ctx;
 
   /* Find the function as an own data property: no getter runs. */
-  JSAtom atom = JS_NewAtomLen(ctx, name, name_len);
-  if (atom == JS_ATOM_NULL) return leave(sb, finish_exception(sb, out));
-  JSValue global = JS_GetGlobalObject(ctx);
-  JSPropertyDescriptor d;
-  int r = JS_GetOwnProperty(ctx, &d, global, atom);
-  JS_FreeAtom(ctx, atom);
-  JS_FreeValue(ctx, global);
-  if (r < 0) return leave(sb, finish_exception(sb, out));
   JSValue fn = JS_UNDEFINED;
-  if (r == 1) {
-    if (!(d.flags & JS_PROP_GETSET) && JS_IsFunction(ctx, d.value)) {
-      fn = JS_DupValue(ctx, d.value);
-    }
-    JS_FreeValue(ctx, d.value);
-    JS_FreeValue(ctx, d.getter);
-    JS_FreeValue(ctx, d.setter);
+  int32_t kind = GOLPO_QJS_GLOBAL_ABSENT;
+  if (lookup_global(sb, name, name_len, &kind, &fn) < 0) {
+    return leave(sb, finish_exception(sb, out));
   }
-  if (JS_IsUndefined(fn)) {
+  if (kind != GOLPO_QJS_GLOBAL_FUNCTION) {
     return leave(sb, result_code(out, GOLPO_QJS_E_NOT_FOUND,
                                  "no global function with that name"));
   }

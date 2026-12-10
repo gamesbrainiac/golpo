@@ -4,6 +4,7 @@ library;
 export 'api_compatibility.dart';
 export 'canonical_json.dart';
 export 'domain_allowlist.dart';
+export 'entry_points.dart';
 export 'host_name.dart';
 export 'manifest_parser.dart'
     show

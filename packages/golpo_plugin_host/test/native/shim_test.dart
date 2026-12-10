@@ -1117,6 +1117,77 @@ void main() {
     });
   });
 
+  group('global inspection (API version 3)', () {
+    int inspect(Sandbox sb, String name, List<int> kind) {
+      final n = NativeBytes(name);
+      final k = calloc<Int32>()..value = -1;
+      final out = calloc<golpo_qjs_result>();
+      try {
+        final code = golpo_qjs_inspect_global(
+          sb.handle,
+          n.chars,
+          n.length,
+          k,
+          out,
+        );
+        kind.add(k.value);
+        return code;
+      } finally {
+        golpo_qjs_result_free(out);
+        calloc.free(out);
+        calloc.free(k);
+        n.free();
+      }
+    }
+
+    test('classifies globals without running any plugin code', () {
+      final sb = _sandbox();
+      expect(
+        sb.eval('''
+              globalThis.hits = 0;
+              function fn() {}
+              globalThis.arrow = async () => 1;
+              globalThis.num = 1;
+              const lexical = function () {};
+              Object.defineProperty(globalThis, 'getter',
+                { get() { hits++; return fn; } });
+              Object.defineProperty(globalThis, 'setter',
+                { set(v) { hits++; } });
+              globalThis.proxied = new Proxy(function () {},
+                { get() { hits++; }, getOwnPropertyDescriptor() { hits++; } });
+              0;
+            ''').code,
+        GOLPO_QJS_OK,
+      );
+      final expected = {
+        'fn': GOLPO_QJS_GLOBAL_FUNCTION,
+        'arrow': GOLPO_QJS_GLOBAL_FUNCTION,
+        'proxied': GOLPO_QJS_GLOBAL_FUNCTION,
+        'num': GOLPO_QJS_GLOBAL_NOT_FUNCTION,
+        'getter': GOLPO_QJS_GLOBAL_ACCESSOR,
+        'setter': GOLPO_QJS_GLOBAL_ACCESSOR,
+        'lexical': GOLPO_QJS_GLOBAL_ABSENT,
+        'missing': GOLPO_QJS_GLOBAL_ABSENT,
+      };
+      for (final MapEntry(:key, :value) in expected.entries) {
+        final kind = <int>[];
+        expect(inspect(sb, key, kind), GOLPO_QJS_OK, reason: key);
+        expect(kind.single, value, reason: key);
+      }
+      expect(sb.eval('hits').value, 0);
+    });
+
+    test('rejects bad arguments and reports faults', () {
+      final sb = _sandbox(budget: const Duration(milliseconds: 20));
+      final kind = <int>[];
+      expect(inspect(sb, '', kind), GOLPO_QJS_E_INVALID_ARGUMENT);
+      expect(kind.single, GOLPO_QJS_GLOBAL_ABSENT);
+      expect(sb.eval('while (true) {}').code, GOLPO_QJS_E_CPU_BUDGET);
+      expect(inspect(sb, 'x', kind), GOLPO_QJS_E_FAULTED);
+      expect(kind.last, GOLPO_QJS_GLOBAL_ABSENT);
+    });
+  });
+
   group('library surface', () {
     test('only golpo_qjs_* symbols are exported and no ambient imports '
         'exist', () {

@@ -51,6 +51,23 @@ const int maxPluginValueBytes = 2 * 1024 * 1024;
 /// Must equal `GOLPO_QJS_MAX_VALUE_DEPTH`.
 const int maxPluginValueDepth = 32;
 
+/// Heap limit of one plugin runtime: 64 MB (plugin-sandbox spec, "Memory
+/// limit"; design D4).
+const int pluginHeapLimitBytes = 64 * 1024 * 1024;
+
+/// JavaScript stack limit of one plugin runtime: 512 KB (design D4), below
+/// the worker thread's native stack.
+const int pluginStackLimitBytes = 512 * 1024;
+
+/// CPU budget of one entry-point invocation, and of evaluating a bundle's
+/// top-level code at load: 2 seconds of interpreter time (plugin-sandbox
+/// spec, "CPU time limit per call" and "Top-level code limited at load").
+const Duration pluginCpuBudget = Duration(seconds: 2);
+
+/// How long a worker isolate asked to dispose of its runtime may take to
+/// exit before it is killed (design D4's 2 second grace).
+const Duration pluginWorkerExitGrace = Duration(seconds: 2);
+
 /// Most array items in such a value: 5,000 array elements (holes included)
 /// summed over the whole value (spec: "5,000 array items"); object
 /// properties do not count and are bounded by [maxPluginValueBytes]. Must
