@@ -1,8 +1,8 @@
 /// The watchdog's building blocks (design D4, "Wall clock"; plugin-sandbox
 /// spec, "Wall-clock call duration limit"): the clock it measures with
 /// ([WatchdogClock], injectable so tests never sleep through a deadline),
-/// the per-call deadline ([CallDeadline], which task 2.19 pauses while a
-/// host-owned sheet waits for the user) and the fault record every runtime
+/// the per-call deadline ([CallDeadline], paused while a host-owned sheet
+/// waits for the user: `HostRequest.pauseForUser`, task 2.19) and the fault record every runtime
 /// reports ([PluginFaultEvent], counted by task 2.8 and logged).
 ///
 /// The watchdog itself runs inside `PluginRuntime` on the main isolate: it
@@ -41,16 +41,39 @@ final class SystemWatchdogClock implements WatchdogClock {
       Timer(duration, callback);
 }
 
+/// What callers outside the runtime may see of a [CallDeadline]
+/// (`PluginRuntime.deadlineOf`, `PluginScheduler.deadlineOf`): read only,
+/// so nothing but the runtime can pause a running call's deadline, and it
+/// does so only for a host request whose service asked
+/// (`HostRequest.pauseForUser`), under [pluginUserWaitCap].
+abstract interface class DeadlineStatus {
+  /// The whole allowance.
+  Duration get limit;
+
+  /// Time left before it expires; frozen while [isPaused].
+  Duration get remaining;
+
+  /// Whether it is paused (a host-owned sheet waits for the user).
+  bool get isPaused;
+
+  /// Whether it passed.
+  bool get hasExpired;
+
+  /// Whether the load or call it guards has ended.
+  bool get isStopped;
+}
+
 /// The wall-clock deadline of one load or call. Starts running when it is
 /// created; the runtime stops it when the load or call ends, and it calls
 /// its expiry handler at most once, only while running.
 ///
-/// [pause] and [resume] are the seam for task 2.19 (a host-owned sheet
-/// waiting for the user): paused time is not counted, and a deadline paused
-/// when it would have expired expires only after [resume] plus whatever was
-/// left. Both are idempotent and do nothing once the deadline has expired
-/// or stopped. The 15 minute cap on a sheet is task 2.19's.
-final class CallDeadline {
+/// [pause] and [resume] are driven by the runtime while a host-owned sheet
+/// waits for the user (task 2.19, `HostRequest.pauseForUser`): paused time
+/// is not counted, and a resumed deadline continues from the time that was
+/// left when it paused (never reset). Both are idempotent and do nothing
+/// once the deadline has expired or stopped. The runtime bounds pauses by
+/// [pluginUserWaitCap].
+final class CallDeadline implements DeadlineStatus {
   /// A deadline of [limit] measured on [clock]; [onExpired] runs once when
   /// it passes.
   CallDeadline(this.limit, this._clock, this._onExpired) : _left = limit {
@@ -58,6 +81,7 @@ final class CallDeadline {
   }
 
   /// The whole allowance, from the deadline table in `policy.dart`.
+  @override
   final Duration limit;
 
   final WatchdogClock _clock;
@@ -75,16 +99,20 @@ final class CallDeadline {
   bool _stopped = false;
 
   /// Whether the deadline is paused.
+  @override
   bool get isPaused => _paused;
 
   /// Whether it passed (the load or call was then cancelled with
   /// `plugin-fault` reason `timeout`).
+  @override
   bool get hasExpired => _expired;
 
   /// Whether the load or call it guards has ended.
+  @override
   bool get isStopped => _stopped;
 
   /// Time left before it expires (zero once expired).
+  @override
   Duration get remaining {
     if (_expired) return Duration.zero;
     final since = _since;

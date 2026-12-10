@@ -147,6 +147,14 @@ const Map<String, Duration> pluginCallDeadlines = {
 Duration pluginCallDeadlineFor(String entryPoint) =>
     pluginCallDeadlines[entryPoint] ?? pluginCallDeadline;
 
+/// Longest a call's wall-clock deadline may stay paused while host-owned
+/// sheets wait for the user: 15 minutes (design D7 "Time"; plugin-sandbox
+/// spec, "Wall-clock call duration limit": "such a sheet closes itself
+/// after 15 minutes"). Counted per call over all its sheets together, so
+/// a plugin cannot chain sheets to stay alive; at the cap the sheets
+/// close and the call ends with `PluginCallCancelled` (not a fault).
+const Duration pluginUserWaitCap = Duration(minutes: 15);
+
 /// Wall-clock deadline of a load: spawning the worker, reading and hashing
 /// the bundle, evaluating its top-level code (itself bounded by
 /// [pluginCpuBudget]) and checking entry points. The spec sets no number;
