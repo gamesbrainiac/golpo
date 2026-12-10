@@ -8276,24 +8276,27 @@ Log:
 - 2026-12-10T18:26:25Z ref-408: done
 
 ### REF-409 Implement the account summary, library listing and entitlement checks with per-account isolation
-status: doing
+status: done
 agent: ref-409
-lease: 2026-12-10T20:23:29Z
 depends: REF-408
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T19:38:29Z
+updated: 2026-12-10T20:06:07Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- library
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test -- library
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T19:35:55Z lead: moved to ready
 - 2026-12-10T19:38:29Z ref-409: claimed
+- 2026-12-10T20:06:06Z ref-409: checked acceptance item 1
+- 2026-12-10T20:06:07Z ref-409: checked acceptance item 2
+- 2026-12-10T20:06:07Z ref-409: library, entitlement, purchase-by-id, isolation tests; 2 scenarios green
+- 2026-12-10T20:06:07Z ref-409: done
 
 ### REF-410 Implement per-purchase key derivation, AES-256-CTR file encryption, ciphertext digests, HMAC-signed expiring URLs and range responses
 status: backlog
@@ -8835,12 +8838,12 @@ Log:
 ### REF-702 Scaffold `docs/plugins/` (README index, STYLE.md, page front matter with `targets`) and the static HTML generator in `packages/plugin_sdk/src/docs/` with an `npm run docs:build` command that fails on missing includes
 status: doing
 agent: ref-702
-lease: 2026-12-10T20:38:21Z
+lease: 2026-12-10T20:54:34Z
 depends: REF-701, REF-102
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-10T19:53:21Z
+updated: 2026-12-10T20:09:34Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.2. Model tier: haiku.
 
@@ -8852,6 +8855,7 @@ Log:
 - 2026-12-10T19:35:55Z lead: moved to ready
 - 2026-12-10T19:38:28Z ref-702: claimed
 - 2026-12-10T19:53:21Z ref-702: heartbeat
+- 2026-12-10T20:09:34Z ref-702: heartbeat
 
 ### REF-703 Implement the sample extractor and runner: sample marks (`run`, `typecheck`, `illustrative`), compile against the SDK types, run on the harness with fixtures, fail on unmarked blocks
 status: backlog
