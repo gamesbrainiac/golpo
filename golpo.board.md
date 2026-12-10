@@ -163,6 +163,8 @@ agents:
   plg-309: { model: opus, role: builder }
   plg-508: { model: sonnet, role: builder }
   plg-509: { model: sonnet, role: builder }
+  plg-413: { model: haiku, role: builder }
+  plg-416: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -5263,17 +5265,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-413 Document host API 1.0 (host members, entry points, data shapes, error codes, limits, versioning rules) in `packages/golpo_plugin_host/doc/host-api-v1.md`
-status: backlog
+status: doing
+agent: plg-413
+lease: 2026-12-10T10:06:59Z
 depends: PLG-411
 group: add-plugin-runtime
 priority: urgent
 tags: model:haiku, m1, entry-point contracts and gateway
+updated: 2026-12-10T09:21:59Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.13. Model tier: haiku.
 
 Acceptance:
 - [ ] `dart run tool/check_api_doc.dart` in packages/golpo_plugin_host, added by this task, finds every host member and entry point named in specs/plugin-host-api in the doc
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T09:21:59Z plg-413: claimed
 
 ### PLG-414 Turn the entry-point @plugin-host-api steps green
 status: backlog
@@ -5519,24 +5527,27 @@ Log:
 - 2026-12-10T08:35:42Z plg-504: done
 
 ### PLG-505 Implement bundled first-party plugin seeding on first launch and "Restore built-in plugins", using a fixture plugin until `add-reference-plugins` supplies real ones
-status: doing
+status: done
 agent: plg-505
-lease: 2026-12-10T09:38:36Z
 depends: PLG-504
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
-updated: 2026-12-10T08:53:36Z
+updated: 2026-12-10T09:24:13Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/bundled_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/bundled_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T08:42:20Z lead: moved to ready
 - 2026-12-10T08:53:36Z plg-505: claimed
+- 2026-12-10T09:24:12Z plg-505: checked acceptance item 1
+- 2026-12-10T09:24:12Z plg-505: checked acceptance item 2
+- 2026-12-10T09:24:13Z plg-505: bundled seeding and restore done, commit 0964c9d
+- 2026-12-10T09:24:13Z plg-505: done
 
 ### PLG-506 Implement the update path shared by bundled-version, link and same-id installs: pinned-key match, unsigned never replacing signed, downgrade refusal, and permission-diff computation (including sign-in domains) that holds the old version until re-consent
 status: done
@@ -5576,17 +5587,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-508 Implement enable/disable with in-flight cancellation, and the "Needs update" state for plugins made incompatible by an app update
-status: backlog
+status: doing
+agent: plg-508
+lease: 2026-12-10T10:05:40Z
 depends: PLG-504, PLG-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
+updated: 2026-12-10T09:20:40Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/state_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T09:20:40Z plg-508: claimed
 
 ### PLG-509 Implement removal: bounded `signOut`, then wipe bundle, KV, secure storage, cookies, settings and logs while keeping downloaded books
 status: backlog
