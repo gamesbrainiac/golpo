@@ -11,6 +11,10 @@ const String pluginFeatureId = 'plugin';
 /// Name of the step that creates `plugin_logs` (feature version 1).
 const String pluginLogsStepName = 'plugin_m0001_logs';
 
+/// Name of the step that creates `plugin_kv` (feature version 2), the
+/// store behind `host.storage` (`PluginStorageService`).
+const String pluginKvStepName = 'plugin_m0002_kv';
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -19,7 +23,8 @@ const String pluginLogsStepName = 'plugin_m0001_logs';
 /// ```
 ///
 /// **Tables.** Version 1 creates `plugin_logs` for the log store
-/// (`PluginLogStore`). Later plugin tables (`plugin_kv`, `plugin_settings`,
+/// (`PluginLogStore`); version 2 creates `plugin_kv` for `host.storage`
+/// (`PluginStorageService`). Later plugin tables (`plugin_kv`, `plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
 /// because the `plugin_` prefix belongs to feature id `plugin`.
 ///
@@ -30,7 +35,7 @@ const String pluginLogsStepName = 'plugin_m0001_logs';
 /// **Books.** Logs reference no book, so there is no `bookTables` entry.
 LibraryFeature pluginLibraryFeature() => LibraryFeature(
   id: pluginFeatureId,
-  tables: const ['plugin_logs'],
+  tables: const ['plugin_logs', 'plugin_kv'],
   steps: [
     LibraryMigrationStep(
       toVersion: 1,
@@ -55,6 +60,20 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
           'CREATE INDEX plugin_logs_by_plugin ON plugin_logs (plugin_id, id)',
         );
       },
+    ),
+    LibraryMigrationStep(
+      toVersion: 2,
+      name: pluginKvStepName,
+      apply: (db) => db.execute(
+        // BINARY collation: keys are case-sensitive and compared exactly.
+        // size_bytes is the entry's quota cost (see `PluginStorageService`).
+        'CREATE TABLE plugin_kv ('
+        'plugin_id TEXT NOT NULL, '
+        'key TEXT NOT NULL, '
+        'value TEXT NOT NULL, '
+        'size_bytes INTEGER NOT NULL, '
+        'PRIMARY KEY (plugin_id, key)) WITHOUT ROWID',
+      ),
     ),
   ],
 );
