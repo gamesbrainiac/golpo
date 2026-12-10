@@ -276,6 +276,7 @@ final class PluginFetchService {
     }
     final noBody =
         parsed.method == 'HEAD' ||
+        // not-a-limit: HTTP statuses without a body (RFC 9110)
         const {204, 205, 304}.contains(response.statusCode);
     final result = <String, Object?>{
       'status': response.statusCode,

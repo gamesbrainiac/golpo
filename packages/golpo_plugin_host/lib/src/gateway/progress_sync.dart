@@ -15,11 +15,9 @@ import 'dart:async';
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../policy.dart';
 import 'gateway_result.dart';
 import 'plugin_gateway.dart';
-
-/// Default wait after a `rate-limited` answer without `retryAfterSeconds`.
-const Duration progressSyncDefaultBackoff = Duration(seconds: 60);
 
 /// One library book that came from a plugin, as the sync sees it.
 final class PluginOwnedBook {
@@ -229,7 +227,7 @@ final class ProgressSyncService {
   }) : _now = now ?? DateTime.now;
 
   /// Rounds of pulling when the plugin keeps returning full pages.
-  static const int maxPullRounds = 20;
+  static const int maxPullRounds = progressSyncMaxPullRounds;
 
   final PluginGateway gateway;
   final OwnedBooksPort books;

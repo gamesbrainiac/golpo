@@ -4,7 +4,9 @@ library;
 import 'dart:typed_data';
 
 final Uint32List _table = () {
+  // not-a-limit: the CRC-32 lookup table has one entry per byte value
   final table = Uint32List(256);
+  // not-a-limit: one entry per byte value
   for (var n = 0; n < 256; n++) {
     var c = n;
     for (var k = 0; k < 8; k++) {

@@ -163,7 +163,9 @@ final class PluginRuntime {
         throw StateError('$m is not a valid host member');
       }
     }
-    if (hostMembers.length > 28) throw StateError('too many host members');
+    if (hostMembers.length > maxAsyncHostMembers) {
+      throw StateError('too many host members');
+    }
   }
 
   final PluginBundle bundle;
@@ -842,9 +844,11 @@ final class PluginRuntime {
       return HostErrorMessage(
         op.id,
         callId: call.id,
-        code: _bounded(error.code, 64),
-        message: _bounded(error.message, 1000),
-        reason: error.reason == null ? null : _bounded(error.reason!, 64),
+        code: _bounded(error.code, maxPluginErrorCodeChars),
+        message: _bounded(error.message, maxHostErrorMessageChars),
+        reason: error.reason == null
+            ? null
+            : _bounded(error.reason!, maxPluginErrorCodeChars),
         retryAfterSeconds: error.retryAfterSeconds,
       );
     }

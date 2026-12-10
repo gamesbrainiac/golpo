@@ -530,12 +530,12 @@ class ArchiveReader {
           total += chunk.length;
           crc.add(chunk);
           hash.add(chunk);
-          if (head.length < _headBytes) {
+          if (head.length < archiveHeadBytes) {
             head.add(
               Uint8List.sublistView(
                 chunk,
                 0,
-                math.min(chunk.length, _headBytes - head.length),
+                math.min(chunk.length, archiveHeadBytes - head.length),
               ),
             );
           }
@@ -636,13 +636,6 @@ class ArchiveReader {
 }
 
 // ------------------------------------------------------------------ helpers
-
-const _headBytes = 512;
-
-/// Input slice fed to the inflater at a time. Deflate expands at most about
-/// 1032:1, and the filter hands output back in bounded chunks, so the budget
-/// check runs at least once per output chunk.
-const _inputSlice = 16 * 1024;
 
 final _flatFileName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
 
@@ -762,6 +755,7 @@ const _forbiddenMagic = <(String, List<int>, int)>[
   ('lz4 stream', [0x04, 0x22, 0x4D, 0x18], 0),
   ('cab archive', [0x4D, 0x53, 0x43, 0x46], 0),
   ('ar archive', [0x21, 0x3C, 0x61, 0x72, 0x63, 0x68, 0x3E, 0x0A], 0),
+  // not-a-limit: offset of the ustar magic in a tar header (POSIX)
   ('tar archive', [0x75, 0x73, 0x74, 0x61, 0x72], 257),
   ('ELF binary', [0x7F, 0x45, 0x4C, 0x46], 0),
   ('Mach-O binary', [0xFE, 0xED, 0xFA, 0xCE], 0),
@@ -973,7 +967,7 @@ class _ZipParser {
     if (nameBytes.length > maxEntryNameBytes) {
       throw PackageException.single(
         _unsafe(
-          latin1.decode(nameBytes.sublist(0, 32)),
+          latin1.decode(nameBytes.sublist(0, archiveDiagnosticNameBytes)),
           'entry name longer than $maxEntryNameBytes bytes',
         ),
       );
@@ -1190,14 +1184,24 @@ class _EntryInflater {
     final start = entry.dataOffset;
     final end = start + entry.compressedSize;
     if (entry.method == _methodStored) {
-      for (var p = start; p < end; p += _inputSlice) {
-        yield Uint8List.sublistView(archive, p, math.min(p + _inputSlice, end));
+      for (var p = start; p < end; p += archiveInflateInputSliceBytes) {
+        yield Uint8List.sublistView(
+          archive,
+          p,
+          math.min(p + archiveInflateInputSliceBytes, end),
+        );
       }
       return;
     }
     final filter = RawZLibFilter.inflateFilter(raw: true);
-    for (var p = start; p < end; p += _inputSlice) {
-      _guard(() => filter.process(archive, p, math.min(p + _inputSlice, end)));
+    for (var p = start; p < end; p += archiveInflateInputSliceBytes) {
+      _guard(
+        () => filter.process(
+          archive,
+          p,
+          math.min(p + archiveInflateInputSliceBytes, end),
+        ),
+      );
       while (true) {
         final out = _guard(() => filter.processed(flush: false));
         if (out == null) break;

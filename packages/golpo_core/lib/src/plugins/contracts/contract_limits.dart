@@ -1,3 +1,5 @@
+import '../strict_manifest_reader.dart' as strict;
+
 /// Bounds applied to everything a plugin returns (task 4.2).
 ///
 /// The spec fixes only a few of these (10 metadata candidates, non-negative
@@ -7,7 +9,7 @@
 /// `sanitizeDisplayText`.
 abstract final class ContractLimits {
   /// Integers must survive a round trip through JSON doubles (2^53 - 1).
-  static const maxSafeInteger = 9007199254740991;
+  static const maxSafeInteger = strict.maxSafeInteger;
 
   /// Most items kept from one `search` page; later items are dropped.
   static const maxSearchItems = 100;
@@ -67,6 +69,13 @@ abstract final class ContractLimits {
 
   /// Issues recorded per result; further ones are only counted.
   static const maxReportedIssues = 100;
+
+  /// Longest timestamp text (`expiresAt`, `updatedAt`) looked at.
+  static const timestampMaxLength = 40;
+
+  /// Longest base64 text of a content key, IV or tag looked at: a 32 byte key
+  /// needs 44 characters.
+  static const maxBase64Chars = 64;
 
   /// Most files in one download descriptor (one per chapter at most
   /// [maxChapters]); more rejects the descriptor.

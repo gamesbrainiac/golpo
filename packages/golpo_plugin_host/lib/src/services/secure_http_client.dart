@@ -453,6 +453,7 @@ const Set<String> allowedMethods = {
   'PUT',
 };
 
+// not-a-limit: HTTP redirect statuses (RFC 9110)
 const Set<int> _redirectStatuses = {301, 302, 303, 307, 308};
 
 /// Headers describing a body, dropped when a redirect turns the request
@@ -475,8 +476,8 @@ final _headerValue = RegExp(r'^[\t\x20-\x7E]*$');
 /// [DomainAllowlist.allowsUrl]).
 final _ambiguousUrlText = RegExp(r'[\\\s\x00-\x1F\x7F]');
 
+// not-a-limit: the HTTPS port
 const _httpsPort = 443;
-const _gzipSlice = 4096;
 
 /// A secure HTTP client for one plugin: every request it sends is limited
 /// to [allowlist]. Holds no connection or state between requests.
@@ -579,7 +580,9 @@ final class SecureHttpClient {
         );
       }
       final next = _checkRedirectTarget(uri, locations.single);
+      // not-a-limit: HTTP redirect statuses that switch the method to GET
       if ((status == 303 && method != 'GET' && method != 'HEAD') ||
+          // not-a-limit: HTTP statuses 301 and 302 switch POST to GET
           ((status == 301 || status == 302) && method == 'POST')) {
         method = 'GET';
         body = null;
@@ -764,7 +767,9 @@ final class SecureHttpClient {
     // HEAD, 204 and 304 responses have no body whatever Content-Length says.
     final bodiless =
         method == 'HEAD' ||
+        // not-a-limit: HTTP statuses without a body (RFC 9110)
         response.statusCode == 204 ||
+        // not-a-limit: HTTP statuses without a body (RFC 9110)
         response.statusCode == 304;
     if (encodings.isEmpty) {
       gzipped = false;
@@ -1152,9 +1157,13 @@ final class _Body {
     try {
       if (_gzipped) {
         _decoder ??= gzip.decoder.startChunkedConversion(_CountingSink(this));
-        for (var i = 0; i < data.length && !_closed; i += _gzipSlice) {
-          final end = i + _gzipSlice < data.length
-              ? i + _gzipSlice
+        for (
+          var i = 0;
+          i < data.length && !_closed;
+          i += fetchGzipInputSliceBytes
+        ) {
+          final end = i + fetchGzipInputSliceBytes < data.length
+              ? i + fetchGzipInputSliceBytes
               : data.length;
           _decoder!.addSlice(data, i, end, false);
         }

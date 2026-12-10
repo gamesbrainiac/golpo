@@ -81,6 +81,7 @@ import '../install/ed25519_strict.dart';
 import '../install/package_integrity.dart';
 import '../install/publisher_keys.dart';
 import '../install/signature_file.dart';
+import '../policy.dart';
 import 'first_party_keys.dart';
 
 /// Path of the revocation list inside `packages/golpo_plugin_host/`.
@@ -98,24 +99,6 @@ const revocationListVersion = 1;
 
 /// Bytes signed before the canonical list (domain separation).
 const revocationSignaturePrefix = 'golpo-revocation-list-v1\n';
-
-/// Largest accepted list file.
-const maxRevocationListBytes = 256 * 1024;
-
-/// Most entries of all kinds together.
-const maxRevocationEntries = 4096;
-
-/// Most versions one plugin entry may list.
-const maxRevokedVersionsPerPlugin = 64;
-
-/// Longest accepted `reason`, in characters (Unicode code points).
-const maxRevocationReasonLength = 200;
-
-/// Largest accepted `sequence`.
-const maxRevocationSequence = 0x7fffffff;
-
-/// Nesting of the format: file, list, entry array, entry, versions.
-const _maxDepth = 5;
 
 /// Why a revocation list is not used. Fixed values the app can log and
 /// show; never content from the file.
@@ -281,7 +264,7 @@ final class RevocationList {
       json = decodeStrictJson(
         bytes,
         maxBytes: maxRevocationListBytes,
-        maxDepth: _maxDepth,
+        maxDepth: maxRevocationListDepth,
       );
     } on StrictJsonException {
       bad('the list file is not strict JSON within the size limit');

@@ -147,14 +147,13 @@ bool secretEligible(String value) =>
     value.length <= maxRedactedSecretChars &&
     !redactionMarker.contains(value);
 
-const int _maxJsonLeaves = 32;
-const int _maxJsonLeafDepth = 16;
-
 /// The eligible string leaves of [text] when it is a JSON object or array.
 List<String> _jsonLeaves(String text) {
   final t = text.trimLeft();
   if (t.isEmpty || (t[0] != '{' && t[0] != '[')) return const [];
-  if (text.length > 16 * maxRedactedSecretChars) return const [];
+  if (text.length > redactionJsonSecretFactor * maxRedactedSecretChars) {
+    return const [];
+  }
   Object? decoded;
   try {
     decoded = jsonDecode(text);
@@ -163,7 +162,10 @@ List<String> _jsonLeaves(String text) {
   }
   final out = <String>[];
   void walk(Object? v, int depth) {
-    if (out.length >= _maxJsonLeaves || depth > _maxJsonLeafDepth) return;
+    if (out.length >= redactionMaxJsonLeaves ||
+        depth > redactionMaxJsonLeafDepth) {
+      return;
+    }
     switch (v) {
       case final String s:
         final n = normaliseUtf16(s);

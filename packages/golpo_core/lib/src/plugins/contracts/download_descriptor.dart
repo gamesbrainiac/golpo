@@ -520,9 +520,6 @@ _BytesOutcome _bytesField(Object? value, int length) {
   return decodeContentKeyBytes(value, length);
 }
 
-/// Longest base64 text looked at: a 32 byte key needs 44 characters.
-const _maxBase64Chars = 64;
-
 final _base64Text = RegExp(
   r'^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$',
 );
@@ -538,7 +535,7 @@ final _base64Text = RegExp(
   String text,
   int length,
 ) {
-  if (text.length > _maxBase64Chars) {
+  if (text.length > ContractLimits.maxBase64Chars) {
     return (bytes: null, reason: ContractReason.tooLong);
   }
   if (!_base64Text.hasMatch(text)) {

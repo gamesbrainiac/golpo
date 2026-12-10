@@ -54,6 +54,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../install/package_verifier.dart';
 import '../install/publisher_keys.dart';
+import '../policy.dart';
 import 'first_party_keys.dart';
 import 'key_rotation.dart';
 

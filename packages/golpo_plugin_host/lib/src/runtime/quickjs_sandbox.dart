@@ -269,7 +269,7 @@ final class QuickJsSandbox implements Finalizable {
   }
 
   /// Runs up to [max] pending jobs; returns the result and the count run.
-  (SandboxResult, int) runJobs([int max = 1 << 20]) {
+  (SandboxResult, int) runJobs([int max = pluginMaxJobsPerRun]) {
     final executed = calloc<Int32>();
     try {
       final r = _run(

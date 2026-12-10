@@ -61,9 +61,6 @@ import 'gateway_result.dart';
 import 'progress_sync.dart' show SyncConnectivity;
 import 'spend_confirmation.dart';
 
-/// How many issue paths a dropped-items log entry lists.
-const int gatewayLoggedIssuePaths = 5;
-
 /// Typed, capability-gated access to plugins.
 final class PluginGateway {
   /// [scheduler] runs the calls; [plugins] says what each plugin declares;
@@ -355,7 +352,10 @@ final class PluginGateway {
     pluginId,
     'pullProgress',
     PluginCapability.progressSync,
-    problem: since != null && (since.year < 1000 || since.year > 2999)
+    problem:
+        since != null &&
+            (since.year < ContractLimits.minYear ||
+                since.year > ContractLimits.maxYear)
         ? const ArgumentProblem('since')
         : null,
     args: () => [since == null ? null : encodeTimestamp(since)],
@@ -483,7 +483,9 @@ final class PluginGateway {
             pluginId: pluginId,
             entryPoint: entryPoint,
             reason: 'back-off',
-            retryAfterSeconds: (remaining.inMilliseconds / 1000).ceil(),
+            retryAfterSeconds:
+                (remaining.inMilliseconds / Duration.millisecondsPerSecond)
+                    .ceil(),
             pluginSuspended: scheduler.suspensionOf(pluginId) != null,
             suspensionReason: scheduler.suspensionOf(pluginId)?.reason,
           ),
