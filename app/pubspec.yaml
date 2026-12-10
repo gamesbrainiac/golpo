@@ -54,9 +54,20 @@ dependencies:
   # Plugin secure storage (design D6, PLG-307). Pinned: newest release at
   # least 14 days old when added (11.2.0, published 2026-09-16).
   flutter_secure_storage: 11.2.0
+  # Plugin sign-in (design D7, PLG-408); review in docs/third-party-native.md.
+  # The system authentication session: 6.1.0, published 2026-11-22 (18 days
+  # old when added; the 5.x line does not build against material_ui).
+  flutter_web_auth_2: 6.1.0
+  flutter_web_auth_2_platform_interface: 6.0.0
+  # The isolated sign-in web view: first-party, 4.14.1 published 2026-07-07.
+  webview_flutter: 4.14.1
+  webview_flutter_android: 4.14.1
+  webview_flutter_wkwebview: 3.27.2
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to

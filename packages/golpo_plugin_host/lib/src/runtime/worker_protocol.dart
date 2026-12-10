@@ -144,6 +144,9 @@ sealed class WorkerMessage {
         expectedSha256: field<String>('sha256'),
         entryPoints: field<List<Object?>>('entryPoints').cast<String>(),
         hostMembers: field<List<Object?>>('hostMembers').cast<String>(),
+        hostValues: Map.unmodifiable(
+          field<Map<Object?, Object?>>('hostValues').cast<String, String>(),
+        ),
         apiVersion: field<String>('apiVersion'),
         limits: SandboxLimits(
           memoryBytes: field<int>('memoryBytes'),
@@ -239,7 +242,8 @@ final class WorkerHello extends WorkerMessage {
 
 /// Main to worker: read the bundle at [bundlePath], check its SHA-256
 /// against [expectedSha256], create the sandbox under [limits], install the
-/// frozen `host` object (the `log.*` members plus [hostMembers], with
+/// frozen `host` object (the `log.*` members plus [hostMembers] and
+/// [hostValues], with
 /// `host.apiVersion` [apiVersion] and `host.PluginError`), evaluate
 /// the bundle once and check that every one of [entryPoints] is a function.
 /// [cancelFlagAddress] is the native int32 cancel flag the main isolate owns
@@ -255,6 +259,7 @@ final class LoadRequest extends WorkerMessage {
     required this.cancelFlagAddress,
     required this.apiVersion,
     this.hostMembers = const [],
+    this.hostValues = const {},
   });
 
   final String bundlePath;
@@ -268,6 +273,10 @@ final class LoadRequest extends WorkerMessage {
   /// The plugin's negotiated API version (`major.minor`), shown to it as
   /// `host.apiVersion`.
   final String apiVersion;
+
+  /// The read-only string members granted to the plugin besides
+  /// `apiVersion` (`auth.callbackUrl`), defined after [hostMembers].
+  final Map<String, String> hostValues;
   final SandboxLimits limits;
   final int cancelFlagAddress;
 
@@ -280,6 +289,7 @@ final class LoadRequest extends WorkerMessage {
     'sha256': expectedSha256,
     'entryPoints': entryPoints,
     'hostMembers': hostMembers,
+    'hostValues': hostValues,
     'apiVersion': apiVersion,
     'memoryBytes': limits.memoryBytes,
     'stackBytes': limits.stackBytes,

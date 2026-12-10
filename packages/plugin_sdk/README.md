@@ -2,9 +2,10 @@
 
 Tools for writing Golpo plugins: types, a test harness and the `golpo-plugin` CLI.
 
-This package is a scaffold. Only the CLI dispatcher exists: `--help` and `--version` work, and
-the commands `init`, `validate`, `build`, `keygen`, `sign`, `pack`, `verify` and `test` exit with
-code 2 and "command not implemented yet" until their tasks land.
+This package is being built task by task. `--help`, `--version`, `keygen` and `sign` work; the
+other commands (`init`, `validate`, `build`, `pack`, `verify`, `test`) exit with code 2 and
+"command not implemented yet" until their tasks land. Exit codes: 0 success, 1 the command failed,
+2 usage error.
 
 ## Development
 
@@ -32,3 +33,48 @@ on an unknown `format` or a missing key.
 
 `src/testing/vectors.ts` loads the language-neutral vectors in `tools/plugin-fixtures/vectors/`
 (internal and test-only: they are not shipped in the package). `make setup` installs the dependencies.
+
+## Signing (`keygen`, `sign`)
+
+```sh
+golpo-plugin keygen --out ~/keys/my-plugin.key   # private key (0600) + my-plugin.key.pub (key id)
+golpo-plugin sign path/to/unpacked --key ~/keys/my-plugin.key
+GOLPO_PLUGIN_KEY="$(cat ~/keys/my-plugin.key)" golpo-plugin sign path/to/unpacked   # CI secret
+```
+
+- **What is signed**: the RFC 8785 (JCS) canonical form of `manifest.json` as the app's strict
+  reader decodes it, every member included, as UTF-8. The bundle and icon are bound through
+  `bundle.sha256` and `icon.sha256` inside it. `sign` checks those hashes against the files beside
+  the manifest, adds `"keyId"` to the manifest when it has none (rewriting it as two-space JSON),
+  refuses a manifest that names another key, and writes `signature` beside it:
+  `{"keyId":"ed25519:<43 base64url>","alg":"ed25519","sig":"<86 base64url>"}` (64-byte Ed25519
+  signature, unpadded base64url, no newline), byte for byte what the app writes and reads.
+- **Key id**: `ed25519:` + the 32-byte public key in unpadded base64url (self-certifying).
+- **Key formats**: PKCS#8 PEM (what `keygen` and `openssl genpkey -algorithm ed25519` write) or the
+  32-byte seed as 64 lowercase hex digits (the `--seed-file` format of
+  `tools/plugin-fixtures/bin/sign_revocation_list.dart`). Encrypted PEM is not supported.
+- **Key sources**: `--key <file>` or the `GOLPO_PLUGIN_KEY` environment variable holding the key
+  file's contents (an empty variable counts as unset; giving both is an error). There is no
+  option that takes key material: it would land in shell history and process listings.
+- **Hygiene**: `keygen` creates the key with an exclusive, no-follow open and mode 0600, never
+  replaces an existing file or symlink, and needs an explicit `--out`. `sign` refuses a key file
+  that group or others can read or write and prints the `chmod 600` that fixes it. No output,
+  warning or error contains key material (errors are fixed text plus paths, modes and key ids;
+  a path that does not exist is not repeated, in case it is a key pasted where a path belongs;
+  unknown options are named only when they look like option names, and their values never). Key bytes
+  are handled in Buffers that are zeroed after use; this is best effort: Node keeps its own copy
+  inside the KeyObject, and a key read from the environment is a string that cannot be cleared.
+  Nothing is written to temporary files.
+- **Windows**: POSIX modes do not exist there. `keygen` warns that the file's permissions are not
+  restricted and `sign` warns that they are not checked; keep keys in a folder only you can read.
+- Signing `.golpo` archives arrives with `pack` (task 1.9). Full manifest validation is `validate`
+  (task 1.6); `sign` checks only what the signature depends on.
+- Crypto is Node's built-in `node:crypto` (Ed25519 key generation, PKCS#8/SPKI DER, `sign(null, …)`
+  are all available in the declared minimum, Node 22.13).
+
+Agreement with the app is tested both ways: `test/sign.test.ts` runs the shared
+`tools/plugin-fixtures/vectors/canonical.json` (RFC 8785 cases checked against the Dart host when
+generated, and the host's canonical SHA-256 of every `manifest.json` case) and re-signs every
+committed fixture package byte for byte; `test/fixtures/sdk-signed/` is signed by the SDK and
+verified by the app's installer (`packages/golpo_plugin_host/test/install/sdk_signed_sample_test.dart`).
+`npm run fixtures:sdk-sample` regenerates it.

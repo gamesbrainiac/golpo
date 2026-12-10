@@ -295,6 +295,27 @@ final class QuickJsSandbox implements Finalizable {
     }
   }
 
+  /// Defines the read-only string member [name] (such as
+  /// `auth.callbackUrl`) with [value] (printable ASCII, at most
+  /// `GOLPO_QJS_MAX_HOST_VALUE_BYTES` bytes) before [installHost] (status
+  /// code).
+  int defineHostValue(String name, String value) {
+    final n = NativeBytes(name);
+    final v = NativeBytes(value);
+    try {
+      return golpo_qjs_host_define_value(
+        _live,
+        n.chars,
+        n.length,
+        v.chars,
+        v.length,
+      );
+    } finally {
+      n.free();
+      v.free();
+    }
+  }
+
   /// Installs the frozen `host` global with the defined members,
   /// `host.apiVersion` ([apiVersion], the plugin's negotiated API version
   /// such as `1.0`) and `host.PluginError`; before any plugin code runs.

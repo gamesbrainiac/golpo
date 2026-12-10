@@ -28,7 +28,7 @@ void main() {
       await theSigninPageNavigatesToTheDomain(tester, 'elsewhere.example');
       await theSheetShowsTheDomainInItsAddressBar(tester, 'elsewhere.example');
       await noCookiesForThatDomainAreReturnedToThePlugin(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Sign-in sheet is accessible''', (tester) async {
       await anAccountPluginWithTheSigninDomain(
         tester,

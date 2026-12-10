@@ -495,6 +495,24 @@ static golpo_qjs_sandbox *host_sandbox(uint64_t budget_us) {
   CHECK(golpo_qjs_host_define(sb, "apiVersion.x", 12, GOLPO_QJS_HOST_ASYNC) ==
             GOLPO_QJS_E_INVALID_ARGUMENT,
         "reserved apiVersion");
+  /* API version 7: read-only string values. */
+  CHECK(golpo_qjs_host_define(sb, "auth.url", 8, GOLPO_QJS_HOST_VALUE) ==
+            GOLPO_QJS_E_INVALID_ARGUMENT,
+        "value kind through define");
+  CHECK(golpo_qjs_host_define_value(sb, "auth.url", 8, "a\nb", 3) ==
+            GOLPO_QJS_E_INVALID_ARGUMENT,
+        "value with a control character");
+  {
+    char big[GOLPO_QJS_MAX_HOST_VALUE_BYTES + 1];
+    memset(big, 'x', sizeof big);
+    CHECK(golpo_qjs_host_define_value(sb, "auth.url", 8, big, sizeof big) ==
+              GOLPO_QJS_E_INVALID_ARGUMENT,
+          "value too long");
+    CHECK(golpo_qjs_host_define_value(sb, "auth.url", 8, big,
+                                      GOLPO_QJS_MAX_HOST_VALUE_BYTES) ==
+              GOLPO_QJS_OK,
+          "value at the limit");
+  }
   golpo_qjs_result r;
   CHECK(golpo_qjs_host_install(sb, "1.x", 3, &r) ==
             GOLPO_QJS_E_INVALID_ARGUMENT,

@@ -176,10 +176,13 @@ async function getDownload(id) {
 - Errors: `auth-required`, for example with reason `cancelled` when the
   user closes the sheet (the spec's example). Any other of the five
   codes.
-- Deadline: 120 seconds (section 6).
-- **Not implemented yet in the host** for its normal path. The
-  fixture's `signIn` calls `host.auth.openSignIn`, and that member has
-  no handler yet (section 3.6).
+- Deadline: 120 seconds (section 6). The deadline is paused while the
+  sign-in sheet of `host.auth.openSignIn` waits for the user, for at
+  most 15 minutes per call (section 3.6).
+- The usual body calls `host.auth.openSignIn` with an authorization URL
+  whose redirect address is `host.auth.callbackUrl`, exchanges the
+  returned `code` for tokens with `host.fetch`, and keeps the tokens in
+  `host.secureStorage`.
 
 ### `signOut()`
 
@@ -373,14 +376,14 @@ The member table is in
 | `host.storage.get`, `host.storage.set`, `host.storage.remove`, `host.storage.keys` | async | 1.0 | Always |
 | `host.secureStorage.get`, `host.secureStorage.set`, `host.secureStorage.remove` | async | 1.0 | `permissions.secureStorage` is `true` |
 | `host.auth.openSignIn` | async | 1.0 | The `account` capability is declared |
+| `host.auth.callbackUrl` | value (string) | 1.0 | The `account` capability is declared |
 | `host.settings.get`, `host.settings.all` | async | 1.0 | Always |
 
 A member that is not granted does not exist on `host`. Reading it
 gives `undefined`.
 
-`host.auth.callbackUrl` is not in the table. The code comment says it
-comes with the sign-in task (PLG-408). It is **Not implemented yet in
-the host**. Section 3.6 describes it.
+`host.auth.callbackUrl` is a read-only string, not a function
+(section 3.6).
 
 The table check (`HostApiSurface.problems()`) requires `apiVersion`,
 `PluginError` and the four log members to exist since 1.0 for every
@@ -584,29 +587,107 @@ await host.storage.set('searchCount', searches);
 
 ### 3.6 `host.auth`
 
-**Not implemented yet in the host.** The member table grants
-`host.auth.openSignIn` to plugins that declare `account`. No handler for
-it exists on `main` (the only references are comments). The behaviour
-of a call is Not specified in the code.
+`host.auth` exists only for plugins that declare the `account`
+capability (and so `permissions.signIn`, section 7.2). For any other
+plugin `host.auth` is `undefined`. The service is
+`packages/golpo_plugin_host/lib/src/services/sign_in_service.dart`; the
+sheet is the app's (`app/lib/features/plugins/sign_in/`).
 
-The spec describes this contract (not yet built):
+**`host.auth.callbackUrl`** is a read-only string: the only address that
+completes a sign-in sheet of this plugin. Send it to the store as the
+OAuth redirect address.
 
-- `host.auth.openSignIn({ url, captureCookies })` opens a host-owned
-  sign-in sheet. The URL must be HTTPS and must be on the plugin's
-  `permissions.signIn` hosts (section 7). Otherwise the call rejects
-  with `plugin-fault` reason `sign-in-domain-not-allowed`. This reason
-  does not exist in the code yet.
-- It resolves to `{ callbackUrl, cookies }` when navigation reaches
-  `host.auth.callbackUrl`. The plugin never sees the typed username or
-  password.
-- The user can close the sheet. The call then rejects with
-  `auth-required` reason `cancelled`.
-- Unverified account plugins show a host warning before each sheet.
+| Flavour | `host.auth.callbackUrl` |
+| --- | --- |
+| store (`GOLPO_STORE_SAFE=true`) | `golpo-plugin://callback/<plugin id>` |
+| open | `golpo-open-plugin://callback/<plugin id>` |
 
-`host.auth.callbackUrl` (**Not implemented yet in the host**) is spec'd
-as a read-only value. It is `golpo-plugin://callback/<plugin id>` in
-the store flavour, and `golpo-open-plugin://callback/<plugin id>` in
-the open flavour.
+For example `golpo-open-plugin://callback/org.example.store`. Plugin
+ids need no encoding. Each flavour registers only its own scheme, so
+two installed flavours never receive each other's callbacks.
+
+**`host.auth.openSignIn({ url, captureCookies })`** opens a host-owned
+sign-in sheet and resolves with `{ callbackUrl, cookies }`.
+
+- Arguments: one object whose only keys are `url` and `captureCookies`.
+  Any other key, a second argument or a wrong type is refused with
+  `plugin-fault` reason `invalid-argument`.
+  - `url`: a string of at most 4096 characters (`signInMaxUrlChars`).
+    It must be `https`, on port 443, without userinfo, and its host
+    must be exactly one of `permissions.signIn` (no subdomain, no
+    wildcard). Otherwise the call rejects with `plugin-fault` reason
+    `sign-in-domain-not-allowed` and no sheet opens.
+  - `captureCookies` (optional): a list of at most 16 distinct cookie
+    names (`signInMaxCookieNames`), each an RFC 6265 token of at most
+    256 characters. The names apply to every `permissions.signIn` host.
+- Two kinds of sheet:
+  - No `captureCookies` (absent, `null` or empty): the platform's
+    authentication session (ASWebAuthenticationSession on iOS, a Custom
+    Tab on Android). The page runs in the system browser; Golpo never
+    sees it. `cookies` is always empty.
+  - `captureCookies` given: Golpo's isolated in-app web view. Its data
+    store is wiped before and after every sheet and is never shared with
+    the browser or other plugins. It has no JavaScript channel, injected
+    script or message handler, and a host-drawn domain bar shows the
+    page's domain at all times. Navigation is `https` only; the page may
+    move to another domain (an identity provider), which the domain bar
+    shows. Downloads, pop-up windows, other URL schemes, camera,
+    microphone and location requests, HTTP authentication dialogs and
+    invalid certificates are refused.
+- Result, only when the page navigates to this plugin's
+  `host.auth.callbackUrl` (scheme and `callback` compared without
+  case, the path exactly; a trailing slash, another plugin's id or
+  another flavour's scheme does not complete the sheet):
+  - `callbackUrl`: that URL with its query and fragment, as the page
+    sent it, at most 8192 characters (`signInMaxCallbackUrlChars`).
+  - `cookies`: a list of `{ name, value, domain }`, only for the names
+    you asked for and only on your `permissions.signIn` hosts (`domain`
+    is that host), one per name and host, at most 64
+    (`signInMaxCapturedCookies`). `HttpOnly` and `Secure` cookies are
+    included. The cookies are also put in your cookie jar, so
+    `host.fetch` sends them.
+  - Nothing else: no page content, no other cookie, no other URL, never
+    what the user typed.
+- Errors:
+  - The user closed the sheet, or the call was cancelled or timed out
+    while it was open: `auth-required` reason `cancelled`.
+  - No sheet could be shown: `auth-required` reason
+    `sign-in-unavailable`.
+  - Another sign-in sheet is open (one at a time in the app):
+    `rate-limited` reason `sign-in-busy`, retry after 1 second.
+- Time: the call's deadline is paused while the sheet waits for the
+  user, for at most 15 minutes per call (`pluginUserWaitCap`). Then
+  the sheet closes and the call ends as cancelled.
+- Unverified account plugins will show a host warning before each
+  sheet (**Not implemented yet in the host**, task 4.21).
+- Secrets: the callback URL, its parameter values and every captured
+  cookie value are hidden in your logs.
+
+**Your part of the security.** A Custom Tab returns the callback through
+the system: on Android another app can register the same custom scheme
+and, rarely, be offered the redirect. Always send an OAuth `state` and a
+PKCE `code_challenge`, and check `state` before you use `code`.
+
+```js
+async function signIn() {
+  const state = randomToken();
+  const verifier = randomToken();
+  const r = await host.auth.openSignIn({
+    url: 'https://login.example.org/authorize?' + query({
+      client_id: 'golpo',
+      redirect_uri: host.auth.callbackUrl,
+      state: state,
+      code_challenge: await s256(verifier),
+      code_challenge_method: 'S256',
+    }),
+  });
+  const params = new URL(r.callbackUrl).searchParams;
+  if (params.get('state') !== state) {
+    throw new host.PluginError('auth-required', 'Sign-in was interrupted');
+  }
+  // exchange params.get('code') and the verifier with host.fetch
+}
+```
 
 ### 3.7 `host.secureStorage`
 
@@ -1092,6 +1173,7 @@ see them in `code` and `reason`, and can rethrow them.
 | `unsupported-cipher` | A content key uses a scheme the host does not support |
 | `invalid-output` | An entry point result was refused |
 | `invalid-method` | `acquire` was called with a method other than the confirmed one (the plugin is not called) |
+| `sign-in-domain-not-allowed` | `host.auth.openSignIn` was given a URL that is not `https` on a `permissions.signIn` host (no sheet opens) |
 | `exception` | A thrown value that is not a valid `PluginError` |
 | `cpu-limit` | The call used more than 2 seconds of CPU |
 | `timeout` | The call exceeded its wall-clock deadline |
@@ -1108,6 +1190,14 @@ see them in `code` and `reason`, and can rethrow them.
 | `queue-full` | With one call running, 4 more may wait (`pluginMaxQueuedCalls`). A further call fails. The retry hint is 1 second (`pluginQueueRetryAfterSeconds`) |
 | `queue-wait` | A call waited in the queue longer than 60 seconds (`pluginQueueWaitLimit`) |
 | `back-off` | The host has not called this text entry point again yet (section 2, texts) |
+| `sign-in-busy` | Another sign-in sheet is open. Retry after 1 second |
+
+**`auth-required`**
+
+| Reason | Meaning |
+| --- | --- |
+| `cancelled` | The user closed the sign-in sheet, or the call ended while it was open |
+| `sign-in-unavailable` | No sign-in sheet could be shown |
 
 **`not-entitled`**: the reason `not-found` can come from the plugin, as
 in the fixture.
@@ -1254,6 +1344,19 @@ Spec and code disagree on the text size unit. The spec says 100 MB. The
 code uses 100 MiB, and its comment says the spec does not say which
 megabyte it means.
 
+### 6.7 Sign-in
+
+| Limit | Value | Unit | Constant (file) |
+| --- | --- | --- | --- |
+| Sign-in start URL | 4096 | characters | `signInMaxUrlChars` (`policy.dart`) |
+| Callback URL returned | 8192 | characters | `signInMaxCallbackUrlChars` (`policy.dart`) |
+| Cookie names per call | 16 | names | `signInMaxCookieNames` (`policy.dart`) |
+| Cookie name | 256 | characters | `signInMaxCookieNameChars` (`policy.dart`) |
+| Cookies returned | 64 | cookies | `signInMaxCapturedCookies` (`policy.dart`) |
+| Cookie name and value | 4096 | UTF-8 bytes | `cookieMaxNameValueBytes` (`policy.dart`) |
+| Time a call may wait for the user | 15 | minutes | `pluginUserWaitCap` (`policy.dart`) |
+| Sheets open at once | 1 | sheet | (one sheet per app) |
+
 ## 7. Manifest permissions that affect the API
 
 The full manifest rules are in the package spec,
@@ -1277,8 +1380,8 @@ this list.
 A list of exact host names. It is required, and must not be empty, when
 the plugin declares the `account` capability. The key must be absent
 otherwise. Each entry must also be matched by a `permissions.network`
-entry. At most 64 entries are allowed. Sign-in itself is
-**Not implemented yet in the host** (section 3.6).
+entry. At most 64 entries are allowed. `host.auth.openSignIn` opens
+only these hosts and captures cookies only from them (section 3.6).
 
 ### 7.3 `permissions.secureStorage`
 
