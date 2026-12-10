@@ -444,6 +444,11 @@ async function getDownload(id) { return await host.fetch('d'); }
       await d.waitFor(1);
       final fetch = d.requests.single;
       expect(rt.pendingHostRequests, 1);
+      // The request arrives while the worker is still finishing that turn
+      // of plugin code. Let it go idle (real time; the deadline runs on the
+      // fake clock), or the timeout would interrupt running code and the
+      // runtime would rightly be discarded.
+      await Future<void>.delayed(const Duration(milliseconds: 500));
       clock.advance(const Duration(seconds: 29, milliseconds: 999));
       expect(fetch.cancellation.isCancelled, isFalse);
       clock.advance(const Duration(milliseconds: 1));
