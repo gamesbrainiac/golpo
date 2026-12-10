@@ -99,6 +99,7 @@ agents:
   ply-114: { model: opus, role: builder }
   ply-302: { model: sonnet, role: builder }
   lib-217: { model: opus, role: builder }
+  ply-303: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2685,12 +2686,12 @@ Log:
 ### PLY-203 Implement the audio_service handler with media session metadata, cover art and skip actions
 status: doing
 agent: ply-203
-lease: 2026-12-10T01:42:16Z
+lease: 2026-12-10T02:03:40Z
 depends: PLY-113, PLY-202
 group: add-playback
 priority: urgent
 tags: model:opus, m1, background playback
-updated: 2026-12-10T00:57:16Z
+updated: 2026-12-10T01:18:40Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.3. Model tier: opus.
 
@@ -2701,6 +2702,7 @@ Acceptance:
 Log:
 - 2026-12-10T00:52:06Z lead: moved to ready
 - 2026-12-10T00:57:16Z ply-203: claimed
+- 2026-12-10T01:18:40Z ply-203: heartbeat
 
 ### PLY-204 Implement focus and interruption handling, becoming-noisy pause and silent-switch and mixing settings via audio_session
 status: backlog
@@ -2879,17 +2881,24 @@ Log:
 - 2026-12-10T01:16:48Z ply-302: done
 
 ### PLY-303 Build the scrubber with drag preview, elapsed, remaining and left-in-book times
-status: backlog
+status: doing
+agent: ply-303
+lease: 2026-12-10T02:05:05Z
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
+updated: 2026-12-10T01:20:05Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (scrubber scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T01:19:47Z lead: moved to ready
+- 2026-12-10T01:20:05Z ply-303: claimed
 
 ### PLY-304 Build the chapter list sheet with current highlight and jump
 status: backlog
@@ -4070,25 +4079,28 @@ Log:
 - 2026-12-09T22:51:06Z lead: Known flake found after merge: shim_test 'memory limit: process memory stays bounded across repeated bombs' fails about one run in two under load and makes make bdd/check fail; needs a follow-up fix
 
 ### PLG-204 Implement the shim's structural serializer (own data properties only; rejects accessors, proxies, functions, symbols, BigInt, non-finite numbers, cycles; enforces 2 MB, depth 32 and 5,000-item limits while walking) and pristine JSON-to-JS argument creation
-status: doing
+status: done
 agent: plg-204
-lease: 2026-12-10T01:53:13Z
 depends: PLG-203
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T01:08:13Z
+updated: 2026-12-10T01:21:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.4. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/native/serializer_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/native/serializer_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T00:49:16Z lead: moved to ready
 - 2026-12-10T00:49:26Z plg-204: claimed
 - 2026-12-10T01:08:13Z plg-204: heartbeat
+- 2026-12-10T01:21:58Z plg-204: checked acceptance item 1
+- 2026-12-10T01:21:58Z plg-204: checked acceptance item 2
+- 2026-12-10T01:21:58Z plg-204: Structural serializer + strict pristine argument reader in the shim (API v2, GOLPO_QJS_E_REJECTED with reason/detail/path); serializer_test 115 green x5, sanitizer clean, commit a65663c
+- 2026-12-10T01:21:58Z plg-204: done
 
 ### PLG-205 Implement the per-plugin worker isolate and lifecycle state machine (unloaded, loading, ready, busy, suspended, disposed): hash re-check, single bundle evaluation under limits, required entry-point check per capability
 status: backlog
