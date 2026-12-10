@@ -11,7 +11,6 @@ Feature: Host-mediated sign-in flow
     Then the promise resolves with that callback address
     And the plugin never receives the typed username or password
 
-  @wip @PLG-423
   Scenario: Sign-in URL outside the sign-in domains
     Given an account plugin with the sign-in domain "accounts.example.org" and the network domain "api.example.org"
     When the plugin opens a sign-in on the address "https://api.example.org/login"

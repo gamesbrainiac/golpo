@@ -3,7 +3,6 @@ Feature: Details contract
   getDetails(id) returns the item fields plus optional extras; invalid optional
   fields are dropped and logged, and unknown ids are reported.
 
-  @wip @PLG-423
   Scenario: Sample and size passed through
     Given a plugin allowed to fetch from "cdn.example.org"
     And the plugin's details carry the sample address "https://cdn.example.org/sample.mp3" and the size 412000000 bytes
@@ -11,7 +10,6 @@ Feature: Details contract
     Then the host receives the sample address "https://cdn.example.org/sample.mp3"
     And the host receives the size 412000000 bytes
 
-  @wip @PLG-423
   Scenario: Invalid sample dropped
     Given a plugin allowed to fetch from "cdn.example.org"
     And the plugin's details carry the sample address "https://evil.example/sample.mp3" and the size -5 bytes

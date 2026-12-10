@@ -210,6 +210,9 @@ async function signOut() {
 - Returns: an account summary. See section 4.5.
 - Errors: `auth-required` when the session has expired. Any other of
   the five codes.
+- The host calls it after a sign-in, when it refreshes the account, and
+  before and after every `acquire`. It compares each reported
+  `creditBalance` with what the user confirmed (below).
 
 Excerpt from the fixture:
 
@@ -234,16 +237,44 @@ async function getAccount() {
   - `method`: the string `credit`. The host sends only the method the
     user confirmed. Any other value is refused by the host with
     `plugin-fault` reason `invalid-method` before the plugin is called.
-  - `options`: object `{ confirmationToken }`. The token is a single-use
-    string made by the host: 16 random bytes encoded as 22 base64url
-    characters with no padding (`spendConfirmationTokenBytes`). A
-    plugin must treat it as an idempotency key.
+  - `options`: object `{ confirmationToken }`, always given. The token
+    is the host's record of one user confirmation: a random string of
+    16 bytes encoded as 22 base64url characters with no padding
+    (`spendConfirmationTokenBytes`). Its rules:
+    - It is made only after the user taps the confirmation for this
+      plugin, this title and this cost, and it is good for this one
+      title of this one plugin only.
+    - It is single-use. The host redeems it for one `acquire` call and
+      never calls `acquire` again with the same token, whether the call
+      succeeded or failed. It also expires 60 seconds after the user's
+      tap (`spendConfirmationLifetime`). A retry that the user starts
+      after a failed call goes through a new confirmation and carries a
+      new token.
+    - Use it as the store's idempotency key (for example as an
+      `Idempotency-Key` header), so that a repeat of the same call, such
+      as your own retry after a network error, can never charge twice.
+      The fixture does this. Do not charge a call that has no token.
 - Returns: `{ status }`, where `status` is `owned` or `pending`. See
   section 4.7.
 - Errors: any of the five codes.
-- Deadline: 120 seconds (section 6).
+- Deadline: 120 seconds (section 6). The host never cancels an
+  `acquire` that is running, because the spend may already have
+  happened; it waits for the result or for the deadline.
 - The host calls `acquire` only after the user confirms the title and
   cost. A plugin cannot charge a user through any other entry point.
+
+**Cost and confirmation.** The cost the user confirms is the one the
+plugin reported itself: the item's `availability` of `{ credits: n }`
+(1 to 1000) and the `credit` method in `acquireMethods` of
+`getDetails` (sections 4.2 and 4.3). The host shows its own sheet that
+names the title, the plugin and the exact number of credits ("Use 1
+credit for Dracula from Mock Store"). A title that does not show both
+`credit` and a credit cost in its details cannot be confirmed, so
+`acquire` is never called for it. The result of `acquire` cannot change
+the cost (section 4.7). Charge exactly that cost, once, for that title.
+Around every `acquire` the host also reads the balance with
+`getAccount` and compares it with what the user confirmed (balance
+monitoring, below).
 
 Excerpt from the fixture:
 
@@ -367,6 +398,93 @@ async function searchTexts(q, page) {
   refresh, the host fails with gateway code `unavailable` reason
   `descriptor-expired`. A plugin does not see that code.
 
+### Balance monitoring around `getAccount` and `acquire`
+
+The host cannot see inside a store. It sees the `creditBalance` that
+`getAccount` reports (section 4.5) and the costs the user confirmed.
+The host's credit ledger (`credit_ledger.dart`) keeps, for each
+plugin, the last balance it saw (the baseline) and the confirmed
+spends it has not yet seen as a drop. Every successful `getAccount`
+that reports a balance is compared with them, whether the app, the
+account refresh or the host's own `acquire` sequence made the call.
+
+**What the host does around `acquire`.** For every confirmed `acquire`
+the host runs one sequence, and no other `getAccount` of that plugin
+runs in between:
+
+1. It calls `getAccount` and reconciles the balance (a drop since the
+   last read is judged first).
+2. It records the confirmed cost as an expected spend.
+3. It calls `acquire` with the confirmation token.
+4. It calls `getAccount` again, whatever `acquire` returned. A failed or
+   timed-out `acquire` may still have charged.
+
+A plugin therefore sees two `getAccount` calls around each `acquire`.
+If the first read fails, times out or is rate limited, the host does not
+call `acquire` at all and the user is asked again later (the host's own
+reason is `balance-unavailable`; a plugin never sees it). If the first
+read says `signedIn: false`, `acquire` is not called either. If the
+first read shows an unexplained drop (below), the plugin is suspended
+and `acquire` is not called. If the store reports no `creditBalance`,
+`acquire` goes ahead unchecked and is only logged. A failed or empty
+second read is not taken as a balance (never as zero); the expected
+spend stays and the next successful read settles it.
+
+**What the host compares.**
+
+| What the host sees | What happens |
+| --- | --- |
+| The first balance, or the first after the user signs in or out through the host | It becomes the baseline. Nothing is compared |
+| The same balance | Nothing |
+| A higher balance (a refund, a monthly grant) | It becomes the new baseline and the host writes an info entry. It never raises an alert and never suspends |
+| A drop that confirmed spends explain | Those credits are used up and the baseline follows. Nothing is raised |
+| A drop smaller than the confirmed spend (the store bills late) | The rest stays expected for one hour (`creditLateBillingWindow`), counted from the confirmation. A later drop in that time uses it up. After that hour the unused part expires |
+| A drop with no expected spend | The plugin is suspended and an alert is raised: "`<plugin name>` used N credits without your confirmation" |
+| A drop larger than the expected spends | The plugin is suspended and an alert names the excess: "`<plugin name>` used N credits more than you confirmed" |
+| No balance in the summary, or `signedIn: false` | Not compared. The baseline stays, so a plugin cannot hide a drop behind a signed-out answer |
+| A failed read | Not a read at all. The baseline and the expected spends stay |
+
+Each confirmed credit explains one credit of drop once, oldest
+confirmation first. The sums count credits, so two confirmations of 1
+and 2 credits explain a drop of up to 3.
+
+**What a suspension means.** The plugin is switched off: the host does
+not deliver any call to it, so it cannot see or answer anything. The
+suspension has the reason `unexplained-credit-drop` and lasts until the
+user turns the plugin back on, also after the app restarts. The host
+writes an error entry about the drop to the plugin's log (numbers and
+item ids only) and keeps the alert, at most 20 per plugin
+(`maxCreditAlertsPerPlugin`). The alert tells the user to check the
+store's purchase history; the user may have spent the credits on the
+store's website or another device, and then turns the plugin back on.
+The host cannot tell the two cases apart, so it suspends in both.
+
+**What a plugin author must do to avoid a false alarm.**
+
+- Report `creditBalance` in every signed-in `getAccount` answer, from
+  the store's live account data, as an integer number of credits.
+  Always the same unit and the same source. Do not report a cached,
+  rounded or per-request different number. A missing balance switches
+  the check off for that read.
+- Charge exactly the cost the user confirmed, once, inside the
+  `acquire` call, and key the charge with the confirmation token
+  (section 2, `acquire`).
+- Bill promptly. A balance that shows the charge within the `acquire`
+  call is best. A store that bills late must still show it within one
+  hour of the confirmation, or the drop is no longer explained and the
+  plugin is suspended.
+- Make no other spends. Do not buy, renew or top up through `host.fetch`
+  from any entry point. Credits used outside a confirmed `acquire` look
+  the same as a plugin that charges without asking.
+- Let the host handle sign-in and sign-out. Switching the signed-in
+  account inside the plugin without `signIn` is not seen by the host
+  and compares two different accounts' balances.
+
+**Limit of the check.** The balance is the plugin's own report. A
+plugin that reports a constant balance while it spends is not detected
+by this control. The control catches a plugin or a store that reports
+honestly but spends more than the user confirmed.
+
 ## 3. The `host` object
 
 The host gives each plugin one frozen `host` object. The spec says a
@@ -465,13 +583,25 @@ another host.
 
 **User-Agent**
 
-The host sends the plugin's `User-Agent` unchanged when it is 1 to 256
-printable ASCII characters (`fetchMaxUserAgentChars`). Otherwise the
-host sends `Golpo/<app version> (plugin <plugin id>)`. The plugin's
-`User-Agent` is never sent for a request the host makes for itself.
+A plugin may set its own `User-Agent` in `headers`. The name is matched
+without case (`user-agent`, `User-Agent`); two spellings of it in one
+request are refused with `plugin-fault` reason `invalid-request`
+(`duplicate header name`), like any other repeated header.
 
-Not specified: whether an empty `User-Agent` is refused. The code
-treats an empty value as absent and uses the default.
+- The host sends the plugin's value unchanged when it is 1 to 256
+  characters (`fetchMaxUserAgentChars`) and every character is
+  printable ASCII, from space (0x20) to `~` (0x7E). It does not trim,
+  rewrite or extend the value.
+- The host sends the default `Golpo/<app version> (plugin <plugin id>)`
+  when the plugin sets none. It also sends the default when the plugin's
+  value is empty, longer than 256 characters, or has any control
+  character or non-ASCII character. An unusable value is replaced, not
+  refused: the call does not fail and nothing is logged.
+- The host never sends the system HTTP client's own `User-Agent`. Every
+  request carries exactly one `User-Agent`, and the same value goes on
+  every redirect hop.
+- A plugin's `User-Agent` applies to its own `host.fetch` requests
+  only.
 
 **Result**
 
@@ -611,9 +741,32 @@ OAuth redirect address.
 | store (`GOLPO_STORE_SAFE=true`) | `golpo-plugin://callback/<plugin id>` |
 | open | `golpo-open-plugin://callback/<plugin id>` |
 
-For example `golpo-open-plugin://callback/org.example.store`. Plugin
-ids need no encoding. Each flavour registers only its own scheme, so
-two installed flavours never receive each other's callbacks.
+For example `golpo-open-plugin://callback/org.example.store`. A plugin
+id is lower-case ASCII letters, digits, dots and hyphens, so it needs
+no encoding and the address is a valid URL for every id. Each flavour
+registers only its own scheme, and ids are unique, so two installed
+flavours, or two plugins, never receive each other's callbacks. Read
+the value at run time and send it as given; do not build it yourself.
+
+**What counts as the callback.** A navigation completes the sheet only
+when it is exactly your address, optionally followed directly by a
+query (`?...`) or a fragment (`#...`):
+
+- The scheme and the `callback` host compare without case. The plugin
+  id compares exactly.
+- No user info, no port, no other host, no extra path (`/<id>/x` and a
+  trailing slash do not match), and no percent-encoded spelling of the
+  id.
+- No space, control character, backslash or non-ASCII character
+  anywhere, and at most 8192 characters (`signInMaxCallbackUrlChars`).
+- Another plugin's address, the other flavour's scheme and look-alikes
+  do not complete your sheet. In the in-app web view such a navigation
+  is refused and the sheet stays open; the user can still cancel. A
+  callback address is accepted only from the main page, never from an
+  embedded frame.
+- If a platform session hands back an address that is not exactly
+  yours, the host does not return it: the call ends with
+  `auth-required` reason `cancelled`.
 
 **`host.auth.openSignIn({ url, captureCookies })`** opens a host-owned
 sign-in sheet and resolves with `{ callbackUrl, cookies }`.
@@ -644,44 +797,74 @@ sign-in sheet and resolves with `{ callbackUrl, cookies }`.
     microphone and location requests, HTTP authentication dialogs and
     invalid certificates are refused.
 - Result, only when the page navigates to this plugin's
-  `host.auth.callbackUrl` (scheme and `callback` compared without
-  case, the path exactly; a trailing slash, another plugin's id or
-  another flavour's scheme does not complete the sheet):
+  `host.auth.callbackUrl` (the rules above):
   - `callbackUrl`: that URL with its query and fragment, as the page
-    sent it, at most 8192 characters (`signInMaxCallbackUrlChars`).
+    sent it.
   - `cookies`: a list of `{ name, value, domain }`, only for the names
     you asked for and only on your `permissions.signIn` hosts (`domain`
     is that host), one per name and host, at most 64
-    (`signInMaxCapturedCookies`). `HttpOnly` and `Secure` cookies are
-    included. The cookies are also put in your cookie jar, so
-    `host.fetch` sends them.
+    (`signInMaxCapturedCookies`). A cookie whose value has a character
+    that RFC 6265 does not allow, or whose name and value together are
+    over 4096 UTF-8 bytes (`cookieMaxNameValueBytes`), is left out
+    without an error. `HttpOnly` and `Secure` cookies are included. The
+    cookies are also put in your cookie jar, so `host.fetch` sends them.
+    Always empty when you asked for no cookie (system session).
   - Nothing else: no page content, no other cookie, no other URL, never
     what the user typed.
-- Errors:
-  - The user closed the sheet, or the call was cancelled or timed out
-    while it was open: `auth-required` reason `cancelled`.
-  - No sheet could be shown: `auth-required` reason
-    `sign-in-unavailable`.
-  - Another sign-in sheet is open (one at a time in the app):
+- Errors (none of them is a plugin fault, and none counts toward
+  suspension):
+  - The user closed the sheet: `auth-required` reason `cancelled`.
+    The same code ends a call whose sheet returned an address that is
+    not your callback.
+  - No sheet could be shown (no window, the platform session failed to
+    start): `auth-required` reason `sign-in-unavailable`.
+  - Another sign-in sheet or unverified-plugin warning is open. There is
+    one at a time in the whole app, for all plugins. A second request is
+    refused at once, not queued, so a plugin cannot stack sheets:
     `rate-limited` reason `sign-in-busy`, retry after 1 second.
+  - A bad argument: `plugin-fault` reason `invalid-argument`, or
+    `sign-in-domain-not-allowed` for a URL outside your sign-in domains
+    (above). No sheet opens for either.
+  - If the call itself is cancelled while the sheet is open (the app
+    cancelled it, or the 15 minute cap below), the sheet closes and the
+    call is stopped. Your code is not resumed.
 - Time: the call's deadline is paused while the warning or the sheet
-  waits for the user, for at most 15 minutes per call
-  (`pluginUserWaitCap`). Then they close and the call ends as
-  cancelled. The deadline continues from the time that was left; your
-  code still runs under the call's CPU budget meanwhile.
-- Unverified plugins: before every sheet of a plugin that is not
-  first-party (signed by another key or unsigned, or whose install
-  record cannot be read), Golpo shows its own warning. It names your
-  plugin (its manifest `name`) and the registrable domain and host of
-  `url`, says that Golpo has not verified the plugin and that the plugin
-  will see the account the user signs in to, and opens the sheet only
-  after "Continue to sign in". It is shown every time; no setting or
-  argument skips it, and nothing else of yours appears on it. Cancel
-  ends the call with `auth-required` reason `cancelled`, exactly like
-  closing the sheet, so you cannot tell whether a warning was shown.
-  Time on the warning counts as waiting for the user (above).
+  waits for the user. The wait is capped at 15 minutes per call
+  (`pluginUserWaitCap`), counted over all its sheets together. At the
+  cap the sheet closes and the call is cancelled (not a fault). The
+  deadline continues from the time that was left; your code still runs
+  under the call's CPU budget meanwhile.
 - Secrets: the callback URL, its parameter values and every captured
   cookie value are hidden in your logs.
+
+**The sign-in warning for unverified plugins.** The host shows its own
+warning before every sign-in sheet of a plugin that is not first-party,
+that is, one signed by another key or not signed (trust level
+`unverified`). The decision is the host's, from the plugin's install
+record, and it fails safe: a missing or unreadable record counts as
+unverified.
+
+- What the user sees: a sheet titled "Unverified plugin" that says Golpo
+  has not verified your plugin (named by its manifest `name`, cleaned as
+  on the consent screen), cannot confirm who made it or what it does
+  with the account, and that your plugin will see the account the user
+  signs in to on the site named. The site is the registrable domain of
+  the `url` you passed, with its host in brackets when that differs.
+  It has "Continue to sign in" and Cancel. Cancel has the focus when the
+  sheet opens, and "Continue to sign in" can be tapped only after 600
+  milliseconds. Nothing else of yours, and nothing from a web page,
+  appears on it.
+- When: every time `host.auth.openSignIn` is called by such a plugin,
+  after the arguments were checked and before any page is loaded. The
+  sign-in sheet opens only after "Continue to sign in". There is no
+  "do not show again". First-party plugins are never warned.
+- What a plugin cannot do: no argument, setting or manifest field
+  suppresses it, and your code cannot detect it. Cancel, back, a swipe,
+  the app going to the background or the call ending close the warning
+  and end the call as `auth-required` reason `cancelled`, exactly like
+  closing the sheet. A warning that cannot be shown ends the call like a
+  sheet that cannot be shown (`sign-in-unavailable`). The time the user
+  spends on the warning counts as waiting for the user (above).
 
 **Your part of the security.** A Custom Tab returns the callback through
 the system: on Android another app can register the same custom scheme
@@ -904,9 +1087,27 @@ fields (`book_details.dart`).
 | `language` | string | No | A canonical BCP 47 tag, at most 35 characters (`languageMaxLength`) | Dropped |
 | `series` | object `{ name, position? }` | No | `name`: display text of at most 200 code points (`seriesNameMaxLength`), required. `position`: number from 0 to 100000 (`maxSeriesPosition`), optional | Dropped when `name` is missing or the object is invalid |
 | `chapters` | list of `{ title, durationSeconds? }` | No | At most 1000 chapters (`maxChapters`). `title`: display text of at most 300 code points (`chapterTitleMaxLength`), required. `durationSeconds`: integer 0 to 31536000 | A list with more than 1000 entries is dropped. One bad chapter drops the whole list |
-| `sampleUrl` | string (URL) | No | HTTPS, on the plugin's `permissions.network` allowlist, at most 2048 characters | Dropped |
-| `sizeBytes` | integer | No | 0 or more, exact integer | Dropped |
+| `sampleUrl` | string (URL) | No | At most 2048 characters (`urlMaxLength`). `https`, printable ASCII only (no space, backslash or control character), no user info, default port, a host that matches a `permissions.network` entry. The fragment is removed | Dropped (alone) |
+| `sizeBytes` | integer | No | An exact integer from 0 to 9007199254740991. `412000000` and `412000000.0` are accepted; `-5`, `1.5` and a string are not | Dropped (alone) |
 | `acquireMethods` | list of strings | No | Values `free` and `credit` are kept. At most 16 entries are read (`maxAcquireMethods`) | Unknown values are ignored |
+
+`sampleUrl` is the address of an audio sample of the title. It is held
+to the same address rule as a download file: a host outside your
+`permissions.network` (for example `https://evil.example/sample.mp3`
+when you list only `cdn.example.org`) drops it, even though a cover
+address on that host would pass (section 4.2). `sizeBytes` is the total
+size of the download in bytes. `null` counts as absent and is not an
+issue.
+
+An invalid `sampleUrl` or `sizeBytes` never costs more than that field.
+The host drops it, keeps every other field of the details, and does not
+fault the plugin, so it does not count toward suspension. It writes one
+warning entry to the plugin's log for the whole result: `getDetails
+result: N item(s) or field(s) dropped or cut`, with the reason counts
+and the paths of the first five issues (for example `sampleUrl` and
+`sizeBytes`). The entry holds paths and reasons, never the dropped value.
+A valid value is passed through unchanged (the address keeps its
+normalised host).
 
 `getDetails` is rejected as a whole when the result is not an object,
 when a required item field is invalid, or when its `id` differs from
@@ -940,6 +1141,10 @@ also accepts it.
 | `ownedCount` | integer | No | 0 or more | Dropped |
 
 A summary with `signedIn: false` ignores the other fields.
+
+The host compares every `creditBalance` with the credits the user
+confirmed ("Balance monitoring around `getAccount` and `acquire`",
+section 2). A drop it cannot explain suspends the plugin.
 
 ### 4.6 Progress entries
 
@@ -1387,6 +1592,17 @@ megabyte it means.
 | Time a call may wait for the user | 15 | minutes | `pluginUserWaitCap` (`policy.dart`) |
 | Sheets open at once | 1 | sheet | (one sheet per app) |
 
+### 6.8 Credits and confirmation
+
+| Limit | Value | Unit | Constant (file) |
+| --- | --- | --- | --- |
+| Credits in a confirmable cost | 1 to 1000 | credits | `ContractLimits.maxCredits` |
+| Confirmation token | 16 | random bytes (22 base64url characters) | `spendConfirmationTokenBytes` (`policy.dart`) |
+| Life of a confirmation after the user's tap | 60 | seconds | `spendConfirmationLifetime` (`policy.dart`) |
+| Time a late bill may still be explained | 1 | hour | `creditLateBillingWindow` (`policy.dart`) |
+| Credit alerts kept per plugin | 20 | alerts | `maxCreditAlertsPerPlugin` (`policy.dart`) |
+| Shortest time between two account refreshes the app asks for | 1 | minute | `accountMinRefreshInterval` (`policy.dart`) |
+
 ## 7. Manifest permissions that affect the API
 
 The full manifest rules are in the package spec,
@@ -1407,11 +1623,37 @@ this list.
 
 ### 7.2 `permissions.signIn`
 
-A list of exact host names. It is required, and must not be empty, when
-the plugin declares the `account` capability. The key must be absent
-otherwise. Each entry must also be matched by a `permissions.network`
-entry. At most 64 entries are allowed. `host.auth.openSignIn` opens
-only these hosts and captures cookies only from them (section 3.6).
+The list of hosts where the user may type the store's password.
+`host.auth.openSignIn` opens only these hosts and captures cookies only
+from them (section 3.6). The rules are checked when a package is
+installed (`sign_in_domains.dart`):
+
+- With the `account` capability the key is required and the list must
+  not be empty. Without `account` the key must be absent, even as an
+  empty list. Otherwise the package is refused with
+  `manifest.inconsistent-permissions` for `permissions.signIn`. A JSON
+  `null` counts as absent.
+- Each entry is one exact host name. A `*` anywhere is refused, so no
+  wildcard. An entry has no scheme, port, path, query, fragment, user
+  info, escape or white space, is not an IP address in any spelling, is
+  not a single label, a local or special-use name or a public suffix.
+  A bad entry is refused with `manifest.invalid-permission` for
+  `permissions.signIn[i]`.
+- Each entry must be matched by a `permissions.network` entry, as that
+  list matches: an exact entry, or a single-level wildcard such as
+  `*.example.com`, which covers `login.example.com` but neither
+  `example.com` nor `a.login.example.com`.
+- Entries are normalised: lower case, one trailing dot removed,
+  Unicode labels turned into A-labels. The normalised form is what the
+  host records and enforces. Two entries equal after that are refused as
+  duplicates. At most 64 entries are allowed
+  (`DomainAllowlist.maxPatterns`).
+- The install consent screen lists these hosts.
+
+At run time `openSignIn` compares the host of your `url` with this list
+exactly: `https`, port 443, no user info, the host decoded once and
+normalised. `https://sub.login.example.org/` is not
+`login.example.org`.
 
 ### 7.3 `permissions.secureStorage`
 

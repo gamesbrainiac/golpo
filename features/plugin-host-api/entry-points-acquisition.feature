@@ -3,7 +3,6 @@ Feature: Host-confirmed acquisition
   The host calls acquire only after its own confirmation naming the title, the
   plugin and the exact credit cost; the only valid method is credit.
 
-  @wip @PLG-423
   Scenario: Acquisition after confirmation
     Given an account plugin "Mock Store" offering "Dracula" with the id "B001" for 1 credit
     When the user confirms "Use 1 credit for Dracula from Mock Store"
