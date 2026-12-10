@@ -15,3 +15,4 @@ add-playback:bookmarks
 add-reference-plugins:mock-store
 add-reference-plugins:plugin-author-docs
 add-reference-plugins:plugin-sdk
+add-reference-plugins:plugin-open-library
