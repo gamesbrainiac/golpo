@@ -5,7 +5,7 @@ import type { RouteModule } from '../service.ts';
 /**
  * `GET /v1/account`: display name, credit balance and owned count (spec "Library and account"). The first
  * protected endpoint, so the sign-in and token scenarios can prove a token works or is revoked. The owned
- * count is 0 until the purchases task adds purchases to the state; that task extends this module.
+ * count is the number of purchases of the signed-in account, read live from the state.
  */
 export const accountRoutes: RouteModule = ({ store }) => [
   {
@@ -13,7 +13,7 @@ export const accountRoutes: RouteModule = ({ store }) => [
     path: '/v1/account',
     handler: ({ req, res }) => {
       const { account } = requireAccount(store, req);
-      sendJson(res, 200, { displayName: account.displayName, credits: account.credits, ownedCount: 0 });
+      sendJson(res, 200, { displayName: account.displayName, credits: account.credits, ownedCount: store.state.purchases.filter((p) => p.accountId === account.id).length });
     },
   },
 ];

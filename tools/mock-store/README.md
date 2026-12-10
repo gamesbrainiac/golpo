@@ -11,7 +11,7 @@ The same statement is served by `/about` (and, in a later task, a header on lice
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton, catalogue, TLS, the sign-in page and tokens (tasks REF-402, REF-404 to REF-407). Purchases, library, downloads, licence,
+Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts and purchases (tasks REF-402, REF-404 to REF-408). Library, downloads, licence,
 faults, packages and the podman image arrive in tasks REF-408 onward (openspec change
 `add-reference-plugins`, group 4).
 
@@ -87,7 +87,8 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 | `GET\|POST /oauth/authorize` | none | Sign-in page and code issuance, see below. |
 | `POST /oauth/token` | none (public client) | Code exchange and refresh, see Tokens. |
 | `POST /oauth/revoke` | none | Token revocation (RFC 7009), see Tokens. |
-| `GET /v1/account` | bearer | `200 {displayName, credits, ownedCount}` (owned count is 0 until purchases exist). First protected endpoint. |
+| `GET /v1/account` | bearer | `200 {displayName, credits, ownedCount}`, read live: `credits` is the integer balance, `ownedCount` the account's purchases. |
+| `POST /v1/purchases` | bearer | Credit-only acquisition, idempotent, see Purchases. |
 | `POST /admin/reset` | `x-control-token` | `200 {"status":"reset"}`: state returns to the seed, faults cleared. |
 
 Errors always have the body `{"error": "<code>", "message": "<text>"}`: `not-found` (404),
@@ -227,6 +228,60 @@ RFC 6750 3.1). Every other failure (second header, other scheme, malformed, unkn
 signed-out family, refresh token used as access token): the same with `, error="invalid_token"`. The JSON body is
 `{"error":"invalid_token","message":"a valid access token is required"}` in all cases, so nothing says why. Tests
 use a probe route registered through `createApp({ extraModules })`.
+
+## Accounts and purchases (task REF-408)
+
+Golpo never handles money, and neither does this store: an account has an integer credit balance and **no money
+balance, no price and no card**. Every title costs exactly 1 credit (`CREDIT_COST`), and only a title with
+`creditEligible: true` can be acquired.
+
+**`POST /v1/purchases`** (bearer; `requireAccount` runs first). Header `Idempotency-Key` (required): 16 to 128
+characters of `A-Za-z0-9._~-` (the host's confirmation token, 22 base64url characters, fits). Body: JSON
+(`application/json`), at most 1 KiB, object with exactly the fields `titleId` (catalogue id), `method` (string) and
+optionally `marketplace` (default `us`, must be known); an unknown or repeated field is refused. Success:
+`201 {id, titleId, method:"credit", credits:1, marketplace, status:"owned", purchasedAt (ISO, injectable clock),
+balance (balance right after this purchase)}`. The wire names are those of `WIRE` in `tools/test/support/mock-store.js`
+(`/v1/purchases`, `titleId`, `method`, `idempotency-key`); none of them changed.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 | `unsupported-method` | `method` is anything but exactly `credit` (money, card, `Credit`, empty, ...). Decided before any state is read; never changes state. |
+| 400 | `invalid-request` | missing or mistyped `method` or `titleId`, malformed id, non-string `marketplace`, unknown field |
+| 400 | `duplicate-field`, `invalid-json`, `unknown-marketplace` | repeated field name, bad JSON, marketplace not in the catalogue |
+| 400 | `idempotency-key-required`, `invalid-idempotency-key` | header missing, or outside the format (a repeated header is invalid too) |
+| 401 | `invalid_token` | no, unknown, expired or revoked token (checked before the body is read) |
+| 402 | `insufficient-credits` | balance below 1 |
+| 404 | `title-not-found`, `title-not-available` | unknown id; title not on sale in the marketplace |
+| 409 | `already-owned` | the account owns the title (a different key than the original purchase) |
+| 409 | `idempotency-key-reused` | the key was used for a different title, method or marketplace |
+| 413, 415 | `payload-too-large`, `unsupported-media-type` | body over 1 KiB; content type not JSON |
+| 422 | `not-credit-eligible` | the title has `creditEligible: false` |
+
+Check order: sign-in, body, method, key, marketplace, **replay** (same account and key), title, availability,
+credit eligibility, ownership, balance.
+
+**Idempotency**: the key is scoped to the account. A key seen before for the same account with the same request
+(title, method, marketplace) returns the original purchase (status 201, same body including the original
+`balance`, header `Idempotent-Replayed: true`) without charging, however often and however long after (no
+expiry; records live until reset). The same key with a different request is 409 `idempotency-key-reused`. A new key for
+an owned title is 409 `already-owned`. Only successful purchases are recorded, so a failed attempt can be retried
+with the same key; a record exists for at most one purchase per account and title, so the store is bounded by
+catalogue size times accounts. The key is stored only as a SHA-256 hash.
+
+**Atomicity**: after the body is read the handler has no `await`: the replay check, the ownership and balance
+checks, the deduction and the purchase record are one synchronous block, so concurrent requests on the single
+thread cannot interleave. Tests send 20 parallel identical requests (one purchase, one charge), 10 parallel
+different keys for one title (one 201, nine 409) and parallel purchases of every eligible title by a 3-credit account
+(exactly three succeed, balance 0, never negative).
+
+State (`MockState.purchases[]`, empty at start and after reset): `{id, accountId, titleId, method:"credit", credits,
+marketplace, balanceAfter, purchasedAt (ms), keyHash, requestHash}`. Ownership is "a purchase exists for the account
+and title". Balances (`Account.credits`) change only through a successful purchase, reset or seed.
+
+**For later tasks**: `GET /v1/library` and `GET /v1/purchases/:id` (404 for another account's id) should read
+`state.purchases` filtered by `requireAccount(...).account.id`; the licence and download endpoints answer 403
+`not-entitled` when no such purchase exists, and may use `purchase.id` as the per-purchase key input.
+Until the library exists the BDD steps read ownership from `ownedCount`.
 
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 

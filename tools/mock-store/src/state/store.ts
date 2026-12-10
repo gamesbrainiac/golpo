@@ -82,6 +82,29 @@ export interface RefreshTokenRecord {
 }
 
 /**
+ * One credit purchase (an entitlement). Also the idempotency record: the same account sending the same key
+ * again gets this record's result back. Records are created only by a successful acquisition, at most one per
+ * account and title, so the collection is bounded by the catalogue size times the account count.
+ */
+export interface Purchase {
+  id: string;
+  accountId: string;
+  titleId: string;
+  /** Always `credit`: the store has no money method. */
+  method: 'credit';
+  /** Credits charged (always 1). */
+  credits: number;
+  marketplace: string;
+  /** Balance right after this purchase; replays return it unchanged. */
+  balanceAfter: number;
+  /** Milliseconds on the injectable clock. */
+  purchasedAt: number;
+  /** SHA-256 (hex) of the idempotency key, and of the canonical request (title, method, marketplace). */
+  keyHash: string;
+  requestHash: string;
+}
+
+/**
  * Everything the service remembers. Nothing is persisted. Later tasks add their collections here
  * (tokens, purchases, faults) and `freshState` gives each an empty or seeded start.
  */
@@ -90,6 +113,7 @@ export interface MockState {
   titles: CatalogueTitle[];
   clients: SeedClient[];
   accounts: Account[];
+  purchases: Purchase[];
   authorizationCodes: AuthorizationCode[];
   tokenFamilies: TokenFamily[];
   accessTokens: AccessTokenRecord[];
@@ -108,6 +132,7 @@ export function freshState(seed: Seed): MockState {
     titles: seed.titles.map((t) => structuredClone(t)),
     clients: seed.clients.map((c) => ({ clientId: c.clientId, redirectUris: [...c.redirectUris] })),
     accounts: seed.users.map(freshAccount),
+    purchases: [],
     authorizationCodes: [],
     tokenFamilies: [],
     accessTokens: [],

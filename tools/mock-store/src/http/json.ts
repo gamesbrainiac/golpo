@@ -23,7 +23,11 @@ export async function readBody(req: IncomingMessage, limit: number): Promise<Buf
 }
 
 /** Strict JSON object body: needs `content-type: application/json`, valid JSON and an object at the top. */
-export async function readJsonObject(req: IncomingMessage, limit: number): Promise<Record<string, unknown>> {
+export async function readJsonObject(
+  req: IncomingMessage,
+  limit: number,
+  options: { rejectDuplicateKeys?: boolean } = {},
+): Promise<Record<string, unknown>> {
   const type = (req.headers['content-type'] ?? '').split(';')[0]?.trim().toLowerCase();
   if (type !== 'application/json') {
     throw new HttpError(415, 'unsupported-media-type', 'the body must be application/json');
@@ -38,7 +42,34 @@ export async function readJsonObject(req: IncomingMessage, limit: number): Promi
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new HttpError(400, 'invalid-json', 'the body must be a JSON object');
   }
+  if (options.rejectDuplicateKeys) {
+    const seen = new Set<string>();
+    for (const key of topLevelKeys(body.toString('utf8'))) {
+      if (seen.has(key)) throw new HttpError(400, 'duplicate-field', `the field ${JSON.stringify(key)} appears twice`);
+      seen.add(key);
+    }
+  }
   return value as Record<string, unknown>;
+}
+
+/** Member names of the top-level object of text that already parsed as JSON (JSON.parse keeps only the last duplicate). */
+function topLevelKeys(text: string): string[] {
+  const keys: string[] = [];
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '{' || c === '[') depth++;
+    else if (c === '}' || c === ']') depth--;
+    else if (c === '"') {
+      let j = i + 1;
+      while (text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      let k = j + 1;
+      while (/\s/.test(text[k] ?? '')) k++;
+      if (depth === 1 && text[k] === ':') keys.push(JSON.parse(text.slice(i, j + 1)) as string);
+      i = j;
+    }
+  }
+  return keys;
 }
 
 export function sendJson(
