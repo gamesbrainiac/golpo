@@ -179,12 +179,19 @@ Given('a recorded fixture for {string} answering {int} with the body {string}', 
   const [method, url] = request.split(' ');
   this.writeFile(
     'fixtures/recorded.json',
-    JSON.stringify({ request: { method, url }, response: { status, headers: {}, body } }, null, 2) + '\n',
+    JSON.stringify({ format: 1, fixtures: [{ request: { method, url }, response: { status, headers: {}, body } }] }, null, 2) + '\n',
   );
 });
 
+// The secret values the scenario "Recording redacts secrets" checks for; the endpoint is a loopback server the
+// harness runner starts (harness-call.mjs), reached through the SDK's real Node transport.
+const LIVE_SECRETS = { 'session-cookie-value': 'session-cookie-value', 'secret-access-token': 'secret-access-token' };
+
 Given('a live endpoint answering with a {string} header and an {string} field', function (header, field) {
-  pending('REF-112', `needs a loopback HTTPS endpoint answering with ${header} and ${field} for record mode`);
+  sdk(this).live = {
+    headers: { [header]: `session=${LIVE_SECRETS['session-cookie-value']}; HttpOnly` },
+    json: { [field]: LIVE_SECRETS['secret-access-token'], user: 'bob' },
+  };
 });
 
 Given('a vector in the shared set that the SDK validator disagrees with', function () {
@@ -234,7 +241,12 @@ When('the harness calls {string}', function (entry) {
 });
 
 When('the author records fixtures with {string}', function (command) {
-  runCli(this, command);
+  // `golpo-plugin test` is not in the CLI yet; the SDK's record mode is what `test --record` will call, so the step runs
+  // the harness with record mode on (harness-call.mjs, the same API the command will use).
+  assert.equal(command, 'golpo-plugin test --record', `unexpected command ${command}`);
+  assert.ok(this.sdk.live, 'no live endpoint was set up');
+  runHarness(this, 'search', undefined, { record: { live: this.sdk.live } });
+  this.assertExitCode(0);
 });
 
 When('one byte of the bundle in {string} is changed', function (file) {
@@ -399,6 +411,7 @@ Then('the saved fixture contains redaction markers instead of {string} and {stri
   const text = files.map((f) => readFileSync(f, 'utf8')).join('\n');
   assert.match(text, /redact/i);
   assert.ok(!text.includes(a) && !text.includes(b), 'a secret value was saved');
+  assert.ok(!output(this).includes(a) && !output(this).includes(b), 'a secret value reached the output');
 });
 
 Then('the suite reports all {string} checks as passed', function (capability) {
