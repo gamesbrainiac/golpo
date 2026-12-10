@@ -7,6 +7,7 @@
 /// next to this one and call it from [buildDomainRegistry].
 library;
 
+import 'bookmarks_steps.dart';
 import 'library_import_steps.dart';
 import 'library_organization_steps.dart';
 import 'library_persistence_steps.dart';
@@ -18,6 +19,7 @@ import 'registry.dart';
 StepRegistry buildDomainRegistry() {
   final registry = StepRegistry();
   registerPlaybackBackgroundSteps(registry);
+  registerBookmarksSteps(registry);
   registerPlaybackEngineSteps(registry);
   registerLibraryPersistenceSteps(registry);
   registerLibraryImportSteps(registry);
