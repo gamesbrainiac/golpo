@@ -393,6 +393,12 @@ void main() {
         'tool/export_limits.dart`)', () {
       final committed = _file('policy/limits.json').readAsStringSync();
       expect(committed, policyLimitsJson());
+      // The SDK ships the same bytes (REF-105).
+      expect(
+        File('${_pkg.path}/../plugin_sdk/policy/limits.json')
+            .readAsStringSync(),
+        committed,
+      );
       final doc = jsonDecode(committed) as Map<String, Object?>;
       expect(doc['format'], policyLimitsFormat);
       final limits = doc['limits']! as Map<String, Object?>;
