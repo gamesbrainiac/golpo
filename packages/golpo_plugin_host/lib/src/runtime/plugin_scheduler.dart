@@ -1,0 +1,778 @@
+/// The plugin call scheduler (task 2.8 of add-plugin-runtime; plugin-sandbox
+/// spec, "Concurrency per plugin", "Crash containment", "Cancellation").
+///
+/// [PluginScheduler] owns one [PluginRuntime] per installed plugin id and is
+/// the only way callers invoke plugin entry points:
+///
+/// - **Serial per plugin.** One call runs at a time; while it runs (loading
+///   included) up to [pluginMaxQueuedCalls] more wait in FIFO order, and a
+///   further call is refused at once with [PluginRateLimited] (reason
+///   `queue-full`) without touching the runtime. So the spec's "6 calls
+///   while the first is running" are 1 running, 4 queued and the 6th
+///   refused.
+/// - **Deadlines.** A call's wall-clock deadline (the watchdog's, inside the
+///   runtime) starts when the call starts running; queued time does not
+///   count against it. Queued time is bounded separately by
+///   [pluginQueueWaitLimit] ([PluginRateLimited] reason `queue-wait`).
+/// - **Concurrent across plugins.** Each runtime has its own worker isolate
+///   and queue; nothing here waits on another plugin. There is no global cap
+///   on concurrent calls (the spec gives none); the cap of 6 loaded
+///   runtimes is task 2.9's, through [loadedRuntimes] and [unloadIfIdle].
+/// - **Fault counting.** Every [PluginFaultEvent] that [countsAsFault]
+///   accepts is counted in a sliding [pluginFaultWindow] on the injected
+///   clock; the [pluginFaultSuspendThreshold]th suspends the plugin
+///   ([SuspensionReason.repeatedFaults]).
+/// - **Suspension.** Queued calls fail with [PluginSuspended], a call still
+///   running is cancelled with it (the faulting call itself ends with its
+///   own fault), new calls are refused with it, the runtime is freed and
+///   moved to `suspended`, and the change is published on
+///   [suspensionChanges] and to `onSuspended`. Only [resume] (the user
+///   re-enables the plugin) ends it; a fault suspension also ends with the
+///   app (it is never written to the [SuspensionStore]), a credit-drop
+///   suspension is persisted and applies again at the next [register].
+///
+/// Every future this class returns completes, with a value or a
+/// [PluginRuntimeException] (or [ArgumentError] /
+/// [JsonUnsupportedObjectError] for a malformed call).
+library;
+
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+
+import '../policy.dart';
+import 'host_bridge.dart';
+import 'plugin_runtime.dart';
+import 'runtime_errors.dart';
+import 'runtime_state.dart';
+import 'watchdog.dart';
+
+/// Lets a caller stop a call it made through [PluginScheduler.call]: a
+/// queued call is removed without running; a running one is cancelled
+/// through the runtime (its pending host operations are aborted and any late
+/// result is discarded). Either way the call fails with
+/// [PluginCallCancelled]. Cancelling a finished call does nothing.
+final class CallCancellation {
+  CallCancellation();
+
+  final _done = Completer<void>();
+
+  bool get isCancelled => _done.isCompleted;
+
+  Future<void> get whenCancelled => _done.future;
+
+  /// Idempotent.
+  void cancel() {
+    if (!_done.isCompleted) _done.complete();
+  }
+}
+
+/// Whether [event] counts toward suspension: every `plugin-fault` of a load
+/// or call (limits, timeouts, refused output, runtime errors, missing entry
+/// points, uncaught exceptions, as the spec's "Crash containment" lists),
+/// except a plugin's deliberate `host.PluginError` with one of the
+/// non-fault codes of the error taxonomy (`auth-required`, `not-entitled`,
+/// `rate-limited`, `network`), which the gateway (task 3.2) maps to those
+/// codes. Host refusals ([PluginRateLimited]), cancellations, disposal and
+/// damaged bundles never reach here: they are not faults.
+bool countsAsFault(PluginFaultEvent event) {
+  final fault = event.fault;
+  if (fault.reason != PluginFaultReason.exception) return true;
+  final code = fault.thrown?.code;
+  return !_nonFaultCodes.contains(code);
+}
+
+const _nonFaultCodes = {
+  'auth-required',
+  'not-entitled',
+  'rate-limited',
+  'network',
+};
+
+/// A plugin taken out of service.
+final class PluginSuspension {
+  const PluginSuspension({
+    required this.pluginId,
+    required this.reason,
+    required this.since,
+    this.faults = const [],
+  });
+
+  final String pluginId;
+  final SuspensionReason reason;
+
+  /// When it began (wall-clock time, for the plugin detail screen).
+  final DateTime since;
+
+  /// For [SuspensionReason.repeatedFaults]: the faults in the window, oldest
+  /// first (for the log). Empty for a suspension read from the store.
+  final List<PluginFaultEvent> faults;
+
+  @override
+  String toString() => 'PluginSuspension($pluginId, ${reason.wireName})';
+}
+
+/// A change of a plugin's suspension: [suspension] is the new one, or null
+/// when the plugin was resumed.
+final class PluginSuspensionChange {
+  const PluginSuspensionChange(this.pluginId, this.suspension);
+
+  final String pluginId;
+  final PluginSuspension? suspension;
+
+  bool get resumed => suspension == null;
+
+  @override
+  String toString() =>
+      'PluginSuspensionChange($pluginId, ${suspension ?? 'resumed'})';
+}
+
+/// Where suspensions that survive a restart are kept
+/// ([SuspensionReason.survivesRestart]). Plugin-management supplies the
+/// Drift-backed store; [InMemorySuspensionStore] serves tests and builds
+/// without one.
+abstract interface class SuspensionStore {
+  /// The stored suspension of [pluginId], or null.
+  Future<PluginSuspension?> read(String pluginId);
+
+  /// Records [suspension], replacing any earlier one of its plugin.
+  Future<void> write(PluginSuspension suspension);
+
+  /// Forgets the suspension of [pluginId] (resume, removal).
+  Future<void> remove(String pluginId);
+}
+
+/// A [SuspensionStore] in memory: it lasts as long as the object.
+final class InMemorySuspensionStore implements SuspensionStore {
+  final _byId = <String, PluginSuspension>{};
+
+  @override
+  Future<PluginSuspension?> read(String pluginId) async => _byId[pluginId];
+
+  @override
+  Future<void> write(PluginSuspension suspension) async {
+    _byId[suspension.pluginId] = PluginSuspension(
+      pluginId: suspension.pluginId,
+      reason: suspension.reason,
+      since: suspension.since,
+    );
+  }
+
+  @override
+  Future<void> remove(String pluginId) async {
+    _byId.remove(pluginId);
+  }
+}
+
+/// What task 2.9 needs to know about one plugin's runtime.
+final class PluginRuntimeStatus {
+  const PluginRuntimeStatus({
+    required this.pluginId,
+    required this.state,
+    required this.lastUsed,
+    required this.queuedCalls,
+    required this.idle,
+  });
+
+  final String pluginId;
+  final PluginRuntimeState state;
+
+  /// When a call last started or ended (or the plugin was registered), on
+  /// the scheduler's clock.
+  final Duration lastUsed;
+
+  /// Calls waiting behind the running one.
+  final int queuedCalls;
+
+  /// Loaded and ready, with no call running or waiting: [unloadIfIdle]
+  /// would unload it.
+  final bool idle;
+}
+
+/// Creates the runtime of [bundle]; it must use [observer] and should
+/// measure time on the scheduler's clock.
+typedef PluginRuntimeFactory = PluginRuntime Function(
+  PluginBundle bundle,
+  List<String> hostMembers,
+  PluginCallObserver observer,
+);
+
+/// See the library documentation.
+final class PluginScheduler {
+  /// Runtimes are created by [runtimeFactory] (default: a [PluginRuntime]
+  /// with the default limits, [hostDispatcher], [logSink] and [clock]).
+  /// [observerFor] gives each plugin's extra call observer (the log, tests);
+  /// it sees every event the scheduler sees. [clock] measures queue waits
+  /// and the fault window; [wallClock] stamps suspensions. [onSuspended] is
+  /// called (on top of [suspensionChanges]) for every suspension.
+  PluginScheduler({
+    HostDispatcher? hostDispatcher,
+    PluginLogSink? logSink,
+    this.observerFor,
+    SuspensionStore? store,
+    WatchdogClock? clock,
+    DateTime Function()? wallClock,
+    PluginRuntimeFactory? runtimeFactory,
+    this.onSuspended,
+  }) : store = store ?? InMemorySuspensionStore(),
+       clock = clock ?? SystemWatchdogClock(),
+       _wallClock = wallClock ?? DateTime.now {
+    _factory =
+        runtimeFactory ??
+        (bundle, members, observer) => PluginRuntime(
+          bundle,
+          hostMembers: members,
+          hostDispatcher: hostDispatcher,
+          logSink: logSink,
+          observer: observer,
+          clock: this.clock,
+        );
+  }
+
+  final SuspensionStore store;
+  final WatchdogClock clock;
+  final DateTime Function() _wallClock;
+
+  /// Each plugin's extra call observer, looked up at [register].
+  final PluginCallObserver? Function(String pluginId)? observerFor;
+  late final PluginRuntimeFactory _factory;
+
+  /// Called for every suspension; must not throw (an exception goes to the
+  /// zone).
+  final void Function(PluginSuspension suspension)? onSuspended;
+
+  final _slots = <String, _Slot>{};
+  final _changes = StreamController<PluginSuspensionChange>.broadcast();
+  bool _disposed = false;
+
+  /// Suspensions and resumptions, in order (for the management UI and the
+  /// log). Closes when the scheduler is disposed.
+  Stream<PluginSuspensionChange> get suspensionChanges => _changes.stream;
+
+  /// The installed plugin ids.
+  Iterable<String> get pluginIds => _slots.keys;
+
+  /// The suspension of [pluginId], or null.
+  PluginSuspension? suspensionOf(String pluginId) =>
+      _slots[pluginId]?.suspension;
+
+  /// The lifecycle state of [pluginId]'s runtime, or null when it is not
+  /// installed.
+  PluginRuntimeState? stateOf(String pluginId) =>
+      _slots[pluginId]?.runtime.state;
+
+  /// Calls waiting in [pluginId]'s queue (not counting the running one).
+  int queuedCalls(String pluginId) => _slots[pluginId]?.queue.length ?? 0;
+
+  /// The wall-clock deadline of [pluginId]'s call [callId] while it runs
+  /// (task 2.19 pauses it while a host-owned sheet waits for the user).
+  CallDeadline? deadlineOf(String pluginId, int callId) =>
+      _slots[pluginId]?.runtime.deadlineOf(callId);
+
+  // -------------------------------------------------------------------------
+  // Installed plugins.
+
+  /// Installs [bundle]'s plugin: from now on [call] reaches it. A
+  /// suspension kept in [store] (one that survives restarts) applies at
+  /// once. Throws [StateError] when the id is already installed (use
+  /// [replace]) or the scheduler is disposed.
+  Future<void> register(
+    PluginBundle bundle, {
+    List<String> hostMembers = const [],
+  }) async {
+    _checkOpen();
+    final id = bundle.pluginId;
+    void checkNew() {
+      _checkOpen();
+      if (_slots.containsKey(id)) {
+        throw StateError('plugin $id is already registered');
+      }
+    }
+
+    checkNew();
+    // Read first: no call may reach the plugin before a stored suspension
+    // applies.
+    final stored = await store.read(id);
+    checkNew();
+    final slot = _Slot(id, clock.now, List.unmodifiable(hostMembers))
+      ..extra = observerFor?.call(id);
+    slot.runtime = _newRuntime(slot, bundle);
+    _slots[id] = slot;
+    if (stored != null) {
+      _suspend(slot, stored);
+      await slot.settled;
+    }
+  }
+
+  /// Updates an installed plugin to [bundle] (same id). A call running on
+  /// the old version finishes there; calls waiting in the queue fail with
+  /// [PluginReplaced] (they were made against the old version and are
+  /// delivered to neither); calls made from now on run on the new version.
+  /// A suspension and the fault window carry over (an update does not
+  /// re-enable a paused plugin). Completes when the old runtime is disposed.
+  Future<void> replace(PluginBundle bundle, {List<String>? hostMembers}) async {
+    _checkOpen();
+    final slot = _slots[bundle.pluginId];
+    if (slot == null) throw StateError('plugin ${bundle.pluginId} unknown');
+    if (hostMembers != null) slot.hostMembers = List.unmodifiable(hostMembers);
+    _failQueue(slot, PluginReplaced(slot.id));
+    final old = slot.runtime;
+    slot.runtime = _newRuntime(slot, bundle);
+    // The old runtime finishes its running call, if any, then goes.
+    final running = slot.running;
+    if (running != null) await running.finished;
+    await old.dispose();
+    await _settleRuntime(slot);
+  }
+
+  /// Uninstalls [pluginId]: its running call is stopped and fails, like its
+  /// queued calls and every later call, with [PluginNotInstalled]; its
+  /// runtime is disposed and its stored suspension forgotten. Completes when
+  /// the worker has exited. Does nothing for an unknown id.
+  Future<void> remove(String pluginId) async {
+    final slot = _slots.remove(pluginId);
+    if (slot == null) return;
+    slot.removed = true;
+    final error = PluginNotInstalled(pluginId);
+    _failQueue(slot, error);
+    slot.running?.fail(error);
+    await slot.runtime.dispose();
+    await store.remove(pluginId);
+  }
+
+  /// Disposes of every runtime: every pending call fails with
+  /// [PluginRuntimeDisposed], later calls too. Completes when every worker
+  /// has exited. Idempotent.
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    final slots = [..._slots.values];
+    _slots.clear();
+    const error = PluginRuntimeDisposed();
+    for (final slot in slots) {
+      slot.removed = true;
+      _failQueue(slot, error);
+      slot.running?.fail(error);
+    }
+    await Future.wait([for (final s in slots) s.runtime.dispose()]);
+    await _changes.close();
+  }
+
+  // -------------------------------------------------------------------------
+  // Calls.
+
+  /// Calls [entryPoint] of [pluginId] with the JSON-encodable [args] and
+  /// completes with the decoded result, or fails with:
+  /// [PluginRateLimited] (queue full, or waited too long), [PluginSuspended],
+  /// [PluginNotInstalled], [PluginReplaced], [PluginCallCancelled] (through
+  /// [cancellation]), [PluginRuntimeDisposed], or what the runtime fails
+  /// with ([PluginFault], [PluginDamaged]). An undeclared [entryPoint]
+  /// ([ArgumentError]) or arguments that are not JSON
+  /// ([JsonUnsupportedObjectError]) fail before anything is queued.
+  Future<Object?> call(
+    String pluginId,
+    String entryPoint, {
+    List<Object?> args = const [],
+    CallCancellation? cancellation,
+  }) {
+    if (_disposed) return Future.error(const PluginRuntimeDisposed());
+    final slot = _slots[pluginId];
+    if (slot == null) return Future.error(PluginNotInstalled(pluginId));
+    if (!slot.runtime.entryPoints.contains(entryPoint)) {
+      return Future.error(
+        ArgumentError.value(entryPoint, 'entryPoint', 'not declared'),
+      );
+    }
+    try {
+      jsonEncode(args);
+    } on Object catch (e) {
+      return Future.error(e);
+    }
+    final suspension = slot.suspension;
+    if (suspension != null) {
+      return Future.error(PluginSuspended(suspension.reason));
+    }
+    if (cancellation != null && cancellation.isCancelled) {
+      return Future.error(const PluginCallCancelled());
+    }
+    if (slot.running != null && slot.queue.length >= pluginMaxQueuedCalls) {
+      return Future.error(
+        const PluginRateLimited(
+          RateLimitReason.queueFull,
+          retryAfterSeconds: pluginQueueRetryAfterSeconds,
+        ),
+      );
+    }
+    final pending = _PendingCall(entryPoint, List.unmodifiable(args));
+    slot.queue.add(pending);
+    pending.queueTimer = clock.timer(pluginQueueWaitLimit, () {
+      if (slot.queue.remove(pending)) {
+        pending.fail(
+          const PluginRateLimited(
+            RateLimitReason.queueWait,
+            retryAfterSeconds: pluginQueueRetryAfterSeconds,
+          ),
+        );
+      }
+    });
+    if (cancellation != null) {
+      unawaited(cancellation.whenCancelled.then((_) => _cancel(slot, pending)));
+    }
+    _pump(slot);
+    return pending.result;
+  }
+
+  void _cancel(_Slot slot, _PendingCall pending) {
+    if (pending.isDone) return;
+    if (slot.queue.remove(pending)) {
+      pending.fail(const PluginCallCancelled());
+      return;
+    }
+    if (!identical(slot.running, pending)) return;
+    final callId = pending.callId;
+    if (callId != null && pending.runtime!.cancel(callId)) return;
+    // Still loading (or the call is just ending): end it now; the pump sees
+    // it is done and does not deliver it.
+    pending.fail(const PluginCallCancelled());
+  }
+
+  /// Runs [slot]'s queue, one call at a time, until it is empty, the plugin
+  /// is suspended or removed.
+  void _pump(_Slot slot) {
+    if (slot.pumping) return;
+    slot.pumping = true;
+    unawaited(_drain(slot));
+  }
+
+  Future<void> _drain(_Slot slot) async {
+    try {
+      while (slot.queue.isNotEmpty &&
+          !slot.removed &&
+          slot.suspension == null) {
+        final pending = slot.queue.removeFirst();
+        pending.queueTimer?.cancel();
+        slot.running = pending;
+        try {
+          await _execute(slot, pending);
+        } finally {
+          slot.running = null;
+          slot.lastUsed = clock.now;
+          pending.markFinished();
+        }
+      }
+    } finally {
+      slot.pumping = false;
+    }
+    await _settleRuntime(slot);
+  }
+
+  Future<void> _execute(_Slot slot, _PendingCall pending) async {
+    final rt = slot.runtime;
+    pending.runtime = rt;
+    try {
+      if (rt.state == PluginRuntimeState.unloaded) await rt.load();
+      // Cancelled, suspended or removed while loading.
+      if (pending.isDone) return;
+      final future = rt.call(pending.entryPoint, pending.args);
+      pending.callId = rt.activeCallId;
+      slot.lastUsed = clock.now;
+      pending.succeed(await future);
+    } on Object catch (e) {
+      // A PluginRuntimeException; anything else (an ArgumentError for an
+      // entry point the new version of an updated plugin dropped) still
+      // ends the call with what was thrown.
+      pending.fail(e);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Faults and suspension.
+
+  void _onFault(_Slot slot, PluginFaultEvent event) {
+    if (slot.removed || slot.suspension != null) return;
+    if (!countsAsFault(event)) return;
+    final now = clock.now;
+    slot.faults.add((now, event));
+    while (slot.faults.isNotEmpty &&
+        now - slot.faults.first.$1 >= pluginFaultWindow) {
+      slot.faults.removeFirst();
+    }
+    if (slot.faults.length >= pluginFaultSuspendThreshold) {
+      _suspend(
+        slot,
+        PluginSuspension(
+          pluginId: slot.id,
+          reason: SuspensionReason.repeatedFaults,
+          since: _wallClock(),
+          faults: List.unmodifiable([for (final f in slot.faults) f.$2]),
+        ),
+        // The fault is reported before the faulting call's future
+        // completes: that call ends with its own fault.
+        faulting: true,
+      );
+    }
+  }
+
+  /// Suspends [pluginId] for [reason] (for example by the credit ledger,
+  /// design D16). A call it is running is cancelled and fails with
+  /// [PluginSuspended], like its queued calls. Completes when the runtime is
+  /// suspended and, for a reason that survives restarts, the suspension is
+  /// stored. Does nothing for an unknown id; an existing suspension is kept,
+  /// or replaced when [reason] survives restarts and it does not.
+  Future<void> suspend(String pluginId, SuspensionReason reason) async {
+    _checkOpen();
+    final slot = _slots[pluginId];
+    if (slot == null) return;
+    final current = slot.suspension;
+    final suspension = PluginSuspension(
+      pluginId: pluginId,
+      reason: reason,
+      since: _wallClock(),
+    );
+    if (current != null) {
+      if (current.reason.survivesRestart || !reason.survivesRestart) {
+        await slot.settled;
+        return;
+      }
+      slot.suspension = suspension;
+      _publish(PluginSuspensionChange(pluginId, suspension));
+    } else {
+      _suspend(slot, suspension);
+    }
+    if (reason.survivesRestart) await store.write(suspension);
+    await slot.settled;
+  }
+
+  void _suspend(
+    _Slot slot,
+    PluginSuspension suspension, {
+    bool faulting = false,
+  }) {
+    slot.suspension = suspension;
+    final error = PluginSuspended(suspension.reason);
+    _failQueue(slot, error);
+    final running = slot.running;
+    if (running != null && !faulting) {
+      final callId = running.callId;
+      if (callId != null) running.runtime!.cancel(callId, outcome: error);
+      running.fail(error);
+    }
+    slot.settledCompleter = Completer<void>();
+    unawaited(_settleRuntime(slot));
+    final callback = onSuspended;
+    if (callback != null) {
+      try {
+        callback(suspension);
+      } on Object catch (e, st) {
+        Zone.current.handleUncaughtError(e, st);
+      }
+    }
+    _publish(PluginSuspensionChange(slot.id, suspension));
+  }
+
+  /// Once nothing runs, moves the runtime to match the slot: suspended
+  /// while the plugin is suspended.
+  Future<void> _settleRuntime(_Slot slot) async {
+    if (slot.pumping || slot.running != null || slot.removed) return;
+    final rt = slot.runtime;
+    if (slot.suspension != null &&
+        (rt.state == PluginRuntimeState.unloaded ||
+            rt.state == PluginRuntimeState.ready)) {
+      await rt.suspend();
+    }
+    final done = slot.settledCompleter;
+    if (slot.suspension != null && done != null && !done.isCompleted) {
+      if (rt.state == PluginRuntimeState.suspended ||
+          rt.state == PluginRuntimeState.disposed) {
+        done.complete();
+      }
+    }
+  }
+
+  /// The user re-enabled [pluginId]: the suspension ends (also in [store]),
+  /// the fault window starts empty and the next call loads a fresh runtime.
+  /// Returns whether it was suspended.
+  Future<bool> resume(String pluginId) async {
+    _checkOpen();
+    final slot = _slots[pluginId];
+    final suspension = slot?.suspension;
+    if (slot == null || suspension == null) return false;
+    await slot.settled;
+    if (!identical(_slots[pluginId], slot) || slot.suspension == null) {
+      return false;
+    }
+    await store.remove(pluginId);
+    if (slot.runtime.state == PluginRuntimeState.suspended) {
+      slot.runtime.resume();
+    }
+    slot
+      ..suspension = null
+      ..settledCompleter = null
+      ..faults.clear();
+    _publish(PluginSuspensionChange(pluginId, null));
+    return true;
+  }
+
+  void _publish(PluginSuspensionChange change) {
+    if (!_changes.isClosed) _changes.add(change);
+  }
+
+  // -------------------------------------------------------------------------
+  // Seam for task 2.9 (idle unload, LRU cap of loaded runtimes).
+
+  /// The runtimes that hold a worker (loading, ready or busy).
+  List<PluginRuntimeStatus> get loadedRuntimes => [
+    for (final slot in _slots.values)
+      if (const {
+        PluginRuntimeState.loading,
+        PluginRuntimeState.ready,
+        PluginRuntimeState.busy,
+      }.contains(slot.runtime.state))
+        _status(slot),
+  ];
+
+  /// The status of [pluginId]'s runtime, or null when it is not installed.
+  PluginRuntimeStatus? statusOf(String pluginId) {
+    final slot = _slots[pluginId];
+    return slot == null ? null : _status(slot);
+  }
+
+  PluginRuntimeStatus _status(_Slot slot) => PluginRuntimeStatus(
+    pluginId: slot.id,
+    state: slot.runtime.state,
+    lastUsed: slot.lastUsed,
+    queuedCalls: slot.queue.length,
+    idle: _isIdle(slot),
+  );
+
+  bool _isIdle(_Slot slot) =>
+      slot.runtime.state == PluginRuntimeState.ready &&
+      !slot.pumping &&
+      slot.running == null &&
+      slot.queue.isEmpty;
+
+  /// Unloads [pluginId]'s runtime if it is idle (ready, no call running or
+  /// queued); the next call reloads it. Returns whether it unloaded.
+  Future<bool> unloadIfIdle(String pluginId) async {
+    final slot = _slots[pluginId];
+    if (slot == null || !_isIdle(slot)) return false;
+    await slot.runtime.unload();
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+
+  PluginRuntime _newRuntime(_Slot slot, PluginBundle bundle) =>
+      _factory(bundle, slot.hostMembers, _SlotObserver(this, slot));
+
+  void _failQueue(_Slot slot, PluginRuntimeException error) {
+    final waiting = [...slot.queue];
+    slot.queue.clear();
+    for (final p in waiting) {
+      p.queueTimer?.cancel();
+      p.fail(error);
+    }
+  }
+
+  void _checkOpen() {
+    if (_disposed) throw StateError('the scheduler is disposed');
+  }
+}
+
+/// One installed plugin.
+final class _Slot {
+  _Slot(this.id, this.lastUsed, this.hostMembers);
+
+  final String id;
+  late PluginRuntime runtime;
+  List<String> hostMembers;
+  final queue = Queue<_PendingCall>();
+  _PendingCall? running;
+  bool pumping = false;
+  bool removed = false;
+  Duration lastUsed;
+  PluginSuspension? suspension;
+
+  /// Completes when the runtime has reached `suspended` for the current
+  /// suspension.
+  Completer<void>? settledCompleter;
+
+  /// Counted faults in the window, oldest first.
+  final faults = ListQueue<(Duration, PluginFaultEvent)>();
+
+  /// Completes when the current suspension has taken the runtime out of
+  /// service (at once when not suspended).
+  Future<void> get settled => settledCompleter?.future ?? Future.value();
+
+  /// The plugin's extra observer (`observerFor`).
+  PluginCallObserver? extra;
+}
+
+/// One call made through [PluginScheduler.call].
+final class _PendingCall {
+  _PendingCall(this.entryPoint, this.args);
+
+  final String entryPoint;
+  final List<Object?> args;
+  final _result = Completer<Object?>();
+  final _finished = Completer<void>();
+  Timer? queueTimer;
+
+  /// The runtime it started on, and its call id once sent.
+  PluginRuntime? runtime;
+  int? callId;
+
+  Future<Object?> get result => _result.future;
+
+  /// Completes when the scheduler stopped running it (after [result], or
+  /// later when it was failed early while running).
+  Future<void> get finished => _finished.future;
+
+  bool get isDone => _result.isCompleted;
+
+  void succeed(Object? value) {
+    if (!_result.isCompleted) _result.complete(value);
+  }
+
+  void fail(Object error) {
+    if (!_result.isCompleted) _result.completeError(error);
+  }
+
+  void markFinished() {
+    if (!_finished.isCompleted) _finished.complete();
+  }
+}
+
+/// The observer of one slot's runtimes: counts faults, forwards everything
+/// to the plugin's extra observer.
+final class _SlotObserver extends PluginCallObserver {
+  _SlotObserver(this._scheduler, this._slot);
+
+  final PluginScheduler _scheduler;
+  final _Slot _slot;
+
+  PluginCallObserver? get _extra => _slot.extra;
+
+  @override
+  void callStarted(int callId, String entryPoint) =>
+      _extra?.callStarted(callId, entryPoint);
+
+  @override
+  void hostWaitStarted(int callId, int requestId, String member) =>
+      _extra?.hostWaitStarted(callId, requestId, member);
+
+  @override
+  void hostWaitEnded(int callId, int requestId) =>
+      _extra?.hostWaitEnded(callId, requestId);
+
+  @override
+  void callEnded(int callId) => _extra?.callEnded(callId);
+
+  @override
+  void faulted(PluginFaultEvent event) {
+    // Counted first, so the plugin's observer sees the suspension state the
+    // fault caused.
+    _scheduler._onFault(_slot, event);
+    _extra?.faulted(event);
+  }
+}

@@ -172,3 +172,98 @@ final class PluginRuntimeDisposed extends PluginRuntimeException {
   @override
   String toString() => 'PluginRuntimeDisposed';
 }
+
+/// Why a [PluginRateLimited] refusal happened.
+enum RateLimitReason {
+  /// The plugin already had a call running and `pluginMaxQueuedCalls`
+  /// waiting (plugin-sandbox spec, "Concurrency per plugin").
+  queueFull('queue-full'),
+
+  /// The call waited `pluginQueueWaitLimit` behind other calls of the same
+  /// plugin without starting.
+  queueWait('queue-wait');
+
+  const RateLimitReason(this.wireName);
+
+  final String wireName;
+}
+
+/// The host refused a call to a busy plugin without delivering it: the
+/// spec's `rate-limited` code, raised by the scheduler (task 2.8), never by
+/// plugin code. Not a plugin fault: it does not count toward suspension.
+final class PluginRateLimited extends PluginRuntimeException {
+  const PluginRateLimited(this.reason, {required this.retryAfterSeconds});
+
+  final RateLimitReason reason;
+
+  /// When retrying may succeed, as the error taxonomy's
+  /// `retryAfterSeconds` (plugin-host-api spec, "Error taxonomy").
+  final int retryAfterSeconds;
+
+  /// The host-api error code.
+  String get code => 'rate-limited';
+
+  @override
+  String toString() =>
+      'PluginRateLimited(${reason.wireName}, retry after '
+      '${retryAfterSeconds}s)';
+}
+
+/// Why a plugin was taken out of service.
+enum SuspensionReason {
+  /// It faulted `pluginFaultSuspendThreshold` times within
+  /// `pluginFaultWindow` (plugin-sandbox spec, "Crash containment"): lasts
+  /// until the user re-enables it or the app restarts, so it is never
+  /// persisted.
+  repeatedFaults('repeated-faults', survivesRestart: false),
+
+  /// Its store balance dropped without a confirmed acquisition (design D16;
+  /// plugin-host-api spec, credit balance monitoring): lasts until the user
+  /// re-enables it, across restarts.
+  unexplainedCreditDrop('unexplained-credit-drop', survivesRestart: true);
+
+  const SuspensionReason(this.wireName, {required this.survivesRestart});
+
+  final String wireName;
+
+  /// Whether the suspension is written to the `SuspensionStore` and applies
+  /// again after an app restart.
+  final bool survivesRestart;
+}
+
+/// The plugin is suspended: the call was not delivered, or was stopped when
+/// the suspension began. The plugin list shows it as paused ("Paused after
+/// repeated errors" for [SuspensionReason.repeatedFaults]).
+final class PluginSuspended extends PluginRuntimeException {
+  const PluginSuspended(this.reason);
+
+  final SuspensionReason reason;
+
+  /// The management status (plugin-management spec, "Plugin list screen").
+  String get status => 'paused';
+
+  @override
+  String toString() => 'PluginSuspended(${reason.wireName})';
+}
+
+/// No plugin with this id is installed, or it was removed before the call
+/// finished (the call was stopped and nothing of it is delivered).
+final class PluginNotInstalled extends PluginRuntimeException {
+  const PluginNotInstalled(this.pluginId);
+
+  final String pluginId;
+
+  @override
+  String toString() => 'PluginNotInstalled($pluginId)';
+}
+
+/// The plugin was updated while the call waited in its queue: the call was
+/// delivered to neither version and may be retried.
+final class PluginReplaced extends PluginRuntimeException {
+  const PluginReplaced(this.pluginId);
+
+  final String pluginId;
+
+  @override
+  String toString() => 'PluginReplaced($pluginId)';
+}
