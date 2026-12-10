@@ -49,6 +49,17 @@ node bin/golpo-plugin.js --version   # the bin runs dist/, so build first
 
 `npm run check` runs lint, typecheck, `check:policy`, `check:psl`, `check:engine` and the tests; `make check` runs the same steps.
 
+## Author docs build (`docs:build`)
+
+`npm run docs:build` turns the Markdown in `docs/plugins/` (at the repository root) into static HTML. It first compiles `src/` to `dist/`, then runs `scripts/docs-build.mjs`. The output goes to `docs-dist/` in this package, which git ignores: it is a build product.
+
+```sh
+npm run docs:build                                  # docs/plugins -> docs-dist/
+npm run docs:build -- --docs <dir> --out <dir>      # any docs folder and output folder
+```
+
+Exit codes: `0` the pages were built; `1` the docs have problems, each printed as `<page>:<line>: <message>`, and nothing is written; `2` bad arguments. A page needs front matter with `title` and `targets` (the host API version, such as `"1.0"`). The build fails on a missing include, a path outside the repository, an include cycle, an unsupported Markdown construct or a broken link. Its Markdown conversion uses `markdown-it` (pinned), and the pages load no external resources. The generator is in `src/docs/`; tests are in `test/docs-build.test.ts`.
+
 ## Conformance suite (`golpo-plugin test --conformance`)
 
 `golpo-plugin test --conformance [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>]` tells you, before you

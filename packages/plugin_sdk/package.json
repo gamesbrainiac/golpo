@@ -50,6 +50,7 @@
     "test:types": "node scripts/test-types.mjs",
     "check:policy": "node scripts/check-policy.mjs",
     "build:engine": "bash scripts/build-engine.sh",
+    "docs:build": "tsc -p tsconfig.build.json && node scripts/docs-build.mjs",
     "check:engine": "node scripts/engine-provenance.mjs --check",
     "check:psl": "node scripts/export-psl.mjs --check",
     "fixtures:sdk-sample": "GOLPO_WRITE_SDK_SAMPLE=1 vitest run test/sign.test.ts -t \"SDK-signed sample\"",
@@ -58,7 +59,8 @@
     "check": "npm run lint && npm run typecheck && npm run test:types && npm run check:policy && npm run check:psl && npm run check:engine && npm test"
   },
   "dependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "markdown-it": "15.0.3"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

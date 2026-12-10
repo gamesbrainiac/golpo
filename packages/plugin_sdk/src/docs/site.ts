@@ -1,0 +1,115 @@
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { type Asset, renderBody } from './markdown.js';
+import { Diagnostics } from './diagnostics.js';
+import { type PageMeta, parseFrontMatter } from './front-matter.js';
+import { expandIncludes, splitLines } from './includes.js';
+import { type Layout, hrefFrom, htmlNameOf, layoutFor, toPosix } from './paths.js';
+import { type NavItem, renderDocument } from './template.js';
+
+export interface BuildOptions {
+  /** The docs source folder, normally `docs/plugins`. */
+  readonly docsDir: string;
+  /** The output folder. Created only when the build has no errors. */
+  readonly outDir: string;
+}
+
+export interface BuildResult {
+  readonly ok: boolean;
+  /** Problems as `<page>:<line>: <message>`; empty when `ok`. */
+  readonly diagnostics: readonly string[];
+  /** The Markdown pages built, relative to the docs folder. */
+  readonly pages: readonly string[];
+}
+
+/** Folders under the docs folder that hold no pages. Examples are complete plugins, included by path. */
+const SKIPPED_DIRS = new Set(['examples', 'node_modules']);
+
+/**
+ * Every Markdown page under the docs folder, relative to it with posix separators, sorted. A file whose name starts
+ * with `_` is a fragment for `<!-- include: -->`, not a page.
+ */
+function listPages(docsDir: string): string[] {
+  const pages: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!SKIPPED_DIRS.has(entry.name) && !entry.name.startsWith('.')) walk(path);
+      } else if (entry.isFile() && entry.name.endsWith('.md') && !entry.name.startsWith('_')) {
+        pages.push(toPosix(relative(docsDir, path)));
+      }
+    }
+  };
+  walk(docsDir);
+  return pages.sort();
+}
+
+/** The index page first, then the other pages in path order. */
+function navOrder(a: string, b: string): number {
+  if (a === 'README.md') return -1;
+  if (b === 'README.md') return 1;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Builds every Markdown page of the docs folder to HTML, with `index.html` as the copy of README.md. Everything is
+ * converted in memory first: when any page has a problem, nothing is written and the output folder is not created.
+ */
+export function buildDocs(options: BuildOptions): BuildResult {
+  const layout: Layout = layoutFor(options.docsDir);
+  const diag = new Diagnostics();
+  try {
+    if (!statSync(layout.docsDir).isDirectory()) throw new Error('not a directory');
+  } catch {
+    return { ok: false, diagnostics: [`docs folder not found: ${layout.docsDir}`], pages: [] };
+  }
+  const pages = listPages(layout.docsDir);
+  if (!pages.includes('README.md')) diag.add('README.md', 1, 'the index page README.md is missing');
+
+  const sources = new Map<string, { lines: string[]; meta: PageMeta | undefined }>();
+  for (const page of pages) {
+    const lines = splitLines(readFileSync(join(layout.docsDir, page), 'utf8'));
+    const parsed = parseFrontMatter(page, lines, diag);
+    sources.set(page, { lines: parsed.lines, meta: parsed.meta });
+  }
+  const titled = pages.filter((page) => sources.get(page)?.meta !== undefined).sort(navOrder);
+  const nav = (current: string): NavItem[] =>
+    titled.map((page) => ({
+      label: sources.get(page)?.meta?.title ?? page,
+      href: hrefFrom(current, htmlNameOf(page)),
+      current: page === current,
+    }));
+
+  const html = new Map<string, string>();
+  const assets = new Map<string, Asset>();
+  for (const page of titled) {
+    const source = sources.get(page);
+    if (!source?.meta) continue;
+    const abs = join(layout.docsDir, page);
+    const lines = expandIncludes({ label: page, abs, lines: source.lines }, layout, diag, [abs]);
+    const body = renderBody(page, lines, layout, diag);
+    for (const asset of body.assets) assets.set(asset.to, asset);
+    html.set(
+      htmlNameOf(page),
+      renderDocument({ title: source.meta.title, targets: source.meta.targets, nav: nav(page), body: body.html }),
+    );
+  }
+
+  if (diag.count > 0) return { ok: false, diagnostics: diag.messages, pages: [] };
+
+  mkdirSync(options.outDir, { recursive: true });
+  for (const [name, text] of [...html.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const target = join(options.outDir, name);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, text);
+  }
+  const index = html.get('README.html');
+  if (index !== undefined) writeFileSync(join(options.outDir, 'index.html'), index);
+  for (const asset of [...assets.values()].sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0))) {
+    const target = join(options.outDir, asset.to);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(asset.from, target);
+  }
+  return { ok: true, diagnostics: [], pages };
+}

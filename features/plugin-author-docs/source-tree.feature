@@ -9,13 +9,11 @@ Feature: Documentation source tree and static site
     When a reader opens "docs/plugins/README.md" in a repository viewer
     Then it lists every guide and reference page with working relative links
 
-  @wip @REF-702
   Scenario: Static build succeeds
     Given the plugin author documentation source
     When the docs build command runs in a clean checkout
     Then a folder of static HTML is produced and the build exits successfully
 
-  @wip @REF-702
   Scenario: Broken include fails the build
     Given the plugin author documentation source
     When a page includes the sample file "examples/missing/src/index.ts" that does not exist

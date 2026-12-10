@@ -1,0 +1,31 @@
+---
+title: Plugin author docs
+targets: "1.0"
+---
+
+# Golpo plugin docs
+
+These pages explain how to write, test, sign and publish a Golpo plugin with the plugin SDK in `packages/plugin_sdk/`.
+
+The pages are plain Markdown. Read them in the repository, or build them to static HTML with `npm run docs:build` in `packages/plugin_sdk/`.
+
+Every page targets host API 1.0. The `targets` field in each page's front matter names the API version the page documents.
+
+## Pages
+
+The list below is the plan. Each entry is plain text until its page is written.
+
+- Getting started: `guides/getting-started.md`, a first search plugin from an empty folder to an installed package
+- Capability guides: `guides/search.md`, `guides/source.md`, `guides/account.md`, `guides/metadata.md`, `guides/progress-sync.md`, `guides/texts.md`
+- Combined capabilities: `guides/combined.md`, a store-style plugin that uses several capabilities together
+- Security and sandbox: `guides/security.md`
+- Publishing: `guides/publishing.md`
+- Troubleshooting: `guides/troubleshooting.md`
+- Glossary: `guides/glossary.md`
+- Reference (generated from the SDK types and schemas): `reference/manifest.md`, `reference/host-api.md`, `reference/entry-points.md`, `reference/errors.md`, `reference/limits.md`
+
+Complete example plugins live in `examples/`. Guides include their code from there instead of copying it.
+
+## Conventions
+
+Read [STYLE.md](STYLE.md) before you write a page. It sets the writing rules and how code samples are marked.
