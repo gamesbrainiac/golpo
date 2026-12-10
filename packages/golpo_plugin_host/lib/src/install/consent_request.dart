@@ -14,6 +14,7 @@ library;
 import 'package:golpo_core/golpo_core.dart';
 
 import 'install_source.dart';
+import 'permission_diff.dart';
 import 'publisher_keys.dart';
 
 /// The consent hook's answer. Only [accept] lets an install continue.
@@ -43,6 +44,7 @@ final class ConsentRequest {
     required this.settingsCount,
     required this.sourceKind,
     required this.sourceOrigin,
+    this.update,
   }) : capabilities = List.unmodifiable(capabilities),
        networkDomains = List.unmodifiable(networkDomains),
        signInDomains = List.unmodifiable(signInDomains);
@@ -80,6 +82,47 @@ final class ConsentRequest {
     sourceKind: source.kind,
     sourceOrigin: source.origin,
   );
+
+  /// The request for an update of an installed plugin to the verified
+  /// [manifest] (task 5.6): everything [ConsentRequest.of] shows, plus
+  /// [update] with the installed version and the permission changes.
+  factory ConsentRequest.forUpdate({
+    required PluginManifest manifest,
+    required TrustLevel trust,
+    required PublisherKey? signer,
+    required InstallSource source,
+    required UpdateConsentDetails update,
+  }) {
+    final base = ConsentRequest.of(
+      manifest: manifest,
+      trust: trust,
+      signer: signer,
+      source: source,
+    );
+    return ConsentRequest._(
+      pluginId: base.pluginId,
+      name: base.name,
+      version: base.version,
+      description: base.description,
+      authorName: base.authorName,
+      apiVersion: base.apiVersion,
+      trust: base.trust,
+      signerKeyId: base.signerKeyId,
+      signerFingerprint: base.signerFingerprint,
+      capabilities: base.capabilities,
+      networkDomains: base.networkDomains,
+      signInDomains: base.signInDomains,
+      usesSecureStorage: base.usesSecureStorage,
+      settingsCount: base.settingsCount,
+      sourceKind: base.sourceKind,
+      sourceOrigin: base.sourceOrigin,
+      update: update,
+    );
+  }
+
+  /// Set when this is the consent for an update of an installed plugin
+  /// (task 5.6); null for a new install.
+  final UpdateConsentDetails? update;
 
   /// The verified manifest id (reverse DNS, ASCII).
   final String pluginId;
@@ -149,6 +192,39 @@ final class ConsentRequest {
 
   @override
   String toString() => 'ConsentRequest($pluginId $version, ${trust.name})';
+}
+
+/// What an update's consent screen adds to a [ConsentRequest] (task 5.6;
+/// plugin-management spec, "Updates with permission re-consent", "Same key
+/// for an installed id", "Unsigned plugin update").
+final class UpdateConsentDetails {
+  const UpdateConsentDetails({
+    required this.installedVersion,
+    required this.diff,
+    required this.fullConsent,
+  });
+
+  /// The version installed now (from the install record).
+  final String installedVersion;
+
+  /// What the update adds and removes.
+  final PermissionDiff diff;
+
+  /// Whether the full consent screen is shown, as for a new install, with
+  /// [sameAuthorWarning] (the installed plugin or the update is unsigned,
+  /// so Golpo cannot tie the update to the installed plugin's author).
+  /// Otherwise the screen shows only [diff]'s added and removed
+  /// permissions.
+  final bool fullConsent;
+
+  /// Spec text shown on the full consent screen of such an update.
+  static const sameAuthorWarning =
+      'Golpo cannot confirm this update is from the same author';
+
+  @override
+  String toString() =>
+      'UpdateConsentDetails(from $installedVersion, '
+      '${fullConsent ? 'full' : 'changes only'}, $diff)';
 }
 
 /// [hex] in groups of four characters separated by spaces.
