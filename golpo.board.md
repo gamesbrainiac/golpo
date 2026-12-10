@@ -7417,12 +7417,12 @@ Log:
 ### REF-103 Write `types/host.d.ts` for host API 1.0 (apiVersion, fetch with User-Agent pass-through, storage, secureStorage, auth with `callbackUrl` and only for `account`, settings, log, PluginError) from `host-api-v1.md`, with type tests
 status: doing
 agent: ref-103
-lease: 2026-12-10T17:19:48Z
+lease: 2026-12-10T17:34:10Z
 depends: REF-102, PLG-413, PLG-423
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T16:34:48Z
+updated: 2026-12-10T16:49:10Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.3. Model tier: sonnet.
 
@@ -7433,6 +7433,7 @@ Acceptance:
 Log:
 - 2026-12-10T16:32:14Z lead: moved to ready
 - 2026-12-10T16:34:48Z ref-103: claimed
+- 2026-12-10T16:49:10Z ref-103: heartbeat
 
 ### REF-104 Write `types/entry-points.d.ts` and the `definePlugin` helper that gates entry points by declared capabilities and `apiVersion`, including the manifest's `permissions.signIn`, details `sampleUrl` and `sizeBytes`, `acquire(id, method, { confirmationToken })`, descriptors and `contentKey`
 status: backlog
@@ -8090,24 +8091,27 @@ Log:
 - 2026-12-10T16:47:05Z ref-404: done
 
 ### REF-405 Add `tools/mock-store/pki/gen.sh` for the development CA and server certificate with SANs and serve the API over TLS
-status: doing
+status: done
 agent: ref-405
-lease: 2026-12-10T17:19:43Z
 depends: REF-402
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T16:34:43Z
+updated: 2026-12-10T16:55:55Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- tls passes a request validated against the generated CA
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test -- tls passes a request validated against the generated CA
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T16:32:14Z lead: moved to ready
 - 2026-12-10T16:34:43Z ref-405: claimed
+- 2026-12-10T16:55:55Z ref-405: checked acceptance item 1
+- 2026-12-10T16:55:55Z ref-405: checked acceptance item 2
+- 2026-12-10T16:55:55Z ref-405: TLS via pki/gen.sh (EC P-256, name-constrained dev CA), https HTTP/1.1, tls tests green
+- 2026-12-10T16:55:55Z ref-405: done
 
 ### REF-406 Implement the authorization page with seeded users, PKCE code issuance, checks against the two registered flavour callback addresses and accessible markup
 status: backlog
