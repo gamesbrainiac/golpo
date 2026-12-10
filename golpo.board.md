@@ -8412,24 +8412,27 @@ Log:
 - 2026-12-10T21:44:00Z ref-411: done
 
 ### REF-412 Implement the token-protected admin interface for expired-token, 429, slow-response, corrupt-file and insufficient-credit faults, per account or global
-status: doing
+status: done
 agent: ref-412
-lease: 2026-12-10T22:42:38Z
 depends: REF-411
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T21:57:38Z
+updated: 2026-12-10T22:25:58Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- faults passes each fault and the 401 without token
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test -- faults passes each fault and the 401 without token
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T21:55:05Z lead: moved to ready
 - 2026-12-10T21:57:38Z ref-412: claimed
+- 2026-12-10T22:25:58Z ref-412: checked acceptance item 1
+- 2026-12-10T22:25:58Z ref-412: checked acceptance item 2
+- 2026-12-10T22:25:58Z ref-412: fault injection admin interface and five faults done, make check green
+- 2026-12-10T22:25:58Z ref-412: done
 
 ### REF-413 Serve the development-signed reference plugin package at `/plugins/org.golpo.mockstore.golpo` and its unpacked form under `/plugins/org.golpo.mockstore/` for link installs (no registry in v1)
 status: backlog
@@ -9116,21 +9119,27 @@ Log:
 - 2026-12-10T21:45:29Z ref-713: done
 
 ### REF-714 Implement the entry-point reference generator from `types/entry-points.d.ts` (arguments, results, descriptors, capability gating) with the drift check
-status: ready
+status: done
+agent: ref-714
 depends: REF-702, REF-104
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-10T21:55:06Z
+updated: 2026-12-10T22:24:02Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run docs:gen:entry-points && git diff --exit-code docs/plugins/reference/entry-points.md
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run docs:gen:entry-points && git diff --exit-code docs/plugins/reference/entry-points.md
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T21:55:06Z lead: moved to ready
+- 2026-12-10T22:23:54Z ref-714: claimed
+- 2026-12-10T22:24:01Z ref-714: checked acceptance item 1
+- 2026-12-10T22:24:01Z ref-714: checked acceptance item 2
+- 2026-12-10T22:24:02Z ref-714: entry-points reference generator, drift check in npm run check, committed page; commit a781366, make check green after merging main
+- 2026-12-10T22:24:02Z ref-714: done
 
 ### REF-715 Implement the error code reference generator (host error codes and validation error codes with the host behaviour each triggers) and the troubleshooting-entry-per-code check
 status: backlog
