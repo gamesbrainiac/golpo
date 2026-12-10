@@ -4429,20 +4429,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-401 Write `features/plugin-host-api/entry_points.feature` for capability gating, search, details, account, acquisition, download descriptors, content keys, metadata, progress sync, error taxonomy and sign-in scenarios with failing steps
-status: doing
+status: done
 agent: plg-401
-lease: 2026-12-10T01:27:42Z
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-10T00:42:42Z
+updated: 2026-12-10T00:46:31Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every entry-point @plugin-host-api scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every entry-point @plugin-host-api scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-09T22:38:24Z lead: moved to ready
@@ -4450,6 +4449,10 @@ Log:
 - 2026-12-09T22:51:06Z plg-401: Paused by lead on 2026-12-09 (user token limit); partial uncommitted work is in the agent worktree under .claude/worktrees
 - 2026-12-09T22:51:06Z plg-401: released
 - 2026-12-10T00:42:42Z plg-401: claimed
+- 2026-12-10T00:46:30Z plg-401: checked acceptance item 1
+- 2026-12-10T00:46:30Z plg-401: checked acceptance item 2
+- 2026-12-10T00:46:30Z plg-401: entry-point plugin-host-api features written, capability enforced
+- 2026-12-10T00:46:31Z plg-401: done
 
 ### PLG-402 Add value types and validators in `packages/golpo_core/lib/src/plugins/contracts/` for search items, details, account summary, availability, metadata candidates and progress entries, with per-item drop semantics
 status: backlog
