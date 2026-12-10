@@ -1,4 +1,5 @@
 import { requireAccount } from '../http/bearer.ts';
+import { ownedPurchases } from '../entitlement.ts';
 import { sendJson } from '../http/json.ts';
 import type { RouteModule } from '../service.ts';
 
@@ -13,7 +14,7 @@ export const accountRoutes: RouteModule = ({ store }) => [
     path: '/v1/account',
     handler: ({ req, res }) => {
       const { account } = requireAccount(store, req);
-      sendJson(res, 200, { displayName: account.displayName, credits: account.credits, ownedCount: store.state.purchases.filter((p) => p.accountId === account.id).length });
+      sendJson(res, 200, { displayName: account.displayName, credits: account.credits, ownedCount: ownedPurchases(store.state, account.id).length });
     },
   },
 ];

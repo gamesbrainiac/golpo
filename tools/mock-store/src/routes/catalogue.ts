@@ -14,7 +14,7 @@ export const DEFAULT_MARKETPLACE = 'us';
 const PUBLIC_CACHE = 'public, max-age=3600';
 
 /** Reads the query string strictly: each name once, only the names in `allowed`. */
-function queryParams(url: URL, allowed: readonly string[]): Map<string, string> {
+export function queryParams(url: URL, allowed: readonly string[]): Map<string, string> {
   const out = new Map<string, string>();
   for (const [name, value] of url.searchParams) {
     if (!allowed.includes(name)) throw new HttpError(400, 'invalid-parameter', `unknown query parameter ${JSON.stringify(name)}`);
@@ -36,7 +36,7 @@ function marketplaceOf(service: Service, params: Map<string, string>): string {
   return marketplace;
 }
 
-function limitOf(params: Map<string, string>): number {
+export function limitOf(params: Map<string, string>): number {
   const raw = params.get('limit');
   if (raw === undefined) return DEFAULT_LIMIT;
   const n = /^\d{1,4}$/.test(raw) ? Number(raw) : NaN;

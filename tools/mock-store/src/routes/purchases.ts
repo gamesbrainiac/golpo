@@ -18,7 +18,7 @@ export const CREDIT_COST = 1;
 
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
-function view(p: Purchase) {
+export function view(p: Purchase) {
   return {
     id: p.id,
     titleId: p.titleId,

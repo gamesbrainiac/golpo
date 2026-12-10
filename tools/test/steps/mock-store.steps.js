@@ -426,12 +426,24 @@ async function attempt(world, method, { titleId, key } = {}) {
   const title = titleId ?? (await creditEligibleTitles())[0].id;
   const before = await balanceOf(world, null);
   const res = await buy(world, null, title, { method, key });
-  s.state.attempt = { titleId: title, before: before.credits, ownedBefore: before.ownedCount, res };
+  s.state.attempt = { titleId: title, before: before.credits, res };
   s.res = res;
   return s.state.attempt;
 }
 
-// Ownership is read from the account's owned count: the library endpoint belongs to a later task (REF-409).
+/** Title ids in the signed-in account's library, read through the library endpoint (all pages). */
+async function libraryTitleIds(world) {
+  const ids = [];
+  let path = `${WIRE.library}?limit=50`;
+  for (;;) {
+    const res = await callAs(world, null, 'GET', path);
+    assert.equal(res.status, 200, `library answered ${res.status}: ${res.text}`);
+    const body = res.json();
+    ids.push(...body.items.map((i) => i.titleId));
+    if (!body.nextPage) return ids;
+    path = `${WIRE.library}?limit=50&pageToken=${encodeURIComponent(body.nextPage)}`;
+  }
+}
 
 When('an account with {int} credits buys a credit-eligible title with method {string}', async function (credits, method) {
   assert.equal((await balanceOf(this, null)).credits, credits);
@@ -448,20 +460,20 @@ When('a client buys a title with method {string}', async function (method) {
 });
 
 Then('the balance becomes {int} and the title is owned', async function (balance) {
-  const { res, ownedBefore } = store(this).state.attempt;
+  const { res, titleId } = store(this).state.attempt;
   assert.ok([200, 201].includes(res.status), `purchase answered ${res.status}: ${res.text}`);
   const after = await balanceOf(this, null);
   assert.equal(after.credits, balance);
-  assert.equal(after.ownedCount, ownedBefore + 1, 'the title is not owned');
+  assert.ok((await libraryTitleIds(this)).includes(titleId), 'the title is not in the library');
 });
 
 Then('the store answers {int} with {string}, nothing is deducted and the title is not owned', async function (status, code) {
-  const { res, before, ownedBefore } = store(this).state.attempt;
+  const { res, before, titleId } = store(this).state.attempt;
   assert.equal(res.status, status, res.text.slice(0, 300));
   assert.equal(res.json().error, code);
   const after = await balanceOf(this, null);
   assert.equal(after.credits, before, 'credits were deducted');
-  assert.equal(after.ownedCount, ownedBefore, 'the title is owned');
+  assert.ok(!(await libraryTitleIds(this)).includes(titleId), 'the title is in the library');
 });
 
 When('the same idempotency key is sent twice', async function () {

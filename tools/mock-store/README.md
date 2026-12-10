@@ -11,8 +11,8 @@ The same statement is served by `/about` (and, in a later task, a header on lice
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts and purchases (tasks REF-402, REF-404 to REF-408). Library, downloads, licence,
-faults, packages and the podman image arrive in tasks REF-408 onward (openspec change
+Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases and the library (tasks REF-402, REF-404 to REF-409). Downloads, licence,
+faults, packages and the podman image arrive in tasks REF-410 onward (openspec change
 `add-reference-plugins`, group 4).
 
 ## Run
@@ -87,8 +87,11 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 | `GET\|POST /oauth/authorize` | none | Sign-in page and code issuance, see below. |
 | `POST /oauth/token` | none (public client) | Code exchange and refresh, see Tokens. |
 | `POST /oauth/revoke` | none | Token revocation (RFC 7009), see Tokens. |
-| `GET /v1/account` | bearer | `200 {displayName, credits, ownedCount}`, read live: `credits` is the integer balance, `ownedCount` the account's purchases. |
+| `GET /v1/account` | bearer | `200 {displayName, credits, ownedCount}`, read live: `credits` is the integer balance, `ownedCount` the size of the account's library. |
 | `POST /v1/purchases` | bearer | Credit-only acquisition, idempotent, see Purchases. |
+| `GET /v1/purchases/:id` | bearer | The caller's own purchase (same body as the 201), see Library. |
+| `GET /v1/library` | bearer | The caller's owned titles, paged, see Library. |
+| `GET /v1/library/:id` | bearer | Entitlement check for one title, see Library. |
 | `POST /admin/reset` | `x-control-token` | `200 {"status":"reset"}`: state returns to the seed, faults cleared. |
 
 Errors always have the body `{"error": "<code>", "message": "<text>"}`: `not-found` (404),
@@ -96,7 +99,7 @@ Errors always have the body `{"error": "<code>", "message": "<text>"}`: `not-fou
 `payload-too-large` (413), `unauthorized` (401, admin token missing or wrong), `admin-disabled` (403),
 `internal-error` (500). Catalogue codes: `unknown-marketplace`, `invalid-limit`, `invalid-query`,
 `invalid-parameter` (unknown or repeated query name), `invalid-page-token` (all 400), `title-not-found`,
-`title-not-available` (404), `range-not-satisfiable` (416).
+`title-not-available` (404), `range-not-satisfiable` (416). Library codes: `not-entitled` (403), `purchase-not-found` (404).
 
 ## Catalogue (task REF-404)
 
@@ -278,10 +281,35 @@ State (`MockState.purchases[]`, empty at start and after reset): `{id, accountId
 marketplace, balanceAfter, purchasedAt (ms), keyHash, requestHash}`. Ownership is "a purchase exists for the account
 and title". Balances (`Account.credits`) change only through a successful purchase, reset or seed.
 
-**For later tasks**: `GET /v1/library` and `GET /v1/purchases/:id` (404 for another account's id) should read
-`state.purchases` filtered by `requireAccount(...).account.id`; the licence and download endpoints answer 403
-`not-entitled` when no such purchase exists, and may use `purchase.id` as the per-purchase key input.
-Until the library exists the BDD steps read ownership from `ownedCount`.
+## Library and entitlement (task REF-409)
+
+All three endpoints are bearer protected (`requireAccount` first, so every 401 case of the wrapper applies and
+comes before query validation), send `Cache-Control: no-store, private`, and read only the signed-in account's
+purchases. There is **no seeded ownership** (the spec and design have none; seeded accounts start with an empty
+library and reset restores that).
+
+**`GET /v1/library?limit=&pageToken=`**: `200 { total, items, nextPage? }`. Items are oldest purchase first (new
+purchases append, so paging is stable while buying). Item: `purchaseId, titleId, title, authors, coverPath,
+samplePath, method` (`credit`), `marketplace, purchasedAt` (ISO, injectable clock). `limit` is 1 to 50 (default
+20), 400 `invalid-limit` otherwise; unknown or repeated query names are 400 `invalid-parameter`. `nextPage` is an
+opaque token (at most 512 characters) bound to the account (a hash of its id) and is passed back as `pageToken`;
+malformed, forged, out-of-range, search or another account's token is 400 `invalid-page-token`. Paths in the
+items are the public catalogue's cover and sample routes. `total` is the account's own count.
+
+**`GET /v1/library/:id`** (`:id` is a catalogue title id): `200` with the library item when owned; `403
+not-entitled` when not; `404 title-not-found` for an id not in the catalogue. "Nobody owns it" and "another
+account owns it" give the identical 403 answer, so nothing reveals other accounts' libraries (the catalogue is
+public, so the 404 reveals nothing). Not a spec endpoint: the BDD and the reference plugin can use it instead
+of listing the whole library.
+
+**`GET /v1/purchases/:id`**: the caller's own purchase, body as the purchase 201. Another account's id and an
+unknown id are the same `404 purchase-not-found` (spec scenario "Accounts are isolated").
+
+**For later tasks (licence, downloads)**: `src/entitlement.ts` is the only place that decides ownership.
+`requireEntitlement(state, account, titleId)` returns the entitling `Purchase` (use `purchase.id` as the
+per-purchase key input) or throws `404 title-not-found` (unknown id) or `403 not-entitled`; call it right after
+`requireAccount`. `findEntitlement(state, accountId, titleId)` returns the purchase or undefined and
+`ownedPurchases(state, accountId)` lists an account's purchases; never filter `state.purchases` by hand.
 
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 
@@ -290,7 +318,7 @@ Task REF-401's provisional paths and names are kept unless noted: `/healthz`, `/
 `/admin/faults`, `/admin/reset`, `/admin/config`; control header `x-control-token`; error body
 `{"error": code, "message": text}` as above (OAuth endpoints use `error_description` instead of `message`); client id `org.golpo.mockstore`. Task REF-407 kept every name in `WIRE` (`/oauth/token`,
 `/oauth/revoke`, `grant_type`, `code`, `code_verifier`, `redirect_uri`, `client_id`, `refresh_token`, `access_token`).
-Later tasks record further decisions here.
+REF-409 kept `/v1/library` and the item field `titleId`; the purchase date is `purchasedAt`; page token query name `pageToken`. Later tasks record further decisions here.
 
 ## Seed (`seed/`)
 
