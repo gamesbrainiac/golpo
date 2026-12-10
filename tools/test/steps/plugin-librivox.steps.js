@@ -169,11 +169,11 @@ Then(/^only recordings credited to that author are returned$/, function () {
 
 When(/^the first page returned a nextPage token and the host requests it$/, async function () {
   const s = lv(this);
-  await search(this, { text: CASES.titleQuery });
+  await search(this, { text: CASES.pagedQuery });
   s.first = assertResolved(this);
   assert.equal(typeof s.first.nextPage, 'string', 'the first page has a nextPage token');
   assert.ok(s.first.nextPage.length >= 1 && s.first.nextPage.length <= 512, 'opaque token of 1 to 512 characters');
-  await search(this, { text: CASES.titleQuery }, s.first.nextPage);
+  await search(this, { text: CASES.pagedQuery }, s.first.nextPage);
   s.second = assertResolved(this);
 });
 

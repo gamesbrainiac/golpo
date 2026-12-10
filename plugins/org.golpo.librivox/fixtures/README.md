@@ -25,7 +25,11 @@ Decisions the design left open:
 - **Parameter order** is `format`, `extended`, `limit`, then `title`, `author`, `id` or `offset`.
 - **No trailing slash** on the catalogue path (the recorded requests did not need one).
 - Page size is `limit=20`. The `dracula` search has one real hit, so no real second page exists; the
-  `offset=20` fixture is the real not-found answer.
+  `offset=20` fixture is the real not-found answer. The two-page scenario therefore uses the synthetic
+  `synthetic-paged` query (`paged.json`).
+- **Title then author** (REF-204): a text-only query of several words that finds no title is asked once more as
+  an author (`author=<last word>`), so "Bram Stoker" typed as text finds the books. A single word is not
+  retried. A call sends at most 2 requests.
 
 ## Fixture files
 
@@ -40,6 +44,8 @@ written by hand from the API's documented shapes.
 | `search.json` | `noMatches` (`zzz-no-such-recording`) | `...&limit=20&title=zzz-no-such-recording` | recorded, real not-found (404 `{"error": ...}`) |
 | `search.json` | `burst` (second query `frankenstein`) | `...&limit=20&title=frankenstein` | recorded, real not-found |
 | `search.json` | pagination (not a CASES key) | `...&limit=20&title=dracula&offset=20` | recorded, real not-found |
+| `paged.json` | `pagedQuery` (`synthetic-paged`) | `...&limit=20&title=synthetic-paged` and `...&offset=20` | synthetic (REF-204): a first page of 20 minimal records (ids 910001 to 910020) and a second page of 3 (910021 to 910023), because no real query has two pages in the trimmed set |
+| `paged.json` | title-then-author fallback (not a CASES key) | `...&limit=20&title=Bram%20Stoker` | synthetic (REF-204): the same not-found body as the recorded ones; the plugin then asks `author=Stoker`, which `search.json` answers |
 | `malformed.json` | `oneMalformed` (`one-malformed-record`) | `...&limit=20&title=one-malformed-record` | synthetic: 10 records, the third has no `title` |
 | `malformed.json` | `htmlPage` (`html-error-page`) | `...&limit=20&title=html-error-page` | synthetic: 200 `text/html` error page |
 | `malformed.json` | `rateLimited` (`rate-limited-30`) | `...&limit=20&title=rate-limited-30` | synthetic: 429, `retry-after: 30` |

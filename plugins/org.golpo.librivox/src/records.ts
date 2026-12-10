@@ -1,0 +1,57 @@
+// Maps one LibriVox audiobook record to the host's search item. The catalogue is irregular (numbers as strings,
+// HTML in text, fields missing), so every field is read defensively and a record that cannot make an item
+// gives `undefined`: the caller drops it and keeps the rest.
+import type { BookItem } from '@golpo/plugin-sdk/contracts';
+import { clip, plainText } from './text.js';
+
+const MAX_TITLE = 300;
+const MAX_PEOPLE = 20;
+const MAX_DURATION_SECONDS = 31_536_000;
+
+type Json = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? plainText(value) : '';
+}
+
+/** A whole number given as a number or a numeric string, else `undefined`. */
+function wholeNumber(value: unknown): number | undefined {
+  const n = typeof value === 'string' && /^\s*\d+\s*$/.test(value) ? Number(value) : value;
+  return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+}
+
+function unique(names: string[]): string[] {
+  return names.filter((name, i) => name !== '' && names.indexOf(name) === i).slice(0, MAX_PEOPLE);
+}
+
+function authorNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return unique(value.map((a) => (isObject(a) ? [text(a['first_name']), text(a['last_name'])].filter(Boolean).join(' ') : '')));
+}
+
+/** Readers of the sections (present on a full record; the trimmed fixtures have none). */
+function readerNames(sections: unknown): string[] {
+  if (!Array.isArray(sections)) return [];
+  return unique(
+    sections.flatMap((s) =>
+      isObject(s) && Array.isArray(s['readers']) ? s['readers'].map((r) => (isObject(r) ? text(r['display_name']) : '')) : [],
+    ),
+  );
+}
+
+/** The search item for one record, or `undefined` when it has no usable id or title. */
+export function toItem(record: unknown): BookItem | undefined {
+  if (!isObject(record)) return undefined;
+  const id = typeof record['id'] === 'number' ? String(record['id']) : text(record['id']);
+  const title = text(record['title']);
+  if (!/^[1-9][0-9]{0,15}$/.test(id) || title === '') return undefined;
+
+  const item: BookItem = { id, title: clip(title, MAX_TITLE), authors: authorNames(record['authors']), availability: 'free' };
+  const narrators = readerNames(record['sections']);
+  if (narrators.length > 0) item.narrators = narrators;
+  const seconds = wholeNumber(record['totaltimesecs']);
+  if (seconds !== undefined && seconds <= MAX_DURATION_SECONDS) item.durationSeconds = seconds;
+  return item;
+}

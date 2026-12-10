@@ -54,6 +54,17 @@ else
   status=1
 fi
 
+LIBRIVOX_DIR="$REPO_ROOT/plugins/org.golpo.librivox"
+if [[ ! -f "$LIBRIVOX_DIR/node_modules/.package-lock.json" || "$LIBRIVOX_DIR/package-lock.json" -nt "$LIBRIVOX_DIR/node_modules/.package-lock.json" ]]; then
+  npm --prefix "$LIBRIVOX_DIR" ci
+fi
+if (cd "$LIBRIVOX_DIR" && npx vitest run); then
+  echo "plugin org.golpo.librivox (vitest): PASS"
+else
+  echo "plugin org.golpo.librivox (vitest): FAIL"
+  status=1
+fi
+
 mock_store_ensure_deps
 if npm --prefix "$MOCK_STORE_DIR" test; then
   echo "mock_store (vitest): PASS"

@@ -36,6 +36,8 @@ export const ENTRY_POINTS = ['search', 'getDetails', 'getDownload'];
 export const CASES = {
   titleQuery: 'dracula',
   author: 'Bram Stoker',
+  /** A title query with a second page (synthetic: the real "dracula" search has one hit). */
+  pagedQuery: 'synthetic-paged',
   /** The catalogue's "not found" body. */
   noMatches: 'zzz-no-such-recording',
   /** Ten records, one without a title. */

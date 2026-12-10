@@ -1,0 +1,495 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=synthetic-paged"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "910001",
+                "title": "Synthetic paged record 1",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-1/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_1",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910002",
+                "title": "Synthetic paged record 2",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-2/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_2",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910003",
+                "title": "Synthetic paged record 3",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-3/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_3",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910004",
+                "title": "Synthetic paged record 4",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-4/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_4",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910005",
+                "title": "Synthetic paged record 5",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-5/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_5",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910006",
+                "title": "Synthetic paged record 6",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-6/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_6",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910007",
+                "title": "Synthetic paged record 7",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-7/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_7",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910008",
+                "title": "Synthetic paged record 8",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-8/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_8",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910009",
+                "title": "Synthetic paged record 9",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-9/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_9",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910010",
+                "title": "Synthetic paged record 10",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-10/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_10",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910011",
+                "title": "Synthetic paged record 11",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-11/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_11",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910012",
+                "title": "Synthetic paged record 12",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-12/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_12",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910013",
+                "title": "Synthetic paged record 13",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-13/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_13",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910014",
+                "title": "Synthetic paged record 14",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-14/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_14",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910015",
+                "title": "Synthetic paged record 15",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-15/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_15",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910016",
+                "title": "Synthetic paged record 16",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-16/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_16",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910017",
+                "title": "Synthetic paged record 17",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-17/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_17",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910018",
+                "title": "Synthetic paged record 18",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-18/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_18",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910019",
+                "title": "Synthetic paged record 19",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-19/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_19",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910020",
+                "title": "Synthetic paged record 20",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-20/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_20",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=synthetic-paged&offset=20"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "910021",
+                "title": "Synthetic paged record 21",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-21/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_21",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910022",
+                "title": "Synthetic paged record 22",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-22/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_22",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "910023",
+                "title": "Synthetic paged record 23",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-paged-23/",
+                "url_iarchive": "https://archive.org/details/synthetic_paged_23",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=Bram%20Stoker"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    }
+  ]
+}

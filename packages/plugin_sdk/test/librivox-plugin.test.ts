@@ -90,6 +90,7 @@ describe('the LibriVox fixtures (REF-203)', () => {
   const CONTRACT: Record<string, string[]> = {
     titleQuery: [`${API}&limit=20&title=dracula`],
     author: [`${API}&limit=20&author=Stoker`],
+    pagedQuery: [`${API}&limit=20&title=synthetic-paged`, `${API}&limit=20&title=synthetic-paged&offset=20`],
     noMatches: [`${API}&limit=20&title=zzz-no-such-recording`],
     oneMalformed: [`${API}&limit=20&title=one-malformed-record`],
     htmlPage: [`${API}&limit=20&title=html-error-page`],
