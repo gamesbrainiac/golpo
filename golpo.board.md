@@ -119,6 +119,7 @@ agents:
   lib-312: { model: sonnet, role: builder }
   plg-209: { model: sonnet, role: builder }
   lib-314: { model: sonnet, role: builder }
+  lib-110: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1512,17 +1513,24 @@ Log:
 - 2026-12-10T02:07:45Z lib-109: done
 
 ### LIB-110 Add missing-file row state with relocate and remove actions, accessible labels
-status: backlog
+status: doing
+agent: lib-110
+lease: 2026-12-10T04:40:00Z
 depends: LIB-109, LIB-302, LIB-116
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
+updated: 2026-12-10T03:55:00Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget test for relocate keeps progress, semantics test passes)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T03:54:51Z lead: moved to ready
+- 2026-12-10T03:55:00Z lib-110: claimed
 
 ### LIB-111 Implement backup export (versioned JSON zip, no audio) with a `BackupSection` registry so other features add optional sections with empty-library and no-space handling
 status: done
@@ -4408,21 +4416,25 @@ Log:
 - 2026-12-10T03:45:17Z plg-209: claimed
 
 ### PLG-210 Add the bounded per-plugin log store (`plugin_logs` Drift table, 1,000 entries / 512 KB per plugin) with call id and entry point fields
-status: ready
+status: done
 depends: PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
-updated: 2026-12-10T03:43:57Z
+updated: 2026-12-10T04:00:01Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/logging/log_store_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/logging/log_store_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:43:57Z lead: moved to ready
+- 2026-12-10T03:59:55Z plg-210: checked acceptance item 1
+- 2026-12-10T03:59:56Z plg-210: checked acceptance item 2
+- 2026-12-10T04:00:00Z plg-210: log store committed a02ee52; make check green after merging main
+- 2026-12-10T04:00:01Z plg-210: done
 
 ### PLG-211 Implement secret redaction applied before storage and export (secure-storage values, Authorization/Cookie/Set-Cookie, token-like query parameters, content keys)
 status: backlog
