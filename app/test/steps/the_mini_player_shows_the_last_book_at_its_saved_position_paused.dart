@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/library_harness.dart';
 import '../support/player_harness.dart';
-import '../support/player_ui_harness.dart';
+import '../support/player_ui_harness.dart' show byTooltipMessage;
 import '../support/restore_harness.dart';
 
 /// Usage: the mini player shows the last book at its saved position, paused
