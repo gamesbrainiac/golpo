@@ -22,6 +22,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "check:policy": "node scripts/check-policy.mjs",
+    "fixtures:sdk-sample": "GOLPO_WRITE_SDK_SAMPLE=1 vitest run test/sign.test.ts -t \"SDK-signed sample\"",
     "check": "npm run lint && npm run typecheck && npm run check:policy && npm test"
   },
   "devDependencies": {
