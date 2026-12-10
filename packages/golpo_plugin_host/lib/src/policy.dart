@@ -367,3 +367,48 @@ const int maxSecureStorageKeyChars = 64;
 /// call gets while the device keeps the keychain locked (before the first
 /// unlock after a restart). The spec sets no number.
 const int secureStorageLockedRetryAfterSeconds = 60;
+
+/// Largest `name=value` of one cookie, in UTF-8 bytes: 4096 (RFC 6265bis).
+/// A longer `Set-Cookie` is ignored.
+const int cookieMaxNameValueBytes = 4096;
+
+/// Longest cookie attribute value, in bytes: 1024 (RFC 6265bis). A longer
+/// attribute is ignored (the cookie is kept without it).
+const int cookieMaxAttributeValueBytes = 1024;
+
+/// Most attributes of one `Set-Cookie` that are read; later ones are ignored.
+const int cookieMaxAttributes = 32;
+
+/// Most `Set-Cookie` headers of one response that are read.
+const int cookieMaxPerResponse = 50;
+
+/// Most cookies the jar of one plugin keeps for one host (or `Domain`).
+const int cookieMaxPerHost = 50;
+
+/// Most cookies one plugin's jar keeps.
+const int cookieMaxPerPlugin = 200;
+
+/// Most bytes one plugin's jar keeps: name, value, domain and path of every
+/// cookie plus [cookieEntryOverheadBytes] each.
+const int cookieMaxBytesPerPlugin = 256 * 1024;
+
+/// Bytes counted for each cookie on top of its text.
+const int cookieEntryOverheadBytes = 64;
+
+/// Longest a cookie with `Expires` or `Max-Age` is kept: 400 days (RFC
+/// 6265bis). A later expiry is cut to it.
+const Duration cookieMaxLifetime = Duration(days: 400);
+
+/// How long a session cookie (no `Expires`, no `Max-Age`) is kept after it
+/// was set. The spec leaves open whether such cookies survive an app
+/// restart; a store session that vanished at every restart would sign the
+/// user out each time, so they persist, for this long.
+const Duration cookieSessionLifetime = Duration(days: 30);
+
+/// Most bytes of the `Cookie` header the jar adds to one request; cookies
+/// beyond it (the last in send order) are left out.
+const int cookieMaxHeaderBytes = 16 * 1024;
+
+/// A cookie's last-use time is written back at most this often, so reading
+/// cookies for a request does not cost a database write each time.
+const Duration cookieLastAccessGranularity = Duration(hours: 1);

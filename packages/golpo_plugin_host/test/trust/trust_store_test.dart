@@ -1517,7 +1517,7 @@ void main() {
       final db = LibraryDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final steps = pluginLibraryFeature().steps;
-      expect(steps.map((s) => s.toVersion), [1, 2, 3]);
+      expect(steps.map((s) => s.toVersion).take(3), [1, 2, 3]);
       expect(steps[2].name, pluginKeyPinsStepName);
       await steps[0].apply(_Ctx(db));
       await steps[1].apply(_Ctx(db));

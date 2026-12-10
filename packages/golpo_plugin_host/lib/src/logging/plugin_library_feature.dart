@@ -21,6 +21,10 @@ const String pluginKvStepName = 'plugin_m0002_kv';
 /// per-plugin publisher key pins of the trust store (`TrustStore`).
 const String pluginKeyPinsStepName = 'plugin_m0003_key_pins';
 
+/// Name of the step that creates `plugin_cookies` (feature version 4), the
+/// store behind the per-plugin cookie jar (`PluginCookieJar`).
+const String pluginCookiesStepName = 'plugin_m0004_cookies';
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -31,7 +35,10 @@ const String pluginKeyPinsStepName = 'plugin_m0003_key_pins';
 /// **Tables.** Version 1 creates `plugin_logs` for the log store
 /// (`PluginLogStore`); version 2 creates `plugin_kv` for `host.storage`
 /// (`PluginStorageService`); version 3 creates `plugin_key_pins` for the
-/// trust store's key pins (`TrustStore`). Later plugin tables (`plugin_kv`, `plugin_settings`,
+/// trust store's key pins (`TrustStore`); version 4 creates `plugin_cookies`
+/// for the cookie jar (`PluginCookieJar`; cookies are session credentials, so
+/// like logs they are not in the library backup). Later plugin tables
+/// (`plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
 /// because the `plugin_` prefix belongs to feature id `plugin`.
 ///
@@ -42,7 +49,12 @@ const String pluginKeyPinsStepName = 'plugin_m0003_key_pins';
 /// **Books.** Logs reference no book, so there is no `bookTables` entry.
 LibraryFeature pluginLibraryFeature() => LibraryFeature(
   id: pluginFeatureId,
-  tables: const ['plugin_logs', 'plugin_kv', 'plugin_key_pins'],
+  tables: const [
+    'plugin_logs',
+    'plugin_kv',
+    'plugin_key_pins',
+    'plugin_cookies',
+  ],
   steps: [
     LibraryMigrationStep(
       toVersion: 1,
@@ -86,6 +98,31 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
       toVersion: 3,
       name: pluginKeyPinsStepName,
       apply: (db) => db.execute(createKeyPinsTableSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: 4,
+      name: pluginCookiesStepName,
+      apply: (db) => db.execute(
+        // One row per cookie of one plugin, identified like RFC 6265 does:
+        // domain (the host for a host-only cookie), path and name. Times are
+        // microseconds since the epoch (UTC). BINARY collation: exact match.
+        'CREATE TABLE plugin_cookies ('
+        'plugin_id TEXT NOT NULL, '
+        'domain TEXT NOT NULL, '
+        'path TEXT NOT NULL, '
+        'name TEXT NOT NULL, '
+        'value TEXT NOT NULL, '
+        'host_only INTEGER NOT NULL, '
+        'secure INTEGER NOT NULL, '
+        'http_only INTEGER NOT NULL, '
+        'same_site TEXT, '
+        'session INTEGER NOT NULL, '
+        'expires_us INTEGER NOT NULL, '
+        'created_us INTEGER NOT NULL, '
+        'last_access_us INTEGER NOT NULL, '
+        'size_bytes INTEGER NOT NULL, '
+        'PRIMARY KEY (plugin_id, domain, path, name)) WITHOUT ROWID',
+      ),
     ),
   ],
 );
