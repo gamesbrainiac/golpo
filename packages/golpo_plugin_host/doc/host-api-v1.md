@@ -884,11 +884,26 @@ async function signIn() {
       code_challenge_method: 'S256',
     }),
   });
-  const params = new URL(r.callbackUrl).searchParams;
-  if (params.get('state') !== state) {
+  // The sandbox has no URL or URLSearchParams: read the query yourself.
+  if (queryParam(r.callbackUrl, 'state') !== state) {
     throw new host.PluginError('auth-required', 'Sign-in was interrupted');
   }
-  // exchange params.get('code') and the verifier with host.fetch
+  // exchange queryParam(r.callbackUrl, 'code') and the verifier with host.fetch
+}
+
+function queryParam(url, name) {
+  const q = url.indexOf('?');
+  if (q < 0) return null;
+  const end = url.indexOf('#', q);
+  const pairs = url.slice(q + 1, end < 0 ? url.length : end).split('&');
+  for (const pair of pairs) {
+    const eq = pair.indexOf('=');
+    const key = decodeURIComponent((eq < 0 ? pair : pair.slice(0, eq)).replace(/\+/g, ' '));
+    if (key === name) {
+      return eq < 0 ? '' : decodeURIComponent(pair.slice(eq + 1).replace(/\+/g, ' '));
+    }
+  }
+  return null;
 }
 ```
 
