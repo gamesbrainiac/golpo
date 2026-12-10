@@ -34,6 +34,7 @@
       "pluginMaxQueuedCalls": 4,
       "pluginQueueRetryAfterSeconds": 1,
       "pluginQueueWaitLimitMs": 60000,
+      "pluginUserWaitCapMs": 900000,
       "pluginFaultSuspendThreshold": 5,
       "pluginFaultWindowMs": 600000,
       "pluginIdleUnloadAfterMs": 300000,
@@ -52,6 +53,7 @@
       "fetchMaxRequestHeaders": 64,
       "fetchMaxRequestHeaderBytes": 32768,
       "fetchMaxResponseHeaderBytes": 65536,
+      "fetchMaxGzipHeaderBytes": 16384,
       "fetchMaxResolvedAddresses": 16,
       "fetchMaxUserAgentChars": 256,
       "fetchGzipInputSliceBytes": 4096

@@ -7,6 +7,7 @@ library;
 
 import 'dart:async';
 
+import '../policy.dart';
 import 'watchdog.dart';
 import 'worker_protocol.dart';
 
@@ -28,6 +29,7 @@ final class HostRequest {
     required this.member,
     required this.args,
     required this.cancellation,
+    this._startUserWait,
   });
 
   final String pluginId;
@@ -48,6 +50,61 @@ final class HostRequest {
   /// service should stop its work then (abort a fetch); whatever it
   /// returns afterwards is discarded.
   final HostCallCancellation cancellation;
+
+  /// Starts a pause for the runtime; returns how to end it, or null when
+  /// this request is no longer in flight.
+  final void Function()? Function()? _startUserWait;
+
+  /// Declares that a host-owned sheet opened for this request now waits
+  /// for the user (the sign-in sheet of `host.auth.openSignIn`, task 4.8):
+  /// the call's wall-clock deadline stops counting until the returned
+  /// handle is [UserWait.resume]d, and continues from the time that was
+  /// left (a plugin gains no time by opening sheets). Only host services
+  /// can call this; plugin code reaches it only through a host member whose
+  /// service decides to open a sheet.
+  ///
+  /// - The pause belongs to this request: it ends by itself when the
+  ///   request is answered, fails or is aborted ([cancellation] fires: call
+  ///   cancelled or timed out, runtime disposed or lost), so a forgotten
+  ///   [UserWait.resume] cannot leak a pause. Called after that, it returns
+  ///   a handle that pauses nothing.
+  /// - Overlapping pauses (several handles, or several requests of the same
+  ///   call) are counted: the deadline stays frozen while any is active,
+  ///   and only while every host request the call has in flight is paused:
+  ///   another host request in flight (the plugin working on during the
+  ///   sheet) keeps the deadline running. Plugin code that runs while the
+  ///   deadline is frozen is bounded by the call's CPU budget.
+  /// - At most [pluginUserWaitCap] of paused time per call, over all its
+  ///   sheets: then every sheet's [cancellation] fires (the sheet closes)
+  ///   and the call ends with `PluginCallCancelled`, which is not a plugin
+  ///   fault (the user took too long, the plugin did nothing wrong).
+  UserWait pauseForUser() => UserWait._(_startUserWait?.call());
+
+  /// Runs [body] (the sheet, from opening until the user is done) under
+  /// [pauseForUser], resuming however [body] ends.
+  Future<T> whileUserWaits<T>(Future<T> Function() body) async {
+    final wait = pauseForUser();
+    try {
+      return await body();
+    } finally {
+      wait.resume();
+    }
+  }
+}
+
+/// One pause from [HostRequest.pauseForUser].
+final class UserWait {
+  UserWait._(this._end);
+
+  void Function()? _end;
+
+  /// Ends this pause (the sheet closed). Idempotent; does nothing once the
+  /// request ended (its pauses ended with it).
+  void resume() {
+    final end = _end;
+    _end = null;
+    end?.call();
+  }
 }
 
 /// Cancellation signal of one [HostRequest].
@@ -163,6 +220,26 @@ abstract class PluginCallObserver {
 
   /// Host request [requestId] was answered, aborted or discarded.
   void hostWaitEnded(int callId, int requestId) {}
+
+  /// Host request [requestId] of call [callId] started waiting for the
+  /// user (its service opened a host-owned sheet, [HostRequest.pauseForUser])
+  /// with [deadlineRemaining] left on the call's deadline. Durations only:
+  /// never plugin text.
+  void userWaitStarted(int callId, int requestId, Duration deadlineRemaining) {}
+
+  /// Host request [requestId]'s wait for the user ended (resumed, answered,
+  /// aborted or capped) after [waited]; the call has waited [callTotal] in
+  /// all so far (overlapping waits counted once).
+  void userWaitEnded(
+    int callId,
+    int requestId,
+    Duration waited,
+    Duration callTotal,
+  ) {}
+
+  /// Call [callId] reached [pluginUserWaitCap] of waiting for the user:
+  /// its sheets close and it ends with `PluginCallCancelled` (not a fault).
+  void userWaitCapReached(int callId, Duration callTotal) {}
 
   /// Call [callId] completed (with a value or an error).
   void callEnded(int callId) {}
