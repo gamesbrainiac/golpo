@@ -7500,26 +7500,30 @@ Log:
 - 2026-12-10T12:26:44Z ref-108: done
 
 ### REF-109 Implement `golpo-plugin pack` and `verify` producing and checking the `.golpo` layout with the app's error codes and the `--allow-unsigned` flag
-status: doing
+status: done
 agent: ref-109
 lease: 2026-12-10T14:34:10Z
 depends: REF-107, REF-108, PLG-107
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T14:03:20Z
+updated: 2026-12-10T15:53:16Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/pack.test.ts covers round trip, tampered bundle and unsigned package
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/pack.test.ts covers round trip, tampered bundle and unsigned package
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T13:34:06Z lead: moved to ready
 - 2026-12-10T13:36:48Z ref-109: claimed
 - 2026-12-10T13:49:10Z ref-109: heartbeat
 - 2026-12-10T14:03:20Z lead: paused by owner (out of credits) on 2026-12-10; work is committed on its worktree branch and merged with main there, final gate run and report not finished; see memory note golpo-plan-state for how to resume
+- 2026-12-10T15:53:15Z lead: finished by lead after the pause: branch reviewed and merged, SDK check and make check pass on main
+- 2026-12-10T15:53:15Z lead: checked acceptance item 1
+- 2026-12-10T15:53:16Z lead: checked acceptance item 2
+- 2026-12-10T15:53:16Z lead: moved to done
 
 ### REF-110 Implement `golpo-plugin init` with the project template, sample fixture and passing test
 status: backlog
@@ -7559,20 +7563,20 @@ Log:
 - 2026-12-10T13:19:24Z ref-111: done
 
 ### REF-112 Implement the mock host `fetch` with fixture replay, unmatched-request failure and record mode with secret redaction
-status: doing
+status: done
 agent: ref-112
 lease: 2026-12-10T14:41:58Z
 depends: REF-111
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T14:03:20Z
+updated: 2026-12-10T15:53:16Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/mock-fetch.test.ts
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/mock-fetch.test.ts
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T13:34:06Z lead: moved to ready
@@ -7580,6 +7584,10 @@ Log:
 - 2026-12-10T13:48:25Z ref-112: heartbeat
 - 2026-12-10T13:56:58Z ref-112: heartbeat
 - 2026-12-10T14:03:20Z lead: paused by owner (out of credits) on 2026-12-10; work is committed on its worktree branch and merged with main there, final gate run and report not finished; see memory note golpo-plan-state for how to resume
+- 2026-12-10T15:53:16Z lead: finished by lead after the pause: branch reviewed and merged, SDK check and make check pass on main
+- 2026-12-10T15:53:16Z lead: checked acceptance item 1
+- 2026-12-10T15:53:16Z lead: checked acceptance item 2
+- 2026-12-10T15:53:16Z lead: moved to done
 
 ### REF-113 Add permission enforcement to the mock host (allowlist, HTTPS, redirects, limits, absent secureStorage) plus fake storage, secure storage, settings with quotas and a controllable clock, driven by the shared network and storage vectors
 status: backlog
