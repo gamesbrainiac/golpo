@@ -1,0 +1,413 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=dracula"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "271",
+                "title": "Dracula",
+                "description": "The classic vampire story by Bram Stoker revolves around a struggle between good and evil, tradition and modernity, and lust versus chastity. The author didn’t invent vampires, but his novel has so captured the public’s imagination that he is rightly considered their popularizer. Listen and you will meet not only the Count himself, but heroes Jonathan Harker and Abraham Van Helsing, plus an array of madmen, psychiatrists, and fair maidens who cross paths with the fanged menace. (Summary by Paula)",
+                "url_librivox": "https://librivox.org/dracula-by-bram-stoker/",
+                "url_iarchive": "https://www.archive.org/details/dracula_librivox",
+                "language": "English",
+                "copyright_year": "1897",
+                "num_sections": "27",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&author=Stoker"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "271",
+                "title": "Dracula",
+                "description": "The classic vampire story by Bram Stoker revolves around a struggle between good and evil, tradition and modernity, and lust versus chastity. The author didn’t invent vampires, but his novel has so captured the public’s imagination that he is rightly considered their popularizer. Listen and you will meet not only the Count himself, but heroes Jonathan Harker and Abraham Van Helsing, plus an array of madmen, psychiatrists, and fair maidens who cross paths with the fanged menace. (Summary by Paula)",
+                "url_librivox": "https://librivox.org/dracula-by-bram-stoker/",
+                "url_iarchive": "https://www.archive.org/details/dracula_librivox",
+                "language": "English",
+                "copyright_year": "1897",
+                "num_sections": "27",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "853",
+                "title": "Lair of the White Worm",
+                "description": "<i>The Lair of the White Worm</i> (also known as <i>The Garden of Evil</i>) is a horror novel by Anglo-Irish author Bram Stoker, who also wrote <a href=\"http://librivox.org/dracula-by-bram-stoker/\">Dracula</a>. It was published in 1911.<br /><br />This book centers on Adam Salton who is contacted by his great uncle in England, for the purpose of establishing a relationship between these last two members of the family. Adam travels to Richard Salton's house in Mercia, and quickly finds himself in the center of some inexplicable occurrences. The new heir to the Caswall estate, Edgar Caswall appears to be making some sort of a mesmeric assault on a local girl. And, a local lady, Arabella March, seems to be running a game of her own, perhaps angling to become Mrs. Caswall. There is something strange about Lady March, something inexplicable and evil.... (Summary from Wikipedia) <br /><br /><i>Note:</i> This book contains racial comments that may be offensive to modern listeners.",
+                "url_librivox": "https://librivox.org/lair_of_the_white_worm_by_bram_stoker/",
+                "url_iarchive": "https://www.archive.org/details/lair_white_worm_blb_librivox",
+                "language": "English",
+                "copyright_year": "1911",
+                "num_sections": "28",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "2833",
+                "title": "Jewel of Seven Stars",
+                "description": "The Jewel of Seven Stars (also published under the name: The Jewel of the Seven Stars) is a horror novel by Bram Stoker first published in 1903. The story is about an archaeologist's plot to revive Queen Tera, an ancient Egyptian mummy. (Summary by Wikipedia)",
+                "url_librivox": "https://librivox.org/the-jewel-of-seven-stars-by-bram-stoker/",
+                "url_iarchive": "https://www.archive.org/details/jewel_seven_stars_0902_librivox",
+                "language": "English",
+                "copyright_year": "1903",
+                "num_sections": "19",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "2834",
+                "title": "Lair of the White Worm (Version 2)",
+                "description": "The Lair of the White Worm (also known as The Garden of Evil) is a horror novel by Irish author Bram Stoker, who also wrote Dracula. It is partly based on the legend of the Lambton Worm. The book was published in 1911, the year before Stoker's death, with color illustrations by Pamela Colman Smith. In 1988, it was adapted into a film by Ken Russell. (Summary by Wikipedia)",
+                "url_librivox": "https://librivox.org/the-lair-of-the-white-worm-version-2-by-bram-stoker/",
+                "url_iarchive": "https://www.archive.org/details/lair_white_worm_0911_librivox",
+                "language": "English",
+                "copyright_year": "1911",
+                "num_sections": "28",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "3669",
+                "title": "Dracula's Guest & Other Weird Tales",
+                "description": "Nine Gothic Horror Tales by the author of Dracula.",
+                "url_librivox": "https://librivox.org/draculas-guest-and-other-weird-tales-by-bram-stoker/",
+                "url_iarchive": "https://www.archive.org/details/draculas_guest_1003_librivox",
+                "language": "English",
+                "copyright_year": "1914",
+                "num_sections": "10",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "4091",
+                "title": "Dracula (version 2 dramatic reading)",
+                "description": "Bram Stoker did not invent the vampire story, but he popularized it with his classic 1897 novel.  In form <i>Dracula</i> is an epistolary novel, told through a series of journal entries, letters, newspaper articles, and telegrams.  It begins with lawyer Jonathan Harker's perilous journey to Castle Dracula in Transylvania, and chronicles the vampire's invasion of England, where he preys upon the lovely Lucy Westenra and Harker's fiancee, Mina.  Harker and Mina join forces with lunatic asylum proprieter Dr. Seward, Lucy's fiance Arthur Holmwood, Texas man of action Quincey Morris, and Dutch vampire hunter Dr. Van Helsing to try and defeat their powerful adversary.  (Summary by Elizabeth Klett)<br /><br />\n<strong>Cast:</strong><br><br />Jonathan Harker: <a href=\"http://librivox.org/reader/1492\">mb</a><br>Mina Murray Harker: <a href=\"http://librivox.org/reader/1259\">Elizabeth Klett</a><br>Lucy Westenra: <a href=\"http://librivox.org/reader/3536\">Arielle Lipshaw</a><br>Dr. Seward: <a href=\"http://librivox.org/reader/26\">Denny Sayers</a><br>Quincey P. Morris: <a href=\"http://librivox.org/reader/5098\">Eric Zetterlund</a><br>Arthur Holmwood: <a href=\"http://librivox.org/reader/4535\">Brett W. Downey</a><br>Cutting from The Dailygraph: <a href=\"http://librivox.org/reader/19\">Kara Shallenberg</a><br>Log of the Demeter: <a href=\"http://librivox.org/reader/5104\">Chuck Burke</a><br>Samuel F. Billington &amp; Son: <a href=\"http://librivox.org/reader/4462\">Katalina Watt</a><br>Carter, Patterson &amp; Co: <a href=\"http://librivox.org/reader/4942\">Robert B.</a><br>Sister Agatha: <a href=\"http://librivox.org/reader/4174\">Availle</a><br>Abraham Van Helsing: <a href=\"http://librivox.org/reader/4684\">Rismyth</a><br>The Pall Mall Gazette: <a href=\"http://librivox.org/reader/3615\">Lucy Perry</a><br>Patrick Hennessey: <a href=\"http://librivox.org/reader/4848\">Dee Wyckoff</a><br>The Westminster Gazette: <a href=\"http://librivox.org/reader/2911\">David Lawrence</a><br>Mitchell, Sons, &amp; Candy: <a href=\"http://librivox.org/reader/4942\">Robert B.</a><br>Rufus Smith Telegrams: <a href=\"http://librivox.org/reader/3698\">Nadine Eckert-Boulet</a><br><br><strong>Audio edited by:</strong> Elizabeth Klett",
+                "url_librivox": "https://librivox.org/dracula-version-2-by-bram-stoker/",
+                "url_iarchive": "https://www.archive.org/details/dracula_1006_librivox",
+                "language": "English",
+                "copyright_year": "1897",
+                "num_sections": "44",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "7858",
+                "title": "Mystery of the Sea",
+                "description": "Mystery of the Sea is a novel with elements of adventure, supernatural and romance. Archie Hunter goes on a holiday to relax but finds he sees unusual things like spirits and ghosts. An old woman claims she sees them too and that they are both seers. She convinces Archie to help her solve the mystery of the sea. (Summary by Kristel Tretter) ",
+                "url_librivox": "https://librivox.org/the-mystery-of-the-sea-by-bram-stoker/",
+                "url_iarchive": "https://archive.org/details/the_mystery_of_the_sea_1509_librivox",
+                "language": "English",
+                "copyright_year": "1902",
+                "num_sections": "53",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "10477",
+                "title": "Under the Sunset",
+                "description": "“Under the Sunset” is a collection of eight amazing fantasy tales from the mind and imagination of the legendary Bram Stoker (Dracula.) Originally conceived of by the author to be a collection of “Children’s stories,” these tales lean towards the dark and moody and even sometimes scary. Several of the tales contained in this collection are considered to be examples of the finest stories ever written by Stoker. (Erik)",
+                "url_librivox": "https://librivox.org/under-the-sunset-by-bram-stoker/",
+                "url_iarchive": "https://archive.org/details/under_the_sunset_sc_1601_librivox",
+                "language": "English",
+                "copyright_year": "1982",
+                "num_sections": "8",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "10708",
+                "title": "Famous Impostors",
+                "description": "Aliases. Fraudsters. Confidence tricksters. People pretending to be what they are not, for financial, political or personal gain. Fiction is filled with them to entertain us; but would not be anywhere near as believable if such people had not, in reality, existed since time immemorial. In this work, the famous Bram Stoker throws light on just a few such people, who have tricked their way into the annals of history. - Summary by Lynne Thompson",
+                "url_librivox": "https://librivox.org/famous-impostors-by-bram-stoker/",
+                "url_iarchive": "https://archive.org/details/famousimpostors_1607_librivox",
+                "language": "English",
+                "copyright_year": "1910",
+                "num_sections": "16",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "10747",
+                "title": "Dracula (version 3)",
+                "description": "Famous for introducing the character of the vampire Count Dracula, the novel tells the story of Dracula's attempt to move from Transylvania to England so he may find new blood and spread the undead curse, and the battle between Dracula and a small group of men and women led by Professor Abraham Van Helsing. <br><br>Although Stoker did not invent the vampire, he defined its modern form, and the novel has spawned numerous theatrical, film and television interpretations. - Summary by wikipedia",
+                "url_librivox": "https://librivox.org/dracula-by-bram-stoker-2/",
+                "url_iarchive": "https://archive.org/details/dracula_ks_1608_librivox",
+                "language": "English",
+                "copyright_year": "1897",
+                "num_sections": "27",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "12966",
+                "title": "Dracula (version 4)",
+                "description": "Dracula is an 1897 Gothic horror novel by Irish author Bram Stoker. It introduced Count Dracula, and established many conventions of subsequent vampire fantasy. The novel tells the story of Dracula's attempt to move from Transylvania to England so that he may find new blood and spread the undead curse, and of the battle between Dracula and a small group of men and a woman led by Professor Abraham Van Helsing. - Summary by Wikipedia",
+                "url_librivox": "https://librivox.org/dracula-version-4-by-bram-stoker/",
+                "url_iarchive": "https://archive.org/details/dracula_v4_1903_librivox",
+                "language": "English",
+                "copyright_year": "1897",
+                "num_sections": "27",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "14425",
+                "title": "Dracula (version 5)",
+                "description": "Dracula as written by Bram Stoker in 1897 was not the first depiction of vampires and other such creatures, Gothic horror stories had been around since the early part of the century. The story related by Bram Stoker is told in an epistolary fashion utilising the journals and diaries of the main protagonists. The storyline is relatively simple; Dracula the longest living and most evil of vampires comes to England with a view to increasing the vampire population of the country. He is thwarted by five friends and driven back to his castle in Transylvania.\r\n\r\nIt is not the book itself, which by the way is a good horror story, it is the portrayal of Dracula that gripped the imagination of the populous and in particular the entertainment industry. As such “Count Dracula” has become an iconic figure for over 100 years. Numerous world wide interpretations and portrayals both on stage, Cinema, and television have made Dracula synonymous with the undead and all that is evil. - Summary by Peter Keeble",
+                "url_librivox": "https://librivox.org/dracula-version-5-by-bram-stoker/",
+                "url_iarchive": "https://archive.org/details/dracula_version_5_2012_librivox",
+                "language": "English",
+                "copyright_year": "1897",
+                "num_sections": "27",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "15239",
+                "title": "Lady of the Shroud",
+                "description": "As the title suggests, this work does flirt with the supernatural. Yet it is essentially a political novel—a utopian experiment in a fictitious Balkan country, the Land of the Blue Mountains. The story spans the years from 1892 to 1909. It includes a beautiful love story and an adventure tale—a double rescue requiring strength, cunning, and cutting-edge technology. These various aspects are unified by the character of the hero, a purely admirable individual whom we love and admire from the very first and who acquires immense power. How he uses this power is, of course, the test of his worth. Writers of fiction find it much easier to create evil or despicable characters than admirable ones, and Stoker does include one splendid portrait of an individual we love to despise, but the good characters predominate, each one unique and cherished in a different way by the reader.<br><br>\n\nThe pace of the narrative varies greatly from section to section because the author includes business meetings and legal documents in their entirety, his obsessive attention to minutiae slowing down the action for long stretches. Moreover, the mystery surrounding the shroud is drawn out almost to the point of tedium. However, when there is action, it rushes forward. The great diversity of character also enlivens the text, especially since the epistolary form allows us to hear each voice.<br><br>\n\nFor a political interpretation, see Matthew Gibson's Dracula and the Eastern Question (Palgrave Macmillan, London, 2006).",
+                "url_librivox": "https://librivox.org/the-lady-of-the-shroud-by-bram-stoker/",
+                "url_iarchive": "https://archive.org/details/ladyoftheshroud_2007_librivox",
+                "language": "English",
+                "copyright_year": "1909",
+                "num_sections": "15",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "17041",
+                "title": "Primrose Path",
+                "description": "This 1875 serialised novella appeared in The Shamrock magazine in 5 installments. It is Bram Stoker's first novel, being published 22 years before his famous 'Dracula'. It tells the story of a happy Irish family, the O'Sullivans, who leave their straightforward Dublin life behind to go to London, to follow Jerry O'Sullivan's dream of becoming a theatrical carpenter. With his wife, Katey, at his side, they are beset by many misfortunes. The squalor and depravity of London seep into their lives and tragedy ensues. - Summary by jakemalizia",
+                "url_librivox": "https://librivox.org/primrose-path-by-bram-stoker/",
+                "url_iarchive": "https://archive.org/details/primrose_path_2109_librivox",
+                "language": "English",
+                "copyright_year": "1875",
+                "num_sections": "10",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              },
+              {
+                "id": "18214",
+                "title": "Chain of Destiny",
+                "description": "Frank Stanford, strapping young man, heads out to the countryside to visit his old friends Mr. and Mrs. Trevor as the Scarp estate. What begins as a warm visit with his ersatz parental figures turns into something both ominous and wonderful with the announcement by Mrs. Trevor that they are to be visited by a young Miss Fothering who Mrs. Trevor feels Frank will fall in love with almost immediately. Frank takes it all in stride until he has a terrible nightmare that evening of dreadful things to come upon Miss Fothering's arrival. Will there be a 'happily ever after' for the pair of lovebirds or will an ancient family curse finally come to bare? (Summary by Ben Tucker)",
+                "url_librivox": "https://librivox.org/the-chain-of-destiny-by-bram-stoker/",
+                "url_iarchive": "https://archive.org/details/chain_destiny_bt_2208_librivox",
+                "language": "English",
+                "copyright_year": "1875",
+                "num_sections": "4",
+                "authors": [
+                  {
+                    "id": "138",
+                    "first_name": "Bram",
+                    "last_name": "Stoker",
+                    "dob": "1847",
+                    "dod": "1912"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&author=Bram%20Stoker"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=zzz-no-such-recording"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=frankenstein"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=dracula&offset=20"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    }
+  ]
+}

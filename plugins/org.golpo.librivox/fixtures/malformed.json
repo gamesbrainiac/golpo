@@ -1,0 +1,252 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=one-malformed-record"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "900001",
+                "title": "Synthetic record 1",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-1/",
+                "url_iarchive": "https://archive.org/details/synthetic_1",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "900002",
+                "title": "Synthetic record 2",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-2/",
+                "url_iarchive": "https://archive.org/details/synthetic_2",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "900003",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-3/",
+                "url_iarchive": "https://archive.org/details/synthetic_3",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "900004",
+                "title": "Synthetic record 4",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-4/",
+                "url_iarchive": "https://archive.org/details/synthetic_4",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "900005",
+                "title": "Synthetic record 5",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-5/",
+                "url_iarchive": "https://archive.org/details/synthetic_5",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "900006",
+                "title": "Synthetic record 6",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-6/",
+                "url_iarchive": "https://archive.org/details/synthetic_6",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "900007",
+                "title": "Synthetic record 7",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-7/",
+                "url_iarchive": "https://archive.org/details/synthetic_7",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "900008",
+                "title": "Synthetic record 8",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-8/",
+                "url_iarchive": "https://archive.org/details/synthetic_8",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "900009",
+                "title": "Synthetic record 9",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-9/",
+                "url_iarchive": "https://archive.org/details/synthetic_9",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              },
+              {
+                "id": "900010",
+                "title": "Synthetic record 10",
+                "description": "Synthetic record for a test.",
+                "url_librivox": "https://librivox.org/synthetic-10/",
+                "url_iarchive": "https://archive.org/details/synthetic_10",
+                "language": "English",
+                "copyright_year": "1900",
+                "num_sections": "1",
+                "authors": [
+                  {
+                    "id": "1",
+                    "first_name": "Test",
+                    "last_name": "Author",
+                    "dob": "1900",
+                    "dod": "1950"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=html-error-page"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "text/html; charset=utf-8"
+        },
+        "body": "<!DOCTYPE html>\n<html><head><title>Service unavailable</title></head>\n<body><h1>Service unavailable</h1><p>Try again later.</p></body></html>\n"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=rate-limited-30"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8",
+          "retry-after": "30"
+        },
+        "body": "Too many requests\n"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=server-error"
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": "Internal server error\n"
+      }
+    }
+  ]
+}

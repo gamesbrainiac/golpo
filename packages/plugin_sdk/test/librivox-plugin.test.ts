@@ -1,13 +1,13 @@
 // The first-party LibriVox plugin (REF-202) stays a valid SDK project: `validate` accepts its manifest, `build`
 // bundles it, and the bundle exposes the search and source entry points and no account ones. The repository
 // copy is never written: the build runs in a temporary copy, because `build` rewrites the manifest's hash.
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { type Output, run, runAsync } from '../src/cli.js';
-import { MockHost, PluginFault } from '../src/index.js';
+import { loadFixtureDir, MockHost, parseFixtureFile, PluginFault } from '../src/index.js';
 
 interface Captured extends Output {
   stdout: string;
@@ -71,5 +71,94 @@ describe('the LibriVox reference plugin skeleton (REF-202)', () => {
     } finally {
       await engine.dispose();
     }
+  });
+});
+
+describe('the LibriVox fixtures (REF-203)', () => {
+  const FIXTURES = join(PLUGIN_DIR, 'fixtures');
+  const SUPPORT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../tools/test/support/librivox.js');
+  const manifest = JSON.parse(readFileSync(join(PLUGIN_DIR, 'manifest.json'), 'utf8')) as { permissions: { network: string[] } };
+  const files = readdirSync(FIXTURES)
+    .filter((f) => f.endsWith('.json'))
+    .sort();
+  const MAX_BYTES = 50 * 1024;
+  const API = 'https://librivox.org/api/feed/audiobooks?format=json&extended=1';
+  const META = 'https://archive.org/metadata/';
+  const REDIRECT_FROM = 'https://archive.org/download/dracula_librivox/dracula_01_stoker_64kb.mp3';
+
+  // The request URL the plugin is written to send for each CASES entry (README: request URL contract).
+  const CONTRACT: Record<string, string[]> = {
+    titleQuery: [`${API}&limit=20&title=dracula`],
+    author: [`${API}&limit=20&author=Stoker`],
+    noMatches: [`${API}&limit=20&title=zzz-no-such-recording`],
+    oneMalformed: [`${API}&limit=20&title=one-malformed-record`],
+    htmlPage: [`${API}&limit=20&title=html-error-page`],
+    rateLimited: [`${API}&limit=20&title=rate-limited-30`],
+    serverError: [`${API}&limit=20&title=server-error`],
+    cachedSearch: [`${API}&limit=20&title=cached-search`],
+    uncachedOffline: [`${API}&limit=20&title=uncached-offline`],
+    burst: [`${API}&limit=20&title=dracula`, `${API}&limit=20&title=frankenstein`],
+    details12: [`${API}&id=56`],
+    unknownRecording: [`${API}&id=999999999`],
+    download12: [`${API}&id=56`, `${META}secret_garden_librivox`],
+    downloadNoSize: [`${API}&id=10001`, `${META}secret_garden_nosize_librivox`],
+    downloadMissingSection: [`${API}&id=10002`, `${META}secret_garden_missing_librivox`],
+    redirectFrom: [REDIRECT_FROM],
+  };
+
+  const allowed = (host: string) =>
+    manifest.permissions.network.some((p) =>
+      p.startsWith('*.') ? host.split('.').length === p.split('.').length && host.endsWith(p.slice(1)) : host === p,
+    );
+
+  it('every fixture file parses with the SDK fixture loader', () => {
+    expect(files.length).toBeGreaterThan(0);
+    let total = 0;
+    for (const f of files) total += parseFixtureFile(readFileSync(join(FIXTURES, f), 'utf8'), f).length;
+    expect(loadFixtureDir(FIXTURES)).toHaveLength(total);
+  });
+
+  it('names every CASES entry of tools/test/support/librivox.js and gives it a fixture at the documented URL', () => {
+    const source = readFileSync(SUPPORT, 'utf8');
+    const block = source.slice(source.indexOf('export const CASES'), source.indexOf('};', source.indexOf('export const CASES')));
+    // The entries that name a scenario input (strings or lists of strings); numbers are not inputs.
+    const caseKeys = [...block.matchAll(/^ {2}(\w+): ['[]/gm)].map((m) => m[1]);
+    expect([...caseKeys].sort()).toEqual(Object.keys(CONTRACT).sort());
+    const requested = new Set(loadFixtureDir(FIXTURES).map((f) => f.request.url));
+    for (const [key, urls] of Object.entries(CONTRACT)) {
+      for (const url of urls) expect(requested, `${key}: ${url}`).toContain(url);
+    }
+  });
+
+  it('answers the download redirect with a 302 whose Location is an ia*.us.archive.org host', () => {
+    const redirect = loadFixtureDir(FIXTURES).find((f) => f.request.url === REDIRECT_FROM);
+    expect(redirect?.response?.status).toBe(302);
+    const location = new URL(String(redirect?.response?.headers?.['location']));
+    expect(location.protocol).toBe('https:');
+    expect(location.hostname).toMatch(/^ia\d+\.us\.archive\.org$/);
+    expect(allowed(location.hostname)).toBe(true);
+  });
+
+  it('requests only HTTPS URLs on hosts the manifest allows', () => {
+    for (const f of loadFixtureDir(FIXTURES)) {
+      const url = new URL(f.request.url);
+      expect(url.protocol, f.request.url).toBe('https:');
+      expect(allowed(url.hostname), f.request.url).toBe(true);
+    }
+  });
+
+  it('holds no cookie, authorization header, token or API key', () => {
+    for (const f of files) {
+      expect(readFileSync(join(FIXTURES, f), 'utf8').toLowerCase(), f).not.toMatch(/set-cookie|cookie|authorization|token=|api_key/);
+    }
+  });
+
+  it('keeps every fixture file under the size bound', () => {
+    for (const f of files) expect(statSync(join(FIXTURES, f)).size, f).toBeLessThan(MAX_BYTES);
+  });
+
+  it('documents every fixture file in the fixtures README', () => {
+    const readme = readFileSync(join(FIXTURES, 'README.md'), 'utf8');
+    for (const f of files) expect(readme, f).toContain(f);
   });
 });

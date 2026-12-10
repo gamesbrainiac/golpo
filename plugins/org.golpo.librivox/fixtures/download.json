@@ -1,0 +1,269 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/metadata/secret_garden_librivox"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "metadata": {
+              "identifier": "secret_garden_librivox",
+              "title": "Secret Garden (fixture)"
+            },
+            "files": [
+              {
+                "name": "secretgarden_01_burnett_64kb.mp3",
+                "size": "6469090",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_02_burnett_64kb.mp3",
+                "size": "8450355",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_03_burnett_64kb.mp3",
+                "size": "4985753",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_04_burnett_64kb.mp3",
+                "size": "16303460",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_05_burnett_64kb.mp3",
+                "size": "6878481",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_06_burnett_64kb.mp3",
+                "size": "7310589",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_07_burnett_64kb.mp3",
+                "size": "6577132",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_08_burnett_64kb.mp3",
+                "size": "8537709",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_09_burnett_64kb.mp3",
+                "size": "10113636",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_10_burnett_64kb.mp3",
+                "size": "12455937",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_11_burnett_64kb.mp3",
+                "size": "8473762",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_12_burnett_64kb.mp3",
+                "size": "9001021",
+                "format": "64Kbps MP3"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/metadata/secret_garden_nosize_librivox"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "metadata": {
+              "identifier": "secret_garden_nosize_librivox",
+              "title": "Secret Garden (fixture)"
+            },
+            "files": [
+              {
+                "name": "secretgarden_01_burnett_64kb.mp3",
+                "size": "6469090",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_02_burnett_64kb.mp3",
+                "size": "8450355",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_03_burnett_64kb.mp3",
+                "size": "4985753",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_04_burnett_64kb.mp3",
+                "size": "16303460",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_05_burnett_64kb.mp3",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_06_burnett_64kb.mp3",
+                "size": "7310589",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_07_burnett_64kb.mp3",
+                "size": "6577132",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_08_burnett_64kb.mp3",
+                "size": "8537709",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_09_burnett_64kb.mp3",
+                "size": "10113636",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_10_burnett_64kb.mp3",
+                "size": "12455937",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_11_burnett_64kb.mp3",
+                "size": "8473762",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_12_burnett_64kb.mp3",
+                "size": "9001021",
+                "format": "64Kbps MP3"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/metadata/secret_garden_missing_librivox"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "metadata": {
+              "identifier": "secret_garden_missing_librivox",
+              "title": "Secret Garden (fixture)"
+            },
+            "files": [
+              {
+                "name": "secretgarden_01_burnett_64kb.mp3",
+                "size": "6469090",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_02_burnett_64kb.mp3",
+                "size": "8450355",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_03_burnett_64kb.mp3",
+                "size": "4985753",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_04_burnett_64kb.mp3",
+                "size": "16303460",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_05_burnett_64kb.mp3",
+                "size": "6878481",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_06_burnett_64kb.mp3",
+                "size": "7310589",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_08_burnett_64kb.mp3",
+                "size": "8537709",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_09_burnett_64kb.mp3",
+                "size": "10113636",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_10_burnett_64kb.mp3",
+                "size": "12455937",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_11_burnett_64kb.mp3",
+                "size": "8473762",
+                "format": "64Kbps MP3"
+              },
+              {
+                "name": "secretgarden_12_burnett_64kb.mp3",
+                "size": "9001021",
+                "format": "64Kbps MP3"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/download/dracula_librivox/dracula_01_stoker_64kb.mp3"
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "location": "https://ia800204.us.archive.org/0/items/dracula_librivox/dracula_01_stoker_64kb.mp3"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://ia800204.us.archive.org/0/items/dracula_librivox/dracula_01_stoker_64kb.mp3"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "audio/mpeg"
+        }
+      }
+    }
+  ]
+}

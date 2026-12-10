@@ -1,0 +1,96 @@
+# LibriVox fixtures
+
+Recorded HTTP answers that the offline tests replay through the SDK's mock `host.fetch` (`MockHost`).
+Each `*.json` file uses the SDK fixture format (`format: 1`, `fixtures: [{ request, response | failure }]`).
+Fixtures answer by request URL; the first unused match answers and the last repeats. Matching is by the
+query as a set, so parameter order does not matter, but the URLs below are the exact shape the plugin sends.
+
+## Request URL contract (for REF-204 to REF-207)
+
+| Purpose | Request URL |
+| --- | --- |
+| Search by title | `https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=<title>` |
+| Search by author | `https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&author=<surname>` |
+| Next page | the search URL with `&offset=<n>` added (`n` is encoded in the opaque `nextPage`) |
+| Details, and the lookup a download needs | `https://librivox.org/api/feed/audiobooks?format=json&extended=1&id=<id>` |
+| Archive metadata for a download | `https://archive.org/metadata/<identifier>` (`identifier` is the last path part of the record's `url_iarchive`) |
+| Audio file (redirect hop) | `https://archive.org/download/<identifier>/<file>` |
+
+Decisions the design left open:
+
+- **Author queries send the surname.** The catalogue answers `author=Bram Stoker` with not-found (recorded,
+  `author=Bram%20Stoker`) and `author=Stoker` with 15 real hits. The plugin therefore sends the last word of
+  the author text as `author`. The `author=Bram%20Stoker` fixture stays so a plugin that sends the full name
+  gets the recorded answer.
+- **Parameter order** is `format`, `extended`, `limit`, then `title`, `author`, `id` or `offset`.
+- **No trailing slash** on the catalogue path (the recorded requests did not need one).
+- Page size is `limit=20`. The `dracula` search has one real hit, so no real second page exists; the
+  `offset=20` fixture is the real not-found answer.
+
+## Fixture files
+
+Recorded means captured through the SDK record mode on 2026-12-10 and then trimmed. Synthetic means
+written by hand from the API's documented shapes.
+
+| File | CASES entry | Request URL | Source |
+| --- | --- | --- | --- |
+| `search.json` | `titleQuery` (`dracula`) | `...&limit=20&title=dracula` | recorded, trimmed to search fields |
+| `search.json` | `author` (`Bram Stoker`) | `...&limit=20&author=Stoker` | recorded, 15 results, trimmed |
+| `search.json` | `author` (full name, not used by the contract) | `...&limit=20&author=Bram%20Stoker` | recorded, real not-found |
+| `search.json` | `noMatches` (`zzz-no-such-recording`) | `...&limit=20&title=zzz-no-such-recording` | recorded, real not-found (404 `{"error": ...}`) |
+| `search.json` | `burst` (second query `frankenstein`) | `...&limit=20&title=frankenstein` | recorded, real not-found |
+| `search.json` | pagination (not a CASES key) | `...&limit=20&title=dracula&offset=20` | recorded, real not-found |
+| `malformed.json` | `oneMalformed` (`one-malformed-record`) | `...&limit=20&title=one-malformed-record` | synthetic: 10 records, the third has no `title` |
+| `malformed.json` | `htmlPage` (`html-error-page`) | `...&limit=20&title=html-error-page` | synthetic: 200 `text/html` error page |
+| `malformed.json` | `rateLimited` (`rate-limited-30`) | `...&limit=20&title=rate-limited-30` | synthetic: 429, `retry-after: 30` |
+| `malformed.json` | `serverError` (`server-error`) | `...&limit=20&title=server-error` | synthetic: 500 |
+| `offline.json` | `cachedSearch` (`cached-search`) | `...&limit=20&title=cached-search` | synthetic: a 200 with a copy of the recorded `dracula` item, then an `offline` failure for the same request |
+| `offline.json` | `uncachedOffline` (`uncached-offline`) | `...&limit=20&title=uncached-offline` | synthetic: `offline` failure |
+| `details.json` | `details12` (`56`) | `...&extended=1&id=56` | recorded (The Secret Garden), trimmed to 12 of 27 sections |
+| `details.json` | `unknownRecording` (`999999999`) | `...&extended=1&id=999999999` | recorded, real not-found |
+| `details.json` | `downloadNoSize` (`10001`) | `...&extended=1&id=10001` | synthetic: copy of the trimmed `56` record with a different `url_iarchive` |
+| `details.json` | `downloadMissingSection` (`10002`) | `...&extended=1&id=10002` | synthetic: copy of the trimmed `56` record with a different `url_iarchive` |
+| `download.json` | `download12` (`56`) | `https://archive.org/metadata/secret_garden_librivox` | recorded, trimmed to the 12 64 kbps MP3 entries |
+| `download.json` | `downloadNoSize` (`10001`) | `https://archive.org/metadata/secret_garden_nosize_librivox` | synthetic: copy of the real entries with one `size` removed |
+| `download.json` | `downloadMissingSection` (`10002`) | `https://archive.org/metadata/secret_garden_missing_librivox` | synthetic: copy of the real entries with one section's file removed |
+| `download.json` | `redirectFrom` | `https://archive.org/download/dracula_librivox/dracula_01_stoker_64kb.mp3` | 302, see the note below; the hop target is synthetic |
+| `download.json` | redirect target | `https://ia800204.us.archive.org/0/items/dracula_librivox/dracula_01_stoker_64kb.mp3` | synthetic empty 200 `audio/mpeg`; no audio was recorded |
+
+### Note on the download redirect
+
+The record run on 2026-12-10 saw the real archive answer `302` for `dracula_01_stoker_64kb.mp3` with a
+`Location` on `dn720001.ca.archive.org`, and for `secretgarden_01_burnett_64kb.mp3` a `Location` on
+`dn721803.ca.archive.org`. Neither is an `ia*.us.archive.org` host, so the manifest's `*.us.archive.org`
+entry would refuse the real hop. The fixture in `download.json` keeps the status and the `ia800204.us.archive.org`
+host that the `CASES` table and the scenario require; it is synthetic in its `Location`. Whether the
+manifest must also allow `*.ca.archive.org` is an open question for the download task (REF-207).
+No audio was downloaded, and the record run refused any hop off the two recorded hosts.
+
+### Trimming
+
+- Search items keep `id`, `title`, `description`, `url_librivox`, `url_iarchive`, `language`,
+  `copyright_year`, `num_sections` and `authors`. Sections are removed from search items.
+- Details keep `id`, `title`, `description`, `url_librivox`, `url_iarchive`, `language`, `copyright_year`,
+  `authors`, `totaltimesecs`, and the first 12 `sections` (`id`, `section_number`, `title`, `listen_url`,
+  `playtime`, `readers`). The real record has 27 sections; the scenario asserts 12.
+- Archive metadata keeps `metadata.identifier`, `metadata.title` and the `files` entries of the 12 sections
+  (`name`, `size`, `format`). Checksums and other archive fields are dropped.
+- Only the `content-type` response header is kept, plus `location` for the redirect and `retry-after` for 429.
+  Every other header was dropped.
+
+## Re-recording
+
+The record run needs network access to `librivox.org` and `archive.org`. Use the SDK's own record mode
+with a `MockFetch` whose `record` option is set and whose fixtures directory is a scratch directory (the
+record run writes one file per request, named by a hash), then trim as described above:
+
+```
+const mock = new MockFetch({ allowlist, pluginId: 'org.golpo.librivox', appVersion: 'record',
+  fixturesDir: '<scratch dir>', record: { transport, env: {}, onEvent } });
+await mock.fetch([url, { method: 'GET' }]);
+```
+
+Keep the traffic polite: plain GET only, at least 2 seconds between requests, and do not follow a redirect
+into an audio download server. The synthetic entries are written by hand and are not re-recorded.
+The fixtures are checked by `packages/plugin_sdk/test/librivox-plugin.test.ts`, which fails on a secret
+name, a non-HTTPS or non-allowlisted URL, a missing case, or a file over 50 KB.

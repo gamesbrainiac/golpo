@@ -9,7 +9,6 @@ Feature: LibriVox package and permissions
     When the package is validated by the app and by the SDK
     Then both accept it, with trust level first-party and no secure-storage access in the permission summary
 
-  @wip @REF-203
   Scenario: Archive download redirect is allowed
     Given the LibriVox plugin is loaded on the harness
     When a file URL on "archive.org" redirects to "https://ia800204.us.archive.org/"
