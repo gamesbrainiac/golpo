@@ -5,6 +5,8 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../trust/trust_store.dart' show createKeyPinsTableSql;
+
 /// The feature id; every plugin table is named `plugin_<name>`.
 const String pluginFeatureId = 'plugin';
 
@@ -15,6 +17,10 @@ const String pluginLogsStepName = 'plugin_m0001_logs';
 /// store behind `host.storage` (`PluginStorageService`).
 const String pluginKvStepName = 'plugin_m0002_kv';
 
+/// Name of the step that creates `plugin_key_pins` (feature version 3), the
+/// per-plugin publisher key pins of the trust store (`TrustStore`).
+const String pluginKeyPinsStepName = 'plugin_m0003_key_pins';
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -24,7 +30,8 @@ const String pluginKvStepName = 'plugin_m0002_kv';
 ///
 /// **Tables.** Version 1 creates `plugin_logs` for the log store
 /// (`PluginLogStore`); version 2 creates `plugin_kv` for `host.storage`
-/// (`PluginStorageService`). Later plugin tables (`plugin_kv`, `plugin_settings`,
+/// (`PluginStorageService`); version 3 creates `plugin_key_pins` for the
+/// trust store's key pins (`TrustStore`). Later plugin tables (`plugin_kv`, `plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
 /// because the `plugin_` prefix belongs to feature id `plugin`.
 ///
@@ -35,7 +42,7 @@ const String pluginKvStepName = 'plugin_m0002_kv';
 /// **Books.** Logs reference no book, so there is no `bookTables` entry.
 LibraryFeature pluginLibraryFeature() => LibraryFeature(
   id: pluginFeatureId,
-  tables: const ['plugin_logs', 'plugin_kv'],
+  tables: const ['plugin_logs', 'plugin_kv', 'plugin_key_pins'],
   steps: [
     LibraryMigrationStep(
       toVersion: 1,
@@ -74,6 +81,11 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
         'size_bytes INTEGER NOT NULL, '
         'PRIMARY KEY (plugin_id, key)) WITHOUT ROWID',
       ),
+    ),
+    LibraryMigrationStep(
+      toVersion: 3,
+      name: pluginKeyPinsStepName,
+      apply: (db) => db.execute(createKeyPinsTableSql),
     ),
   ],
 );

@@ -7,9 +7,10 @@
 /// throws [UnimplementedError], so a scenario that loses its `@wip` tag before
 /// its task lands fails loudly instead of reporting "undefined". The stubs
 /// that remain belong to the unpacked-source (1.14, 1.15, 1.19) and
-/// store-safe (PLG-502, 527) tasks; the sign-in domain steps (1.18) are
-/// real. The reload-integrity
-/// steps (PLG-205) are real and live in `reload_integrity_steps.dart`.
+/// store-safe (527) tasks; the sign-in domain steps (1.18) are
+/// real. The trust steps (PLG-502) live in `trust_steps.dart`. The
+/// reload-integrity steps (PLG-205) are real and live in
+/// `reload_integrity_steps.dart`.
 library;
 
 import 'dart:convert';
@@ -21,6 +22,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'archive_steps.dart';
 import 'reload_integrity_steps.dart';
 import 'signature_steps.dart';
+import 'trust_steps.dart';
 
 /// Every step phrase used by `features/plugin-package/`, `{string}` marking
 /// each quoted parameter. Keywords (Given/When/Then) are not part of a match.
@@ -37,9 +39,7 @@ const _pluginPackageSteps = <String>[
   'an unpacked package whose manifest has no {string}',
   'an unpacked package whose manifest response exceeds 256 KB',
   'it can only be installed as unverified',
-  'it can only be installed as unverified, outside App Store-safe mode',
   'nothing is staged',
-  'the archive has no signature file',
   'the bundle cannot be found beside it',
   'the files are staged as an archive would be',
   'the host aborts with error {string}',
@@ -51,7 +51,6 @@ const _pluginPackageSteps = <String>[
   'the host stages the unpacked package',
   'the install fails with error {string}',
   'the package is not shown as unverified',
-  'the package is treated as unsigned',
   'the request for {string} answers HTTP 503',
   'the request for {string} answers not found',
   'the request for {string} times out',
@@ -63,6 +62,7 @@ void registerPluginPackageSteps(StepRegistry registry) {
   registerArchiveSteps(registry);
   registerSignatureSteps(registry);
   registerReloadIntegritySteps(registry);
+  registerTrustSteps(registry);
   _registerManifestSteps(registry);
   _registerApiVersionSteps(registry);
   registry

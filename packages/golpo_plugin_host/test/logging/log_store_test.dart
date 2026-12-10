@@ -107,7 +107,11 @@ void main() {
   test('the feature registers with the library registry', () {
     final registry = LibraryFeatureRegistry()..register(pluginLibraryFeature());
     expect(registry.isEnabled(pluginFeatureId), isTrue);
-    expect(registry.features.single.tables, ['plugin_logs', 'plugin_kv']);
+    expect(registry.features.single.tables, [
+      'plugin_logs',
+      'plugin_kv',
+      'plugin_key_pins',
+    ]);
     expect(registry.features.single.backupSections, isEmpty);
   });
 
