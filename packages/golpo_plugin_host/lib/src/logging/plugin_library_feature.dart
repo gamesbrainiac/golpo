@@ -5,6 +5,8 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../trust/trust_store.dart' show createKeyPinsTableSql;
+
 /// The feature id; every plugin table is named `plugin_<name>`.
 const String pluginFeatureId = 'plugin';
 
@@ -15,9 +17,13 @@ const String pluginLogsStepName = 'plugin_m0001_logs';
 /// store behind `host.storage` (`PluginStorageService`).
 const String pluginKvStepName = 'plugin_m0002_kv';
 
-/// Name of the step that creates `plugin_cookies` (feature version 3), the
+/// Name of the step that creates `plugin_key_pins` (feature version 3), the
+/// per-plugin publisher key pins of the trust store (`TrustStore`).
+const String pluginKeyPinsStepName = 'plugin_m0003_key_pins';
+
+/// Name of the step that creates `plugin_cookies` (feature version 4), the
 /// store behind the per-plugin cookie jar (`PluginCookieJar`).
-const String pluginCookiesStepName = 'plugin_m0003_cookies';
+const String pluginCookiesStepName = 'plugin_m0004_cookies';
 
 /// The plugin host's library feature. Register it before opening the library
 /// database:
@@ -28,9 +34,11 @@ const String pluginCookiesStepName = 'plugin_m0003_cookies';
 ///
 /// **Tables.** Version 1 creates `plugin_logs` for the log store
 /// (`PluginLogStore`); version 2 creates `plugin_kv` for `host.storage`
-/// (`PluginStorageService`); version 3 creates `plugin_cookies` for the
-/// cookie jar (`PluginCookieJar`; cookies are session credentials, so like
-/// logs they are not in the library backup). Later plugin tables (`plugin_kv`, `plugin_settings`,
+/// (`PluginStorageService`); version 3 creates `plugin_key_pins` for the
+/// trust store's key pins (`TrustStore`); version 4 creates `plugin_cookies`
+/// for the cookie jar (`PluginCookieJar`; cookies are session credentials, so
+/// like logs they are not in the library backup). Later plugin tables
+/// (`plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
 /// because the `plugin_` prefix belongs to feature id `plugin`.
 ///
@@ -41,7 +49,12 @@ const String pluginCookiesStepName = 'plugin_m0003_cookies';
 /// **Books.** Logs reference no book, so there is no `bookTables` entry.
 LibraryFeature pluginLibraryFeature() => LibraryFeature(
   id: pluginFeatureId,
-  tables: const ['plugin_logs', 'plugin_kv', 'plugin_cookies'],
+  tables: const [
+    'plugin_logs',
+    'plugin_kv',
+    'plugin_key_pins',
+    'plugin_cookies',
+  ],
   steps: [
     LibraryMigrationStep(
       toVersion: 1,
@@ -83,6 +96,11 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
     ),
     LibraryMigrationStep(
       toVersion: 3,
+      name: pluginKeyPinsStepName,
+      apply: (db) => db.execute(createKeyPinsTableSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: 4,
       name: pluginCookiesStepName,
       apply: (db) => db.execute(
         // One row per cookie of one plugin, identified like RFC 6265 does:

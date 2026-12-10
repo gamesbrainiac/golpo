@@ -57,3 +57,13 @@ code's output.
 Keep the folder under 300 KB: bombs are tiny when deflated, but do not add
 incompressible payloads. An archive over the 5 MB limit is not in the corpus
 for that reason; the reader's size checks on it are unit tested.
+
+## Language-neutral vectors
+
+`make plugin-fixtures` also writes `tools/plugin-fixtures/vectors/manifest.json`,
+`allowlist.json` and `package.json` (task PLG-120): the shared contract between
+the Dart host and the plugin SDK. The cases are written by hand in
+`lib/vectors_*.dart` and serialised by `bin/generate_vectors.dart`;
+`packages/golpo_plugin_host/test/install/vectors_test.dart` fails when the
+committed files are stale. Schemas, encodings and the rule that changing an
+expected verdict is a spec change: `vectors/README.md`.

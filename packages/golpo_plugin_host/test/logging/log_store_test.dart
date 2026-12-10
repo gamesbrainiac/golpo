@@ -110,6 +110,7 @@ void main() {
     expect(registry.features.single.tables, [
       'plugin_logs',
       'plugin_kv',
+      'plugin_key_pins',
       'plugin_cookies',
     ]);
     expect(registry.features.single.backupSections, isEmpty);

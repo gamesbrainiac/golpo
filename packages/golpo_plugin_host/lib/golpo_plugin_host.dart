@@ -43,3 +43,6 @@ export 'src/services/plugin_storage_service.dart';
 export 'src/services/secure_http_client.dart';
 export 'src/services/secure_key_value_store.dart';
 export 'src/services/secure_storage_service.dart';
+export 'src/trust/first_party_keys.dart';
+export 'src/trust/key_rotation.dart';
+export 'src/trust/trust_store.dart';

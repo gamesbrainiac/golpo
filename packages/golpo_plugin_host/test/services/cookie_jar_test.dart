@@ -1175,14 +1175,14 @@ void main() {
 
     group('migration', () {
       test(
-        'version 2 with data becomes version 3 and keeps the data',
+        'version 3 with data becomes version 4 and keeps the data',
         () async {
           final old = LibraryDatabase(NativeDatabase.memory());
           addTearDown(old.close);
           final steps = pluginLibraryFeature().steps;
-          expect(steps.map((s) => s.toVersion), [1, 2, 3]);
+          expect(steps.map((s) => s.toVersion), [1, 2, 3, 4]);
           expect(steps.last.name, pluginCookiesStepName);
-          for (final step in steps.take(2)) {
+          for (final step in steps.take(3)) {
             await step.apply(_Ctx(old));
           }
           await old.customStatement(
