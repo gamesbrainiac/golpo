@@ -232,6 +232,17 @@ final class InstalledPluginStore {
     return rows.isNotEmpty;
   }
 
+  /// Records the user's enabled/disabled choice for [pluginId] (task 5.8).
+  /// Returns whether a row exists. Nothing else about the row changes.
+  Future<bool> setEnabled(String pluginId, {required bool enabled}) async {
+    final changed = await _db.customUpdate(
+      'UPDATE plugin_installs SET enabled = ? WHERE plugin_id = ?',
+      variables: [Variable<int>(enabled ? 1 : 0), Variable<String>(pluginId)],
+      updates: const {},
+    );
+    return changed > 0;
+  }
+
   /// Every installed plugin, by id. Throws
   /// [InstalledPluginCorruptionException] for an invalid row.
   Future<List<InstalledPlugin>> all() async {
