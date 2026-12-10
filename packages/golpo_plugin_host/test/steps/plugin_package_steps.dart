@@ -3,10 +3,11 @@
 ///
 /// Manifest, API-version and error-message steps are real; the archive layout
 /// steps live in `archive_steps.dart`, the integrity and signature steps in
-/// `signature_steps.dart`. Every other phrase is a stub that
+/// `signature_steps.dart`, the unpacked staging steps (1.14) in
+/// `unpacked_steps.dart`. Every other phrase is a stub that
 /// throws [UnimplementedError], so a scenario that loses its `@wip` tag before
 /// its task lands fails loudly instead of reporting "undefined". The stubs
-/// that remain belong to the unpacked-source (1.14, 1.15, 1.19) and
+/// that remain belong to the unpacked-source (1.15, 1.19) and
 /// store-safe (527) tasks; the sign-in domain steps (1.18) are
 /// real. The trust steps (PLG-502) live in `trust_steps.dart`. The
 /// reload-integrity steps (PLG-205) are real and live in
@@ -23,32 +24,21 @@ import 'archive_steps.dart';
 import 'reload_integrity_steps.dart';
 import 'signature_steps.dart';
 import 'trust_steps.dart';
+import 'unpacked_steps.dart';
 
 /// Every step phrase used by `features/plugin-package/`, `{string}` marking
 /// each quoted parameter. Keywords (Given/When/Then) are not part of a match.
 const _pluginPackageSteps = <String>[
   'App Store-safe mode is on',
-  'a manifest at {string} that names the bundle {string}',
-  'an unpacked package directory with files:',
   'an unpacked package is offered',
   'an unpacked package signed by a publisher key the host knows',
-  'an unpacked package whose bundle response grows past the 5 MB budget',
   'an unpacked package whose downloaded bundle differs from the manifest\'s {string}',
   'an unpacked package whose manifest and bundle download',
   'an unpacked package whose manifest declares apiVersion {string}',
   'an unpacked package whose manifest has no {string}',
-  'an unpacked package whose manifest response exceeds 256 KB',
   'it can only be installed as unverified',
-  'nothing is staged',
-  'the bundle cannot be found beside it',
-  'the files are staged as an archive would be',
-  'the host aborts with error {string}',
   'the host fails with error {string}',
-  'the host fetches nothing from {string}',
-  'the host fetches {string}',
   'the host refuses it with {string}',
-  'the host resolves the bundle',
-  'the host stages the unpacked package',
   'the install fails with error {string}',
   'the package is not shown as unverified',
   'the request for {string} answers HTTP 503',
@@ -63,6 +53,7 @@ void registerPluginPackageSteps(StepRegistry registry) {
   registerSignatureSteps(registry);
   registerReloadIntegritySteps(registry);
   registerTrustSteps(registry);
+  registerUnpackedSteps(registry);
   _registerManifestSteps(registry);
   _registerApiVersionSteps(registry);
   registry
