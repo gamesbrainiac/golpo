@@ -4944,24 +4944,27 @@ Log:
 - 2026-12-10T07:16:50Z plg-308: done
 
 ### PLG-309 Network security tests: undeclared domain, HTTP, redirect off allowlist, DNS rebinding to private addresses, IPv6 loopback, IPv4-mapped and NAT64 embedded private addresses, Authorization on a cross-host redirect, Host/Proxy header smuggling, cross-plugin cookie isolation, oversized and slow-loris responses
-status: doing
+status: done
 agent: plg-309
-lease: 2026-12-10T11:42:00Z
 depends: PLG-305
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T10:57:00Z
+updated: 2026-12-10T11:13:39Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.9. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/network_policy_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/network_policy_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T09:08:01Z plg-309: claimed
 - 2026-12-10T10:57:00Z plg-309: heartbeat
+- 2026-12-10T11:13:38Z plg-309: checked acceptance item 1
+- 2026-12-10T11:13:39Z plg-309: checked acceptance item 2
+- 2026-12-10T11:13:39Z plg-309: network_policy_test: 72 pass + 1 skipped finding (truncated gzip resolves); commit 6bb6b18, merge a328e82
+- 2026-12-10T11:13:39Z plg-309: done
 
 ### PLG-310 Storage isolation security tests: cross-plugin KV and secure-storage reads, plugin id spoofing via arguments, quota exhaustion
 status: done
