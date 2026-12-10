@@ -3,6 +3,7 @@ library;
 
 export 'api_compatibility.dart';
 export 'canonical_json.dart';
+export 'contracts/contracts.dart';
 export 'domain_allowlist.dart';
 export 'entry_points.dart';
 export 'host_name.dart';
