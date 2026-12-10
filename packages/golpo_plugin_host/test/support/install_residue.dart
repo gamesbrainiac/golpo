@@ -115,6 +115,16 @@ Future<void> expectNoTraceOf(
       .get();
   for (final t in tables) {
     final name = t.read<String>('name');
+    // Tables not keyed by plugin (the revocation list state) hold nothing of
+    // one plugin.
+    final keyed = await db
+        .customSelect(
+          'SELECT COUNT(*) AS n FROM pragma_table_info(?) '
+          "WHERE name = 'plugin_id'",
+          variables: [Variable<String>(name)],
+        )
+        .getSingle();
+    if (keyed.read<int>('n') == 0) continue;
     final n = await db
         .customSelect(
           'SELECT COUNT(*) AS n FROM "$name" WHERE plugin_id = ?',

@@ -13,6 +13,11 @@ from fixed labels, Ed25519 signatures are deterministic, zip timestamps are fixe
 and entries are written in a fixed order. `test/security/fixture_generation_test.dart`
 fails when two runs differ or when the committed files are stale.
 
+`bin/sign_revocation_list.dart` signs the shipped revocation list
+(`packages/golpo_plugin_host/assets/trust/revoked.json`, PLG-503) with the TEST
+ONLY first-party key or an owner-provided seed file; see
+`docs/first-party-key.md`.
+
 ## What it produces
 
 | Path | Content |

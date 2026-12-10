@@ -1425,8 +1425,8 @@ void main() {
       final old = LibraryDatabase(NativeDatabase.memory());
       addTearDown(old.close);
       final steps = pluginLibraryFeature().steps;
-      expect(steps.map((s) => s.toVersion), [1, 2, 3, 4, 5]);
-      expect(steps.last.name, pluginInstallsStepName);
+      expect(steps.map((s) => s.toVersion).take(5), [1, 2, 3, 4, 5]);
+      expect(steps[4].name, pluginInstallsStepName);
       for (final step in steps.take(4)) {
         await step.apply(_Ctx(old));
       }
@@ -1446,7 +1446,7 @@ void main() {
             as PinAccepted,
       );
 
-      await steps.last.apply(_Ctx(old));
+      await steps[4].apply(_Ctx(old));
 
       expect(
         (await old.customSelect('SELECT message FROM plugin_logs').get()).single
@@ -1471,7 +1471,7 @@ void main() {
       final registry = LibraryFeatureRegistry()
         ..register(pluginLibraryFeature());
       expect(registry.features.single.tables, contains(pluginInstallsTable));
-      expect(registry.features.single.latestVersion, 5);
+      expect(registry.features.single.latestVersion, greaterThanOrEqualTo(5));
     });
 
     test('the table refuses inconsistent rows', () async {
