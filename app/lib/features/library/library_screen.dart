@@ -1,5 +1,6 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/continue_listening.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
@@ -65,6 +66,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ),
         children: [
           const ImportProgressStrip(),
+          const ContinueListening(),
           Expanded(
             child: level.when(
               skipLoadingOnReload: true,

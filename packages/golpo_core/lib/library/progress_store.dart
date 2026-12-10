@@ -120,4 +120,10 @@ abstract interface class ProgressStore {
 
   /// The most recently played book that is not finished, or null.
   Future<LibraryBook?> lastPlayedBook();
+
+  /// [lastPlayedBook] as it changes: emits the current answer, then again
+  /// whenever a play, a finish or a deletion changes it (the library's
+  /// continue-listening card). The same answer can arrive again (any progress
+  /// write re-runs the query); a listener that cares compares.
+  Stream<LibraryBook?> watchLastPlayedBook();
 }

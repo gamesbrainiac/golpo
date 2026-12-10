@@ -192,26 +192,35 @@ class DriftProgressStore implements ProgressStore {
 
   @override
   Future<LibraryBook?> lastPlayedBook() async {
-    final query =
-        _db.select(_db.items).join([
-            innerJoin(
-              _db.progress,
-              _db.progress.bookId.equalsExp(_db.items.id),
-            ),
-          ])
-          ..where(
-            _db.items.kind.equalsValue(ItemKind.book) &
-                _db.progress.finished.equals(false) &
-                _db.progress.lastPlayedAt.isNotNull(),
-          )
-          ..orderBy([
-            OrderingTerm.desc(_db.progress.lastPlayedAt),
-            OrderingTerm.asc(_db.items.id),
-          ])
-          ..limit(1);
-    final rows = await query.get();
-    if (rows.isEmpty) return null;
-    final row = rows.first.readTable(_db.items);
+    final rows = await _lastPlayedQuery().get();
+    return rows.isEmpty ? null : _toBook(rows.first);
+  }
+
+  @override
+  Stream<LibraryBook?> watchLastPlayedBook() => _lastPlayedQuery().watch().map(
+    (rows) => rows.isEmpty ? null : _toBook(rows.first),
+  );
+
+  /// The unfinished, played books, most recently played first, at most one.
+  /// A finished or deleted book drops out, so the next most recent one is
+  /// the answer.
+  JoinedSelectStatement<HasResultSet, dynamic> _lastPlayedQuery() =>
+      _db.select(_db.items).join([
+          innerJoin(_db.progress, _db.progress.bookId.equalsExp(_db.items.id)),
+        ])
+        ..where(
+          _db.items.kind.equalsValue(ItemKind.book) &
+              _db.progress.finished.equals(false) &
+              _db.progress.lastPlayedAt.isNotNull(),
+        )
+        ..orderBy([
+          OrderingTerm.desc(_db.progress.lastPlayedAt),
+          OrderingTerm.asc(_db.items.id),
+        ])
+        ..limit(1);
+
+  LibraryBook _toBook(TypedResult result) {
+    final row = result.readTable(_db.items);
     return LibraryBook(
       id: row.id,
       parentId: row.parentId,

@@ -40,7 +40,11 @@ class TestLibrary {
     features = LibraryFeatureRegistry()
       ..register(playbackLibraryFeature(database: () => db));
     repository = DriftLibraryRepository(db, features: features);
-    progress = DriftProgressStore(db, interval: const Duration(days: 1));
+    progress = DriftProgressStore(
+      db,
+      interval: const Duration(days: 1),
+      clock: () => DateTime.now().add(_skew),
+    );
   }
 
   final LibraryDatabase db;
@@ -60,6 +64,17 @@ class TestLibrary {
         await step.apply(context);
       }
     }
+  }
+
+  /// Added to the progress store's clock; [markPlayed] grows it so each play
+  /// is later than the one before, however fast the test runs.
+  Duration _skew = Duration.zero;
+
+  /// Records that the book titled [title] was played now, later than every
+  /// play recorded before.
+  Future<void> markPlayed(String title) async {
+    _skew += const Duration(minutes: 1);
+    await progress.recordPlayed(bookIds[title]!);
   }
 
   late final DriftLibraryRepository repository;

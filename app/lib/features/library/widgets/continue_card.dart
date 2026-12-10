@@ -1,0 +1,199 @@
+import 'dart:typed_data';
+
+import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Key of the continue-listening card.
+const continueCardKey = ValueKey('continue-card');
+
+/// Key of the card's resume button.
+const continueResumeKey = ValueKey('continue-resume');
+
+/// The widest the card grows, so it does not stretch across a tablet.
+const continueCardMaxWidth = 560.0;
+
+/// Size of the resume button: above the 48 dp Android guideline.
+const continueResumeSize = 52.0;
+
+/// The continue-listening card: cover (or the title's initials), title,
+/// author, progress and time left, and a resume control.
+///
+/// Announced as one node ("Continue listening: Dune, 42 percent played, 35
+/// minutes left"); the resume button is its own node ("Resume Dune").
+class ContinueCard extends StatelessWidget {
+  const ContinueCard({
+    super.key,
+    required this.title,
+    this.author,
+    this.imageBytes,
+    required this.fraction,
+    this.timeLeft,
+    this.availability,
+    required this.onResume,
+  });
+
+  final String title;
+  final String? author;
+  final Uint8List? imageBytes;
+
+  /// Share of the book played, 0 to 1.
+  final double fraction;
+
+  /// Audio left; null when the length is unknown.
+  final Duration? timeLeft;
+
+  /// What is known about the files; null counts as available.
+  final BookAvailability? availability;
+  final VoidCallback onResume;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final author = this.author?.trim();
+    final state = availability?.status ?? AvailabilityStatus.available;
+    final percent = (fraction.clamp(0.0, 1.0) * 100).round();
+    final left = state == AvailabilityStatus.missing ? null : timeLeft;
+    final progressText = switch (state) {
+      AvailabilityStatus.missing => 'File missing',
+      AvailabilityStatus.partial => 'Partly missing',
+      AvailabilityStatus.available => '$percent%',
+    };
+    final spoken = switch (state) {
+      AvailabilityStatus.missing => 'file missing, cannot be played',
+      AvailabilityStatus.partial =>
+        '$percent percent played, some files missing',
+      AvailabilityStatus.available => '$percent percent played',
+    };
+    final spokenLeft = left == null
+        ? ''
+        : ', ${spokenShortDuration(left)} left';
+
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: continueCardMaxWidth),
+        child: Semantics(
+          container: true,
+          label: 'Continue listening: $title, $spoken$spokenLeft',
+          child: Material(
+            key: continueCardKey,
+            color: palette.raised,
+            borderRadius: BorderRadius.circular(GolpoRadii.card),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: GolpoSpacing.lg,
+                top: GolpoSpacing.lg,
+                bottom: GolpoSpacing.lg,
+                end: GolpoSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: BookCover(
+                      title: title,
+                      imageBytes: imageBytes,
+                      size: 56,
+                    ),
+                  ),
+                  const SizedBox(width: GolpoSpacing.xl),
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Continue listening',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                          Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          if (author != null && author.isNotEmpty)
+                            Text(
+                              author,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          const SizedBox(height: GolpoSpacing.xs),
+                          Wrap(
+                            spacing: GolpoSpacing.md,
+                            children: [
+                              Text(
+                                progressText,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.textSecondary,
+                                ),
+                              ),
+                              if (left != null)
+                                Text(
+                                  '${shortDuration(left)} left',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: palette.textSecondary,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: GolpoSpacing.md),
+                  // One label: the icon's; the tooltip is for long-press and
+                  // hover only.
+                  Tooltip(
+                    message: 'Resume $title',
+                    excludeFromSemantics: true,
+                    child: IconButton.filled(
+                      key: continueResumeKey,
+                      onPressed: onResume,
+                      icon: Icon(
+                        Icons.play_arrow,
+                        semanticLabel: 'Resume $title',
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: palette.accent,
+                        foregroundColor: palette.onAccent,
+                        minimumSize: const Size.square(continueResumeSize),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `1 h 5 min`, `35 min`, `under 1 min`: coarse, rounded up to the minute.
+String shortDuration(Duration d) {
+  final minutes = d.isNegative ? 0 : (d.inSeconds + 59) ~/ 60;
+  if (minutes < 1) return 'under 1 min';
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  if (h == 0) return '$m min';
+  return m == 0 ? '$h h' : '$h h $m min';
+}
+
+/// [shortDuration] as words: `1 hour 5 minutes`.
+String spokenShortDuration(Duration d) {
+  final minutes = d.isNegative ? 0 : (d.inSeconds + 59) ~/ 60;
+  if (minutes < 1) return 'under 1 minute';
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  String unit(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
+  return [if (h > 0) unit(h, 'hour'), if (m > 0) unit(m, 'minute')].join(' ');
+}
