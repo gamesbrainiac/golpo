@@ -107,6 +107,8 @@ export interface HarnessEngineOptions {
   readonly entryPoints?: readonly string[];
   /** Async host members to install (`fetch`, `storage.get`, ...), answered by `onHostCall`. */
   readonly hostMembers?: readonly string[];
+  /** Read-only string members (`auth.callbackUrl`, ...), printable ASCII, as the app defines them. */
+  readonly hostValues?: Readonly<Record<string, string>>;
   /** `host.apiVersion` (default `1.0`). */
   readonly apiVersion?: string;
   /** Answers an async host member; throw HostCallRejection to reject the plugin's promise. */
@@ -290,6 +292,7 @@ export class HarnessEngine {
         bundle: this.bundle,
         entryPoints: [...(this.options.entryPoints ?? [])],
         hostMembers: [...(this.options.hostMembers ?? [])],
+        hostValues: { ...this.options.hostValues },
         apiVersion: this.options.apiVersion ?? '1.0',
         limits: workerLimits(this.limits),
       },

@@ -4,7 +4,8 @@
 // (packages/golpo_plugin_host/lib/src/runtime/plugin_worker.dart) owns one
 // native sandbox. The call sequence is the app's, step for step:
 //   load: create the sandbox under the limits, define the host members (the
-//     four host.log.* notify members first, then the async ones), install
+//     four host.log.* notify members first, then the async ones, then the
+//     read-only string values such as auth.callbackUrl), install
 //     `host`, evaluate the bundle once (strict, as bundle.js), drop any host
 //     request top-level code made, then inspect every required entry point
 //     without running code;
@@ -62,7 +63,7 @@ export const LOG_MEMBERS = Object.freeze(['log.debug', 'log.info', 'log.warn', '
 
 /**
  * Main thread to worker.
- * @typedef {{ t: 'load', bundle: Uint8Array, entryPoints: string[], hostMembers: string[], apiVersion: string, limits: WorkerLimits }
+ * @typedef {{ t: 'load', bundle: Uint8Array, entryPoints: string[], hostMembers: string[], hostValues: Record<string, string>, apiVersion: string, limits: WorkerLimits }
  *   | { t: 'call', id: number, entryPoint: string, argsJson: string }
  *   | { t: 'hostResult', callId: number, id: number, ok: boolean, json: string }} ToWorker
  */
@@ -192,6 +193,12 @@ class Worker {
       const kind = i < LOG_MEMBERS.length ? QJS.HOST_NOTIFY : QJS.HOST_ASYNC;
       if (sb.defineHost(name, kind) !== QJS.OK) {
         this.fail(0, { reason: 'runtime-error', message: `host member ${name} could not be defined` }, true);
+        return;
+      }
+    }
+    for (const [name, value] of Object.entries(req.hostValues)) {
+      if (sb.defineHostValue(name, value) !== QJS.OK) {
+        this.fail(0, { reason: 'runtime-error', message: `host value ${name} could not be defined` }, true);
         return;
       }
     }

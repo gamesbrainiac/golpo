@@ -394,6 +394,19 @@ describe('no ambient authority', () => {
     );
   });
 
+  it('installs read-only string values such as auth.callbackUrl, as the app does', async () => {
+    const bundle = `function run() {
+      let wrote = 'no';
+      try { host.auth.callbackUrl = 'x'; } catch (e) { wrote = e.name; }
+      return [host.auth.callbackUrl, wrote, Object.isFrozen(host.auth)];
+    }`;
+    await withEngine(bundle, { hostValues: { 'auth.callbackUrl': 'golpo://callback/p' } }, async (engine) => {
+      await expect(engine.call('run')).resolves.toEqual(['golpo://callback/p', 'TypeError', true]);
+    });
+    const fault = await faultOf(HarnessEngine.load('', { hostValues: { 'auth.callbackUrl': 'caf\u00e9' } }));
+    expect(fault.detail).toBe('host value auth.callbackUrl could not be defined');
+  });
+
   it('rejects the plugin promise with a host-made PluginError when the host refuses, or its value breaks the limits', async () => {
     const bundle = `async function run() {
       const out = [];

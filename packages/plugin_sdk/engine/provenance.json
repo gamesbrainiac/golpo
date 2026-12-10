@@ -29,7 +29,7 @@
     "-sABORTING_MALLOC=0",
     "-sSUPPORT_LONGJMP=0",
     "-sERROR_ON_UNDEFINED_SYMBOLS=1",
-    "-sEXPORTED_FUNCTIONS=_golpo_qjs_abandon,_golpo_qjs_api_version,_golpo_qjs_call,_golpo_qjs_cpu_used_us,_golpo_qjs_eval,_golpo_qjs_flag_load,_golpo_qjs_flag_store,_golpo_qjs_host_define,_golpo_qjs_host_install,_golpo_qjs_host_next,_golpo_qjs_host_outstanding,_golpo_qjs_host_request_free,_golpo_qjs_host_settle,_golpo_qjs_host_take_dropped,_golpo_qjs_inspect_global,_golpo_qjs_poll_result,_golpo_qjs_result_free,_golpo_qjs_run_pending_jobs,_golpo_qjs_sandbox_fault,_golpo_qjs_sandbox_finalize,_golpo_qjs_sandbox_free,_golpo_qjs_sandbox_new,_golpo_qjs_set_cpu_budget,_golpo_wasm_engine_version,_golpo_wasm_alloc,_golpo_wasm_free,_golpo_wasm_layout"
+    "-sEXPORTED_FUNCTIONS=_golpo_qjs_abandon,_golpo_qjs_api_version,_golpo_qjs_call,_golpo_qjs_cpu_used_us,_golpo_qjs_eval,_golpo_qjs_flag_load,_golpo_qjs_flag_store,_golpo_qjs_host_define,_golpo_qjs_host_define_value,_golpo_qjs_host_install,_golpo_qjs_host_next,_golpo_qjs_host_outstanding,_golpo_qjs_host_request_free,_golpo_qjs_host_settle,_golpo_qjs_host_take_dropped,_golpo_qjs_inspect_global,_golpo_qjs_poll_result,_golpo_qjs_result_free,_golpo_qjs_run_pending_jobs,_golpo_qjs_sandbox_fault,_golpo_qjs_sandbox_finalize,_golpo_qjs_sandbox_free,_golpo_qjs_sandbox_new,_golpo_qjs_set_cpu_budget,_golpo_wasm_engine_version,_golpo_wasm_alloc,_golpo_wasm_free,_golpo_wasm_layout"
   ],
   "memory": {
     "linearMemoryBytes": 101711872,
@@ -40,8 +40,8 @@
     "pluginStackLimitBytes": 524288
   },
   "sources": {
-    "packages/golpo_plugin_host/native/golpo_qjs.c": "a06938f1bc7ebb544f4c0d6313242413fb42767cec1941c4a550338562d21c88",
-    "packages/golpo_plugin_host/native/golpo_qjs.h": "d6e5e44b45d08e987618fbcffd043f9d3af0b9a546495028df6b5b0136fb3147",
+    "packages/golpo_plugin_host/native/golpo_qjs.c": "9646c6b33f86f932fa6253b22eb655bb554aaea0f0328358236a74103436f9fd",
+    "packages/golpo_plugin_host/native/golpo_qjs.h": "15e26102cd39792a46968f0a9a97cdd9d98d203924b033d03bffa8c9276870f0",
     "packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c": "295d65572184b267437de5a77c4b73e8b3a1a20dc927e05c3be03109f8cf0cff",
     "packages/golpo_plugin_host/native/quickjs/quickjs.h": "4253a92cc5513e42d4ba48f453fe76cf93c7611d227aac2b490bef0f686cde28",
     "packages/golpo_plugin_host/native/quickjs/VERSION": "0a1f6cad9dcc850a091268b8f91e7be71a800d6a6a4da5abf80d2254fdb3891f",
@@ -51,8 +51,8 @@
   },
   "wasm": {
     "file": "engine/golpo_qjs.wasm",
-    "bytes": 967321,
-    "sha256": "075964452b097c23f05ff036fd8d4a7a2d703cb39f47ac7998e3ce62e01eec35"
+    "bytes": 967668,
+    "sha256": "a703b5c4729dc1a37c6c57022cea327e272fddf3c762db38a56fc429b41fa9ea"
   },
   "reproducible": "Two builds from the same sources and image give byte-identical output (verified when this file was introduced, REF-111): the compile runs in the pinned image with fixed paths, no debug info, no timestamps."
 }

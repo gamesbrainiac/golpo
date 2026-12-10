@@ -137,6 +137,7 @@ const LAYOUT_FIELDS = /** @type {const} */ ([
  * @property {(sb: number, out: number) => number} golpo_qjs_poll_result
  * @property {(out: number) => void} golpo_qjs_result_free
  * @property {(sb: number, name: number, nameLen: number, kind: number) => number} golpo_qjs_host_define
+ * @property {(sb: number, name: number, nameLen: number, value: number, valueLen: number) => number} golpo_qjs_host_define_value
  * @property {(sb: number, version: number, versionLen: number, out: number) => number} golpo_qjs_host_install
  * @property {(sb: number, out: number) => number} golpo_qjs_host_next
  * @property {(out: number) => void} golpo_qjs_host_request_free
@@ -577,6 +578,21 @@ export class EngineSandbox {
   defineHost(name, kind) {
     return this.#guard(() =>
       this.#withStrings([name], ([n = 0, nl = 0]) => this.#x.golpo_qjs_host_define(this.#handle, n, nl, kind)),
+    );
+  }
+
+  /**
+   * Defines the read-only string member `name` (such as `auth.callbackUrl`)
+   * with `value` (printable ASCII) before installHost (status code).
+   * @param {string} name
+   * @param {string} value
+   * @returns {number}
+   */
+  defineHostValue(name, value) {
+    return this.#guard(() =>
+      this.#withStrings([name, value], ([n = 0, nl = 0, v = 0, vl = 0]) =>
+        this.#x.golpo_qjs_host_define_value(this.#handle, n, nl, v, vl),
+      ),
     );
   }
 

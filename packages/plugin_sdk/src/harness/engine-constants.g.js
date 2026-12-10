@@ -4,7 +4,7 @@
 // Do not edit: `npm run check:engine` fails when this differs from the headers.
 
 /** GOLPO_QJS_API_VERSION of the shim the harness engine must report. */
-export const SHIM_API_VERSION = 6;
+export const SHIM_API_VERSION = 7;
 
 /** The quickjs-ng version (QJS_VERSION_*) the harness engine must report. */
 export const ENGINE_VERSION = '0.18.0';
@@ -74,6 +74,8 @@ export const QJS = Object.freeze({
   MAX_THROWN_DETAIL_BYTES: 1024,
   HOST_ASYNC: 0,
   HOST_NOTIFY: 1,
+  HOST_VALUE: 2,
+  MAX_HOST_VALUE_BYTES: 256,
   HOST_FLAG_TRUNCATED: 1,
   HOST_FLAG_FIELDS_DROPPED: 2,
   HOST_FLAG_REFUSED: 4,
