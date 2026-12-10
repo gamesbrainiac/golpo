@@ -22,13 +22,11 @@ Feature: Generated reference pages
     When the error code generator runs
     Then each code and each validation error code appears with its meaning and the host behaviour it triggers
 
-  @wip @REF-716
   Scenario: Limits come from the shared file
     Given the limits and trust levels reference
     When a limit changes in `limits.json`
     Then regeneration changes the page and the drift check fails until the new page is committed
 
-  @wip @REF-716
   Scenario: Trust levels explained
     Given the limits and trust levels reference
     When a reader opens the page
