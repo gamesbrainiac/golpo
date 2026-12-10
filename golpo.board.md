@@ -4816,12 +4816,14 @@ Log:
 - 2026-12-10T07:14:28Z plg-304: done
 
 ### PLG-305 Implement the per-plugin persistent cookie jar (`plugin_cookies` table) used by fetch
-status: ready
+status: doing
+agent: plg-305
+lease: 2026-12-10T08:35:47Z
 depends: PLG-304
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
-updated: 2026-12-10T07:25:31Z
+updated: 2026-12-10T07:50:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.5. Model tier: sonnet.
 
@@ -4831,6 +4833,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T07:25:31Z lead: moved to ready
+- 2026-12-10T07:50:47Z plg-305: claimed
 
 ### PLG-306 Implement `host.storage` (`get`, `set`, `remove`, `keys`) over `plugin_kv` with 1 MB quota and 256-character keys
 status: done
@@ -5264,23 +5267,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-419 Write the new host API 1.0 scenarios (sign-in absent without account, sign-in domains and per-flavour callback address, unverified warning before every sign-in, sample and size in details, acquisition with the token parameter, credit balance monitoring) into `features/plugin-host-api/` tagged `@wip <task-id>`
-status: doing
+status: done
 agent: plg-419
-lease: 2026-12-10T08:29:37Z
 depends: PLG-401
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-10T07:44:37Z
+updated: 2026-12-10T07:51:53Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.19. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports them covered or deferred and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports them covered or deferred and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T07:44:37Z plg-419: claimed
+- 2026-12-10T07:51:52Z plg-419: checked acceptance item 1
+- 2026-12-10T07:51:52Z plg-419: checked acceptance item 2
+- 2026-12-10T07:51:53Z plg-419: All six topics already written by earlier tasks with correct names and deferral tags; no change needed
+- 2026-12-10T07:51:53Z plg-419: done
 
 ### PLG-420 Validate optional `sampleUrl` (allowlisted HTTPS) and `sizeBytes` (non-negative integer) on details with per-field dropping, and add both plus the `acquire(id, method, { confirmationToken })` signature to the conformance fixture plugin
 status: backlog
