@@ -170,3 +170,14 @@ const int maxLogFieldsChars = 4000;
 /// when the call ends, so a plugin spamming its log cannot flood the main
 /// isolate (the store keeps the most recent 1,000 per plugin anyway).
 const int maxLogEntriesPerCall = 200;
+
+/// How long a loaded runtime may stay ready with nothing running or queued
+/// before it is unloaded: 5 minutes (plugin-sandbox spec, "Deterministic
+/// lifecycle"). The next call reloads it; plugin storage persists, in-memory
+/// plugin globals do not.
+const Duration pluginIdleUnloadAfter = Duration(minutes: 5);
+
+/// Most runtimes loaded (loading, ready or busy) at once: 6 (design D4).
+/// A plugin needing a 7th evicts the least recently used idle runtime; when
+/// none is idle its call waits in its own queue for a slot.
+const int pluginMaxLoadedRuntimes = 6;
