@@ -1,0 +1,33 @@
+# Golpo mock store image (task REF-403). Built and run with podman only: see README "Running in a container".
+#
+#   podman build -f tools/mock-store/Containerfile tools/mock-store
+#
+# The base is the official Node image pinned by version AND by the index digest recorded when the tag was
+# pulled (the digest the registry served for docker.io/library/node:24.8.0-alpine). The version matches
+# NODE_VERSION in tools/versions.env; the service needs Node 22.18 or newer (type stripping).
+# No dependencies are installed: the service has no runtime npm packages. No keys, certificates or
+# secrets are baked in: the certificate and key are mounted read-only at run time (see kube.yaml and
+# the mock-store-up target in the root Makefile).
+
+ARG NODE_IMAGE=docker.io/library/node:24.8.0-alpine@sha256:3e843c608bb5232f39ecb2b25e41214b958b0795914707374c8acc28487dea17
+FROM ${NODE_IMAGE}
+
+ENV NODE_ENV=production \
+    MOCK_STORE_HOST=0.0.0.0 \
+    MOCK_STORE_PORT=8443 \
+    MOCK_STORE_SEED_DIR=/app/seed
+
+WORKDIR /app
+
+# Only what the service runs: the sources, the seed data and package.json (read at start for the version).
+COPY package.json ./
+COPY src ./src
+COPY seed ./seed
+
+# Non-root: the official image's unprivileged `node` user (uid 1000). Nothing here is writable by it.
+USER 1000:1000
+
+EXPOSE 8443
+
+# Exec form: the Node process is PID 1 and receives SIGTERM for a graceful stop.
+CMD ["node", "src/main.ts"]

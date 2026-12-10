@@ -11,8 +11,8 @@ The same statement is served by `/about` (and, in a later task, a header on lice
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases, the library and content protection with encrypted downloads (tasks REF-402, REF-404 to REF-410). The licence,
-faults, packages and the podman image arrive in tasks REF-411 onward (openspec change
+Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases, the library and content protection with encrypted downloads (tasks REF-402, REF-404 to REF-410). The podman image is
+described under "Running in a container". The licence, faults and packages arrive in tasks REF-411 onward (openspec change
 `add-reference-plugins`, group 4).
 
 ## Run
@@ -30,6 +30,30 @@ npm --prefix tools/mock-store run typecheck
 ```
 
 `make check` runs lint and typecheck (`tools/analyze.sh`) and the tests (`tools/test.sh`).
+
+## Running in a container (podman only)
+
+The store runs in a podman container built from `Containerfile` (base: the official `node:24.8.0-alpine`
+image, pinned by its index digest; the service runs as the image's non-root `node` user, uid 1000, with no
+dependencies installed and no key or certificate baked in). Docker is never used in this project.
+
+```sh
+make mock-store-up     # generates the development PKI if missing, builds the image, podman run (detached)
+make mock-store-kube   # the same through podman kube play tools/mock-store/mock-store.kube.yaml --replace
+make mock-store-down   # stops and removes whichever of the two is running; succeeds when nothing is
+```
+
+- Health check (over TLS with the development CA; the service has no plain-HTTP listener):
+  `curl -s --cacert tools/mock-store/pki/ca.pem https://127.0.0.1:8443/healthz` answers `{"status":"ok"}`.
+  `make mock-store-up` and `make mock-store-kube` wait up to 10 seconds for it and print `podman logs` if it
+  does not answer. Running either target again replaces the earlier container or pod.
+- Only `127.0.0.1:8443` is published on the host. The container's TLS certificate and key are mounted
+  read-only from `tools/mock-store/pki/` (`server.pem`, `server.key`); the CA key is never mounted and no
+  key is put in the image. The container has a read-only root filesystem, all capabilities dropped and
+  `no-new-privileges`.
+- Requirements: `podman`, and on macOS a running machine (`podman machine start`). The targets fail with a
+  message when podman is missing or its machine is not running; they never start or create a machine.
+- Stop it with `make mock-store-down`. Check that nothing is left with `podman ps -a`.
 
 ## Configuration (environment variables, all optional)
 

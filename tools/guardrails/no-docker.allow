@@ -1,0 +1,4 @@
+# Paths the no-docker guardrail (tools/guardrails/no-docker.sh) skips. One repository path per line;
+# every entry needs a comment line above it saying why it is allowed. Keep this list empty if you can.
+# The task board quotes a docker command inside a task's acceptance text (a description, never run).
+golpo.board.md
