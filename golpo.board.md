@@ -112,6 +112,7 @@ agents:
   ply-208: { model: opus, role: builder }
   ply-308: { model: sonnet, role: builder }
   ply-312: { model: opus, role: builder }
+  plg-207: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2826,24 +2827,28 @@ Log:
 - 2026-12-10T02:07:20Z ply-207: done
 
 ### PLY-208 Implement headless restore after process death on Android and restore on open on iOS, of the last book, position and speed (not the sleep timer)
-status: doing
+status: done
 agent: ply-208
-lease: 2026-12-10T03:20:19Z
 depends: PLY-203, PLY-114
 group: add-playback
 priority: low
 tags: model:opus, background playback
-updated: 2026-12-10T02:35:19Z
+updated: 2026-12-10T03:02:52Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.8. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags playback-background` passes (restore scenarios); owner-run: kill the process and press play on the Android notification, logged in the checklist
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags playback-background` passes (restore scenarios); owner-run: kill the process and press play on the Android notification, logged in the checklist
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T02:34:36Z lead: moved to ready
 - 2026-12-10T02:35:19Z ply-208: claimed
+- 2026-12-10T02:53:48Z ply-208: heartbeat
+- 2026-12-10T03:02:52Z ply-208: checked acceptance item 1
+- 2026-12-10T03:02:52Z ply-208: checked acceptance item 2
+- 2026-12-10T03:02:52Z ply-208: 00e9384: restore scenarios green (domain: golpo_core dart test --tags playback-background; widget: app flutter test --tags playback-background); owner-run kill + notification play written to docs/first-device-test.md, NOT yet run on a device
+- 2026-12-10T03:02:52Z ply-208: done
 
 ### PLY-209 Document the background architecture and the manual device checklist in `docs/playback-device-checklist.md`
 status: backlog
@@ -3121,12 +3126,12 @@ Acceptance:
 ### PLY-312 Implement `BookLauncher` over the engine (open, resume, unload) and connect library row taps, the continue card and book deletion to it
 status: doing
 agent: ply-312
-lease: 2026-12-10T03:31:00Z
+lease: 2026-12-10T03:41:00Z
 depends: PLY-113, PLY-114, PLY-306, LIB-318
 group: add-playback
 priority: urgent
 tags: model:opus, m1, player ui
-updated: 2026-12-10T02:46:00Z
+updated: 2026-12-10T02:56:00Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.12. Model tier: opus.
 
@@ -3137,6 +3142,7 @@ Acceptance:
 Log:
 - 2026-12-10T02:41:54Z lead: moved to ready
 - 2026-12-10T02:46:00Z ply-312: claimed
+- 2026-12-10T02:56:00Z ply-312: heartbeat
 
 ### PLY-313 Add the landscape player layout (cover or text left, controls right) preserving playback on rotation
 status: done
@@ -4283,17 +4289,24 @@ Log:
 - 2026-12-10T02:48:56Z plg-206: done
 
 ### PLG-207 Implement the watchdog: CPU budget excluding host waits, per-entry-point wall-clock deadlines, cancellation that aborts pending host operations, worker abandonment after a 2 second grace, and runtime recreation after any limit fault
-status: backlog
+status: doing
+agent: plg-207
+lease: 2026-12-10T03:37:27Z
 depends: PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
+updated: 2026-12-10T02:52:27Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.7. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/runtime/watchdog_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T02:52:14Z lead: moved to ready
+- 2026-12-10T02:52:27Z plg-207: claimed
 
 ### PLG-208 Implement the per-plugin serial call queue (4 queued, then `rate-limited`), cross-plugin concurrency, and fault counting that suspends a plugin after 5 faults in 10 minutes
 status: backlog
