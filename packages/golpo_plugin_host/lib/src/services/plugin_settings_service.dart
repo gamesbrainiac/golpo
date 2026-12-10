@@ -38,6 +38,9 @@ abstract interface class PluginSettingsStore {
   /// does not declare; the service ignores those. Values are as stored and
   /// are checked against the declaration by the service.
   Future<Map<String, Object?>> valuesFor(String pluginId);
+
+  /// Deletes every stored value of [pluginId] (plugin removal, task 5.9).
+  Future<void> deleteForPlugin(String pluginId);
 }
 
 /// A [PluginSettingsStore] held in memory, for tests and until the settings
@@ -60,6 +63,10 @@ final class InMemoryPluginSettingsStore implements PluginSettingsStore {
   @override
   Future<Map<String, Object?>> valuesFor(String pluginId) async =>
       Map<String, Object?>.unmodifiable(_values[pluginId] ?? const {});
+
+  @override
+  Future<void> deleteForPlugin(String pluginId) async =>
+      _values.remove(pluginId);
 }
 
 /// The declared settings of [pluginId], in declaration order, or null when
