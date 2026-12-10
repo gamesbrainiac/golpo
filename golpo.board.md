@@ -120,6 +120,8 @@ agents:
   plg-209: { model: sonnet, role: builder }
   lib-314: { model: sonnet, role: builder }
   lib-110: { model: sonnet, role: builder }
+  plg-211: { model: opus, role: builder }
+  ply-310: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1513,24 +1515,27 @@ Log:
 - 2026-12-10T02:07:45Z lib-109: done
 
 ### LIB-110 Add missing-file row state with relocate and remove actions, accessible labels
-status: doing
+status: done
 agent: lib-110
-lease: 2026-12-10T04:40:00Z
 depends: LIB-109, LIB-302, LIB-116
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
-updated: 2026-12-10T03:55:00Z
+updated: 2026-12-10T04:15:02Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget test for relocate keeps progress, semantics test passes)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget test for relocate keeps progress, semantics test passes)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T03:54:51Z lead: moved to ready
 - 2026-12-10T03:55:00Z lib-110: claimed
+- 2026-12-10T04:15:02Z lib-110: checked acceptance item 1
+- 2026-12-10T04:15:02Z lib-110: checked acceptance item 2
+- 2026-12-10T04:15:02Z lib-110: relocate and remove for missing files: core LibraryRelocator, row actions, recovery dialog; 3 scenarios green
+- 2026-12-10T04:15:02Z lib-110: done
 
 ### LIB-111 Implement backup export (versioned JSON zip, no audio) with a `BackupSection` registry so other features add optional sections with empty-library and no-space handling
 status: done
@@ -3153,17 +3158,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-310 Build the playback settings screen (skip intervals, smart rewind and step table, auto-play next, mixing with other audio, Android-only boost) in `app/lib/features/player/` with labels and 44 pt targets
-status: backlog
+status: doing
+agent: ply-310
+lease: 2026-12-10T04:52:25Z
 depends: PLY-302, PLY-105, PLY-108
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
+updated: 2026-12-10T04:07:25Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (settings scenarios)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T04:07:11Z lead: moved to ready
+- 2026-12-10T04:07:25Z ply-310: claimed
 
 ### PLY-311 Build the queue UI (add to queue from library row actions and the player, list, move up and down, clear with confirmation)
 status: backlog
@@ -4440,12 +4452,14 @@ Log:
 - 2026-12-10T04:00:01Z plg-210: done
 
 ### PLG-211 Implement secret redaction applied before storage and export (secure-storage values, Authorization/Cookie/Set-Cookie, token-like query parameters, content keys)
-status: ready
+status: doing
+agent: plg-211
+lease: 2026-12-10T04:49:08Z
 depends: PLG-210
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-10T04:03:56Z
+updated: 2026-12-10T04:04:08Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.11. Model tier: opus.
 
@@ -4455,6 +4469,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T04:03:56Z lead: moved to ready
+- 2026-12-10T04:04:08Z plg-211: claimed
 
 ### PLG-212 Sandbox-escape security tests: enumerate all reachable globals against an allowlist snapshot, attempt fs/module/network/eval escalation, cross-plugin globals and prototype pollution
 status: backlog
