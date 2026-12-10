@@ -45,7 +45,7 @@ Host API 1.0 adds no optional entry points beyond these.
 
 ## Errors
 
-An entry point reports a failure with `throw host.PluginError(code, message)`. The codes are `auth-required`, `not-entitled`, `rate-limited`, `network`, `plugin-fault`. The sections below name the codes each entry point should give. See [`host.PluginError`](host-api.md#hostpluginerror) for the constructor, the reasons and the retry options.
+An entry point reports a failure with `throw host.PluginError(code, message)`. The codes are `auth-required`, `not-entitled`, `rate-limited`, `network`, `plugin-fault`. The sections below name the codes each entry point should give. See [`host.PluginError`](host-api.md#hostpluginerror) for the constructor, the reasons and the retry options. The [error code reference](errors.md#run-time-error-codes) says what the host does for each code.
 
 ## Entry point reference
 

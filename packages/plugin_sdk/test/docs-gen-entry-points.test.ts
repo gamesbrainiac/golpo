@@ -260,6 +260,7 @@ describe('the committed entry-point page', () => {
     );
     mkdirSync(join(docs, 'reference'), { recursive: true });
     writeFileSync(join(docs, 'reference', 'host-api.md'), generateHostPage(layoutFor(docs)));
+    writeFileSync(join(docs, 'reference', 'errors.md'), '---\ntitle: Errors\ntargets: "1.0"\n---\n\n# Errors\n\n## Run-time error codes\n\nStub.\n');
     expect(run([`--docs=${docs}`], docs).code).toBe(0);
     const built = buildDocs({ docsDir: docs, outDir: join(scratch, 'out') });
     expect(built.diagnostics).toEqual([]);

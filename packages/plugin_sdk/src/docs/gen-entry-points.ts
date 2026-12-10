@@ -424,7 +424,7 @@ export function generateEntryPointsPage(layout: Layout): string {
     table(['Capability', 'Required entry points', 'Optional entry points'], capabilityRows),
     laterBlock,
     '## Errors',
-    `An entry point reports a failure with \`throw host.PluginError(code, message)\`. The codes are ${codes.map((c) => code(c)).join(', ')}. The sections below name the codes each entry point should give. See [\`host.PluginError\`](${HOST_PAGE}#${anchor('host.PluginError')}) for the constructor, the reasons and the retry options.`,
+    `An entry point reports a failure with \`throw host.PluginError(code, message)\`. The codes are ${codes.map((c) => code(c)).join(', ')}. The sections below name the codes each entry point should give. See [\`host.PluginError\`](${HOST_PAGE}#${anchor('host.PluginError')}) for the constructor, the reasons and the retry options. The [error code reference](errors.md#run-time-error-codes) says what the host does for each code.`,
     '## Entry point reference',
     ...entries.flatMap((entry) => renderer.entryPoint(entry)),
     '## Data shapes',
