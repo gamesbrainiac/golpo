@@ -2954,17 +2954,21 @@ Log:
 - 2026-12-10T04:28:07Z ply-210: done
 
 ### PLY-211 Implement the Android media notification content and actions (title, "Chapter N · Author", cover, output kind icon described by the device name, seek bar, previous, rewind, play or pause, forward, next, with add bookmark in the overflow) with interval-aware labels and tap-to-open in `app/lib/platform/audio/` and `app/android/`
-status: backlog
+status: ready
 depends: PLY-210, PLY-203, PLY-206, PLY-502
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, background playback
+updated: 2026-12-10T05:52:10Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags playback-background` passes (handler unit tests for actions and metadata pass and the Android notification scenarios go green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T05:52:10Z lead: moved to ready
 
 ### PLY-212 Implement the iOS lock-screen and Control Centre card with scrubber, rewind, play or pause, forward following the configured intervals, no output icon, and chapter remote commands only while a Bluetooth or wired route is current
 status: backlog
@@ -4680,26 +4684,29 @@ Log:
 - 2026-12-09T22:36:03Z plg-301: done
 
 ### PLG-302 Install the frozen, version-gated `host` object with `apiVersion` and `PluginError`, and normalise any thrown value to the error taxonomy (`auth-required`, `not-entitled`, `rate-limited`, `network`, `plugin-fault`)
-status: doing
+status: done
 agent: plg-302
-lease: 2026-12-10T06:27:48Z
 depends: PLG-301, PLG-206
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T05:42:48Z
+updated: 2026-12-10T05:50:45Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.2. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/services/host_object_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/services/host_object_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T04:31:36Z lead: moved to ready
 - 2026-12-10T04:31:52Z plg-302: claimed
 - 2026-12-10T04:50:50Z plg-302: heartbeat
 - 2026-12-10T05:42:48Z plg-302: heartbeat
+- 2026-12-10T05:50:44Z plg-302: checked acceptance item 1
+- 2026-12-10T05:50:45Z plg-302: checked acceptance item 2
+- 2026-12-10T05:50:45Z plg-302: 17550a3 + merge d93bb32: host API table, apiVersion, tamper-proof PluginError (shim API 5), taxonomy normalisation; 49 host_object tests; make check green
+- 2026-12-10T05:50:45Z plg-302: done
 
 ### PLG-303 Implement the secure HTTP client: HTTPS only, allowlist check, Dart-side DNS resolution with private/loopback/link-local/CGNAT/multicast/unspecified blocking (also inside IPv4-mapped IPv6 and NAT64 addresses), connection to the vetted IP with SNI, manual redirects re-checked per hop (max 5) that drop `Authorization`, `Proxy-Authorization` and caller-set `Cookie` when the host changes
 status: backlog
