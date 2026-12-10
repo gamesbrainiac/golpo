@@ -424,3 +424,18 @@ const int cookieMaxHeaderBytes = 16 * 1024;
 /// A cookie's last-use time is written back at most this often, so reading
 /// cookies for a request does not cost a database write each time.
 const Duration cookieLastAccessGranularity = Duration(hours: 1);
+
+/// How long the installer waits for the consent hook to answer before it
+/// treats the install as cancelled (task 5.4). The spec sets no number; it
+/// only bounds how long a staged package can wait on an abandoned screen.
+const Duration installConsentTimeout = Duration(minutes: 15);
+
+/// Longest install source origin (a file name now, later a URL or
+/// repository address) stored in `plugin_installs` or shown at consent, in
+/// characters (task 5.4).
+const int maxInstallOriginChars = 2048;
+
+/// Longest plugin id or version used as a directory name under
+/// `plugins/<id>/<version>/` (task 5.4; manifest ids are at most 100
+/// characters).
+const int maxInstallPathSegmentChars = 128;

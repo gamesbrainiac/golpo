@@ -235,6 +235,12 @@ final class RevocationService {
   /// it reads the list in force at each call.
   bool isKeyRevoked(String keyId) => _current.checkKey(keyId).blocks;
 
+  /// Whether the package whose bundle hashes to [bundleSha256] must not be
+  /// installed: revoked, or no verified list (fail closed). A
+  /// `PackageRevocationCheck` for `PluginInstaller(isPackageRevoked:)`.
+  bool isPackageRevoked(String bundleSha256) =>
+      _current.checkBundle(bundleSha256).blocks;
+
   /// See [RevocationSnapshot.checkKey].
   RevocationVerdict checkKey(String keyId) => _current.checkKey(keyId);
 

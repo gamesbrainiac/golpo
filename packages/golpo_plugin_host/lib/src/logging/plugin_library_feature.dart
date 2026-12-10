@@ -5,6 +5,7 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../install/installed_plugins.dart' show createPluginInstallsTableSql;
 import '../trust/revocation_service.dart' show createRevocationStateTableSql;
 import '../trust/trust_store.dart' show createKeyPinsTableSql;
 
@@ -26,12 +27,16 @@ const String pluginKeyPinsStepName = 'plugin_m0003_key_pins';
 /// store behind the per-plugin cookie jar (`PluginCookieJar`).
 const String pluginCookiesStepName = 'plugin_m0004_cookies';
 
+/// Name of the step that creates `plugin_installs` (feature version 5), the
+/// installed-plugin records written by the installer (`PluginInstaller`).
+const String pluginInstallsStepName = 'plugin_m0005_installs';
+
 /// Name of the step that creates `plugin_revocation_state` (feature version
-/// 5), the last verified revocation list (`RevocationService`).
-const String pluginRevocationStepName = 'plugin_m0005_revocation';
+/// 6), the last verified revocation list (`RevocationService`).
+const String pluginRevocationStepName = 'plugin_m0006_revocation';
 
 /// The feature version whose step creates `plugin_revocation_state`.
-const int pluginRevocationVersion = 5;
+const int pluginRevocationVersion = 6;
 
 /// The plugin host's library feature. Register it before opening the library
 /// database:
@@ -46,8 +51,10 @@ const int pluginRevocationVersion = 5;
 /// trust store's key pins (`TrustStore`); version 4 creates `plugin_cookies`
 /// for the cookie jar (`PluginCookieJar`; cookies are session credentials, so
 /// like logs they are not in the library backup); version 5 creates
-/// `plugin_revocation_state` for the last verified revocation list
-/// (`RevocationService`). Later plugin tables
+/// `plugin_installs` for the installer's records (`PluginInstaller`,
+/// `InstalledPluginStore`); version 6 creates `plugin_revocation_state` for
+/// the last verified revocation list (`RevocationService`). Later plugin
+/// tables
 /// (`plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
 /// because the `plugin_` prefix belongs to feature id `plugin`.
@@ -64,6 +71,7 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
     'plugin_kv',
     'plugin_key_pins',
     'plugin_cookies',
+    'plugin_installs',
     'plugin_revocation_state',
   ],
   steps: [
@@ -134,6 +142,11 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
         'size_bytes INTEGER NOT NULL, '
         'PRIMARY KEY (plugin_id, domain, path, name)) WITHOUT ROWID',
       ),
+    ),
+    LibraryMigrationStep(
+      toVersion: 5,
+      name: pluginInstallsStepName,
+      apply: (db) => db.execute(createPluginInstallsTableSql),
     ),
     LibraryMigrationStep(
       toVersion: pluginRevocationVersion,

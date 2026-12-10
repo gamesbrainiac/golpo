@@ -1052,6 +1052,21 @@ void main() {
       );
     });
 
+    test('the service fits the installer and trust store seams', () async {
+      final PackageRevocationCheck packages = service.isPackageRevoked;
+      final KeyRevocationCheck keys = service.isKeyRevoked;
+      expect(packages(_hashA), isTrue);
+      expect(packages(_hashB), isFalse);
+      expect(keys(_other.keyId), isTrue);
+      expect(keys(_pub.keyId), isFalse);
+      final unloaded = RevocationService(
+        await _memoryDb(),
+        firstParty: _firstParty,
+      );
+      addTearDown(unloaded.close);
+      expect(unloaded.isPackageRevoked(_hashB), isTrue);
+    });
+
     test('a trust store built before the first load fails closed', () async {
       final db = await _memoryDb();
       final revocations = RevocationService(db, firstParty: _firstParty);
@@ -1074,13 +1089,16 @@ void main() {
   });
 
   group('migration', () {
-    test('version 4 with data becomes version $pluginRevocationVersion and '
+    test('version 5 with data becomes version $pluginRevocationVersion and '
         'keeps the data', () async {
       final db = LibraryDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final steps = pluginLibraryFeature().steps;
       final index = steps.indexWhere((s) => s.name == pluginRevocationStepName);
+      expect(pluginRevocationVersion, 6);
       expect(steps[index].toVersion, pluginRevocationVersion);
+      expect(steps[index - 1].name, pluginInstallsStepName);
+      expect(steps.take(index).map((s) => s.toVersion).last, 5);
       for (final step in steps.take(index)) {
         await step.apply(_Ctx(db));
       }
@@ -1092,6 +1110,26 @@ void main() {
       final pins = TrustStore(db, firstParty: _firstParty);
       await pins.commit(
         await pins.evaluate(pluginId: _id, signer: _pub.key) as PinAccepted,
+      );
+      await db.customStatement(
+        'INSERT INTO plugin_installs (plugin_id, version, trust, key_id, '
+        'source_kind, source_value, installed_at_us, enabled, manifest_json, '
+        'manifest_sha256, bundle_file, bundle_sha256) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          _id,
+          '1.0.0',
+          'unverified',
+          _pub.keyId,
+          'file',
+          '',
+          0,
+          1,
+          '{}',
+          '0' * 64,
+          'plugin.js',
+          _hashA,
+        ],
       );
       await expectLater(
         db.customSelect('SELECT * FROM plugin_revocation_state').get(),
@@ -1106,6 +1144,14 @@ void main() {
         'hello',
       );
       expect((await pins.pinFor(_id))?.key, _pub.key);
+      expect(
+        (await db
+                .customSelect('SELECT bundle_sha256 FROM plugin_installs')
+                .get())
+            .single
+            .read<String>('bundle_sha256'),
+        _hashA,
+      );
       final service = RevocationService(db, firstParty: _firstParty);
       addTearDown(service.close);
       expect((await service.load(await _full(1))).stored, isTrue);
