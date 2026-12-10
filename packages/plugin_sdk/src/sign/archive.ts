@@ -32,6 +32,31 @@ export interface SignArchiveResult {
   readonly replacedSignature: boolean;
 }
 
+/**
+ * The files of a package signed with `key`: the manifest gets the key's id when it has none, the
+ * canonical manifest is signed and the `signature` replaces any existing one; the bundle and icon
+ * are untouched. Shared by `sign` on an archive and `pack --sign`, so both give the same bytes.
+ * Throws SignError (never with key material in the message).
+ */
+export function signPackageFiles(files: PackageFiles, key: SigningKey): { readonly files: PackageFiles; readonly addedKeyId: boolean } {
+  let manifest: unknown;
+  try {
+    manifest = parseStrictJson(files.manifest);
+  } catch (error) {
+    if (error instanceof StrictJsonError) throw new SignError(error.code, `manifest: ${error.message}`, error.field);
+    throw error;
+  }
+  if (typeof manifest !== 'object' || manifest === null || Array.isArray(manifest)) {
+    throw new SignError('manifest.malformed', 'manifest: top level is not an object');
+  }
+  const keyed = withSigningKeyId(manifest as JsonObject, key);
+  const signed = signManifest(keyed.manifest, key);
+  return {
+    files: { ...files, manifest: keyed.rewritten ?? files.manifest, signature: signed.signatureFile },
+    addedKeyId: keyed.rewritten !== undefined,
+  };
+}
+
 export function signArchive(options: SignArchiveOptions): SignArchiveResult {
   const { key, target } = options;
   let bytes: Buffer | undefined;
@@ -49,23 +74,7 @@ export function signArchive(options: SignArchiveOptions): SignArchiveResult {
   if (!read.ok) throw new SignError(read.error.code, read.error.detail, read.error.field);
   const files = read.files;
 
-  let manifest: unknown;
-  try {
-    manifest = parseStrictJson(files.manifest);
-  } catch (error) {
-    if (error instanceof StrictJsonError) throw new SignError(error.code, `manifest: ${error.message}`, error.field);
-    throw error;
-  }
-  if (typeof manifest !== 'object' || manifest === null || Array.isArray(manifest)) {
-    throw new SignError('manifest.malformed', 'manifest: top level is not an object');
-  }
-  const keyed = withSigningKeyId(manifest as JsonObject, key);
-  const signed = signManifest(keyed.manifest, key);
-  const signedFiles: PackageFiles = {
-    ...files,
-    manifest: keyed.rewritten ?? files.manifest,
-    signature: signed.signatureFile,
-  };
+  const { files: signedFiles, addedKeyId } = signPackageFiles(files, key);
   const archive = writeArchive(packageEntries(signedFiles));
   const verdict = verifyArchiveBytes(archive);
   if (!verdict.ok) {
@@ -87,7 +96,7 @@ export function signArchive(options: SignArchiveOptions): SignArchiveResult {
     archivePath: target,
     keyId: key.keyId,
     bundleSha256: verdict.bundle.sha256,
-    addedKeyId: keyed.rewritten !== undefined,
+    addedKeyId,
     replacedSignature: files.signature !== undefined,
   };
 }

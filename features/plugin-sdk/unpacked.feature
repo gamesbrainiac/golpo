@@ -4,7 +4,6 @@ Feature: Unpacked output
   signing, a signature) that the app can install from a repository or a web folder, and verify
   accepts such a directory with the app's error codes.
 
-  @wip @REF-119
   Scenario: Emit unpacked form with hash
     Given a plugin project declaring the capabilities "search"
     When the author successfully runs "golpo-plugin build"
@@ -15,7 +14,6 @@ Feature: Unpacked output
     When the author runs "golpo-plugin verify unpacked --allow-unsigned"
     Then the command succeeds
 
-  @wip @REF-119
   Scenario: Edited bundle fails verification
     Given a plugin project declaring the capabilities "search"
     And an unpacked output "unpacked"
@@ -24,7 +22,6 @@ Feature: Unpacked output
     Then the command fails
     And the output names "package.hash-mismatch"
 
-  @wip @REF-119
   Scenario: Signed unpacked output
     Given a plugin project declaring the capabilities "search"
     And a generated signing key "dev.key"

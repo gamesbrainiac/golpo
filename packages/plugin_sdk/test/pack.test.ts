@@ -793,14 +793,14 @@ describe('verify', () => {
     }
   });
 
-  it('usage: one file, known options, directories are not implemented yet', () => {
+  it('usage: one path, known options; a directory is an unpacked package (pack-unpacked.test.ts)', () => {
     expect(cli(['verify']).code).toBe(2);
     expect(cli(['verify', 'a', 'b']).code).toBe(2);
     expect(cli(['verify', '--nope', 'a']).code).toBe(2);
     const pkg = project();
     const r = cli(['verify', pkg]);
-    expect(r.code).toBe(2);
-    expect(r.err).toContain('REF-119');
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('unsigned');
     expect(cli(['verify', '--help']).out).toContain('--allow-unsigned');
   });
 

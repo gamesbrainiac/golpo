@@ -412,8 +412,9 @@ of `[{ name, input, expectedErrors }]` files adds those cases to the vector run.
 ## Packing and verifying (`pack`, `verify`, `sign <file>.golpo`)
 
 ```sh
-golpo-plugin pack [path] [--out <file>] [--allow-unsigned]
-golpo-plugin verify <file.golpo> [--allow-unsigned]
+golpo-plugin pack [path] [--out <file>] [--allow-unsigned] [--sign [--key <file>]]
+golpo-plugin pack [path] --unpacked --out <dir> [--allow-unsigned] [--sign [--key <file>]]
+golpo-plugin verify <file.golpo | directory> [--allow-unsigned]
 golpo-plugin sign <file.golpo> [--key <file>]
 ```
 
@@ -450,9 +451,54 @@ built-ins only (no new dependency).
   Exit 0 only when the app would accept the package and it is signed. An unsigned package is reported as
   unsigned and fails unless `--allow-unsigned` is given; a missing, malformed or non-verifying signature
   (`package.bad-signature`) always fails. For a signed package it prints the key id, not a trust level: the app
-  gives first-party trust only to keys of its own keyring. `verify` of an unpacked directory is task REF-119.
+  gives first-party trust only to keys of its own keyring. `verify` of a directory is below.
 - Agreement is tested in `test/pack.test.ts` against every case of `tools/plugin-fixtures/vectors/package.json`,
   every file of the hostile corpus and the good packages of `golpo_plugin_host/test/fixtures/packages/` (the
   expected codes are read from the indexes the Dart tests use), and `test/fixtures/sdk-packed/` holds archives
   packed here that the Dart installer accepts (`npm run fixtures:sdk-packed` regenerates them; a test fails when
   they are stale).
+
+### The unpacked form (`pack --unpacked`, `verify <directory>`)
+
+Besides the single-file `.golpo`, a plugin can be published as plain files that a GitHub repository or a
+web folder serves, and the app installs from there (`UnpackedSource`). `pack --unpacked --out <dir>` writes
+that directory:
+
+```sh
+golpo-plugin build
+golpo-plugin pack --unpacked --sign --key dev.key --out dist/unpacked   # or: GOLPO_PLUGIN_KEY=... without --key
+golpo-plugin verify dist/unpacked
+```
+
+- **Files**: `manifest.json`, the bundle the manifest names (`plugin.js` by default), the icon when the
+  manifest has one, and `signature` when signed, nothing else. They are byte-equal to the entries of the
+  `.golpo` that `pack --out` writes (and, signed, of one signed with `sign`), so the two forms verify
+  identically. A missing `bundle.sha256` / `icon.sha256` is filled in from the files (the project's own
+  manifest is not changed); a declared hash that does not match is `package.hash-mismatch`, never
+  overwritten. Publish all files beside each other; the app fetches `manifest.json` first.
+- **`--sign`** (both forms) signs as `golpo-plugin sign` does: the key comes from `--key <file>` or the
+  `GOLPO_PLUGIN_KEY` environment variable (exactly one of them), a key file readable by others is refused, as
+  `sign` does, a key is never accepted as a command-line value and never printed. `keyId` is added to the
+  manifest when it has none, an existing `signature` is replaced, and nothing is written when signing fails.
+  `--key` without `--sign` and `--sign` with `--allow-unsigned` are usage errors (exit 2).
+- **Output directory**: required with `--unpacked`, and it must not exist or must be empty: a non-empty
+  directory (even an earlier output) is refused and nothing in it is replaced or deleted. The files are
+  written to a temporary sibling directory, checked with `verify`, then renamed into place, so a failed run
+  leaves nothing behind.
+- **File names**: `bundle.file` must be a flat relative file name ending in `.js` and `icon.file` one ending in
+  `.png` or `.svg`: no `/` or `\`, no `..`, no absolute or drive path, nothing starting with a dot, no control,
+  bidirectional or non-ASCII characters, no `%`, `?` or `#`, at most `maxPackageFileNameLength` characters,
+  and neither may be `manifest.json` or `signature`. The rule is the app's and is enforced where the
+  manifest's names are read, so `pack` (both forms) and `verify` refuse a bad name with
+  `package.bundle-path-invalid` (`manifest.invalid-field` for the icon).
+- **`verify <directory>`** reads only `manifest.json`, the bundle and icon it names and `signature`, bounded
+  by the limits and never through a symbolic link (a symlink in place of any of them is
+  `package.unsafe-path`; the directory itself may be a link). Other files are never read (the app never
+  fetches them) and are listed as ignored. Then it applies the packed form's checks in the same order with
+  the same codes: manifest, hash declarations, manifest rules, signature over the canonical manifest (so
+  rewriting `manifest.json` with other whitespace or key order still verifies, and changing a field is
+  `package.bad-signature`), then the bundle and icon hashes. `--allow-unsigned` and the key id output are as
+  for an archive; a removed `signature` of a manifest that names a key is `package.bad-signature`.
+- Tested in `test/pack-unpacked.test.ts`, which also runs `verify` over every directory of
+  `golpo_plugin_host/test/fixtures/unpacked/` (generated by the Dart side; `unpacked.json` holds the expected
+  trust or code) and compares the codes. The API version checks of the app are not part of `verify`.

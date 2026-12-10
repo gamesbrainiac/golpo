@@ -16,8 +16,7 @@ import { runCli, sdk } from "../support/sdk.js";
 // Contract assumed from the plugin-sdk spec ("Unpacked output") and tasks 1.19: `golpo-plugin pack
 // --unpacked [--sign --key <file>] --out <dir>` writes manifest.json, the bundle and, when signing,
 // `signature` into <dir>, byte-equal to what the packed `.golpo` holds; `golpo-plugin verify <dir>`
-// accepts such a directory. Until REF-119 the flag does not exist, so every step that runs it fails
-// on the command, which is why the scenarios are deferred (@wip @REF-119; REF-121 removes the tags).
+// accepts such a directory (implemented by REF-119, which removed the @wip tags).
 // Not asserted here: that the Dart installer accepts the directory (REF-120, sdk-interop CI job).
 
 const dir = (world, name) => join(world.repoDir, name);

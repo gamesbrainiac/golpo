@@ -17,8 +17,12 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { makeError, type PackageError } from '../manifest/errors.js';
 import type { PluginManifest } from '../manifest/parse.js';
 import { getLimits } from '../policy/limits.js';
-import { ArchiveError, checkEntryContent, manifestFileNames, MANIFEST_ENTRY, type PackageFiles, packageEntries, SIGNATURE_ENTRY, writeArchive } from './archive.js';
-import { FileProblem, readRegularFile, writeFileAtomic } from './files.js';
+import type { SigningKey } from '../sign/keys.js';
+import { signPackageFiles } from '../sign/archive.js';
+import { ArchiveError, MANIFEST_ENTRY, type PackageFiles, packageEntries, writeArchive } from './archive.js';
+import { FileProblem, writeFileAtomic } from './files.js';
+import { gatherPackageFiles } from './gather.js';
+import { fillMissingHashes, writeUnpackedDirectory } from './unpacked.js';
 import { type PackageTrust, type VerifiedFiles, verifyArchiveBytes, verifyGatheredFiles } from './verify.js';
 
 export interface PackOptions {
@@ -28,6 +32,14 @@ export interface PackOptions {
   readonly out?: string;
   /** Directory relative paths resolve against. */
   readonly cwd: string;
+  /**
+   * Write the unpacked form instead: `out` is then a new or empty directory (required) that receives
+   * `manifest.json`, the bundle, the icon and the signature as plain files. A missing `bundle.sha256`
+   * or `icon.sha256` is filled in from the files; a declared one that does not match is an error.
+   */
+  readonly unpacked?: boolean;
+  /** Sign the package with this key (adding `keyId` to the manifest if needed, replacing any signature). */
+  readonly key?: SigningKey;
 }
 
 export type PackResult =
@@ -44,50 +56,6 @@ export type PackResult =
 
 const fail = (...errors: PackageError[]): PackResult => ({ ok: false, errors });
 
-/** Reads the files of the plugin directory the layout names. Throws ArchiveError or FileProblem. */
-function gather(dir: string): PackageFiles {
-  const limits = getLimits();
-  const manifest = readRegularFile(join(dir, MANIFEST_ENTRY), limits.manifest.maxManifestBytes, MANIFEST_ENTRY);
-  if (manifest === undefined) {
-    throw new FileProblem(makeError('package.unreadable', { field: MANIFEST_ENTRY, detail: `no ${MANIFEST_ENTRY} in the plugin directory` }));
-  }
-  const names = manifestFileNames(manifest);
-  const bundle = readRegularFile(join(dir, names.bundle), limits.package.maxPackageBytes, names.bundle);
-  if (bundle === undefined) {
-    throw new FileProblem(
-      makeError('package.bundle-missing', { field: names.bundle, detail: 'the bundle named by the manifest is not beside it (run golpo-plugin build)' }),
-    );
-  }
-  let icon: Buffer | undefined;
-  if (names.icon !== undefined) {
-    icon = readRegularFile(join(dir, names.icon), limits.icon.maxIconBytes, names.icon);
-    if (icon === undefined) {
-      throw new FileProblem(
-        makeError('manifest.invalid-field', { field: 'icon.file', value: names.icon, detail: 'the icon named by the manifest is not beside it' }),
-      );
-    }
-  }
-  const signature = readRegularFile(join(dir, SIGNATURE_ENTRY), limits.package.maxSignatureBytes, SIGNATURE_ENTRY);
-  const files: PackageFiles = {
-    manifest,
-    bundleName: names.bundle,
-    bundle,
-    ...(names.icon === undefined || icon === undefined ? {} : { iconName: names.icon, icon }),
-    ...(signature === undefined ? {} : { signature }),
-  };
-  const total = manifest.length + bundle.length + (icon?.length ?? 0) + (signature?.length ?? 0);
-  if (total > limits.package.maxPackageBytes) {
-    throw new FileProblem(
-      makeError('package.too-large', { detail: `the files total ${total} bytes uncompressed, limit is ${limits.package.maxPackageBytes}` }),
-    );
-  }
-  checkEntryContent(MANIFEST_ENTRY, manifest, 'manifest');
-  checkEntryContent(names.bundle, bundle, 'bundle');
-  if (icon !== undefined && names.icon !== undefined) checkEntryContent(names.icon, icon, 'icon');
-  if (signature !== undefined) checkEntryContent(SIGNATURE_ENTRY, signature, 'signature');
-  return files;
-}
-
 export function pack(options: PackOptions): PackResult {
   const target = resolve(options.cwd, options.target);
   let dir = target;
@@ -102,13 +70,36 @@ export function pack(options: PackOptions): PackResult {
 
   let files: PackageFiles;
   try {
-    files = gather(dir);
+    files = gatherPackageFiles(dir);
+    if (options.unpacked === true) files = fillMissingHashes(files);
+    if (options.key !== undefined) files = signPackageFiles(files, options.key).files;
   } catch (e) {
     if (e instanceof ArchiveError || e instanceof FileProblem) return fail(e.error);
     throw e;
   }
   const verdict = verifyGatheredFiles(files);
   if (!verdict.ok) return fail(...verdict.errors);
+
+  if (options.unpacked === true) {
+    if (options.out === undefined) return fail(makeError('package.unreadable', { detail: 'the unpacked form needs an output directory' }));
+    const outDir = resolve(options.cwd, options.out);
+    try {
+      writeUnpackedDirectory(outDir, files);
+    } catch (e) {
+      if (e instanceof FileProblem) return fail(e.error);
+      throw e;
+    }
+    const entries = packageEntries(files);
+    return {
+      ok: true,
+      outPath: outDir,
+      bytes: entries.reduce((sum, entry) => sum + entry.data.length, 0),
+      bundleSha256: verdict.bundle.sha256,
+      files: entries.map((entry) => ({ name: entry.name, bytes: entry.data.length })),
+      verified: verdict,
+      trust: verdict.trust,
+    };
+  }
 
   const outName = options.out === undefined ? `${verdict.manifest.id}-${versionText(verdict.manifest.version)}.golpo` : undefined;
   const outPath = resolve(options.cwd, options.out ?? join(dir, outName as string));
