@@ -41,7 +41,7 @@ Feature: Text download descriptor contract
     When the host requests the text download of "pg345" as "epub"
     Then the host rejects it with plugin-fault reason "invalid-descriptor"
 
-  @wip @PLG-418
+  @wip @PLG-414
   Scenario: Format not offered
     Given a plugin whose text "pg345" has no "mobi" format
     When the host requests the text download of "pg345" as "mobi"
