@@ -31,6 +31,7 @@ const exampleHosts = [
   'cdn.example.org',
   'www.example.org',
   'example.net',
+  'librivox.org',
 ];
 
 /// A server context presenting the TEST ONLY leaf [name]: `example` (the
@@ -206,7 +207,10 @@ final class Relay {
             // The client is gone.
           }
         },
-        onDone: client.destroy,
+        // close, not destroy: destroy drops bytes still buffered for a slow
+        // reader of a large body.
+        onDone: () =>
+            unawaited(client.close().then((_) {}, onError: (Object _) {})),
         onError: (Object _) => client.destroy(),
       );
     }
