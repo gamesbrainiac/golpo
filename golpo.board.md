@@ -7448,17 +7448,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-111 Build the quickjs-ng WebAssembly engine from `packages/golpo_plugin_host/native/` and the harness runner enforcing the shared limits, global allowlist and structural serializer
-status: backlog
+status: ready
 depends: REF-105, PLG-203, PLG-204, PLG-213
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T12:32:44Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.11. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npx vitest run test/harness-engine.test.ts passes runaway-loop, no-ambient-authority and getter-result cases and the engine version check
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T12:32:44Z lead: moved to ready
 
 ### REF-112 Implement the mock host `fetch` with fixture replay, unmatched-request failure and record mode with secret redaction
 status: backlog
