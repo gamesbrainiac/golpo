@@ -19,3 +19,16 @@ export {
 } from './mock-fetch.js';
 export type { HopRequest, HopResponse, LiveTransport, MockFetchOptions, RecordEvent, RecordOptions, UnmatchedRequest } from './mock-fetch.js';
 export { REDACTED, Redactor } from './redact.js';
+export { classifyAddress, vetAddresses } from './address-policy.js';
+export type { AddressCategory } from './address-policy.js';
+export { MOCK_CLOCK_START_MS, MockClock, systemClock } from './clock.js';
+export type { Clock } from './clock.js';
+export { hostJsonText } from './host-json.js';
+export { grantHostMembers, HOST_API_MEMBERS, IncompatibleApiError, MockHost, signInCallbackUrl } from './mock-host.js';
+export type { GrantFacts, HostApiMember, HostCallRecord, HostGrant, HostMemberKind, ManifestJson, MockHostOptions } from './mock-host.js';
+export { MockLog } from './mock-log.js';
+export type { LogLevel, MockLogEntry } from './mock-log.js';
+export { FakeSecureStorage, FakeSettings, FakeStorage } from './mock-stores.js';
+export type { SecureStoreState, SettingDeclaration } from './mock-stores.js';
+export { vettedTransport } from './vetted-transport.js';
+export type { Resolver } from './vetted-transport.js';

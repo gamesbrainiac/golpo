@@ -26,6 +26,7 @@
 // fixtures, permissions) plug in there.
 import { Worker } from 'node:worker_threads';
 import { getLimits, type Limits } from '../policy/limits.js';
+import type { Clock } from './clock.js';
 import type { EngineIdentity } from './engine-wasm.js';
 import { engineModule } from './engine-wasm.js';
 import type { Fault, FromWorker, Thrown, ToWorker, WorkerLimits } from './engine-worker.js';
@@ -118,6 +119,17 @@ export interface HarnessEngineOptions {
   readonly onLogsDropped?: (count: number, callId: number) => void;
   /** The limits (default: the SDK's policy/limits.json). Tests may pass a modified copy. */
   readonly limits?: Limits;
+  /**
+   * The time the plugin's `Date` sees (a MockClock, clock.ts). Read when the load starts, when each call starts and
+   * with each host answer, so it stands still while plugin code runs. Default: real time. It does not move the CPU
+   * budget or the load and call deadlines, which stay real.
+   */
+  readonly clock?: Clock;
+}
+
+/** `{ nowMs }` when the options have a clock, for a message to the worker. */
+function clockField(options: HarnessEngineOptions): { nowMs?: number } {
+  return options.clock === undefined ? {} : { nowMs: options.clock.now() };
 }
 
 /** The limits the worker applies, from limits.json. */
@@ -191,7 +203,7 @@ class EngineWorker {
 
   private async answerHost(m: Extract<FromWorker, { t: 'host' }>): Promise<void> {
     const send = (ok: boolean, value: unknown): void => {
-      if (this.alive) this.post({ t: 'hostResult', callId: m.callId, id: m.id, ok, json: JSON.stringify([value]) });
+      if (this.alive) this.post({ t: 'hostResult', callId: m.callId, id: m.id, ok, json: JSON.stringify([value]), ...clockField(this.options) });
     };
     const onHostCall = this.options.onHostCall;
     if (onHostCall === undefined) {
@@ -295,6 +307,7 @@ export class HarnessEngine {
         hostValues: { ...this.options.hostValues },
         apiVersion: this.options.apiVersion ?? '1.0',
         limits: workerLimits(this.limits),
+        ...clockField(this.options),
       },
       0,
       deadline,
@@ -321,7 +334,7 @@ export class HarnessEngine {
     const id = this.nextCallId++;
     const deadline = this.limits.watchdog.pluginCallDeadlinesMs[entryPoint] ?? this.limits.watchdog.pluginCallDeadlineMs;
     const reply = await w.request(
-      { t: 'call', id, entryPoint, argsJson },
+      { t: 'call', id, entryPoint, argsJson, ...clockField(this.options) },
       id,
       deadline,
       () => new PluginFault('timeout', `the call did not finish within its ${deadline} ms deadline`, entryPoint),

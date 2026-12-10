@@ -380,8 +380,9 @@ Then('the harness aborts the call with {string} reason {string}', function (kind
 });
 
 Then('the call rejects with {string} reason {string}', function (kind, reason) {
-  this.assertOutputContains(kind);
-  this.assertOutputContains(reason);
+  // The host refused the request and the plugin's promise rejected with that host.PluginError (harness-call.mjs).
+  this.assertFailed();
+  this.assertOutputContains(`rejected with ${kind} reason ${reason}`);
 });
 
 Then('the plugin receives status {int} and body {string}', function (status, body) {

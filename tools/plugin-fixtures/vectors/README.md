@@ -6,7 +6,7 @@ must apply identically: manifest validation, the network domain allowlist,
 package checks and fetch safety. The same input must give the same verdict in
 both. Tasks PLG-120 and PLG-313 of `add-plugin-runtime`; the SDK loads them in
 `add-reference-plugins` 1.5 and 1.6, and its mock host runs `fetch-safety.json`
-in 1.13.
+and `host-services.json` (task REF-113) in 1.13.
 
 | File | Rules | Dart loader |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ in 1.13.
 | `package.json` | archive layout, entry names, sizes, hashes, signatures, manifest errors seen through the install pipeline | `packages/golpo_plugin_host/test/install/vectors_test.dart` |
 | `canonical.json` | RFC 8785 canonical bytes of strictly read JSON (what signatures cover) | checked when generated (`lib/vectors_canonical.dart`); staleness in the same test |
 | `fetch-safety.json` | `host.fetch`: refused and equivalent URLs, resolved-address classification, redirect targets and chains, request headers, methods, User-Agent | `packages/golpo_plugin_host/test/security/network_policy_test.dart` (loader `test/support/fetch_safety_vectors.dart`) and the plugin-host-api BDD steps |
+| `host-services.json` | the `host` members a manifest is granted; `host.storage`, `host.secureStorage` and `host.settings`: key and value rules, quotas and byte accounting, entry limits, locked and unavailable secure stores, settings types and undeclared keys, per-plugin isolation | `packages/golpo_plugin_host/test/services/host_services_vectors_test.dart` (the real services) and `packages/plugin_sdk/test/mock-permissions.test.ts` (the SDK's mock host) |
 | `sandbox-results.json` | the sandbox shim: the global surface, how returned values are serialised or refused (getters, proxies, cycles, holes, BigInt, symbols, limits), how arguments are read, thrown errors, stack and heap faults | `packages/golpo_plugin_host/test/native/sandbox_vectors_test.dart` (native shim) and `packages/plugin_sdk/test/harness-engine.test.ts` (the same shim compiled to WebAssembly) |
 
 Everything here is plain UTF-8 JSON. A case has a unique `name`, a
@@ -40,7 +41,8 @@ make plugin-fixtures
 
 The cases are written in Dart, by hand and from the spec, in
 `tools/plugin-fixtures/lib/vectors_manifest.dart`, `vectors_allowlist.dart`,
-`vectors_package.dart` and `vectors_fetch_safety.dart`;
+`vectors_package.dart`, `vectors_fetch_safety.dart` and
+`vectors_host_services.dart`;
 `bin/generate_vectors.dart` only serialises them (deterministically, two-space
 indent, trailing newline; `fetch-safety.json` is pure ASCII, see below). Expected verdicts are
 never computed by running the code under test. `package.json` also lists every
@@ -327,6 +329,57 @@ section and stable (they are the test's names).
 - `userAgentCases`: `{ userAgent, expected: { ok, received } }`, a plugin
   `User-Agent` (`null`: none set); `received` is `sent` (unchanged) or
   `default` (`world.defaultUserAgent`).
+
+## host-services.json
+
+```
+{ format, note, limits{...}, world{pluginId, otherPluginId},
+  grantCases[...], storageCases[...], secureStorageCases[...], settingsCases[...] }
+```
+
+What the host object of a plugin is, and what its storage and settings
+services answer (plugin-host-api spec: "Host API surface and versioning",
+"Private key-value storage", "Private secure storage", "Settings and logging
+services"; `packages/golpo_plugin_host/doc/host-api-v1.md` sections 3.1, 3.5,
+3.7 and 3.8). Pure ASCII like `fetch-safety.json`, but escaped before UTF-8
+encoding, so lone surrogates survive as `\uXXXX` escapes.
+
+**`limits`**, named as in `policy.dart`: `pluginStorageQuotaBytes`,
+`storageEntryOverheadBytes`, `maxStorageKeyChars`, `maxStorageEntries`,
+`maxPluginValueDepth`, `maxSecureStorageEntries`,
+`maxSecureStorageValueBytes`, `maxSecureStorageKeyChars`,
+`secureStorageLockedRetryAfterSeconds`.
+
+- `grantCases`: `{ manifest: { apiVersion, capabilities, network,
+  secureStorage }, expected }`. `expected` is `{ ok: true, apiVersion,
+  members }`, every granted member name in the host's table order
+  (`apiVersion`, `PluginError`, `log.debug`, ..., `settings.all`), or
+  `{ ok: false }` when the host refuses the declared API.
+- `storageCases`, `secureStorageCases`: `{ steps }`, run in order against
+  fresh, empty stores for `world.pluginId` and `world.otherPluginId`
+  (secure storage granted to both).
+- `settingsCases`: `{ settings, stored, steps }`: `settings` is the
+  manifest's `settings` declaration of `world.pluginId`, `stored` the user's
+  stored values (any JSON value, also for undeclared keys).
+
+A step is one of:
+
+- `{ call, args | argsJson, plugin?, expected }`: a host request for member
+  `call` by `world.pluginId` (or `world.otherPluginId` when `plugin` is
+  `"other"`). `args` is the argument array as a JSON value; `argsJson` is the
+  exact JSON text the sandbox sends, used where number text matters (it is
+  text the sandbox can write: Number::toString of a double). An object
+  `{ "$repeat": unit, "count": n }` anywhere in `args` stands for the string
+  of `n` copies of `unit` (**repeated strings**). `expected` is
+  `{ ok: true, result }` (the result after a JSON round trip; for an object
+  the member order is part of the result), `{ ok: true, length }` (an array
+  of that length) or `{ ok: false, code, reason, retryAfterSeconds? }`.
+- `{ usedBytes, plugin? }`: the bytes the plugin's storage counts toward its
+  quota now.
+- `{ fill: { member, keyPrefix, count, value } }`: `count` calls of `member`
+  with `[keyPrefix + i, value]` for `i` from 0, each must succeed.
+- `{ secureStore: "available" | "locked" | "unavailable" }`: the device's
+  secure store from now on.
 
 ## sandbox-results.json
 

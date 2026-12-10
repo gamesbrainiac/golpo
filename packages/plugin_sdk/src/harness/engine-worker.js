@@ -63,9 +63,11 @@ export const LOG_MEMBERS = Object.freeze(['log.debug', 'log.info', 'log.warn', '
 
 /**
  * Main thread to worker.
- * @typedef {{ t: 'load', bundle: Uint8Array, entryPoints: string[], hostMembers: string[], hostValues: Record<string, string>, apiVersion: string, limits: WorkerLimits }
- *   | { t: 'call', id: number, entryPoint: string, argsJson: string }
- *   | { t: 'hostResult', callId: number, id: number, ok: boolean, json: string }} ToWorker
+ * `nowMs`, when present, is the mock clock's time (clock.ts): the engine's
+ * CLOCK_REALTIME (the plugin's `Date`) reads it until the next message.
+ * @typedef {{ t: 'load', bundle: Uint8Array, entryPoints: string[], hostMembers: string[], hostValues: Record<string, string>, apiVersion: string, limits: WorkerLimits, nowMs?: number }
+ *   | { t: 'call', id: number, entryPoint: string, argsJson: string, nowMs?: number }
+ *   | { t: 'hostResult', callId: number, id: number, ok: boolean, json: string, nowMs?: number }} ToWorker
  */
 
 /**
@@ -159,6 +161,8 @@ class Worker {
     this.members = [];
     /** @type {{ id: number, entryPoint: string, posted: Set<number> } | null} */
     this.active = null;
+    /** @type {number | undefined} The mock clock's time, when the harness has one. */
+    this.nowMs = undefined;
   }
 
   release() {
@@ -185,7 +189,7 @@ class Worker {
       return;
     }
     const limits = req.limits;
-    const sb = EngineSandbox.create(limits, { module: this.module });
+    const sb = EngineSandbox.create(limits, { module: this.module, realtimeMs: () => this.nowMs ?? Date.now() });
     this.sb = sb;
     this.limits = limits;
     this.members = [...LOG_MEMBERS, ...req.hostMembers];
@@ -440,6 +444,7 @@ if (parentPort !== null && workerData?.engineWorker === true) {
   const w = new Worker((m) => port.postMessage(m), /** @type {WebAssembly.Module} */ (workerData.module));
   port.on('message', (/** @type {ToWorker} */ msg) => {
     const id = msg.t === 'call' ? msg.id : msg.t === 'hostResult' ? msg.callId : 0;
+    if (msg.nowMs !== undefined) w.nowMs = msg.nowMs;
     try {
       if (msg.t === 'load') w.load(msg);
       else if (msg.t === 'call') w.call(msg);

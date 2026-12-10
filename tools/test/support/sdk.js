@@ -62,20 +62,18 @@ export function runHarness(world, entry, args = [{ query: 'harness' }, null], { 
     .join('\n');
   world.writeFile('harness/bundle.js', `${bundle}\n`);
   const runner = join(dirname(fileURLToPath(import.meta.url)), 'harness-call.mjs');
-  // host.fetch is the SDK's mock (REF-112): fixtures from ./fixtures, the allowlist from the manifest.
+  // The host is the SDK's mock host (REF-113) for the project's manifest: its grants, host.fetch from ./fixtures
+  // (REF-112), fake storage, secure storage and settings. Without a manifest, a plugin that declares nothing.
   const manifestFile = join(world.repoDir, 'manifest.json');
-  const extra = [];
-  if (existsSync(manifestFile)) {
-    world.writeFile(
-      'harness/options.json',
-      JSON.stringify({
-        allowlist: JSON.parse(readFileSync(manifestFile, 'utf8')).permissions?.network ?? [],
-        fixturesDir: join(world.repoDir, 'fixtures'),
-        ...(record ? { record } : {}),
-      }),
-    );
-    extra.push(join(world.repoDir, 'harness/options.json'));
-  }
+  world.writeFile(
+    'harness/options.json',
+    JSON.stringify({
+      ...(existsSync(manifestFile) ? { manifest: JSON.parse(readFileSync(manifestFile, 'utf8')) } : {}),
+      fixturesDir: join(world.repoDir, 'fixtures'),
+      ...(record ? { record } : {}),
+    }),
+  );
+  const extra = [join(world.repoDir, 'harness/options.json')];
   const result = world.run(process.execPath, [
     runner,
     join(sdkDir, 'dist/index.js'),

@@ -62,9 +62,12 @@ export const LIMIT_KEYS = {
     'fetchMaxRequestHeaders',
     'fetchMaxRequestHeaderBytes',
     'fetchMaxUserAgentChars',
+    'fetchMaxResolvedAddresses',
+    'fetchMaxResponseHeaderBytes',
   ],
   storage: ['pluginStorageQuotaBytes', 'storageEntryOverheadBytes', 'maxStorageKeyChars', 'maxStorageEntries'],
-  secureStorage: ['maxSecureStorageEntries', 'maxSecureStorageValueBytes', 'maxSecureStorageKeyChars'],
+  secureStorage: ['maxSecureStorageEntries', 'maxSecureStorageValueBytes', 'maxSecureStorageKeyChars', 'secureStorageLockedRetryAfterSeconds'],
+  logs: ['maxLogMessageChars', 'maxLogFieldsChars', 'maxLogEntriesPerCall', 'maxLogEntriesPerPlugin'],
 } as const;
 
 type Keys = typeof LIMIT_KEYS;
