@@ -2920,17 +2920,21 @@ Log:
 - 2026-12-10T01:34:21Z ply-303: done
 
 ### PLY-304 Build the chapter list sheet with current highlight and jump
-status: backlog
+status: ready
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
+updated: 2026-12-10T01:37:41Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (chapter list scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T01:37:41Z lead: moved to ready
 
 ### PLY-305 Build the speed picker with presets, 0.05 slider and apply-to-book or default choice
 status: backlog
@@ -2946,17 +2950,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-306 Build the mini player in the app shell scaffold and the open and dismiss transitions
-status: backlog
+status: ready
 depends: PLY-302
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, player ui
+updated: 2026-12-10T01:37:41Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (mini player scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T01:37:41Z lead: moved to ready
 
 ### PLY-307 Add accessibility semantics for all controls and the adjustable scrubber
 status: backlog
@@ -4104,7 +4112,7 @@ depends: PLG-203
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, quickjs sandbox runtime
-updated: 2026-12-10T01:21:58Z
+updated: 2026-12-10T01:35:54Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.4. Model tier: opus.
 
@@ -4120,6 +4128,7 @@ Log:
 - 2026-12-10T01:21:58Z plg-204: checked acceptance item 2
 - 2026-12-10T01:21:58Z plg-204: Structural serializer + strict pristine argument reader in the shim (API v2, GOLPO_QJS_E_REJECTED with reason/detail/path); serializer_test 115 green x5, sanitizer clean, commit a65663c
 - 2026-12-10T01:21:58Z plg-204: done
+- 2026-12-10T01:35:54Z plg-204: Follow-up 25a3462: 5,000 limit counts array elements only (spec); object keys bounded by bytes ((remaining-1)/5, TOO_LARGE) before listing
 
 ### PLG-205 Implement the per-plugin worker isolate and lifecycle state machine (unloaded, loading, ready, busy, suspended, disposed): hash re-check, single bundle evaluation under limits, required entry-point check per capability
 status: backlog
