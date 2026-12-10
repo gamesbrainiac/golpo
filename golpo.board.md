@@ -4260,23 +4260,26 @@ Log:
 - 2026-12-10T06:50:06Z plg-117: done
 
 ### PLG-118 Implement `permissions.signIn` validation in `packages/golpo_core/lib/src/plugins/`: required and non-empty with `account`, forbidden without it, exact host names each matched by the network allowlist, recorded for consent and the sign-in service
-status: doing
+status: done
 agent: plg-118
-lease: 2026-12-10T07:56:25Z
 depends: PLG-117, PLG-104
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
-updated: 2026-12-10T07:11:25Z
+updated: 2026-12-10T07:17:02Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.18. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/sign_in_domains_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/sign_in_domains_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T07:11:25Z plg-118: claimed
+- 2026-12-10T07:17:02Z plg-118: checked acceptance item 1
+- 2026-12-10T07:17:02Z plg-118: checked acceptance item 2
+- 2026-12-10T07:17:02Z plg-118: SignInPermissionValidator + ManifestPermissions.signInDomains + SignInDomains nav check; 4 scenarios green; commit 7ee7dcc, merge 406455f
+- 2026-12-10T07:17:02Z plg-118: done
 
 ### PLG-119 Make the unpacked-source adapter request `signature` and the icon beside the manifest and treat only 404, 410 or an absent release asset as unsigned, failing every other outcome with `package.signature-unavailable` before anything is staged
 status: backlog
@@ -4777,23 +4780,26 @@ Log:
 - 2026-12-10T06:37:36Z plg-303: done
 
 ### PLG-304 Implement `host.fetch` on top of the client: request/response mapping, `responseType` text/json/bytes, 10 MB cap, 20 s timeout, 6 concurrent requests, forbidden header stripping, plugin-set User-Agent pass-through with the default `Golpo/<version> (plugin <id>)`, offline detection
-status: doing
+status: done
 agent: plg-304
-lease: 2026-12-10T07:33:35Z
 depends: PLG-303
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, host services
-updated: 2026-12-10T06:48:35Z
+updated: 2026-12-10T07:14:28Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/services/fetch_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/services/fetch_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T06:48:35Z plg-304: claimed
+- 2026-12-10T07:14:28Z plg-304: checked acceptance item 1
+- 2026-12-10T07:14:28Z plg-304: checked acceptance item 2
+- 2026-12-10T07:14:28Z plg-304: host.fetch service; 5 scenarios green; make check passes
+- 2026-12-10T07:14:28Z plg-304: done
 
 ### PLG-305 Implement the per-plugin persistent cookie jar (`plugin_cookies` table) used by fetch
 status: backlog
@@ -4832,20 +4838,19 @@ Log:
 - 2026-12-10T06:55:06Z plg-306: done
 
 ### PLG-307 Implement `host.secureStorage` (`get`, `set`, `remove`) over the keychain/keystore with `golpo.plugin.<id>.` namespacing, this-device-only accessibility, backup exclusion and 32 x 8 KB quota
-status: doing
+status: done
 agent: plg-307
-lease: 2026-12-10T07:53:45Z
 depends: PLG-302
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, host services
-updated: 2026-12-10T07:08:45Z
+updated: 2026-12-10T07:16:37Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.7. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/services/secure_storage_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/services/secure_storage_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T06:37:47Z lead: moved to ready
@@ -4853,25 +4858,32 @@ Log:
 - 2026-12-10T06:57:34Z plg-307: heartbeat
 - 2026-12-10T07:02:22Z plg-307: heartbeat
 - 2026-12-10T07:08:45Z plg-307: heartbeat
+- 2026-12-10T07:16:37Z plg-307: checked acceptance item 1
+- 2026-12-10T07:16:37Z plg-307: checked acceptance item 2
+- 2026-12-10T07:16:37Z plg-307: host.secureStorage done: 9d14d71 + merge 5aae680 (PLG-306 conflicts resolved); flutter_secure_storage 11.2.0; 3 scenarios un-deferred
+- 2026-12-10T07:16:37Z plg-307: done
 
 ### PLG-308 Implement `host.settings.get`/`all` with declared defaults and `host.log.debug|info|warn|error` wired to the log store
-status: doing
+status: done
 agent: plg-308
-lease: 2026-12-10T07:44:20Z
 depends: PLG-302, PLG-211
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, host services
-updated: 2026-12-10T06:59:20Z
+updated: 2026-12-10T07:16:50Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.8. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/services/settings_log_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/services/settings_log_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T06:59:20Z plg-308: claimed
+- 2026-12-10T07:16:50Z plg-308: checked acceptance item 1
+- 2026-12-10T07:16:50Z plg-308: checked acceptance item 2
+- 2026-12-10T07:16:50Z plg-308: settings and log tests green; make check PASS; commit 787dd98
+- 2026-12-10T07:16:50Z plg-308: done
 
 ### PLG-309 Network security tests: undeclared domain, HTTP, redirect off allowlist, DNS rebinding to private addresses, IPv6 loopback, IPv4-mapped and NAT64 embedded private addresses, Authorization on a cross-host redirect, Host/Proxy header smuggling, cross-plugin cookie isolation, oversized and slow-loris responses
 status: backlog
