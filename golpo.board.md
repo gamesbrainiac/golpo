@@ -158,6 +158,8 @@ agents:
   plg-411: { model: sonnet, role: builder }
   plg-510: { model: sonnet, role: builder }
   plg-506: { model: opus, role: builder }
+  plg-505: { model: sonnet, role: builder }
+  plg-312: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -5496,12 +5498,14 @@ Log:
 - 2026-12-10T08:35:42Z plg-504: done
 
 ### PLG-505 Implement bundled first-party plugin seeding on first launch and "Restore built-in plugins", using a fixture plugin until `add-reference-plugins` supplies real ones
-status: ready
+status: doing
+agent: plg-505
+lease: 2026-12-10T09:38:36Z
 depends: PLG-504
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
-updated: 2026-12-10T08:42:20Z
+updated: 2026-12-10T08:53:36Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.5. Model tier: sonnet.
 
@@ -5511,6 +5515,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T08:42:20Z lead: moved to ready
+- 2026-12-10T08:53:36Z plg-505: claimed
 
 ### PLG-506 Implement the update path shared by bundled-version, link and same-id installs: pinned-key match, unsigned never replacing signed, downgrade refusal, and permission-diff computation (including sign-in domains) that holds the old version until re-consent
 status: doing
@@ -5572,24 +5577,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-510 Add the compile-time `GOLPO_STORE_SAFE` policy constant, gate every install source except the bundled plugins, and read it from the flavour defines of add-open-distribution
-status: doing
+status: done
 agent: plg-510
-lease: 2026-12-10T09:28:38Z
 depends: PLG-504
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
-updated: 2026-12-10T08:43:38Z
+updated: 2026-12-10T08:59:41Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test -DGOLPO_STORE_SAFE=true test/install/safe_mode_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test -DGOLPO_STORE_SAFE=true test/install/safe_mode_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T08:42:20Z lead: moved to ready
 - 2026-12-10T08:43:38Z plg-510: claimed
+- 2026-12-10T08:59:41Z plg-510: checked acceptance item 1
+- 2026-12-10T08:59:41Z plg-510: checked acceptance item 2
+- 2026-12-10T08:59:41Z plg-510: GOLPO_STORE_SAFE constant (default false), isInstallSourceAllowed gate, tools/test.sh safe-mode run; verify uses dart -D... test --compiler=source
+- 2026-12-10T08:59:41Z plg-510: done
 
 ### PLG-511 Trust security tests: tampered and rolled-back revocation list, unsigned package over a signed plugin's id, update signed by a different key, forged rotation statement, silent permission escalation, removal wipe completeness, safe-mode bypass via shared file and deep link
 status: backlog
