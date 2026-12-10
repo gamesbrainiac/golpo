@@ -11,7 +11,7 @@ import './../../../steps/the_times_show_the_drag_target_and_playback_seeks_on_re
 import './../../../steps/the_user_is_not_dragging.dart';
 import './../../../steps/audio_advances.dart';
 import './../../../steps/the_scrubber_and_times_update_at_least_once_per_second.dart';
-import './../../../steps/speed_is15x.dart';
+import './../../../steps/speed_is.dart';
 import './../../../steps/the_remaining_times_are_shown.dart';
 import './../../../steps/they_are_divided_by.dart';
 
@@ -28,7 +28,7 @@ void main() {
       await theScrubberAndTimesUpdateAtLeastOncePerSecond(tester);
     }, tags: ['wip']);
     testWidgets('''Remaining time uses speed''', (tester) async {
-      await speedIs15x(tester);
+      await speedIs(tester, 1.5);
       await theRemainingTimesAreShown(tester);
       await theyAreDividedBy(tester, 1.5);
     }, tags: ['wip']);

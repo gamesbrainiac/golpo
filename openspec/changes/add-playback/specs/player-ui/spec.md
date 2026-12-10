@@ -43,7 +43,7 @@ The scrubber SHALL show chapter elapsed time on the left, chapter remaining time
 - **THEN** the scrubber and times update at least once per second
 
 #### Scenario: Remaining time uses speed
-- **GIVEN** speed is 1.5x
+- **GIVEN** speed is 1.5×
 - **WHEN** the remaining times are shown
 - **THEN** they are divided by 1.5
 
@@ -64,8 +64,8 @@ The chapter button SHALL open a list of chapters with title, start time and dura
 The speed control SHALL show the current speed, open a picker with a 0.05 step slider and quick presets, and SHALL offer applying the speed to this book or setting it as the global default.
 
 #### Scenario: Change speed from the picker
-- **WHEN** the user picks 1.75x
-- **THEN** playback speed changes and the control shows 1.75x
+- **WHEN** the user picks 1.75×
+- **THEN** playback speed changes and the control shows 1.75×
 
 #### Scenario: Save as default
 - **GIVEN** the speed picker is open

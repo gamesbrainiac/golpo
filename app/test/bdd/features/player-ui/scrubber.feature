@@ -17,6 +17,6 @@ Feature: Scrubber
 
   @wip
   Scenario: Remaining time uses speed
-    Given speed is 1.5x
+    Given speed is 1.5×
     When the remaining times are shown
     Then they are divided by 1.5

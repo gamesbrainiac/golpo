@@ -72,7 +72,7 @@ void main() {
     test('1.05 plus a step is exactly 1.10 and labelled so', () {
       final speed = PlaybackSpeed.of(1.05).up;
       expect(speed.value, 1.1);
-      expect(speed.label, '1.1x');
+      expect(speed.label, '1.1×');
       expect(speed.hundredths, 110);
     });
 
@@ -97,15 +97,15 @@ void main() {
   group('label', () {
     test('follows the spec: one decimal, two when needed, then x', () {
       for (final (input, label) in [
-        (0.5, '0.5x'),
-        (0.55, '0.55x'),
-        (1.0, '1.0x'),
-        (1.05, '1.05x'),
-        (1.2, '1.2x'),
-        (1.35, '1.35x'),
-        (2.0, '2.0x'),
-        (3.95, '3.95x'),
-        (4.0, '4.0x'),
+        (0.5, '0.5×'),
+        (0.55, '0.55×'),
+        (1.0, '1.0×'),
+        (1.05, '1.05×'),
+        (1.2, '1.2×'),
+        (1.35, '1.35×'),
+        (2.0, '2.0×'),
+        (3.95, '3.95×'),
+        (4.0, '4.0×'),
       ]) {
         expect(PlaybackSpeed.of(input).label, label);
         expect('${PlaybackSpeed.of(input)}', label);
@@ -125,7 +125,7 @@ void main() {
   });
 
   group('settings stores', () {
-    test('in memory: starts at 1.0x and keeps the last value', () async {
+    test('in memory: starts at 1.0× and keeps the last value', () async {
       final store = InMemoryPlaybackSettingsStore();
       expect(await store.defaultSpeed(), PlaybackSpeed.normal);
       await store.setDefaultSpeed(PlaybackSpeed.of(1.25));

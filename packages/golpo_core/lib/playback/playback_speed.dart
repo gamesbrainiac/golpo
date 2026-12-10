@@ -3,7 +3,7 @@ library;
 
 /// A playback speed from 0.5 to 4.0 in steps of 0.05.
 ///
-/// The value is held as whole hundredths (`135` is 1.35x), so stepping never
+/// The value is held as whole hundredths (`135` is 1.35×), so stepping never
 /// drifts: [up] and [down] are integer arithmetic and [value] is the integer
 /// divided by 100, which is the double nearest to the decimal and so equals
 /// the literal (`PlaybackSpeed.of(1.35).value == 1.35`).
@@ -29,13 +29,13 @@ final class PlaybackSpeed implements Comparable<PlaybackSpeed> {
     return PlaybackSpeed.fromHundredths((bounded * 100).round());
   }
 
-  /// The slowest speed, 0.5x.
+  /// The slowest speed, 0.5×.
   static const min = PlaybackSpeed._(50);
 
-  /// The fastest speed, 4.0x.
+  /// The fastest speed, 4.0×.
   static const max = PlaybackSpeed._(400);
 
-  /// Normal speed, 1.0x.
+  /// Normal speed, 1.0×.
   static const normal = PlaybackSpeed._(100);
 
   /// One step, in hundredths.
@@ -54,12 +54,13 @@ final class PlaybackSpeed implements Comparable<PlaybackSpeed> {
   PlaybackSpeed get down => PlaybackSpeed.fromHundredths(hundredths - 5);
 
   /// Display text as the spec writes speeds: at least one decimal, no
-  /// trailing zero beyond it, then `x`: `0.5x`, `1.0x`, `1.35x`, `4.0x`.
+  /// trailing zero beyond it, then the multiplication sign U+00D7 (×):
+  /// `0.5×`, `1.0×`, `1.35×`, `4.0×`.
   String get label {
     final whole = hundredths ~/ 100;
     final frac = (hundredths % 100).toString().padLeft(2, '0');
     final trimmed = frac.endsWith('0') ? frac.substring(0, 1) : frac;
-    return '$whole.${trimmed}x';
+    return '$whole.$trimmed\u00d7';
   }
 
   @override

@@ -1500,7 +1500,7 @@ void main() {
       () async {
         final rig = Rig();
         await rig.loadAndPlay(_one);
-        // 3 s of wall time at 1x, then 2x: the change saves at once (so the
+        // 3 s of wall time at 1×, then 2×: the change saves at once (so the
         // restart cannot stretch the gap between saves) and the period
         // becomes 2.5 s wall.
         await rig.advance(_s(3));
@@ -1510,11 +1510,11 @@ void main() {
         await rig.advance(const Duration(milliseconds: 2400));
         expect(rig.writes, [(_one, 3000)]);
         await rig.advance(const Duration(milliseconds: 100));
-        // 3 s at 1x + 2.5 s at 2x = 8 s of audio.
+        // 3 s at 1× + 2.5 s at 2× = 8 s of audio.
         expect(rig.writes, [(_one, 3000), (_one, 8000)]);
         await rig.advance(const Duration(milliseconds: 2500));
         expect(rig.writes.last, (_one, 13000));
-        // Back to 1x: the period grows to 5 s wall again.
+        // Back to 1×: the period grows to 5 s wall again.
         await rig.engine.setSpeed(1.0);
         await pumpEventQueue();
         final count = rig.writes.length;
@@ -1526,7 +1526,7 @@ void main() {
     );
 
     test(
-      'below 1x the save timer stays at the interval of wall time',
+      'below 1× the save timer stays at the interval of wall time',
       () async {
         final rig = Rig();
         await rig.loadAndPlay(_one);
@@ -1535,7 +1535,7 @@ void main() {
         await rig.advance(const Duration(milliseconds: 4900));
         expect(rig.writes, isEmpty);
         await rig.advance(const Duration(milliseconds: 100));
-        // 5 s wall at 0.5x is 2.5 s of audio: saved more often than needed.
+        // 5 s wall at 0.5× is 2.5 s of audio: saved more often than needed.
         expect(rig.writes, [(_one, 2500)]);
       },
     );
@@ -1591,7 +1591,7 @@ void main() {
       expect(rig.state.remainingInBook, (_m(20) - chapter.start) ~/ 2);
       await rig.engine.play();
       await rig.advance(_s(30));
-      // 30 s of wall time at 2x is 60 s of audio.
+      // 30 s of wall time at 2× is 60 s of audio.
       expect(rig.state.remainingInBook, (_m(20) - chapter.start - _m(1)) ~/ 2);
     });
 

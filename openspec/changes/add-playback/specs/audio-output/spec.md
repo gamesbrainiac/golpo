@@ -117,9 +117,9 @@ The system SHALL use what each platform allows to select an output. On iOS, Blue
 The system SHALL keep the book position and speed when the output changes during playback, with at most a brief pause, and SHALL keep the play or pause state unless the change is a disconnect.
 
 #### Scenario: Speaker to AirPods
-- **GIVEN** a book plays at 1.5x at 12:00 on the speaker
+- **GIVEN** a book plays at 1.5× at 12:00 on the speaker
 - **WHEN** the user switches to AirPods
-- **THEN** playback continues from about 12:00 at 1.5x after a pause of at most one second
+- **THEN** playback continues from about 12:00 at 1.5× after a pause of at most one second
 
 #### Scenario: Switch while paused
 - **GIVEN** playback is paused
@@ -195,12 +195,12 @@ The system SHALL keep play, pause, seek, skip intervals, chapter navigation, spe
 
 #### Scenario: Speed within receiver support
 - **GIVEN** the receiver supports speed
-- **WHEN** the user picks 1.5x
-- **THEN** the receiver plays at 1.5x
+- **WHEN** the user picks 1.5×
+- **THEN** the receiver plays at 1.5×
 
 #### Scenario: Speed fallback
 - **GIVEN** the receiver clamps or ignores speed
-- **WHEN** the user picks 3x
+- **WHEN** the user picks 3×
 - **THEN** the control shows the reported speed with the note "Limited by this device" and the chosen speed returns on the phone
 
 #### Scenario: Bookmark and lock screen

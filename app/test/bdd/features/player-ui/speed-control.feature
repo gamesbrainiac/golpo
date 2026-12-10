@@ -5,8 +5,8 @@ Feature: Speed control
 
   @wip
   Scenario: Change speed from the picker
-    When the user picks 1.75x
-    Then playback speed changes and the control shows 1.75x
+    When the user picks 1.75×
+    Then playback speed changes and the control shows 1.75×
 
   @wip
   Scenario: Save as default

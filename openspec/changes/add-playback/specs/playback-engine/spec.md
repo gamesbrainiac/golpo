@@ -105,35 +105,35 @@ The system SHALL expose the chapters of a book and SHALL support previous chapte
 The system SHALL report time remaining in the current chapter and in the book, divided by the current playback speed, and SHALL update the values as speed or position changes.
 
 #### Scenario: Remaining time adjusted for speed
-- **GIVEN** 60:00 remain in the book and speed is 2.0x
+- **GIVEN** 60:00 remain in the book and speed is 2.0×
 - **WHEN** the remaining time is shown
 - **THEN** it reads 30:00
 
 #### Scenario: Speed change updates remaining time
-- **GIVEN** 30:00 remain in the chapter at 1.0x
-- **WHEN** the user sets speed to 1.5x
+- **GIVEN** 30:00 remain in the chapter at 1.0×
+- **WHEN** the user sets speed to 1.5×
 - **THEN** remaining chapter time reads 20:00
 
 ### Requirement: Playback speed
-The system SHALL support playback speed from 0.5x to 4.0x in steps of 0.05, SHALL keep the pitch of speech natural, and SHALL allow a per-book speed and a global default. A book without its own speed SHALL use the global default.
+The system SHALL support playback speed from 0.5× to 4.0× in steps of 0.05, SHALL keep the pitch of speech natural, and SHALL allow a per-book speed and a global default. A book without its own speed SHALL use the global default.
 
 #### Scenario: Set speed in 0.05 steps
-- **WHEN** the user sets speed to 1.35x
-- **THEN** playback runs at 1.35x
+- **WHEN** the user sets speed to 1.35×
+- **THEN** playback runs at 1.35×
 
 #### Scenario: Out-of-range speed is clamped
-- **WHEN** a speed of 5.0x is requested
-- **THEN** speed becomes 4.0x
+- **WHEN** a speed of 5.0× is requested
+- **THEN** speed becomes 4.0×
 
 #### Scenario: Per-book speed overrides the default
-- **GIVEN** the global default is 1.0x and book A is set to 1.5x
+- **GIVEN** the global default is 1.0× and book A is set to 1.5×
 - **WHEN** book A is played and then book B
-- **THEN** book A plays at 1.5x and book B at 1.0x
+- **THEN** book A plays at 1.5× and book B at 1.0×
 
 #### Scenario: Changing the global default
 - **GIVEN** book B has no own speed
-- **WHEN** the user sets the global default to 1.25x
-- **THEN** book B plays at 1.25x
+- **WHEN** the user sets the global default to 1.25×
+- **THEN** book B plays at 1.25×
 
 ### Requirement: Volume boost
 The system SHALL offer, on Android, a volume boost setting that raises output above the normal maximum for quiet recordings and applies to all books until changed. iOS has no boost; the setting is not shown there.

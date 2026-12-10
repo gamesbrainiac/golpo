@@ -4,8 +4,8 @@ Feature: Speed control
 
   @wip @PLY-305
   Scenario: Change speed from the picker
-    When the user picks 1.75x
-    Then playback speed changes and the control shows 1.75x
+    When the user picks 1.75×
+    Then playback speed changes and the control shows 1.75×
 
   @wip @PLY-305
   Scenario: Save as default

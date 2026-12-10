@@ -58,8 +58,8 @@ enum SaveTrigger {
 ///
 /// **Cadence.** While playing, a save runs every [interval] of audio or of
 /// wall time, whichever comes first: the timer period is
-/// `interval / max(1, speed)` of wall time ([periodFor]). So at 2x it saves
-/// every 2.5 s of wall time (5 s of audio), and at 0.5x every 5 s of wall
+/// `interval / max(1, speed)` of wall time ([periodFor]). So at 2× it saves
+/// every 2.5 s of wall time (5 s of audio), and at 0.5× every 5 s of wall
 /// time (2.5 s of audio). The spec asks for "at least every 5 seconds while
 /// playing" and its scenario counts "5 seconds of audio"; this period
 /// satisfies both readings, and bounds the audio lost by a crash to
