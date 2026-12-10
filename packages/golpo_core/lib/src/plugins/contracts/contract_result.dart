@@ -44,7 +44,13 @@ enum ContractReason {
   forbiddenHeader('forbidden-header'),
 
   /// A field that contradicts another one (an IV in the wrong place).
-  unexpectedField('unexpected-field');
+  unexpectedField('unexpected-field'),
+
+  /// A text descriptor carrying a `contentKey` (texts are never encrypted).
+  contentKeyNotAllowed('content-key-not-allowed'),
+
+  /// A text descriptor whose `format` differs from the requested one.
+  formatMismatch('format-mismatch');
 
   const ContractReason(this.code);
 

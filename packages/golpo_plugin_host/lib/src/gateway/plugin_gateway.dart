@@ -1,0 +1,564 @@
+/// The single Dart API the app uses to call plugins (task 4.4 of
+/// add-plugin-runtime; plugin-host-api spec, "Entry points are gated by
+/// capability" and the entry-point contracts; design "gateway").
+///
+/// Every method:
+///
+/// 1. **Gates.** Looks the plugin up in the [GatewayPluginDirectory] (not
+///    installed, disabled by the user) and checks that its manifest declares
+///    the capability that owns the entry point (`PluginCapability
+///    .entryPoints`). A refusal is a typed [GatewayFailure] decided without
+///    calling the plugin.
+/// 2. **Checks and encodes arguments** as plain JSON, bounded (see
+///    `gateway_arguments.dart`); a bad argument is
+///    [GatewayErrorCode.invalidArgument] and the plugin is not called.
+/// 3. **Calls through the scheduler** (serial queue, wall-clock class of the
+///    entry point from `pluginCallDeadlineFor`, CPU and output limits, fault
+///    counting, suspension) with the caller's optional [CallCancellation].
+/// 4. **Validates the answer** with the matching `golpo_core` contract
+///    validator, using a [ContractContext] of the plugin's allowlist and the
+///    injected clock.
+///    - Rejected: the host reports a `plugin-fault` (reason `invalid-output`,
+///      or `invalid-descriptor` / `unsupported-cipher` for a download
+///      descriptor) through `PluginScheduler.reportFault`, so it **counts
+///      toward suspension** like any fault, writes an error entry to the
+///      plugin log, and returns [GatewayErrorCode.pluginFault].
+///    - Accepted: one warn entry summarises what was dropped or cut (see
+///      [PluginGateway]'s `onDropped` log below), and the value is returned.
+/// 5. **Maps failures one to one.** See [PluginGateway.failureOf] for the
+///    table.
+///
+/// Seams left for later tasks:
+///
+/// - 4.5 (content keys): [getDownload] returns the validated descriptor with
+///   its `ContentKey`; storing the key under `golpo.book.<bookId>.key` is the
+///   caller's next step, which 4.5 wires in here. The key bytes, every IV and
+///   the header values are already registered with the [SecretRegistry].
+/// - 4.6 (`acquire`): not part of this class yet; it will use the same
+///   private call path.
+/// - 4.7 / 4.8 (account and sign-in): [signIn] and [signOut] only invoke the
+///   entry points. The sign-in sheet is opened by the plugin through
+///   `host.auth.openSignIn` while the call runs; the watchdog pause for the
+///   sheet is PLG-219 (`PluginScheduler.deadlineOf`). Wiping secure storage
+///   after `signOut` and caching the account summary belong to 4.7.
+/// - 4.9 (back-off): the gateway reports `rate-limited` with its
+///   `retryAfterSeconds` and does not remember it.
+/// - 4.16 (texts): `searchTexts` and `getTextDownload` will be two more
+///   methods over the same private call path.
+library;
+
+import 'package:golpo_core/golpo_core.dart';
+
+import '../logging/secret_registry.dart';
+import '../runtime/host_bridge.dart';
+import '../runtime/plugin_scheduler.dart';
+import '../runtime/runtime_errors.dart';
+import 'gateway_arguments.dart';
+import 'gateway_plugins.dart';
+import 'gateway_result.dart';
+
+/// How many issue paths a dropped-items log entry lists.
+const int gatewayLoggedIssuePaths = 5;
+
+/// Typed, capability-gated access to plugins.
+final class PluginGateway {
+  /// [scheduler] runs the calls; [plugins] says what each plugin declares;
+  /// [logSink] receives the host's entries for a plugin (the plugin log);
+  /// [secrets], when given, learns every key and header of a download
+  /// descriptor; [now] is the host clock (progress timestamps are checked
+  /// against it).
+  PluginGateway({
+    required this.scheduler,
+    required this.plugins,
+    PluginLogSink? logSink,
+    this.secrets,
+    DateTime Function()? now,
+  }) : _log = logSink,
+       _now = now ?? DateTime.now;
+
+  final PluginScheduler scheduler;
+  final GatewayPluginDirectory plugins;
+  final SecretRegistry? secrets;
+  final PluginLogSink? _log;
+  final DateTime Function() _now;
+
+  // -------------------------------------------------------------------------
+  // search capability.
+
+  /// `search(query, page)`: one page of results; [page] is the opaque
+  /// `nextPage` of the previous page, or null for the first.
+  Future<GatewayResult<PluginSearchPage>> search(
+    String pluginId,
+    PluginSearchQuery query, {
+    String? page,
+    CallCancellation? cancellation,
+  }) => _run(
+    pluginId,
+    'search',
+    PluginCapability.search,
+    problem: checkSearchQuery(query) ?? checkPageToken(page),
+    args: () => [encodeSearchQuery(query), page],
+    cancellation: cancellation,
+    validate: validateSearchResult,
+  );
+
+  /// `getDetails(id)`. A plugin whose store no longer lists [id] answers
+  /// `not-entitled` reason `not-found`; a result for another id is refused.
+  Future<GatewayResult<PluginBookDetails>> getDetails(
+    String pluginId,
+    String id, {
+    CallCancellation? cancellation,
+  }) => _run(
+    pluginId,
+    'getDetails',
+    PluginCapability.search,
+    problem: checkBookId(id),
+    args: () => [id],
+    cancellation: cancellation,
+    validate: (raw, ctx) => validateDetails(raw, ctx, expectedId: id),
+  );
+
+  // -------------------------------------------------------------------------
+  // account capability.
+
+  /// `getAccount()`: the signed-in state and balances. An expired session is
+  /// [GatewayErrorCode.authRequired].
+  Future<GatewayResult<PluginAccountSummary>> getAccount(
+    String pluginId, {
+    CallCancellation? cancellation,
+  }) => _run(
+    pluginId,
+    'getAccount',
+    PluginCapability.account,
+    args: () => const [],
+    cancellation: cancellation,
+    validate: (raw, ctx) => validateAccountSummary(raw),
+  );
+
+  /// `signIn()`: runs the plugin's sign-in (which opens the host sign-in
+  /// sheet through `host.auth.openSignIn`; the call deadline is 120
+  /// seconds). The spec does not say what it resolves to: nothing
+  /// (`undefined` or `null`) succeeds with a null summary and the caller
+  /// reads the account with [getAccount]; an object is validated as an
+  /// account summary and returned. User cancelling the sheet is
+  /// [GatewayErrorCode.authRequired] reason `cancelled`.
+  Future<GatewayResult<PluginAccountSummary?>> signIn(
+    String pluginId, {
+    CallCancellation? cancellation,
+  }) => _run<PluginAccountSummary?>(
+    pluginId,
+    'signIn',
+    PluginCapability.account,
+    args: () => const [],
+    cancellation: cancellation,
+    validate: (raw, ctx) {
+      if (raw == null) return const ContractAccepted(null);
+      return switch (validateAccountSummary(raw)) {
+        ContractAccepted(:final value, :final issues, :final omittedIssues) =>
+          ContractAccepted<PluginAccountSummary?>(
+            value,
+            issues: issues,
+            omittedIssues: omittedIssues,
+          ),
+        ContractRejected(:final rejection) =>
+          ContractRejected<PluginAccountSummary?>(rejection),
+      };
+    },
+  );
+
+  /// `signOut()`: revokes or forgets the plugin's tokens. Whatever it
+  /// resolves to is ignored. Wiping the plugin's secure storage afterwards
+  /// is task 4.7's job.
+  Future<GatewayResult<void>> signOut(
+    String pluginId, {
+    CallCancellation? cancellation,
+  }) => _run<void>(
+    pluginId,
+    'signOut',
+    PluginCapability.account,
+    args: () => const [],
+    cancellation: cancellation,
+    validate: (raw, ctx) => const ContractAccepted<void>(null),
+  );
+
+  // -------------------------------------------------------------------------
+  // source capability.
+
+  /// `getDownload(id)`: the validated descriptor (allowlisted HTTPS files,
+  /// standard-cipher content key). The key bytes, every IV and every header
+  /// value are registered with the [SecretRegistry] before the descriptor is
+  /// returned, so no later log entry can show them. A user who does not own
+  /// the title gets [GatewayErrorCode.notEntitled].
+  Future<GatewayResult<DownloadDescriptor>> getDownload(
+    String pluginId,
+    String id, {
+    CallCancellation? cancellation,
+  }) => _run(
+    pluginId,
+    'getDownload',
+    PluginCapability.source,
+    problem: checkBookId(id),
+    args: () => [id],
+    cancellation: cancellation,
+    validate: validateDownloadDescriptor,
+    onAccepted: _registerSecrets,
+  );
+
+  // -------------------------------------------------------------------------
+  // metadata capability.
+
+  /// `lookupMetadata(query)`: at most 10 candidates ordered by confidence
+  /// (the validator truncates and reports it).
+  Future<GatewayResult<List<PluginMetadataCandidate>>> lookupMetadata(
+    String pluginId,
+    PluginMetadataQuery query, {
+    CallCancellation? cancellation,
+  }) => _run(
+    pluginId,
+    'lookupMetadata',
+    PluginCapability.metadata,
+    problem: checkMetadataQuery(query),
+    args: () => [encodeMetadataQuery(query)],
+    cancellation: cancellation,
+    validate: validateMetadataResult,
+  );
+
+  // -------------------------------------------------------------------------
+  // progress-sync capability.
+
+  /// `pushProgress(entries)`: the caller passes only books acquired through
+  /// this plugin (task 4.10 selects them). The entries are checked and
+  /// encoded; an empty list succeeds with `accepted: 0` without calling the
+  /// plugin. A plugin claiming to have accepted more than was pushed is
+  /// refused.
+  Future<GatewayResult<PluginPushResult>> pushProgress(
+    String pluginId,
+    List<PluginProgressEntry> entries, {
+    CallCancellation? cancellation,
+  }) {
+    if (entries.isEmpty) {
+      final GatewayResult<PluginPushResult> result =
+          _gate<PluginPushResult>(
+            pluginId,
+            'pushProgress',
+            PluginCapability.progressSync,
+          ) ??
+          const GatewaySuccess(PluginPushResult(0));
+      return Future.value(result);
+    }
+    return _run(
+      pluginId,
+      'pushProgress',
+      PluginCapability.progressSync,
+      problem: checkPushEntries(entries),
+      args: () => [encodePushEntries(entries)],
+      cancellation: cancellation,
+      validate: (raw, ctx) =>
+          validatePushResult(raw, pushedCount: entries.length),
+    );
+  }
+
+  /// `pullProgress(since)`: entries the plugin changed after [since] (null:
+  /// all). Entries stamped in the future of the host clock are dropped.
+  Future<GatewayResult<List<PluginProgressEntry>>> pullProgress(
+    String pluginId,
+    DateTime? since, {
+    CallCancellation? cancellation,
+  }) => _run(
+    pluginId,
+    'pullProgress',
+    PluginCapability.progressSync,
+    problem: since != null && (since.year < 1000 || since.year > 2999)
+        ? const ArgumentProblem('since')
+        : null,
+    args: () => [since == null ? null : encodeTimestamp(since)],
+    cancellation: cancellation,
+    validate: validateProgressPull,
+  );
+
+  // -------------------------------------------------------------------------
+  // Shared path.
+
+  GatewayFailure<T>? _gate<T>(
+    String pluginId,
+    String entryPoint,
+    PluginCapability capability,
+  ) {
+    final plugin = plugins.plugin(pluginId);
+    if (plugin == null) {
+      return _fail(pluginId, entryPoint, GatewayErrorCode.notInstalled);
+    }
+    if (!plugin.enabled) {
+      return _fail(pluginId, entryPoint, GatewayErrorCode.disabled);
+    }
+    if (!plugin.capabilities.contains(capability) ||
+        !capability.entryPoints.contains(entryPoint)) {
+      return _fail(
+        pluginId,
+        entryPoint,
+        GatewayErrorCode.unsupported,
+        reason: 'capability-missing',
+      );
+    }
+    final suspension = scheduler.suspensionOf(pluginId);
+    if (suspension != null) {
+      return _fail(
+        pluginId,
+        entryPoint,
+        GatewayErrorCode.suspended,
+        reason: suspension.reason.wireName,
+      );
+    }
+    return null;
+  }
+
+  Future<GatewayResult<T>> _run<T>(
+    String pluginId,
+    String entryPoint,
+    PluginCapability capability, {
+    required List<Object?> Function() args,
+    required ContractResult<T> Function(Object? raw, ContractContext context)
+    validate,
+    ArgumentProblem? problem,
+    CallCancellation? cancellation,
+    void Function(String pluginId, T value)? onAccepted,
+  }) async {
+    final refusal = _gate<T>(pluginId, entryPoint, capability);
+    if (refusal != null) return refusal;
+    if (problem != null) {
+      return _fail(
+        pluginId,
+        entryPoint,
+        GatewayErrorCode.invalidArgument,
+        reason: problem.argument,
+      );
+    }
+    final plugin = plugins.plugin(pluginId)!;
+    final Object? raw;
+    try {
+      raw = await scheduler.call(
+        pluginId,
+        entryPoint,
+        args: args(),
+        cancellation: cancellation,
+      );
+    } on PluginRuntimeException catch (e) {
+      return GatewayFailure(failureOf(pluginId, entryPoint, e, scheduler));
+    } on ArgumentError {
+      // The loaded version no longer declares the entry point (the plugin
+      // was updated after the directory was read).
+      return _fail(
+        pluginId,
+        entryPoint,
+        GatewayErrorCode.unsupported,
+        reason: 'missing-entry-point',
+      );
+    }
+    final context = ContractContext(allowlist: plugin.allowlist, now: _now());
+    switch (validate(raw, context)) {
+      case ContractAccepted<T>(
+        :final value,
+        :final issues,
+        :final omittedIssues,
+      ):
+        onAccepted?.call(pluginId, value);
+        final count = issues.length + omittedIssues;
+        if (count > 0) _logDropped(pluginId, entryPoint, issues, omittedIssues);
+        return GatewaySuccess(value, issueCount: count);
+      case ContractRejected<T>(:final rejection):
+        final reason =
+            PluginFaultReason.fromWireName(rejection.faultReason) ??
+            PluginFaultReason.invalidOutput;
+        _log?.add(
+          PluginLogEntry(
+            pluginId: pluginId,
+            time: _now(),
+            level: PluginLogLevel.error,
+            // Field names and indexes only: never plugin text.
+            message: '$entryPoint result refused: ${rejection.message}',
+            entryPoint: entryPoint,
+            fromHost: true,
+          ),
+        );
+        scheduler.reportFault(
+          pluginId,
+          PluginFault(
+            reason,
+            entryPoint: entryPoint,
+            message: rejection.message,
+          ),
+        );
+        return _fail(
+          pluginId,
+          entryPoint,
+          GatewayErrorCode.pluginFault,
+          reason: reason.wireName,
+        );
+    }
+  }
+
+  GatewayFailure<T> _fail<T>(
+    String pluginId,
+    String entryPoint,
+    GatewayErrorCode code, {
+    String? reason,
+  }) {
+    final suspension = scheduler.suspensionOf(pluginId);
+    return GatewayFailure(
+      GatewayError(
+        code: code,
+        pluginId: pluginId,
+        entryPoint: entryPoint,
+        reason: reason,
+        pluginSuspended: suspension != null,
+        suspensionReason: suspension?.reason,
+      ),
+    );
+  }
+
+  /// Maps what a scheduler call failed with to the app's [GatewayError]:
+  ///
+  /// | source | code | reason |
+  /// | --- | --- | --- |
+  /// | `PluginAuthRequired` | auth-required | plugin's (`cancelled`) |
+  /// | `PluginNotEntitled` | not-entitled | plugin's (`not-found`) |
+  /// | `PluginReportedRateLimit` | rate-limited | plugin's, retry-after |
+  /// | `PluginNetworkError` | network | plugin's or host's (`offline`) |
+  /// | `PluginFault` | plugin-fault | its reason (`timeout`, `exception`...) |
+  /// | `PluginRateLimited` (queue) | rate-limited | `queue-full`/`queue-wait` |
+  /// | `PluginSuspended` | suspended | suspension reason |
+  /// | `PluginNotInstalled` | not-installed | |
+  /// | `PluginCallCancelled` | cancelled | |
+  /// | `PluginDamaged` | damaged | package error code |
+  /// | `PluginReplaced`, `PluginRuntimeDisposed`, `IllegalTransition` | unavailable | |
+  static GatewayError failureOf(
+    String pluginId,
+    String entryPoint,
+    PluginRuntimeException e,
+    PluginScheduler scheduler,
+  ) {
+    GatewayError make(
+      GatewayErrorCode code, {
+      String? reason,
+      int? retryAfterSeconds,
+      String? message,
+    }) {
+      final suspension = scheduler.suspensionOf(pluginId);
+      return GatewayError(
+        code: code,
+        pluginId: pluginId,
+        entryPoint: entryPoint,
+        reason: reason,
+        retryAfterSeconds: retryAfterSeconds,
+        message: message,
+        pluginSuspended: suspension != null,
+        suspensionReason: suspension?.reason,
+      );
+    }
+
+    return switch (e) {
+      PluginAuthRequired() => make(
+        GatewayErrorCode.authRequired,
+        reason: e.reason,
+        message: e.message,
+      ),
+      PluginNotEntitled() => make(
+        GatewayErrorCode.notEntitled,
+        reason: e.reason,
+        message: e.message,
+      ),
+      PluginReportedRateLimit() => make(
+        GatewayErrorCode.rateLimited,
+        reason: e.reason,
+        retryAfterSeconds: e.retryAfterSeconds,
+        message: e.message,
+      ),
+      PluginNetworkError() => make(
+        GatewayErrorCode.network,
+        reason: e.reason,
+        message: e.message,
+      ),
+      PluginFault() => make(
+        GatewayErrorCode.pluginFault,
+        reason: e.reason.wireName,
+      ),
+      PluginRateLimited() => make(
+        GatewayErrorCode.rateLimited,
+        reason: e.reason.wireName,
+        retryAfterSeconds: e.retryAfterSeconds,
+      ),
+      PluginSuspended() => make(
+        GatewayErrorCode.suspended,
+        reason: e.reason.wireName,
+      ),
+      PluginNotInstalled() => make(GatewayErrorCode.notInstalled),
+      PluginCallCancelled() => make(GatewayErrorCode.cancelled),
+      PluginDamaged() => make(
+        GatewayErrorCode.damaged,
+        reason: e.error.codeName,
+      ),
+      PluginReplaced() ||
+      PluginRuntimeDisposed() ||
+      IllegalTransition() => make(GatewayErrorCode.unavailable),
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Logging and secrets.
+
+  /// One bounded warn entry per call: the totals, counts by reason code, and
+  /// the first [gatewayLoggedIssuePaths] issues as `<kind> <path> <reason>`
+  /// (paths are field names and indexes by construction of the validators).
+  /// Never any plugin-supplied text.
+  void _logDropped(
+    String pluginId,
+    String entryPoint,
+    List<ContractIssue> issues,
+    int omitted,
+  ) {
+    final sink = _log;
+    if (sink == null) return;
+    final byReason = <String, int>{};
+    for (final i in issues) {
+      byReason.update(i.reason.code, (n) => n + 1, ifAbsent: () => 1);
+    }
+    final total = issues.length + omitted;
+    sink.add(
+      PluginLogEntry(
+        pluginId: pluginId,
+        time: _now(),
+        level: PluginLogLevel.warn,
+        message:
+            '$entryPoint result: $total item(s) or field(s) dropped or cut',
+        fields: {
+          'total': total,
+          'byReason': byReason,
+          'first': [
+            for (final i in issues.take(gatewayLoggedIssuePaths)) i.message,
+          ],
+          'omitted': omitted,
+        },
+        entryPoint: entryPoint,
+        fromHost: true,
+      ),
+    );
+  }
+
+  void _registerSecrets(String pluginId, DownloadDescriptor descriptor) {
+    final registry = secrets;
+    if (registry == null) return;
+    final key = descriptor.contentKey;
+    if (key != null) {
+      registry.addBytes(pluginId, key.key);
+      final iv = key.iv;
+      if (iv != null) registry.addBytes(pluginId, iv);
+    }
+    for (final file in descriptor.files) {
+      final iv = file.iv;
+      if (iv != null) registry.addBytes(pluginId, iv);
+      for (final value in file.headers.values) {
+        registry.add(pluginId, value);
+      }
+    }
+  }
+}

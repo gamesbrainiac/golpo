@@ -148,6 +148,19 @@ const Duration pluginFaultWindow = Duration(minutes: 10);
 /// equal `GOLPO_QJS_MAX_VALUE_ITEMS`.
 const int maxPluginValueItems = 5000;
 
+/// Longest search text, author or narrator the app may pass to a plugin
+/// (`PluginGateway.search`, task 4.4): 256 characters. The spec sets no
+/// number; it matches the longest opaque id so one bound covers every string
+/// argument.
+const int maxGatewayQueryChars = 256;
+
+/// Longest title of a metadata lookup: the contract's own title limit (300)
+/// bounds what the app sends as it bounds what a plugin returns.
+const int maxGatewayMetadataTitleChars = 300;
+
+/// Longest author name of a metadata lookup (the contract's person limit).
+const int maxGatewayMetadataPersonChars = 200;
+
 /// Most host requests one call may have outstanding (sent to a host service
 /// and not yet answered). Must equal `GOLPO_QJS_MAX_HOST_PENDING`; beyond it
 /// the shim rejects the plugin's promise with reason `host-call-limit`, and

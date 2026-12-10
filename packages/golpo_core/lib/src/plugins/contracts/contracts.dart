@@ -27,3 +27,5 @@ export 'contract_text.dart'
 export 'contract_url.dart' show checkContractUrl;
 export 'download_descriptor.dart';
 export 'progress_entry.dart';
+export 'text_download_descriptor.dart';
+export 'text_item.dart';

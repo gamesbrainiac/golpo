@@ -91,4 +91,19 @@ abstract final class ContractLimits {
   /// A descriptor whose `expiresAt` is this close (or past) must be
   /// refreshed with `getDownload` before a transfer starts (spec: 60 s).
   static const descriptorRefreshMargin = Duration(seconds: 60);
+
+  /// Most items kept from one `searchTexts` page; later ones are dropped.
+  static const maxTextSearchItems = 100;
+
+  /// Most `formats` entries of one text item that are looked at; later ones
+  /// are reported as one `too-many` truncation (the format set has three
+  /// members, so more can only be repeats or junk).
+  static const maxTextFormatEntries = 16;
+
+  /// Longest `label` of a text format entry.
+  static const textFormatLabelMaxLength = 100;
+
+  /// Largest `sizeBytes` of a text file: 100 MB, taken as 100 MiB
+  /// (100 * 1024 * 1024); the spec does not say which megabyte.
+  static const maxTextDownloadBytes = 104857600;
 }

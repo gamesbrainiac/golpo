@@ -33,6 +33,15 @@ enum PluginFaultReason {
   /// A capability's required entry point is absent or not a function.
   missingEntryPoint('missing-entry-point'),
 
+  /// The host refused a download descriptor (contract validation, spec
+  /// "Download descriptor contract"): an off-allowlist URL, a bad size and so
+  /// on.
+  invalidDescriptor('invalid-descriptor'),
+
+  /// A content key named a cipher the host does not implement (spec
+  /// "Content-key descriptors").
+  unsupportedCipher('unsupported-cipher'),
+
   /// The worker isolate died or the engine reported an unexpected state.
   /// Not named by the spec, which reports any host-detected violation as
   /// `plugin-fault`; this reason tells it apart in logs.
