@@ -1,0 +1,28 @@
+{
+  "id": "org.golpo.openlibrary",
+  "name": "Open Library",
+  "version": "0.1.0",
+  "author": {
+    "name": "Golpo"
+  },
+  "description": "Book descriptions, authors, dates and covers from the Open Library catalogue, to enrich imported books. Metadata only: no search, no downloads, no account.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "metadata"
+  ],
+  "permissions": {
+    "network": [
+      "openlibrary.org",
+      "covers.openlibrary.org"
+    ],
+    "secureStorage": false
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": ""
+  },
+  "icon": {
+    "file": "icon.svg",
+    "sha256": "1c16e1c81749966516f06d1f35ff3a15b9ed0642fe0c519a2560beeb1e264c51"
+  }
+}

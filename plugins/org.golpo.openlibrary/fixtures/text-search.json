@@ -1,0 +1,273 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Dracula&author=Bram%20Stoker&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "numFound": 192,
+            "start": 0,
+            "numFoundExact": true,
+            "docs": [
+              {
+                "key": "/works/OL85892W",
+                "title": "Dracula",
+                "author_name": [
+                  "Bram Stoker"
+                ],
+                "first_publish_year": 1897,
+                "cover_i": 12216503,
+                "language": [
+                  "fre",
+                  "cat",
+                  "pol",
+                  "dut",
+                  "tur",
+                  "gle",
+                  "chi",
+                  "eng",
+                  "por",
+                  "ita",
+                  "rus",
+                  "glg",
+                  "spa",
+                  "hun",
+                  "alb",
+                  "ger"
+                ],
+                "publisher": [
+                  "Pluma y Papel",
+                  "Dover Publications",
+                  "Classic Books"
+                ],
+                "isbn": [
+                  "9798494381354",
+                  "9798714128783"
+                ]
+              },
+              {
+                "key": "/works/OL85889W",
+                "title": "Dracula's Guest and Other Weird Stories",
+                "author_name": [
+                  "Bram Stoker",
+                  "Bram Stoker",
+                  "Bram Bram Stoker"
+                ],
+                "first_publish_year": 1937,
+                "cover_i": 2039484,
+                "language": [
+                  "eng"
+                ],
+                "publisher": [
+                  "Kessinger Publishing",
+                  "The Perfect Library",
+                  "Jarrolds"
+                ],
+                "isbn": [
+                  "9781975675004",
+                  "197383717X"
+                ]
+              },
+              {
+                "key": "/works/OL85875W",
+                "title": "Bram Stoker's Dracula omnibus",
+                "author_name": [
+                  "Bram Stoker",
+                  "Mary Shelley",
+                  "Robert Louis Stevenson"
+                ],
+                "first_publish_year": 1897,
+                "cover_i": 8028797,
+                "language": [
+                  "fre",
+                  "gle",
+                  "por",
+                  "ger",
+                  "ita",
+                  "rum",
+                  "spa",
+                  "eng"
+                ],
+                "publisher": [
+                  "Atlantic Editions",
+                  "Chartwell Books",
+                  "Archibald Constable and Co."
+                ],
+                "isbn": [
+                  "1546857737",
+                  "9781502351296"
+                ]
+              },
+              {
+                "key": "/works/OL14930024W",
+                "title": "Dracula / Sign of Four",
+                "author_name": [
+                  "Anne Collins",
+                  "Margaret Tarner",
+                  "Bram Stoker"
+                ],
+                "first_publish_year": 1897,
+                "cover_i": 1738960,
+                "language": [
+                  "ger",
+                  "fre",
+                  "spa",
+                  "kor",
+                  "heb",
+                  "hun",
+                  "lat",
+                  "eng",
+                  "chi"
+                ],
+                "publisher": [
+                  "Saddleback Educational Publishing, Incorporated",
+                  "Golgotha Press",
+                  "Berkley"
+                ],
+                "isbn": [
+                  "9788441411982",
+                  "9798496719735"
+                ]
+              },
+              {
+                "key": "/works/OL85864W",
+                "title": "Dracula's guest, and other weird stories",
+                "author_name": [
+                  "Bram Stoker",
+                  "Washington Irving",
+                  "Saki"
+                ],
+                "first_publish_year": 1914,
+                "cover_i": 8369722,
+                "language": [
+                  "eng"
+                ],
+                "publisher": [
+                  "Penguin Books",
+                  "Brand: Bloomsbury UK",
+                  "Michael O'Mara Books"
+                ],
+                "isbn": [
+                  "1484858603",
+                  "9781537506432"
+                ]
+              },
+              {
+                "key": "/works/OL14956445W",
+                "title": "Dracula (Oxford Playscripts)",
+                "author_name": [
+                  "Bram Stoker"
+                ],
+                "first_publish_year": 2003,
+                "cover_i": 2331263,
+                "publisher": [
+                  "Oxford University Press"
+                ],
+                "isbn": [
+                  "0198318987",
+                  "9780198318989"
+                ]
+              },
+              {
+                "key": "/works/OL5737377W",
+                "title": "Dracula (adaptation)",
+                "author_name": [
+                  "Jack Kelly",
+                  "Bram Stoker"
+                ],
+                "first_publish_year": 1989,
+                "cover_i": 876978,
+                "language": [
+                  "eng"
+                ],
+                "publisher": [
+                  "Waldman Publishing Corp.",
+                  "Baronet Books",
+                  "Baronet"
+                ],
+                "isbn": [
+                  "159679240X",
+                  "9780866118729"
+                ]
+              },
+              {
+                "key": "/works/OL14956444W",
+                "title": "Dracula (Mystery Theatre (Monterey))",
+                "author_name": [
+                  "Bram Stoker",
+                  "Mary Shelley",
+                  "John Paul Riquelme"
+                ],
+                "first_publish_year": 1940,
+                "cover_i": 2921098,
+                "language": [
+                  "eng",
+                  "ita",
+                  "spa"
+                ],
+                "publisher": [
+                  "Sterling Publishing Co., Inc.",
+                  "Concord Theatricals",
+                  "CreateSpace Independent Publishing Platform"
+                ],
+                "isbn": [
+                  "1470116553",
+                  "9781974532353"
+                ]
+              },
+              {
+                "key": "/works/OL41799837W",
+                "title": "Dracula",
+                "author_name": [
+                  "Bram Stoker"
+                ],
+                "first_publish_year": 2018,
+                "language": [
+                  "eng"
+                ],
+                "publisher": [
+                  "CreateSpace Independent Publishing Platform"
+                ],
+                "isbn": [
+                  "9781724714404",
+                  "9781729551530"
+                ]
+              },
+              {
+                "key": "/works/OL21591261W",
+                "title": "Drácula",
+                "author_name": [
+                  "Bram Stoker",
+                  "Danide",
+                  "Núria Pradas"
+                ],
+                "first_publish_year": 1972,
+                "cover_i": 10385450,
+                "language": [
+                  "por"
+                ],
+                "publisher": [
+                  "Minerva",
+                  "Presença",
+                  "Europa-América"
+                ],
+                "isbn": [
+                  "9721035289",
+                  "9788483088159"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

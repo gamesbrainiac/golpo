@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/works/OL85892W.json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "key": "/works/OL85892W",
+            "title": "Dracula",
+            "description": {
+              "type": "/type/text",
+              "value": "In the story, a couple and their friends are tormented by Count Dracula—a supernatural, blood-drinking entity bound by a contagious curse—who intends to leave his secluded castle in Transylvania for the bustling London of the 19th century. With the help of Professor Van Helsing, the group sets out to confront the undead, despite all the dangers such an offensive will entail."
+            },
+            "covers": [
+              12216503,
+              106193,
+              1861096,
+              8235526,
+              1861101,
+              962193,
+              884165,
+              295392,
+              869688,
+              103272
+            ],
+            "authors": [
+              {
+                "author": {
+                  "key": "/authors/OL31727A"
+                },
+                "type": {
+                  "key": "/type/author_role"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

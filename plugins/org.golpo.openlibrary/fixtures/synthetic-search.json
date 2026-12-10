@@ -1,0 +1,134 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Synthetic%20Sparse%20Record&author=Test%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "numFound": 1,
+            "start": 0,
+            "numFoundExact": true,
+            "docs": [
+              {
+                "key": "/works/OL99990002W",
+                "title": "Synthetic Sparse Record",
+                "author_name": [
+                  "Test Author"
+                ],
+                "first_publish_year": 2001
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Synthetic%20Cover%20Record&author=Test%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "numFound": 1,
+            "start": 0,
+            "numFoundExact": true,
+            "docs": [
+              {
+                "key": "/works/OL99990003W",
+                "title": "Synthetic Cover Record",
+                "author_name": [
+                  "Test Author"
+                ],
+                "first_publish_year": 2002,
+                "cover_i": 8739161,
+                "language": [
+                  "eng"
+                ],
+                "publisher": [
+                  "Synthetic Press"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Synthetic%20No%20Cover%20Record&author=Test%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "numFound": 1,
+            "start": 0,
+            "numFoundExact": true,
+            "docs": [
+              {
+                "key": "/works/OL99990004W",
+                "title": "Synthetic No Cover Record",
+                "author_name": [
+                  "Test Author"
+                ],
+                "first_publish_year": 2003,
+                "language": [
+                  "eng"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Synthetic%20Weak%20Match&author=Unknown%20Writer&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "numFound": 1,
+            "start": 0,
+            "numFoundExact": true,
+            "docs": [
+              {
+                "key": "/works/OL99990005W",
+                "title": "A Different Tale Entirely",
+                "author_name": [
+                  "Someone Else"
+                ],
+                "first_publish_year": 1950,
+                "language": [
+                  "eng"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

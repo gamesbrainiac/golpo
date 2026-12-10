@@ -1,0 +1,15 @@
+{
+  "name": "org.golpo.openlibrary",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "validate": "golpo-plugin validate",
+    "build": "golpo-plugin build",
+    "pack": "golpo-plugin pack",
+    "sign:dev": "sh scripts/sign-dev.sh"
+  },
+  "devDependencies": {
+    "@golpo/plugin-sdk": "file:../../packages/plugin_sdk",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Synthetic%20Cached%20Lookup&author=Test%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "numFound": 1,
+            "start": 0,
+            "numFoundExact": true,
+            "docs": [
+              {
+                "key": "/works/OL99990006W",
+                "title": "Synthetic Cached Lookup",
+                "author_name": [
+                  "Test Author"
+                ],
+                "first_publish_year": 2004,
+                "cover_i": 8739162
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Synthetic%20Cached%20Lookup&author=Test%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "failure": {
+        "reason": "offline"
+      }
+    }
+  ]
+}

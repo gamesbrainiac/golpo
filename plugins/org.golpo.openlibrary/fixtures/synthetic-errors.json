@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Synthetic%20Rate%20Limited%20120&author=Test%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "content-type": "text/plain",
+          "retry-after": "120"
+        },
+        "body": "Too Many Requests"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Synthetic%20Server%20Error&author=Test%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 503,
+        "headers": {
+          "content-type": "text/plain"
+        },
+        "body": "Service Unavailable"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=Synthetic%20Uncached%20Offline&author=Test%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "failure": {
+        "reason": "offline"
+      }
+    }
+  ]
+}

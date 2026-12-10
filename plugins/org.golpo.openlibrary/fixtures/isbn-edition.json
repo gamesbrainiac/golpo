@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/isbn/9780141439846.json"
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "content-type": "text/html",
+          "location": "https://openlibrary.org/books/OL10416488M.json"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/books/OL10416488M.json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "title": "Dracula",
+            "authors": [
+              {
+                "key": "/authors/OL31727A"
+              }
+            ],
+            "publish_date": "2003",
+            "publishers": [
+              "Penguin Books"
+            ],
+            "languages": [
+              {
+                "key": "/languages/eng"
+              }
+            ],
+            "covers": [
+              10541361,
+              -1
+            ],
+            "works": [
+              {
+                "key": "/works/OL85892W"
+              }
+            ],
+            "isbn_13": [
+              "9780141439846"
+            ],
+            "key": "/books/OL10416488M"
+          }
+        }
+      }
+    }
+  ]
+}

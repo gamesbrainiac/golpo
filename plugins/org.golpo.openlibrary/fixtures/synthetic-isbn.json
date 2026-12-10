@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/isbn/9780000000019.json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "title": "Synthetic Description Object",
+            "authors": [
+              {
+                "key": "/authors/OL99990001A"
+              }
+            ],
+            "publish_date": "2010",
+            "publishers": [
+              "Synthetic Press"
+            ],
+            "languages": [
+              {
+                "key": "/languages/eng"
+              }
+            ],
+            "isbn_13": [
+              "9780000000019"
+            ],
+            "works": [
+              {
+                "key": "/works/OL99990001W"
+              }
+            ],
+            "key": "/books/OL99990001M"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/works/OL99990001W.json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "key": "/works/OL99990001W",
+            "title": "Synthetic Description Object",
+            "description": {
+              "type": "/type/text",
+              "value": "A synthetic description given as an object with a value field."
+            },
+            "authors": [
+              {
+                "author": {
+                  "key": "/authors/OL99990001A"
+                },
+                "type": {
+                  "key": "/type/author_role"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

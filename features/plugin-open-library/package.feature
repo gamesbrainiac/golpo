@@ -9,7 +9,6 @@ Feature: Open Library package and permissions
     When the Open Library package is validated by the app and the SDK
     Then both accept the Open Library package as first-party with only the metadata capability
 
-  @wip @REF-302
   Scenario: No source capability
     Given the Open Library plugin is loaded on the harness
     When the host looks for Open Library among the plugins that can search or download

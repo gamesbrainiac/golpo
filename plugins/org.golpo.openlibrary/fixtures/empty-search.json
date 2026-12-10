@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://openlibrary.org/search.json?title=zzz-no-such-book&author=Nobody%20Atall&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "numFound": 0,
+            "start": 0,
+            "numFoundExact": true,
+            "num_found": 0,
+            "documentation_url": "https://openlibrary.org/dev/docs/api/search",
+            "q": "",
+            "offset": null,
+            "docs": []
+          }
+        }
+      }
+    }
+  ]
+}
