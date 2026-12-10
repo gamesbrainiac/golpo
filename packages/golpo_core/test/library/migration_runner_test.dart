@@ -405,6 +405,7 @@ void main() {
     test('a second prepare waits for a running migration', () async {
       await createV1(path);
       final release = Completer<void>();
+      final started = Completer<void>();
       final events = <String>[];
       final migrations = LibraryMigrations(
         targetVersion: 2,
@@ -414,6 +415,7 @@ void main() {
             name: 'slow',
             apply: (db) async {
               events.add('step started');
+              started.complete();
               await release.future;
               await db.execute('CREATE TABLE slow (x)');
               events.add('step done');
@@ -428,6 +430,10 @@ void main() {
         events.add('second done');
         return o;
       });
+      // Wait for the step itself, not for a fixed time: under load the backup
+      // before the step can take longer than any short delay. The extra pause
+      // then gives the second prepare time to finish if it wrongly did not wait.
+      await started.future.timeout(const Duration(seconds: 30));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(events, ['step started']);
       release.complete();
