@@ -4,10 +4,27 @@ import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing.dart' show BackendCall;
 import 'package:material_ui/material_ui.dart';
 
 import 'library_harness.dart';
 import 'shell_harness.dart';
+
+/// What a scenario noted about the running player before it rotated.
+class PlayerSnapshot {
+  PlayerSnapshot({
+    required this.calls,
+    required this.position,
+    required this.playerElement,
+  });
+
+  /// The audio backend's calls so far.
+  final List<BackendCall> calls;
+  final Duration position;
+
+  /// The element of the player widget (a rebuilt route makes a new one).
+  final Element playerElement;
+}
 
 /// What a player-ui scenario has said about its book so far.
 class PlayerScenario {
@@ -23,6 +40,9 @@ class PlayerScenario {
 
   /// Whether the book is seeded, loaded and playing.
   bool loaded = false;
+
+  /// The player as it was before the device rotated.
+  PlayerSnapshot? beforeRotation;
 
   /// The held scrubber drag (finger down, not released), if any.
   TestGesture? scrubDrag;
@@ -107,4 +127,21 @@ Future<void> ensurePlayerOpen(WidgetTester tester) async {
   if (find.byKey(playerCoverKey).evaluate().isNotEmpty) return;
   await tester.tap(find.byKey(miniPlayerOpenKey));
   await tester.pumpAndSettle();
+}
+
+/// Checks the landscape arrangement: the cover is in the left half, the
+/// titles, transport controls and four-control row are right of it, in
+/// reading order from top to bottom, and the close control is still there.
+void expectCoverLeftControlsRight(WidgetTester tester) {
+  final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+  final cover = tester.getRect(find.byKey(playerCoverKey));
+  expect(cover.right, lessThan(window.width / 2), reason: 'cover on the left');
+  final tops = <double>[];
+  for (final key in [playerTitleKey, playerPlayPauseKey, playerSpeedKey]) {
+    final rect = tester.getRect(find.byKey(key));
+    expect(rect.left, greaterThanOrEqualTo(cover.right), reason: '$key');
+    tops.add(rect.top);
+  }
+  expect(tops, orderedEquals([...tops]..sort()), reason: 'reading order');
+  expect(find.byKey(playerCloseKey), findsOneWidget);
 }

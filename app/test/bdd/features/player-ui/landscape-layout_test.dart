@@ -17,6 +17,6 @@ void main() {
       await theCoverSitsOnTheLeftTheControlsOnTheRightAndPlaybackIsNotInterrupted(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

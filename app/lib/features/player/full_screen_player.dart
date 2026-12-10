@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/features/player/speed_sheet.dart';
+import 'package:golpo/shell/shell_layout.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,8 +43,31 @@ final playerCoverBytesProvider = FutureProvider.autoDispose
       return ref.watch(coverFileReaderProvider)(location);
     });
 
-/// The full-screen player, portrait layout: close control, cover, title,
-/// author, chapter button, the scrubber, transport controls and the row of four controls.
+/// Widest the player's content gets in portrait (a tablet held upright).
+const double _portraitMaxContentWidth = 560;
+
+/// Biggest cover edge: phones in portrait, wider portrait windows, landscape.
+const double _phoneCoverMax = 320;
+const double _portraitTabletCoverMax = 400;
+const double _landscapeCoverMax = 440;
+
+/// Widest the controls column gets in landscape, so the controls do not
+/// stretch across a 1280 point window.
+const double _landscapeControlsMaxWidth = 520;
+
+/// Width from which a portrait window gets the bigger cover.
+const double _tabletCoverWidth = 600;
+
+/// The full-screen player: close control, cover, title, author, chapter
+/// button, the scrubber, transport controls and the row of four controls.
+///
+/// The parts are sections that two arrangements place: portrait (a centred
+/// column, at most [_portraitMaxContentWidth] wide) and landscape (cover on
+/// the left, titles and every control on the right in a column of at most
+/// [_landscapeControlsMaxWidth], scrolling when the window is short). The
+/// arrangement follows the window size ([ShellLayout.isLandscape]). Every
+/// section keeps a global key, so turning the device moves the same widgets and
+/// their state (an unfinished scrubber drag, for example) with them.
 ///
 /// The four controls open sheets that later tasks build (speed picker
 /// PLY-305, sleep timer, bookmarks, output picker PLY-703). Until then each
@@ -79,52 +104,55 @@ class FullScreenPlayer extends ConsumerWidget {
         Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
     final state = ref.watch(playbackStateProvider).value;
     final engine = ref.watch(playbackEngineProvider).value;
+    final landscape = ShellLayout.isLandscape(MediaQuery.sizeOf(context));
+    final close = Padding(
+      padding: const EdgeInsets.all(GolpoSpacing.md),
+      child: _IconTap(
+        key: playerCloseKey,
+        icon: Icons.keyboard_arrow_down,
+        label: 'Close player',
+        onPressed: () {
+          if (context.canPop()) context.pop();
+        },
+      ),
+    );
     return _SwipeDownToClose(
       child: Scaffold(
         backgroundColor: palette.ground,
         body: SafeArea(
-          child: Column(
-            children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Padding(
-                  padding: const EdgeInsets.all(GolpoSpacing.md),
-                  child: _IconTap(
-                    key: playerCloseKey,
-                    icon: Icons.keyboard_arrow_down,
-                    label: 'Close player',
-                    onPressed: () {
-                      if (context.canPop()) context.pop();
-                    },
-                  ),
+          child: (state == null || engine == null || state.bookId == null)
+              ? Column(
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: close,
+                    ),
+                    const Expanded(child: SizedBox.shrink()),
+                  ],
+                )
+              : _PlayerBody(
+                  state: state,
+                  engine: engine,
+                  landscape: landscape,
+                  close: close,
+                  onOpenChapters: onOpenChapters,
+                  onOpenSpeed: onOpenSpeed,
+                  onOpenSleepTimer: onOpenSleepTimer,
+                  onOpenBookmarks: onOpenBookmarks,
+                  onOpenOutput: onOpenOutput,
                 ),
-              ),
-              if (state == null || engine == null || state.bookId == null)
-                const Expanded(child: SizedBox.shrink())
-              else
-                Expanded(
-                  child: _PlayerBody(
-                    state: state,
-                    engine: engine,
-                    onOpenChapters: onOpenChapters,
-                    onOpenSpeed: onOpenSpeed,
-                    onOpenSleepTimer: onOpenSleepTimer,
-                    onOpenBookmarks: onOpenBookmarks,
-                    onOpenOutput: onOpenOutput,
-                  ),
-                ),
-            ],
-          ),
         ),
       ),
     );
   }
 }
 
-class _PlayerBody extends ConsumerWidget {
+class _PlayerBody extends ConsumerStatefulWidget {
   const _PlayerBody({
     required this.state,
     required this.engine,
+    required this.landscape,
+    required this.close,
     required this.onOpenChapters,
     required this.onOpenSpeed,
     required this.onOpenSleepTimer,
@@ -134,6 +162,8 @@ class _PlayerBody extends ConsumerWidget {
 
   final PlaybackState state;
   final PlaybackEngine engine;
+  final bool landscape;
+  final Widget close;
   final VoidCallback? onOpenChapters;
   final VoidCallback? onOpenSpeed;
   final VoidCallback? onOpenSleepTimer;
@@ -141,9 +171,25 @@ class _PlayerBody extends ConsumerWidget {
   final VoidCallback? onOpenOutput;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PlayerBody> createState() => _PlayerBodyState();
+}
+
+class _PlayerBodyState extends ConsumerState<_PlayerBody> {
+  // One key per section: the arrangement may change (rotation) but a section
+  // keeps its element and state.
+  final _coverKey = GlobalKey(debugLabel: 'player cover section');
+  final _titlesKey = GlobalKey(debugLabel: 'player titles section');
+  final _scrubberKey = GlobalKey(debugLabel: 'player scrubber section');
+  final _transportKey = GlobalKey(debugLabel: 'player transport section');
+  final _controlsKey = GlobalKey(debugLabel: 'player controls section');
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    final state = widget.state;
+    final engine = widget.engine;
+    final landscape = widget.landscape;
     final book = state.book;
     final title = book?.title ?? state.error?.bookTitle ?? 'Loading…';
     final author = book?.author;
@@ -152,38 +198,27 @@ class _PlayerBody extends ConsumerWidget {
     final coverBytes = location == null
         ? null
         : ref.watch(playerCoverBytesProvider(location)).value;
-    final chapterIndex = state.chapterIndex;
     final hasChapters = state.chapterCount > 1;
+    final width = MediaQuery.sizeOf(context).width;
+    final coverMax = landscape
+        ? _landscapeCoverMax
+        : width >= _tabletCoverWidth
+        ? _portraitTabletCoverMax
+        : _phoneCoverMax;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: GolpoSpacing.screenPadding,
+    final cover = KeyedSubtree(
+      key: _coverKey,
+      child: _CoverSection(
+        title: title,
+        coverBytes: coverBytes,
+        maxSide: coverMax,
       ),
+    );
+    final titles = KeyedSubtree(
+      key: _titlesKey,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: GolpoSpacing.md),
-          LayoutBuilder(
-            builder: (context, box) {
-              final side = box.maxWidth.clamp(0.0, 320.0);
-              return Semantics(
-                container: true,
-                image: true,
-                label: 'Cover of $title',
-                excludeSemantics: true,
-                child: SizedBox(
-                  key: playerCoverKey,
-                  width: side,
-                  height: side,
-                  child: BookCover(
-                    title: title,
-                    imageBytes: coverBytes,
-                    size: side,
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: GolpoSpacing.huge),
           Text(
             title,
             key: playerTitleKey,
@@ -210,41 +245,231 @@ class _PlayerBody extends ConsumerWidget {
             _ChapterButton(
               title: chapterTitle,
               onPressed:
-                  onOpenChapters ??
+                  widget.onOpenChapters ??
                   () => unawaited(showChapterListSheet(context)),
             ),
           ],
-          const SizedBox(height: GolpoSpacing.huge),
-          PlayerScrubber(state: state, engine: engine),
-          const SizedBox(height: GolpoSpacing.huge),
-          _Transport(
-            state: state,
-            engine: engine,
-            hasChapters: hasChapters,
-            chapterIndex: chapterIndex,
-          ),
-          const SizedBox(height: GolpoSpacing.huge),
-          _ControlRow(
-            speedLabel: PlaybackSpeed.of(state.speed).label,
-            onOpenSpeed:
-                onOpenSpeed ?? () => unawaited(showSpeedSheet(context)),
-            onOpenSleepTimer: onOpenSleepTimer,
-            onOpenBookmarks: onOpenBookmarks,
-            onOpenOutput: onOpenOutput,
-          ),
-          if (state.error != null) ...[
-            const SizedBox(height: GolpoSpacing.xxl),
-            Text(
-              state.error!.message ?? 'Playback stopped because of an error.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            ),
-          ],
-          const SizedBox(height: GolpoSpacing.huge),
         ],
       ),
+    );
+    final scrubber = KeyedSubtree(
+      key: _scrubberKey,
+      child: PlayerScrubber(state: state, engine: engine),
+    );
+    final transport = KeyedSubtree(
+      key: _transportKey,
+      child: _Transport(
+        state: state,
+        engine: engine,
+        hasChapters: hasChapters,
+        chapterIndex: state.chapterIndex,
+      ),
+    );
+    final controls = KeyedSubtree(
+      key: _controlsKey,
+      child: _ControlRow(
+        speedLabel: PlaybackSpeed.of(state.speed).label,
+        onOpenSpeed:
+            widget.onOpenSpeed ?? () => unawaited(showSpeedSheet(context)),
+        onOpenSleepTimer: widget.onOpenSleepTimer,
+        onOpenBookmarks: widget.onOpenBookmarks,
+        onOpenOutput: widget.onOpenOutput,
+      ),
+    );
+    final errorText = state.error == null
+        ? null
+        : Text(
+            state.error!.message ?? 'Playback stopped because of an error.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          );
+
+    if (landscape) {
+      return _LandscapeArrangement(
+        close: widget.close,
+        cover: cover,
+        titles: titles,
+        scrubber: scrubber,
+        transport: transport,
+        controls: controls,
+        error: errorText,
+      );
+    }
+    return Column(
+      children: [
+        Align(alignment: AlignmentDirectional.centerStart, child: widget.close),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: GolpoSpacing.screenPadding,
+              ),
+              // Content shorter than the window (a tablet) sits in the middle.
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: _portraitMaxContentWidth,
+                    ),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: GolpoSpacing.md),
+                        cover,
+                        const SizedBox(height: GolpoSpacing.huge),
+                        titles,
+                        const SizedBox(height: GolpoSpacing.huge),
+                        scrubber,
+                        const SizedBox(height: GolpoSpacing.huge),
+                        transport,
+                        const SizedBox(height: GolpoSpacing.huge),
+                        controls,
+                        if (errorText != null) ...[
+                          const SizedBox(height: GolpoSpacing.xxl),
+                          errorText,
+                        ],
+                        const SizedBox(height: GolpoSpacing.huge),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The cover, square, no bigger than [maxSide] and no bigger than the room
+/// it is given (both ways when the height is bounded, as in landscape).
+class _CoverSection extends StatelessWidget {
+  const _CoverSection({
+    required this.title,
+    required this.coverBytes,
+    required this.maxSide,
+  });
+
+  final String title;
+  final Uint8List? coverBytes;
+  final double maxSide;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        var room = box.maxWidth;
+        if (box.maxHeight.isFinite && box.maxHeight < room) {
+          room = box.maxHeight;
+        }
+        final side = room.clamp(0.0, maxSide);
+        return Semantics(
+          container: true,
+          image: true,
+          label: 'Cover of $title',
+          excludeSemantics: true,
+          child: SizedBox(
+            key: playerCoverKey,
+            width: side,
+            height: side,
+            child: BookCover(title: title, imageBytes: coverBytes, size: side),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Landscape: the close control and the cover on the left (the slot a later
+/// companion-text pane may take over), titles, scrubber, transport and the
+/// four-control row on the right. The right column is at most
+/// [_landscapeControlsMaxWidth] wide, centred, and scrolls when the window is
+/// too short for it; the close control sits in the left pane, so it stays
+/// reachable then.
+class _LandscapeArrangement extends StatelessWidget {
+  const _LandscapeArrangement({
+    required this.close,
+    required this.cover,
+    required this.titles,
+    required this.scrubber,
+    required this.transport,
+    required this.controls,
+    required this.error,
+  });
+
+  final Widget close;
+  final Widget cover;
+  final Widget titles;
+  final Widget scrubber;
+  final Widget transport;
+  final Widget controls;
+  final Widget? error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            children: [
+              Align(alignment: AlignmentDirectional.centerStart, child: close),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    GolpoSpacing.screenPadding,
+                    0,
+                    GolpoSpacing.screenPadding,
+                    GolpoSpacing.screenPadding,
+                  ),
+                  child: Center(child: cover),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: GolpoSpacing.screenPadding,
+                vertical: GolpoSpacing.xxl,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: math.max(0, box.maxHeight - 2 * GolpoSpacing.xxl),
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: _landscapeControlsMaxWidth,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(child: titles),
+                        const SizedBox(height: GolpoSpacing.huge),
+                        scrubber,
+                        const SizedBox(height: GolpoSpacing.huge),
+                        transport,
+                        const SizedBox(height: GolpoSpacing.huge),
+                        controls,
+                        if (error != null) ...[
+                          const SizedBox(height: GolpoSpacing.xxl),
+                          error!,
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

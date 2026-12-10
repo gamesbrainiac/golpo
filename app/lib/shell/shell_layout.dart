@@ -30,7 +30,11 @@ abstract final class ShellLayout {
   ///   a bar keeps the full width for the two-column list.
   /// - A narrow multi-window pane (taller than wide): bar.
   static bool useRail(Size size) =>
-      size.width > size.height || size.width >= wideWindowWidth;
+      isLandscape(size) || size.width >= wideWindowWidth;
+
+  /// Whether a window of [size] is landscape (wider than it is tall). The
+  /// full-screen player uses it to put the cover left and the controls right.
+  static bool isLandscape(Size size) => size.width > size.height;
 
   /// The number of columns of a list laid out in [availableWidth].
   ///
