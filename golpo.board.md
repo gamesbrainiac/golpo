@@ -174,6 +174,9 @@ agents:
   plg-422: { model: opus, role: builder }
   plg-408: { model: opus, role: builder }
   ref-108: { model: opus, role: builder }
+  plg-417: { model: opus, role: builder }
+  ref-106: { model: sonnet, role: builder }
+  plg-114: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -4229,17 +4232,21 @@ Log:
 - 2026-12-09T18:31:45Z lead: done
 
 ### PLG-114 Implement the unpacked-source adapter in `packages/golpo_plugin_host/lib/src/install/unpacked_source.dart`: relative-bundle-name rules (`package.bundle-path-invalid`, `package.bundle-other-host`, `package.bundle-missing`), shared 5 MB / 256 KB budgets, and staging output identical to the archive reader
-status: backlog
+status: ready
 depends: PLG-113, PLG-107
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, plugin package format and verification
+updated: 2026-12-10T12:11:10Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.14. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/unpacked_source_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T12:11:10Z lead: moved to ready
 
 ### PLG-115 Enforce the mandatory `bundle.sha256` (`package.hash-missing`, `package.hash-mismatch`) and run signature, canonical-form and API-version checks on unpacked staging before any bundle parse, with fixtures in `tools/plugin-fixtures/`
 status: backlog
@@ -5228,12 +5235,12 @@ Log:
 ### PLG-408 Implement `host.auth.openSignIn` with the `SignInPresenter` interface: system auth session when no cookies are requested, otherwise an isolated non-persistent in-app web view with domain bar, no script channels, callback interception and named-cookie capture limited to the manifest's `permissions.signIn` hosts; `host.auth` installed only for account plugins; per-flavour, per-plugin `host.auth.callbackUrl`; accessible sheet
 status: doing
 agent: plg-408
-lease: 2026-12-10T12:48:53Z
+lease: 2026-12-10T13:03:34Z
 depends: PLG-407, PLG-118
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
-updated: 2026-12-10T12:03:53Z
+updated: 2026-12-10T12:18:34Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.8. Model tier: opus.
 
@@ -5247,6 +5254,8 @@ Log:
 - 2026-12-10T11:53:11Z plg-408: heartbeat
 - 2026-12-10T11:59:48Z plg-408: heartbeat
 - 2026-12-10T12:03:53Z plg-408: heartbeat
+- 2026-12-10T12:13:27Z plg-408: heartbeat
+- 2026-12-10T12:18:34Z plg-408: heartbeat
 
 ### PLG-409 Implement rate-limit back-off per entry point and mapping of each error code to host behaviour and plain-text, truncated, attributed user messages
 status: backlog
@@ -5400,17 +5409,24 @@ Log:
 - 2026-12-10T10:46:50Z plg-416: done
 
 ### PLG-417 Contract security tests for texts: descriptor with a content key, off-allowlist URL, mismatched or unknown format, two files, oversize size, price on a text item, and a hostile `searchTexts` (loop, 3 MB output, 10,000 items)
-status: backlog
+status: doing
+agent: plg-417
+lease: 2026-12-10T12:57:51Z
 depends: PLG-416, PLG-213
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
+updated: 2026-12-10T12:12:51Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.17. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/texts_abuse_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T12:11:10Z lead: moved to ready
+- 2026-12-10T12:12:51Z plg-417: claimed
 
 ### PLG-418 Document `searchTexts` and `getTextDownload` in `packages/golpo_plugin_host/doc/host-api-v1.md` and turn the texts @plugin-host-api scenarios green
 status: backlog
@@ -7345,17 +7361,24 @@ Log:
 - 2026-12-10T11:42:31Z ref-105: done
 
 ### REF-106 Implement `golpo-plugin validate` with the app's manifest rules, error codes and one-pass reporting, running the shared manifest and allowlist vectors
-status: backlog
+status: doing
+agent: ref-106
+lease: 2026-12-10T12:57:55Z
 depends: REF-105, PLG-103, PLG-104, PLG-118
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-10T12:12:55Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npx vitest run test/validate.test.ts passes all shared vectors
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T12:11:10Z lead: moved to ready
+- 2026-12-10T12:12:55Z ref-106: claimed
 
 ### REF-107 Implement `golpo-plugin build`: deterministic esbuild single-file bundle, banned-import and eval checks, size limit, `bundle.sha256` update
 status: backlog
@@ -7371,24 +7394,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-108 Implement RFC 8785 canonical JSON, ed25519 `keygen` and `sign` with owner-only key files, env-secret input and no key echo
-status: doing
+status: done
 agent: ref-108
-lease: 2026-12-10T12:32:51Z
 depends: REF-102, PLG-105, PLG-108
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-10T11:47:51Z
+updated: 2026-12-10T12:26:44Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.8. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/sign.test.ts passes JCS test vectors and the key-hygiene cases
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/sign.test.ts passes JCS test vectors and the key-hygiene cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T11:46:56Z lead: moved to ready
 - 2026-12-10T11:47:51Z ref-108: claimed
+- 2026-12-10T12:12:13Z ref-108: heartbeat
+- 2026-12-10T12:21:20Z ref-108: heartbeat
+- 2026-12-10T12:26:43Z ref-108: checked acceptance item 1
+- 2026-12-10T12:26:43Z ref-108: checked acceptance item 2
+- 2026-12-10T12:26:43Z ref-108: JCS + strict reader, keygen/sign via node:crypto, canonical.json vectors, both-way agreement with app; feature 9697007, merge a332744; make check green
+- 2026-12-10T12:26:44Z ref-108: done
 
 ### REF-109 Implement `golpo-plugin pack` and `verify` producing and checking the `.golpo` layout with the app's error codes and the `--allow-unsigned` flag
 status: backlog
