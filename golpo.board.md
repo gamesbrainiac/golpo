@@ -155,6 +155,9 @@ agents:
   plg-410: { model: sonnet, role: builder }
   plg-503: { model: opus, role: builder }
   plg-310: { model: sonnet, role: builder }
+  plg-411: { model: sonnet, role: builder }
+  plg-510: { model: sonnet, role: builder }
+  plg-506: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -5204,17 +5207,24 @@ Log:
 - 2026-12-10T08:23:29Z plg-410: done
 
 ### PLG-411 Add a well-behaved conformance fixture plugin implementing every entry point, and a conformance test that drives it through the gateway
-status: backlog
+status: doing
+agent: plg-411
+lease: 2026-12-10T09:28:35Z
 depends: PLG-406, PLG-407, PLG-410
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
+updated: 2026-12-10T08:43:35Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/gateway/conformance_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T08:42:20Z lead: moved to ready
+- 2026-12-10T08:43:35Z plg-411: claimed
 
 ### PLG-412 Contract security tests: off-allowlist file URL, custom cipher or function in descriptor, acquire without confirmation, token reuse on retry, ownership claimed from search results, price availability or non-credit acquire method, markup in error messages, script injection attempts during sign-in
 status: backlog
@@ -5437,25 +5447,28 @@ Log:
 - 2026-12-10T07:56:26Z plg-502: done
 
 ### PLG-503 Implement the shipped revocation-list loader (no registry client in v1, design D18): `assets/trust/revoked.json` signed by the first-party key, signature check, sequence-based rollback rejection and last-good persistence
-status: doing
+status: done
 agent: plg-503
-lease: 2026-12-10T09:13:16Z
 depends: PLG-502
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-10T08:28:16Z
+updated: 2026-12-10T08:41:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.3. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/trust/revocation_list_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/trust/revocation_list_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T08:13:07Z lead: moved to ready
 - 2026-12-10T08:14:22Z plg-503: claimed
 - 2026-12-10T08:28:16Z plg-503: heartbeat
+- 2026-12-10T08:41:47Z plg-503: checked acceptance item 1
+- 2026-12-10T08:41:47Z plg-503: checked acceptance item 2
+- 2026-12-10T08:41:47Z plg-503: revocation list loader: commit 542a478 + merge 70627b4 on worktree-agent-afb9a290eee530f5a; plugin feature v5 (renumber to 6 if PLG-504 lands first)
+- 2026-12-10T08:41:47Z plg-503: done
 
 ### PLG-504 Implement the installer pipeline (source → staging → validate → classify trust → consent hook → atomic commit to `plugin_installs` and `plugins/<id>/<version>/`) with zero residue on cancel
 status: done
@@ -5483,11 +5496,12 @@ Log:
 - 2026-12-10T08:35:42Z plg-504: done
 
 ### PLG-505 Implement bundled first-party plugin seeding on first launch and "Restore built-in plugins", using a fixture plugin until `add-reference-plugins` supplies real ones
-status: backlog
+status: ready
 depends: PLG-504
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
+updated: 2026-12-10T08:42:20Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.5. Model tier: sonnet.
 
@@ -5495,18 +5509,28 @@ Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/bundled_test.dart
 - [ ] `make check` passes
 
+Log:
+- 2026-12-10T08:42:20Z lead: moved to ready
+
 ### PLG-506 Implement the update path shared by bundled-version, link and same-id installs: pinned-key match, unsigned never replacing signed, downgrade refusal, and permission-diff computation (including sign-in domains) that holds the old version until re-consent
-status: backlog
+status: doing
+agent: plg-506
+lease: 2026-12-10T09:29:17Z
 depends: PLG-502, PLG-504
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
+updated: 2026-12-10T08:44:17Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.6. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/update_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T08:42:20Z lead: moved to ready
+- 2026-12-10T08:44:17Z plg-506: claimed
 
 ### PLG-507 Apply revocations from the shipped list at launch, persist them, and lock the plugin as disabled with the reason
 status: backlog
@@ -5548,17 +5572,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-510 Add the compile-time `GOLPO_STORE_SAFE` policy constant, gate every install source except the bundled plugins, and read it from the flavour defines of add-open-distribution
-status: backlog
+status: doing
+agent: plg-510
+lease: 2026-12-10T09:28:38Z
 depends: PLG-504
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, trust revocation and install pipeline
+updated: 2026-12-10T08:43:38Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test -DGOLPO_STORE_SAFE=true test/install/safe_mode_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T08:42:20Z lead: moved to ready
+- 2026-12-10T08:43:38Z plg-510: claimed
 
 ### PLG-511 Trust security tests: tampered and rolled-back revocation list, unsigned package over a signed plugin's id, update signed by a different key, forged rotation statement, silent permission escalation, removal wipe completeness, safe-mode bypass via shared file and deep link
 status: backlog
