@@ -3,6 +3,7 @@ import { aboutRoutes } from './about.ts';
 import { accountRoutes } from './account.ts';
 import { adminRoutes } from './admin.ts';
 import { catalogueRoutes } from './catalogue.ts';
+import { downloadRoutes } from './downloads.ts';
 import { healthRoutes } from './health.ts';
 import { libraryRoutes } from './library.ts';
 import { oauthRoutes } from './oauth.ts';
@@ -17,6 +18,7 @@ export const routeModules: readonly RouteModule[] = [
   accountRoutes,
   adminRoutes,
   catalogueRoutes,
+  downloadRoutes,
   oauthRoutes,
   purchaseRoutes,
   tokenRoutes,

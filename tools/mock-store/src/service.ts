@@ -1,4 +1,5 @@
 import type { Config } from './config.ts';
+import type { ContentProtection } from './content/index.ts';
 import type { Route } from './http/router.ts';
 import type { Store } from './state/store.ts';
 
@@ -6,6 +7,8 @@ import type { Store } from './state/store.ts';
 export interface Service {
   readonly store: Store;
   readonly config: Config;
+  /** Content keys, IVs, encryption and signed URLs (REF-410), keyed with the master secret. */
+  readonly content: ContentProtection;
   /** Package version, reported by /about. */
   readonly version: string;
 }

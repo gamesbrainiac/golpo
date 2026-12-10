@@ -90,6 +90,9 @@ export const serviceLifecycle = {
     if (process.env.MOCK_STORE_URL) return;
     const { createApp } = await import(pathToFileURL(join(mockStoreDir, 'src/app.ts')).href);
     const options = { port: 0, host: '127.0.0.1', controlToken: config().controlToken };
+    // REF-410: a configured content secret makes keys, IVs and digests reproducible across runs (random otherwise).
+    const { parseContentSecret } = await import(pathToFileURL(join(mockStoreDir, 'src/content/index.ts')).href);
+    if (process.env.MOCK_STORE_CONTENT_SECRET) options.contentSecret = parseContentSecret(process.env.MOCK_STORE_CONTENT_SECRET);
     if (spawnSync('openssl', ['version']).status === 0) {
       const dir = mkdtempSync(join(tmpdir(), 'golpo-mock-store-pki-'));
       const gen = spawnSync('sh', [join(mockStoreDir, 'pki/gen.sh'), '--out', dir], { encoding: 'utf8' });

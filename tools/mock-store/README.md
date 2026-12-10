@@ -11,8 +11,8 @@ The same statement is served by `/about` (and, in a later task, a header on lice
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases and the library (tasks REF-402, REF-404 to REF-409). Downloads, licence,
-faults, packages and the podman image arrive in tasks REF-410 onward (openspec change
+Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases, the library and content protection with encrypted downloads (tasks REF-402, REF-404 to REF-410). The licence,
+faults, packages and the podman image arrive in tasks REF-411 onward (openspec change
 `add-reference-plugins`, group 4).
 
 ## Run
@@ -43,6 +43,7 @@ npm --prefix tools/mock-store run typecheck
 | `MOCK_STORE_TLS_KEY` | `pki/server.key` | Its private key (PEM). |
 | `MOCK_STORE_INSECURE_HTTP` | unset | `1` serves plain HTTP instead of HTTPS (explicit opt-in for tests; cannot be combined with the two variables above). |
 | `MOCK_STORE_MAX_BODY_BYTES` | `1048576` | Largest accepted request body (413 above it). |
+| `MOCK_STORE_CONTENT_SECRET` | random per process | Master secret of content protection: 64 to 256 hex digits (32 to 128 bytes). Set it for reproducible keys, IVs and digests; never logged. See Content protection. |
 
 ## TLS and the development CA
 
@@ -92,14 +93,16 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 | `GET /v1/purchases/:id` | bearer | The caller's own purchase (same body as the 201), see Library. |
 | `GET /v1/library` | bearer | The caller's owned titles, paged, see Library. |
 | `GET /v1/library/:id` | bearer | Entitlement check for one title, see Library. |
+| `GET\|HEAD /v1/downloads/:purchaseId/:quality/:chapter` | signed URL (no bearer) | Encrypted chapter file with ranges, see Content protection. |
 | `POST /admin/reset` | `x-control-token` | `200 {"status":"reset"}`: state returns to the seed, faults cleared. |
+| `POST /admin/config` | `x-control-token` | `{"downloadUrlTtlSeconds": n}` sets the download URL lifetime, see Content protection. |
 
 Errors always have the body `{"error": "<code>", "message": "<text>"}`: `not-found` (404),
 `method-not-allowed` (405, with `Allow`), `unsupported-media-type` (415), `invalid-json` (400),
 `payload-too-large` (413), `unauthorized` (401, admin token missing or wrong), `admin-disabled` (403),
 `internal-error` (500). Catalogue codes: `unknown-marketplace`, `invalid-limit`, `invalid-query`,
 `invalid-parameter` (unknown or repeated query name), `invalid-page-token` (all 400), `title-not-found`,
-`title-not-available` (404), `range-not-satisfiable` (416). Library codes: `not-entitled` (403), `purchase-not-found` (404).
+`title-not-available` (404), `range-not-satisfiable` (416). Library codes: `not-entitled` (403), `purchase-not-found` (404). Download codes: `url-invalid`, `url-expired` (403).
 
 ## Catalogue (task REF-404)
 
@@ -311,6 +314,128 @@ per-purchase key input) or throws `404 title-not-found` (unknown id) or `403 not
 `requireAccount`. `findEntitlement(state, accountId, titleId)` returns the purchase or undefined and
 `ownedPurchases(state, accountId)` lists an account's purchases; never filter `state.purchases` by hand.
 
+## Content protection (task REF-410)
+
+Purchased audio is delivered **encrypted** with AES-256-CTR under a key that belongs to one purchase, over
+short-lived signed URLs fetched **without** a bearer token (the app's download manager fetches them directly, with
+range requests to resume). The licence endpoint that hands out the key and URLs is task REF-411; everything it
+needs is exported from `src/content/` (see "For the licence task" below). The construction follows design D8 and
+the app's download descriptor (`packages/golpo_plugin_host/doc/host-api-v1.md` section 4.8,
+`packages/golpo_core/lib/src/plugins/contracts/download_descriptor.dart`), which wins wherever the two differ.
+
+**Master secret.** `MOCK_STORE_CONTENT_SECRET` (64 to 256 hex digits, 32 to 128 bytes) or, when unset, 32 random
+bytes per process (so keys, IVs and URLs change on every restart). Set it for reproducible runs. It is never logged,
+never in a response, and `ContentProtection` keeps it in a private field (`util.inspect` and `JSON.stringify` show
+`[redacted]`). `createApp({ contentSecret })` takes it as a `Buffer` in tests.
+
+**Derivation** (`src/content/derive.ts`): HKDF-SHA-256 (RFC 5869, node's `hkdfSync`), salt the UTF-8 bytes of
+`golpo-mock-store hkdf salt v1`, `info` = the length-prefixed encoding of a list of strings (each field is a 16-bit
+big-endian byte length followed by its UTF-8 bytes, so no two lists encode alike):
+
+| Output | `info` fields | Length |
+| --- | --- | --- |
+| Content key of a purchase | `golpo-mock-aes/v1`, `content-key`, accountId, titleId, purchaseId | 32 bytes |
+| IV prefix of a purchase | `golpo-mock-aes/v1`, `iv-prefix`, accountId, titleId, purchaseId | 4 bytes |
+| URL signing key (one per service) | `golpo-mock-aes/v1`, `file-url-signing` | 32 bytes |
+
+Purchase ids are random (`pur_` + 96 bits), so two accounts buying the same title get different keys, IVs and
+ciphertext. One key serves both qualities and every chapter of a purchase (the app's descriptor has one key per
+book); the IVs keep the files apart.
+
+**IV and counter layout** (`src/content/cipher.ts`). The IV is the app's full 16 byte initial counter block,
+incremented as one 128-bit big-endian integer per 16 byte block (also node's and OpenSSL's `aes-256-ctr`):
+
+```text
+bytes 0..3   IV prefix (per purchase)
+byte  4      quality: 1 standard, 2 high
+bytes 5..7   chapter index, 0-based, 24-bit big-endian
+bytes 8..15  block counter, starts at 0
+```
+
+No two files of a purchase share a counter block: files are at most 2^36 bytes (the app's `maxDownloadBytes`), so
+at most 2^32 blocks, and the low 64 bits never carry into bytes 0..7, which differ between any two files of a
+purchase (quality, chapter). The 128-bit counter never wraps. Files of other purchases use other keys. The tests
+check the layout, the carry behaviour of node's cipher and the disjointness at the largest size.
+
+**Encryption at any offset.** The plain chapter MP3 (generated, see Catalogue) is encrypted on the fly: for a range
+starting at byte `a` the cipher starts at counter block `IV + floor(a / 16)` and discards `a % 16` keystream bytes,
+so nothing before `a` is encrypted. Output is produced in 64 KiB chunks. The same purchase and file always give the
+same bytes (resume works across requests, fresh URLs and, with a configured secret, restarts).
+
+**Digests and sizes.** `sizeBytes` and `sha256` describe the **ciphertext**, the bytes the download route serves
+(the app's descriptor checks the transferred bytes; CTR adds no tag, so the size equals the plain size). They are
+computed by hashing the encrypted chunks as they are produced and remembered per purchase and file. The plain
+digest is the catalogue's `audioSha256` (standard) or `chapters[].audio.<quality>.sha256`.
+
+**Signed URLs** (`src/content/signed-url.ts`). Relative, on the store's own origin, like `coverPath`:
+
+```text
+/v1/downloads/<purchaseId>/<quality>/<chapter>?expires=<ms since epoch>&sig=<43 base64url characters>
+```
+
+`chapter` counts from 1 like the catalogue's `index`. `sig` = HMAC-SHA-256(URL signing key, lengthPrefixed(
+`golpo-mock-aes/v1`, `file-url`, `GET`, path, purchaseId, quality, chapter, expires)). Lifetime:
+`settings.downloadUrlTtlSeconds`, default 600 s (spec), on the injectable clock; expired when `now >= expires`.
+
+**`GET|HEAD /v1/downloads/:purchaseId/:quality/:chapter`** (no bearer; an `Authorization` header is ignored, it
+neither replaces nor spoils the signature):
+
+| Status | Code | When |
+| --- | --- | --- |
+| 403 | `url-invalid` | missing, malformed, altered or foreign signature; any changed path segment or `expires`; a missing, repeated or extra query parameter; a non-canonical spelling. Nothing says which part failed |
+| 403 | `url-expired` | authentic URL past its expiry (only reported after the signature verified) |
+| 403 | `not-entitled` | authentic, live URL whose purchase no longer exists (after a reset; the store has no refunds) |
+| 416 | `range-not-satisfiable` | `Content-Range: bytes */<size>` |
+| 200 / 206 | | ciphertext, `application/octet-stream` |
+
+Checks run in that order: query and path shape, HMAC (`timingSafeEqual` over 32 byte buffers), expiry, purchase,
+then the file is encrypted. Ranges: one `bytes=a-b`, `bytes=a-` or `bytes=-n` gives 206 with `Content-Range`
+(`b` past the end is clipped, `-n` larger than the file is the whole file); a first byte at or past the end, `b < a`
+or `-0` give 416; several ranges, other units and malformed values are ignored (200, whole file), as on the sample
+route. Every answer has an exact `Content-Length`, `Accept-Ranges: bytes`, a strong `ETag` (the ciphertext SHA-256 in
+quotes: the same for every URL of one purchase and file, different between purchases and files), `Cache-Control:
+private, no-store`, `Referrer-Policy: no-referrer` and `nosniff`. `If-Range` honours the range only when it equals
+the ETag exactly (a weak tag or a date gives 200 with the whole file). HEAD answers the same headers without a body.
+The request log has the path only (purchase id, quality, chapter), never `expires` or `sig`.
+
+**`POST /admin/config`** (`x-control-token`): JSON `{ "downloadUrlTtlSeconds": 1..86400 }` sets the lifetime of
+URLs issued from then on; answers `200 { downloadUrlTtlSeconds }`, `400 invalid-request` for anything else. Reset
+restores 600.
+
+### For the licence task (REF-411)
+
+```ts
+const { account } = requireAccount(store, req);
+const purchase = requireEntitlement(store.state, account, titleId);
+const title = store.state.titles.find((t) => t.id === titleId)!;
+const c = service.content.licenceContent(purchase, title, 'standard', store.clock(), store.state.settings.downloadUrlTtlSeconds);
+// c = { scheme: 'aes-256-ctr', key, perFile: true, quality, expiresAt (ms),
+//       files: [{ chapterIndex, quality, url, sizeBytes, sha256, iv, mimeType: 'audio/mpeg' }] }
+```
+
+Lower-level: `contentKeyFor(purchase)`, `ivFor(purchase, file)`, `encryptedFileInfo(purchase, title, file)`
+(`{ sizeBytes, sha256, iv }`), `signedFileUrl(purchase, file, now, ttlSeconds)` (`{ url, expiresAt }`), with
+`file = { quality, chapterIndex }` (0-based). Key and IVs are canonical standard base64 (the app refuses anything
+else); the same every time, only the URLs are fresh. Deliver `standard` quality: the catalogue's `audioSha256` is
+the standard file's. The plugin maps the licence one to one onto the app's descriptor: `contentKey = { scheme, key,
+perFile: true }` and per file `{ url: <store origin> + url, sizeBytes, sha256, iv, mimeType }`, `expiresAt` as RFC
+3339. Keys must stay out of every other response, header and log line.
+
+**How a client decrypts** (worked example, `test/vectors/golpo-mock-aes.json`): with master secret
+`000102...1f` and purchase `{ id: pur_0123456789abcdef01234567, accountId: u-reader, titleId: dracula }`, the
+content key and the IV of each case are given there, with 100 bytes of plain text (00 01 ... 63), the ciphertext and
+seek cases. In node:
+
+```js
+const d = createDecipheriv('aes-256-ctr', Buffer.from(key, 'base64'), Buffer.from(iv, 'base64'));
+const plain = Buffer.concat([d.update(ciphertext), d.final()]);
+// resume at byte a: IV + floor(a / 16) as a 128-bit big-endian integer, then drop a % 16 bytes of output
+```
+
+The vector file is regenerated with `UPDATE_VECTORS=1 npm test -- crypto` (a test fails when it is stale);
+`packages/golpo_core/test/plugins/mock_store_vectors_test.dart` validates its descriptor with the app's own
+validator, and the app's decryptor (add-search-and-downloads task 3.9, SRD-309) should decrypt its cases.
+
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 
 Task REF-401's provisional paths and names are kept unless noted: `/healthz`, `/about`, `/v1/titles`,
@@ -318,7 +443,7 @@ Task REF-401's provisional paths and names are kept unless noted: `/healthz`, `/
 `/admin/faults`, `/admin/reset`, `/admin/config`; control header `x-control-token`; error body
 `{"error": code, "message": text}` as above (OAuth endpoints use `error_description` instead of `message`); client id `org.golpo.mockstore`. Task REF-407 kept every name in `WIRE` (`/oauth/token`,
 `/oauth/revoke`, `grant_type`, `code`, `code_verifier`, `redirect_uri`, `client_id`, `refresh_token`, `access_token`).
-REF-409 kept `/v1/library` and the item field `titleId`; the purchase date is `purchasedAt`; page token query name `pageToken`. Later tasks record further decisions here.
+REF-409 kept `/v1/library` and the item field `titleId`; the purchase date is `purchasedAt`; page token query name `pageToken`. REF-410 added `/v1/downloads/...` (signed, query `expires` and `sig`), the codes `url-invalid` and `url-expired`, and `POST /admin/config` with `downloadUrlTtlSeconds` (the name the BDD step already used). Later tasks record further decisions here.
 
 ## Seed (`seed/`)
 
@@ -347,6 +472,7 @@ src/service.ts       Service (store, config, version) and the RouteModule type
 src/http/            router (404 and 405), strict JSON and size-limited body reading, errors, control token guard
 src/state/           seed loading and validation, in-memory Store with reset and the injectable Clock
 src/routes/          one module per feature; index.ts lists them
+src/content/         content protection: key derivation, AES-256-CTR, signed URLs, ranges (REF-410)
 seed/                seed JSON
 test/                vitest
 ```

@@ -29,3 +29,11 @@ export function requireEntitlement(state: MockState, account: Pick<Account, 'id'
   if (!purchase) throw new HttpError(403, 'not-entitled', 'the account does not own this title');
   return purchase;
 }
+
+/**
+ * The purchase with this id, whoever owns it, or undefined. Only for the signed download route, where the verified
+ * URL signature (not a bearer token) already binds the request to this purchase.
+ */
+export function purchaseById(state: MockState, purchaseId: string): Purchase | undefined {
+  return state.purchases.find((p) => p.id === purchaseId);
+}

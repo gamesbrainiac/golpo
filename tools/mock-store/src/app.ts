@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { configFromEnv, packageDir } from './config.ts';
 import type { Config } from './config.ts';
+import { ContentProtection } from './content/index.ts';
 import { HttpError, errorBody } from './http/errors.ts';
 import { sendJson } from './http/json.ts';
 import { Router } from './http/router.ts';
@@ -73,7 +74,8 @@ export function createApp(options: AppOptions = {}): App {
   const config: Config = { ...defaults, ...stripUndefined(overrides) };
   const seed = givenSeed ?? loadSeed(config.seedDir);
   const store = new Store(seed, clock);
-  const service: Service = { store, config, version: packageVersion() };
+  const content = config.contentSecret ? new ContentProtection(config.contentSecret) : ContentProtection.random();
+  const service: Service = { store, config, content, version: packageVersion() };
 
   const router = new Router();
   for (const module of [...routeModules, ...extraModules]) router.add(...module(service));

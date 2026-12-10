@@ -1,5 +1,6 @@
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseContentSecret } from './content/index.ts';
 import { DEFAULT_MAX_BODY_BYTES } from './http/json.ts';
 
 export const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,6 +16,11 @@ export interface Config {
   /** Server certificate (PEM) and private key (PEM). Both set means HTTPS; both null means plain HTTP (opt-in, see configFromEnv). */
   tlsCertFile: string | null;
   tlsKeyFile: string | null;
+  /**
+   * Master secret of content protection (keys, IVs, URL signatures), from MOCK_STORE_CONTENT_SECRET (hex). Null
+   * means 32 random bytes per process. Secret: never log or serve it.
+   */
+  contentSecret: Buffer | null;
 }
 
 export const DEFAULT_HOST = '127.0.0.1';
@@ -50,5 +56,6 @@ export function configFromEnv(env: Readonly<Record<string, string | undefined>> 
     maxBodyBytes: integer('MOCK_STORE_MAX_BODY_BYTES', env['MOCK_STORE_MAX_BODY_BYTES'], DEFAULT_MAX_BODY_BYTES, 1, 64 * 1024 * 1024),
     tlsCertFile: insecure ? null : (cert ?? DEFAULT_TLS_CERT_FILE),
     tlsKeyFile: insecure ? null : (key ?? DEFAULT_TLS_KEY_FILE),
+    contentSecret: env['MOCK_STORE_CONTENT_SECRET'] ? parseContentSecret(env['MOCK_STORE_CONTENT_SECRET']) : null,
   };
 }
