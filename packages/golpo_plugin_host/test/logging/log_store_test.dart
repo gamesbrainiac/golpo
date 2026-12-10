@@ -112,6 +112,7 @@ void main() {
       'plugin_kv',
       'plugin_key_pins',
       'plugin_cookies',
+      'plugin_installs',
     ]);
     expect(registry.features.single.backupSections, isEmpty);
   });

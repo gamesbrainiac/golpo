@@ -1,0 +1,686 @@
+/// The plugin installer (task 5.4 of add-plugin-runtime; design D6, D9,
+/// D10, D14, D15; plugin-management spec, "Install from URL, QR code or
+/// file", "Pre-install consent summary", "Installing a plugin id that is
+/// already installed", "Unsupported API version handling", "App Store-safe
+/// mode"; threats T10, T11, T16).
+///
+/// [PluginInstaller.install] runs one package through explicit stages
+/// ([InstallStage]) and returns a typed [InstallOutcome]; an expected
+/// refusal is never an exception:
+///
+/// 0. **Source gate.** In App Store-safe mode only bundled sources are
+///    accepted; any other source is refused before it is read
+///    ([SourceNotAllowed]), so nothing is staged.
+/// 1. **Stage.** A fresh `staging/install-<random>/` (mode 0700) is created
+///    under the root lock and owned by this install. The source stream is
+///    read by the archive reader, which refuses it as soon as more than
+///    `maxArchiveBytes` arrive (declared sizes are never trusted), and
+///    extracts into its own `golpo-staging-<random>/` inside. Nothing from
+///    the package is written anywhere else before commit.
+/// 2. **Validate.** Archive layout, manifest, hashes and signature
+///    (`ArchiveReader`, `PackageVerifier`, unchanged), then API
+///    compatibility against the host ([ApiIncompatibleRefused]), then the id
+///    and version as directory names ([UnsafeInstallPath]), then policy: the
+///    trust level re-derived from the shipped first-party keys must be
+///    allowed ([TrustNotAllowed]) and the bundle must not be revoked
+///    ([PackageRevoked]).
+/// 3. **Trust.** The trust store compares the signer with the id's pin;
+///    refusals become [PublisherRefused]. If the id is already installed the
+///    package belongs to the update path (task 5.6): the injected
+///    [UpdateHandler] gets it with the staging still in place, or, without
+///    one, [AlreadyInstalled] is returned. A fresh install never inherits an
+///    installed plugin's data.
+/// 4. **Consent.** The [ConsentHook] gets an immutable [ConsentRequest].
+///    Only [ConsentDecision.accept] continues; a decline, an exception, no
+///    answer within the timeout, or cancellation is [InstallCancelled].
+/// 5. **Commit**, under the root lock (see below): [Installed].
+///
+/// **Zero residue.** The install's staging directory is deleted on every
+/// exit path (`finally`), including exceptions and cancellation. Before the
+/// row commits, a failure deletes `plugins/<id>/` (safe: under the lock
+/// with no row for the id, everything there is residue), and the database
+/// transaction writes the row and the pin together or not at all. Nothing
+/// else is written: no storage, settings or logs exist for a plugin that
+/// never ran.
+///
+/// **Commit order and crash recovery.** Under the root lock:
+///
+/// 1. no `plugin_installs` row for the id, or [InstallConflict];
+/// 2. id and version re-checked as path segments; no other entry of
+///    `plugins/` equal to the id ignoring case, or [InstallPathCollision];
+/// 3. `plugins/<id>/` removed if present (residue) and created fresh (0700);
+/// 4. every staged file fsynced (`RandomAccessFile.flush`), then the staged
+///    directory renamed to `plugins/<id>/<version>/` (one atomic rename on
+///    one volume);
+/// 5. the committed directory re-listed and re-hashed: exactly the staged
+///    files, regular files only, each with the hash the reader recorded
+///    ([InstallFailure.filesChanged] otherwise);
+/// 6. one database transaction inserts the row and commits the pin
+///    (`TrustStore.commit` runs as a nested transaction, a savepoint, so a
+///    [PinConflictException] rolls back the row too).
+///
+/// The row is the commit point: a plugin is loaded only from its row
+/// (`InstalledPluginStore`). A crash before step 6 commits leaves files
+/// without a row, which [PluginInstaller.recover] deletes at the next start
+/// (old state). A crash after it leaves the complete new state. `dart:io`
+/// cannot fsync a directory, so after a power loss right after commit the
+/// rename might not be durable while the row is: recovery then reports the
+/// row as damaged (its directory is missing), the plugin is not loaded and
+/// reinstall is offered; a half-installed plugin can never be loaded because
+/// every load re-hashes the files against the row.
+///
+/// **Concurrency.** One lock per root directory, shared by every installer
+/// in the isolate, covers staging-directory creation, commit and recovery.
+/// Staging, validation and consent run outside it, so installs of different
+/// ids proceed independently and only their short commits are serialised.
+/// Of two installs of one id, the first to commit wins and the other gets
+/// [InstallConflict]. The app must use one isolate for installs.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:golpo_core/golpo_core.dart';
+
+import '../policy.dart';
+import '../trust/first_party_keys.dart';
+import '../trust/trust_store.dart';
+import 'archive_reader.dart';
+import 'consent_request.dart';
+import 'install_layout.dart';
+import 'install_outcome.dart';
+import 'install_source.dart';
+import 'installed_plugins.dart';
+import 'package_integrity.dart';
+import 'package_verifier.dart';
+import 'publisher_keys.dart';
+
+/// Whether a package whose bundle hashes to [bundleSha256] is revoked (the
+/// shipped revocation list of task 5.3 lists package hashes as well as
+/// keys; revoked keys are the trust store's `isRevoked`).
+typedef PackageRevocationCheck = bool Function(String bundleSha256);
+
+/// Observes each stage before it runs (audit logging and tests). The
+/// install waits for the returned future; an exception aborts the install
+/// like any other failure, with everything not yet committed removed.
+typedef InstallStageObserver = Future<void> Function(InstallStage stage);
+
+/// Takes over a package whose id is already installed (the update path,
+/// task 5.6). Runs while the verified package is still staged; the
+/// installer removes the staging afterwards unless the handler moved it.
+typedef UpdateHandler = Future<InstallOutcome> Function(UpdateCandidate c);
+
+/// A verified package for an installed id, handed to the [UpdateHandler].
+final class UpdateCandidate {
+  const UpdateCandidate({
+    required this.installed,
+    required this.package,
+    required this.trust,
+    required this.decision,
+    required this.source,
+    required this.consent,
+    required this.cancellation,
+  });
+
+  /// The installed plugin.
+  final InstalledPlugin installed;
+
+  /// The offered package, verified and still staged.
+  final VerifiedPackage package;
+
+  /// The offered package's trust level.
+  final TrustLevel trust;
+
+  /// The pin decision (accepted; refusals never reach the handler).
+  final PinAccepted decision;
+
+  final InstallSource source;
+  final ConsentHook consent;
+  final InstallCancellation cancellation;
+}
+
+/// Lets the caller cancel an install. Cancellation is honoured until the
+/// commit starts renaming files; after that the install completes.
+final class InstallCancellation {
+  final _done = Completer<void>();
+
+  /// Cancels the install (idempotent).
+  void cancel() {
+    if (!_done.isCompleted) _done.complete();
+  }
+
+  bool get isCancelled => _done.isCompleted;
+
+  /// Completes when [cancel] is called.
+  Future<void> get whenCancelled => _done.future;
+}
+
+/// What [PluginInstaller.recover] did.
+final class RecoveryReport {
+  RecoveryReport({
+    required List<String> removed,
+    required List<String> damaged,
+    required List<String> orphanPins,
+  }) : removed = List.unmodifiable(removed),
+       damaged = List.unmodifiable(damaged),
+       orphanPins = List.unmodifiable(orphanPins);
+
+  /// Entries deleted, relative to the root with `/` separators: leftover
+  /// staging directories and directories under `plugins/` without a row.
+  final List<String> removed;
+
+  /// Installed plugin ids whose row is invalid or whose directory is
+  /// missing: `damaged`, not loaded, reinstall offered.
+  final List<String> damaged;
+
+  /// Plugin ids with a key pin but no install row (reported, never deleted:
+  /// a pin only ever protects).
+  final List<String> orphanPins;
+
+  bool get isClean => removed.isEmpty && damaged.isEmpty && orphanPins.isEmpty;
+
+  @override
+  String toString() =>
+      'RecoveryReport(removed: $removed, damaged: $damaged, '
+      'orphanPins: $orphanPins)';
+}
+
+/// Installs plugin packages into an injected root directory and the library
+/// database (feature `plugin` at version 5 or later).
+final class PluginInstaller {
+  /// [root] must exist. [storeSafe] is the App Store-safe mode flag (task
+  /// 5.10 supplies the compile-time constant).
+  PluginInstaller({
+    required LibraryDatabase db,
+    required this.trustStore,
+    required Directory root,
+    required this.storeSafe,
+    DateTime Function()? clock,
+    this.hostApi = hostSupportedApi,
+    this.consentTimeout = installConsentTimeout,
+    this.isPackageRevoked,
+    this.onUpdate,
+    this.onStage,
+  }) : _db = db,
+       layout = InstallLayout(root),
+       installed = InstalledPluginStore(db),
+       _clock = clock ?? DateTime.now {
+    _state = _rootStates.putIfAbsent(layout.root.path, _RootState.new);
+  }
+
+  final LibraryDatabase _db;
+
+  /// Pins and the first-party keys.
+  final TrustStore trustStore;
+
+  /// The directories under the root.
+  final InstallLayout layout;
+
+  /// The install records.
+  final InstalledPluginStore installed;
+
+  /// App Store-safe mode: only bundled, first-party packages.
+  final bool storeSafe;
+
+  /// The plugin API the host supports.
+  final HostApiSupport hostApi;
+
+  final DateTime Function() _clock;
+
+  /// How long the consent hook may take before the install is cancelled.
+  final Duration consentTimeout;
+
+  /// Revoked package hashes (task 5.3); null: none.
+  final PackageRevocationCheck? isPackageRevoked;
+
+  /// The update path for an installed id (task 5.6); null: the install
+  /// returns [AlreadyInstalled].
+  final UpdateHandler? onUpdate;
+
+  /// Stage observer (audit logging, tests).
+  final InstallStageObserver? onStage;
+  late final _RootState _state;
+
+  /// Installs the package from [source], asking [consent] before anything
+  /// is committed.
+  Future<InstallOutcome> install(
+    InstallSource source, {
+    required ConsentHook consent,
+    InstallCancellation? cancellation,
+  }) async {
+    final cancel = cancellation ?? InstallCancellation();
+    if (storeSafe && source.kind != InstallSourceKind.bundled) {
+      return SourceNotAllowed(source.kind);
+    }
+    var stage = InstallStage.staging;
+    Directory? stagingRoot;
+    try {
+      await _enter(stage);
+      if (cancel.isCancelled) return InstallCancelled(_cancelled, stage);
+      final root = await _state.lock.run(() async {
+        await layout.ensure();
+        final dir = await layout.stagingDir.createTemp('install-');
+        _state.activeStaging.add(dir.path);
+        return dir;
+      });
+      stagingRoot = root;
+
+      final StagedPackage staged;
+      try {
+        staged = await ArchiveReader(stagingBase: root)
+            .readStream(_guarded(source.open(), cancel));
+      } on PackageException catch (e) {
+        return PackageInvalid(e.errors);
+      } on _Cancelled {
+        return InstallCancelled(_cancelled, stage);
+      } on _SourceUnreadable {
+        return PackageInvalid(const [
+          PackageError(
+            PackageErrorCode.packageUnreadable,
+            detail: 'the package source could not be read',
+          ),
+        ]);
+      }
+
+      stage = InstallStage.validating;
+      await _enter(stage);
+      if (cancel.isCancelled) return InstallCancelled(_cancelled, stage);
+      final VerifiedPackage verified;
+      try {
+        verified = await PackageVerifier(keyring: trustStore.firstParty.keyring)
+            .verify(staged);
+      } on PackageException catch (e) {
+        return PackageInvalid(e.errors);
+      }
+      final manifest = verified.manifest;
+      if (checkApiCompatibility(manifest.apiVersion, host: hostApi)
+          case ApiIncompatible(:final error)) {
+        return ApiIncompatibleRefused(error);
+      }
+      final version = manifest.version.toString();
+      if (_pathProblem(manifest.id, version) case final refused?) {
+        return refused;
+      }
+      final trust = classifyPackageTrust(verified.trust, trustStore.firstParty);
+      if (!isTrustAllowed(trust, storeSafe: storeSafe)) {
+        return TrustNotAllowed(trust);
+      }
+      if (isPackageRevoked?.call(verified.hashes.bundle) ?? false) {
+        return PackageRevoked(verified.hashes.bundle);
+      }
+
+      stage = InstallStage.trust;
+      await _enter(stage);
+      if (cancel.isCancelled) return InstallCancelled(_cancelled, stage);
+      final PinAccepted decision;
+      final InstalledPlugin? existing;
+      try {
+        switch (await trustStore.evaluatePackage(verified)) {
+          case final PinRefused refused:
+            return PublisherRefused(refused);
+          case final PinAccepted accepted:
+            decision = accepted;
+        }
+        existing = await installed.byId(manifest.id);
+      } on TrustStoreCorruptionException {
+        return InstallFailed(InstallFailure.corruptRecord, stage);
+      } on InstalledPluginCorruptionException {
+        return InstallFailed(InstallFailure.corruptRecord, stage);
+      }
+      if (existing != null) {
+        final handler = onUpdate;
+        if (handler == null) {
+          return AlreadyInstalled(
+            installed: existing,
+            decision: decision,
+            packageVersion: manifest.version,
+          );
+        }
+        return await handler(
+          UpdateCandidate(
+            installed: existing,
+            package: verified,
+            trust: trust,
+            decision: decision,
+            source: source,
+            consent: consent,
+            cancellation: cancel,
+          ),
+        );
+      }
+
+      stage = InstallStage.consent;
+      await _enter(stage);
+      if (cancel.isCancelled) return InstallCancelled(_cancelled, stage);
+      final request = ConsentRequest.of(
+        manifest: manifest,
+        trust: trust,
+        signer: verified.trust.publisherKey,
+        source: source,
+      );
+      final declined = await _askConsent(consent, request, cancel);
+      if (declined != null) return InstallCancelled(declined, stage);
+
+      stage = InstallStage.committing;
+      await _enter(stage);
+      if (cancel.isCancelled) return InstallCancelled(_cancelled, stage);
+      return await _state.lock.run(
+        () => _commit(
+          verified: verified,
+          version: version,
+          trust: trust,
+          decision: decision,
+          source: source,
+          cancel: cancel,
+        ),
+      );
+    } on FileSystemException {
+      return InstallFailed(InstallFailure.storage, stage);
+    } finally {
+      if (stagingRoot != null) {
+        _state.activeStaging.remove(stagingRoot.path);
+        await _deleteQuietly(stagingRoot.path);
+      }
+    }
+  }
+
+  /// Startup recovery (run before any install): deletes leftover staging
+  /// directories, every entry under `plugins/` that is not the directory of
+  /// a recorded id, and every version directory other than the recorded
+  /// one; reports rows whose directory is missing (or that are invalid) as
+  /// damaged and pins without a row. Never deletes a row or a pin.
+  Future<RecoveryReport> recover() => _state.lock.run(() async {
+    await layout.ensure();
+    final removed = <String>[];
+    final staging = await layout.stagingDir.list(followLinks: false).toList();
+    for (final entry in staging) {
+      if (_state.activeStaging.contains(entry.path)) continue;
+      await deleteEntry(entry.path);
+      removed.add('$stagingDirectoryName/${baseNameOf(entry.path)}');
+    }
+
+    final rows = await installed.idsAndVersions();
+    final versionOf = {for (final (id, version) in rows) id: version};
+    final plugins = await layout.pluginsDir.list(followLinks: false).toList();
+    for (final entry in plugins) {
+      final name = baseNameOf(entry.path);
+      final version = versionOf[name];
+      final type = await FileSystemEntity.type(entry.path, followLinks: false);
+      if (version == null ||
+          installPathSegmentProblem(name) != null ||
+          type != FileSystemEntityType.directory) {
+        await deleteEntry(entry.path);
+        removed.add('$pluginsDirectoryName/$name');
+        continue;
+      }
+      final children = await Directory(entry.path)
+          .list(followLinks: false)
+          .toList();
+      for (final child in children) {
+        final childName = baseNameOf(child.path);
+        if (childName == version) continue;
+        await deleteEntry(child.path);
+        removed.add('$pluginsDirectoryName/$name/$childName');
+      }
+    }
+
+    final damaged = <String>[];
+    for (final (id, version) in rows) {
+      if (installPathSegmentProblem(id) != null ||
+          installPathSegmentProblem(version) != null) {
+        damaged.add(id);
+        continue;
+      }
+      final type = await FileSystemEntity.type(
+        layout.versionDir(id, version).path,
+        followLinks: false,
+      );
+      if (type != FileSystemEntityType.directory) damaged.add(id);
+    }
+    damaged.sort();
+
+    final orphans = await _db
+        .customSelect(
+          'SELECT plugin_id FROM plugin_key_pins WHERE plugin_id NOT IN '
+          '(SELECT plugin_id FROM plugin_installs) ORDER BY plugin_id',
+        )
+        .get();
+    return RecoveryReport(
+      removed: removed..sort(),
+      damaged: damaged,
+      orphanPins: [for (final r in orphans) r.read<String>('plugin_id')],
+    );
+  });
+
+  Future<InstallOutcome> _commit({
+    required VerifiedPackage verified,
+    required String version,
+    required TrustLevel trust,
+    required PinAccepted decision,
+    required InstallSource source,
+    required InstallCancellation cancel,
+  }) async {
+    final manifest = verified.manifest;
+    final id = manifest.id;
+    var stage = InstallStage.committing;
+    if (cancel.isCancelled) return InstallCancelled(_cancelled, stage);
+    if (await installed.contains(id)) return InstallConflict(id);
+    // Re-checked at the file-system boundary, whatever validated them before.
+    if (_pathProblem(id, version) case final refused?) return refused;
+
+    await layout.ensure();
+    final lowerId = id.toLowerCase();
+    final names = await layout.pluginsDir
+        .list(followLinks: false)
+        .map((e) => baseNameOf(e.path))
+        .toList();
+    for (final name in names) {
+      if (name != id && name.toLowerCase() == lowerId) {
+        return InstallPathCollision(name);
+      }
+    }
+
+    final pluginDir = layout.pluginDir(id);
+    final target = layout.versionDir(id, version);
+    final staged = verified.staged;
+    var committed = false;
+    try {
+      // The lock is held and no row exists for the id, so anything at
+      // plugins/<id> is residue of an interrupted install.
+      await deleteEntry(pluginDir.path);
+      await ensurePrivateDirectory(pluginDir);
+      stage = InstallStage.targetPrepared;
+      await _enter(stage);
+
+      for (final file in staged.files) {
+        final handle = await File(file.path).open(mode: FileMode.append);
+        try {
+          await handle.flush();
+        } finally {
+          await handle.close();
+        }
+      }
+      await staged.directory.rename(target.path);
+      if (!await _committedFilesMatch(target, verified)) {
+        return InstallFailed(InstallFailure.filesChanged, stage);
+      }
+      stage = InstallStage.filesMoved;
+      await _enter(stage);
+
+      final installedAt = _clock().toUtc();
+      final icon = manifest.icon;
+      try {
+        await _db.transaction(() async {
+          await _db.customInsert(
+            insertInstallRowSql,
+            variables: installRowValues(
+              pluginId: id,
+              version: version,
+              trust: trust,
+              keyId: verified.trust.publisherKey?.keyId,
+              sourceKind: source.kind,
+              sourceValue: source.origin,
+              installedAt: installedAt,
+              enabled: true,
+              canonicalManifest: utf8.decode(verified.canonicalManifest),
+              manifestSha256: staged.manifest.sha256,
+              bundleFile: manifest.bundle.file,
+              bundleSha256: verified.hashes.bundle,
+              iconFile: icon?.file,
+              iconSha256: verified.hashes.icon,
+            ),
+            updates: const {},
+          );
+          await trustStore.commit(decision);
+        });
+      } on PinConflictException {
+        return InstallConflict(id);
+      } on Exception {
+        // A constraint violation means another writer recorded the id.
+        if (await installed.contains(id)) return InstallConflict(id);
+        rethrow;
+      }
+      committed = true;
+      stage = InstallStage.recorded;
+      final record = await installed.byId(id);
+      await _enter(stage);
+      return Installed(record!);
+    } on FileSystemException {
+      return InstallFailed(InstallFailure.storage, stage);
+    } finally {
+      if (!committed) await _deleteQuietly(pluginDir.path);
+    }
+  }
+
+  /// Whether [target] holds exactly the staged files, each a regular file
+  /// with the hash the archive reader recorded while staging it.
+  Future<bool> _committedFilesMatch(
+    Directory target,
+    VerifiedPackage verified,
+  ) async {
+    final expected = {for (final f in verified.staged.files) f.name: f.sha256};
+    if (verified.staged.bundle.sha256 != verified.hashes.bundle) return false;
+    final entries = await target.list(followLinks: false).toList();
+    if (entries.length != expected.length) return false;
+    for (final entry in entries) {
+      final name = baseNameOf(entry.path);
+      final sha = expected[name];
+      if (sha == null ||
+          await FileSystemEntity.type(entry.path, followLinks: false) !=
+              FileSystemEntityType.file) {
+        return false;
+      }
+      final actual = await sha256OfFile(entry.path, maxBytes: maxArchiveBytes);
+      if (!constantTimeEquals(actual, sha)) return false;
+    }
+    return true;
+  }
+
+  Future<void> _enter(InstallStage stage) async {
+    final observer = onStage;
+    if (observer != null) await observer(stage);
+  }
+
+  Future<InstallCancelReason?> _askConsent(
+    ConsentHook hook,
+    ConsentRequest request,
+    InstallCancellation cancel,
+  ) async {
+    if (cancel.isCancelled) return InstallCancelReason.cancelled;
+    final result = Completer<InstallCancelReason?>();
+    void finish(InstallCancelReason? reason) {
+      if (!result.isCompleted) result.complete(reason);
+    }
+
+    final timer = Timer(
+      consentTimeout,
+      () => finish(InstallCancelReason.timedOut),
+    );
+    unawaited(
+      cancel.whenCancelled.then((_) => finish(InstallCancelReason.cancelled)),
+    );
+    unawaited(
+      Future<ConsentDecision>.sync(() => hook(request)).then(
+        (answer) => finish(
+          answer == ConsentDecision.accept
+              ? null
+              : InstallCancelReason.declined,
+        ),
+        onError: (Object _) => finish(InstallCancelReason.consentFailed),
+      ),
+    );
+    try {
+      return await result.future;
+    } finally {
+      timer.cancel();
+    }
+  }
+}
+
+const _cancelled = InstallCancelReason.cancelled;
+
+InstallRefused? _pathProblem(String id, String version) {
+  if (installPathSegmentProblem(id) case final problem?) {
+    return UnsafeInstallPath('id', problem);
+  }
+  if (installPathSegmentProblem(version) case final problem?) {
+    return UnsafeInstallPath('version', problem);
+  }
+  return null;
+}
+
+/// [source] with cancellation checked before each chunk and read errors
+/// told apart from staging errors.
+Stream<List<int>> _guarded(
+  Stream<List<int>> source,
+  InstallCancellation cancel,
+) async* {
+  if (cancel.isCancelled) throw const _Cancelled();
+  try {
+    await for (final chunk in source) {
+      if (cancel.isCancelled) throw const _Cancelled();
+      yield chunk;
+    }
+  } on FileSystemException {
+    throw const _SourceUnreadable();
+  }
+}
+
+final class _Cancelled implements Exception {
+  const _Cancelled();
+}
+
+final class _SourceUnreadable implements Exception {
+  const _SourceUnreadable();
+}
+
+Future<void> _deleteQuietly(String path) async {
+  try {
+    await deleteEntry(path);
+  } on FileSystemException {
+    // Best effort; recover() removes what is left at the next start.
+  }
+}
+
+/// Per-root state shared by every installer of one root in this isolate.
+final class _RootState {
+  final lock = _Lock();
+
+  /// Staging directories of installs in progress (recover skips them).
+  final activeStaging = <String>{};
+}
+
+final _rootStates = <String, _RootState>{};
+
+/// A FIFO async mutex.
+final class _Lock {
+  Future<void> _tail = Future.value();
+
+  Future<T> run<T>(Future<T> Function() body) {
+    final previous = _tail;
+    final released = Completer<void>();
+    _tail = released.future;
+    return previous.then((_) => body()).whenComplete(released.complete);
+  }
+}
