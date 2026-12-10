@@ -2547,12 +2547,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
-status: ready
+status: doing
+agent: ply-113
+lease: 2026-12-10T01:27:40Z
 depends: PLY-105, PLY-106, PLY-107, PLY-108
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
-updated: 2026-12-09T22:51:06Z
+updated: 2026-12-10T00:42:40Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.13. Model tier: opus.
 
@@ -2567,19 +2569,24 @@ Log:
 - 2026-12-09T22:41:55Z ply-113: heartbeat
 - 2026-12-09T22:51:06Z ply-113: Paused by lead on 2026-12-09 (user token limit); partial uncommitted work is in the agent worktree under .claude/worktrees
 - 2026-12-09T22:51:06Z ply-113: released
+- 2026-12-10T00:42:40Z ply-113: claimed
 
 ### PLY-114 Implement `PlaybackStore` and the library side of `BookSource` over `LibraryRepository` in `packages/golpo_core/lib/playback/store/` (position, pause time, speed, finished flag, last played book, files and chapters, folder display order) with contract tests shared with the fake
-status: backlog
+status: ready
 depends: PLY-102, LIB-104, LIB-105, LIB-106, LIB-304
 group: add-playback
 priority: urgent
 tags: model:opus, m1, playback engine
+updated: 2026-12-10T00:42:44Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.14. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/playback/store` passes (contract tests run against the fake and the Drift-backed adapter)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T00:42:44Z lead: moved to ready
 
 ### PLY-115 Write `features/playback-engine/*.feature` for the requirements from "Volume boost" to "Play while downloading" (tag @playback-engine, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -4422,12 +4429,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-401 Write `features/plugin-host-api/entry_points.feature` for capability gating, search, details, account, acquisition, download descriptors, content keys, metadata, progress sync, error taxonomy and sign-in scenarios with failing steps
-status: ready
+status: doing
+agent: plg-401
+lease: 2026-12-10T01:27:42Z
 depends: FND-208
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
-updated: 2026-12-09T22:51:06Z
+updated: 2026-12-10T00:42:42Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.1. Model tier: sonnet.
 
@@ -4440,6 +4449,7 @@ Log:
 - 2026-12-09T22:39:13Z plg-401: claimed
 - 2026-12-09T22:51:06Z plg-401: Paused by lead on 2026-12-09 (user token limit); partial uncommitted work is in the agent worktree under .claude/worktrees
 - 2026-12-09T22:51:06Z plg-401: released
+- 2026-12-10T00:42:42Z plg-401: claimed
 
 ### PLG-402 Add value types and validators in `packages/golpo_core/lib/src/plugins/contracts/` for search items, details, account summary, availability, metadata candidates and progress entries, with per-item drop semantics
 status: backlog
