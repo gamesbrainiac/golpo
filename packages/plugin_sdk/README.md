@@ -167,6 +167,37 @@ call goes.
   a misspelt extra key.
 - `acquire(id, method, options)`: `method` is `'credit'`, `options` is exactly `{ confirmationToken: string }`.
 
+#### The `texts` capability
+
+A plugin that finds free companion texts (EPUB, MOBI or plain text) declares `texts` and implements both
+`searchTexts(query, page)` and `getTextDownload(id, format)`. `texts` stands alone: no `search` or `source` is needed, and
+neither of those entry points may be given without its own capability. The network rules are unchanged (the
+descriptor URL must be on `permissions.network`). Types: `TextSearchQuery` (`text`, `author?`, `language?`), `TextSearchPage`,
+`TextItem` (`id`, `title`, `authors`, `language?`, `formats`; no `availability` or `price`), `TextFormatOffer` (`format`
+is a `TextFormat`: `'epub' | 'mobi' | 'txt'`; `sizeBytes?`; `label?` of at most 100 characters) and `TextDownloadDescriptor`
+(one `file` with `url`, `sizeBytes?` of 1 to 100 MiB, `sha256?`, `headers?`; the requested `format`; no `contentKey`). Throw
+`host.PluginError('not-entitled', message, { reason: 'not-found' })` from `getTextDownload` for a format the text does not
+offer. The example below is `test-types/valid/define-texts/plugin.ts`, compiled by `npm run test:types`:
+
+```ts
+export default definePlugin(
+  { apiVersion: '1.0', capabilities: ['texts'], permissions: { network: ['texts.example.org'] } },
+  {
+    async searchTexts(query, page) {
+      return {
+        items: [{ id: 't1', title: 'A Text', authors: ['An Author'], formats: [{ format: 'epub', sizeBytes: 1000 }, { format: 'txt' }] }],
+      };
+    },
+    async getTextDownload(id, format) {
+      return { file: { url: 'https://texts.example.org/' + id + '.' + format, sizeBytes: 1000 }, format };
+    },
+  },
+);
+```
+
+`npm test -- types` runs the drift test (the text shapes against `host-api-v1.md` sections 4.9 and 4.10) and the type-test
+projects whose name contains `texts` (`node scripts/test-types.mjs --only texts`).
+
 At run time `definePlugin` (`src/plugin/define-plugin.ts`) checks the declaration (a string `apiVersion` like `1.0`,
 known capabilities once each, `permissions.signIn` with `account` only) and that every required entry point is a
 function, throws a `TypeError` while the bundle loads otherwise, and returns its second argument. The declaration

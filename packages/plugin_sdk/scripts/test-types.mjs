@@ -1,6 +1,8 @@
 // Type tests of the author-facing types in types/ (task 1.3 of add-reference-plugins).
 //
 //   node scripts/test-types.mjs        (npm run test:types)
+//   node scripts/test-types.mjs --only texts   only the projects whose name contains `texts` (test/types-texts.test.ts, so
+//                                      `npm test -- types` runs them; the full run still requires every project)
 //
 // Every directory under test-types/valid/ and test-types/wrong-shape/ is one program: its .ts and .d.ts
 // files are compiled together with the SDK's types, under their own options (a project states what its
@@ -30,13 +32,13 @@ const REQUIRED_VALID = [
   'no-grants', 'network', 'secure-storage', 'account', 'all-grants', 'explicit-host',
   // definePlugin (task 1.4): the capabilities, the conformance plugin, and a pretend later minor.
   'define-search', 'define-network', 'define-account', 'define-secure-storage', 'define-metadata-progress',
-  'define-texts', 'define-all', 'define-pretend-minor',
+  'define-texts', 'define-texts-gutenberg', 'define-texts-combined', 'define-all', 'define-pretend-minor',
 ];
 const REQUIRED_WRONG = [
   'no-grants', 'network', 'account', 'secure-storage', 'all-grants',
   // definePlugin: undeclared capability and missing entry points, the declaration against the project's grants,
   // shapes of arguments and results, and use of a member of a later API minor.
-  'define-gating', 'define-declaration', 'define-shapes', 'define-later-minor',
+  'define-gating', 'define-declaration', 'define-shapes', 'define-later-minor', 'define-texts',
 ];
 
 const baseOptions = {
@@ -73,12 +75,19 @@ function sourcesOf(dir) {
   return out;
 }
 
+const onlyAt = process.argv.indexOf('--only');
+const only = onlyAt >= 0 ? (process.argv[onlyAt + 1] ?? '') : '';
+if (onlyAt >= 0 && only === '') {
+  console.error('--only needs a name fragment');
+  process.exit(2);
+}
+
 function projectsOf(kind) {
   const dir = join(fixtures, kind);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .sort()
-    .filter((name) => statSync(join(dir, name)).isDirectory())
+    .filter((name) => statSync(join(dir, name)).isDirectory() && name.includes(only))
     .map((name) => ({ name, dir: join(dir, name), files: sourcesOf(join(dir, name)) }));
 }
 
@@ -112,7 +121,7 @@ let wrongCases = 0;
 
 // --- valid ------------------------------------------------------------------
 const valid = projectsOf('valid');
-for (const name of REQUIRED_VALID) {
+for (const name of REQUIRED_VALID.filter((n) => n.includes(only))) {
   if (!valid.some((p) => p.name === name)) failures.push(`valid/${name}: required project is missing`);
 }
 for (const project of valid) {
@@ -129,7 +138,7 @@ for (const project of valid) {
 
 // --- wrong-shape ----------------------------------------------------------------
 const wrong = projectsOf('wrong-shape');
-for (const name of REQUIRED_WRONG) {
+for (const name of REQUIRED_WRONG.filter((n) => n.includes(only))) {
   if (!wrong.some((p) => p.name === name)) failures.push(`wrong-shape/${name}: required project is missing`);
 }
 const MARKER = /^\s*\/\/ @wrong: (.+?)\s*$/;

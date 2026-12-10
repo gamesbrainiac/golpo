@@ -288,6 +288,51 @@ suite('host.d.ts against host-api-v1.md', () => {
     }
   });
 
+  it('has the text shapes of sections 4.9 and 4.10: field names, which are required, and the limits in the comments (TXT-402)', () => {
+    const text = doc();
+    const s49 = section(text, '### 4.9 Text search page and text items');
+    const s410 = section(text, '### 4.10 Text download descriptor');
+    const tables = (body: string): string[][][] =>
+      body
+        .split(/\n\n/)
+        .filter((block) => block.trimStart().startsWith('|'))
+        .map((block) => tableRows(block));
+    const [itemRows, formatRows] = tables(s49);
+    const [descriptorRows, fileRows] = tables(s410);
+    expect([itemRows, formatRows, descriptorRows, fileRows].every((rows) => (rows?.length ?? 0) > 0), 'the four tables were read').toBe(true);
+
+    // [type name, document rows, members the types add on purpose (the document says they must be null or absent)]
+    const cases: [string, string[][] | undefined, string[]][] = [
+      ['TextItem', itemRows, ['availability', 'price']],
+      ['TextFormatOffer', formatRows, []],
+      ['TextDownloadDescriptor', descriptorRows, ['contentKey']],
+      ['TextDownloadFile', fileRows, []],
+    ];
+    for (const [name, rows, extras] of cases) {
+      const fromDoc = new Map<string, boolean>();
+      for (const row of rows ?? []) fromDoc.set(ticks(row[0] ?? '')[0] ?? '', (row[2] ?? '').trim() === 'Yes');
+      const type = declaredType('contracts.d.ts', name);
+      const fromTypes = new Map<string, boolean>();
+      for (const property of type.getProperties()) {
+        fromTypes.set(property.name, (property.flags & ts.SymbolFlags.Optional) === 0);
+      }
+      for (const extra of extras) fromTypes.delete(extra);
+      for (const extra of extras) fromDoc.delete(extra);
+      expect(sorted([...fromTypes.keys()]), `fields of ${name}`).toEqual(sorted([...fromDoc.keys()]));
+      for (const [field, required] of fromDoc) expect(fromTypes.get(field), `${name}.${field} required`).toBe(required);
+    }
+
+    // The page and the limits: the comments in the types name the numbers of the document.
+    const types = readFileSync(join(sdkDir, 'types', 'contracts.d.ts'), 'utf8');
+    for (const limit of ['at most 100 characters', 'At most 100 items', '104857600', 'at most 16 entries']) {
+      expect(types.includes(limit) || types.toLowerCase().includes(limit.toLowerCase()), `contracts.d.ts mentions "${limit}"`).toBe(true);
+    }
+    for (const limit of ['`maxTextSearchItems`', '`maxTextFormatEntries`', '`textFormatLabelMaxLength`', '`maxTextDownloadBytes`']) {
+      expect(text.includes(limit), `the document names ${limit}`).toBe(true);
+    }
+    expect(sorted(declaredType('contracts.d.ts', 'TextSearchPage').getProperties().map((p) => p.name))).toEqual(['items', 'nextPage']);
+  });
+
   it('keeps the API minor registry to the one minor the document describes', () => {
     expect(literals(declaredType('host.d.ts', 'ApiVersion'))).toEqual(['1.0']);
     for (const name of ['HostMembersSince', 'OptionalEntryPointsSince']) {
