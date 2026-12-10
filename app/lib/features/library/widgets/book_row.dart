@@ -37,6 +37,7 @@ class BookRow extends StatelessWidget {
     this.sourceLabel,
     this.imageBytes,
     required this.progress,
+    this.availability,
     required this.onTap,
   });
 
@@ -45,6 +46,9 @@ class BookRow extends StatelessWidget {
   final String? sourceLabel;
   final Uint8List? imageBytes;
   final BookProgress progress;
+
+  /// What is known about the book's files; null counts as available.
+  final BookAvailability? availability;
   final VoidCallback onTap;
 
   @override
@@ -54,12 +58,18 @@ class BookRow extends StatelessWidget {
     final author = _present(this.author);
     final source = _present(sourceLabel);
     final subtitle = [?author, ?source].join(' · ');
-    final status = _statusText(progress);
+    final state = availability?.status ?? AvailabilityStatus.available;
+    final status = _statusText(progress, state);
 
     return Semantics(
       container: true,
       button: true,
-      label: [title, ?author, ?source, _statusSpoken(progress)].join(', '),
+      label: [
+        title,
+        ?author,
+        ?source,
+        _statusSpoken(progress, state),
+      ].join(', '),
       onTap: onTap,
       child: ExcludeSemantics(
         child: InkWell(
@@ -130,13 +140,35 @@ String? _present(String? value) {
   return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }
 
-String _statusText(BookProgress progress) => switch (progress) {
+String _statusText(BookProgress progress, AvailabilityStatus state) {
+  switch (state) {
+    case AvailabilityStatus.missing:
+      return 'File missing';
+    case AvailabilityStatus.partial:
+      return 'Partly missing';
+    case AvailabilityStatus.available:
+      return _progressText(progress);
+  }
+}
+
+String _progressText(BookProgress progress) => switch (progress) {
   BookNotStarted() => 'New',
   BookInProgress(:final fraction) => '${_percent(fraction)}%',
   BookFinished() => 'Done',
 };
 
-String _statusSpoken(BookProgress progress) => switch (progress) {
+String _statusSpoken(BookProgress progress, AvailabilityStatus state) {
+  switch (state) {
+    case AvailabilityStatus.missing:
+      return 'file missing, cannot be played';
+    case AvailabilityStatus.partial:
+      return '${_progressSpoken(progress)}, some files missing';
+    case AvailabilityStatus.available:
+      return _progressSpoken(progress);
+  }
+}
+
+String _progressSpoken(BookProgress progress) => switch (progress) {
   BookNotStarted() => 'not started',
   BookInProgress(:final fraction) => '${_percent(fraction)} percent played',
   BookFinished() => 'finished',

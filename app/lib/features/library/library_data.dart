@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
-import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
 
 // What the Library list shows and where it comes from: the children of one
@@ -92,14 +91,6 @@ class LibraryWindow extends Notifier<int> {
   /// Adds one page.
   void loadMore() => state += libraryPageSize;
 }
-
-/// Called when a book row is tapped: opens the book in the player and plays
-/// it (PLY-113). The library's `BookLauncher` (add-library 3.18, wired by
-/// add-playback 3.12) replaces this direct call.
-final bookTapHandlerProvider = Provider<void Function(LibraryBook book)>((ref) {
-  final play = ref.watch(playBookProvider);
-  return (book) => unawaited(play(book.id));
-});
 
 /// The one place that turns a book's stored source id into the label a row
 /// shows. Books imported from the device have no source and show "local";

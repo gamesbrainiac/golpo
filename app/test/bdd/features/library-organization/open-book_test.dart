@@ -18,12 +18,12 @@ void main() {
       await theLibraryHasTheBookAtProgress(tester, 'Dune', 42);
       await theUserTapsTheRowOf(tester, 'Dune');
       await thePlayerIsAskedToOpenAtItsSavedPosition(tester, 'Dune');
-    }, tags: ['wip']);
+    });
     testWidgets('''Tap a book with missing files''', (tester) async {
       await theLibraryHasTheBookWhoseFileIsMissing(tester, 'Dune');
       await theUserTapsTheRowOf(tester, 'Dune');
       await theMissingfileRecoveryChoicesAreOffered(tester);
       await thePlayerIsNotOpened(tester);
-    }, tags: ['wip']);
+    });
   });
 }

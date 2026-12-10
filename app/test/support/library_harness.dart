@@ -6,8 +6,10 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library/testing.dart';
 
 import 'player_harness.dart';
 
@@ -70,6 +72,9 @@ class TestLibrary {
   final Map<String, ({String? author, String? source, int? percent})> seeded =
       {};
 
+  /// The id of each book added by title.
+  final Map<String, String> bookIds = {};
+
   /// Cover files by their path relative to the storage root.
   final Map<String, Uint8List> coverFiles = {};
 
@@ -100,6 +105,7 @@ class TestLibrary {
       await progress.flush();
     }
     if (finished) await progress.markFinished(book.id);
+    bookIds[title] = book.id;
     seeded[title] = (author: author, source: sourceId, percent: percent);
     return book;
   }
@@ -152,6 +158,18 @@ final class _DriftMigrationContext implements MigrationContext {
   }
 }
 
+FakeBookLauncher? _launcher;
+
+/// The fake launcher of the running test: the player the Library tab opens
+/// books on, once a test puts it under the app with `bookLauncherProvider`.
+FakeBookLauncher get testLauncher {
+  if (_launcher == null) {
+    _launcher = FakeBookLauncher();
+    addTearDown(() => _launcher = null);
+  }
+  return _launcher!;
+}
+
 TestLibrary? _current;
 
 /// The in-memory library of the running test, created on first use.
@@ -188,6 +206,36 @@ List<Override> libraryOverrides({Override? database, String? storagePath}) {
             : null;
       },
     ),
+    scanExistenceCheckerProvider.overrideWithValue(_testChecker()),
+    bookExistenceCheckerProvider.overrideWithValue(_testChecker()),
     ...playerOverrides(),
   ];
+}
+
+/// An existence checker with no disk behind it: a file exists unless its
+/// name is in [TestPlayer.missingFiles] (like `playbackFileExistsProvider`).
+FileExistenceChecker _testChecker() {
+  final player = testPlayer;
+  return _SetExistenceChecker(player.missingFiles);
+}
+
+final class _SetExistenceChecker implements FileExistenceChecker {
+  _SetExistenceChecker(this._missingNames);
+
+  final Set<String> _missingNames;
+
+  @override
+  Future<ExistenceReport?> check(
+    List<String> paths, {
+    ImportCancelToken? cancelToken,
+  }) async {
+    if (cancelToken?.isCancelled ?? false) return null;
+    return ExistenceReport(
+      missing: {
+        for (final path in paths)
+          if (_missingNames.any(path.endsWith)) path,
+      },
+      workerName: null,
+    );
+  }
 }

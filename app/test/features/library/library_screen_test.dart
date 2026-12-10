@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
+import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_folder_screen.dart';
 import 'package:golpo/features/library/library_list.dart';
@@ -193,20 +194,15 @@ void main() {
     });
 
     testWidgets('tapping a book calls the player seam', (tester) async {
-      await testLibrary.addBook('Dune');
-      final opened = <String>[];
+      final dune = await testLibrary.addBook('Dune');
       await pumpGolpoApp(
         tester,
-        overrides: [
-          bookTapHandlerProvider.overrideWithValue(
-            (book) => opened.add(book.title),
-          ),
-        ],
+        overrides: [bookLauncherProvider.overrideWithValue(testLauncher)],
       );
 
       await tester.tap(bookRowFinder('Dune'));
       await tester.pumpAndSettle();
-      expect(opened, ['Dune']);
+      expect(testLauncher.opened, [dune.id]);
     });
 
     test('one function maps a source id to its label', () {

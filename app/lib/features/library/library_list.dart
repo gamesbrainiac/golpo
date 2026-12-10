@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/library/open_book.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -182,7 +184,8 @@ class LibraryRow extends ConsumerWidget {
               : ref.watch(coverBytesProvider(coverPath)).value,
           progress:
               ref.watch(bookRowProvider(book)).value ?? const BookNotStarted(),
-          onTap: () => ref.read(bookTapHandlerProvider)(book),
+          availability: ref.watch(bookAvailabilityProvider(book.id)).value,
+          onTap: () => unawaited(openBook(context, ref, book)),
         );
     }
   }
