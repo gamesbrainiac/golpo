@@ -3478,25 +3478,28 @@ Log:
 - 2026-12-10T04:34:30Z ply-501: done
 
 ### PLY-502 Add the Drift bookmarks table with a cascade on book delete, its migration registered through the library registration API and `BookmarkService` with add, edit, delete and duplicate guard
-status: doing
+status: done
 agent: ply-502
-lease: 2026-12-10T06:27:18Z
 depends: PLY-501, PLY-102, LIB-117
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, bookmarks
-updated: 2026-12-10T05:42:18Z
+updated: 2026-12-10T05:46:19Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags bookmarks` passes (service unit tests and a migration test pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags bookmarks` passes (service unit tests and a migration test pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T04:39:10Z lead: moved to ready
 - 2026-12-10T04:39:25Z ply-502: claimed
 - 2026-12-10T05:42:18Z ply-502: heartbeat
+- 2026-12-10T05:46:14Z ply-502: checked acceptance item 1
+- 2026-12-10T05:46:15Z ply-502: checked acceptance item 2
+- 2026-12-10T05:46:18Z ply-502: playback_bookmarks table (playback v2, cascade), BookmarkService, 5 scenarios un-deferred, make check green
+- 2026-12-10T05:46:19Z ply-502: done
 
 ### PLY-503 Add automatic bookmarks on play and long skip with the 20 item cap and settings
 status: backlog
@@ -4542,25 +4545,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-213 Resource-abuse security tests with hostile fixtures: infinite loop (call and top level), allocation bomb, deep recursion, 3 MB output, deep nesting, looping getter, cyclic result, never-resolving promise
-status: doing
+status: done
 agent: plg-213
-lease: 2026-12-10T06:27:20Z
 depends: PLG-209
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, quickjs sandbox runtime
-updated: 2026-12-10T05:42:20Z
+updated: 2026-12-10T05:47:02Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/resource_abuse_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/resource_abuse_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T04:31:36Z lead: moved to ready
 - 2026-12-10T04:31:54Z plg-213: claimed
 - 2026-12-10T05:42:20Z plg-213: heartbeat
+- 2026-12-10T05:47:01Z plg-213: checked acceptance item 1
+- 2026-12-10T05:47:01Z plg-213: checked acceptance item 2
+- 2026-12-10T05:47:02Z plg-213: resource-abuse tests: 85 pass, 1 skipped (stack overflow catchable)
+- 2026-12-10T05:47:02Z plg-213: done
 
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
 status: backlog
