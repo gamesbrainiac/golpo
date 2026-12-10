@@ -1,0 +1,27 @@
+{
+  "id": "org.example.sdkpacked",
+  "name": "SDK Packed Sample",
+  "version": "1.0.0",
+  "author": {
+    "name": "Example Author"
+  },
+  "description": "TEST ONLY sample packed by the plugin SDK.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "permissions": {
+    "network": [
+      "example.org"
+    ],
+    "secureStorage": false
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": "c3a86d3fa1a267ca342bae342c0649f31352c5f2e36bfaaf52ceee4d7001ac7c"
+  },
+  "icon": {
+    "file": "icon.png",
+    "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77"
+  }
+}

@@ -7,8 +7,10 @@
 // of a key file, for CI secrets); there is deliberately no option that takes key
 // material itself, which would end up in shell history and process listings.
 // Unknown options are refused without echoing their values.
+import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { KEY_ENV, KeyError, keygen, resolveSigningKey } from './keys.js';
+import { signArchive } from './archive.js';
 import { SignError, signUnpacked } from './sign.js';
 import { CanonicalJsonError } from './canonical-json.js';
 
@@ -39,10 +41,12 @@ export const KEYGEN_USAGE = [
 ].join('\n');
 
 export const SIGN_USAGE = [
-  'Usage: golpo-plugin sign [<dir> | <dir>/manifest.json] [--key <file>]',
+  'Usage: golpo-plugin sign [<dir> | <dir>/manifest.json | <file>.golpo] [--key <file>]',
   '',
   'Signs the canonical manifest of an unpacked package (default: the current directory) and',
   'writes `signature` beside manifest.json, adding "keyId" to the manifest when it has none.',
+  'Given a .golpo archive it does the same inside the archive, replacing it atomically (the',
+  'bundle and icon are kept byte for byte; an archive the app would reject is not signed).',
   `The key comes from --key <file> or from the ${KEY_ENV} environment variable (the contents of`,
   'a key file). A key is never accepted as a command-line value.',
   '',
@@ -103,6 +107,14 @@ function failure(io: CommandIo, error: unknown, usage?: string): number {
   return EXIT_FAILURE;
 }
 
+const isDirectory = (path: string): boolean => {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
 /** `golpo-plugin keygen`. */
 export function keygenCommand(args: readonly string[], context: CommandContext): number {
   const { io } = context;
@@ -154,7 +166,21 @@ export function signCommand(args: readonly string[], context: CommandContext): n
       ...(context.platform === undefined ? {} : { platform: context.platform }),
     });
     for (const warning of loaded.warnings) io.err(`warning: ${warning}\n`);
-    const result = signUnpacked({ target: resolve(context.cwd, parsed.positionals[0] ?? '.'), key: loaded.key });
+    const target = resolve(context.cwd, parsed.positionals[0] ?? '.');
+    if (target.endsWith('.golpo') && !isDirectory(target)) {
+      const archive = signArchive({ target, key: loaded.key });
+      if (archive.addedKeyId) io.out(`added keyId to the manifest in ${archive.archivePath}\n`);
+      io.out(
+        [
+          `signed ${archive.archivePath}${archive.replacedSignature ? ' (replaced its signature)' : ''}`,
+          `key id: ${archive.keyId}`,
+          `bundle sha256: ${archive.bundleSha256}`,
+          '',
+        ].join('\n'),
+      );
+      return EXIT_OK;
+    }
+    const result = signUnpacked({ target, key: loaded.key });
     if (result.addedKeyId) io.out(`added keyId to ${result.manifestPath}\n`);
     io.out(
       [

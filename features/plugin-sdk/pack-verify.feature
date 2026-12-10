@@ -3,7 +3,6 @@ Feature: Pack, sign and verify
   golpo-plugin pack, sign and verify produce and check packages that satisfy the
   app's package layout and error codes.
 
-  @wip @REF-109
   Scenario: Round trip
     Given a plugin project declaring the capabilities "search"
     And a generated signing key "dev.key"
@@ -14,7 +13,6 @@ Feature: Pack, sign and verify
     Then the command succeeds
     And the output shows the key id and the bundle hash
 
-  @wip @REF-109
   Scenario: Tampered package fails verification
     Given a plugin project declaring the capabilities "search"
     And a signed package "plugin.golpo"
@@ -23,7 +21,6 @@ Feature: Pack, sign and verify
     Then the command fails
     And the output names "package.hash-mismatch"
 
-  @wip @REF-109
   Scenario: Unsigned package
     Given a plugin project declaring the capabilities "search"
     And an unsigned package "plugin.golpo"

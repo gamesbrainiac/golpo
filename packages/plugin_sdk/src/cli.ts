@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCommand } from './commands/build.js';
+import { packCommand } from './commands/pack.js';
 import { validateCommand } from './commands/validate.js';
+import { verifyCommand } from './commands/verify.js';
 import { type CommandContext, keygenCommand, signCommand } from './sign/commands.js';
 
 /** Exit codes: 0 success, 1 the command failed, 2 usage or not-yet-implemented command. */
@@ -18,6 +20,8 @@ const IMPLEMENTED: Readonly<Record<string, typeof keygenCommand>> = {
   keygen: keygenCommand,
   validate: validateCommand,
   sign: signCommand,
+  pack: packCommand,
+  verify: verifyCommand,
 };
 
 /** Commands that need to wait for I/O (esbuild plugins are asynchronous); started with `runAsync`. */

@@ -14,6 +14,7 @@ export {
   type SigningKey,
   signingKeyFromBytes,
 } from './keys.js';
+export { signArchive, type SignArchiveOptions, type SignArchiveResult } from './archive.js';
 export {
   checkHashDeclarations,
   SIGNATURE_ALGORITHM,
@@ -21,6 +22,8 @@ export {
   SignError,
   signManifest,
   signUnpacked,
+  type KeyedManifest,
+  withSigningKeyId,
   type SignedManifest,
   type SignUnpackedOptions,
   type SignUnpackedResult,

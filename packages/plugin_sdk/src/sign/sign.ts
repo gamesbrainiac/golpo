@@ -172,6 +172,50 @@ function writeNoFollow(path: string, data: Uint8Array, mode: number): void {
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
   a.length === b.length && a.every((byte, i) => byte === b[i]);
 
+export interface KeyedManifest {
+  /** The manifest as the app will read it back, naming the signing key. */
+  readonly manifest: JsonObject;
+  /** The bytes of the rewritten `manifest.json` when `keyId` had to be added; undefined when the manifest already named the key. */
+  readonly rewritten?: Uint8Array;
+}
+
+/**
+ * Makes sure the manifest names the signing key. A manifest without `keyId` gets it added and is
+ * rewritten as two-space JSON (checked to read back to the same canonical form); one that names
+ * another key is refused (a new key needs a rotation).
+ */
+export function withSigningKeyId(manifest: JsonObject, key: SigningKey): KeyedManifest {
+  const declared = manifest['keyId'];
+  if (declared === undefined) {
+    const withKey = Object.assign(Object.create(null) as JsonObject, manifest, { keyId: key.keyId });
+    const rewritten = new TextEncoder().encode(`${JSON.stringify(withKey, null, 2)}\n`);
+    const cannot = (): SignError =>
+      new SignError(
+        'manifest.invalid-field',
+        `the manifest cannot be rewritten without changing it; add "keyId": "${key.keyId}" by hand`,
+        'keyId',
+      );
+    // Sign what the app will read back from the rewritten file, and make sure it is the same.
+    let reread: JsonValue;
+    try {
+      reread = parseStrictJson(rewritten);
+    } catch {
+      throw cannot();
+    }
+    if (!isObject(reread) || !sameBytes(canonicalJson(reread), canonicalJson(withKey))) throw cannot();
+    return { manifest: reread, rewritten };
+  }
+  if (declared !== key.keyId) {
+    throw new SignError(
+      'package.bad-signature',
+      `the manifest names the key ${typeof declared === 'string' ? JSON.stringify(declared) : '(not a string)'} ` +
+        `but the signing key is ${key.keyId}; sign with that key, or change keyId (a new key needs a rotation)`,
+      'keyId',
+    );
+  }
+  return { manifest };
+}
+
 export interface SignUnpackedOptions {
   /** A directory holding `manifest.json`, or the path of a manifest file. */
   readonly target: string;
@@ -210,7 +254,7 @@ export function signUnpacked(options: SignUnpackedOptions): SignUnpackedResult {
   else if (manifestPath.endsWith('.golpo')) {
     throw new SignError(
       'package.unreadable',
-      'signing a .golpo archive comes with `golpo-plugin pack` (task 1.9); sign the unpacked directory instead',
+      'a .golpo archive is signed with signArchive (`golpo-plugin sign <file>.golpo`), not as an unpacked directory',
     );
   }
   const dir = dirname(manifestPath);
@@ -250,40 +294,12 @@ export function signUnpacked(options: SignUnpackedOptions): SignUnpackedResult {
   checkFileHash(dir, manifest, 'bundle', limits.package.maxPackageBytes);
   checkFileHash(dir, manifest, 'icon', limits.icon.maxIconBytes);
 
-  const declared = manifest['keyId'];
-  let addedKeyId = false;
-  if (declared === undefined) {
-    const withKey = Object.assign(Object.create(null) as JsonObject, manifest, { keyId: key.keyId });
-    const rewritten = new TextEncoder().encode(`${JSON.stringify(withKey, null, 2)}\n`);
-    // Sign what the app will read back from the rewritten file, and make sure it is the same.
-    let reread: JsonValue;
-    try {
-      reread = parseStrictJson(rewritten);
-    } catch {
-      throw new SignError(
-        'manifest.invalid-field',
-        `the manifest cannot be rewritten without changing it; add "keyId": "${key.keyId}" by hand`,
-        'keyId',
-      );
-    }
-    if (!isObject(reread) || !sameBytes(canonicalJson(reread), canonicalJson(withKey))) {
-      throw new SignError(
-        'manifest.invalid-field',
-        `the manifest cannot be rewritten without changing it; add "keyId": "${key.keyId}" by hand`,
-        'keyId',
-      );
-    }
-    writeNoFollow(manifestPath, rewritten, 0o644);
-    manifest = reread;
-    addedKeyId = true;
-  } else if (declared !== key.keyId) {
-    throw new SignError(
-      'package.bad-signature',
-      `the manifest names the key ${typeof declared === 'string' ? JSON.stringify(declared) : '(not a string)'} ` +
-        `but the signing key is ${key.keyId}; sign with that key, or change keyId (a new key needs a rotation)`,
-      'keyId',
-    );
+  const keyed = withSigningKeyId(manifest, key);
+  if (keyed.rewritten !== undefined) {
+    writeNoFollow(manifestPath, keyed.rewritten, 0o644);
+    manifest = keyed.manifest;
   }
+  const addedKeyId = keyed.rewritten !== undefined;
 
   const signed = signManifest(manifest, key);
   const signaturePath = join(dir, SIGNATURE_FILE);
