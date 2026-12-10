@@ -1,0 +1,29 @@
+{
+  "id": "test.conformance.store",
+  "name": "Conformance Store (TEST ONLY)",
+  "version": "1.0.0",
+  "author": { "name": "Golpo test fixtures", "url": "https://example.org" },
+  "description": "TEST ONLY: the well-behaved conformance fixture plugin. Implements every entry point against a mock store.",
+  "apiVersion": "1.0",
+  "capabilities": ["search", "source", "account", "metadata", "progress-sync", "texts"],
+  "permissions": {
+    "network": ["api.example.org", "cdn.example.org", "login.example.org"],
+    "signIn": ["login.example.org"],
+    "secureStorage": true
+  },
+  "settings": [
+    { "key": "quality", "label": "Audio quality", "type": "string", "default": "high" },
+    { "key": "adult", "label": "Show adult titles", "type": "boolean", "default": false },
+    {
+      "key": "region",
+      "label": "Store region",
+      "type": "enum",
+      "default": "us",
+      "options": [
+        { "value": "us", "label": "United States" },
+        { "value": "uk", "label": "United Kingdom" }
+      ]
+    },
+    { "key": "pageSize", "label": "Results per page", "type": "integer", "default": 10 }
+  ]
+}

@@ -25,6 +25,8 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:cryptography/dart.dart';
@@ -453,6 +455,28 @@ Future<List<_Good>> _goodPackages(_Keys k) async {
     _entries(iconName: null, overrides: {'icon': null}),
   );
 
+  // The conformance fixture plugin (task PLG-411): the source and manifest
+  // are the files in test/fixtures/conformance/, so the raw bundle the tests
+  // load and the packaged one are the same bytes.
+  final conformance = _conformanceFixture();
+  await add(
+    'first-party-conformance',
+    'the conformance fixture plugin (TEST ONLY): every capability, every '
+        'entry point, signed by the first-party key',
+    'first-party',
+    _entries(
+      signer: fp,
+      bundle: conformance.bundle,
+      overrides: conformance.manifest,
+    ),
+  );
+  await add(
+    'unsigned-conformance',
+    'the conformance fixture plugin (TEST ONLY), unsigned',
+    'unsigned',
+    _entries(bundle: conformance.bundle, overrides: conformance.manifest),
+  );
+
   // Maximal: 30 settings, every capability, 64 network patterns, an icon of
   // exactly the icon limit and a bundle that brings the declared size to
   // exactly the package budget.
@@ -507,6 +531,29 @@ Future<List<_Good>> _goodPackages(_Keys k) async {
     ),
   );
   return out;
+}
+
+/// The conformance plugin's bundle and manifest fields (everything but
+/// `bundle` and `icon`, which the package builder fills in), read from
+/// `packages/golpo_plugin_host/test/fixtures/conformance/`. The repository
+/// root is found from this library's own location, so the working directory
+/// does not matter.
+({List<int> bundle, Map<String, Object?> manifest}) _conformanceFixture() {
+  final library = Isolate.resolvePackageUriSync(
+    Uri.parse('package:plugin_fixtures/generator.dart'),
+  )!;
+  final dir = Directory.fromUri(
+    library.resolve(
+      '../../../packages/golpo_plugin_host/test/fixtures/conformance/',
+    ),
+  );
+  final manifest = jsonDecode(
+    File('${dir.path}/manifest.json').readAsStringSync(),
+  ) as Map<String, Object?>;
+  return (
+    bundle: File('${dir.path}/plugin.js').readAsBytesSync(),
+    manifest: manifest,
+  );
 }
 
 /// A JavaScript bundle of exactly [length] bytes (comment lines, then code).
