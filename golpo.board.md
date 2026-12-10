@@ -8633,24 +8633,28 @@ Log:
 - 2026-12-10T19:54:41Z ref-502: done
 
 ### REF-503 Record fixtures from the running mock store for sign-in exchange, refresh, account, search, details, purchase, licence and each fault
-status: doing
+status: done
 agent: ref-503
-lease: 2026-12-10T23:28:53Z
 depends: REF-502, REF-412, REF-112
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-10T22:43:53Z
+updated: 2026-12-10T23:24:40Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.3. Model tier: haiku.
 
 Acceptance:
-- [ ] ls plugins/org.golpo.mockstore/fixtures shows every case with tokens and keys redacted
-- [ ] `make check` passes
+- [x] ls plugins/org.golpo.mockstore/fixtures shows every case with tokens and keys redacted
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T22:40:29Z lead: moved to ready
 - 2026-12-10T22:43:53Z ref-503: claimed
+- 2026-12-10T23:24:39Z ref-503: heartbeat
+- 2026-12-10T23:24:39Z ref-503: checked acceptance item 1
+- 2026-12-10T23:24:39Z ref-503: checked acceptance item 2
+- 2026-12-10T23:24:39Z ref-503: fixtures recorded from the mock store service (26b5490; merged main 3c98352, make check passes)
+- 2026-12-10T23:24:40Z ref-503: done
 
 ### REF-504 Implement `signIn` with PKCE, `host.auth.callbackUrl` as redirect and `host.auth.openSignIn`, the code exchange and secure-storage token writes
 status: backlog
