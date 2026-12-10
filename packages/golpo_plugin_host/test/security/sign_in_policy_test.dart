@@ -1533,14 +1533,6 @@ void main() {
         final r = await lab.call(id, 'fault-leak', {'url': _start});
         expect('$r', isNot(contains(_code)));
       },
-      skip:
-          'FINDING (PLG-421, reported, not fixed here): a plugin that puts '
-          'the callback code or a cookie value it received into its own '
-          'error gets it back verbatim in GatewayError.message (shown to '
-          'the user, attributed to the plugin) and in PluginFault.message '
-          '(observer events). Stored logs are redacted. The fix belongs in '
-          'the gateway / runtime error mapping (redact plugin messages with '
-          'the SecretRegistry), outside the sign-in service.',
     );
 
     test('a plugin that faults with what it received: nothing in the log or '

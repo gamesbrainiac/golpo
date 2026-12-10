@@ -69,7 +69,10 @@ sealed class PluginRuntimeException implements Exception {
 /// A `plugin-fault` with its reason. [entryPoint] names the entry point for
 /// [PluginFaultReason.missingEntryPoint] and the called one for call
 /// faults. [message] is diagnostic text for logs, never shown to users as is
-/// (it may contain plugin-controlled text).
+/// (it may contain plugin-controlled text). A fault that leaves a runtime
+/// (thrown, reported to observers, `lastFailure`) has [message] and every
+/// text of [thrown] redacted of the plugin's registered secrets and of
+/// credentials the log pattern rules recognise (`redactPluginFault`).
 final class PluginFault extends PluginRuntimeException {
   const PluginFault(
     this.reason, {
@@ -180,7 +183,8 @@ sealed class PluginReportedError extends PluginRuntimeException {
   });
 
   /// The plugin's message as plain text: at most 200 characters, control
-  /// and bidirectional-override characters replaced by spaces. Still
+  /// and bidirectional-override characters replaced by spaces, registered
+  /// secrets and recognised credentials redacted before the cut. Still
   /// plugin-controlled: show it as text, attributed to the plugin.
   final String message;
 

@@ -28,10 +28,24 @@
 ///   number of seconds in 0..[maxPluginRetryAfterSeconds] (rounded up,
 ///   clamped above; negative or non-finite values are dropped); every other
 ///   property of the thrown value was never read.
+/// - Secrets are hidden (PLG-421): given a `redact` function (the runtime
+///   passes its plugin's `SecretRegistry` and the log pattern rules), every
+///   plugin-supplied text of the outcome is redacted BEFORE it is bounded and
+///   checked again after ([redactBounded]), so a secret cannot survive by
+///   being cut in half: the reported error's message, and a fault's
+///   `message` and every text of its [PluginThrown] (`name`, `message`,
+///   `code`, `reason`; [redactPluginFault]). The `code` and `reason` that
+///   pick the outcome are read before redaction: they only ever select a
+///   word of the closed vocabulary.
 library;
 
+import '../logging/secret_registry.dart' show redactionMarker;
 import '../policy.dart';
 import '../runtime/runtime_errors.dart';
+
+/// Hides secrets in one plugin-supplied text (for one plugin): the runtime
+/// uses `SecretRedactor.redactText` with its plugin id. Must never throw.
+typedef PluginTextRedaction = String Function(String text);
 
 /// Reasons a plugin may give with each code in a PluginError it creates:
 /// the reasons the spec names for plugin-thrown errors (`not-entitled`
@@ -52,14 +66,27 @@ final _hostReason = RegExp(r'^[a-z][a-z0-9-]{0,63}$');
 /// [PluginReportedError] for a genuine `host.PluginError` with a non-fault
 /// code, otherwise [fault] itself (a `plugin-fault`). See the library
 /// comment for the rules.
-PluginRuntimeException normalizePluginFailure(PluginFault fault) {
-  if (fault.reason != PluginFaultReason.exception) return fault;
+///
+/// With [redact], every plugin-supplied text of the outcome is redacted (see
+/// the library comment); without it, [fault] itself is returned when it
+/// stays a fault.
+PluginRuntimeException normalizePluginFailure(
+  PluginFault fault, {
+  PluginTextRedaction? redact,
+}) {
+  PluginFault asFault() =>
+      redact == null ? fault : redactPluginFault(fault, redact);
+  if (fault.reason != PluginFaultReason.exception) return asFault();
   final thrown = fault.thrown;
   final origin = thrown?.origin;
-  if (thrown == null || origin == null) return fault;
+  if (thrown == null || origin == null) return asFault();
   final code = thrown.code;
-  if (code == null || !pluginReasonVocabulary.containsKey(code)) return fault;
-  final message = plainPluginText(thrown.message);
+  if (code == null || !pluginReasonVocabulary.containsKey(code)) {
+    return asFault();
+  }
+  final message = redact == null
+      ? plainPluginText(thrown.message)
+      : redactBounded(thrown.message, redact, plainPluginText);
   final reason = _reason(code, thrown.reason, origin);
   final entryPoint = fault.entryPoint;
   return switch (code) {
@@ -89,6 +116,66 @@ PluginRuntimeException normalizePluginFailure(PluginFault fault) {
       entryPoint: entryPoint,
     ),
   };
+}
+
+/// [fault] with every plugin-supplied text passed through [redact] before
+/// it is bounded again: `message` (at most [maxWorkerErrorChars]) and the
+/// [PluginThrown] `name` ([maxPluginErrorNameChars]), `message`
+/// ([maxWorkerErrorChars]), `code` and `reason` ([maxPluginErrorCodeChars]).
+/// Reason, entry point, origin and `retryAfterSeconds` are kept.
+PluginFault redactPluginFault(PluginFault fault, PluginTextRedaction redact) {
+  String hide(String text, int max) =>
+      redactBounded(text, redact, (t) => _prefix(t, max));
+  String? hideOrNull(String? text, int max) =>
+      text == null ? null : hide(text, max);
+  final thrown = fault.thrown;
+  return PluginFault(
+    fault.reason,
+    entryPoint: fault.entryPoint,
+    message: hide(fault.message, maxWorkerErrorChars),
+    thrown: thrown == null
+        ? null
+        : PluginThrown(
+            name: hide(thrown.name, maxPluginErrorNameChars),
+            message: hide(thrown.message, maxWorkerErrorChars),
+            code: hideOrNull(thrown.code, maxPluginErrorCodeChars),
+            reason: hideOrNull(thrown.reason, maxPluginErrorCodeChars),
+            retryAfterSeconds: thrown.retryAfterSeconds,
+            origin: thrown.origin,
+          ),
+  );
+}
+
+/// [text] passed through [redact] first and then through [bound] (which
+/// cuts or reshapes it), redacted again until a pass changes nothing (at
+/// most [maxRedactionPasses] times, otherwise the result is
+/// [redactionMarker]). Redacting first means a secret is hidden whole
+/// before any cut, so no part of it survives at the cut; redacting again
+/// catches a secret that bounding formed (control characters turned into
+/// spaces) and keeps a marker that made the text longer within [bound].
+/// [bound] must keep [redactionMarker] as it is.
+String redactBounded(
+  String text,
+  PluginTextRedaction redact,
+  String Function(String text) bound,
+) {
+  var t = bound(redact(text));
+  for (var pass = 0; pass < maxRedactionPasses; pass++) {
+    final again = redact(t);
+    if (again == t) return t;
+    t = bound(again);
+  }
+  return redactionMarker;
+}
+
+/// At most [max] UTF-16 code units of [s], never ending inside a surrogate
+/// pair (the worker's cut: no ellipsis).
+String _prefix(String s, int max) {
+  if (s.length <= max) return s;
+  var n = max;
+  final last = s.codeUnitAt(n - 1);
+  if (last >= 0xD800 && last <= 0xDBFF) n--;
+  return s.substring(0, n);
 }
 
 String? _reason(String code, String? reason, PluginErrorOrigin origin) {

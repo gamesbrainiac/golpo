@@ -69,7 +69,10 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
+import '../logging/redaction.dart';
+import '../logging/secret_registry.dart';
 import '../policy.dart';
+import '../services/plugin_errors.dart';
 import 'host_bridge.dart';
 import 'plugin_runtime.dart';
 import 'runtime_errors.dart';
@@ -212,9 +215,14 @@ final class PluginScheduler {
   /// it sees every event the scheduler sees. [clock] measures queue waits
   /// and the fault window; [wallClock] stamps suspensions. [onSuspended] is
   /// called (on top of [suspensionChanges]) for every suspension.
+  /// [secrets] is given to the default runtimes and hides the plugin's
+  /// secrets in the faults reported through [reportFault] (a custom
+  /// [runtimeFactory] should pass it to its runtimes too: without it a
+  /// runtime's error texts get the pattern rules only).
   PluginScheduler({
     HostDispatcher? hostDispatcher,
     PluginLogSink? logSink,
+    SecretRegistry? secrets,
     this.observerFor,
     SuspensionStore? store,
     WatchdogClock? clock,
@@ -224,7 +232,8 @@ final class PluginScheduler {
     this.beforeLoad,
   }) : store = store ?? InMemorySuspensionStore(),
        clock = clock ?? SystemWatchdogClock(),
-       _wallClock = wallClock ?? DateTime.now {
+       _wallClock = wallClock ?? DateTime.now,
+       _redactor = SecretRedactor(secrets ?? InMemorySecretRegistry()) {
     _factory =
         runtimeFactory ??
         (bundle, observer) => PluginRuntime(
@@ -233,12 +242,14 @@ final class PluginScheduler {
           logSink: logSink,
           observer: observer,
           clock: this.clock,
+          secrets: secrets,
         );
   }
 
   final SuspensionStore store;
   final WatchdogClock clock;
   final DateTime Function() _wallClock;
+  final SecretRedactor _redactor;
 
   /// Each plugin's extra call observer, looked up at [register].
   final PluginCallObserver? Function(String pluginId)? observerFor;
@@ -566,13 +577,17 @@ final class PluginScheduler {
   /// spec "Error taxonomy": a host-detected violation is a `plugin-fault`)
   /// like a fault of the runtime: it enters the sliding window, may suspend
   /// the plugin, and reaches the plugin's observer. Does nothing for an
-  /// unknown, removed or already suspended plugin.
+  /// unknown, removed or already suspended plugin. The fault's texts are
+  /// redacted first, like a runtime's (PLG-421).
   void reportFault(String pluginId, PluginFault fault) {
     final slot = _slots[pluginId];
     if (slot == null || slot.removed) return;
     final event = PluginFaultEvent(
       pluginId: pluginId,
-      fault: fault,
+      fault: redactPluginFault(
+        fault,
+        (text) => _redactor.redactText(pluginId, text),
+      ),
       entryPoint: fault.entryPoint,
       runtimeDiscarded: false,
       workerAbandoned: false,

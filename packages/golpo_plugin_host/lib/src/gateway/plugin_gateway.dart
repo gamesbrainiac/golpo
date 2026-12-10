@@ -26,7 +26,10 @@
 ///    - Accepted: one warn entry summarises what was dropped or cut (see
 ///      [PluginGateway]'s `onDropped` log below), and the value is returned.
 /// 5. **Maps failures one to one.** See [PluginGateway.failureOf] for the
-///    table.
+///    table. The plugin's own message ([GatewayError.message]) arrives
+///    redacted from the runtime and is redacted once more here with
+///    [PluginGateway.secrets] and the log pattern rules (PLG-421), in case
+///    the scheduler's runtimes were built without the registry.
 ///
 /// Seams left for later tasks:
 ///
@@ -51,11 +54,13 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../logging/redaction.dart';
 import '../logging/secret_registry.dart';
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
 import '../runtime/plugin_scheduler.dart';
 import '../runtime/runtime_errors.dart';
+import '../services/plugin_errors.dart';
 import 'credit_ledger.dart';
 import 'gateway_arguments.dart';
 import 'gateway_plugins.dart';
@@ -795,7 +800,9 @@ final class PluginGateway {
           reason: now.disabledReason,
         );
       }
-      return GatewayFailure(failureOf(pluginId, entryPoint, e, scheduler));
+      return GatewayFailure(
+        failureOf(pluginId, entryPoint, e, scheduler, secrets: secrets),
+      );
     } on ArgumentError {
       // The loaded version no longer declares the entry point (the plugin
       // was updated after the directory was read).
@@ -883,12 +890,18 @@ final class PluginGateway {
   /// | `PluginCallCancelled` | cancelled | |
   /// | `PluginDamaged` | damaged | package error code |
   /// | `PluginReplaced`, `PluginRuntimeDisposed`, `IllegalTransition` | unavailable | |
+  ///
+  /// The message of a reported error is redacted with [pluginId]'s
+  /// [secrets] and the log pattern rules (the pattern rules alone without
+  /// [secrets]) and kept within `maxPluginErrorMessageChars`.
   static GatewayError failureOf(
     String pluginId,
     String entryPoint,
     PluginRuntimeException e,
-    PluginScheduler scheduler,
-  ) {
+    PluginScheduler scheduler, {
+    SecretRegistry? secrets,
+  }) {
+    final redactor = SecretRedactor(secrets ?? InMemorySecretRegistry());
     GatewayError make(
       GatewayErrorCode code, {
       String? reason,
@@ -902,7 +915,13 @@ final class PluginGateway {
         entryPoint: entryPoint,
         reason: reason,
         retryAfterSeconds: retryAfterSeconds,
-        message: message,
+        message: message == null
+            ? null
+            : redactBounded(
+                message,
+                (text) => redactor.redactText(pluginId, text),
+                plainPluginText,
+              ),
         pluginSuspended: suspension != null,
         suspensionReason: suspension?.reason,
       );

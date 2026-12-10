@@ -16,7 +16,11 @@ import 'secret_registry.dart';
 
 /// Rewrites an entry. The store applies its built-in [SecretRedactor] to
 /// every entry before the entry is buffered (so nothing unredacted is ever
-/// held for storage) and again to every entry on export; an extra
+/// held for storage), again when the buffer is written (so a secret
+/// registered meanwhile, such as a header value of the descriptor the same
+/// call returned after logging it, is hidden in the stored row too), and to
+/// every entry read back ([PluginLogStore.query], [PluginLogStore.watch],
+/// [PluginLogStore.export]) with the registry as it is then; an extra
 /// [LogRedactor] given to the store runs before it and cannot replace it.
 ///
 /// Must be pure and fast. When it throws, the store replaces the entry with a
@@ -92,6 +96,10 @@ final class PluginLogStats {
 ///   so the bounds hold after every flush. Plugins never evict each other.
 /// * A failing database never reaches the caller: the batch is lost and
 ///   counted in [failedWrites] and [lostEntries].
+/// * Redaction runs on [add], again on the buffered rows when they are
+///   written, and on every read ([query], [watch], [export]). A row written
+///   before a secret was registered keeps it in the database (rows are not
+///   rewritten) but never shows it when read.
 final class PluginLogStore implements PluginLogSink {
   /// A store on [db], which must have `pluginLibraryFeature` registered.
   /// [clock] stamps entries and schedules the delayed flush. Every entry is
@@ -199,6 +207,15 @@ final class PluginLogStore implements PluginLogSink {
     _buffer.clear();
     _bufferDropped.clear();
     if (rows.isEmpty && dropped.isEmpty) return;
+    // Secrets registered after an entry was added (the same call may log a
+    // value before returning it in a descriptor) are hidden before storage.
+    for (var i = 0; i < rows.length; i++) {
+      try {
+        rows[i] = _prepare(rows[i].entry, rows[i].time);
+      } on Object {
+        // Keep the row as it was redacted when it was added.
+      }
+    }
     final now = _clock.now();
     final notices = [
       for (final MapEntry(:key, :value) in dropped.entries)
@@ -321,7 +338,7 @@ final class PluginLogStore implements PluginLogSink {
     int limit = logQueryDefaultLimit,
   }) async {
     await flush();
-    return _select(
+    final rows = await _select(
       pluginId,
       levels: levels,
       callId: callId,
@@ -329,6 +346,7 @@ final class PluginLogStore implements PluginLogSink {
       limit: limit,
       newestFirst: true,
     );
+    return [for (final r in rows) _redactStored(r)];
   }
 
   Future<List<StoredPluginLog>> _select(
@@ -432,26 +450,26 @@ final class PluginLogStore implements PluginLogSink {
   Future<List<StoredPluginLog>> export(String pluginId) async {
     await flush();
     final rows = await _select(pluginId, newestFirst: false);
-    return [
-      for (final r in rows)
-        _toStored(
-          r.id,
-          _prepare(
-            PluginLogEntry(
-              pluginId: r.pluginId,
-              time: r.time,
-              level: r.level,
-              message: r.message,
-              fields: r.fields,
-              callId: r.callId,
-              entryPoint: r.entryPoint,
-              fromHost: r.fromHost,
-            ),
-            r.time,
-          ),
-        ),
-    ];
+    return [for (final r in rows) _redactStored(r)];
   }
+
+  /// [r] passed through the redactor again, with the registry as it is now.
+  StoredPluginLog _redactStored(StoredPluginLog r) => _toStored(
+    r.id,
+    _prepare(
+      PluginLogEntry(
+        pluginId: r.pluginId,
+        time: r.time,
+        level: r.level,
+        message: r.message,
+        fields: r.fields,
+        callId: r.callId,
+        entryPoint: r.entryPoint,
+        fromHost: r.fromHost,
+      ),
+      r.time,
+    ),
+  );
 
   /// Deletes every entry of [pluginId] (the viewer's clear action).
   Future<void> clear(String pluginId) async {
@@ -603,4 +621,24 @@ final class _Row {
   final String? entryPoint;
   final bool fromHost;
   final int sizeBytes;
+
+  /// This (already redacted) row as an entry, to redact again.
+  PluginLogEntry get entry {
+    Map<String, Object?>? fields;
+    final text = fieldsJson;
+    if (text != null) {
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, Object?>) fields = decoded;
+    }
+    return PluginLogEntry(
+      pluginId: pluginId,
+      time: time,
+      level: level,
+      message: message,
+      fields: fields,
+      callId: callId,
+      entryPoint: entryPoint,
+      fromHost: fromHost,
+    );
+  }
 }

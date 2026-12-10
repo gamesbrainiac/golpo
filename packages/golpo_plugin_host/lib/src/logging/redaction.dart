@@ -68,8 +68,11 @@
 /// evicted after `maxRedactedSecretsPerPlugin` newer ones; free-text
 /// credentials after a quote inside an unquoted header line (the value runs
 /// to the end of the line, so this over-redacts rather than leaks).
-/// Already stored rows are never rewritten: export re-applies redaction
-/// with the registry as it is at export time.
+/// Already stored rows are never rewritten: the store re-applies redaction
+/// with the registry as it is then when it writes its buffer and on every
+/// read (query, watch, export). [SecretRedactor.redactText] is also how the
+/// runtime, the scheduler and the gateway hide secrets in plugin error and
+/// fault texts (PLG-421).
 library;
 
 import 'dart:convert';

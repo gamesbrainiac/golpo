@@ -980,7 +980,11 @@ object).
 - At most 200 entries per call (`maxLogEntriesPerCall`). Further
   entries are dropped and counted.
 - The host redacts registered secrets, such as keys, tokens and
-  authorization headers, before storage.
+  authorization headers, before storage, again when the entry is
+  written, and whenever the log is read or exported. A value logged
+  before the host registered it (for example a header value logged in
+  the same call that returns it in a download descriptor) is hidden
+  too.
 - The store keeps at most 1000 entries per plugin
   (`maxLogEntriesPerPlugin`) and at most 512 KiB
   (`maxLogBytesPerPlugin`).
@@ -1336,6 +1340,14 @@ throw new host.PluginError(code, message, options);
 - `message`: optional string. The host shows it as plain text, cut to
   200 characters (`maxPluginErrorMessageChars`). Control characters
   and bidi controls become spaces. The message is never shown as markup.
+- The host redacts the plugin's registered secrets (secure-storage
+  values, cookies, sign-in callback values, download header values and
+  keys) and credentials its log rules recognise (such as
+  `Authorization` values and `token=` parameters) in every error text
+  before it shows, reports or records it: the `PluginError` message,
+  and the name and message of any other thrown value. It redacts
+  before it cuts the message, so no part of a secret is left at the
+  cut. Each one becomes `[redacted]`. Do not put secrets in errors.
 - `options`: optional object.
   - `reason`: optional string, from the vocabulary in 5.3.
   - `retryAfterSeconds`: optional number. The host honours it only for

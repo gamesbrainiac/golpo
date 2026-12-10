@@ -105,7 +105,9 @@ final class GatewayError {
 
   /// The plugin's own message of a reported error: plain text of at most 200
   /// characters, plugin-controlled, to be shown attributed to the plugin and
-  /// never as markup. Null for every failure the host decided.
+  /// never as markup. The plugin's registered secrets and credentials the
+  /// log pattern rules recognise are replaced by `[redacted]` (redacted
+  /// before the text was cut). Null for every failure the host decided.
   final String? message;
 
   /// Whether the plugin is suspended now (also true when this very failure

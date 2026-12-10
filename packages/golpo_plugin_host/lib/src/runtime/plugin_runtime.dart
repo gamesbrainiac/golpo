@@ -32,6 +32,18 @@
 /// [HostApiSurface.grant] (task 3.2), never from the caller, and a call
 /// that fails with a genuine `host.PluginError` of a non-fault code ends
 /// with the matching [PluginReportedError] (`normalizePluginFailure`).
+///
+/// Plugin-supplied text never leaves a runtime unredacted (PLG-421): every
+/// [PluginFault] a load or call fails with, reports to
+/// [PluginCallObserver.faulted] or records as [PluginRuntime.lastFailure],
+/// and every [PluginReportedError] message, has been passed through the
+/// plugin's [PluginRuntime.secrets] and the log pattern rules
+/// (`SecretRedactor.redactText`) before it was cut to its bound. Redaction
+/// runs on the main isolate when the worker's error arrives, so a secret a
+/// host service registered while answering the same call (the sign-in
+/// callback, a secure-storage read) is already covered: the service
+/// registered it before its answer was posted to the worker, and the error
+/// can only come after that answer.
 library;
 
 import 'dart:async';
@@ -42,6 +54,8 @@ import 'dart:isolate';
 import 'package:ffi/ffi.dart';
 import 'package:golpo_core/golpo_core.dart';
 
+import '../logging/redaction.dart';
+import '../logging/secret_registry.dart';
 import '../native/quickjs_bindings.dart';
 import '../policy.dart';
 import '../services/host_api.dart';
@@ -134,6 +148,10 @@ final class PluginRuntime {
   /// The watchdog's timing ([callDeadline], [loadDeadline], [cancelGrace],
   /// [abandonedKillDelay]) defaults to `policy.dart` and is measured on
   /// [clock] (the real clock by default; tests inject a fake one).
+  ///
+  /// [secrets] is the registry whose values of this plugin are hidden in
+  /// every error and fault text (see the library comment); without it only
+  /// the pattern rules apply.
   PluginRuntime(
     this.bundle, {
     this.limits = defaultSandboxLimits,
@@ -148,7 +166,9 @@ final class PluginRuntime {
     this.cancelGrace = pluginCancelGrace,
     this.abandonedKillDelay = pluginAbandonedWorkerKillDelay,
     this.signInFlavour = SignInFlavour.current,
-  }) : entryPoints = requiredEntryPoints(bundle.capabilities),
+    this.secrets,
+  }) : _redactor = SecretRedactor(secrets ?? InMemorySecretRegistry()),
+       entryPoints = requiredEntryPoints(bundle.capabilities),
        hostApi = hostApi.grant(
          declared: bundle.apiVersion,
          capabilities: bundle.capabilities,
@@ -215,6 +235,11 @@ final class PluginRuntime {
   final HostDispatcher? hostDispatcher;
   final PluginLogSink? logSink;
   final PluginCallObserver? observer;
+
+  /// The plugin's secrets, hidden in error and fault texts; null: the
+  /// pattern rules only.
+  final SecretRegistry? secrets;
+  final SecretRedactor _redactor;
 
   /// The clock deadlines and graces are measured on.
   final WatchdogClock clock;
@@ -320,7 +345,7 @@ final class PluginRuntime {
   /// Drops the current worker after it lost its runtime and moves to
   /// unloaded, recording [failure].
   void _lose(_WorkerConnection conn, PluginRuntimeException failure) {
-    _lastFailure = failure;
+    _lastFailure = _redacted(failure);
     _worker = null;
     unawaited(conn.close());
     _moveTo(PluginRuntimeState.unloaded);
@@ -384,7 +409,7 @@ final class PluginRuntime {
       await _loadWith(conn, () => timedOut);
       _loads++;
     } on PluginRuntimeException catch (e) {
-      final failure = timedOut ?? e;
+      final failure = _redacted(timedOut ?? e);
       if (identical(_worker, conn)) _lose(conn, failure);
       // Otherwise disposed, abandoned, or the worker died: already torn
       // down there.
@@ -511,10 +536,11 @@ final class PluginRuntime {
     _notify((o) => o.callStarted(call.id, entryPoint));
     try {
       return await _complete(conn, call, argsJson);
-    } on PluginFault catch (failure) {
+    } on PluginFault catch (failure, stack) {
       // The error taxonomy: a deliberate host.PluginError with a non-fault
-      // code is not a fault (not reported, never counted).
-      final outcome = normalizePluginFailure(failure);
+      // code is not a fault (not reported, never counted). Every text of the
+      // outcome is redacted, before it is cut.
+      final outcome = normalizePluginFailure(failure, redact: _redactText);
       if (outcome is! PluginFault) throw outcome;
       final fault = outcome;
       if (_state != PluginRuntimeState.disposed) {
@@ -529,9 +555,21 @@ final class PluginRuntime {
           ),
         );
       }
-      rethrow;
+      Error.throwWithStackTrace(fault, stack);
     }
   }
+
+  /// [text] (plugin-supplied, or host text quoting it) with this plugin's
+  /// secrets and the pattern rules hidden. Never throws.
+  String _redactText(String text) =>
+      _redactor.redactText(bundle.pluginId, text);
+
+  /// [failure] with its texts redacted when it is a [PluginFault]; other
+  /// failures carry no plugin text.
+  PluginRuntimeException _redacted(PluginRuntimeException failure) =>
+      failure is PluginFault
+      ? redactPluginFault(failure, _redactText)
+      : failure;
 
   /// Sends [call] to [conn] and turns the reply into its outcome.
   Future<Object?> _complete(
