@@ -10455,24 +10455,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-412 Record the Project Gutenberg robot and mirror policy review in `plugins/org.golpo.gutenberg/POLICY.md` before any plugin code is built: policy URL, retrieval date, endpoints used, rate limits and the decision between the direct catalogue and the signed catalogue snapshot fallback, with the owner's sign-off as a release gate
-status: doing
+status: done
 agent: txt-412
-lease: 2026-12-10T22:42:41Z
 depends: TXT-401
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
-updated: 2026-12-10T21:57:41Z
+updated: 2026-12-10T22:20:20Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `test -f plugins/org.golpo.gutenberg/POLICY.md` and `make bundle-plugins` refuses to bundle while the owner-run sign-off line is missing
-- [ ] `make check` passes
+- [x] `test -f plugins/org.golpo.gutenberg/POLICY.md` and `make bundle-plugins` refuses to bundle while the owner-run sign-off line is missing
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T21:55:06Z lead: moved to ready
 - 2026-12-10T21:57:41Z txt-412: claimed
+- 2026-12-10T22:20:20Z txt-412: checked acceptance item 1
+- 2026-12-10T22:20:20Z txt-412: checked acceptance item 2
+- 2026-12-10T22:20:20Z txt-412: POLICY.md review written (recommends snapshot, sign-off empty); gate wired into make bundle-plugins and tested
+- 2026-12-10T22:20:20Z txt-412: done
 
 ### TXT-413 Run the texts conformance suite offline, add the plugin to `make bundle-plugins` and bundled seeding as enabled by default, and add the Restore built-in test
 status: backlog
