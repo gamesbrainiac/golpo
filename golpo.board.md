@@ -149,6 +149,8 @@ agents:
   plg-404: { model: sonnet, role: builder }
   plg-305: { model: sonnet, role: builder }
   plg-419: { model: sonnet, role: builder }
+  plg-406: { model: opus, role: builder }
+  plg-407: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -5089,11 +5091,14 @@ Log:
 - 2026-12-10T07:25:31Z lead: moved to ready
 
 ### PLG-406 Implement the `SpendConfirmation` type, confirmation controller and accessible confirmation sheet in `app/lib/features/plugins/confirm/`, single-use idempotency tokens, and `PluginGateway.acquire` requiring a confirmation and passing its token as `acquire(id, method, { confirmationToken })`
-status: backlog
+status: doing
+agent: plg-406
+lease: 2026-12-10T08:40:08Z
 depends: PLG-404
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, entry-point contracts and gateway
+updated: 2026-12-10T07:55:08Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.6. Model tier: opus.
 
@@ -5101,18 +5106,26 @@ Acceptance:
 - [ ] cd app && flutter test test/features/plugins/confirm/ including a test that no other constructor of SpendConfirmation exists
 - [ ] `make check` passes
 
+Log:
+- 2026-12-10T07:53:56Z lead: moved to ready
+- 2026-12-10T07:55:08Z plg-406: claimed
+
 ### PLG-407 Implement account orchestration: sign-in, sign-out with secure-storage wipe, cached account summary with last-updated time, `auth-required` handling
-status: backlog
+status: ready
 depends: PLG-404, PLG-307
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
+updated: 2026-12-10T07:53:56Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/gateway/account_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T07:53:56Z lead: moved to ready
 
 ### PLG-408 Implement `host.auth.openSignIn` with the `SignInPresenter` interface: system auth session when no cookies are requested, otherwise an isolated non-persistent in-app web view with domain bar, no script channels, callback interception and named-cookie capture limited to the manifest's `permissions.signIn` hosts; `host.auth` installed only for account plugins; per-flavour, per-plugin `host.auth.callbackUrl`; accessible sheet
 status: backlog
@@ -5141,17 +5154,21 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-410 Implement metadata lookup truncation to 10 candidates and progress sync restricted to the plugin's own books with latest-wins conflict resolution and offline deferral
-status: backlog
+status: ready
 depends: PLG-404, LIB-104
 group: add-plugin-runtime
 priority: urgent
 tags: model:sonnet, m1, entry-point contracts and gateway
+updated: 2026-12-10T07:53:56Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/gateway/metadata_progress_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-10T07:53:56Z lead: moved to ready
 
 ### PLG-411 Add a well-behaved conformance fixture plugin implementing every entry point, and a conformance test that drives it through the gateway
 status: backlog
@@ -5363,25 +5380,28 @@ Log:
 - 2026-12-10T06:19:36Z plg-501: done
 
 ### PLG-502 Implement the trust store: the shipped first-party public key in `assets/trust/`, two-level trust classification (first-party, unverified), per-plugin key pinning including unsigned pins, and rotation statements
-status: doing
+status: done
 agent: plg-502
-lease: 2026-12-10T08:25:41Z
 depends: PLG-501, PLG-108
 group: add-plugin-runtime
 priority: urgent
 tags: model:opus, m1, trust revocation and install pipeline
-updated: 2026-12-10T07:40:42Z
+updated: 2026-12-10T07:56:26Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.2. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/trust/trust_store_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/trust/trust_store_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T07:28:04Z plg-502: claimed
 - 2026-12-10T07:40:41Z plg-502: heartbeat
 - 2026-12-10T07:40:42Z plg-502: OWNER DECISION NEEDED: assets/trust/first_party_keys.json ships the TEST ONLY fixture first-party key as a development placeholder; release (dart.vm.product) builds throw PlaceholderFirstPartyKeyError; see docs/first-party-key.md
+- 2026-12-10T07:56:25Z plg-502: checked acceptance item 1
+- 2026-12-10T07:56:25Z plg-502: checked acceptance item 2
+- 2026-12-10T07:56:25Z plg-502: trust store done: commit 54cf565 (merge 1ba0771, no fixes); plugin feature v3 = plugin_m0003_key_pins; pins cleared on removal; 112 trust tests
+- 2026-12-10T07:56:26Z plg-502: done
 
 ### PLG-503 Implement the shipped revocation-list loader (no registry client in v1, design D18): `assets/trust/revoked.json` signed by the first-party key, signature check, sequence-based rollback rejection and last-good persistence
 status: backlog
