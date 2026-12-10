@@ -7925,21 +7925,27 @@ Log:
 - 2026-12-10T21:03:34Z ref-203: done
 
 ### REF-204 Implement `search` with title and author queries, opaque paging, empty-result mapping and malformed-record dropping
-status: ready
+status: done
+agent: ref-204
 depends: REF-203, REF-113
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-10T21:17:08Z
+updated: 2026-12-10T21:44:55Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.librivox && npx vitest run test/search.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.librivox && npx vitest run test/search.test.ts
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T21:17:08Z lead: moved to ready
+- 2026-12-10T21:44:42Z ref-204: claimed
+- 2026-12-10T21:44:54Z ref-204: checked acceptance item 1
+- 2026-12-10T21:44:54Z ref-204: checked acceptance item 2
+- 2026-12-10T21:44:55Z ref-204: search implemented; tests, BDD and make check green after merging main
+- 2026-12-10T21:44:55Z ref-204: done
 
 ### REF-205 Implement request spacing, 429 and 503 mapping with `Retry-After`, the per-call request cap, error mapping and the 10-minute cache with offline fallback
 status: backlog
@@ -9065,24 +9071,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-713 Implement the host API reference generator from `types/host.d.ts` with the TypeScript compiler API and the drift check
-status: doing
+status: done
 agent: ref-713
-lease: 2026-12-10T22:05:21Z
 depends: REF-702, REF-103
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-10T21:20:21Z
+updated: 2026-12-10T21:45:29Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run docs:gen:host && git diff --exit-code docs/plugins/reference/host-api.md
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run docs:gen:host && git diff --exit-code docs/plugins/reference/host-api.md
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T21:17:09Z lead: moved to ready
 - 2026-12-10T21:20:21Z ref-713: claimed
+- 2026-12-10T21:45:28Z ref-713: checked acceptance item 1
+- 2026-12-10T21:45:28Z ref-713: checked acceptance item 2
+- 2026-12-10T21:45:29Z ref-713: host API reference generator and drift check (docs:gen:host); commit 3b474c5 merged with main; make check passes
+- 2026-12-10T21:45:29Z ref-713: done
 
 ### REF-714 Implement the entry-point reference generator from `types/entry-points.d.ts` (arguments, results, descriptors, capability gating) with the drift check
 status: backlog
