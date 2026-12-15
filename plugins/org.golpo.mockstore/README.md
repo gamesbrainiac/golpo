@@ -7,7 +7,7 @@ It talks only to `mock-store.golpo.test`, which only development machines and CI
 It is not a release plugin: release builds never include it, and it is signed with a development publisher key,
 so the app shows it as unverified.
 
-**Status: skeleton.** Every entry point rejects with a plugin fault ("not implemented yet"). REF-503 records the
+**Status: in progress.** `signIn` is implemented (REF-504); the other entry points reject with a plugin fault ("not implemented yet"). REF-503 records the
 fixtures in `fixtures/`; REF-504 to REF-513 implement the entry points.
 
 ## Layout
@@ -16,6 +16,8 @@ fixtures in `fixtures/`; REF-504 to REF-513 implement the entry points.
 | --- | --- |
 | `manifest.json` | id, capabilities `account`, `search`, `source`; `permissions.network` and `permissions.signIn` both `mock-store.golpo.test`; `secureStorage: true`; settings `marketplace` and `quality` |
 | `src/index.ts` | `definePlugin` with the seven entry points |
+| `src/signin.ts`, `src/keys.ts` | PKCE sign-in; the secure-storage key names (`access_token`, `refresh_token`, `access_expires_at`) |
+| `test/` | offline vitest tests (`npx vitest run`) |
 | `src/golpo-grants.d.ts` | the grants the types read; equal to the manifest |
 | `fixtures/` | recorded answers to `host.fetch` (REF-503) |
 | `scripts/sign-dev.sh` | builds, signs, packs and verifies the development package |

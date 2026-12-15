@@ -215,6 +215,17 @@ Then(/^signIn rejects with "([^"]+)" reason "([^"]+)" and nothing is stored$/, f
   if (reason === 'cancelled') assert.equal(requests(s).filter((r) => isPath(r, '/oauth')).length, 0, 'no token request after the sheet was closed');
 });
 
+Then(/^signIn rejects with "([^"]+)" with the detail in its message and nothing is stored$/, function (code) {
+  const s = ms(this);
+  assertRejected(this, code, null);
+  // The host's reasons are not extended (decision of 2026-12-15): the detail is in the message, never a secret.
+  const message = String(s.error.fault.thrown?.message ?? s.error.fault.detail);
+  assert.ok(message.length > 0, 'the message carries the detail');
+  assert.ok(!message.includes(s.session.code) && !message.includes(s.session.access) && !message.includes(s.session.refresh), 'no code or token in the message');
+  assert.deepEqual(secretsOf(s), {}, 'secure storage is empty');
+  assert.deepEqual(s.mock.storage.snapshot(), {}, 'host.storage is empty');
+});
+
 When(/^the installed, unverified plugin starts a sign-in$/, async function () {
   await startSignIn(this, 'complete');
 });

@@ -76,6 +76,17 @@ else
   status=1
 fi
 
+MOCK_STORE_PLUGIN_DIR="$REPO_ROOT/plugins/org.golpo.mockstore"
+if [[ ! -f "$MOCK_STORE_PLUGIN_DIR/node_modules/.package-lock.json" || "$MOCK_STORE_PLUGIN_DIR/package-lock.json" -nt "$MOCK_STORE_PLUGIN_DIR/node_modules/.package-lock.json" ]]; then
+  npm --prefix "$MOCK_STORE_PLUGIN_DIR" ci
+fi
+if (cd "$MOCK_STORE_PLUGIN_DIR" && npx vitest run); then
+  echo "plugin org.golpo.mockstore (vitest): PASS"
+else
+  echo "plugin org.golpo.mockstore (vitest): FAIL"
+  status=1
+fi
+
 mock_store_ensure_deps
 if npm --prefix "$MOCK_STORE_DIR" test; then
   echo "mock_store (vitest): PASS"

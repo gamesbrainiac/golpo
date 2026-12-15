@@ -22,7 +22,7 @@ The plugin SHALL have id `org.golpo.mockstore`, declare capabilities `search`, `
 - **THEN** the consent sheet shows the domain, the sign-in domain, secure storage access, the unverified trust level and the strong account warning, and installation succeeds after the risk tick
 
 ### Requirement: Sign in through the host
-`signIn` SHALL start the store's authorization code flow with a fresh PKCE verifier and `host.auth.callbackUrl` as the redirect address through `host.auth.openSignIn`, SHALL exchange the returned code for tokens, and SHALL store them only in `host.secureStorage`. The plugin SHALL never see the username or password.
+`signIn` SHALL start the store's authorization code flow with a fresh PKCE verifier and `host.auth.callbackUrl` as the redirect address through `host.auth.openSignIn`, SHALL exchange the returned code for tokens, and SHALL store them only in `host.secureStorage`. The plugin SHALL never see the username or password. A `state` that does not match the one sent SHALL fail the sign-in (no retry), and a failed sign-in SHALL store nothing. The host's error reasons are not extended: only `cancelled` is set, on `auth-required`; any other failure is `auth-required` without a reason.
 
 #### Scenario: Successful sign-in
 - **WHEN** the user completes the store's sign-in page
@@ -38,7 +38,7 @@ The plugin SHALL have id `org.golpo.mockstore`, declare capabilities `search`, `
 
 #### Scenario: Code exchange rejected
 - **WHEN** the token endpoint answers `invalid_grant`
-- **THEN** `signIn` rejects with `auth-required` reason `exchange-failed` and nothing is stored
+- **THEN** `signIn` rejects with `auth-required` (the detail is in its message, which holds no code, verifier, state or token) and nothing is stored
 
 ### Requirement: Token refresh
 The plugin SHALL refresh the access token transparently when it is expired or answered with `invalid_token`, using a single refresh at a time per call burst, SHALL store the rotated refresh token before using the new access token, and SHALL retry the original request once. A failed refresh SHALL reject with `auth-required`.
