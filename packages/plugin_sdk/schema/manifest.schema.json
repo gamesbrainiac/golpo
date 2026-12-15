@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Golpo plugin manifest",
+  "description": "The `manifest.json` of a plugin package. A JSON `null` counts as absent for every optional member. Members this version does not know are ignored.",
+  "type": "object",
+  "required": ["id", "name", "version", "author", "description", "apiVersion", "capabilities", "permissions", "bundle"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$",
+      "description": "The reverse-DNS name that identifies the plugin, such as `org.example.catalog`. Use lowercase letters, digits and single hyphens in dot-separated segments. Use at least two segments. Never change it between versions."
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$",
+      "description": "The name the app shows for the plugin. It must not be blank and must not contain control characters."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "description": "The version of the plugin, as a semantic version such as `1.2.0`. Each number must fit in a signed 64-bit integer, which the schema cannot check."
+    },
+    "author": {
+      "type": "object",
+      "required": ["name"],
+      "description": "Who wrote the plugin.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$",
+          "description": "The author's name. It must not be blank and must not contain control characters."
+        },
+        "url": {
+          "type": ["string", "null"],
+          "description": "A web page of the author. The host does not check its form."
+        }
+      }
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^[^\\u0000-\\u0009\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f]*$",
+      "description": "A short text that tells the user what the plugin does. It may be empty. Line breaks are allowed, other control characters are not."
+    },
+    "apiVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "description": "The host API version the plugin targets, as `major.minor`, such as `1.0`. The host runs a plugin only when it has the same major version and at least the same minor version."
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["search", "source", "account", "metadata", "progress-sync", "texts"] },
+      "description": "What the plugin can do. Each capability needs the entry points that the host API lists for it. List each capability once."
+    },
+    "permissions": {
+      "type": "object",
+      "required": ["network", "secureStorage"],
+      "description": "What the plugin asks the user to allow.",
+      "properties": {
+        "network": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "type": "string" },
+          "description": "The host names the plugin may reach. Each entry is an exact host or a single-level wildcard such as `*.example.org`. An empty list means no network access. The schema does not check the entry grammar."
+        },
+        "signIn": {
+          "type": ["array", "null"],
+          "maxItems": 64,
+          "items": { "type": "string" },
+          "description": "The hosts where the user may type the store's password. Each entry is one exact host that a network entry matches. Required, and not empty, with the `account` capability. Absent without it."
+        },
+        "secureStorage": {
+          "type": "boolean",
+          "description": "Whether the plugin may use `host.secureStorage`. It must be `true` with the `account` capability."
+        }
+      }
+    },
+    "settings": {
+      "type": ["array", "null"],
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/setting" },
+      "description": "The settings the user can change for this plugin. Keys must be unique. A missing list means no settings."
+    },
+    "bundle": {
+      "$ref": "#/$defs/fileRef",
+      "description": "The plugin code, a single JavaScript file in the package."
+    },
+    "icon": {
+      "oneOf": [{ "$ref": "#/$defs/fileRef" }, { "type": "null" }],
+      "description": "The optional icon file in the package."
+    },
+    "keyId": {
+      "type": ["string", "null"],
+      "description": "The identifier of the key that signs the package. The package check, not the manifest check, verifies it."
+    }
+  },
+  "allOf": [
+    {
+      "description": "A plugin with the `account` capability must set `permissions.secureStorage` to `true`.",
+      "if": {
+        "required": ["capabilities"],
+        "properties": { "capabilities": { "type": "array", "contains": { "const": "account" } } }
+      },
+      "then": {
+        "required": ["permissions"],
+        "properties": {
+          "permissions": { "type": "object", "properties": { "secureStorage": { "const": true } } }
+        }
+      }
+    },
+    {
+      "description": "A plugin with the `account` capability must list at least one sign-in host. A plugin without it must not declare `permissions.signIn`, not even an empty list.",
+      "if": {
+        "required": ["capabilities"],
+        "properties": { "capabilities": { "type": "array", "contains": { "const": "account" } } }
+      },
+      "then": {
+        "required": ["permissions"],
+        "properties": {
+          "permissions": {
+            "type": "object",
+            "required": ["signIn"],
+            "properties": { "signIn": { "type": "array", "minItems": 1 } }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "permissions": { "type": "object", "properties": { "signIn": { "type": "null" } } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "fileRef": {
+      "type": "object",
+      "required": ["file", "sha256"],
+      "description": "A file of the package and the hash that the package check compares it with.",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The path of the file inside the package."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "The SHA-256 hash of the file, as lowercase hexadecimal. The package check compares it, the manifest check does not."
+        }
+      }
+    },
+    "setting": {
+      "type": "object",
+      "required": ["key", "label", "type", "default"],
+      "description": "One setting the user can change.",
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+          "description": "The name the plugin reads the setting by. Start with a letter, then use letters, digits and underscores."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$",
+          "description": "The text the app shows for the setting. It must not be blank and must not contain control characters."
+        },
+        "type": {
+          "enum": ["string", "boolean", "enum", "integer"],
+          "description": "The kind of value. There is no secret type: credentials use sign-in."
+        },
+        "default": {
+          "type": ["string", "number", "boolean", "array", "object"],
+          "description": "The value before the user changes it. Its form must match `type`. For `enum` it must be one of the option values, which the schema cannot check."
+        },
+        "options": {
+          "description": "The choices of an `enum` setting. Required, and not empty, for that type. The other types ignore it."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "string" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "string", "maxLength": 500 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "boolean" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "boolean" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "integer" } }, "required": ["type"] },
+          "then": {
+            "properties": { "default": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "enum" } }, "required": ["type"] },
+          "then": {
+            "required": ["options"],
+            "properties": { "default": { "type": "string" }, "options": { "type": "array", "minItems": 1, "maxItems": 50, "items": { "$ref": "#/$defs/option" } } }
+          }
+        }
+      ]
+    },
+    "option": {
+      "type": "object",
+      "required": ["value", "label"],
+      "description": "One choice of an `enum` setting.",
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "The text stored when the user picks the choice. Values must be unique within the setting."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$",
+          "description": "The text the app shows for the choice. It must not be blank and must not contain control characters."
+        }
+      }
+    }
+  }
+}

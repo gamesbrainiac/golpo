@@ -4,13 +4,11 @@ Feature: Generated reference pages
   manifest schema and limits.json), are never edited by hand and are checked for
   drift.
 
-  @wip @REF-712
   Scenario: Manifest reference is generated
     Given the generated reference pages
     When the manifest generator runs
     Then every manifest field appears with its type, whether it is required, its limits and its description
 
-  @wip @REF-712
   Scenario: Hand edit detected
     Given the generated reference pages
     When a generated page is edited by hand
