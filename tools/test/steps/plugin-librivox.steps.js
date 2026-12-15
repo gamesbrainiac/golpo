@@ -170,7 +170,6 @@ When(/^the first page returned a nextPage token and the host requests it$/, asyn
   const s = lv(this);
   await search(this, { text: CASES.pagedQuery });
   s.first = assertResolved(this);
-  s.clock.advance(1000); // calls are spaced by 1 second (REF-205)
   assert.equal(typeof s.first.nextPage, 'string', 'the first page has a nextPage token');
   assert.ok(s.first.nextPage.length >= 1 && s.first.nextPage.length <= 512, 'opaque token of 1 to 512 characters');
   await search(this, { text: CASES.pagedQuery }, s.first.nextPage);
@@ -325,22 +324,6 @@ Then(/^the rejection message names the file without a known size$/, function () 
 
 Then(/^the rejection message names the incomplete recording$/, function () {
   assert.match(lv(this).error.fault.message, /incomplete recording/);
-});
-
-When(/^the host issues two searches in quick succession$/, async function () {
-  // The sandbox has no timers and the mock clock stands still, so the second search arrives at the same instant.
-  const s = lv(this);
-  const [a, b] = CASES.burst;
-  await search(this, { text: a });
-  assertResolved(this);
-  s.requestsAfterFirst = fetchCalls(s).length;
-  await search(this, { text: b });
-});
-
-Then(/^the second search rejects with "rate-limited" and retryAfterSeconds (\d+) and sends no request$/, function (seconds) {
-  const s = lv(this);
-  assertRejected(this, 'rate-limited', undefined, { retryAfterSeconds: Number(seconds) });
-  assert.equal(fetchCalls(s).length, s.requestsAfterFirst, 'no request reached the catalogue for the second search');
 });
 
 When(/^the device is offline and the same search ran 5 minutes ago$/, async function () {

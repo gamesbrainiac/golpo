@@ -1,6 +1,6 @@
 // `getDownload`: pairs the recording's sections with the MP3 files of its archive.org item. The catalogue record
 // (feed, `id=`) gives the sections and the item's identifier; `https://archive.org/metadata/<identifier>` gives each
-// file's name, format and size. Two requests at most, both through `Client` (spacing, cap, status mapping, cache).
+// file's name, format and size. Two requests at most, both through `Client` (cap, status mapping, cache).
 //
 // A section pairs with the file its `listen_url` names, else with the 64 kbps MP3 whose name carries the section
 // number (`..._03_...`). A section with no file makes the whole recording unusable: the plugin never returns a partial

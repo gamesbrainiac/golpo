@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "search": {
+    "queries": [{ "text": "dracula" }, { "text": "synthetic-paged" }],
+    "pages": 2,
+    "detailsId": "56"
+  },
+  "source": { "id": "56" },
+  "errors": [
+    { "entry": "getDetails", "args": ["999999999"], "expect": { "code": "not-entitled", "reason": "not-found" } },
+    { "entry": "getDownload", "args": ["999999999"], "expect": { "code": "not-entitled", "reason": "not-found" } },
+    { "entry": "search", "args": [{ "text": "rate-limited-30" }, null], "expect": { "code": "rate-limited", "retryAfterSeconds": 30 } }
+  ]
+}

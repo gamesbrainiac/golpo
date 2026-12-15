@@ -64,6 +64,12 @@ else
   echo "plugin org.golpo.librivox (vitest): FAIL"
   status=1
 fi
+if (cd "$LIBRIVOX_DIR" && npx golpo-plugin test --conformance); then
+  echo "plugin org.golpo.librivox (conformance): PASS"
+else
+  echo "plugin org.golpo.librivox (conformance): FAIL"
+  status=1
+fi
 
 OPEN_LIBRARY_DIR="$REPO_ROOT/plugins/org.golpo.openlibrary"
 if [[ ! -f "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" || "$OPEN_LIBRARY_DIR/package-lock.json" -nt "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" ]]; then

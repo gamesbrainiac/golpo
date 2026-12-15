@@ -48,9 +48,7 @@ async function session(inline?: Fixture[]): Promise<Session> {
     host,
     logs,
     urls,
-    // Calls are spaced by 1 second (REF-205, test/resilience.test.ts), so each call here starts a second later.
     search: async (query, page = null) => {
-      host.clock.advance(1000);
       return (await engine.call('search', [query, page])) as never;
     },
   };

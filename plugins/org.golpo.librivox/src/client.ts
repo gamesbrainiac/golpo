@@ -1,8 +1,7 @@
-// The plugin's one way to reach the network: request spacing across calls, a cap per entry-point call, the status
-// mapping (429 and 503 to `rate-limited`, 5xx to `network`) and the 10 minute response cache in `host.storage`.
+// The plugin's one way to reach the network: a cap per entry-point call, the status mapping (429 and 503 to
+// `rate-limited`, 5xx to `network`) and the 10 minute response cache in `host.storage`. Calls are not spaced: load is
+// limited by the cap, the cache and by honouring `Retry-After`.
 //
-// The sandbox has no timers, so spacing cannot wait: a call that would send a request less than a second after the
-// previous one rejects with `rate-limited` and a retry hint of 1 second, unless the cache answers without a request.
 // A plugin may set only the reasons `cancelled` and `not-found` and never throws `plugin-fault`, so the detail of a
 // failure is in the message and the code is the nearest of the five. Transport failures of `host.fetch`
 // (offline, timeout, ...) propagate as the host made them.
@@ -12,7 +11,6 @@
 // otherwise. Entries older than 10 minutes are never served.
 import type { JsonValue } from '@golpo/plugin-sdk/host';
 
-export const SPACING_MS = 1000;
 export const CACHE_TTL_MS = 10 * 60 * 1000;
 export const MAX_REQUESTS_PER_CALL = 3;
 const DEFAULT_RETRY_AFTER_SECONDS = 60;
@@ -23,7 +21,6 @@ const MAX_ENTRIES = 40;
 const MAX_ENTRY_BYTES = 192 * 1024;
 const CACHE_BUDGET_BYTES = 640 * 1024;
 
-const LAST_REQUEST_KEY = 'lv1.last-request';
 const INDEX_KEY = 'lv1.cache-index';
 const ENTRY_PREFIX = 'lv1.c.';
 const MAX_KEY_URL_CHARS = 200;
@@ -133,9 +130,8 @@ export class Client {
   private sent = 0;
 
   /**
-   * GET `url` as text. A cached answer under 10 minutes old comes back without a request (and without the spacing
-   * check). Otherwise: the spacing check (first request of the call only), the request, the status mapping, and,
-   * when `usable` accepts the answer, the cache write. `usable` keeps unparseable pages out of the cache.
+   * GET `url` as text. A cached answer under 10 minutes old comes back without a request . Otherwise: the request, the
+   * status mapping, and, when `usable` accepts the answer, the cache write. `usable` keeps unparseable pages out of the cache.
    */
   async get(url: string, usable: (answer: Answer) => boolean): Promise<Answer> {
     const now = Date.now();
@@ -145,14 +141,7 @@ export class Client {
     if (this.sent >= MAX_REQUESTS_PER_CALL) {
       throw new host.PluginError('network', `more than ${MAX_REQUESTS_PER_CALL} requests would be needed for one call`);
     }
-    if (this.sent === 0) {
-      const last = await host.storage.get(LAST_REQUEST_KEY);
-      if (typeof last === 'number' && now >= last && now - last < SPACING_MS) {
-        throw new host.PluginError('rate-limited', 'catalogue requests are spaced by 1 second', { retryAfterSeconds: SPACING_MS / 1000 });
-      }
-    }
     this.sent += 1;
-    await host.storage.set(LAST_REQUEST_KEY, now);
 
     const res = await host.fetch(url, { responseType: 'text' });
     if (res.status === 429 || res.status === 503) {

@@ -1,4 +1,4 @@
-// The LibriVox reference plugin. `search` (REF-204; spacing, caps, cache and error mapping in client.ts, REF-205) and
+// The LibriVox reference plugin. `search` (REF-204; caps, cache and error mapping in client.ts, REF-205) and
 // `getDetails` (REF-206) and `getDownload` (REF-207) are implemented.
 // Keep manifest.json, src/golpo-grants.d.ts and this declaration in step.
 import { definePlugin } from '@golpo/plugin-sdk';

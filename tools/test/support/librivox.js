@@ -53,8 +53,6 @@ export const CASES = {
   cachedSearch: 'cached-search',
   /** The transport fails offline and nothing was cached. */
   uncachedOffline: 'uncached-offline',
-  /** A burst: two different title queries. */
-  burst: ['dracula', 'frankenstein'],
   /** LibriVox recordings (ids as the catalogue gives them). */
   details12: '56',
   unknownRecording: '999999999',
