@@ -245,6 +245,7 @@ agents:
   ref-306: { model: sonnet, role: builder }
   ref-704: { model: sonnet, role: builder }
   ref-208: { model: sonnet, role: builder }
+  ref-506: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8068,7 +8069,7 @@ depends: REF-207, REF-114
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-15T19:09:57Z
+updated: 2026-12-15T19:24:01Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.8. Model tier: haiku.
 
@@ -8078,6 +8079,7 @@ Acceptance:
 
 Log:
 - 2026-12-15T19:09:57Z ref-208: claimed
+- 2026-12-15T19:24:01Z ref-208: Part A done (b9e2714); part B stopped: conformance suite freezes the mock clock so the plugin's 1 s request spacing rejects every second distinct request
 
 ### REF-209 Add `tools/bundle-plugins.sh` and `make bundle-plugins` to pack LibriVox into `app/assets/plugins/` (development-key signed; release packages come from the owner-started workflow of 2.11) and replace the fixture plugin in first-launch seeding
 status: backlog
@@ -8811,17 +8813,23 @@ Log:
 - 2026-12-15T19:09:54Z ref-505: done
 
 ### REF-506 Implement `getAccount` with the signed-out short circuit
-status: backlog
+status: doing
+agent: ref-506
+lease: 2026-12-15T20:05:43Z
 depends: REF-505
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-15T19:20:43Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.mockstore && npx vitest run test/account.test.ts
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T19:20:43Z ref-506: claimed
 
 ### REF-507 Implement `search` with owned and credit availability and no price, signed-out search and marketplace handling
 status: backlog
