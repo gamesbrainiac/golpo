@@ -314,6 +314,13 @@ Then(/^the Open Library plugin rejects with "rate-limited" and retryAfterSeconds
   assert.equal(ol(this).result, undefined, 'no result');
 });
 
+Then(/^the Open Library plugin rejects with "([a-z-]+)" and no reason$/, function (code) {
+  assertRejected(this, code);
+  // `error.reason` falls back to the fault's own reason; what the plugin threw must carry none.
+  assert.equal(ol(this).error.fault.thrown?.reason, undefined, 'the plugin set no reason');
+  assert.equal(ol(this).result, undefined, 'no result');
+});
+
 Then(/^the Open Library plugin rejects with "([a-z-]+)" reason "([a-z-]+)"$/, function (code, reason) {
   assertRejected(this, code, reason);
   assert.equal(ol(this).result, undefined, 'no result');

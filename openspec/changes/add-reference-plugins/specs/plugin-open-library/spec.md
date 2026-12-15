@@ -84,7 +84,7 @@ A lookup SHALL send only the title, authors and ISBN supplied by the host in the
 - **THEN** the recorded request contains only those values as query parameters
 
 ### Requirement: Rate limiting and error mapping
-The plugin SHALL map HTTP 429 to `rate-limited` honouring `Retry-After` (default 60 seconds), HTTP 5xx to `network` reason `server-error`, transport failure to `network`, and unparseable responses to `plugin-fault` reason `bad-response`. It SHALL send at most 2 requests per lookup.
+The plugin SHALL map HTTP 429 to `rate-limited` honouring `Retry-After` (default 60 seconds), HTTP 5xx to `network` (the detail in the message only, no reason), transport failure to `network` (reason `offline` as the host reports it), and unparseable responses to `network` (the detail in the message only; a plugin never throws `plugin-fault`). It SHALL send at most 2 requests per lookup.
 
 #### Scenario: Rate limited
 - **WHEN** the service answers 429 with `Retry-After: 120`
@@ -92,7 +92,7 @@ The plugin SHALL map HTTP 429 to `rate-limited` honouring `Retry-After` (default
 
 #### Scenario: Service error
 - **WHEN** the service answers 503
-- **THEN** the plugin rejects with `network` reason `server-error`
+- **THEN** the plugin rejects with `network` and no reason
 
 ### Requirement: Offline behaviour and caching
 When offline the plugin SHALL reject with `network` reason `offline` unless an identical lookup was answered within the last 24 hours, in which case it SHALL return the cached candidates from plugin storage. Cached entries SHALL be bounded to 200 lookups.

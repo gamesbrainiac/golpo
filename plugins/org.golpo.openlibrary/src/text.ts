@@ -1,7 +1,8 @@
 // Title and author lookup of the Open Library plugin (REF-304): the search request, the deterministic confidence
 // (design D7), the ordering and the 10-candidate cap. Candidate fields beyond id, title and authors are in fields.ts (REF-305);
-// mapping rate limits, server errors and offline is REF-306 (the `network` throw below is its seam).
+// requests, errors and the cache go through the client (REF-306).
 import type { MetadataCandidate, MetadataQuery } from '@golpo/plugin-sdk/entry-points';
+import { Client } from './client.js';
 import { searchDocFields } from './fields.js';
 
 const MAX_CANDIDATES = 10;
@@ -61,18 +62,22 @@ function searchUrl(query: MetadataQuery): string {
   return `https://openlibrary.org/search.json?title=${enc(query.title)}${authorPart}&limit=${MAX_CANDIDATES}&fields=${SEARCH_FIELDS}`;
 }
 
-/** The title and author lookup: the hand-over point of the ISBN path. At most 10 candidates, best first. */
-export async function lookupByText(query: MetadataQuery): Promise<readonly MetadataCandidate[]> {
-  const res = await host.fetch(searchUrl(query), { responseType: 'text' });
-  // Mapping rate limits, server errors and offline belongs to REF-306.
-  if (res.status !== 200) throw new host.PluginError('network', `Open Library answered ${res.status}`);
-  let docs: unknown;
+/** The `docs` array of a search answer, or `undefined` when the body is not JSON or has no such array. */
+function searchDocs(body: string): unknown[] | undefined {
   try {
-    docs = (JSON.parse(res.body) as { docs?: unknown }).docs;
+    const docs = (JSON.parse(body) as { docs?: unknown } | null)?.docs;
+    return Array.isArray(docs) ? docs : undefined;
   } catch {
-    return [];
+    return undefined;
   }
-  if (!Array.isArray(docs)) return [];
+}
+
+/** The title and author lookup: the hand-over point of the ISBN path. At most 10 candidates, best first. */
+export async function lookupByText(query: MetadataQuery, client: Client): Promise<readonly MetadataCandidate[]> {
+  const res = await client.get(searchUrl(query), (a) => a.status === 200 && searchDocs(a.body) !== undefined);
+  if (res.status !== 200) throw new host.PluginError('network', `Open Library answered ${res.status}`);
+  const docs = searchDocs(res.body);
+  if (docs === undefined) throw new host.PluginError('network', 'Open Library sent a search answer that is not a result list (bad response)');
   const seen = new Set<string>();
   const found: MetadataCandidate[] = [];
   for (const doc of docs as Record<string, unknown>[]) {
