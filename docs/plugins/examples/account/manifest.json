@@ -1,0 +1,26 @@
+{
+  "id": "org.example.account",
+  "name": "Example Account",
+  "version": "0.1.0",
+  "author": {
+    "name": "Your Name"
+  },
+  "description": "The worked example of the account guide: signs in to a sample shop, reads the credits and spends one credit.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "account"
+  ],
+  "permissions": {
+    "network": [
+      "shop.example.org"
+    ],
+    "signIn": [
+      "shop.example.org"
+    ],
+    "secureStorage": true
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": "1e12ba481dbb7a519cb23b3e1ec30a21b125f9bc675f3f7355d85f655eec3bf4"
+  }
+}

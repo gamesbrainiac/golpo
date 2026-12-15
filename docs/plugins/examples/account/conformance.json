@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "secureStorage": {
+    "access_token": "seed-access",
+    "refresh_token": "seed-refresh",
+    "access_expires_at": "4102444800000"
+  },
+  "account": { "signIn": false, "acquire": { "id": "dune" } }
+}

@@ -87,7 +87,7 @@ export async function runDocsTestCli(
   const summary = `docs samples: ${run} run, ${typecheck} typecheck, ${illustrative} illustrative in ${count} page${count === 1 ? '' : 's'}`;
   const selected = pages.length === 0 ? listPages(layout.docsDir) : listPages(layout.docsDir).filter((page) => pages.some((filter) => matches(page, filter)));
   const structure = checkGuideStructure(layout, pages);
-  const examples = result.ok ? runExampleTests(layout, examplesUsedBy(layout, selected)) : { ok: true, output: '' };
+  const examples = result.ok ? runExampleTests(layout, examplesUsedBy(layout, selected), verbose) : { ok: true, output: '' };
   if (!result.ok || structure.problems.length > 0 || !examples.ok) {
     for (const message of result.problems) stderr(`${message}\n`);
     for (const message of structure.problems) stderr(`${message}\n`);

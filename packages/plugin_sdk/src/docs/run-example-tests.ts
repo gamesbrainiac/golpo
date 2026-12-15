@@ -37,11 +37,12 @@ export interface ExampleTestsResult {
 }
 
 /** Runs the tests of the named examples in one vitest run. */
-export function runExampleTests(layout: Layout, names: readonly string[]): ExampleTestsResult {
+/** With `verbose`, the output also lists each test by name, so a reader can see which examples ran. */
+export function runExampleTests(layout: Layout, names: readonly string[], verbose = false): ExampleTestsResult {
   if (names.length === 0) return { ok: true, output: '' };
   const vitest = join(dirname(createRequire(import.meta.url).resolve('vitest/package.json')), 'vitest.mjs');
-  const args = [vitest, 'run', '--root', join(layout.docsDir, 'examples'), '--config', configFile, ...names.map((name) => `${name}/test`)];
+  const args = [vitest, 'run', '--root', join(layout.docsDir, 'examples'), '--config', configFile, ...(verbose ? ['--reporter=verbose'] : []), ...names.map((name) => `${name}/test`)];
   const run = spawnSync(process.execPath, args, { encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
-  if (run.status === 0) return { ok: true, output: `example tests: ${names.join(', ')} pass\n` };
+  if (run.status === 0) return { ok: true, output: `${verbose ? run.stdout : ''}example tests: ${names.join(', ')} pass\n` };
   return { ok: false, output: `examples/${names.join(', ')}: the example's tests failed\n${run.stdout}${run.stderr}` };
 }

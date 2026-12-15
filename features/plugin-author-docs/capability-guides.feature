@@ -21,19 +21,16 @@ Feature: Capability guides
     When an author copies a guide's worked example into a new project and runs build and test
     Then the plugin builds, passes its tests and passes the capability's conformance checks
 
-  @wip @REF-707
   Scenario: Confirmation rule is stated
     Given the account guide
     When a reader looks up how to charge credits
     Then the guide states that the host shows the confirmation and that money purchases are unsupported
 
-  @wip @REF-707
   Scenario: Callback address explained
     Given the account guide
     When a reader looks up which redirect address to register with a store
     Then the guide shows `host.auth.callbackUrl` and both flavour forms of the address
 
-  @wip @REF-707
   Scenario: Refresh example is tested
     Given the account guide
     When the harness runs the guide's refresh example with an expired token fixture

@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://shop.example.org/v1/account",
+        "headers": { "authorization": "Bearer seed-access" }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": { "json": { "name": "Sample Reader", "credits": 3, "owned": 1 } }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://shop.example.org/v1/purchases",
+        "headers": { "authorization": "Bearer seed-access", "idempotency-key": "conformance_token_0001" },
+        "body": { "json": { "titleId": "dune", "method": "credit" } }
+      },
+      "response": {
+        "status": 201,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": { "json": { "status": "owned" } }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://shop.example.org/v1/purchases",
+        "headers": { "authorization": "Bearer seed-access", "idempotency-key": "conformance_token_0002" },
+        "body": { "json": { "titleId": "dune", "method": "credit" } }
+      },
+      "response": {
+        "status": 201,
+        "headers": { "content-type": "application/json; charset=utf-8" },
+        "body": { "json": { "status": "owned" } }
+      }
+    }
+  ]
+}
