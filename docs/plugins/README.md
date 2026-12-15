@@ -20,8 +20,8 @@ The list below is the plan. Each entry is plain text until its page is written, 
 - Combined capabilities: `guides/combined.md`, a store-style plugin that uses several capabilities together
 - Security and sandbox: `guides/security.md`
 - Publishing: `guides/publishing.md`
-- Troubleshooting: `guides/troubleshooting.md`
-- Glossary: `guides/glossary.md`
+- Troubleshooting: [guides/troubleshooting.md](guides/troubleshooting.md)
+- Glossary: [guides/glossary.md](guides/glossary.md)
 - Reference (generated from the SDK types and schemas): `reference/manifest.md`, [reference/host-api.md](reference/host-api.md), [reference/entry-points.md](reference/entry-points.md), [reference/errors.md](reference/errors.md), [reference/limits.md](reference/limits.md)
 
 Complete example plugins live in `examples/`. Guides include their code from there instead of copying it.
