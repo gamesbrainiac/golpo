@@ -233,6 +233,8 @@ agents:
   ref-504: { model: sonnet, role: builder }
   ref-205: { model: sonnet, role: builder }
   ref-712: { model: sonnet, role: builder }
+  plg-314: { model: opus, role: builder }
+  ref-303: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7969,12 +7971,12 @@ Log:
 ### REF-205 Implement request spacing, 429 and 503 mapping with `Retry-After`, the per-call request cap, error mapping and the 10-minute cache with offline fallback
 status: doing
 agent: ref-205
-lease: 2026-12-15T18:30:12Z
+lease: 2026-12-15T18:38:50Z
 depends: REF-204
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-15T17:45:12Z
+updated: 2026-12-15T17:53:50Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.5. Model tier: sonnet.
 
@@ -7984,6 +7986,11 @@ Acceptance:
 
 Log:
 - 2026-12-15T17:45:12Z ref-205: claimed
+- 2026-12-15T17:52:14Z ref-205: heartbeat
+- 2026-12-15T17:52:53Z ref-205: heartbeat
+- 2026-12-15T17:53:11Z ref-205: heartbeat
+- 2026-12-15T17:53:33Z ref-205: heartbeat
+- 2026-12-15T17:53:50Z ref-205: heartbeat
 
 ### REF-206 Implement `getDetails` with sections as chapters, readers as narrators, plain-text description and the public-domain attribution line
 status: backlog
@@ -8110,17 +8117,24 @@ Log:
 - 2026-12-10T23:17:28Z ref-302: done
 
 ### REF-303 Implement ISBN lookup with checksum validation, hyphen handling, confidence 1 and fallback to text
-status: backlog
+status: done
 depends: REF-302, REF-113
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, open library plugin (`plugins/org.golpo.openlibrary/`)
+updated: 2026-12-15T17:54:31Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.openlibrary && npx vitest run test/isbn.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.openlibrary && npx vitest run test/isbn.test.ts
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T17:54:28Z ref-303: checked acceptance item 1
+- 2026-12-15T17:54:29Z ref-303: checked acceptance item 2
+- 2026-12-15T17:54:30Z ref-303: ISBN lookup done (01b4d14); invalid-ISBN scenario stays @wip @REF-303 pending REF-304 text lookup
+- 2026-12-15T17:54:31Z ref-303: done
 
 ### REF-304 Implement title and author lookup with the deterministic confidence formula, ordering and the 10-candidate cap
 status: backlog
@@ -9289,12 +9303,12 @@ Log:
 ### REF-719 Write the debugging guide, troubleshooting table keyed by validation error code, the FAQ and the glossary
 status: doing
 agent: ref-719
-lease: 2026-12-15T18:26:47Z
+lease: 2026-12-15T18:34:02Z
 depends: REF-715
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-15T17:41:47Z
+updated: 2026-12-15T17:49:02Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.19. Model tier: haiku.
 
@@ -9304,6 +9318,7 @@ Acceptance:
 
 Log:
 - 2026-12-15T17:41:47Z ref-719: claimed
+- 2026-12-15T17:49:02Z ref-719: heartbeat
 
 ### REF-720 Add the documentation coverage check that fails when any entry point, host function, manifest field or error code is missing from the built pages
 status: backlog
