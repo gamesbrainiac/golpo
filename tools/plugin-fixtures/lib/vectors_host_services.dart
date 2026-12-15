@@ -14,6 +14,8 @@
 /// (`packages/plugin_sdk/test/mock-permissions.test.ts`).
 library;
 
+import 'dart:convert';
+
 import 'vectors_support.dart';
 
 /// The limits the cases assume; equal to the constants of
@@ -28,6 +30,8 @@ const hostServicesLimits = <String, int>{
   'maxSecureStorageValueBytes': 8192,
   'maxSecureStorageKeyChars': 64,
   'secureStorageLockedRetryAfterSeconds': 60,
+  'maxCryptoRandomBytes': 1024,
+  'maxCryptoHashInputBytes': 64 * 1024,
 };
 
 const _pluginId = 'org.example.alpha';
@@ -149,6 +153,7 @@ const _secure = [
 ];
 const _auth = ['auth.openSignIn', 'auth.callbackUrl'];
 const _settings = ['settings.get', 'settings.all'];
+const _crypto = ['crypto.randomBytes', 'crypto.sha256'];
 
 Map<String, Object?> _grant(
   String name,
@@ -177,14 +182,14 @@ List<Map<String, Object?>> _grants() => [
     'no network, no secure storage, no account',
     'Section 3.1: only the members granted to every plugin.',
     capabilities: ['search'],
-    members: [..._always, ..._storage, ..._settings],
+    members: [..._always, ..._storage, ..._settings, ..._crypto],
   ),
   _grant(
     'one network domain grants fetch',
     'Section 3.1: host.fetch needs permissions.network with a domain.',
     capabilities: ['search'],
     network: ['example.org'],
-    members: [..._always, 'fetch', ..._storage, ..._settings],
+    members: [..._always, 'fetch', ..._storage, ..._settings, ..._crypto],
   ),
   _grant(
     'secureStorage false (spec)',
@@ -192,14 +197,14 @@ List<Map<String, Object?>> _grants() => [
         'host.secureStorage does not exist.',
     capabilities: ['search', 'source'],
     network: ['example.org', '*.example.net'],
-    members: [..._always, 'fetch', ..._storage, ..._settings],
+    members: [..._always, 'fetch', ..._storage, ..._settings, ..._crypto],
   ),
   _grant(
     'secureStorage true grants secure storage',
     'Section 3.7: granted only when permissions.secureStorage is true.',
     capabilities: ['search'],
     secureStorage: true,
-    members: [..._always, ..._storage, ..._secure, ..._settings],
+    members: [..._always, ..._storage, ..._secure, ..._settings, ..._crypto],
   ),
   _grant(
     'account grants auth',
@@ -214,26 +219,27 @@ List<Map<String, Object?>> _grants() => [
       ..._secure,
       ..._auth,
       ..._settings,
+      ..._crypto,
     ],
   ),
   _grant(
     'account without network or secure storage',
     'Each grant is independent of the others.',
     capabilities: ['account'],
-    members: [..._always, ..._storage, ..._auth, ..._settings],
+    members: [..._always, ..._storage, ..._auth, ..._settings, ..._crypto],
   ),
   _grant(
     'metadata plugin',
     'Capabilities other than account grant nothing.',
     capabilities: ['metadata'],
     network: ['openlibrary.org'],
-    members: [..._always, 'fetch', ..._storage, ..._settings],
+    members: [..._always, 'fetch', ..._storage, ..._settings, ..._crypto],
   ),
   _grant(
     'texts and progress sync',
     'Capabilities other than account grant nothing.',
     capabilities: ['texts', 'progress-sync'],
-    members: [..._always, ..._storage, ..._settings],
+    members: [..._always, ..._storage, ..._settings, ..._crypto],
   ),
   _grant(
     'a newer minor than the host',
@@ -837,6 +843,178 @@ List<Map<String, Object?>> _settingsCases() => [
   ),
 ];
 
+// ---- host.crypto ------------------------------------------------------------
+
+/// The standard base64 text of the bytes written as lower-case [hex]: the
+/// known answers below are published hex digests, and `host.crypto` answers
+/// in base64.
+String _b64OfHex(String hex) => base64.encode([
+  for (var i = 0; i < hex.length; i += 2)
+    int.parse(hex.substring(i, i + 2), radix: 16),
+]);
+
+/// `{ ok: true, byteLength }`: canonical standard base64 text of that many
+/// bytes (the bytes themselves are random).
+Map<String, Object?> _bytesOk(int length) => {'ok': true, 'byteLength': length};
+
+Map<String, Object?> _digest(String hex) => _ok(_b64OfHex(hex));
+
+/// SHA-256 known answers. The empty string and "abc" are FIPS 180-4
+/// examples (also in NIST's SHA examples); the 448-bit message is the
+/// second NIST example; the RFC 7636 appendix B verifier gives the
+/// appendix's challenge (`E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM` in
+/// base64url). The multi-byte and boundary digests were computed with
+/// `shasum -a 256`, independent of the code under test.
+const _sha256Empty =
+    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+const _sha256Abc =
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+const _sha256Nist448 =
+    '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1';
+const _pkceVerifier = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+const _pkceChallengeBase64 = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+cM=';
+const _multiByte = 'Gr\u00fc\u00dfe, \u4e16\u754c! \u{1F3A7}';
+const _sha256MultiByte =
+    'd45a0dd3d095e75d4c6968b94a81ef3f5b71ba4091ef28b9a31730f14893eb8a';
+const _sha256A65536 =
+    'bf718b6f653bebc184e1479f1935b8da974d701b893afcf49e701f3e2f9f9c5a';
+const _sha256EAcute32768 =
+    '80ad92d4f363d1af78eed07669eecdbb4410e28d38875188de8feeb30b98d6d9';
+const _sha256Zero65535 =
+    '9f797b60edaf440d5831da53c35f4d4847a2f55adc64cfe887a7bcfcd9eca495';
+
+List<Map<String, Object?>> _cryptoCases() => [
+  _case(
+    'random bytes of every allowed size',
+    'Section 3.10: randomBytes(length) gives the standard base64 text of '
+        'exactly length bytes, for an integer from 1 to '
+        'maxCryptoRandomBytes (1024).',
+    [
+      _call('crypto.randomBytes', [1], _bytesOk(1)),
+      _call('crypto.randomBytes', [16], _bytesOk(16)),
+      _call('crypto.randomBytes', [32], _bytesOk(32)),
+      _call('crypto.randomBytes', [1024], _bytesOk(1024)),
+    ],
+  ),
+  _case(
+    'random length rules',
+    'Section 3.10: a length that is not an integer, below 1 or above 1024 '
+        'is refused, as are a missing or a second argument (no seed can '
+        'be passed).',
+    [
+      _call('crypto.randomBytes', [0], _invalid),
+      _call('crypto.randomBytes', [1025], _invalid),
+      _call('crypto.randomBytes', [-1], _invalid),
+      _call('crypto.randomBytes', [1.5], _invalid),
+      _call('crypto.randomBytes', ['32'], _invalid),
+      _call('crypto.randomBytes', [null], _invalid),
+      _call('crypto.randomBytes', [true], _invalid),
+      _call('crypto.randomBytes', [
+        [32],
+      ], _invalid),
+      _call('crypto.randomBytes', [], _invalid),
+      _call('crypto.randomBytes', [32, 'seed'], _invalid),
+      _callJson('crypto.randomBytes', '[1e+21]', _invalid),
+    ],
+  ),
+  _case(
+    'SHA-256 known answers of strings',
+    'Section 3.10: a string is hashed as its UTF-8 bytes; the answer is '
+        'the standard base64 text of the 32-byte digest.',
+    [
+      _call('crypto.sha256', [''], _digest(_sha256Empty)),
+      _call('crypto.sha256', ['abc'], _digest(_sha256Abc)),
+      _call('crypto.sha256', [
+        'abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq',
+      ], _digest(_sha256Nist448)),
+      _call('crypto.sha256', [_multiByte], _digest(_sha256MultiByte)),
+      _call('crypto.sha256', [_pkceVerifier], _ok(_pkceChallengeBase64)),
+    ],
+  ),
+  _case(
+    'SHA-256 of bytes',
+    'Section 3.10: {"base64": "..."} is hashed as its decoded bytes, so '
+        'the bytes of a string hash like the string.',
+    [
+      _call('crypto.sha256', [
+        {'base64': ''},
+      ], _digest(_sha256Empty)),
+      _call('crypto.sha256', [
+        {'base64': 'YWJj'},
+      ], _digest(_sha256Abc)),
+      _call('crypto.sha256', [
+        {'base64': base64.encode(utf8.encode(_multiByte))},
+      ], _digest(_sha256MultiByte)),
+    ],
+  ),
+  _case(
+    'SHA-256 input size cap',
+    'Section 3.10: at most maxCryptoHashInputBytes (65536) bytes, counted '
+        'as UTF-8 bytes of a string (32769 two-byte characters are over '
+        'though fewer than 65536 code units) or decoded bytes.',
+    [
+      _call('crypto.sha256', [_rep('a', 65536)], _digest(_sha256A65536)),
+      _call('crypto.sha256', [_rep('a', 65537)], _invalid),
+      _call('crypto.sha256', [
+        _rep('\u00e9', 32768),
+      ], _digest(_sha256EAcute32768)),
+      _call('crypto.sha256', [_rep('\u00e9', 32769)], _invalid),
+      _call('crypto.sha256', [
+        {'base64': _rep('AAAA', 21845)},
+      ], _digest(_sha256Zero65535)),
+      _call('crypto.sha256', [
+        {'base64': _rep('AAAA', 21846)},
+      ], _invalid),
+    ],
+  ),
+  _case(
+    'SHA-256 argument rules',
+    'Section 3.10: data is a string or exactly {"base64": "..."} with '
+        'canonical standard base64 (padding required, no URL-safe '
+        'alphabet, no whitespace, zero unused bits); a string with a lone '
+        'surrogate has no UTF-8 form.',
+    [
+      _call('crypto.sha256', [], _invalid),
+      _call('crypto.sha256', ['a', 'b'], _invalid),
+      _call('crypto.sha256', [null], _invalid),
+      _call('crypto.sha256', [1], _invalid),
+      _call('crypto.sha256', [
+        ['abc'],
+      ], _invalid),
+      _call('crypto.sha256', [<String, Object?>{}], _invalid),
+      _call('crypto.sha256', [
+        {'base64': 'YWJj', 'x': 1},
+      ], _invalid),
+      _call('crypto.sha256', [
+        {'base64': 1},
+      ], _invalid),
+      _call('crypto.sha256', [
+        {'text': 'abc'},
+      ], _invalid),
+      _call('crypto.sha256', [
+        {'base64': 'YWI'},
+      ], _invalid),
+      _call('crypto.sha256', [
+        {'base64': 'YQ'},
+      ], _invalid),
+      _call('crypto.sha256', [
+        {'base64': '-_8='},
+      ], _invalid),
+      _call('crypto.sha256', [
+        {'base64': 'YW Jj'},
+      ], _invalid),
+      _call('crypto.sha256', [
+        {'base64': 'YR=='},
+      ], _invalid),
+      _call('crypto.sha256', [
+        {'base64': '===='},
+      ], _invalid),
+      _call('crypto.sha256', ['a\ud800b'], _invalid),
+      _call('crypto.sha256', ['\udc00'], _invalid),
+    ],
+  ),
+];
+
 /// The whole `host-services.json` document.
 Map<String, Object?> hostServicesVectors() => {
   'format': vectorFormat,
@@ -849,4 +1027,5 @@ Map<String, Object?> hostServicesVectors() => {
   'storageCases': _storageCases(),
   'secureStorageCases': _secureCases(),
   'settingsCases': _settingsCases(),
+  'cryptoCases': _cryptoCases(),
 };

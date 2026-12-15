@@ -26,6 +26,8 @@ export type { Clock } from './clock.js';
 export { hostJsonText } from './host-json.js';
 export { grantHostMembers, HOST_API_MEMBERS, IncompatibleApiError, MockHost, signInCallbackUrl } from './mock-host.js';
 export type { GrantFacts, HostApiMember, HostCallRecord, HostGrant, HostMemberKind, ManifestJson, MockHostOptions } from './mock-host.js';
+export { FakeCrypto, secureRandomBytes } from './mock-crypto.js';
+export type { RandomBytesSource } from './mock-crypto.js';
 export { MockLog } from './mock-log.js';
 export type { LogLevel, MockLogEntry } from './mock-log.js';
 export { FakeSecureStorage, FakeSettings, FakeStorage } from './mock-stores.js';

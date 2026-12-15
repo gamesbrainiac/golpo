@@ -11,7 +11,7 @@ This page lists what the host limits, what a manifest can ask for, and how Golpo
 
 ## Limits
 
-The host enforces 200 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
+The host enforces 202 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
 
 A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as `idMaxLength`, carries its group in the heading.
 
@@ -23,6 +23,7 @@ A limit name is also an anchor: every limit has a heading with that name in lowe
 | [Cookies](#cookies) | 14 | The per-plugin cookie jar, which `host.fetch` and the sign-in sheet fill. |
 | [Storage](#storage) | 4 | The private key-value store `host.storage`. |
 | [Secure storage](#secure-storage) | 4 | The private store in the platform keychain, `host.secureStorage`. |
+| [Crypto](#crypto) | 2 | Secure random bytes and SHA-256, `host.crypto`. |
 | [Logs, redaction and plugin errors](#logs-redaction-and-plugin-errors) | 30 | The per-plugin structured log, the redaction of secrets from it, and the errors a plugin reports. |
 | [Package and archive](#package-and-archive) | 9 | The plugin archive (`.golpo`) and its unpacked form. |
 | [Manifest](#manifest) | 16 | The size and shape of `manifest.json`, and the lengths of its fields. |
@@ -333,6 +334,18 @@ Value: 64 characters. Longest key.
 #### `secureStorageLockedRetryAfterSeconds`
 
 Value: 1 minute (60 seconds). The `retryAfterSeconds` of the `rate-limited` refusal a call gets while the device keeps the keychain locked, for example before the first unlock after a restart.
+
+### Crypto
+
+Secure random bytes and SHA-256, `host.crypto`. Every plugin has it, with no permission.
+
+#### `maxCryptoRandomBytes`
+
+Value: 1 KiB (1024 bytes). Most bytes one `host.crypto.randomBytes` call returns. A length from 1 to it is accepted; any other length is refused with `invalid-argument`.
+
+#### `maxCryptoHashInputBytes`
+
+Value: 64 KiB (65536 bytes). Largest input of one `host.crypto.sha256` call: the UTF-8 bytes of a string, or the decoded bytes of `{ base64 }`. A larger input is refused with `invalid-argument` before it is hashed.
 
 ### Logs, redaction and plugin errors
 

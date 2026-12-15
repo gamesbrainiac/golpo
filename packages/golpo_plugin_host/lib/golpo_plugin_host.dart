@@ -59,6 +59,7 @@ export 'src/services/plugin_cookie_jar.dart'
         JarCookie,
         PluginCookieJar,
         PluginCookieStore;
+export 'src/services/plugin_crypto_service.dart';
 export 'src/services/plugin_errors.dart';
 export 'src/services/plugin_fetch_service.dart';
 export 'src/services/plugin_settings_service.dart';

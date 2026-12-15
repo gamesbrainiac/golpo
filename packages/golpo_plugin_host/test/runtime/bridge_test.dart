@@ -1023,6 +1023,7 @@ void main() {
           'fetch',
           'storage',
           'settings',
+          'crypto',
           'apiVersion',
           'PluginError',
         ],

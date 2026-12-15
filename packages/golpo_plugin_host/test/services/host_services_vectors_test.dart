@@ -3,7 +3,8 @@
 /// through the app's real code: the grant table
 /// ([HostApiSurface.current]), [PluginStorageService] on an in-memory
 /// library database, [PluginSecureStorageService] on an
-/// [InMemorySecureKeyValueStore], and [PluginSettingsService], each reached
+/// [InMemorySecureKeyValueStore], [PluginSettingsService] and
+/// [PluginCryptoService], each reached
 /// through a [HostServiceRouter] with the arguments decoded from JSON as the
 /// runtime decodes a host request.
 ///
@@ -108,6 +109,13 @@ void _expectOutcome(_Outcome got, Map<String, Object?> expected, String at) {
     expect(got.ok, isTrue, reason: '$at: expected success, got ${got.error}');
     if (expected.containsKey('length')) {
       expect((got.result! as List).length, expected['length'], reason: at);
+    } else if (expected['byteLength'] case final int length) {
+      // Random bytes: canonical standard base64 of exactly that many.
+      final text = got.result;
+      expect(text, isA<String>(), reason: at);
+      final bytes = base64.decode(text! as String);
+      expect(base64.encode(bytes), text, reason: '$at: canonical base64');
+      expect(bytes, hasLength(length), reason: at);
     } else {
       final want = expected['result'];
       expect(got.result, want, reason: at);
@@ -173,6 +181,8 @@ void main() {
       'maxSecureStorageKeyChars': maxSecureStorageKeyChars,
       'secureStorageLockedRetryAfterSeconds':
           secureStorageLockedRetryAfterSeconds,
+      'maxCryptoRandomBytes': maxCryptoRandomBytes,
+      'maxCryptoHashInputBytes': maxCryptoHashInputBytes,
     });
   });
 
@@ -317,6 +327,29 @@ void main() {
           declarations: (id) => id == pluginId ? declared : null,
         );
         final router = HostServiceRouter()..addAll(service.hostMembers);
+        final steps = (c['steps']! as List).cast<Map<String, Object?>>();
+        for (final (i, step) in steps.indexed) {
+          final got = await _dispatch(
+            router,
+            idOf(step),
+            step['call']! as String,
+            _args(step),
+          );
+          _expectOutcome(
+            got,
+            step['expected']! as Map<String, Object?>,
+            'step $i ${step['call']}',
+          );
+        }
+      });
+    }
+  });
+
+  group('cryptoCases: PluginCryptoService', () {
+    for (final c in _section(doc, 'cryptoCases')) {
+      test(c['name'], () async {
+        final router = HostServiceRouter()
+          ..addAll(PluginCryptoService().hostMembers);
         final steps = (c['steps']! as List).cast<Map<String, Object?>>();
         for (final (i, step) in steps.indexed) {
           final got = await _dispatch(

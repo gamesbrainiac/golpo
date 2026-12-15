@@ -7,7 +7,7 @@ Defines the versioned contract between Golpo and a plugin: the host services a p
 ## ADDED Requirements
 
 ### Requirement: Host API surface and versioning
-The host SHALL expose to each plugin a single frozen `host` object with `apiVersion`, `fetch`, `storage`, `secureStorage` (only with that permission), `auth` (only with the `account` capability), `settings`, `log` and `PluginError`, and nothing else. API version 1.0 is defined here. Minor versions SHALL only add optional members; removals or semantic changes SHALL require a new major. A plugin SHALL see only members present in the API minor it declares.
+The host SHALL expose to each plugin a single frozen `host` object with `apiVersion`, `fetch`, `storage`, `secureStorage` (only with that permission), `auth` (only with the `account` capability), `settings`, `crypto`, `log` and `PluginError`, and nothing else. API version 1.0 is defined here. Minor versions SHALL only add optional members; removals or semantic changes SHALL require a new major. A plugin SHALL see only members present in the API minor it declares.
 
 #### Scenario: Host object is frozen
 - **WHEN** a plugin assigns `host.fetch = myFetch` or adds a property to `host`
@@ -174,6 +174,30 @@ Before each sign-in sheet of an unverified plugin opens, the host SHALL show its
 #### Scenario: Undeclared setting key
 - **WHEN** a plugin calls `host.settings.get('adminMode')` for an undeclared key
 - **THEN** it receives `undefined`
+
+### Requirement: Cryptographic helpers
+Every plugin SHALL have `host.crypto`, with no permission. `host.crypto.randomBytes(length)` SHALL resolve to `length` bytes, for an integer `length` from 1 to `maxCryptoRandomBytes` (1024), taken from the platform's secure random generator on the host side of the bridge, never from the JavaScript engine; the plugin SHALL have no way to seed or observe the generator, and `Math.random` is not changed. `host.crypto.sha256(data)` SHALL resolve to the SHA-256 digest of `data`: a string, hashed as its UTF-8 bytes, or `{ base64 }` bytes, of at most `maxCryptoHashInputBytes` (64 KiB), a larger input being refused before it is hashed. Bytes cross the bridge as standard base64 text with padding, as in `host.fetch`. A bad argument SHALL be refused with `plugin-fault` reason `invalid-argument`. Neither call SHALL write its input or output to the plugin's log.
+
+#### Scenario: Random bytes of the requested length
+- **WHEN** a plugin calls `host.crypto.randomBytes(32)`
+- **THEN** it receives the base64 text of exactly 32 bytes
+
+#### Scenario: Two random calls differ
+- **WHEN** a plugin calls `host.crypto.randomBytes(32)` twice
+- **THEN** the two results differ
+
+#### Scenario: Random length out of range is refused
+- **WHEN** a plugin calls `host.crypto.randomBytes` with 0 or 1025
+- **THEN** the call rejects with `plugin-fault` reason `invalid-argument`
+
+#### Scenario: Known SHA-256 answer
+- **WHEN** a plugin calls `host.crypto.sha256('abc')`
+- **THEN** it receives the base64 text of the digest `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`
+
+#### Scenario: Crypto needs no permission
+- **GIVEN** a plugin whose manifest declares no network domain, no secure storage and no account capability
+- **WHEN** it calls `host.crypto.randomBytes(16)` and `host.crypto.sha256('')`
+- **THEN** both calls succeed
 
 ### Requirement: Entry points are gated by capability
 The host SHALL invoke only entry points belonging to capabilities the plugin declared and the user has not disabled: `search` and `getDetails` (search), `getDownload` (source), `signIn`, `signOut`, `getAccount` and `acquire` (account), `lookupMetadata` (metadata), `pushProgress` and `pullProgress` (progress-sync), `searchTexts` and `getTextDownload` (texts). Every entry point SHALL be an exported async function.

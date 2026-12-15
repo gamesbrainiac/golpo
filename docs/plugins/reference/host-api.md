@@ -30,6 +30,9 @@ A member that your manifest does not grant is missing from `host` at run time, a
 | `host.settings` | nothing (every plugin has it). | `host.settings`: the user's value of each setting the manifest declares, or its declared default. |
 | `host.settings.get` | nothing (every plugin has it). | The effective value, or `null` for a key the manifest does not declare. |
 | `host.settings.all` | nothing (every plugin has it). | Every declared setting, in declaration order. |
+| `host.crypto` | nothing (every plugin has it). | `host.crypto`: secure random bytes and SHA-256, for every plugin, with no permission. |
+| `host.crypto.randomBytes` | nothing (every plugin has it). | The standard base64 text of `length` bytes from the platform's secure generator, made on the host side of the bridge: the plugin can neither seed nor read the generator. |
+| `host.crypto.sha256` | nothing (every plugin has it). | The standard base64 text of the 32-byte SHA-256 digest of `data`: a string, hashed as UTF-8 (a lone surrogate is refused), or `{ base64 }` with canonical standard base64 (padding required, no URL-safe alphabet). |
 | `host.fetch` | a network domain in `permissions.network`. | `host.fetch(url, options?)`: one HTTPS request to a host on `permissions.network`. |
 | `host.secureStorage` | `permissions.secureStorage: true`. | `host.secureStorage`: a private store in the platform keychain, granted only with `permissions.secureStorage: true`. |
 | `host.secureStorage.get` | `permissions.secureStorage: true`. | The stored string, or `null`. |
@@ -190,6 +193,36 @@ Every declared setting, in declaration order.
 ```ts illustrative
 all(): Promise<{ readonly [key: string]: SettingValue; }>
 ```
+
+## `host.crypto`
+
+`host.crypto`: secure random bytes and SHA-256, for every plugin, with no permission. Use it for every secret or unguessable value (an OAuth `state`, a PKCE verifier); `Math.random` is not a secure generator. Bytes are standard base64 text with padding, as in `host.fetch`; OAuth and PKCE want base64url without padding, so replace `+` with `-`, `/` with `_` and drop the trailing `=`. Neither call writes to the plugin's log. A bad argument rejects with `plugin-fault` reason `invalid-argument`.
+
+Granted by: nothing (every plugin has it).
+
+### `host.crypto.randomBytes`
+
+The standard base64 text of `length` bytes from the platform's secure generator, made on the host side of the bridge: the plugin can neither seed nor read the generator. `length` is an integer from 1 to 1024 (`maxCryptoRandomBytes`); 32 bytes make a 43-character PKCE verifier once in base64url.
+
+```ts illustrative
+randomBytes(length: number): Promise<string>
+```
+
+Limits named above, from `policy/limits.json`:
+
+- `maxCryptoRandomBytes`: 1024 bytes
+
+### `host.crypto.sha256`
+
+The standard base64 text of the 32-byte SHA-256 digest of `data`: a string, hashed as UTF-8 (a lone surrogate is refused), or `{ base64 }` with canonical standard base64 (padding required, no URL-safe alphabet). At most 64 KiB of input (`maxCryptoHashInputBytes`), refused from its length before hashing.
+
+```ts illustrative
+sha256(data: CryptoData): Promise<string>
+```
+
+Limits named above, from `policy/limits.json`:
+
+- `maxCryptoHashInputBytes`: 65536 bytes
 
 ## `host.fetch`
 
@@ -427,6 +460,16 @@ The effective value of a setting the manifest declares: a string (also an enum's
 
 ```ts illustrative
 type SettingValue = string | number | boolean;
+```
+
+### `CryptoData`
+
+What `host.crypto.sha256` hashes: a string (as its UTF-8 bytes), or bytes as canonical standard base64 with padding.
+
+```ts illustrative
+type CryptoData = string | {
+    readonly base64: string;
+};
 ```
 
 ### `LogFields`

@@ -86,6 +86,10 @@
       "maxSecureStorageKeyChars": 64,
       "secureStorageLockedRetryAfterSeconds": 60
     },
+    "crypto": {
+      "maxCryptoRandomBytes": 1024,
+      "maxCryptoHashInputBytes": 65536
+    },
     "logs": {
       "maxLogMessageChars": 2000,
       "maxLogFieldsChars": 4000,

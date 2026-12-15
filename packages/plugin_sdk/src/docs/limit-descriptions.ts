@@ -130,6 +130,14 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       secureStorageLockedRetryAfterSeconds: 'The `retryAfterSeconds` of the `rate-limited` refusal a call gets while the device keeps the keychain locked, for example before the first unlock after a restart.',
     },
   },
+  crypto: {
+    title: 'Crypto',
+    intro: 'Secure random bytes and SHA-256, `host.crypto`. Every plugin has it, with no permission.',
+    limits: {
+      maxCryptoRandomBytes: 'Most bytes one `host.crypto.randomBytes` call returns. A length from 1 to it is accepted; any other length is refused with `invalid-argument`.',
+      maxCryptoHashInputBytes: 'Largest input of one `host.crypto.sha256` call: the UTF-8 bytes of a string, or the decoded bytes of `{ base64 }`. A larger input is refused with `invalid-argument` before it is hashed.',
+    },
+  },
   logs: {
     title: 'Logs, redaction and plugin errors',
     intro: 'The per-plugin structured log, the redaction of secrets from it, and the errors a plugin reports. The redaction limits keep redaction fast and bounded: you meet them only with very large secrets.',

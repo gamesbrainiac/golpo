@@ -10,7 +10,7 @@
 // `grantCases` of the shared vectors (host-services.json): a member that is
 // not granted does not exist on `host` (reading it gives `undefined`), never a
 // function that throws. Every plugin has `apiVersion`, `PluginError`, the four
-// `log` members, `storage.*` and `settings.*`; `fetch` needs a
+// `log` members, `storage.*`, `settings.*` and `crypto.*`; `fetch` needs a
 // `permissions.network` domain, `secureStorage.*` needs
 // `permissions.secureStorage: true`, and `auth.openSignIn` and
 // `auth.callbackUrl` need the `account` capability. A manifest declaring an
@@ -20,7 +20,9 @@
 // The answers come from the mock's own services, each with the app's rules
 // and the shared vectors as proof: `fetch` (mock-fetch.ts, fetch-safety.json),
 // `storage`, `secureStorage` and `settings` (mock-stores.ts,
-// host-services.json) and `log` (mock-log.ts). A request for a member that was
+// host-services.json), `crypto` (mock-crypto.ts, host-services.json: real
+// randomness and a real SHA-256; `randomBytes` makes it deterministic) and
+// `log` (mock-log.ts). A request for a member that was
 // not granted is refused as the app's router refuses it (`plugin-fault`
 // reason `unknown-member`). `auth.openSignIn` has no sheet to show here: it
 // rejects with `auth-required` reason `sign-in-unavailable` (the app's answer
@@ -34,6 +36,7 @@ import type { PluginManifest } from '../manifest/parse.js';
 import { getLimits, type Limits } from '../policy/limits.js';
 import { type Clock, MockClock } from './clock.js';
 import { HarnessEngine, type HarnessEngineOptions, HostCallRejection } from './engine.js';
+import { FakeCrypto, type RandomBytesSource } from './mock-crypto.js';
 import type { Fixture } from './fixtures.js';
 import { FetchFailure, MockFetch, type RecordOptions } from './mock-fetch.js';
 import { MockLog, type MockLogEntry } from './mock-log.js';
@@ -72,6 +75,8 @@ export const HOST_API_MEMBERS: readonly HostApiMember[] = [
   { name: 'auth.callbackUrl', kind: 'value', since: '1.0', grant: 'accountCapability' },
   { name: 'settings.get', kind: 'async', since: '1.0', grant: 'always' },
   { name: 'settings.all', kind: 'async', since: '1.0', grant: 'always' },
+  { name: 'crypto.randomBytes', kind: 'async', since: '1.0', grant: 'always' },
+  { name: 'crypto.sha256', kind: 'async', since: '1.0', grant: 'always' },
 ];
 
 /** The manifest facts the grant depends on. */
@@ -154,6 +159,11 @@ export interface MockHostOptions {
   readonly flavour?: 'store' | 'open';
   /** Answers `host.auth.openSignIn` (later harness tasks); without it the call rejects as "no sheet". */
   readonly openSignIn?: (args: readonly unknown[]) => unknown;
+  /**
+   * Where `host.crypto.randomBytes` takes its bytes (default: Node's secure generator). Pass a seeded source to make
+   * a test deterministic; it must return exactly the length asked for. The plugin can never reach it.
+   */
+  readonly randomBytes?: RandomBytesSource;
   /** Called with every kept log entry (secrets removed). */
   readonly onLog?: (entry: MockLogEntry) => void;
   readonly limits?: Limits;
@@ -195,6 +205,8 @@ export class MockHost {
   /** `host.secureStorage`, when granted. */
   readonly secureStorage: FakeSecureStorage | undefined;
   readonly settings: FakeSettings;
+  /** `host.crypto` (every plugin). */
+  readonly crypto: FakeCrypto;
   readonly log: MockLog;
   /** Every host call, in order. */
   readonly calls: HostCallRecord[] = [];
@@ -255,6 +267,7 @@ export class MockHost {
       ? m.settings.map((s) => ({ key: s.key, type: s.type, default: jsonValue(s.default), options: s.options }))
       : [...(m.settings ?? [])];
     this.settings = new FakeSettings(declared, options.settings ?? {});
+    this.crypto = new FakeCrypto({ limits, ...(options.randomBytes === undefined ? {} : { randomBytes: options.randomBytes }) });
   }
 
   /** The engine options that install this host: members, values, API version, handlers and clock. */
@@ -305,7 +318,11 @@ export class MockHost {
       if (this.openSignIn !== undefined) return this.openSignIn(args);
       throw new HostCallRejection({ code: 'auth-required', reason: 'sign-in-unavailable', message: 'The sign-in sheet could not be shown' });
     }
-    const handler = this.storage.handlers[member] ?? this.secureStorage?.handlers[member] ?? this.settings.handlers[member];
+    const handler =
+      this.storage.handlers[member] ??
+      this.secureStorage?.handlers[member] ??
+      this.settings.handlers[member] ??
+      this.crypto.handlers[member];
     if (handler === undefined) throw new Error(`no mock implementation of host.${member}`);
     return handler(args);
   }

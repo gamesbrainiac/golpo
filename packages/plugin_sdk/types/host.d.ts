@@ -347,6 +347,34 @@ export interface HostSettings {
 }
 
 // ---------------------------------------------------------------------------
+// host.crypto (section 3.10).
+
+/** What `host.crypto.sha256` hashes: a string (as its UTF-8 bytes), or bytes as canonical standard base64 with padding. */
+export type CryptoData = string | { readonly base64: string };
+
+/**
+ * `host.crypto`: secure random bytes and SHA-256, for every plugin, with no permission. Use it for every secret or
+ * unguessable value (an OAuth `state`, a PKCE verifier); `Math.random` is not a secure generator. Bytes are standard
+ * base64 text with padding, as in `host.fetch`; OAuth and PKCE want base64url without padding, so replace `+` with
+ * `-`, `/` with `_` and drop the trailing `=`. Neither call writes to the plugin's log. A bad argument rejects with
+ * `plugin-fault` reason `invalid-argument`.
+ */
+export interface HostCrypto {
+  /**
+   * The standard base64 text of `length` bytes from the platform's secure generator, made on the host side of the
+   * bridge: the plugin can neither seed nor read the generator. `length` is an integer from 1 to 1024
+   * (`maxCryptoRandomBytes`); 32 bytes make a 43-character PKCE verifier once in base64url.
+   */
+  randomBytes(length: number): Promise<string>;
+  /**
+   * The standard base64 text of the 32-byte SHA-256 digest of `data`: a string, hashed as UTF-8 (a lone surrogate
+   * is refused), or `{ base64 }` with canonical standard base64 (padding required, no URL-safe alphabet). At most
+   * 64 KiB of input (`maxCryptoHashInputBytes`), refused from its length before hashing.
+   */
+  sha256(data: CryptoData): Promise<string>;
+}
+
+// ---------------------------------------------------------------------------
 // host.log (section 3.9).
 
 /** The structured part of a log entry: a JSON object of at most 4000 characters (`maxLogFieldsChars`) as JSON text; a larger or non-object `fields` is dropped. */
@@ -448,7 +476,7 @@ export interface NotGranted<Why extends string> {
   readonly notGranted: Why;
 }
 
-/** The members every plugin has. */
+/** The members every plugin has (`crypto` included: it needs no permission). */
 export interface HostBase {
   /** The plugin's declared API version, for example `"1.0"`, even on an app that supports a newer minor. */
   readonly apiVersion: string;
@@ -457,6 +485,7 @@ export interface HostBase {
   readonly log: HostLog;
   readonly storage: HostStorage;
   readonly settings: HostSettings;
+  readonly crypto: HostCrypto;
 }
 
 // ---------------------------------------------------------------------------

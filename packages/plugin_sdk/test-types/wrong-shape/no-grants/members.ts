@@ -27,8 +27,10 @@ export async function notInThisApi(): Promise<void> {
   host.settings.onChange(() => undefined);
   // @wrong: Property 'trace' does not exist
   host.log.trace('too chatty');
-  // @wrong: Property 'crypto' does not exist
-  await host.crypto.randomBytes(16);
+  // @wrong: Property 'seed' does not exist
+  host.crypto.seed(42);
+  // @wrong: Property 'getRandomValues' does not exist
+  host.crypto.getRandomValues(new Uint8Array(16));
   // @wrong: Property 'sleep' does not exist
   await host.sleep(10);
   // @wrong: Property 'pluginId' does not exist
@@ -75,6 +77,20 @@ export async function notJson(): Promise<void> {
   host.log.info('at', { at: new Date() });
   // @wrong: Error
   host.log.error(new Error('not JSON'));
+}
+
+export async function wrongCrypto(): Promise<void> {
+  // @wrong: not assignable to parameter of type 'number'
+  await host.crypto.randomBytes('16');
+  // @wrong: Expected 1 arguments
+  await host.crypto.randomBytes(16, 'seed');
+  // @wrong: not assignable to parameter of type 'CryptoData'
+  await host.crypto.sha256(new Uint8Array(4));
+  // @wrong: not assignable to type 'Uint8Array
+  const bytes: Uint8Array = await host.crypto.randomBytes(16);
+  void bytes;
+  // @wrong: read-only property
+  host.crypto = host.crypto;
 }
 
 export async function wrongArguments(): Promise<void> {

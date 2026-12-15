@@ -1,5 +1,5 @@
 // A plugin whose manifest grants nothing extra (no network, no secure storage, no account) still has
-// apiVersion, PluginError, log, storage and settings.
+// apiVersion, PluginError, log, storage, settings and crypto.
 import type { JsonValue, PluginError, SettingValue } from '@golpo/plugin-sdk';
 
 type SearchRecord = { text: string; page: string | null; count: number };
@@ -91,4 +91,14 @@ export async function rethrowOrIgnore(): Promise<void> {
 // Ungranted members exist only as a marker type: probing them at run time is fine.
 export function probe(): boolean {
   return typeof host.fetch === 'undefined' || host.auth === undefined;
+}
+
+/** A PKCE verifier and S256 challenge (RFC 7636) from host.crypto, in base64url without padding. */
+export async function pkce(): Promise<{ verifier: string; challenge: string }> {
+  const base64url = (b64: string): string => b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const verifier = base64url(await host.crypto.randomBytes(32));
+  const challenge = base64url(await host.crypto.sha256(verifier));
+  const ofBytes: string = await host.crypto.sha256({ base64: await host.crypto.randomBytes(16) });
+  void ofBytes;
+  return { verifier, challenge };
 }

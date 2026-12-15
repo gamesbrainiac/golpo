@@ -97,6 +97,10 @@ const Map<String, Map<String, Object>> policyTable = {
     'secureStorageLockedRetryAfterSeconds':
         secureStorageLockedRetryAfterSeconds,
   },
+  'crypto': {
+    'maxCryptoRandomBytes': maxCryptoRandomBytes,
+    'maxCryptoHashInputBytes': maxCryptoHashInputBytes,
+  },
   'logs': {
     'maxLogMessageChars': maxLogMessageChars,
     'maxLogFieldsChars': maxLogFieldsChars,

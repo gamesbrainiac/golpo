@@ -9,6 +9,7 @@ import 'package:golpo_bdd/golpo_bdd.dart';
 
 import 'account_steps.dart';
 import 'cookie_jar_steps.dart';
+import 'crypto_steps.dart';
 import 'host_object_steps.dart';
 import 'plugin_host_api_entry_points_steps.dart';
 import 'plugin_host_api_steps.dart';
@@ -26,6 +27,7 @@ StepRegistry buildHostDomainRegistry() {
   final registry = StepRegistry();
   registerAccountSteps(registry);
   registerCookieJarSteps(registry);
+  registerCryptoSteps(registry);
   registerHostObjectSteps(registry);
   registerPluginHostApiEntryPointSteps(registry);
   registerPluginHostApiSteps(registry);

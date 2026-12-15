@@ -164,6 +164,9 @@ const List<HostApiMember> hostApiMembers = [
   ),
   HostApiMember('settings.get', kind: HostMemberKind.async, since: _v1_0),
   HostApiMember('settings.all', kind: HostMemberKind.async, since: _v1_0),
+  // Every plugin, no permission (owner decision of 2026-12-15; PLG-314).
+  HostApiMember('crypto.randomBytes', kind: HostMemberKind.async, since: _v1_0),
+  HostApiMember('crypto.sha256', kind: HostMemberKind.async, since: _v1_0),
 ];
 
 /// The notify members the worker always installs first, in this order

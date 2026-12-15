@@ -10,7 +10,9 @@
     "maxSecureStorageEntries": 32,
     "maxSecureStorageValueBytes": 8192,
     "maxSecureStorageKeyChars": 64,
-    "secureStorageLockedRetryAfterSeconds": 60
+    "secureStorageLockedRetryAfterSeconds": 60,
+    "maxCryptoRandomBytes": 1024,
+    "maxCryptoHashInputBytes": 65536
   },
   "world": {
     "pluginId": "org.example.alpha",
@@ -43,7 +45,9 @@
           "storage.remove",
           "storage.keys",
           "settings.get",
-          "settings.all"
+          "settings.all",
+          "crypto.randomBytes",
+          "crypto.sha256"
         ]
       }
     },
@@ -76,7 +80,9 @@
           "storage.remove",
           "storage.keys",
           "settings.get",
-          "settings.all"
+          "settings.all",
+          "crypto.randomBytes",
+          "crypto.sha256"
         ]
       }
     },
@@ -111,7 +117,9 @@
           "storage.remove",
           "storage.keys",
           "settings.get",
-          "settings.all"
+          "settings.all",
+          "crypto.randomBytes",
+          "crypto.sha256"
         ]
       }
     },
@@ -144,7 +152,9 @@
           "secureStorage.set",
           "secureStorage.remove",
           "settings.get",
-          "settings.all"
+          "settings.all",
+          "crypto.randomBytes",
+          "crypto.sha256"
         ]
       }
     },
@@ -183,7 +193,9 @@
           "auth.openSignIn",
           "auth.callbackUrl",
           "settings.get",
-          "settings.all"
+          "settings.all",
+          "crypto.randomBytes",
+          "crypto.sha256"
         ]
       }
     },
@@ -215,7 +227,9 @@
           "auth.openSignIn",
           "auth.callbackUrl",
           "settings.get",
-          "settings.all"
+          "settings.all",
+          "crypto.randomBytes",
+          "crypto.sha256"
         ]
       }
     },
@@ -248,7 +262,9 @@
           "storage.remove",
           "storage.keys",
           "settings.get",
-          "settings.all"
+          "settings.all",
+          "crypto.randomBytes",
+          "crypto.sha256"
         ]
       }
     },
@@ -279,7 +295,9 @@
           "storage.remove",
           "storage.keys",
           "settings.get",
-          "settings.all"
+          "settings.all",
+          "crypto.randomBytes",
+          "crypto.sha256"
         ]
       }
     },
@@ -3467,6 +3485,582 @@
           "call": "settings.all",
           "args": [
             "x"
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        }
+      ]
+    }
+  ],
+  "cryptoCases": [
+    {
+      "name": "random bytes of every allowed size",
+      "description": "Section 3.10: randomBytes(length) gives the standard base64 text of exactly length bytes, for an integer from 1 to maxCryptoRandomBytes (1024).",
+      "steps": [
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            1
+          ],
+          "expected": {
+            "ok": true,
+            "byteLength": 1
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            16
+          ],
+          "expected": {
+            "ok": true,
+            "byteLength": 16
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            32
+          ],
+          "expected": {
+            "ok": true,
+            "byteLength": 32
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            1024
+          ],
+          "expected": {
+            "ok": true,
+            "byteLength": 1024
+          }
+        }
+      ]
+    },
+    {
+      "name": "random length rules",
+      "description": "Section 3.10: a length that is not an integer, below 1 or above 1024 is refused, as are a missing or a second argument (no seed can be passed).",
+      "steps": [
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            0
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            1025
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            -1
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            1.5
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            "32"
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            null
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            true
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            [
+              32
+            ]
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "args": [
+            32,
+            "seed"
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.randomBytes",
+          "argsJson": "[1e+21]",
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SHA-256 known answers of strings",
+      "description": "Section 3.10: a string is hashed as its UTF-8 bytes; the answer is the standard base64 text of the 32-byte digest.",
+      "steps": [
+        {
+          "call": "crypto.sha256",
+          "args": [
+            ""
+          ],
+          "expected": {
+            "ok": true,
+            "result": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            "abc"
+          ],
+          "expected": {
+            "ok": true,
+            "result": "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+          ],
+          "expected": {
+            "ok": true,
+            "result": "JI1qYdIGOLjlwCaTDD5gOaM85Flk/yFn9uzt1BnbBsE="
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            "Gr\u00fc\u00dfe, \u4e16\u754c! \ud83c\udfa7"
+          ],
+          "expected": {
+            "ok": true,
+            "result": "1FoN09CV511MaWi5SoHvP1txukCR7yi5oxcw8UiT64o="
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
+          ],
+          "expected": {
+            "ok": true,
+            "result": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+cM="
+          }
+        }
+      ]
+    },
+    {
+      "name": "SHA-256 of bytes",
+      "description": "Section 3.10: {\"base64\": \"...\"} is hashed as its decoded bytes, so the bytes of a string hash like the string.",
+      "steps": [
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": ""
+            }
+          ],
+          "expected": {
+            "ok": true,
+            "result": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": "YWJj"
+            }
+          ],
+          "expected": {
+            "ok": true,
+            "result": "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": "R3LDvMOfZSwg5LiW55WMISDwn46n"
+            }
+          ],
+          "expected": {
+            "ok": true,
+            "result": "1FoN09CV511MaWi5SoHvP1txukCR7yi5oxcw8UiT64o="
+          }
+        }
+      ]
+    },
+    {
+      "name": "SHA-256 input size cap",
+      "description": "Section 3.10: at most maxCryptoHashInputBytes (65536) bytes, counted as UTF-8 bytes of a string (32769 two-byte characters are over though fewer than 65536 code units) or decoded bytes.",
+      "steps": [
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "$repeat": "a",
+              "count": 65536
+            }
+          ],
+          "expected": {
+            "ok": true,
+            "result": "v3GLb2U768GE4UefGTW42pdNcBuJOvz0nnAfPi+fnFo="
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "$repeat": "a",
+              "count": 65537
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "$repeat": "\u00e9",
+              "count": 32768
+            }
+          ],
+          "expected": {
+            "ok": true,
+            "result": "gK2S1PNj0a947tB2ae7Nu0QQ4o04h1GI3o/uswuY1tk="
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "$repeat": "\u00e9",
+              "count": 32769
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": {
+                "$repeat": "AAAA",
+                "count": 21845
+              }
+            }
+          ],
+          "expected": {
+            "ok": true,
+            "result": "n3l7YO2vRA1YMdpTw19NSEei9VrcZM/oh6e8/NnspJU="
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": {
+                "$repeat": "AAAA",
+                "count": 21846
+              }
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SHA-256 argument rules",
+      "description": "Section 3.10: data is a string or exactly {\"base64\": \"...\"} with canonical standard base64 (padding required, no URL-safe alphabet, no whitespace, zero unused bits); a string with a lone surrogate has no UTF-8 form.",
+      "steps": [
+        {
+          "call": "crypto.sha256",
+          "args": [],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            "a",
+            "b"
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            null
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            1
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            [
+              "abc"
+            ]
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {}
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": "YWJj",
+              "x": 1
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": 1
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "text": "abc"
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": "YWI"
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": "YQ"
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": "-_8="
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": "YW Jj"
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": "YR=="
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            {
+              "base64": "===="
+            }
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            "a\ud800b"
+          ],
+          "expected": {
+            "ok": false,
+            "code": "plugin-fault",
+            "reason": "invalid-argument"
+          }
+        },
+        {
+          "call": "crypto.sha256",
+          "args": [
+            "\udc00"
           ],
           "expected": {
             "ok": false,

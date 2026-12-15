@@ -211,6 +211,8 @@ const _base = {
   'storage.keys',
   'settings.get',
   'settings.all',
+  'crypto.randomBytes',
+  'crypto.sha256',
 };
 
 void main() {
@@ -283,6 +285,8 @@ void main() {
         'storage.keys',
         'settings.get',
         'settings.all',
+        'crypto.randomBytes',
+        'crypto.sha256',
       ]);
     });
 
@@ -719,6 +723,7 @@ void main() {
         'fetch',
         'storage',
         'settings',
+        'crypto',
         'apiVersion',
         'PluginError',
       ]);

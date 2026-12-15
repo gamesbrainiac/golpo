@@ -5,7 +5,7 @@
 // its own code:
 //
 //   host-services.json  grantCases, storageCases, secureStorageCases,
-//                       settingsCases (app: golpo_plugin_host
+//                       settingsCases, cryptoCases (app: golpo_plugin_host
 //                       test/services/host_services_vectors_test.dart)
 //   fetch-safety.json   every section, including addressCases through record
 //                       mode's address vetting (app: golpo_plugin_host
@@ -73,7 +73,7 @@ interface Step {
   args?: unknown[];
   argsJson?: string;
   plugin?: 'other';
-  expected?: { ok: boolean; result?: unknown; length?: number; code?: string; reason?: string; retryAfterSeconds?: number };
+  expected?: { ok: boolean; result?: unknown; length?: number; byteLength?: number; code?: string; reason?: string; retryAfterSeconds?: number };
   usedBytes?: number;
   fill?: { member: string; keyPrefix: string; count: number; value: unknown };
   secureStore?: 'available' | 'locked' | 'unavailable';
@@ -89,7 +89,13 @@ function checkOutcome(got: Outcome, expected: NonNullable<Step['expected']>, at:
     expect(got.ok, `${at}: ${got.ok ? '' : JSON.stringify(got.error)}`).toBe(true);
     const value = got.ok ? JSON.parse(JSON.stringify(got.value) ?? 'null') : undefined; // what crosses the bridge
     if (expected.length !== undefined) expect((value as unknown[]).length, at).toBe(expected.length);
-    else {
+    else if (expected.byteLength !== undefined) {
+      // Random bytes: canonical standard base64 of exactly that many.
+      expect(typeof value, at).toBe('string');
+      const bytes = Buffer.from(value as string, 'base64');
+      expect(bytes.toString('base64'), `${at}: canonical base64`).toBe(value);
+      expect(bytes.length, at).toBe(expected.byteLength);
+    } else {
       expect(value, at).toEqual(expected.result);
       if (typeof expected.result === 'object' && expected.result !== null && !Array.isArray(expected.result)) {
         expect(Object.keys(value as object), `${at}: member order`).toEqual(Object.keys(expected.result));
@@ -146,6 +152,8 @@ describe('host-services.json', () => {
       maxSecureStorageValueBytes: limits.secureStorage.maxSecureStorageValueBytes,
       maxSecureStorageKeyChars: limits.secureStorage.maxSecureStorageKeyChars,
       secureStorageLockedRetryAfterSeconds: limits.secureStorage.secureStorageLockedRetryAfterSeconds,
+      maxCryptoRandomBytes: limits.crypto.maxCryptoRandomBytes,
+      maxCryptoHashInputBytes: limits.crypto.maxCryptoHashInputBytes,
     });
   });
 
@@ -212,6 +220,15 @@ describe('host-services.json', () => {
       });
     }
   });
+});
+
+describe('host-services.json cryptoCases', () => {
+  for (const c of casesOf(services, 'cryptoCases')) {
+    count('cryptoCases');
+    it(c.name, async () => {
+      await runSteps(c['steps'] as Step[], { mine: hostFor(world.pluginId), other: hostFor(world.otherPluginId) });
+    });
+  }
 });
 
 // =============================================================================================
@@ -446,7 +463,7 @@ describe('vector sections', () => {
   });
 
   it('every section of both files is consumed by this test', () => {
-    expect(Object.keys(services.sections).sort()).toEqual(['grantCases', 'secureStorageCases', 'settingsCases', 'storageCases']);
+    expect(Object.keys(services.sections).sort()).toEqual(['cryptoCases', 'grantCases', 'secureStorageCases', 'settingsCases', 'storageCases']);
     expect(Object.keys(safety.sections).sort()).toEqual([
       'addressCases',
       'equivalentUrlCases',

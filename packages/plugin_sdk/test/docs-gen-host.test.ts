@@ -77,7 +77,8 @@ describe('the host API reference generator', () => {
     for (const member of [
       'apiVersion', 'PluginError', 'log', 'log.debug', 'log.info', 'log.warn', 'log.error', 'storage', 'storage.get', 'storage.set',
       'storage.remove', 'storage.keys', 'settings', 'settings.get', 'settings.all', 'fetch', 'secureStorage', 'secureStorage.get',
-      'secureStorage.set', 'secureStorage.remove', 'auth', 'auth.openSignIn', 'auth.callbackUrl',
+      'secureStorage.set', 'secureStorage.remove', 'auth', 'auth.openSignIn', 'auth.callbackUrl', 'crypto', 'crypto.randomBytes',
+      'crypto.sha256',
     ]) {
       expect(text, member).toMatch(new RegExp(`\\n#{2,3} \`host\\.${member.replace('.', '\\.')}\`\\n`));
     }

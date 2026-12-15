@@ -505,6 +505,7 @@ The member table is in
 | `host.auth.openSignIn` | async | 1.0 | The `account` capability is declared |
 | `host.auth.callbackUrl` | value (string) | 1.0 | The `account` capability is declared |
 | `host.settings.get`, `host.settings.all` | async | 1.0 | Always |
+| `host.crypto.randomBytes`, `host.crypto.sha256` | async | 1.0 | Always |
 
 A member that is not granted does not exist on `host`. Reading it
 gives `undefined`.
@@ -869,18 +870,28 @@ unverified.
 **Your part of the security.** A Custom Tab returns the callback through
 the system: on Android another app can register the same custom scheme
 and, rarely, be offered the redirect. Always send an OAuth `state` and a
-PKCE `code_challenge`, and check `state` before you use `code`.
+PKCE `code_challenge`, and check `state` before you use `code`. Make
+both from `host.crypto` (section 3.10), never from `Math.random`.
 
 ```js
+// host.crypto gives standard base64; OAuth and PKCE (RFC 7636) want
+// base64url without padding.
+function base64url(b64) {
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 async function signIn() {
-  const state = randomToken();
-  const verifier = randomToken();
+  const state = base64url(await host.crypto.randomBytes(16));
+  // 32 random bytes give a 43-character verifier, as RFC 7636 asks.
+  const verifier = base64url(await host.crypto.randomBytes(32));
+  const challenge = base64url(await host.crypto.sha256(verifier));
   const r = await host.auth.openSignIn({
     url: 'https://login.example.org/authorize?' + query({
+      response_type: 'code',
       client_id: 'golpo',
       redirect_uri: host.auth.callbackUrl,
       state: state,
-      code_challenge: await s256(verifier),
+      code_challenge: challenge,
       code_challenge_method: 'S256',
     }),
   });
@@ -889,6 +900,12 @@ async function signIn() {
     throw new host.PluginError('auth-required', 'Sign-in was interrupted');
   }
   // exchange queryParam(r.callbackUrl, 'code') and the verifier with host.fetch
+}
+
+function query(params) {
+  return Object.keys(params)
+    .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
+    .join('&');
 }
 
 function queryParam(url, name) {
@@ -1008,6 +1025,71 @@ object).
 
 ```js
 host.log.debug(method + ' ' + path.split('?')[0], { status: res.status });
+```
+
+### 3.10 `host.crypto`
+
+Secure random bytes and SHA-256. Every plugin has `host.crypto`; it
+needs no permission. The service is
+`packages/golpo_plugin_host/lib/src/services/plugin_crypto_service.dart`.
+Use it for anything secret or unguessable (an OAuth `state`, a PKCE
+verifier, a nonce). `Math.random` is not a secure generator and stays
+as the engine provides it.
+
+**Bytes are standard base64 text** with padding (RFC 4648 section 4),
+the same form `host.fetch` uses for binary data (section 3.4). OAuth and
+PKCE use base64url without padding: replace `+` with `-` and `/` with
+`_`, and drop the trailing `=` (the example in section 3.6).
+
+| Member | Arguments | Result |
+| --- | --- | --- |
+| `host.crypto.randomBytes(length)` | `length`: an integer from 1 to 1024 (`maxCryptoRandomBytes`) | The base64 text of `length` random bytes |
+| `host.crypto.sha256(data)` | `data`: a string, or `{ base64: "..." }` for bytes | The base64 text of the 32-byte SHA-256 digest |
+
+`host.crypto.randomBytes`:
+
+- The bytes come from the platform's secure generator, on the host side
+  of the bridge (Dart's `Random.secure`, which reads the operating
+  system's generator). Nothing of the JavaScript engine is used, and
+  the plugin can neither seed the generator nor read its state. Two
+  calls, and two runtimes of the same plugin, never share output.
+- A `length` that is not an integer (`1.5`, `"32"`, `null`), is below 1
+  or is above 1024 is refused.
+
+`host.crypto.sha256`:
+
+- A string is hashed as its UTF-8 bytes. A string with a lone surrogate
+  has no UTF-8 form and is refused.
+- `{ base64: "..." }` is hashed as the decoded bytes. The object has
+  exactly that one key, and the text must be canonical standard base64:
+  padding is required, the URL-safe alphabet and whitespace are refused,
+  and the unused bits of the last character must be zero. `randomBytes`
+  output is always accepted.
+- The input may be at most 64 KiB (`maxCryptoHashInputBytes`, 65536
+  bytes: the UTF-8 bytes of a string or the decoded bytes). A larger
+  input is refused from its length, before it is hashed.
+- Known answers: `""` gives
+  `47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=`, `"abc"` gives
+  `ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=`. The PKCE example of
+  RFC 7636 appendix B, verifier
+  `dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk`, gives
+  `E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+cM=`, which is the
+  challenge `E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM` in base64url.
+
+Both are async host calls like the others: each counts against the
+call's host requests in flight (`maxHostCallsInFlight`) and its
+deadline. Neither writes anything to the plugin's log, and no error
+message contains the input or the output.
+
+**Errors**: `plugin-fault`, reason `invalid-argument`, for a wrong
+argument count or type, a `length` out of range, malformed base64 or an
+input over 64 KiB.
+
+**Example**
+
+```js
+const nonce = await host.crypto.randomBytes(16);
+const digest = await host.crypto.sha256({ base64: nonce });
 ```
 
 ## 4. Data shapes
@@ -1629,6 +1711,13 @@ megabyte it means.
 | Time a late bill may still be explained | 1 | hour | `creditLateBillingWindow` (`policy.dart`) |
 | Credit alerts kept per plugin | 20 | alerts | `maxCreditAlertsPerPlugin` (`policy.dart`) |
 | Shortest time between two account refreshes the app asks for | 1 | minute | `accountMinRefreshInterval` (`policy.dart`) |
+
+### 6.9 `host.crypto`
+
+| Limit | Value | Unit | Constant (file) |
+| --- | --- | --- | --- |
+| Bytes per `host.crypto.randomBytes` call | 1 to 1024 | bytes | `maxCryptoRandomBytes` (`policy.dart`) |
+| Input of one `host.crypto.sha256` call | 64 | KiB (64 * 1024 bytes) | `maxCryptoHashInputBytes` (`policy.dart`) |
 
 ## 7. Manifest permissions that affect the API
 

@@ -413,6 +413,24 @@ const int maxSecureStorageKeyChars = 64;
 const int secureStorageLockedRetryAfterSeconds = 60;
 
 // ==========================================================================
+// Crypto
+// ==========================================================================
+// `host.crypto` (plugin-host-api spec, "Cryptographic helpers"; owner
+// decision of 2026-12-15): secure random bytes and SHA-256 for every plugin.
+
+/// Most bytes one `host.crypto.randomBytes` call returns: 1024. A PKCE
+/// verifier or an OAuth `state` needs 32; the cap keeps one call's answer
+/// small (1368 base64 characters).
+const int maxCryptoRandomBytes = 1024;
+
+/// Largest input of one `host.crypto.sha256` call: 64 KiB, measured as
+/// the UTF-8 bytes of a string or the decoded bytes of `{base64}`. A PKCE
+/// challenge hashes 43 bytes; the cap bounds the host's hashing work per
+/// call (it runs outside the plugin's CPU budget) and is checked before
+/// hashing.
+const int maxCryptoHashInputBytes = 64 * 1024;
+
+// ==========================================================================
 // Plugin logs and redaction
 // ==========================================================================
 // The per-plugin structured log and secret redaction (plugin-sandbox spec,

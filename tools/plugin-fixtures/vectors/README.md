@@ -15,7 +15,7 @@ and `host-services.json` (task REF-113) in 1.13.
 | `package.json` | archive layout, entry names, sizes, hashes, signatures, manifest errors seen through the install pipeline | `packages/golpo_plugin_host/test/install/vectors_test.dart` |
 | `canonical.json` | RFC 8785 canonical bytes of strictly read JSON (what signatures cover) | checked when generated (`lib/vectors_canonical.dart`); staleness in the same test |
 | `fetch-safety.json` | `host.fetch`: refused and equivalent URLs, resolved-address classification, redirect targets and chains, request headers, methods, User-Agent | `packages/golpo_plugin_host/test/security/network_policy_test.dart` (loader `test/support/fetch_safety_vectors.dart`) and the plugin-host-api BDD steps |
-| `host-services.json` | the `host` members a manifest is granted; `host.storage`, `host.secureStorage` and `host.settings`: key and value rules, quotas and byte accounting, entry limits, locked and unavailable secure stores, settings types and undeclared keys, per-plugin isolation | `packages/golpo_plugin_host/test/services/host_services_vectors_test.dart` (the real services) and `packages/plugin_sdk/test/mock-permissions.test.ts` (the SDK's mock host) |
+| `host-services.json` | the `host` members a manifest is granted; `host.storage`, `host.secureStorage`, `host.settings` and `host.crypto` (random byte lengths, SHA-256 known answers, input cap, argument rules): key and value rules, quotas and byte accounting, entry limits, locked and unavailable secure stores, settings types and undeclared keys, per-plugin isolation | `packages/golpo_plugin_host/test/services/host_services_vectors_test.dart` (the real services) and `packages/plugin_sdk/test/mock-permissions.test.ts` (the SDK's mock host) |
 | `contracts.json` | the validators of every entry-point result (search page, details, metadata candidates, account summary, acquire, progress pull and push, download descriptor, text page, text descriptor): what is kept (normalised), what is dropped or cut with its issue path and reason, what rejects the result and with which `plugin-fault` reason | the SDK's `packages/plugin_sdk/test/contracts.test.ts` (the Dart validators produce the file; `test/install/vectors_test.dart` checks it is current) |
 | `sandbox-results.json` | the sandbox shim: the global surface, how returned values are serialised or refused (getters, proxies, cycles, holes, BigInt, symbols, limits), how arguments are read, thrown errors, stack and heap faults | `packages/golpo_plugin_host/test/native/sandbox_vectors_test.dart` (native shim) and `packages/plugin_sdk/test/harness-engine.test.ts` (the same shim compiled to WebAssembly) |
 
@@ -335,21 +335,23 @@ section and stable (they are the test's names).
 
 ```
 { format, note, limits{...}, world{pluginId, otherPluginId},
-  grantCases[...], storageCases[...], secureStorageCases[...], settingsCases[...] }
+  grantCases[...], storageCases[...], secureStorageCases[...], settingsCases[...],
+  cryptoCases[...] }
 ```
 
 What the host object of a plugin is, and what its storage and settings
 services answer (plugin-host-api spec: "Host API surface and versioning",
 "Private key-value storage", "Private secure storage", "Settings and logging
-services"; `packages/golpo_plugin_host/doc/host-api-v1.md` sections 3.1, 3.5,
-3.7 and 3.8). Pure ASCII like `fetch-safety.json`, but escaped before UTF-8
+services", "Cryptographic helpers"; `packages/golpo_plugin_host/doc/host-api-v1.md`
+sections 3.1, 3.5, 3.7, 3.8 and 3.10). Pure ASCII like `fetch-safety.json`, but escaped before UTF-8
 encoding, so lone surrogates survive as `\uXXXX` escapes.
 
 **`limits`**, named as in `policy.dart`: `pluginStorageQuotaBytes`,
 `storageEntryOverheadBytes`, `maxStorageKeyChars`, `maxStorageEntries`,
 `maxPluginValueDepth`, `maxSecureStorageEntries`,
 `maxSecureStorageValueBytes`, `maxSecureStorageKeyChars`,
-`secureStorageLockedRetryAfterSeconds`.
+`secureStorageLockedRetryAfterSeconds`, `maxCryptoRandomBytes`,
+`maxCryptoHashInputBytes`.
 
 - `grantCases`: `{ manifest: { apiVersion, capabilities, network,
   secureStorage }, expected }`. `expected` is `{ ok: true, apiVersion,
@@ -362,6 +364,11 @@ encoding, so lone surrogates survive as `\uXXXX` escapes.
 - `settingsCases`: `{ settings, stored, steps }`: `settings` is the
   manifest's `settings` declaration of `world.pluginId`, `stored` the user's
   stored values (any JSON value, also for undeclared keys).
+- `cryptoCases`: `{ steps }` for `crypto.randomBytes` and `crypto.sha256`
+  (no state: each step stands alone). SHA-256 answers are published known
+  answers (FIPS 180-4, RFC 7636 appendix B) or digests computed with
+  `shasum -a 256`, never by the code under test, and are given as the
+  standard base64 text the host answers with.
 
 A step is one of:
 
@@ -374,7 +381,9 @@ A step is one of:
   of `n` copies of `unit` (**repeated strings**). `expected` is
   `{ ok: true, result }` (the result after a JSON round trip; for an object
   the member order is part of the result), `{ ok: true, length }` (an array
-  of that length) or `{ ok: false, code, reason, retryAfterSeconds? }`.
+  of that length), `{ ok: true, byteLength }` (canonical standard base64
+  text of that many bytes: random bytes, whose value is not fixed) or
+  `{ ok: false, code, reason, retryAfterSeconds? }`.
 - `{ usedBytes, plugin? }`: the bytes the plugin's storage counts toward its
   quota now.
 - `{ fill: { member, keyPrefix, count, value } }`: `count` calls of `member`
