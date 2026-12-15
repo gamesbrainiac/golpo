@@ -48,7 +48,7 @@ The LibriVox plugin SHALL be included in every app build, seeded on first launch
 - **THEN** the following results are returned without repeating items from the first page
 
 ### Requirement: Empty and malformed catalogue responses
-The plugin SHALL treat the catalogue's "not found" response as an empty result set rather than an error, SHALL drop individual malformed records, and SHALL reject with `plugin-fault` reason `bad-response` when the response is not parseable.
+The plugin SHALL treat the catalogue's "not found" response as an empty result set rather than an error, SHALL drop individual malformed records, and SHALL reject with `network` (the detail in the message only, no reason) when the response is not parseable.
 
 #### Scenario: No matches
 - **WHEN** the catalogue answers that no audiobooks were found
@@ -60,7 +60,7 @@ The plugin SHALL treat the catalogue's "not found" response as an empty result s
 
 #### Scenario: Response is not JSON
 - **WHEN** the catalogue returns an HTML error page with status 200
-- **THEN** the plugin rejects with `plugin-fault` reason `bad-response`
+- **THEN** the plugin rejects with `network` and no reason
 
 ### Requirement: Details
 `getDetails(id)` SHALL return the search fields plus `description` (plain text, markup removed), `language`, `releaseDate` where known, `chapters` with titles and durations from the recording's sections, and `acquireMethods` of `['free']`. A recording that no longer exists SHALL reject with `not-entitled` reason `not-found`.
@@ -89,7 +89,7 @@ The plugin SHALL treat the catalogue's "not found" response as an empty result s
 - **THEN** the plugin rejects with `plugin-fault` reason `incomplete-recording` instead of returning a partial descriptor
 
 ### Requirement: Rate limiting and politeness
-The plugin SHALL space its own requests to the catalogue by at least 1 second, SHALL map HTTP 429 or 503 to `rate-limited` honouring a `Retry-After` header (default 60 seconds), and SHALL send at most 3 requests for any single entry-point call.
+The sandbox has no timers, so the plugin SHALL keep the time of its last catalogue request in `host.storage`, and an entry-point call that would send a request less than 1 second after it SHALL reject with `rate-limited` and `retryAfterSeconds: 1`, unless the response cache can answer it without a request. Requests inside one call are not spaced. The plugin SHALL map HTTP 429 or 503 to `rate-limited` honouring a `Retry-After` header (default 60 seconds), and SHALL send at most 3 requests for any single entry-point call.
 
 #### Scenario: Server asks to slow down
 - **WHEN** the catalogue answers 429 with `Retry-After: 30`
@@ -97,14 +97,14 @@ The plugin SHALL space its own requests to the catalogue by at least 1 second, S
 
 #### Scenario: Burst of searches
 - **WHEN** the host issues two searches in quick succession
-- **THEN** the second request to the catalogue starts at least 1 second after the first
+- **THEN** the second search rejects with `rate-limited` and `retryAfterSeconds: 1` and sends no request to the catalogue
 
 ### Requirement: Error mapping and offline behaviour
-Transport failures SHALL map to `network` with the host's reason, HTTP 5xx to `network` reason `server-error`, and HTTP 404 on details to `not-entitled` reason `not-found`. Details and search responses MAY be cached in plugin storage for at most 10 minutes and SHALL be served only when the network is unavailable or within that time.
+Transport failures SHALL propagate as the host made them (`network` with the host's reason), HTTP 5xx SHALL map to `network` with the detail in the message only (no reason), and HTTP 404 on details to `not-entitled` reason `not-found`. The plugin sets no reason other than `not-found`. Catalogue responses SHALL be cached in `host.storage`, keyed by request URL, for 10 minutes within the storage quota (the oldest entries evicted first), and a cached response under 10 minutes old SHALL be served without a request, so a device that is offline gets the cached answer of a recent request.
 
 #### Scenario: Server error
 - **WHEN** the catalogue answers 500
-- **THEN** the plugin rejects with `network` reason `server-error`
+- **THEN** the plugin rejects with `network` and no reason
 
 #### Scenario: Offline with a cached search
 - **WHEN** the device is offline and the same search ran 5 minutes ago

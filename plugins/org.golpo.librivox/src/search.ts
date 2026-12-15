@@ -1,6 +1,7 @@
 // `search`: title and author queries against the LibriVox audiobooks feed, with an opaque paging token.
 import type { BookItem, SearchPage } from '@golpo/plugin-sdk/contracts';
 import type { PageToken, SearchQuery } from '@golpo/plugin-sdk/entry-points';
+import { type Answer, Client } from './client.js';
 import { toItem } from './records.js';
 import { encodeQueryValue } from './text.js';
 
@@ -55,24 +56,30 @@ function requestUrl(query: SearchQuery, { mode, offset }: Cursor): string | unde
   return url;
 }
 
-/**
- * One GET to the feed: the list of records, or `undefined` when the catalogue found nothing. Its "not found"
- * answer is an error-shaped body (`{"error": "..."}`, status 404), which is an empty result, not a failure.
- */
-async function fetchBooks(url: string): Promise<unknown[] | undefined> {
-  const res = await host.fetch(url, { responseType: 'text' });
+/** What a feed answer holds: its records, `undefined` for the catalogue's "not found", or `'bad'` for anything else. */
+function readBooks(answer: Answer): unknown[] | undefined | 'bad' {
   let body: unknown;
   try {
-    body = JSON.parse(res.body);
+    body = JSON.parse(answer.body);
   } catch {
-    body = undefined;
+    return 'bad';
   }
   const record = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : undefined;
   if (record !== undefined && Array.isArray(record['books'])) return record['books'];
   if (record !== undefined && typeof record['error'] === 'string') return undefined;
-  // Mapping real failures (status, retry hints, offline) belongs to REF-205; until then anything else is refused.
-  if (res.status >= 500) throw new host.PluginError('network', `the catalogue answered ${res.status}`);
-  throw new host.PluginError('plugin-fault', 'the catalogue answer is not a list of audiobooks');
+  return 'bad';
+}
+
+/**
+ * One GET to the feed: the list of records, or `undefined` when the catalogue found nothing. Its "not found"
+ * answer is an error-shaped body (`{"error": "..."}`, status 404), which is an empty result, not a failure.
+ * Statuses 429, 503 and 5xx are mapped by the client; an answer that is not a list is a `network` error.
+ */
+async function fetchBooks(client: Client, url: string): Promise<unknown[] | undefined> {
+  const answer = await client.get(url, (a) => readBooks(a) !== 'bad');
+  const books = readBooks(answer);
+  if (books === 'bad') throw new host.PluginError('network', `the catalogue answer (status ${answer.status}) is not a list of audiobooks`);
+  return books;
 }
 
 /** A text-only query of several words may be "first last" of an author: worth one more request when no title matches. */
@@ -85,11 +92,12 @@ export async function search(query: SearchQuery, page: PageToken): Promise<Searc
   const url = requestUrl(query, cursor);
   if (url === undefined) return { items: [] };
 
-  let books = await fetchBooks(url);
+  const client = new Client(); // one per call: the request cap counts per call
+  let books = await fetchBooks(client, url);
   if (books === undefined && page === null && mayBeAuthor(query)) {
     cursor = { mode: 'author', offset: 0 };
     const byAuthor = requestUrl(query, cursor);
-    if (byAuthor !== undefined) books = await fetchBooks(byAuthor);
+    if (byAuthor !== undefined) books = await fetchBooks(client, byAuthor);
   }
   const records = books ?? [];
 

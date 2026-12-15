@@ -48,7 +48,11 @@ async function session(inline?: Fixture[]): Promise<Session> {
     host,
     logs,
     urls,
-    search: async (query, page = null) => (await engine.call('search', [query, page])) as never,
+    // Calls are spaced by 1 second (REF-205, test/resilience.test.ts), so each call here starts a second later.
+    search: async (query, page = null) => {
+      host.clock.advance(1000);
+      return (await engine.call('search', [query, page])) as never;
+    },
   };
 }
 
@@ -211,16 +215,16 @@ describe('empty results and malformed records', () => {
 });
 
 describe('a response that is not the catalogue', () => {
-  it('does not return a page for an HTML answer with status 200 (the exact error is REF-205)', async () => {
+  it('does not return a page for an HTML answer with status 200', async () => {
     const s = await session();
     const error = await rejection(s.search({ text: 'html-error-page' }));
-    expect(error.code).toBe('plugin-fault');
+    expect(error.thrown?.code).toBe('network');
   });
 
   it('does not return a page for a JSON answer of another shape', async () => {
     const url = `${API}&title=odd`;
     const s = await session(answer(url, 200, { json: { rows: [] } }));
-    expect((await rejection(s.search({ text: 'odd' }))).code).toBe('plugin-fault');
+    expect((await rejection(s.search({ text: 'odd' }))).thrown?.code).toBe('network');
   });
 });
 

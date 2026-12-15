@@ -17,7 +17,6 @@ import {
   loadPlugin,
   lv,
   search,
-  tickingClock,
 } from '../support/librivox.js';
 import { OFFLINE_ENV, requireCli } from '../support/sdk.js';
 
@@ -171,6 +170,7 @@ When(/^the first page returned a nextPage token and the host requests it$/, asyn
   const s = lv(this);
   await search(this, { text: CASES.pagedQuery });
   s.first = assertResolved(this);
+  s.clock.advance(1000); // calls are spaced by 1 second (REF-205)
   assert.equal(typeof s.first.nextPage, 'string', 'the first page has a nextPage token');
   assert.ok(s.first.nextPage.length >= 1 && s.first.nextPage.length <= 512, 'opaque token of 1 to 512 characters');
   await search(this, { text: CASES.pagedQuery }, s.first.nextPage);
@@ -322,22 +322,26 @@ Then(/^the plugin rejects with "rate-limited" and retryAfterSeconds (\d+)$/, fun
   assertRejected(this, 'rate-limited', undefined, { retryAfterSeconds: Number(seconds) });
 });
 
+Then(/^the plugin rejects with "([^"]+)" and no reason$/, function (code) {
+  assertRejected(this, code);
+  // `error.reason` falls back to the fault's own reason; what the plugin threw must carry none.
+  assert.equal(lv(this).error.fault.thrown?.reason, undefined, 'the plugin set no reason');
+});
+
 When(/^the host issues two searches in quick succession$/, async function () {
-  // The sandbox has no timers: a plugin waits by polling host calls, so this clock moves on every read.
+  // The sandbox has no timers and the mock clock stands still, so the second search arrives at the same instant.
   const s = lv(this);
-  await s.engine?.dispose();
-  await loadPlugin(this, { clock: tickingClock(s.sdk.MockClock) });
   const [a, b] = CASES.burst;
   await search(this, { text: a });
   assertResolved(this);
+  s.requestsAfterFirst = fetchCalls(s).length;
   await search(this, { text: b });
-  assertResolved(this);
 });
 
-Then(/^the second request to the catalogue starts at least 1 second after the first$/, function () {
-  const catalogue = fetchCalls(lv(this)).filter((c) => new URL(c.url).hostname === 'librivox.org');
-  assert.ok(catalogue.length >= 2, 'two requests reached the catalogue');
-  assert.ok(catalogue[1].time - catalogue[0].time >= 1000, `${catalogue[1].time - catalogue[0].time} ms between the requests`);
+Then(/^the second search rejects with "rate-limited" and retryAfterSeconds (\d+) and sends no request$/, function (seconds) {
+  const s = lv(this);
+  assertRejected(this, 'rate-limited', undefined, { retryAfterSeconds: Number(seconds) });
+  assert.equal(fetchCalls(s).length, s.requestsAfterFirst, 'no request reached the catalogue for the second search');
 });
 
 When(/^the device is offline and the same search ran 5 minutes ago$/, async function () {
@@ -345,14 +349,13 @@ When(/^the device is offline and the same search ran 5 minutes ago$/, async func
   await search(this, { text: CASES.cachedSearch });
   s.cachedFirst = assertResolved(this);
   s.clock.advance(5 * MINUTE_MS);
-  await search(this, { text: CASES.cachedSearch }); // the recorded transport now fails offline
+  await search(this, { text: CASES.cachedSearch }); // the recorded transport would now fail offline
 });
 
 Then(/^the cached results are returned$/, function () {
   const s = lv(this);
   assert.deepEqual(assertResolved(this), s.cachedFirst);
-  const calls = fetchCalls(s);
-  assert.equal(calls[calls.length - 1].ok, false, 'the repeat search reached for the network and it was offline');
+  assert.equal(fetchCalls(s).length, 1, 'the repeat search was answered from the cache, without a request');
 });
 
 When(/^the device is offline and there is no cached result$/, async function () {
