@@ -264,6 +264,7 @@ agents:
   ref-210: { model: sonnet, role: builder }
   ref-308: { model: sonnet, role: builder }
   ref-513: { model: sonnet, role: builder }
+  ref-702: { model: sonnet, role: builder }
 ---
 
 # Golpo
