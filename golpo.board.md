@@ -250,6 +250,9 @@ agents:
   ref-705: { model: sonnet, role: builder }
   ref-721: { model: sonnet, role: builder }
   ref-507: { model: sonnet, role: builder }
+  ref-209: { model: sonnet, role: builder }
+  ref-709: { model: sonnet, role: builder }
+  ref-708: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8090,17 +8093,23 @@ Log:
 - 2026-12-15T19:53:40Z ref-208: done
 
 ### REF-209 Add `tools/bundle-plugins.sh` and `make bundle-plugins` to pack LibriVox into `app/assets/plugins/` (development-key signed; release packages come from the owner-started workflow of 2.11) and replace the fixture plugin in first-launch seeding
-status: backlog
+status: doing
+agent: ref-209
+lease: 2026-12-15T20:45:42Z
 depends: REF-208, PLG-505
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-15T20:00:42Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/bundled_seeding_test.dart passes with the LibriVox package and it is enabled
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T20:00:42Z ref-209: claimed
 
 ### REF-210 Turn the @plugin-librivox step definitions green except the journey scenario
 status: backlog
@@ -8843,23 +8852,26 @@ Log:
 - 2026-12-15T19:50:32Z ref-506: done
 
 ### REF-507 Implement `search` with owned and credit availability and no price, signed-out search and marketplace handling
-status: doing
+status: done
 agent: ref-507
-lease: 2026-12-15T20:36:31Z
 depends: REF-506
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-15T19:51:31Z
+updated: 2026-12-15T20:03:53Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/search.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/search.test.ts
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T19:51:31Z ref-507: claimed
+- 2026-12-15T20:03:52Z ref-507: checked acceptance item 1
+- 2026-12-15T20:03:52Z ref-507: checked acceptance item 2
+- 2026-12-15T20:03:53Z ref-507: search implemented with shared status mapping; make check green
+- 2026-12-15T20:03:53Z ref-507: done
 
 ### REF-508 Implement `getDetails` with chapters, series, `sampleUrl`, total `sizeBytes` and `acquireMethods` rules
 status: backlog
@@ -9248,17 +9260,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-709 Write the progress-sync guide (when to use, progress push and pull field tables, conflict and offline behaviour, worked example under `docs/plugins/examples/progress-sync/`, errors, testing, common mistakes)
-status: backlog
+status: doing
+agent: ref-709
+lease: 2026-12-15T20:45:47Z
 depends: REF-704, REF-114
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T20:00:47Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run test:docs -- guides/progress-sync passes samples, the example's tests and the structure check
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T20:00:47Z ref-709: claimed
 
 ### REF-710 Write the texts guide (`searchTexts(query, page)`, `getTextDownload(id, format)`, formats epub, mobi and txt, companion-only and no-DRM statements, errors, testing, common mistakes) including the Project Gutenberg plugin's source by path as the worked example; needs the Gutenberg plugin from change add-companion-texts to exist, schedule only after it is done
 status: backlog
