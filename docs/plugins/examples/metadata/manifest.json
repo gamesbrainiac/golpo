@@ -1,0 +1,23 @@
+{
+  "id": "org.example.bookmeta",
+  "name": "Example Book Metadata",
+  "version": "0.1.0",
+  "author": {
+    "name": "Your Name"
+  },
+  "description": "The worked example of the metadata guide: a small metadata plugin for a sample catalogue.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "metadata"
+  ],
+  "permissions": {
+    "network": [
+      "catalogue.example.org"
+    ],
+    "secureStorage": false
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": ""
+  }
+}

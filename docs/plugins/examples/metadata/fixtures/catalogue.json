@@ -1,0 +1,197 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://catalogue.example.org/isbn/9780141439846.json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "key": "/books/OL1M",
+            "title": "Dracula",
+            "authors": [
+              {
+                "key": "/authors/OL1A"
+              }
+            ],
+            "publish_date": "October 2003",
+            "publishers": [
+              "Penguin Classics"
+            ],
+            "languages": [
+              {
+                "key": "/languages/eng"
+              }
+            ],
+            "covers": [
+              12345
+            ],
+            "works": [
+              {
+                "key": "/works/OL2W"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://catalogue.example.org/works/OL2W.json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "title": "Dracula",
+            "description": {
+              "type": "/type/text",
+              "value": "Count Dracula leaves Transylvania for England."
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://catalogue.example.org/isbn/9780306406157.json"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "text/plain"
+        },
+        "body": "not found"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://catalogue.example.org/search.json?title=Dracula&author=Bram%20Stoker&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "numFound": 4,
+            "docs": [
+              {
+                "key": "/works/OL3W",
+                "title": "Dracula's Guest",
+                "author_name": [
+                  "Bram Stoker"
+                ]
+              },
+              {
+                "key": "/works/OL2W",
+                "title": "Dracula",
+                "author_name": [
+                  "Bram Stoker"
+                ],
+                "first_publish_year": 1897,
+                "cover_i": 12345,
+                "language": [
+                  "eng"
+                ],
+                "publisher": [
+                  "Penguin Classics"
+                ],
+                "isbn": [
+                  "9780141439846"
+                ]
+              },
+              {
+                "key": "/works/OL4W",
+                "title": "Dracula",
+                "author_name": [],
+                "first_publish_year": 1931
+              },
+              {
+                "key": "/works/OL2W",
+                "title": "Dracula",
+                "author_name": [
+                  "Bram Stoker"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://catalogue.example.org/search.json?title=Busy&author=Ann%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "retry-after": "30"
+        },
+        "body": "busy"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://catalogue.example.org/search.json?title=Broken&author=Ann%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-type": "text/html"
+        },
+        "body": "oops"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://catalogue.example.org/search.json?title=Offline&author=Ann%20Author&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "failure": {
+        "reason": "offline"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://catalogue.example.org/search.json?title=Dracula&limit=10&fields=key,title,author_name,first_publish_year,cover_i,language,publisher,isbn"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "numFound": 1,
+            "docs": [
+              {
+                "key": "/works/OL2W",
+                "title": "Dracula",
+                "author_name": [
+                  "Bram Stoker"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

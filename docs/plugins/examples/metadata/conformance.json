@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "metadata": {
+    "queries": [
+      { "title": "Dracula", "authors": ["Bram Stoker"], "isbn": "9780141439846" },
+      { "title": "Dracula", "authors": ["Bram Stoker"] },
+      { "title": "Dracula", "authors": ["Bram Stoker"], "isbn": "9780306406157" }
+    ]
+  },
+  "errors": [
+    { "entry": "lookupMetadata", "args": [{ "title": "Busy", "authors": ["Ann Author"] }], "expect": { "code": "rate-limited", "retryAfterSeconds": 30 } },
+    { "entry": "lookupMetadata", "args": [{ "title": "Broken", "authors": ["Ann Author"] }], "expect": { "code": "network" } }
+  ]
+}
