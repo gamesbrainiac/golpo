@@ -107,7 +107,7 @@ Never ask the user for a password in your own words, and never ask a settings fi
 - Ask `captureCookies` only for the cookie names you need. The host returns those cookies from your sign-in hosts and puts them in your cookie jar.
 - You never see the page, what the user typed or any other cookie.
 
-The sandbox has no source of secure random numbers today. `Math.random` is a plain generator that the engine seeds from the clock, so a `state` or verifier made from it is guessable. The owner decided on 2026-12-15 that host API 1.0 gains `host.crypto` for secure random bytes and SHA-256, and that plugins never use `Math.random` for secrets. Until the host ships it, prefer a store that issues its own one-time codes, and never make a long-lived secret from `Math.random`.
+Make the `state` and the PKCE verifier from `host.crypto.randomBytes`, and the PKCE challenge from `host.crypto.sha256`. Both come from the host and need no permission. Never use `Math.random` for a secret. The engine seeds it from the clock, so a value made from it is guessable. The [host API reference](../reference/host-api.md) lists both functions and their limits.
 
 ### Send only what the service needs
 
