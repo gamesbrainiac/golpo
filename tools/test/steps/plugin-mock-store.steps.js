@@ -717,7 +717,7 @@ Then(/^the licence request asks for the standard rendition and the files are the
   assert.equal(high.query.quality, 'high', 'the default is the high rendition');
   assert.equal(standard.query.quality, 'standard', 'the licence request asks for the standard rendition');
   const store = recordedLicence(s, TITLES.owned, s.session.access, 'standard');
-  assert.deepEqual(s.chosen.files.map((f) => f.url), store.files.map((f) => f.url));
+  assert.deepEqual(s.chosen.files.map((f) => f.url), store.files.map((f) => `https://${STORE_HOST}${f.url}`));
   assert.deepEqual(s.chosen.files.map((f) => f.sizeBytes), store.files.map((f) => f.sizeBytes));
   s.chosen.files.forEach((f, i) => assert.ok(f.sizeBytes < s.high.files[i].sizeBytes, `standard file ${i} is smaller than the high one`));
 });
