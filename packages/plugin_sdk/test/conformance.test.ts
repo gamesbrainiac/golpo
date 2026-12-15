@@ -1,9 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { run, runAsync } from '../src/cli.js';
 import { type CheckResult, type ConformanceReport, parseConformanceConfig, ConformanceConfigError } from '../src/conformance/index.js';
-import { referencedHostMembers } from '../src/conformance/suite.js';
+import { HOST_ROOTS, referencedHostMembers } from '../src/conformance/suite.js';
+import { hostMemberNames } from '../src/docs/gen-host.js';
+import { layoutFor } from '../src/docs/paths.js';
 import { fixturePluginSource, writeProject } from './support/conformance-project.js';
 
 interface Outcome {
@@ -558,6 +561,12 @@ describe('conformance.json', () => {
 });
 
 describe('host member scan', () => {
+  it('knows every member of host API 1.0 that the types declare', () => {
+    const docs = fileURLToPath(new URL('../../../docs/plugins', import.meta.url));
+    const roots = new Set(hostMemberNames(layoutFor(docs)).map((name) => name.replace(/^host\./, '').split('.')[0]));
+    expect([...roots].sort()).toEqual([...HOST_ROOTS].sort());
+  });
+
   it('finds members named in code, not in comments or after a dot', () => {
     const source = ['// host.fetch in a comment', 'const x = host.secureStorage.get("k");', ' * host.settings in a doc comment', 'other.host.storage.get();'].join('\n');
     expect(referencedHostMembers(source)).toEqual(['secureStorage']);

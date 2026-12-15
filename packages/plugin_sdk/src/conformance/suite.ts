@@ -31,7 +31,8 @@ export interface ConformanceOptions {
 const CAPABILITY_ORDER: readonly Capability[] = ['search', 'source', 'account', 'metadata', 'progress-sync', 'texts'];
 
 /** Host members a bundle may name; a member outside this list is no part of host API 1.0. */
-const HOST_ROOTS = ['apiVersion', 'PluginError', 'log', 'fetch', 'storage', 'secureStorage', 'auth', 'settings'];
+/** The first names of the members of `host` in host API 1.0. A test keeps this list equal to `types/host.d.ts`. */
+export const HOST_ROOTS = ['apiVersion', 'PluginError', 'log', 'fetch', 'storage', 'secureStorage', 'auth', 'settings', 'crypto'];
 
 /** The members of `host` a bundle's text refers to (`host.fetch`, `host.secureStorage`), by first name. */
 export function referencedHostMembers(bundle: string): string[] {
