@@ -3,9 +3,9 @@
   "version": 1,
   "plugins": [
     {
-      "id": "org.librivox.catalog",
-      "version": "1.2.0",
-      "file": "placeholder-search.golpo",
+      "id": "org.golpo.librivox",
+      "version": "0.1.0",
+      "file": "org.golpo.librivox.golpo",
       "placeholder": true
     }
   ]

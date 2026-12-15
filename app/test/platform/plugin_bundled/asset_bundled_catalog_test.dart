@@ -1,6 +1,7 @@
 // The bundled plugin index and its package are declared by golpo_plugin_host
-// and bundled into the app (PLG-505). The one package is a TEST ONLY
-// placeholder until add-reference-plugins supplies real ones.
+// and bundled into the app (PLG-505). The packages are written by
+// tools/bundle-plugins.sh (REF-209) and signed with the TEST ONLY placeholder
+// first-party key.
 import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +28,8 @@ void main() {
       data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
     );
     expect(index.entries, isNotEmpty);
-    // The only entry is the TEST ONLY placeholder (see the index).
+    expect(index.entries.map((e) => e.id), contains('org.golpo.librivox'));
+    // Signed with the TEST ONLY placeholder key (see the index).
     expect(index.entries.every((e) => e.placeholder), isTrue);
 
     final packages = await AssetBundledPluginCatalog(productBuild: false)

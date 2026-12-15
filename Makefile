@@ -57,14 +57,13 @@ check: ## Run every local gate (format, analyze, test, bdd, trace)
 	tools/check.sh
 
 # --- TXT-412: Project Gutenberg release gate (start) ---
-# Bundling refuses while the owner's sign-off in plugins/org.golpo.gutenberg/POLICY.md is missing.
-# The bundling script itself is add-reference-plugins task 2.9 (tools/bundle-plugins.sh); until it
-# exists this target only runs the gate. Tasks 2.9 and add-companion-texts 4.13 should call the
-# gate per plugin instead, so that only the Gutenberg plugin's inclusion is gated.
+# tools/bundle-plugins.sh (REF-209) applies the release gate per plugin: only the Gutenberg
+# plugin's inclusion needs the owner's sign-off in plugins/org.golpo.gutenberg/POLICY.md
+# (tools/guardrails/gutenberg-policy-signoff.sh, unchanged). LibriVox bundles without it.
+# Usage: make bundle-plugins [PLUGINS="org.golpo.librivox"]
 .PHONY: bundle-plugins
-bundle-plugins: ## Bundle first-party plugins into app/assets/plugins (refuses without the Gutenberg policy sign-off)
-	tools/guardrails/gutenberg-policy-signoff.sh
-	@if [ -x tools/bundle-plugins.sh ]; then tools/bundle-plugins.sh; else echo "no plugin bundling script yet (add-reference-plugins 2.9 adds tools/bundle-plugins.sh)"; fi
+bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (the Gutenberg plugin only with the owner's policy sign-off)
+	tools/bundle-plugins.sh $(PLUGINS)
 # --- TXT-412: Project Gutenberg release gate (end) ---
 
 # --- mock store containers (REF-403, podman only) BEGIN ---

@@ -5,7 +5,7 @@
 ///
 /// **Where the packages come from.** This package is pure Dart and never
 /// reads Flutter assets. The app supplies a [BundledPluginCatalog] (the app
-/// adapter reads `assets/bundled/index.json`, parsed by
+/// adapter reads `assets/plugins/index.json`, parsed by
 /// [BundledPluginIndex], and the `.golpo` files it lists). Adding the real
 /// reference plugins is a data change: more entries in the index.
 ///
@@ -70,12 +70,12 @@ const String createBundledSeededTableSql =
     'seeded_at_us INTEGER NOT NULL'
     ') WITHOUT ROWID';
 
-/// Path of the bundled-plugin index inside `packages/golpo_plugin_host/`.
-const bundledIndexAssetPath = 'assets/bundled/index.json';
+/// Path of the bundled-plugin index inside `app/` (written, with the
+/// packages it lists, by `tools/bundle-plugins.sh`).
+const bundledIndexAssetPath = 'assets/plugins/index.json';
 
-/// The Flutter asset key of the index.
-const bundledIndexAssetKey =
-    'packages/golpo_plugin_host/$bundledIndexAssetPath';
+/// The Flutter asset key of the index (an asset of the app itself).
+const bundledIndexAssetKey = bundledIndexAssetPath;
 
 /// The `format` member of the index.
 const bundledIndexFormat = 'golpo-bundled-plugins';
@@ -124,12 +124,12 @@ final class BundledIndexEntry {
   /// Path of the package relative to the folder of the index.
   final String file;
 
-  /// A TEST ONLY fixture shipped until the real plugins exist
-  /// (`add-reference-plugins`): never listed in a product build.
+  /// Signed with the TEST ONLY placeholder first-party key (see
+  /// docs/first-party-key.md): never listed in a product build.
   final bool placeholder;
 }
 
-/// The parsed `assets/bundled/index.json`:
+/// The parsed `assets/plugins/index.json`:
 ///
 /// ```json
 /// {"format":"golpo-bundled-plugins","version":1,

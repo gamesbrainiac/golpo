@@ -2,13 +2,14 @@
 /// (PLG-505; design "Bundled plugins"). The plugin host package is pure Dart
 /// and cannot read Flutter assets, so this adapter reads the index
 /// (`BundledPluginIndex`, asset `bundledIndexAssetKey`) and the packages it
-/// lists, which sit beside it under `packages/golpo_plugin_host/assets/bundled/`.
+/// lists, which sit beside it in `app/assets/plugins/` (written by
+/// `tools/bundle-plugins.sh`).
 ///
-/// Adding the real reference plugins is a data change: list them in the
-/// index and add their `.golpo` files. The one entry today is a TEST ONLY
-/// fixture marked `placeholder`: this adapter never lists a placeholder in a
-/// product build (release builds set `dart.vm.product`), the same guard
-/// `FirstPartyKeys` applies to the placeholder key (docs/first-party-key.md).
+/// Adding a reference plugin is a data change: bundle it. The entries today
+/// are signed with the TEST ONLY placeholder first-party key and so marked
+/// `placeholder`: this adapter never lists a placeholder in a product build
+/// (release builds set `dart.vm.product`), the same guard `FirstPartyKeys`
+/// applies to the placeholder key (docs/first-party-key.md).
 library;
 
 import 'package:flutter/foundation.dart' show kReleaseMode;

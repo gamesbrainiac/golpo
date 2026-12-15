@@ -71,6 +71,21 @@ else
   status=1
 fi
 
+# The committed bundled packages (app/assets/plugins) must equal a fresh bundle of the sources
+# (REF-209); the gate test proves LibriVox bundles while Gutenberg stays refused without sign-off.
+if "$REPO_ROOT/tools/bundle-plugins.sh" --check >/dev/null; then
+  echo "bundled plugins up to date: PASS"
+else
+  echo "bundled plugins up to date: FAIL (run make bundle-plugins)"
+  status=1
+fi
+if sh "$REPO_ROOT/tools/guardrails/test/bundle-plugins-gate_test.sh"; then
+  echo "bundle-plugins gate: PASS"
+else
+  echo "bundle-plugins gate: FAIL"
+  status=1
+fi
+
 OPEN_LIBRARY_DIR="$REPO_ROOT/plugins/org.golpo.openlibrary"
 if [[ ! -f "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" || "$OPEN_LIBRARY_DIR/package-lock.json" -nt "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" ]]; then
   npm --prefix "$OPEN_LIBRARY_DIR" ci

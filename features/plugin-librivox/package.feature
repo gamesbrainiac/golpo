@@ -3,7 +3,6 @@ Feature: LibriVox package and permissions
   The first-party LibriVox plugin declares search and source only, may reach
   only the catalogue and the archive's servers, and has no account.
 
-  @wip @REF-209
   Scenario: Manifest validates
     Given the LibriVox plugin is loaded on the harness
     When the package is validated by the app and by the SDK
