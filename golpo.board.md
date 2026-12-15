@@ -261,6 +261,8 @@ agents:
   ref-511: { model: sonnet, role: builder }
   ref-707: { model: sonnet, role: builder }
   ref-512: { model: sonnet, role: builder }
+  ref-210: { model: sonnet, role: builder }
+  ref-308: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8123,17 +8125,27 @@ Log:
 - 2026-12-15T20:18:17Z ref-209: done
 
 ### REF-210 Turn the @plugin-librivox step definitions green except the journey scenario
-status: backlog
+status: done
+agent: ref-210
 depends: REF-209
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-15T22:10:48Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-librivox scenario green other than the journey tagged @e2e
-- [ ] `make check` passes
+- [x] make bdd shows, with their `@wip` tags removed, every @plugin-librivox scenario green other than the journey tagged @e2e
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T22:04:23Z ref-210: claimed
+- 2026-12-15T22:04:23Z ref-210: checked acceptance item 1
+- 2026-12-15T22:04:23Z ref-210: no @wip left in features/plugin-librivox; all 22 scenarios already green; journey is not in this capability
+- 2026-12-15T22:10:48Z ref-210: checked acceptance item 2
+- 2026-12-15T22:10:48Z ref-210: lead: make check on main exit 0 (779 scenarios, 480 passed); no @wip left in features/plugin-librivox, no code change needed
+- 2026-12-15T22:10:48Z ref-210: done
 
 ### REF-211 Add `.github/workflows/sign-first-party.yml` (`workflow_dispatch` only, started by the owner, never on push or pull request) and `make sign-first-party` that sign the first-party packages with the owner's first-party key secret and attach them to the release
 status: backlog
@@ -8303,17 +8315,24 @@ Log:
 - 2026-12-15T20:39:35Z ref-307: done
 
 ### REF-308 Turn the @plugin-open-library step definitions green including the disabled-plugin and low-confidence import scenarios
-status: backlog
+status: ready
 depends: REF-307
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
+updated: 2026-12-15T22:04:40Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, every @plugin-open-library scenario green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T22:04:23Z ref-308: claimed
+- 2026-12-15T22:04:24Z ref-308: GAP: 2 scenarios stay @wip @REF-308 (Disabled plugin does no lookups; Low confidence needs the user): import flow never calls lookupMetadata and no host confidence threshold exists in app or host; needs a new enrichment task
+- 2026-12-15T22:04:40Z ref-308: released
+- 2026-12-15T22:04:40Z lead: lead: two scenarios stay deferred (Disabled plugin does no lookups; Low confidence needs the user): no import flow calls lookupMetadata and the host has no confidence threshold; needs a new enrichment-wiring task, owner to decide
 
 ### REF-401 Write `features/mock-store/*.feature` mirroring every mock-store spec scenario (tagged `@mock-store`) with failing step definitions that call the service over HTTP
 status: done
@@ -9689,17 +9708,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-726 Add the "Publishing as two plain files" scenario to `features/plugin-author-docs/` with a failing step
-status: backlog
+status: done
+agent: lead
 depends: FND-208, REF-701
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T22:00:25Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.26. Model tier: haiku.
 
 Acceptance:
-- [ ] `make trace` reports every two-plain-files scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every two-plain-files scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T22:00:25Z lead: claimed
+- 2026-12-15T22:00:25Z lead: checked acceptance item 1
+- 2026-12-15T22:00:25Z lead: checked acceptance item 2
+- 2026-12-15T22:00:25Z lead: redundant: the scenario 'Publishing as two plain files' already exists in features/plugin-author-docs/authoring-guidance.feature tagged @wip @REF-728 and trace reports it covered; nothing to add
+- 2026-12-15T22:00:25Z lead: done
 
 ### REF-727 Document publishing as `manifest.json` plus bundle (hash, relative bundle name, link and repository forms, unverified when unsigned, store builds excluded) in the publishing guide with tested `pack --unpacked` samples
 status: backlog
