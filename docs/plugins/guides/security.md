@@ -1,0 +1,284 @@
+---
+title: Security, privacy and sandbox
+targets: "1.0"
+---
+
+# Security, privacy and sandbox
+
+This guide tells you how to handle user data, tokens and logs in a plugin, how to ask for the least permission, and what the sandbox forbids.
+
+The host, not your code, enforces most of these rules. You still decide what your plugin keeps, logs and sends. Read this guide before you write an `account` plugin.
+
+For the exact limits and permission rules, see [limits.md](../reference/limits.md). For the host functions, see [host-api.md](../reference/host-api.md).
+
+## What you are trusted with
+
+An installed plugin runs inside the sandbox. It can reach only what the host gives it through the `host` object. Three things need care:
+
+- The tokens and cookies of the user's account at the store.
+- The user's searches, library and listening progress, which your plugin may send to its service.
+- The user's credits, which `acquire` may spend after the host shows its confirmation.
+
+Golpo has two trust levels, `first-party` and `unverified`. A plugin you publish is `unverified`. The sandbox and the permission rules are the same for both levels. The user sees a warning at install and at every sign-in for an `unverified` plugin. No setting or manifest field hides it. See the limits reference, section "Trust levels", for what the user reads.
+
+## Ask for the least permission
+
+The manifest is a promise to the user. The host shows every request before install and refuses everything else. Ask only for what the plugin needs.
+
+- **Capabilities.** Declare only the capabilities you implement. Each one adds a line the user reads, such as "Sign in to your account and use credits with your confirmation".
+- **Network.** List each host the plugin calls, and no more. An exact entry such as `api.example.org` does not cover its subdomains. Use a wildcard such as `*.cdn.example.org` only when you cannot name the hosts. A wildcard covers exactly one label.
+- **Download and sample hosts.** The host checks the URL of every file in a download descriptor against the same list. If a CDN serves your files, list the CDN.
+- **Secure storage.** Set `permissions.secureStorage` to `true` only when you keep tokens or keys. An `account` plugin must set it.
+- **Sign-in domains.** List only the exact hosts where the user types a password. The user sees each one, and `host.auth.openSignIn` refuses any other host.
+- **Settings.** Declare a setting for a choice the user makes. Do not use a setting for a token. The host does not treat a setting value as a secret.
+
+This manifest excerpt is the smallest that a search plugin needs. It has no secure storage and no sign-in:
+
+```json
+{
+  "capabilities": ["search"],
+  "permissions": {
+    "network": ["api.example.org"],
+    "secureStorage": false
+  }
+}
+```
+
+An account plugin adds three things: the `account` capability, `permissions.secureStorage` set to `true` and `permissions.signIn` with the login host. Every sign-in host must also match an entry of `permissions.network`.
+
+When a later version adds a permission, the user is asked to consent again. The publishing guide, `guides/publishing.md`, explains the update rules.
+
+## Handle tokens and user data
+
+### Keep secrets in secure storage
+
+`host.secureStorage` keeps strings in the platform keychain. It exists only with `permissions.secureStorage: true`. The keychain item is private to your plugin, and it does not sync to other devices. Keys use the characters `A-Z a-z 0-9 _ -` and have at most 64 characters. A value has at most 8 KiB. You may keep 32 entries.
+
+Use secure storage for access tokens, refresh tokens, API keys and anything else that grants access. Use `host.storage` for data that is not secret, such as an expiry time. `host.storage` is private to your plugin, but it is not a keychain. Do not put a token in `host.storage`, in a setting, in a module variable that you log, or in a result you return.
+
+This sample stores a session. The tokens go to secure storage. The expiry time goes to `host.storage`. The log entry holds no token:
+
+```ts run entry=saveSession secureStorage=true
+export interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresInSeconds: number;
+}
+
+export async function saveSession(tokens: Tokens): Promise<{ stored: boolean }> {
+  await host.secureStorage.set('accessToken', tokens.accessToken);
+  await host.secureStorage.set('refreshToken', tokens.refreshToken);
+  await host.storage.set('expiresAt', Date.now() + tokens.expiresInSeconds * 1000);
+  host.log.info('session stored', { expiresInSeconds: tokens.expiresInSeconds });
+  return { stored: (await host.secureStorage.get('accessToken')) !== null };
+}
+```
+
+```json input
+[{ "accessToken": "at-8f3k2j5h1g9d", "refreshToken": "rt-p0o9i8u7y6t5", "expiresInSeconds": 3600 }]
+```
+
+```json output
+{ "stored": true }
+```
+
+Rotate tokens in the order that survives a crash. Store the new refresh token before you use the new access token. A store that rotates refresh tokens refuses the old one.
+
+Never put a token in a URL query, a header value you log or an error message. A URL is copied into logs and error reports.
+
+### Sign out and clear what you hold
+
+`signOut` must remove every key that grants access. A user who signs out expects the plugin to hold nothing that works. When the user removes the plugin, the host calls `signOut` first and then wipes all of your data, secure storage included.
+
+```ts typecheck secureStorage=true
+export async function forgetSession(): Promise<void> {
+  await host.secureStorage.remove('accessToken');
+  await host.secureStorage.remove('refreshToken');
+  await host.storage.remove('expiresAt');
+}
+```
+
+### Sign in through the host
+
+Never ask the user for a password in your own words, and never ask a settings field for one. The `account` capability gives you `host.auth.openSignIn`, which opens a sheet that the host owns. See `guides/account.md` for the full flow. Four rules belong here:
+
+- Send `host.auth.callbackUrl` to the store as the redirect address, as given. Do not build it yourself. It differs between the store and the open flavour of the app.
+- Always send an OAuth `state` and a PKCE challenge. Check `state` before you use the code. On Android another app can register the same custom scheme.
+- Ask `captureCookies` only for the cookie names you need. The host returns those cookies from your sign-in hosts and puts them in your cookie jar.
+- You never see the page, what the user typed or any other cookie.
+
+The sandbox has no source of secure random numbers. `Math.random` is a plain generator that the engine seeds from the clock, so a `state` or verifier made from it is guessable. Use it only as one layer. Prefer a store that issues its own one-time codes, and never make a long-lived secret from `Math.random`.
+
+### Send only what the service needs
+
+Your plugin sees the user's searches, the ids of their titles and, with `progress-sync`, their listening positions. Keep to what each capability needs.
+
+- Send a request only to the service that the plugin is for. Do not forward user data to a host that has no part in the feature.
+- Do not add identifiers, analytics or tracking calls. Every host you call is shown to the user, who reads each one as a place their data may go.
+- Keep no more than you need. Your plugin storage has a 1 MiB quota, and the user can remove the plugin at any time.
+- Say in your publishing text which service the plugin talks to and what it sends.
+
+## Keep secrets out of logs and errors
+
+`host.log` writes to your plugin's own log, which the user can read and export. The host redacts secrets from that log. It is a safety net, not a licence to log tokens.
+
+### What the host hides
+
+The host replaces a secret with `[redacted]` before the entry is stored, again when it is written and whenever the log is read or exported. It hides secrets in two ways:
+
+- **By value.** The host remembers each value that your plugin reads or writes in secure storage, each cookie in your jar, each `Authorization` credential and `Cookie` value that your plugin sends, the callback URL of a sign-in with its query and fragment values, each captured cookie, the header values of a download descriptor and each content key. It hides these where they occur in the message or the fields. It also hides their percent-encoded, JSON-escaped, base64 and base64url forms.
+- **By pattern.** The host hides `Authorization`, `Cookie` and `Set-Cookie` values, `name=value` pairs and fields whose name is sensitive, the user info of a URL, and `Bearer` tokens and JWTs in text. Sensitive names include `token`, `access_token`, `refresh_token`, `secret`, `password`, `api_key`, `session`, `signature` and `contentKey`, in any case.
+
+The same redaction applies to the message of an error that your plugin throws, so a token in an error message is hidden too. The host cuts that message to 200 characters.
+
+### What the host cannot hide
+
+The host cannot hide a secret that it has never seen and that no pattern matches. State the limits plainly:
+
+- A token that arrives in a response body and that you have not yet stored is not known by value. A field named `access_token` or `refresh_token` is caught by name. A token under a name like `sid2` is not.
+- A secret that you change before you log it, such as a hash, a reversed or re-encoded value, is not caught.
+- A secret that you split over two log entries is not caught.
+- A value shorter than 6 characters is not matched by value.
+- The host remembers at most 128 secrets per plugin. A newer secret pushes out the oldest.
+- A value that you keep in `host.storage` or in a setting is not registered, so only the pattern rules protect it.
+
+So the rule stays simple: do not log a secret. Log what happened and how it ended, not what you sent or received.
+
+```ts run entry=describeRequest
+/** The part of a URL that is safe to log: no query and no fragment, which often carry tokens. */
+export function describeRequest(method: string, url: string): string {
+  const cut = url.search(/[?#]/);
+  return `${method} ${cut < 0 ? url : url.slice(0, cut)}`;
+}
+```
+
+```json input
+["GET", "https://api.example.org/books?q=dracula&api_key=sk-12345678#top"]
+```
+
+```json output
+"GET https://api.example.org/books"
+```
+
+Follow these habits:
+
+- Log the method, the path without its query, the status and the count of results.
+- Log a flag such as `hasRefreshToken: true`, not the token. Do not log the first or last characters of a token.
+- Never log a request or response object, a header map or a cookie list whole. Pick the fields you need.
+- Never put a secret in the message of a `host.PluginError`. The message is for people. The `code` carries the meaning.
+
+This sample refreshes a session. It reads the token only to send it, logs the status and throws errors that name no secret:
+
+```ts typecheck network=login.example.org secureStorage=true
+interface TokenReply {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+}
+
+export async function refreshSession(): Promise<void> {
+  const refreshToken = await host.secureStorage.get('refreshToken');
+  if (refreshToken === null) {
+    throw host.PluginError('auth-required', 'Signed out');
+  }
+  const response = await host.fetch('https://login.example.org/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`,
+    responseType: 'json',
+  });
+  if (response.status !== 200) {
+    host.log.warn('refresh refused', { status: response.status });
+    throw host.PluginError('auth-required', 'The store refused the refresh');
+  }
+  const reply = response.body as unknown as TokenReply;
+  await host.secureStorage.set('refreshToken', reply.refresh_token);
+  await host.secureStorage.set('accessToken', reply.access_token);
+  host.log.info('session refreshed', { expiresInSeconds: reply.expires_in });
+}
+```
+
+When you record fixtures with the SDK, it redacts tokens, cookies and secret-named fields from the recorded files. Check a fixture before you commit it.
+
+## Spend credits only with the host's confirmation
+
+The host owns the confirmation of every credit spend. It shows a sheet that names the title, your plugin and the exact number of credits. No setting of the app or of your plugin skips it. The host calls `acquire` only after the user taps.
+
+- `acquire` gets a `confirmationToken`. It is single-use, it is good for one title of your plugin and it expires after 60 seconds.
+- Use the token as the store's idempotency key. Then your own retry after a network error can never charge twice.
+- Charge exactly the cost the user confirmed, once. Do not charge a call that has no token.
+- There is no money purchase in the plugin API. Availability is only free, owned or a credit cost.
+
+```ts typecheck network=api.example.org
+export async function chargeOnce(id: string, confirmationToken: string): Promise<{ status: 'owned' | 'pending' }> {
+  const response = await host.fetch(`https://api.example.org/titles/${encodeURIComponent(id)}/acquire`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': confirmationToken },
+    responseType: 'json',
+  });
+  if (response.status === 402) {
+    throw host.PluginError('not-entitled', 'Not enough credits');
+  }
+  return { status: response.status === 202 ? 'pending' : 'owned' };
+}
+```
+
+### The residual risk
+
+The host cannot fully stop a plugin from spending credits without the user. A plugin may call its store directly with `host.fetch`, from any entry point, on a host that it listed in `permissions.network`. The host cannot see inside that request.
+
+The host reduces the harm. It does not prevent it:
+
+- Around every `acquire` the host reads the balance with `getAccount`. It compares each balance with the credits the user confirmed.
+- A drop that no confirmed spend explains, or a drop larger than the confirmed spends, suspends the plugin and raises an alert. The alert says how many credits were used.
+- The check works on the balance your plugin reports. A plugin that reports a false balance while it spends is not detected.
+- A drop is found only at the next read. The credits are already gone then.
+- The host cannot tell a plugin that spent from a store that billed late or a user who spent on the store's website. It suspends in all these cases, and the user turns the plugin back on.
+
+For you as an author, this means three things. Report `creditBalance` in every signed-in `getAccount` answer, from live data, as a whole number of credits. Make no purchase, renewal or top-up outside a confirmed `acquire`. Bill within an hour of the confirmation. A user who installs an `unverified` plugin that has the `account` capability is told to install it only if they trust its author, and that is the real protection.
+
+## What the sandbox forbids
+
+Your plugin runs in QuickJS, a small JavaScript engine, with a fixed list of globals. This table lists what the sandbox forbids, why, and what to use instead. Each row is checked: `npm run check:docs-prohibitions` in `packages/plugin_sdk/` fails when a row has no reason or no alternative.
+
+| Forbidden | Reason | Instead |
+| --- | --- | --- |
+| The file system: `fs`, `std`, `os` and any path | The engine has no file access compiled in, so a plugin cannot read the user's files or write to the device. | Keep small data in `host.storage` and secrets in `host.secureStorage`. Return a download descriptor and let the host fetch and store the files. |
+| Native code: native modules, WebAssembly and any call out of the engine | Only the interpreter runs, inside memory, stack and CPU limits. Native code would run outside them and could not be reviewed. | Write plain JavaScript or TypeScript. Bundle pure JavaScript packages with `golpo-plugin build`. |
+| Undeclared network: `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and sockets | The engine has no network. The user consents to each host in `permissions.network` and the host checks every request against that list. | Call `host.fetch` and list the host in `permissions.network`. For live updates, ask again in a later call. |
+| Unsafe requests through `host.fetch`: plain `http`, a port other than 443, an IP address, user info in the URL, a redirect to a host that is not listed, and a name that resolves to a non-public address | These requests would bypass the user's consent or reach the user's own network, such as a router or a cloud metadata service. The host checks every redirect and every resolved address. | Use `https` and the name of a host on your list. A request that fails with `domain-not-allowed` or `address-not-allowed` needs a changed manifest or a different host. |
+| Dynamic code evaluation: `eval`, `new Function` and a string passed to a timer | Code built at run time cannot be reviewed or signed with the plugin. The sandbox keeps the plugin as the code that was signed. | Write the code out. Use `JSON.parse` for data and a `switch` or a table of functions to choose behaviour. `golpo-plugin build` refuses `eval` with the error `build.eval`. |
+| Timers: `setTimeout`, `setInterval` and `setImmediate` | A call must end within its deadline and CPU budget. A plugin has no work after the call returns, and nothing wakes it. | `await` host calls. `queueMicrotask` exists. To ask the app to try again later, throw `rate-limited` with `retryAfterSeconds`. |
+| Loading code at run time: `require`, `import()`, static `import` in the final bundle, Node.js modules and remote code | The sandbox has no module loader. Remote code is never fetched or trusted. | Import normally in your source. `golpo-plugin build` bundles it. It refuses a Node.js built-in or a URL import with `build.banned-import` and a dynamic `import()` with `build.dynamic-import`. |
+| Node.js, browser and debugging globals: `process`, `Buffer`, `window`, `navigator`, `console`, `print`, `gc` | The engine ships only the ECMAScript built-ins. A smaller surface is easier to review and is the same in every build. | Write logs with `host.log`. Read time with `Date`. Do not use an npm package that needs these globals. |
+| Web helpers: `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`, `crypto` | The engine has no web platform APIs. | Write a small parser for the query, as in the host API document. Or bundle a pure JavaScript package. For secure random numbers there is no supported source, see "Sign in through the host". |
+| Timing and memory side channels: `performance`, `SharedArrayBuffer`, `Atomics`, `WeakRef` and `FinalizationRegistry` | The host removes them. They give a plugin a high-resolution clock, shared memory or a view of garbage collection. | Use `Date` for time. Copy data instead of sharing it. |
+| Other plugins' data: their storage, secure storage, cookies and logs | Each plugin has a private store, keyed by its own id. A plugin cannot name another plugin's data. | Keep your own copy in `host.storage` or `host.secureStorage`. |
+| Response cookies: `Set-Cookie` in the headers of a response | The host keeps cookies in a jar that is private to your plugin, and it sends them for you. | Let the jar do its work. To get a cookie value after a sign-in, name it in `captureCookies`. |
+| Host-owned headers: `Host`, `Content-Length`, `Accept-Encoding`, `Connection`, `Transfer-Encoding`, `Upgrade` and every `proxy-` header | The host sets them for the secure transport. It removes yours without an error. | Leave them out. You may set `User-Agent`, `Authorization`, `Cookie` and your own headers. |
+| Reading the sign-in page, the password the user typed, or any cookie you did not name | The password belongs to the store. The host shows the page and returns only the callback address and the named cookies from your sign-in hosts. | Use `host.auth.openSignIn` with OAuth, `state` and PKCE. Ask `captureCookies` for the names you need. |
+| Hiding or skipping the sign-in warning of an `unverified` plugin | The user must know that the plugin will see the account they sign in to. No argument, setting or manifest field turns it off. | Nothing. Explain in your publishing text who made the plugin. |
+| Spending credits without the host's confirmation | Every spend needs the user's tap. See "The residual risk": the host can detect a hidden spend but cannot block it. | Spend inside `acquire`, with the confirmation token as the idempotency key. |
+| Buying with money, or showing a price | The plugin API has no money method and no price. Availability is only free, owned or a credit cost. | Report the credit cost in `availability`. Send the user to the store's own site to buy credits. |
+| Work beyond the limits: more than 2 seconds of CPU in a call, a 64 MiB heap, a 2 MiB value across the boundary, a call longer than its deadline | The limits keep the app responsive and the device safe. A plugin that breaks them is stopped, and 5 faults in 10 minutes suspend it. | Return smaller pages, do less work per call and split long work across calls. The limits reference lists every number. |
+
+## Before you publish
+
+Check each item. The command or place that proves it is in the second column.
+
+| Check | How to prove it |
+| --- | --- |
+| Every host in `permissions.network` is used | Search your source for each host name. Remove any that you do not call. |
+| `permissions.secureStorage` is `true` only for a plugin that stores a token or key | Read `manifest.json`. |
+| No secret reaches a log or an error message | Run your tests, then read the plugin's log in the app after a sign-in. Look for `[redacted]` where you expect a secret and for nothing readable. |
+| The build finds no banned code | Run `golpo-plugin build`. It exits 0 with no `build.eval`, `build.banned-import` or `build.dynamic-import`. |
+| The package passes validation | Run `golpo-plugin validate`. |
+| `signOut` removes every key that grants access | Sign in and out in a test and read `host.secureStorage` afterwards. |
+
+The publishing guide, `guides/publishing.md`, covers signing and the review checklist. The troubleshooting guide, `guides/troubleshooting.md`, has an entry for each error code.
+
+## Where the documents and the code differ
+
+This guide describes what the code does today. One point differs from the plugin specs:
+
+- The specs say the sandbox blocks dynamic code evaluation at run time. The engine as built still has `eval` and `Function` among its globals. Only `golpo-plugin build` refuses them. Do not rely on the sandbox to stop a bundle that was built another way, and do not use them.
