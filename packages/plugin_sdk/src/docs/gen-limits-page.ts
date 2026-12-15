@@ -528,7 +528,7 @@ function permissionsPart(layout: Layout, types: TypeProgram, document: LimitsDoc
     'A manifest may declare settings that the user edits in the app. The settings reference is part of the manifest reference. These limits bound them:',
     table(['Limit', 'Value'], settingsLimits),
     '### What this page does not generate',
-    `The manifest has no schema file in the repository, so this page cannot list every manifest field, its type and its rules. It lists the permissions and the rules that the types, the shared vectors and \`limits.json\` state. The manifest reference (\`reference/manifest.md\`, task REF-712) owns the full field list.`,
+    'This page lists the permissions and the rules that the types, the shared vectors and `limits.json` state. It does not list every manifest field. The [manifest reference](manifest.md) owns the full field list, with each type and rule.',
   ];
 }
 

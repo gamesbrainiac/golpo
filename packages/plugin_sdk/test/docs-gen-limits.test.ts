@@ -348,7 +348,7 @@ describe('permissions', () => {
 
   it('says what it leaves to the manifest reference', () => {
     expect(committed()).toContain('### What this page does not generate');
-    expect(committed()).toContain('REF-712');
+    expect(committed()).toContain('[manifest reference](manifest.md)');
   });
 });
 
