@@ -208,6 +208,9 @@ context: |
   - Manifest JSON schema: `packages/plugin_sdk/` owns `manifest.schema.json`, proven against
     the shared manifest vectors so it cannot drift from `validate`; the manifest reference
     page is generated from it.
+  - Host API 1.0 gains `host.crypto` for every plugin: secure random bytes from the
+    platform's generator (size-capped per call) and SHA-256. PKCE and OAuth `state` in
+    account plugins use it; plugins never use `Math.random` for secrets.
   - Tasks that need a CI job (add-reference-plugins 1.16 and 4.16) wait until the CI pipeline
     exists; they are not built as local-only targets in the meantime.
 
