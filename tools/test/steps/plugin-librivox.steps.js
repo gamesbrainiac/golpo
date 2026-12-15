@@ -322,10 +322,15 @@ Then(/^the plugin rejects with "rate-limited" and retryAfterSeconds (\d+)$/, fun
   assertRejected(this, 'rate-limited', undefined, { retryAfterSeconds: Number(seconds) });
 });
 
-Then(/^the plugin rejects with "([^"]+)" and no reason$/, function (code) {
+Then(/^the plugin rejects with "([^"]+)" and no reason(?: instead of returning a partial descriptor)?$/, function (code) {
   assertRejected(this, code);
   // `error.reason` falls back to the fault's own reason; what the plugin threw must carry none.
   assert.equal(lv(this).error.fault.thrown?.reason, undefined, 'the plugin set no reason');
+  assert.equal(lv(this).result, undefined, 'no partial result');
+});
+
+Then(/^the rejection message names the incomplete recording$/, function () {
+  assert.match(lv(this).error.fault.message, /incomplete recording/);
 });
 
 When(/^the host issues two searches in quick succession$/, async function () {

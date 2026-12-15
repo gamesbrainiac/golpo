@@ -74,7 +74,7 @@ The plugin SHALL treat the catalogue's "not found" response as an empty result s
 - **THEN** the plugin rejects with `not-entitled` reason `not-found`
 
 ### Requirement: Free download descriptors
-`getDownload(id)` SHALL return a descriptor with one file per chapter in order, each an HTTPS MP3 URL on the declared archive domains with `mimeType` `audio/mpeg` and `sizeBytes` taken from the archive's file metadata, plus `chapters` matching the files. The descriptor SHALL have no `contentKey`. No account is needed.
+`getDownload(id)` SHALL return a descriptor with one file per chapter in order, each an HTTPS MP3 URL on the declared archive domains with `mimeType` `audio/mpeg` and `sizeBytes` taken from the archive's file metadata, plus `chapters` matching the files. The descriptor SHALL have no `contentKey`. No account is needed. A plugin never throws `plugin-fault`, so a recording whose sections are not all in the archive rejects with `not-entitled` (a lasting state of that title, not a transient failure like `network`) with the detail in the message.
 
 #### Scenario: Per-chapter files
 - **WHEN** the host requests the download for a 12-section recording
@@ -86,7 +86,7 @@ The plugin SHALL treat the catalogue's "not found" response as an empty result s
 
 #### Scenario: Section missing from the archive
 - **WHEN** a section's audio file cannot be found in the archive metadata
-- **THEN** the plugin rejects with `plugin-fault` reason `incomplete-recording` instead of returning a partial descriptor
+- **THEN** the plugin rejects with `not-entitled` (no reason) and a message that names the incomplete recording instead of returning a partial descriptor
 
 ### Requirement: Rate limiting and politeness
 The sandbox has no timers, so the plugin SHALL keep the time of its last catalogue request in `host.storage`, and an entry-point call that would send a request less than 1 second after it SHALL reject with `rate-limited` and `retryAfterSeconds: 1`, unless the response cache can answer it without a request. Requests inside one call are not spaced. The plugin SHALL map HTTP 429 or 503 to `rate-limited` honouring a `Retry-After` header (default 60 seconds), and SHALL send at most 3 requests for any single entry-point call.

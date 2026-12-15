@@ -9,17 +9,17 @@ import { toItem } from './records.js';
 import { clip, plainParagraphs, plainText } from './text.js';
 
 const FEED = 'https://librivox.org/api/feed/audiobooks?format=json&extended=1';
-const MAX_CHAPTERS = 1000;
+export const MAX_CHAPTERS = 1000;
 const MAX_CHAPTER_TITLE = 300;
 const MAX_CHAPTER_SECONDS = 31_536_000;
 const MAX_DESCRIPTION = 10_000;
 const PAGE_LINK = /^https:\/\/librivox\.org\/[^\s"'<>]{1,500}$/;
 const SITE = 'https://librivox.org/';
 
-type Json = Record<string, unknown>;
-const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
+export type Json = Record<string, unknown>;
+export const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const notFound = () => new host.PluginError('not-entitled', 'the catalogue has no such recording', { reason: 'not-found' });
+export const notFound = () => new host.PluginError('not-entitled', 'the catalogue has no such recording', { reason: 'not-found' });
 
 /** The catalogue names languages in English; the host wants a BCP 47 tag. Unknown names give no language. */
 const LANGUAGES: Record<string, string> = {
@@ -57,7 +57,7 @@ function wholeSeconds(value: unknown): number | undefined {
 }
 
 /** What a feed answer holds for one id: the record, or `undefined` for the catalogue's "not found" (404 or no books). */
-function readRecord(answer: Answer, id: string): Json | undefined | 'bad' {
+export function readRecord(answer: Answer, id: string): Json | undefined | 'bad' {
   let body: unknown;
   try {
     body = JSON.parse(answer.body);
@@ -69,8 +69,8 @@ function readRecord(answer: Answer, id: string): Json | undefined | 'bad' {
   return typeof body['error'] === 'string' ? undefined : 'bad';
 }
 
-/** One chapter per section, in section order; a section with no title is named by its number. */
-function chaptersOf(sections: unknown): Chapter[] | undefined {
+/** The sections in section order (a section without a number goes last, ties keep the catalogue order). */
+export function orderedSections(sections: unknown): Json[] | undefined {
   if (!Array.isArray(sections) || sections.length === 0) return undefined;
   const rows = sections.filter(isObject).map((section, index) => {
     const number = wholeSeconds(section['section_number']);
@@ -78,7 +78,12 @@ function chaptersOf(sections: unknown): Chapter[] | undefined {
   });
   rows.sort((a, b) => a.number - b.number || a.index - b.index);
   if (rows.length > MAX_CHAPTERS) host.log.warn(`a recording has ${rows.length} sections; only the first ${MAX_CHAPTERS} are listed`);
-  return rows.slice(0, MAX_CHAPTERS).map(({ section }, i) => {
+  return rows.slice(0, MAX_CHAPTERS).map((row) => row.section);
+}
+
+/** One chapter per section, in section order; a section with no title is named by its number. */
+export function chaptersOf(sections: unknown): Chapter[] | undefined {
+  return orderedSections(sections)?.map((section, i) => {
     const raw = section['title'];
     const title = typeof raw === 'string' ? plainText(raw) : '';
     const chapter: Chapter = { title: clip(title === '' ? `Section ${i + 1}` : title, MAX_CHAPTER_TITLE) };
