@@ -243,6 +243,7 @@ agents:
   ref-505: { model: sonnet, role: builder }
   ref-720: { model: sonnet, role: builder }
   ref-306: { model: sonnet, role: builder }
+  ref-704: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -9129,17 +9130,23 @@ Log:
 - 2026-12-10T20:41:33Z ref-703: done
 
 ### REF-704 Write the getting-started tutorial (install, `init`, implement `search`, test, build, keygen, pack, sign, verify, install in the app) as runnable commands with expected output, and extend the walkthrough runner to execute it
-status: backlog
+status: doing
+agent: ref-704
+lease: 2026-12-15T19:52:53Z
 depends: REF-703, REF-109, REF-110, REF-115
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T19:07:53Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run test:tutorial runs every command in a clean directory and verify passes on the package
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T19:07:53Z ref-704: claimed
 
 ### REF-705 Write the search guide (when to use, `search` and `getDetails` field tables, worked example plugin under `docs/plugins/examples/search/`, error handling, harness and conformance testing, common mistakes)
 status: backlog
