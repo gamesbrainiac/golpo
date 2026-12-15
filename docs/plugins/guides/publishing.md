@@ -162,6 +162,68 @@ A plugin that a user opened from a file has no update source. Updates must be in
 
 Store builds of Golpo contain only the bundled plugins. They install no plugin from a link, a repository, a QR code or a file, and they make no request to look for plugins. Your plugin reaches listeners only in the open flavour of the app. Tell your listeners which build to use.
 
+## Publishing as two plain files
+
+You can skip the `.golpo` archive. Publish `manifest.json` and the bundle as two plain files in the same web directory, or attach both to one release. The app fetches the bundle from beside the manifest.
+
+The app side is not built yet. Installing from a link to a `manifest.json`, or from a `manifest.json` file, is the behaviour the app is built to. Test it on your own device build before you rely on it.
+
+`pack --unpacked` writes the two files for you. Run `build` first. The command needs an output folder that does not exist or is empty, and its parent folder must exist. It fills in `bundle.sha256` when the manifest has none, checks the files as the app would, and writes nothing when a check fails. The folder `unpacked` receives the files:
+
+```sh run
+golpo-plugin pack --unpacked --allow-unsigned --out unpacked
+```
+
+```text output
+wrote unpacked package <work>/unpacked: {{bytes}} bytes
+files: manifest.json ({{bytes}} bytes), plugin.js ({{bytes}} bytes)
+bundle sha256: {{hash}}
+unsigned: no signature in the package
+```
+
+The manifest in that folder names the bundle and holds its hash:
+
+```sh run
+grep '"sha256"' unpacked/manifest.json
+```
+
+```text output
+    "sha256": "{{hash}}"
+```
+
+The bundle name must be a plain file name that ends in `.js` and sits beside the manifest. A name such as `../plugin.js` or a full address is refused with `package.bundle-path-invalid`, or with `package.bundle-other-host` for another host. Check the folder the way the app would:
+
+```sh run
+golpo-plugin verify --allow-unsigned unpacked
+```
+
+```text output
+<work>/unpacked: valid (org.example.books 0.1.0)
+  unsigned: the package has no signature; accepted because of --allow-unsigned (the app installs it as unverified)
+  bundle: plugin.js, {{bytes}} bytes, sha256 {{hash}}
+```
+
+Commit the two files to a directory that your host serves, or attach them to a release. Commit them when the link should stay the same. Attach them to a release when each version needs its own link.
+
+Listeners paste the HTTPS address of `manifest.json`, such as `https://example.org/books/manifest.json`. A repository address looks for a `.golpo` asset, so it does not apply here. The same redirect and address rules as for a package link apply. The app takes the bundle from the manifest's own directory and refuses any other place.
+
+A plugin with no signature installs as unverified, and the consent screen says so. Sign it to tell the app who published each update. `pack --unpacked --sign` also writes a `signature` file, and the app checks it when the file sits beside the manifest:
+
+```sh run
+golpo-plugin pack --unpacked --sign --key publisher.key --out signed
+```
+
+```text output
+wrote unpacked package <work>/signed: {{bytes}} bytes
+files: manifest.json ({{bytes}} bytes), plugin.js ({{bytes}} bytes), signature ({{bytes}} bytes)
+bundle sha256: {{hash}}
+signed by key id: ed25519:{{key}}
+```
+
+Publish `signature` beside the manifest too. A signature that does not verify fails the install. Your own key still gives the unverified [trust level](glossary.md#trust-level), as for a package.
+
+Store builds of Golpo do not offer this install path. They install only the bundled plugins, so listeners need the open flavour of the app.
+
 ## Review checklist
 
 Run each proof before you publish a version. An item passes when its proof does what it says.

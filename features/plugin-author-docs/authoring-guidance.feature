@@ -31,7 +31,6 @@ Feature: Security, publishing and troubleshooting guidance
     When a reader looks up how to distribute a plugin from their own repository
     Then the guide shows attaching the signed `.golpo` package to a release, what address listeners paste, how listeners receive later releases as updates, and that store builds only contain the bundled plugins
 
-  @wip @REF-728
   Scenario: Publishing as two plain files
     Given the publishing guide
     When a reader looks up how to distribute a plugin from a repository without building a package archive

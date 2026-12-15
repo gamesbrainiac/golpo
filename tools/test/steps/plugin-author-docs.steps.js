@@ -595,13 +595,20 @@ When(/^a reader looks up how to distribute a plugin from a repository without bu
 });
 
 Then(/^the guide shows committing or attaching `manifest\.json` and the bundle file, with `bundle\.sha256` filled in, to the same directory or release, what link or repository address listeners paste, that a missing signature makes the plugin unverified, and that store builds do not offer this install path$/, function () {
-  const { found } = ad(this);
-  assert.ok(found.includes('manifest.json') && found.includes('bundle.sha256'), 'the guide does not show manifest.json with bundle.sha256');
-  assert.match(found, /pack --unpacked/, 'the guide does not show `pack --unpacked`');
-  assert.match(found, /same (directory|release)/i, 'the guide does not say the files go in the same directory or release');
-  assert.match(found, /paste[^.]*(link|repository)/i, 'the guide does not say what link or repository address listeners paste');
-  assert.match(found, /(no|missing|without a|not) signature[^.]*unverified|unverified[^.]*(no|missing|without a|not) signature|unsigned[^.]*unverified/i, 'the guide does not say a missing signature makes the plugin unverified');
-  assert.match(found, /store builds?[^.]*\b(do not|don't|not|never)\b[^.]*(offer|allow|available|provide)/i, 'the guide does not say store builds do not offer this install path');
+  // Only the section on two plain files counts: other parts of the guide say the same things about `.golpo` packages.
+  const { page } = ad(this);
+  const section = sections(page).find((x) => /two plain files/i.test(x.title));
+  assert.ok(section, 'the publishing guide has no section on publishing as two plain files');
+  const found = flat(section.body);
+  const shell = fencedBlocks(section.body).filter((b) => /^sh\b/.test(b.info)).map((b) => b.code).join('\n');
+  assert.match(shell, /golpo-plugin pack --unpacked\b[^\n]*--out\b/, 'the section shows no `golpo-plugin pack --unpacked --out` command');
+  assert.match(shell, /golpo-plugin verify\b[^\n]*\bunpacked\b/, 'the section shows no `golpo-plugin verify` of the unpacked folder');
+  assert.ok(found.includes('`manifest.json`') && found.includes('`bundle.sha256`'), 'the section does not name manifest.json and bundle.sha256');
+  assert.match(found, /\b(commit|attach)[^.]*\bsame (web )?(directory|folder|release)\b|\bsame (web )?(directory|folder|release)\b[^.]*\b(commit|attach)/i, 'the section does not say to commit or attach both files to the same directory or release');
+  assert.match(found, /listeners paste[^.]*(address|link)[^.]*`manifest\.json`/i, 'the section does not say listeners paste the address of manifest.json');
+  assert.match(found, /repository address/i, 'the section does not say how a repository address applies');
+  assert.match(found, /(no|missing|without a|not) signature[^.]*unverified|unverified[^.]*(no|missing|without a|not) signature|unsigned[^.]*unverified/i, 'the section does not say a missing signature makes the plugin unverified');
+  assert.match(found, /store builds?[^.]*\b(do not|don't|never)\b[^.]*(offer|allow|install)/i, 'the section does not say store builds do not offer this install path');
 });
 
 // ---------------------------------------------------------------- troubleshooting
