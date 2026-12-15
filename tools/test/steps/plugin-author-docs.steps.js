@@ -68,8 +68,13 @@ pageGiven(/^the security and sandbox guidance$/, PAGES.security, 'REF-717');
 pageGiven(/^the publishing guide$/, PAGES.publishing, 'REF-718');
 pageGiven(/^the troubleshooting page$/, PAGES.troubleshooting, 'REF-719');
 
+// The guides land one at a time (REF-705 to REF-710), so this step needs only the guides that exist; the steps that
+// judge a guide read it themselves and fail naming the task that writes it when it is missing.
 Given(/^the six capability guides$/, function () {
-  for (const cap of CAPABILITY_GUIDES) readPage(PAGES.guide(cap), { task: 'the guide tasks REF-705 to REF-710' });
+  assert.equal(CAPABILITY_GUIDES.length, 6, 'there are six capability guides');
+  for (const cap of CAPABILITY_GUIDES) {
+    if (existsSync(join(DOCS_SRC, PAGES.guide(cap)))) readPage(PAGES.guide(cap), { task: 'the guide tasks REF-705 to REF-710' });
+  }
 });
 
 Given(/^the generated reference pages$/, function () {

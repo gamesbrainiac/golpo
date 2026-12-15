@@ -10,7 +10,6 @@ Feature: Capability guides
     When the structure check runs over the six capability guides
     Then each has all six required sections and the check passes
 
-  @wip @REF-705
   Scenario: Missing section
     Given the six capability guides
     When a guide has no common-mistakes section

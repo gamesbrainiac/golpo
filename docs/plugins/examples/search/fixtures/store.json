@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://books.example.org/search?q=dune&page=1"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "results": [
+              {
+                "id": "dune",
+                "title": "Dune",
+                "authors": [
+                  "Frank Herbert"
+                ],
+                "narrators": [
+                  "Scott Brick",
+                  "Orlagh Cassidy"
+                ],
+                "seconds": 78900,
+                "cover": "https://covers.example.org/dune.jpg"
+              },
+              {
+                "id": "dune-messiah",
+                "title": "Dune Messiah",
+                "authors": [
+                  "Frank Herbert"
+                ],
+                "seconds": 40000,
+                "credits": 2
+              }
+            ],
+            "next": 2
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://books.example.org/search?q=dune&page=2"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "results": [
+              {
+                "id": "children-of-dune",
+                "title": "Children of Dune",
+                "authors": [
+                  "Frank Herbert"
+                ]
+              }
+            ],
+            "next": 3
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://books.example.org/search?q=dune&page=3"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "results": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://books.example.org/search?q=dune&page=1&author=Frank%20Herbert"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "results": [
+              {
+                "id": "dune",
+                "title": "Dune",
+                "authors": [
+                  "Frank Herbert"
+                ],
+                "narrators": [
+                  "Scott Brick",
+                  "Orlagh Cassidy"
+                ],
+                "seconds": 78900,
+                "cover": "https://covers.example.org/dune.jpg"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://books.example.org/search?q=busy&page=1"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "retry-after": "30"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://books.example.org/books/dune"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "id": "dune",
+            "title": "Dune",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "narrators": [
+              "Scott Brick",
+              "Orlagh Cassidy"
+            ],
+            "seconds": 78900,
+            "cover": "https://covers.example.org/dune.jpg",
+            "description": "A desert planet, a spice and a prophecy.",
+            "language": "en",
+            "published": "1965"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://books.example.org/books/gone"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        }
+      }
+    }
+  ]
+}

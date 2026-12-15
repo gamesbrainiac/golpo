@@ -1,0 +1,23 @@
+{
+  "id": "org.example.booksearch",
+  "name": "Example Book Search",
+  "version": "0.1.0",
+  "author": {
+    "name": "Your Name"
+  },
+  "description": "The worked example of the search guide: a small search plugin for a sample store.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "permissions": {
+    "network": [
+      "books.example.org"
+    ],
+    "secureStorage": false
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": ""
+  }
+}
