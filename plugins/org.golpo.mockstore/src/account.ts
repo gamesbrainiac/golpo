@@ -8,6 +8,7 @@
 // the reasons cancelled and not-found): 429 is rate-limited with retryAfterSeconds from Retry-After; 5xx, any other
 // status and an answer that cannot be read are network with no reason, the detail in the message.
 import { STORAGE_KEYS, STORE_ORIGIN } from './keys.js';
+import { throwOnFault, unusable } from './status.js';
 import { authorisedFetch } from './tokens.js';
 import type { AccountSummary } from '@golpo/plugin-sdk';
 
@@ -22,16 +23,10 @@ export async function getAccount(): Promise<AccountSummary> {
   if (refresh === null || refresh === '') return { signedIn: false };
 
   const answer = await authorisedFetch(STORE_ORIGIN + '/v1/account', { method: 'GET', responseType: 'json' });
-  if (answer.status === 429) {
-    const after = Number(answer.headers['retry-after']);
-    throw new host.PluginError('rate-limited', 'The store is rate limiting account reads', {
-      retryAfterSeconds: Number.isFinite(after) && after >= 0 ? Math.ceil(after) : undefined,
-    });
-  }
-  if (answer.status >= 500) throw new host.PluginError('network', 'The store failed to answer the account request (status ' + answer.status + ')');
+  throwOnFault(answer, 'the account request');
   const body = answer.body as { displayName?: unknown; credits?: unknown; ownedCount?: unknown } | null;
   if (answer.status !== 200 || body === null || typeof body !== 'object' || !isCount(body.credits)) {
-    throw new host.PluginError('network', 'The store sent an unusable account answer (status ' + answer.status + ')');
+    throw unusable(answer, 'the account request');
   }
   const summary: AccountSummary = { signedIn: true, creditBalance: body.credits };
   if (typeof body.displayName === 'string') summary.displayName = Array.from(body.displayName).slice(0, MAX_NAME_CODE_POINTS).join('');
