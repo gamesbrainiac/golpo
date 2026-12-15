@@ -16,19 +16,16 @@ Feature: Security, publishing and troubleshooting guidance
     When a reader follows the token storage guidance
     Then the example stores tokens through secure storage and logs only redacted values
 
-  @wip @REF-718
   Scenario: Permission change on update
     Given the publishing guide
     When a reader looks up adding a network domain in a new version
     Then the guide explains that users are asked to consent again before the update applies
 
-  @wip @REF-718
   Scenario: Review checklist is checkable
     Given the publishing guide
     When the checklist is read
     Then each item names the command or observable check that proves it
 
-  @wip @REF-718
   Scenario: Publishing from a GitHub repository
     Given the publishing guide
     When a reader looks up how to distribute a plugin from their own repository
