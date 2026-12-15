@@ -11,7 +11,7 @@ export default definePlugin(
     apiVersion: '1.0',
     capabilities: ['search', 'source'],
     permissions: {
-      network: ['librivox.org', 'archive.org', '*.archive.org', '*.us.archive.org'],
+      network: ['librivox.org', 'archive.org', '*.archive.org', '*.us.archive.org', '*.ca.archive.org'],
       secureStorage: false,
     },
   },

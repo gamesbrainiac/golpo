@@ -16,13 +16,14 @@
       "librivox.org",
       "archive.org",
       "*.archive.org",
-      "*.us.archive.org"
+      "*.us.archive.org",
+      "*.ca.archive.org"
     ],
     "secureStorage": false
   },
   "bundle": {
     "file": "plugin.js",
-    "sha256": ""
+    "sha256": "6b1198dbcdb5e0a9ab85976ed615bbf989ce7ef305d63733621508ead213c3f1"
   },
   "icon": {
     "file": "icon.svg",

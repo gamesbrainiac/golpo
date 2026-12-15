@@ -288,16 +288,6 @@ When(/^the archive lists no size for one section$/, async function () {
   await callEntry(this, 'getDownload', [CASES.downloadNoSize]);
 });
 
-Then(/^the plugin omits that file's sizeBytes and logs a warning rather than inventing a value$/, function () {
-  const s = lv(this);
-  const dl = assertResolved(this);
-  const unsized = dl.files.filter((f) => f.sizeBytes === undefined || f.sizeBytes === null);
-  assert.equal(unsized.length, 1, 'exactly one file has no sizeBytes');
-  assert.ok(!('sizeBytes' in unsized[0]) || unsized[0].sizeBytes === undefined, 'sizeBytes is omitted, not zero or guessed');
-  assert.ok(dl.files.filter((f) => f !== unsized[0]).every((f) => Number.isInteger(f.sizeBytes) && f.sizeBytes > 0));
-  assert.ok(s.logs.some((e) => e.level === 'warn'), `a warning is logged: ${JSON.stringify(s.logs)}`);
-});
-
 When(/^a section's audio file cannot be found in the archive metadata$/, async function () {
   await callEntry(this, 'getDownload', [CASES.downloadMissingSection]);
 });
@@ -327,6 +317,10 @@ Then(/^the plugin rejects with "([^"]+)" and no reason(?: instead of returning a
   // `error.reason` falls back to the fault's own reason; what the plugin threw must carry none.
   assert.equal(lv(this).error.fault.thrown?.reason, undefined, 'the plugin set no reason');
   assert.equal(lv(this).result, undefined, 'no partial result');
+});
+
+Then(/^the rejection message names the file without a known size$/, function () {
+  assert.match(lv(this).error.fault.message, /no known size/);
 });
 
 Then(/^the rejection message names the incomplete recording$/, function () {

@@ -7,15 +7,15 @@ Defines the first-party LibriVox plugin: search, details and free per-chapter do
 ## ADDED Requirements
 
 ### Requirement: Package and permissions
-The plugin SHALL have id `org.golpo.librivox`, declare capabilities `search` and `source` only, declare network permissions limited to `librivox.org`, `archive.org`, `*.archive.org` and `*.us.archive.org` (the archive's download servers, such as `ia800204.us.archive.org`, are two labels below `archive.org`, which a single-level wildcard does not match), declare `secureStorage: false`, and be signed with the first-party key. It SHALL conform to the plugin-sdk conformance suite.
+The plugin SHALL have id `org.golpo.librivox`, declare capabilities `search` and `source` only, declare network permissions limited to `librivox.org`, `archive.org`, `*.archive.org`, `*.us.archive.org` and `*.ca.archive.org` (the archive's download servers, such as `dn720001.ca.archive.org`, are two labels below `archive.org`, which a single-level wildcard does not match), declare `secureStorage: false`, and be signed with the first-party key. It SHALL conform to the plugin-sdk conformance suite.
 
 #### Scenario: Manifest validates
 - **WHEN** the package is validated by the app and by the SDK
 - **THEN** both accept it, with trust level first-party and no secure-storage access in the permission summary
 
 #### Scenario: Archive download redirect is allowed
-- **WHEN** a file URL on `archive.org` redirects to `https://ia800204.us.archive.org/...`
-- **THEN** the host's per-hop check accepts the redirect because `*.us.archive.org` is declared
+- **WHEN** a file URL on `archive.org` redirects to `https://dn720001.ca.archive.org/...`
+- **THEN** the host's per-hop check accepts the redirect because `*.ca.archive.org` is declared
 
 #### Scenario: No account entry points
 - **WHEN** the plugin is loaded
@@ -81,8 +81,8 @@ The plugin SHALL treat the catalogue's "not found" response as an empty result s
 - **THEN** it receives 12 ordered file entries with sizes and 12 chapter titles and no content key
 
 #### Scenario: File without a known size
-- **WHEN** the archive lists no size for one section
-- **THEN** the plugin omits that file's `sizeBytes` and logs a warning rather than inventing a value
+- **WHEN** the archive lists no size (or a zero or unparseable size) for one section
+- **THEN** the plugin rejects with `not-entitled` (no reason) and a message that names the file without a known size, because the host requires `sizeBytes` on every file and the plugin never invents a value
 
 #### Scenario: Section missing from the archive
 - **WHEN** a section's audio file cannot be found in the archive metadata

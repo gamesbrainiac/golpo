@@ -2,7 +2,7 @@
 
 The first-party reference plugin for LibriVox, a catalogue of free public-domain audiobooks. It declares
 the `search` and `source` capabilities and has no account. It may reach `librivox.org` and the archive's
-servers (`archive.org`, `*.archive.org`, `*.us.archive.org`) and nothing else.
+servers (`archive.org`, `*.archive.org`, `*.us.archive.org`, `*.ca.archive.org`) and nothing else.
 
 **Status: `search` works.** `getDetails` and `getDownload` still reject with `plugin-fault` "not implemented yet"
 (REF-206, REF-207); error mapping, rate limiting and offline behaviour are REF-205.

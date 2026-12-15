@@ -11,7 +11,8 @@ Feature: Free download descriptors
   Scenario: File without a known size
     Given the LibriVox plugin is loaded on the harness
     When the archive lists no size for one section
-    Then the plugin omits that file's sizeBytes and logs a warning rather than inventing a value
+    Then the plugin rejects with "not-entitled" and no reason instead of returning a partial descriptor
+    And the rejection message names the file without a known size
 
   Scenario: Section missing from the archive
     Given the LibriVox plugin is loaded on the harness

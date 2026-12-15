@@ -131,12 +131,12 @@ describe('the LibriVox fixtures (REF-203)', () => {
     }
   });
 
-  it('answers the download redirect with a 302 whose Location is an ia*.us.archive.org host', () => {
+  it('answers the download redirect with a 302 whose Location is a dn*.ca.archive.org host', () => {
     const redirect = loadFixtureDir(FIXTURES).find((f) => f.request.url === REDIRECT_FROM);
     expect(redirect?.response?.status).toBe(302);
     const location = new URL(String(redirect?.response?.headers?.['location']));
     expect(location.protocol).toBe('https:');
-    expect(location.hostname).toMatch(/^ia\d+\.us\.archive\.org$/);
+    expect(location.hostname).toMatch(/^dn\d+\.ca\.archive\.org$/);
     expect(allowed(location.hostname)).toBe(true);
   });
 
