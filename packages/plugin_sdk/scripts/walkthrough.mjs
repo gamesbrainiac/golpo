@@ -5,12 +5,19 @@
 // is removed at the end whatever happened.
 //
 // A `cd <dir>` line is applied by this runner, because each command runs in its own shell.
+//
+// With `--tutorial` (`npm run test:tutorial`) the same runner runs docs/plugins/guides/getting-started.md instead:
+// every `sh run` block in order, in a clean temporary folder (or the folder given with `--workdir`, which is kept), with
+// no network. Before the first step it builds the SDK package file with `npm pack` into that folder, which is what the
+// page installs the SDK from. After each step it compares the output with the page's `text output` block (rules in
+// dist/docs/walkthrough.js: exact lines, the folder shown as `<work>`, `{{name}}` for values that vary) and stops at the
+// first command that fails or output that differs, naming the step. `--docs <dir>` names another docs/plugins folder.
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { extractWalkthroughCommands } from '../dist/docs/walkthrough.js';
+import { compareTutorialOutput, extractTutorialSteps, extractWalkthroughCommands } from '../dist/docs/walkthrough.js';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const walkthrough = resolve(packageRoot, 'WALKTHROUGH.md');
@@ -19,14 +26,117 @@ const bin = resolve(packageRoot, 'bin', 'golpo-plugin.js');
 const quote = (text) => `'${text.replace(/'/g, `'\\''`)}'`;
 
 function fail(where, command, detail) {
-  console.error(`walkthrough failed at ${where}`);
+  console.error(`${tutorialMode ? 'tutorial' : 'walkthrough'} failed at ${where}`);
   console.error(`$ ${command}`);
   console.error(detail);
   process.exitCode = 1;
 }
 
-const commands = extractWalkthroughCommands(readFileSync(walkthrough, 'utf8'));
-if (commands.length === 0) {
+const argv = process.argv.slice(2);
+const flagValue = (name) => {
+  const at = argv.indexOf(name);
+  return at >= 0 ? argv[at + 1] : undefined;
+};
+const tutorialMode = argv.includes('--tutorial');
+
+const baseEnv = (extraPath) => {
+  const env = {
+    ...process.env,
+    PATH: extraPath === undefined ? (process.env.PATH ?? '') : `${extraPath}${delimiter}${process.env.PATH ?? ''}`,
+    npm_config_offline: 'true',
+    npm_config_audit: 'false',
+    npm_config_fund: 'false',
+    npm_config_update_notifier: 'false',
+    // `npm run --silent` (how the BDD step starts this script) sets it to silent for child npm commands: the output must not depend on it.
+    npm_config_loglevel: 'notice',
+  };
+  delete env.GOLPO_PLUGIN_KEY;
+  return env;
+};
+
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
+
+function runTutorial() {
+  const docs = resolve(flagValue('--docs') ?? join(packageRoot, '..', '..', 'docs', 'plugins'));
+  const page = join(docs, 'guides', 'getting-started.md');
+  if (!existsSync(page)) {
+    console.error(`tutorial failed: ${page} not found`);
+    process.exitCode = 1;
+    return;
+  }
+  let steps;
+  try {
+    steps = extractTutorialSteps(readFileSync(page, 'utf8'));
+  } catch (e) {
+    console.error(`tutorial failed: guides/getting-started.md: ${e.message}`);
+    process.exitCode = 1;
+    return;
+  }
+  if (steps.length === 0) {
+    console.error('tutorial failed: guides/getting-started.md has no `sh run` blocks');
+    process.exitCode = 1;
+    return;
+  }
+  const given = flagValue('--workdir');
+  const root = given === undefined ? mkdtempSync(join(tmpdir(), 'golpo-tutorial-')) : resolve(given);
+  mkdirSync(root, { recursive: true });
+  try {
+    const work = realpathSync(root);
+    const env = baseEnv();
+    const packed = spawnSync('npm', ['pack', '--ignore-scripts', '--pack-destination', work, '--silent'], { cwd: packageRoot, env, encoding: 'utf8' });
+    if (packed.status !== 0) {
+      console.error(`tutorial failed: npm pack of the SDK exited ${packed.status}\n${packed.stdout}${packed.stderr}`);
+      process.exitCode = 1;
+      return;
+    }
+    console.log(`built the SDK package file ${packed.stdout.trim()} in the working folder`);
+    let cwd = work;
+    for (const step of steps) {
+      const where = `guides/getting-started.md:${step.line}`;
+      let printed = '';
+      for (const { text } of step.commands) {
+        console.log(`$ ${text}`);
+        const target = /^cd\s+(\S+)$/.exec(text);
+        if (target !== null) {
+          const next = resolve(cwd, target[1]);
+          if (!statSync(next, { throwIfNoEntry: false })?.isDirectory()) {
+            fail(`step ${step.number}, the ${ordinal(step.number)} \`sh run\` block (${where})`, text, `no such directory: ${next}`);
+            return;
+          }
+          cwd = next;
+          continue;
+        }
+        if (/^cd(\s|$)/.test(text)) {
+          fail(`step ${step.number}, the ${ordinal(step.number)} \`sh run\` block (${where})`, text, 'only `cd <directory>` is supported in the tutorial');
+          return;
+        }
+        const result = spawnSync('/bin/sh', ['-c', `exec 2>&1; ${text}`], { cwd, env, encoding: 'utf8' });
+        const output = result.stdout ?? '';
+        process.stdout.write(output);
+        if (result.error !== undefined || result.status !== 0) {
+          const status = result.error !== undefined ? result.error.message : `exit ${result.status ?? `signal ${result.signal}`}`;
+          fail(`step ${step.number}, the ${ordinal(step.number)} \`sh run\` block (${where})`, text, status);
+          return;
+        }
+        printed += output;
+      }
+      const normalised = printed.split(work).join('<work>');
+      const difference = compareTutorialOutput(step.expected, normalised);
+      if (difference !== undefined) {
+        fail(`step ${step.number}, the ${ordinal(step.number)} \`sh run\` block (${where})`, step.commands.map((c) => c.text).join('; '), `the output differs from the page: ${difference}`);
+        return;
+      }
+    }
+    console.log(`tutorial passed: ${steps.length} steps ran in a clean folder and printed the output the page shows`);
+  } finally {
+    if (given === undefined) rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const commands = tutorialMode ? [] : extractWalkthroughCommands(readFileSync(walkthrough, 'utf8'));
+if (tutorialMode) {
+  runTutorial();
+} else if (commands.length === 0) {
   console.error('walkthrough failed: WALKTHROUGH.md has no sh commands to run');
   process.exitCode = 1;
 } else {

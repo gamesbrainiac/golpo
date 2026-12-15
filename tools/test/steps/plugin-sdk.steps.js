@@ -385,6 +385,13 @@ Then('no project directory was created', function () {
 Then('the project builds and its tests pass offline', function () {
   const project = join(this.repoDir, 'org.example.books');
   this.sdk.env = { ...this.sdk.env, ...OFFLINE_ENV };
+  // The project names the SDK as a dependency (it holds no path of this machine), and the SDK is not published: install it
+  // from a package file built here, as the getting-started tutorial does.
+  runTool(this, 'npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', this.repoDir], { cwd: sdkDir });
+  this.assertExitCode(0);
+  const tarball = this.result.stdout.trim().split('\n').pop();
+  runTool(this, 'npm', ['install', '--save-dev', join(this.repoDir, tarball)], { cwd: project });
+  this.assertExitCode(0);
   for (const args of [['run', 'build'], ['test']]) {
     runTool(this, 'npm', args, { cwd: project });
     this.assertExitCode(0);

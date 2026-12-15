@@ -6,7 +6,7 @@ capability and may fetch from `books.example.org` only. Replace the sample store
 
 ## Commands
 
-Run them in this directory. None of them needs the network: the sample answers come from `fixtures/`.
+Run them in this directory, after `npm install` has put `@golpo/plugin-sdk` in `node_modules`. None of them needs the network: the sample answers come from `fixtures/`.
 
 | Command | What it does |
 | --- | --- |
@@ -27,5 +27,5 @@ Exit code 0 means success for each command.
 - `fixtures/sample.json`: the recorded answers to the requests the plugin makes. The suite never
   uses the network, so every request the plugin makes needs a fixture.
 - `conformance.json`: the sample search query and the id the suite asks `getDetails` for.
-- `tsconfig.json`: type checking for editors. Its `paths` point at the SDK that created this
-  project; edit them if the SDK moves.
+- `tsconfig.json`: type checking for editors. It finds `@golpo/plugin-sdk` in `node_modules`, so run
+  `npm install` first.

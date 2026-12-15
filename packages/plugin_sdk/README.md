@@ -10,7 +10,8 @@ is available so far" until its task lands. Exit codes: 0 success, 1 the command 
 
 [WALKTHROUGH.md](WALKTHROUGH.md) builds a search plugin from an empty folder: `init`, `validate`, `build`,
 `test --conformance`, `keygen`, `pack --sign` and `verify`. `npm run test:walkthrough` runs its commands in a clean
-temporary folder, and `npm run check:docs` checks that the README and the walkthrough name only commands, flags and host
+temporary folder, `npm run test:tutorial` does the same for `docs/plugins/guides/getting-started.md` and compares each command's
+output with the page, and `npm run check:docs` checks that the README and the walkthrough name only commands, flags and host
 members that exist.
 
 ## Starting a plugin (`init`)
@@ -35,9 +36,10 @@ network access and no `npm install`.
   with exclusive open, so `init` never overwrites or deletes anything.
 - `--capabilities` takes `search` only; the template is the only one so far.
 - Exit codes: 0 created, 1 refused (invalid id or name, non-empty directory, I/O error; nothing written), 2 usage.
-- The scripts and `tsconfig.json` point at this SDK by absolute path (the `node` that ran `init` and `bin/golpo-plugin.js`
-  of this package), because the SDK is not published to npm yet. A project moved to another machine needs those paths
-  changed; when the SDK is installed as a package, `golpo-plugin` on the PATH can replace them.
+- The project refers to the SDK by its package name, `@golpo/plugin-sdk`, as a `devDependency`. The scripts call
+  `golpo-plugin` (from `node_modules/.bin`) and `tsconfig.json` has no `paths`, so the project holds no path of the machine
+  that ran `init`. The SDK is not published to npm yet: install it from a package file with
+  `npm install --save-dev <file>.tgz` (see `docs/plugins/guides/getting-started.md`).
 - `test/init.test.ts` scaffolds into a temporary directory and runs `validate`, `build` and `test --conformance` on it
   through the CLI, with the network disabled (proxies, `fetch`, sockets and DNS fail if used).
 

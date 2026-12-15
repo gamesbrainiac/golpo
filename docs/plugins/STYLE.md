@@ -36,6 +36,8 @@ Every fenced block in a `ts` or `js` language (also written `typescript` or `jav
 - `ts illustrative` is an excerpt for explanation. It is never compiled. Use it rarely. It must not contain plugin code: no `definePlugin`, no SDK import, no `host.` call and no `export`. Mark such code `typecheck` instead.
 - Shell commands use the mark `sh run`. Put the output a command should print in a following `text output` block. The tutorial check runs these blocks.
 
+  `npm run test:tutorial` in `packages/plugin_sdk/` runs the `sh run` blocks of `guides/getting-started.md` in order, in a clean temporary folder, offline. Each line of a block is one command, and `cd <directory>` changes the folder for the next lines. The `text output` block must come directly after its `sh run` block and holds stdout and stderr together. A step with no `text output` block must print nothing. The check compares line by line after it shows the folder as `<work>` and removes white space at the end of each line. A line may hold `{{name}}` for a value that differs on each run, such as a key id; it matches any text at that place. A command with a non-zero exit code, or output that differs, fails the check and names the step.
+
 Run `npm run test:docs` in `packages/plugin_sdk/` to check every sample. Name a page to check only that page, for example `npm run test:docs -- guides/search`. Add `--verbose` to list the samples that pass. A problem prints as `<page>:<line>: <message>`.
 
 ### Attributes
