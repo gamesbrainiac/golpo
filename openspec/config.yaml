@@ -193,6 +193,24 @@ context: |
     title and author stays with the Open Library metadata plugin after M1; it is not pulled
     into the M1 build.
 
+  Owner decisions of 2026-12-15, binding:
+  - Plugin error reasons: host API 1.0 stays as it is. A plugin may set only the reasons
+    `cancelled` (on `auth-required`) and `not-found` (on `not-entitled`). Where a plugin spec
+    names another reason (`bad-response`, `server-error`, `exchange-failed`,
+    `insufficient-credits`, `missing-confirmation`), the plugin throws the nearest of the five
+    codes with the detail in the message only (an unparseable or 5xx answer is `network`); a
+    plugin never throws `plugin-fault` itself. Plugin specs and feature files are reworded to
+    match by the task that implements the behaviour.
+  - Request spacing without timers: a plugin keeps the time of its last request in
+    `host.storage`; an entry-point call that arrives sooner than the plugin's minimum interval
+    rejects with `rate-limited` and a retry hint equal to the interval, rounded up to whole
+    seconds. Requests inside one call are not spaced. No `host.sleep` and no manifest field.
+  - Manifest JSON schema: `packages/plugin_sdk/` owns `manifest.schema.json`, proven against
+    the shared manifest vectors so it cannot drift from `validate`; the manifest reference
+    page is generated from it.
+  - Tasks that need a CI job (add-reference-plugins 1.16 and 4.16) wait until the CI pipeline
+    exists; they are not built as local-only targets in the meantime.
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports
