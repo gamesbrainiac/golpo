@@ -28,6 +28,23 @@ type FetchResult = Awaited<ReturnType<typeof host.fetch>>;
 
 let inflight: Promise<string> | null = null;
 
+/**
+ * Session generation. Sign-out bumps it (`endSession`); a refresh remembers the value it started under and writes its
+ * rotated pair only while the value is unchanged, so a refresh that was in flight when the user signed out can never
+ * put tokens back after the wipe.
+ */
+let generation = 0;
+
+/** Marks every refresh now in flight as stale: it will not persist anything. Call before the revoke and the wipe. */
+export function endSession(): void {
+  generation += 1;
+}
+
+/** Resolves once the refresh in flight (if any) has settled, whatever its outcome. */
+export async function settleRefresh(): Promise<void> {
+  if (inflight !== null) await inflight.then(() => undefined, () => undefined);
+}
+
 function authRequired(detail: string): Error {
   return new host.PluginError('auth-required', detail);
 }
@@ -38,7 +55,7 @@ function form(params: Record<string, string>): string {
     .join('&');
 }
 
-async function wipe(): Promise<void> {
+export async function wipe(): Promise<void> {
   for (const key of Object.values(STORAGE_KEYS)) {
     try {
       await host.secureStorage.remove(key);
@@ -56,6 +73,7 @@ function expired(expiresAt: string | null): boolean {
 
 /** One refresh round trip; persists the rotated pair; returns the new access token. */
 async function refreshOnce(stale: string | null): Promise<string> {
+  const started = generation;
   const refresh = await host.secureStorage.get(STORAGE_KEYS.refreshToken);
   if (refresh === null || refresh === '') throw authRequired('Signed out: sign in again');
   // Another call may have refreshed between this caller's read and now: use that pair, send nothing.
@@ -90,10 +108,17 @@ async function refreshOnce(stale: string | null): Promise<string> {
   }
   const lifetime = typeof body?.expires_in === 'number' && body.expires_in > 0 ? body.expires_in : 900;
 
+  // Sign-out ran while the request was in flight: it wins, nothing is written (the store family is revoked by it).
+  if (generation !== started) throw authRequired('Signed out: sign in again');
   try {
     await host.secureStorage.set(STORAGE_KEYS.refreshToken, rotated); // first: the old one is spent
     await host.secureStorage.set(STORAGE_KEYS.accessToken, access);
     await host.secureStorage.set(STORAGE_KEYS.accessExpiresAt, String(Date.now() + lifetime * 1000));
+    if (generation !== started) {
+      // Sign-out began during the writes: undo them (signOut also wipes again once this refresh has settled).
+      await wipe();
+      throw authRequired('Signed out: sign in again');
+    }
   } catch (error) {
     await wipe();
     throw error;
