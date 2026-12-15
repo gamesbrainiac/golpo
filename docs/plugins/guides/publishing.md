@@ -166,7 +166,7 @@ Store builds of Golpo contain only the bundled plugins. They install no plugin f
 
 You can skip the `.golpo` archive. Publish `manifest.json` and the bundle as two plain files in the same web directory, or attach both to one release. The app fetches the bundle from beside the manifest.
 
-The app side is not built yet. Installing from a link to a `manifest.json`, or from a `manifest.json` file, is the behaviour the app is built to. Test it on your own device build before you rely on it.
+The app side is not built yet. Installing from a link to a `manifest.json`, or from a `manifest.json` file, is planned behaviour. Test it on your own device build before you rely on it.
 
 `pack --unpacked` writes the two files for you. Run `build` first. The command needs an output folder that does not exist or is empty, and its parent folder must exist. It fills in `bundle.sha256` when the manifest has none, checks the files as the app would, and writes nothing when a check fails. The folder `unpacked` receives the files:
 
