@@ -265,6 +265,7 @@ agents:
   ref-308: { model: sonnet, role: builder }
   ref-513: { model: sonnet, role: builder }
   ref-702: { model: sonnet, role: builder }
+  lib-plan: { model: opus, role: planner }
 ---
 
 # Golpo
@@ -1710,12 +1711,16 @@ depends: LIB-111, LIB-109, LIB-116
 group: add-library
 priority: low
 tags: model:opus, library persistence
+updated: 2026-12-15T22:40:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.12. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (restore tests for present, missing and invalid files pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15 (design L4): a linked part reconnects only while its grant is held and size plus partial hash match, else restored as missing; new scenarios 'Restore a linked book with access kept' and 'Restore a linked book without access' tagged @wip @LIB-112; tasks.md 1.12 updated; export side is LIB-122
 
 ### LIB-113 Add export and import controls in Settings with confirmation and share sheet
 status: backlog
@@ -1749,12 +1754,16 @@ depends: LIB-112
 group: add-library
 priority: low
 tags: model:haiku, library persistence
+updated: 2026-12-15T22:40:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.15. Model tier: haiku.
 
 Acceptance:
 - [ ] `make check` passes (docs link check passes in `make check`)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: document schema v2 (linked parts, linked_grants, m0002_linked_files) and the backup's linked-part fields (design L4)
 
 ### LIB-116 Write `features/library-persistence/*.feature` for the requirements from "Recover from missing files" to "Library scales to large collections" (tagged @library-persistence, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -1995,12 +2004,16 @@ depends: LIB-204
 group: add-library
 priority: low
 tags: model:opus, library import
+updated: 2026-12-15T22:40:51Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.8. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (malicious zip, corrupt zip and low-space tests pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T22:40:51Z lib-plan: Changed by owner decision 2026-12-15 (link in place, design L9): zips are still copied, but the picked zip now arrives as a content URI (no cache copy); read it through the descriptor reader (LIB-220) instead of a staged path
 
 ### LIB-209 Implement `addCompletedDownload` taking the download manager's `bookId` and an idempotency key, recording source id and URL, with supplied metadata and a cover image file filling gaps only
 status: backlog
@@ -2088,6 +2101,7 @@ depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
+updated: 2026-12-15T22:40:51Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -2095,12 +2109,16 @@ Acceptance:
 - [ ] `cd app && flutter test integration_test/incoming_files_test.dart` passes (manifest lint test passes and integration test imports a shared file on both platforms)
 - [ ] `make check` passes
 
+Log:
+- 2026-12-15T22:40:51Z lib-plan: Changed by owner decision 2026-12-15 (design L9): shared and open-in files are still copied, once, straight from the shared URI's descriptor into Books/; new scenario 'Shared file is copied' tagged @wip @LIB-213
+
 ### LIB-214 Implement the watcher for the iOS Documents folder and the Android user-chosen folder with launch scan, foreground polling and size-stability check
 status: backlog
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
+updated: 2026-12-15T22:40:51Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.14. Model tier: sonnet.
 
@@ -2108,18 +2126,25 @@ Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (watcher tests for closed, running and growing files pass)
 - [ ] `make check` passes
 
+Log:
+- 2026-12-15T22:40:51Z lib-plan: Changed by owner decision 2026-12-15 (design L9): watched folder still copies; on Android enumerate and stat the tree through the documents channel of LIB-219 (listTree, stat, grants)
+
 ### LIB-215 Add offline and 3 GB import integration tests asserting UI stays responsive
 status: backlog
 depends: LIB-208, LIB-211, LIB-214, LIB-216
 group: add-library
 priority: low
 tags: model:sonnet, library import
+updated: 2026-12-15T22:40:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` integration target passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: picked files are linked, not copied; the 3 GB responsiveness test should cover a linked import as well as a copied one (zip or share)
 
 ### LIB-216 Write `features/library-import/*.feature` for the requirements from "Read embedded metadata" to "Imports work offline" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -2175,12 +2200,16 @@ depends: LIB-214
 group: add-library
 priority: low
 tags: model:sonnet, library import
+updated: 2026-12-15T22:40:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.18. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library/watched_folder_settings_test.dart` passes (choose, none chosen, revoked)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: use the documents channel of LIB-219 for the tree grant and the revoked-access check; the watched-folder tree grant counts against the grant budget of LIB-226
 
 ### LIB-301 Write `features/library-organization/*.feature` for the requirements from "Library list of books and folders" to "Filter by listening status" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -2442,12 +2471,16 @@ depends: LIB-303, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-15T22:40:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (size tests pass with fixture files)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: linked books are listed apart and not counted in Golpo's space; new scenario 'Linked books are counted apart' tagged @wip @LIB-315; tasks.md 3.15 updated
 
 ### LIB-316 Run an accessibility sweep over the Library tab (44pt targets, labels, 200% text scale, landscape) and fix findings
 status: backlog
@@ -3757,7 +3790,7 @@ depends: PLY-312, PLY-313, PLY-303, PLY-304, PLY-305, PLY-204, PLY-211, PLY-207,
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, integration
-updated: 2026-12-15T22:25:27Z
+updated: 2026-12-15T22:40:58Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.3. Model tier: sonnet.
 
@@ -3772,6 +3805,7 @@ Log:
 - 2026-12-10T06:45:27Z ply-603: Script ready: docs/first-device-test.md rewritten as 17 ordered sections, 162 steps (commit 7bcc4d4 on worktree-agent-ab624e98f26c30694, merge 946b599). make check, make build-android-host and make test-tools-android pass. WAITING ON OWNER: run on the Tab S8, fill tables and results summary; lead then files failed steps as tasks. Item 1 left unticked, task not done.
 - 2026-12-10T06:45:31Z ply-603: released
 - 2026-12-15T22:25:27Z lead: owner, 2026-12-15: sections 1-10 of docs/first-device-test.md pass on the Tab S8 (build installed 22:39). Two findings: (1) import is slow because files are copied (picker cache copy plus library copy), owner proposes using the file where it is; (2) a folder of mp3 parts cannot be added as one book (known gap: core folder import exists as LIB-207, no Android entry point). Sections 11-17 continue 2026-12-16.
+- 2026-12-15T22:40:58Z lib-plan: Link-in-place plan (lib-plan): tablet-testable once LIB-120, LIB-219, LIB-220, LIB-221, LIB-222, LIB-223 land (files linked and playable), then LIB-224 and LIB-225 (Folder entry point) and LIB-320 (linked delete); owner-run device steps D1-D9 for docs/first-device-test.md are listed in openspec/changes/add-library/design.md
 
 ### PLY-701 Write `features/audio-output/*.feature` for the requirements from "Supported outputs" to "Automatic route changes" (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions and a fake Cast client (the fake route source comes from 2.6)
 status: backlog
@@ -11920,4 +11954,189 @@ Log:
 - 2026-12-15T18:12:54Z plg-314: heartbeat
 - 2026-12-15T18:19:18Z plg-314: host.crypto randomBytes/sha256 (std base64, caps 1024 B / 64 KiB) in host, SDK, docs, vectors, BDD; commit f6d2e8b on worktree-agent-aa9e371e9ad3b8ecb
 - 2026-12-15T18:19:18Z plg-314: done
+
+### LIB-120 Add schema v2 for linked files: book_parts gains document_uri, grant_uri, display_name, modified_at_ms; table linked_grants; migration m0002_linked_files from a v1 fixture; BookFile.link and LibraryBook.isLinked (design L4)
+status: backlog
+depends: LIB-107,LIB-117
+group: add-library
+priority: urgent
+updated: 2026-12-15T22:40:48Z
+
+Log:
+- 2026-12-15T22:39:55Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:48Z lib-plan: OpenSpec add-library tasks.md 1.20; model: sonnet; verify: `cd packages/golpo_core && fvm dart test test/library/migration_m0002_test.dart` passes and `make bdd` lists "Linked file reference is stored" and "Books copied before linking stay copied" as passed; also make check passes; scenarios already written @wip @LIB-120 (plan commit lib-plan)
+
+### LIB-219 Add the DocumentAccess interface and fake in golpo_core/lib/library/linked/ and the Android documents channel (DocumentsChannel.kt plus app/lib/platform/documents/): persisted grants, take and release, stat with revoked and notFound, list a tree, open and close a descriptor (design L1)
+status: backlog
+group: add-library
+priority: urgent
+updated: 2026-12-15T22:40:49Z
+
+Log:
+- 2026-12-15T22:40:10Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.19; model: sonnet; verify: `cd app && fvm flutter test test/platform/documents_channel_test.dart` passes (every call and error kind round trips through a mock method channel) and `make build-android-host` succeeds; also make check passes; scenarios already written @wip @LIB-219 (plan commit lib-plan)
+
+### LIB-220 Add the descriptor reader in golpo_core/lib/library/linked/io/: pread through dart:ffi, ChunkReader and ByteSource over it, the minimal File and RandomAccessFile adapter for audio_metadata_reader and stream_duration with a pinned member-list test; MetadataReader.read takes an explicit format (design L3)
+status: backlog
+group: add-library
+priority: urgent
+updated: 2026-12-15T22:40:49Z
+
+Log:
+- 2026-12-15T22:40:11Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.20; model: opus; verify: `cd packages/golpo_core && fvm dart test test/library/fd_reader_test.dart` passes (the golden metadata, chapter and content-hash results of every fixture format are identical through real descriptors); also make check passes; scenarios already written @wip @LIB-220 (plan commit lib-plan)
+
+### LIB-221 Add link mode to the import pipeline: linked document sources validated by display name, hashed and read through descriptors, never copied, persisted with their link; grants of cancelled, failed or skipped imports released; duplicate detection reads linked candidates (design L1, L3, L4)
+status: backlog
+depends: LIB-120,LIB-219,LIB-220
+group: add-library
+priority: urgent
+updated: 2026-12-15T22:40:49Z
+
+Log:
+- 2026-12-15T22:40:24Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.21; model: opus; verify: `make bdd` lists "Picked file is linked in place", "Access is kept after restart" and "Cancel a linked import" as passed; also make check passes; scenarios already written @wip @LIB-221 (plan commit lib-plan)
+
+### LIB-222 Link picked files on Android: pickFiles with FilePickerAndroidOptions (lifetime grant, copyToCache false, FileType.any), post-pick persisted-grant check, linked sources for CoreLibraryImporter, progress sheet linked stages without a copy step (design L1, L10)
+status: backlog
+depends: LIB-221
+group: add-library
+priority: urgent
+updated: 2026-12-15T22:40:49Z
+
+Log:
+- 2026-12-15T22:40:24Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.22; model: sonnet; verify: `cd app && fvm flutter test test/features/library` passes and `make bdd` lists "Progress for a linked import" as passed; also make check passes; scenarios already written @wip @LIB-222 (plan commit lib-plan)
+
+### LIB-223 Play linked files: LibraryBookSource gives the document URI as location and checks it with DocumentAccess.stat; revoked or gone is a missing file; a load error on a linked part reports the book missing (design L6)
+status: backlog
+depends: LIB-120,LIB-219
+group: add-library
+priority: urgent
+updated: 2026-12-15T22:40:49Z
+
+Log:
+- 2026-12-15T22:40:24Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.23; model: sonnet; verify: `make bdd` lists "Linked book opens for playback" and "Open a linked book whose access was removed" as passed; also make check passes; scenarios already written @wip @LIB-223 (plan commit lib-plan)
+
+### LIB-320 Delete linked books without touching the user's file: no linked file deleted, unused grants released after commit (failed releases become leftovers), Remove from library releases too, confirmation text and confirm label for linked books and mixed folders (design L5)
+status: backlog
+depends: LIB-120,LIB-219
+group: add-library
+priority: urgent
+updated: 2026-12-15T22:40:51Z
+
+Log:
+- 2026-12-15T22:40:24Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 3.20; model: sonnet; verify: `make bdd` lists "Delete a linked book keeps the file", "Delete a folder with linked and copied books" and "Delete confirmation for a linked book" as passed; also make check passes; scenarios already written @wip @LIB-320 (plan commit lib-plan)
+
+### LIB-224 Link folders in core: DocumentTreeLister over DocumentAccess.listTree and FolderImporter linking every part under the folder's one tree grant, cover read through the descriptor reader, grant released when no audio is found (design L8)
+status: backlog
+depends: LIB-221
+group: add-library
+priority: urgent
+updated: 2026-12-15T22:40:49Z
+
+Log:
+- 2026-12-15T22:40:25Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.24; model: sonnet; verify: `make bdd` lists "Folder is linked in place" as passed and `cd packages/golpo_core && fvm dart test test/library` passes; also make check passes; scenarios already written @wip @LIB-224 (plan commit lib-plan)
+
+### LIB-225 Offer Files and Folder in Add books on Android: labelled 44 pt choices in a sheet that scrolls in landscape and at 200% text, canPickFolder true on Android, pickDirectory with a persisted tree grant into the folder link import (design L8)
+status: backlog
+depends: LIB-222,LIB-224
+group: add-library
+priority: urgent
+updated: 2026-12-15T22:40:50Z
+
+Log:
+- 2026-12-15T22:40:25Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.25; model: sonnet; verify: `make bdd` lists the four scenarios of `features/library-import/add-books-choice.feature` as passed; also make check passes; scenarios already written @wip @LIB-225 (plan commit lib-plan)
+
+### LIB-121 Check linked parts in LibraryAvailability through DocumentAccess (gone and revoked flag missing) and make LibraryRelocator link the picked document for a linked book: new grant, old released, progress kept, folder books match by display path (design L7)
+status: backlog
+depends: LIB-120,LIB-219,LIB-220,LIB-110
+group: add-library
+priority: medium
+updated: 2026-12-15T22:40:48Z
+
+Log:
+- 2026-12-15T22:40:25Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:48Z lib-plan: OpenSpec add-library tasks.md 1.21; model: sonnet; verify: `make bdd` lists "Linked file moved or deleted", "Access to a linked file removed" and "Find a linked file again" as passed; also make check passes; scenarios already written @wip @LIB-121 (plan commit lib-plan)
+
+### LIB-226 Keep within the platform grant limit: count persisted grants, refuse single files beyond the limit less 16 with the add-the-folder summary reason, release unreferenced grants at start-up (design L2, owner question Q1)
+status: backlog
+depends: LIB-221,LIB-320
+group: add-library
+priority: medium
+updated: 2026-12-15T22:40:50Z
+
+Log:
+- 2026-12-15T22:40:25Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.26; model: sonnet; verify: `make bdd` lists "Access limit reached" as passed with a fake limited to 8 grants; also make check passes; scenarios already written @wip @LIB-226 (plan commit lib-plan)
+
+### LIB-227 Replace on linked books: keep id, progress and folder, take the incoming parts, delete only Golpo's own old copies, release unreferenced grants; skip releases the grant just taken
+status: backlog
+depends: LIB-221,LIB-320
+group: add-library
+priority: low
+updated: 2026-12-15T22:40:50Z
+
+Log:
+- 2026-12-15T22:40:25Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.27; model: sonnet; verify: `make bdd` lists "Replace a linked book" as passed; also make check passes; scenarios already written @wip @LIB-227 (plan commit lib-plan)
+
+### LIB-228 Handle documents that cannot be read in place: detect non-seekable or virtual documents at link time and copy once from the descriptor into storage with a summary note (design L3, owner question Q2)
+status: backlog
+depends: LIB-221
+group: add-library
+priority: low
+updated: 2026-12-15T22:40:50Z
+
+Log:
+- 2026-12-15T22:40:26Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.28; model: sonnet; verify: `make bdd` lists "Picked file that cannot be read in place" as passed; also make check passes; scenarios already written @wip @LIB-228 (plan commit lib-plan)
+
+### LIB-229 Bound the linked import's reads: host test with a counting DocumentAccess fake over a sparse 1 GB m4b asserting under 32 MB read and no audio written; tablet timing stays owner-run (design L10)
+status: backlog
+depends: LIB-221
+group: add-library
+priority: low
+updated: 2026-12-15T22:40:50Z
+
+Log:
+- 2026-12-15T22:40:26Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.29; model: sonnet; verify: `make bdd` lists "Linked import reads only what it needs" as passed; also make check passes; scenarios already written @wip @LIB-229 (plan commit lib-plan)
+
+### LIB-122 Export linked parts in the backup by reference: document URI, grant, display name, size and modified time, same format version (design L4)
+status: backlog
+depends: LIB-120,LIB-111
+group: add-library
+priority: low
+updated: 2026-12-15T22:40:48Z
+
+Log:
+- 2026-12-15T22:40:26Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:48Z lib-plan: OpenSpec add-library tasks.md 1.22; model: haiku; verify: `make bdd` lists "Linked books are exported by reference" as passed; also make check passes; scenarios already written @wip @LIB-122 (plan commit lib-plan)
+
+### LIB-230 iOS: link picked files and folders with security-scoped bookmarks behind DocumentAccess (open-mode picker, bookmark rows, stale refresh); after Android, not on M1 (design L11)
+status: backlog
+depends: LIB-221,LIB-224,LIB-225
+group: add-library
+priority: low
+updated: 2026-12-15T22:40:51Z
+
+Log:
+- 2026-12-15T22:40:26Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.30; model: opus; verify: `cd app && fvm flutter test test/platform/ios_bookmarks_test.dart` passes and the iOS simulator integration test links a file without copying it; also make check passes; scenarios already written @wip @LIB-230 (plan commit lib-plan)
+
+### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
+status: backlog
+depends: LIB-230,LIB-223,LIB-320,LIB-121
+group: add-library
+priority: low
+updated: 2026-12-15T22:40:51Z
+
+Log:
+- 2026-12-15T22:40:26Z lib-plan: added by lib-plan
+- 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.31; model: sonnet; verify: `cd app && fvm flutter test integration_test/ios_linked_playback_test.dart` passes on the simulator; also make check passes; scenarios already written @wip @LIB-231 (plan commit lib-plan)
 
