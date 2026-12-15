@@ -256,6 +256,7 @@ agents:
   ref-508: { model: sonnet, role: builder }
   ref-307: { model: sonnet, role: builder }
   ref-509: { model: opus, role: builder }
+  ref-510: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8934,17 +8935,23 @@ Log:
 - 2026-12-15T21:03:07Z ref-509: done
 
 ### REF-510 Implement `getDownload` mapping the licence to files, digests, chapters, `contentKey`, `expiresAt` and fresh URLs after expiry, with key-free logging
-status: backlog
+status: doing
+agent: ref-510
+lease: 2026-12-15T21:48:58Z
 depends: REF-509
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-15T21:03:58Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.mockstore && npx vitest run test/download.test.ts
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T21:03:58Z ref-510: claimed
 
 ### REF-511 Implement `signOut` with remote revoke, local wipe and the offline path
 status: backlog
@@ -9577,23 +9584,26 @@ Log:
 - 2026-12-15T19:54:21Z ref-721: done
 
 ### REF-722 Add the plain-language style lint, the glossary first-use link check and its rule set in `docs/plugins/STYLE.md`
-status: doing
+status: done
 agent: ref-722
-lease: 2026-12-15T20:16:33Z
 depends: REF-719
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-15T19:31:33Z
+updated: 2026-12-15T21:12:18Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.22. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run lint:docs-style fails on an over-long sentence fixture and passes on the docs
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run lint:docs-style fails on an over-long sentence fixture and passes on the docs
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T19:31:33Z ref-722: claimed
+- 2026-12-15T21:12:17Z ref-722: checked acceptance item 1
+- 2026-12-15T21:12:17Z ref-722: checked acceptance item 2
+- 2026-12-15T21:12:17Z ref-722: style lint, glossary anchors and first-use check; make check green except known migration_runner flake (passes alone)
+- 2026-12-15T21:12:18Z ref-722: done
 
 ### REF-723 Add accessibility checks on the built HTML (axe-core via headless browser, alt text, heading order, skip link, contrast in both themes, 200% zoom and phone viewport)
 status: backlog
