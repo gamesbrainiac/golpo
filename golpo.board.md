@@ -7969,20 +7969,19 @@ Log:
 - 2026-12-10T21:44:55Z ref-204: done
 
 ### REF-205 Implement request spacing, 429 and 503 mapping with `Retry-After`, the per-call request cap, error mapping and the 10-minute cache with offline fallback
-status: doing
+status: done
 agent: ref-205
-lease: 2026-12-15T18:38:50Z
 depends: REF-204
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-15T17:53:50Z
+updated: 2026-12-15T18:08:27Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.librivox && npx vitest run test/resilience.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.librivox && npx vitest run test/resilience.test.ts
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T17:45:12Z ref-205: claimed
@@ -7991,6 +7990,10 @@ Log:
 - 2026-12-15T17:53:11Z ref-205: heartbeat
 - 2026-12-15T17:53:33Z ref-205: heartbeat
 - 2026-12-15T17:53:50Z ref-205: heartbeat
+- 2026-12-15T18:08:27Z ref-205: checked acceptance item 1
+- 2026-12-15T18:08:27Z ref-205: checked acceptance item 2
+- 2026-12-15T18:08:27Z ref-205: spacing, 429/503, cap, error mapping, 10-min cache in client.ts; spec/features reworded per 2026-12-15 decisions; bdd 398 passed
+- 2026-12-15T18:08:27Z ref-205: done
 
 ### REF-206 Implement `getDetails` with sections as chapters, readers as narrators, plain-text description and the public-domain attribution line
 status: backlog
@@ -11572,13 +11575,14 @@ Acceptance:
 ### PLG-314 Add `host.crypto` to host API 1.0 for every plugin: `randomBytes(length)` from the platform's secure generator (size-capped) and `sha256(data)`, in the sandbox shim, the Dart host, the API document, SDK types and mock host, the generated references and shared vectors
 status: doing
 agent: plg-314
-lease: 2026-12-15T18:51:16Z
+lease: 2026-12-15T18:57:54Z
 depends: PLG-308
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-15T18:06:16Z
+updated: 2026-12-15T18:12:54Z
 
 Log:
 - 2026-12-15T17:45:49Z lead: added by lead
 - 2026-12-15T18:06:16Z plg-314: claimed
+- 2026-12-15T18:12:54Z plg-314: heartbeat
 
