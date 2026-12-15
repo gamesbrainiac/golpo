@@ -65,6 +65,17 @@ else
   status=1
 fi
 
+OPEN_LIBRARY_DIR="$REPO_ROOT/plugins/org.golpo.openlibrary"
+if [[ ! -f "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" || "$OPEN_LIBRARY_DIR/package-lock.json" -nt "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" ]]; then
+  npm --prefix "$OPEN_LIBRARY_DIR" ci
+fi
+if (cd "$OPEN_LIBRARY_DIR" && npx vitest run); then
+  echo "plugin org.golpo.openlibrary (vitest): PASS"
+else
+  echo "plugin org.golpo.openlibrary (vitest): FAIL"
+  status=1
+fi
+
 mock_store_ensure_deps
 if npm --prefix "$MOCK_STORE_DIR" test; then
   echo "mock_store (vitest): PASS"
