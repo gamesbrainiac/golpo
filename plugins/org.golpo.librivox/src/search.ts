@@ -21,7 +21,8 @@ interface Cursor {
 
 const TOKEN = /^lv1\.(query|author)\.([1-9][0-9]{0,4})$/;
 
-const badToken = () => new host.PluginError('plugin-fault', 'unknown page token');
+// A plugin never throws `plugin-fault`; the nearest of the five codes is `network`, with the detail in the message.
+const badToken = () => new host.PluginError('network', 'unknown page token: the catalogue has no such page');
 
 /** Reads a token strictly: a foreign, malformed or out-of-range one is refused and never reaches a URL. */
 function parseToken(token: string): Cursor {

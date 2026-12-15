@@ -291,17 +291,17 @@ describe('paging', () => {
     'https://evil.example/?offset=20',
     'lv2.query.20',
     'lv1.query.' + '9'.repeat(300),
-  ])('rejects the token %j with plugin-fault and sends no request', async (token) => {
+  ])('rejects the token %j with network and sends no request', async (token) => {
     const s = await session();
     const error = await rejection(s.search({ text: 'dracula' }, token));
-    expect(error.code).toBe('plugin-fault');
+    expect(error.thrown?.code).toBe('network');
     expect(s.urls()).toEqual([]);
   });
 
   it('rejects an author-mode token for a query that has an author', async () => {
     const s = await session();
     const error = await rejection(s.search({ text: 'x', author: 'Bram Stoker' }, 'lv1.author.20'));
-    expect(error.code).toBe('plugin-fault');
+    expect(error.thrown?.code).toBe('network');
     expect(s.urls()).toEqual([]);
   });
 });
