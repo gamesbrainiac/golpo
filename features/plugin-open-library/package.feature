@@ -3,7 +3,6 @@ Feature: Open Library package and permissions
   The plugin is a metadata-only, first-party package that may reach only
   openlibrary.org and covers.openlibrary.org.
 
-  @wip @REF-307
   Scenario: Manifest validates
     Given the Open Library plugin is loaded on the harness
     When the Open Library package is validated by the app and the SDK

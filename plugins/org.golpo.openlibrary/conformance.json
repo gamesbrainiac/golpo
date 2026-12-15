@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "metadata": {
+    "queries": [
+      { "title": "Dracula", "authors": ["Bram Stoker"], "isbn": "978-0-14-143984-6" },
+      { "title": "Dracula", "authors": ["Bram Stoker"], "isbn": "9780141439847" },
+      { "title": "Dracula", "authors": ["Bram Stoker"] },
+      { "title": "zzz-no-such-book", "authors": ["Nobody Atall"] },
+      { "title": "Synthetic Sparse Record", "authors": ["Test Author"] }
+    ]
+  },
+  "errors": [
+    { "entry": "lookupMetadata", "args": [{ "title": "Synthetic Rate Limited 120", "authors": ["Test Author"] }], "expect": { "code": "rate-limited", "retryAfterSeconds": 120 } },
+    { "entry": "lookupMetadata", "args": [{ "title": "Synthetic Server Error", "authors": ["Test Author"] }], "expect": { "code": "network" } }
+  ]
+}

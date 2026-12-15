@@ -16,10 +16,10 @@ if sh "$here/../gutenberg-policy-signoff.sh" "$real" >/dev/null 2>&1; then
   exit 1
 fi
 
-if "$script" --check org.golpo.librivox >"$tmp/lv" 2>&1; then
-  echo "PASS LibriVox bundles without the Gutenberg sign-off"
+if "$script" --check org.golpo.librivox org.golpo.openlibrary >"$tmp/lv" 2>&1; then
+  echo "PASS LibriVox and Open Library bundle without the Gutenberg sign-off"
 else
-  echo "FAIL LibriVox was refused or is stale"; cat "$tmp/lv"; failures=$((failures + 1))
+  echo "FAIL LibriVox or Open Library was refused or is stale"; cat "$tmp/lv"; failures=$((failures + 1))
 fi
 
 if "$script" --check org.golpo.gutenberg >"$tmp/gb" 2>&1; then

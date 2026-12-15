@@ -33,7 +33,7 @@ repo=$(cd "$here/.." && pwd)
 out_dir="$repo/app/assets/plugins"
 keys_json="$repo/packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json"
 key_label="golpo TEST ONLY first-party key"
-all_plugins="org.golpo.librivox"
+all_plugins="org.golpo.librivox org.golpo.openlibrary"
 
 check=0
 ids=""
@@ -114,6 +114,8 @@ if [ "$check" -eq 1 ]; then
   status=0
   for f in "$stage"/*; do
     name=$(basename "$f")
+    # The index lists every bundled plugin: a run for a subset cannot be compared with it.
+    [ "$name" = index.json ] && [ "$(echo $ids)" != "$all_plugins" ] && continue
     cmp -s "$f" "$out_dir/$name" || { echo "bundle-plugins: $out_dir/$name is stale or missing; run 'make bundle-plugins'" >&2; status=1; }
   done
   [ "$status" -eq 0 ] && echo "bundle-plugins: app/assets/plugins is up to date"

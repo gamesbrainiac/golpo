@@ -99,52 +99,62 @@ void main() {
     );
   }
 
-  test('the index lists LibriVox and no fixture plugin', () {
-    expect(index.entries.map((e) => e.id), ['org.golpo.librivox']);
+  const ids = ['org.golpo.librivox', 'org.golpo.openlibrary'];
+
+  test('the index lists the two first-party plugins and no fixture plugin', () {
+    expect(index.entries.map((e) => e.id), ids);
     // Signed with the public TEST ONLY key: a product build must not list it.
-    expect(index.entries.single.placeholder, isTrue);
+    expect(index.entries.every((e) => e.placeholder), isTrue);
   });
 
-  test('first launch installs LibriVox as an enabled first-party plugin, '
+  test('first launch installs both plugins as enabled first-party plugins, '
       'from the bundle, with intact files', () async {
     final report = await seeder().seedOnFirstLaunch();
     expect(report.problems, isEmpty);
     expect(report.results.map((r) => (r.pluginId, r.status)), [
-      ('org.golpo.librivox', BundledSeedStatus.installed),
+      for (final id in ids) (id, BundledSeedStatus.installed),
     ]);
 
     final store = InstalledPluginStore(db);
-    final librivox = (await store.byId('org.golpo.librivox'))!;
-    expect(librivox.trust, TrustLevel.firstParty);
-    expect(librivox.sourceKind, InstallSourceKind.bundled);
-    expect(librivox.enabled, isTrue);
-    expect(
-      await store.checkFiles(
-        librivox,
-        InstallLayout(Directory('${tmp.path}/root')),
-      ),
-      isA<InstalledFilesIntact>(),
-    );
-    expect((await store.all()).map((p) => p.pluginId), ['org.golpo.librivox']);
+    for (final id in ids) {
+      final plugin = (await store.byId(id))!;
+      expect(plugin.trust, TrustLevel.firstParty, reason: id);
+      expect(plugin.sourceKind, InstallSourceKind.bundled, reason: id);
+      expect(plugin.enabled, isTrue, reason: id);
+      expect(
+        await store.checkFiles(
+          plugin,
+          InstallLayout(Directory('${tmp.path}/root')),
+        ),
+        isA<InstalledFilesIntact>(),
+        reason: id,
+      );
+    }
+    expect((await store.all()).map((p) => p.pluginId).toSet(), ids.toSet());
   });
 
-  test('a removed LibriVox is restored from the bundle and enabled', () async {
+  test('a removed plugin is restored from the bundle and enabled', () async {
     final s = seeder();
     await s.seedOnFirstLaunch();
-    await db.customStatement(
-      'DELETE FROM plugin_installs WHERE plugin_id = ?',
-      ['org.golpo.librivox'],
-    );
-    expect(
-      (await s.seedOnFirstLaunch()).results.single.status,
-      BundledSeedStatus.removedByUser,
-    );
+    for (final id in ids) {
+      await db.customStatement(
+        'DELETE FROM plugin_installs WHERE plugin_id = ?',
+        [id],
+      );
+    }
+    expect((await s.seedOnFirstLaunch()).results.map((r) => r.status), [
+      for (final _ in ids) BundledSeedStatus.removedByUser,
+    ]);
 
     final restored = await s.restoreBuiltIns();
     expect(restored.problems, isEmpty);
-    expect(restored.results.single.status, BundledSeedStatus.installed);
-    final row = (await InstalledPluginStore(db).byId('org.golpo.librivox'))!;
-    expect(row.enabled, isTrue);
-    expect(row.trust, TrustLevel.firstParty);
+    expect(restored.results.map((r) => r.status), [
+      for (final _ in ids) BundledSeedStatus.installed,
+    ]);
+    for (final id in ids) {
+      final row = (await InstalledPluginStore(db).byId(id))!;
+      expect(row.enabled, isTrue, reason: id);
+      expect(row.trust, TrustLevel.firstParty, reason: id);
+    }
   });
 }

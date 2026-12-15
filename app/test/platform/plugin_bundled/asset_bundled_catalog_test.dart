@@ -28,7 +28,10 @@ void main() {
       data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
     );
     expect(index.entries, isNotEmpty);
-    expect(index.entries.map((e) => e.id), contains('org.golpo.librivox'));
+    expect(
+      index.entries.map((e) => e.id),
+      containsAll(['org.golpo.librivox', 'org.golpo.openlibrary']),
+    );
     // Signed with the TEST ONLY placeholder key (see the index).
     expect(index.entries.every((e) => e.placeholder), isTrue);
 
