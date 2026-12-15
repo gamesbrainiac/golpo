@@ -1,6 +1,5 @@
-// The Open Library reference plugin. `lookupMetadata` does the ISBN lookup (REF-303); the text lookup is a placeholder
-// until REF-304 (title and author), REF-305 (candidate fields and covers) and REF-306 (errors, offline
-// cache) implement it.
+// The Open Library reference plugin. `lookupMetadata` does the ISBN lookup (REF-303) and the title and author
+// lookup (REF-304); REF-305 (candidate fields and covers) and REF-306 (errors, offline cache) extend them.
 // Keep manifest.json, src/golpo-grants.d.ts and this declaration in step.
 import { definePlugin } from '@golpo/plugin-sdk';
 import type { MetadataCandidate, MetadataQuery } from '@golpo/plugin-sdk/entry-points';

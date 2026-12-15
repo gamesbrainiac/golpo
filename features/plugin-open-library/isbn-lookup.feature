@@ -8,7 +8,6 @@ Feature: Lookup by ISBN
     When the host looks up ISBN 978-0-14-143984-6 on Open Library
     Then the first Open Library candidate is that edition with confidence 1
 
-  @wip @REF-303
   Scenario: Invalid ISBN falls back to text
     Given the Open Library plugin is loaded on the harness
     When the Open Library lookup has an isbn with a bad checksum and a title

@@ -72,10 +72,10 @@ describe('lookupMetadata by ISBN', () => {
   });
 
   it('does not send a bad checksum and hands over to the text lookup', async () => {
-    const { urls, fault } = await lookup({ title: 'Dracula', authors: ['Bram Stoker'], isbn: '9780141439847' });
-    expect(urls).toEqual([]);
-    // REF-304 implements the text lookup; until then the hand-over point rejects.
-    expect(fault?.message).toContain('text lookup not implemented');
+    const { urls, result } = await lookup({ title: 'Dracula', authors: ['Bram Stoker'], isbn: '9780141439847' });
+    expect(urls.some((u) => u.includes('/isbn/'))).toBe(false);
+    expect(urls).toHaveLength(1);
+    expect(result?.[0]?.confidence).toBeLessThan(1);
   });
 
   it('hands over to the text lookup when Open Library has no such edition', async () => {
@@ -97,9 +97,10 @@ describe('lookupMetadata by ISBN', () => {
     });
     const engine = await host.load(bundle, { entryPoints: ['lookupMetadata'] });
     open.push(engine);
-    await expect(engine.call('lookupMetadata', [{ title: 'X', authors: [], isbn: '978-0-00-000000-2' }])).rejects.toThrow(
-      /text lookup not implemented/,
-    );
-    expect(host.calls.filter((c) => c.member === 'fetch')).toHaveLength(1);
+    // The text search that follows has no fixture here, so the unmatched request fails; the ISBN request came first.
+    await expect(engine.call('lookupMetadata', [{ title: 'X', authors: [], isbn: '978-0-00-000000-2' }])).rejects.toThrow();
+    const urls = host.calls.filter((c) => c.member === 'fetch').map((c) => String(c.args[0]));
+    expect(urls[0]).toContain('/isbn/9780000000002.json');
+    expect(urls[1]).toContain('/search.json?title=X');
   });
 });
