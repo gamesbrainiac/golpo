@@ -5,7 +5,7 @@ targets: "1.0"
 
 # Troubleshooting
 
-This guide helps you find out why a plugin fails. It covers the SDK commands, the harness output, the plugin log and every error code. The codes are listed in [the error code reference](../reference/errors.md). Each entry here gives the cause and the fix. The reference gives the full behaviour of each code.
+This guide helps you find out why a [plugin](glossary.md#plugin) fails. It covers the SDK commands, the harness output, the plugin log and every error code. The codes are listed in [the error code reference](../reference/errors.md). Each entry here gives the cause and the fix. The reference gives the full behaviour of each code.
 
 ## Find the problem
 
@@ -25,17 +25,17 @@ Start with the symptom. Run the command in the second column first.
 
 Run each step in the plugin folder. Fix the first step that fails before you go on.
 
-1. Check the manifest with `golpo-plugin validate`. It prints each problem on its own line.
+1. Check the [manifest](glossary.md#manifest) with `golpo-plugin validate`. It prints each problem on its own line.
 2. Build the bundle with `golpo-plugin build`. The build runs `validate` first.
 3. Test the plugin with `golpo-plugin test --conformance`. The suite uses your fixtures and no network.
 4. Make the package with `golpo-plugin pack`. Then check it with `golpo-plugin verify`.
 5. Install the package in the app. Read the message the app shows, and the plugin log.
 
-The security guide, `guides/security.md`, explains the sandbox limits behind many `plugin-fault` reasons.
+The security guide, `guides/security.md`, explains the [sandbox](glossary.md#sandbox) limits behind many `plugin-fault` reasons.
 
 ## Read the harness output
 
-`golpo-plugin test --conformance` runs your plugin in the same engine and with the same limits as the app. It prints one line for each check, under the capability it belongs to. Each line starts with `PASS`, `FAIL` or `SKIP`. A failed check prints its detail lines below it, each starting with `-`. A warning starts with `warning:`. Warnings do not fail the run.
+`golpo-plugin test --conformance` runs your plugin in the same engine and with the same limits as the app. It prints one line for each check, under the [capability](glossary.md#capability) it belongs to. Each line starts with `PASS`, `FAIL` or `SKIP`. A failed check prints its detail lines below it, each starting with `-`. A warning starts with `warning:`. Warnings do not fail the run.
 
 ```text
 search
@@ -84,7 +84,7 @@ manifest.invalid-field  id: must be reverse-DNS: lowercase letters, digits and h
 package.bundle-missing  bundle.js: the bundle named by the manifest is not beside it (run golpo-plugin build)
 ```
 
-`verify` prints the key id of a signed package. It does not print a trust level. The app gives `first-party` only to keys in its own trust store.
+`verify` prints the key id of a signed package. It does not print a [trust level](glossary.md#trust-level). The app gives `first-party` only to keys in its own trust store.
 
 ## Troubleshooting table
 
@@ -137,7 +137,7 @@ Fix: check that the store still lists the title. Throw this code only for those 
 
 ### `rate-limited`
 
-Cause: the store is limiting requests. The host waits before it calls the same entry point again. This is not a fault.
+Cause: the store is limiting requests. The host waits before it calls the same [entry point](glossary.md#entry-point) again. This is not a fault.
 
 Fix: set `retryAfterSeconds` to the number of seconds the store asks you to wait. The host rounds it up and caps it at 3600. The host drops a negative or non-finite value.
 
@@ -149,7 +149,7 @@ Fix: check that the host of the URL is in `permissions.network` in the manifest.
 
 ### `plugin-fault`
 
-Cause: the plugin broke the contract or a sandbox limit. The reason tells you which. For example, `invalid-output` means the host refused a result. `invalid-descriptor` means the host refused a download or text descriptor. `cpu-limit` and `memory-limit` mean the call used too much. `exception` means a thrown value that is not a `host.PluginError`.
+Cause: the plugin broke the contract or a sandbox limit. The reason tells you which. For example, `invalid-output` means the host refused a result. `invalid-descriptor` means the host refused a download or text [descriptor](glossary.md#descriptor). `cpu-limit` and `memory-limit` mean the call used too much. `exception` means a thrown value that is not a `host.PluginError`.
 
 Fix: read the reason, then fix the code it points to. Five faults within 10 minutes suspend the plugin.
 
@@ -187,7 +187,7 @@ Fix: change the field to a valid value. The detail text says what is wrong.
 
 ### `manifest.unknown-capability`
 
-Cause: the manifest declares a capability that host API 1.0 does not have.
+Cause: the manifest declares a capability that [host API](glossary.md#host-api) 1.0 does not have.
 
 Fix: use one of `search`, `source`, `account`, `metadata`, `progress-sync` or `texts`. Check the spelling.
 

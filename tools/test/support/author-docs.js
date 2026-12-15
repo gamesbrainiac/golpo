@@ -221,7 +221,7 @@ export function fencedBlocks(source) {
 /** The prose of a page: no front matter, fenced blocks, inline code or HTML comments. */
 export function prose(source) {
   return frontMatter(source)
-    .body.replace(/^(\s*)(`{3,}|~{3,})[\s\S]*?^\1\2.*$/gm, '')
+    .body.replace(/^([ \t]*)(`{3,}|~{3,})[\s\S]*?^\1\2.*$/gm, '')
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/`[^`\n]*`/g, '');
 }

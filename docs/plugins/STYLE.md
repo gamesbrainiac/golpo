@@ -115,3 +115,14 @@ The build puts an included code file into a fenced code block. It uses the file'
 `guides/troubleshooting.md` has one entry for each error code of `reference/errors.md`: the run-time codes and the validation codes. An entry is a heading of level `##` to `######` that contains the code in backticks, such as ``### `manifest.missing-field` ``. Give each entry the fix. A code in running text, in a table or in a code block is not an entry. An entry for a code that no longer exists is an error too.
 
 Run `npm run check:docs-troubleshooting` in `packages/plugin_sdk/` to check it. It names each missing code and each stale entry. While the guide does not exist the check passes with a notice. Add `--require` to make a missing guide an error.
+
+## Checked rules
+
+Run `npm run lint:docs-style` in `packages/plugin_sdk/` to check the prose rules. The lint prints `<page>:<line>: <rule>: <message>` for each problem and exits 1. Add `-- --docs <folder>` to check another folder.
+
+- `sentence-length`: a prose sentence has more than 25 words. A code span counts as one word. Each list item is its own text. Code blocks, tables, headings and front matter are not checked.
+- `heading-case`: a heading is in sentence case. Only the first word, code spans and acronyms may start with a capital. So may these names: Golpo, LibriVox, Open Library, GitHub, Markdown, JSON, HTTPS, SDK, API, CLI, FAQ, PKCE and OAuth.
+- `heading-levels`: a page has one `#` heading, and no heading skips a level.
+- `glossary-first-use`: on each page under `guides/`, the first use of each term of art in prose is a link to the glossary, such as `glossary.md#host-api`. Uses in headings, code and tables do not count.
+
+The generated pages under `reference/` are not checked by `sentence-length`, `heading-case` or `heading-levels`. Their sentences do not pass the length rule, and the SDK generates them. Fix the generator or the types instead of editing the pages.

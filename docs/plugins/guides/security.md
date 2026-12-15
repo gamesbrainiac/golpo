@@ -5,7 +5,7 @@ targets: "1.0"
 
 # Security, privacy and sandbox
 
-This guide tells you how to handle user data, tokens and logs in a plugin, how to ask for the least permission, and what the sandbox forbids.
+This guide tells you how to handle user data, tokens and logs in a [plugin](glossary.md#plugin). It also tells you how to ask for the least permission and what the [sandbox](glossary.md#sandbox) forbids.
 
 The host, not your code, enforces most of these rules. You still decide what your plugin keeps, logs and sends. Read this guide before you write an `account` plugin.
 
@@ -17,17 +17,17 @@ An installed plugin runs inside the sandbox. It can reach only what the host giv
 
 - The tokens and cookies of the user's account at the store.
 - The user's searches, library and listening progress, which your plugin may send to its service.
-- The user's credits, which `acquire` may spend after the host shows its confirmation.
+- The user's [credits](glossary.md#credit), which `acquire` may spend after the host shows its confirmation.
 
-Golpo has two trust levels, `first-party` and `unverified`. A plugin you publish is `unverified`. The sandbox and the permission rules are the same for both levels. The user sees a warning at install and at every sign-in for an `unverified` plugin. No setting or manifest field hides it. See the limits reference, section "Trust levels", for what the user reads.
+Golpo has two [trust levels](glossary.md#trust-level), `first-party` and `unverified`. A plugin you publish is `unverified`. The sandbox and the permission rules are the same for both levels. The user sees a warning at install and at every sign-in for an `unverified` plugin. No setting or [manifest](glossary.md#manifest) field hides it. See the limits reference, section "Trust levels", for what the user reads.
 
 ## Ask for the least permission
 
 The manifest is a promise to the user. The host shows every request before install and refuses everything else. Ask only for what the plugin needs.
 
-- **Capabilities.** Declare only the capabilities you implement. Each one adds a line the user reads, such as "Sign in to your account and use credits with your confirmation".
+- **[Capabilities](glossary.md#capability).** Declare only the capabilities you implement. Each one adds a line the user reads, such as "Sign in to your account and use credits with your confirmation".
 - **Network.** List each host the plugin calls, and no more. An exact entry such as `api.example.org` does not cover its subdomains. Use a wildcard such as `*.cdn.example.org` only when you cannot name the hosts. A wildcard covers exactly one label.
-- **Download and sample hosts.** The host checks the URL of every file in a download descriptor against the same list. If a CDN serves your files, list the CDN.
+- **Download and sample hosts.** The host checks the URL of every file in a download [descriptor](glossary.md#descriptor) against the same list. If a CDN serves your files, list the CDN.
 - **Secure storage.** Set `permissions.secureStorage` to `true` only when you keep tokens or keys. An `account` plugin must set it.
 - **Sign-in domains.** List only the exact hosts where the user types a password. The user sees each one, and `host.auth.openSignIn` refuses any other host.
 - **Settings.** Declare a setting for a choice the user makes. Do not use a setting for a token. The host does not treat a setting value as a secret.
@@ -107,7 +107,7 @@ Never ask the user for a password in your own words, and never ask a settings fi
 - Ask `captureCookies` only for the cookie names you need. The host returns those cookies from your sign-in hosts and puts them in your cookie jar.
 - You never see the page, what the user typed or any other cookie.
 
-Make the `state` and the PKCE verifier from `host.crypto.randomBytes`, and the PKCE challenge from `host.crypto.sha256`. Both come from the host and need no permission. Never use `Math.random` for a secret. The engine seeds it from the clock, so a value made from it is guessable. The [host API reference](../reference/host-api.md) lists both functions and their limits.
+Make the `state` and the PKCE verifier from `host.crypto.randomBytes`, and the PKCE challenge from `host.crypto.sha256`. Both come from the host and need no permission. Never use `Math.random` for a secret. The engine seeds it from the clock, so a value made from it is guessable. The [host API](glossary.md#host-api) lists both functions and their limits in [its reference](../reference/host-api.md).
 
 ### Send only what the service needs
 
@@ -126,8 +126,8 @@ Your plugin sees the user's searches, the ids of their titles and, with `progres
 
 The host replaces a secret with `[redacted]` before the entry is stored, again when it is written and whenever the log is read or exported. It hides secrets in two ways:
 
-- **By value.** The host remembers each value that your plugin reads or writes in secure storage, each cookie in your jar, each `Authorization` credential and `Cookie` value that your plugin sends, the callback URL of a sign-in with its query and fragment values, each captured cookie, the header values of a download descriptor and each content key. It hides these where they occur in the message or the fields. It also hides their percent-encoded, JSON-escaped, base64 and base64url forms.
-- **By pattern.** The host hides `Authorization`, `Cookie` and `Set-Cookie` values, `name=value` pairs and fields whose name is sensitive, the user info of a URL, and `Bearer` tokens and JWTs in text. Sensitive names include `token`, `access_token`, `refresh_token`, `secret`, `password`, `api_key`, `session`, `signature` and `contentKey`, in any case.
+- **By value.** The host remembers each value that your plugin reads or writes in secure storage. It also remembers each cookie in your jar, each `Authorization` credential and `Cookie` value that your plugin sends. It also remembers the callback URL of a sign-in, with its query and fragment values. It also remembers each captured cookie, the header values of a download descriptor and each [content key](glossary.md#content-key). It hides these where they occur in the message or the fields. It also hides their percent-encoded, JSON-escaped, base64 and base64url forms.
+- **By pattern.** The host hides `Authorization`, `Cookie` and `Set-Cookie` values, `name=value` pairs and fields whose name is sensitive. It also hides the user info of a URL, and `Bearer` tokens and JWTs in text. Sensitive names include `token`, `access_token`, `refresh_token`, `secret`, `password`, `api_key`, `session`, `signature` and `contentKey`, in any case.
 
 The same redaction applies to the message of an error that your plugin throws, so a token in an error message is hidden too. The host cuts that message to 200 characters.
 
@@ -225,7 +225,7 @@ export async function chargeOnce(id: string, confirmationToken: string): Promise
 
 ### The residual risk
 
-The host cannot fully stop a plugin from spending credits without the user. A plugin may call its store directly with `host.fetch`, from any entry point, on a host that it listed in `permissions.network`. The host cannot see inside that request.
+The host cannot fully stop a plugin from spending credits without the user. A plugin may call its store directly with `host.fetch`, from any [entry point](glossary.md#entry-point), on a host that it listed in `permissions.network`. The host cannot see inside that request.
 
 The host reduces the harm. It does not prevent it:
 
@@ -235,7 +235,7 @@ The host reduces the harm. It does not prevent it:
 - A drop is found only at the next read. The credits are already gone then.
 - The host cannot tell a plugin that spent from a store that billed late or a user who spent on the store's website. It suspends in all these cases, and the user turns the plugin back on.
 
-For you as an author, this means three things. Report `creditBalance` in every signed-in `getAccount` answer, from live data, as a whole number of credits. Make no purchase, renewal or top-up outside a confirmed `acquire`. Bill within an hour of the confirmation. A user who installs an `unverified` plugin that has the `account` capability is told to install it only if they trust its author, and that is the real protection.
+For you as an author, this means three things. Report `creditBalance` in every signed-in `getAccount` answer, from live data, as a whole number of credits. Make no purchase, renewal or top-up outside a confirmed `acquire`. Bill within an hour of the confirmation. A user who installs an `unverified` plugin that has the `account` capability is told to install it only if they trust its author. That is the real protection.
 
 ## What the sandbox forbids
 
