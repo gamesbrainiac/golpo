@@ -346,7 +346,8 @@ const CONFIRM = (n) => `T${n}`.padEnd(22, 'A');
 async function cases() {
   // Sign-in and the token exchange.
   await reset();
-  await signIn('signin', 'reader');
+  let s = await signIn('signin', 'reader');
+  await call('account', s, 'GET', '/v1/account', { expect: 200 }); // the account read that ends the sign-in scenario
 
   await reset(); // the user cancels: no request is made
 
@@ -365,7 +366,7 @@ async function cases() {
 
   // Refresh after a 401: the access token is refused once (expired-token fault), the refresh succeeds, the retry works.
   await reset();
-  let s = await signIn('refresh-ok', 'reader');
+  s = await signIn('refresh-ok', 'reader');
   await admin('POST', '/admin/faults', { fault: 'expired-token', account: 'reader', times: 1 });
   await call('refresh', s, 'GET', '/v1/account', { expect: 401 });
   await refresh('refresh', s);

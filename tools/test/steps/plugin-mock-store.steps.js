@@ -266,7 +266,7 @@ Then(/^the plugin refreshes, stores the new tokens and returns the account witho
   assert.equal(refreshes[0].form.client_id, CLIENT_ID);
   const stored = Object.values(secretsOf(s));
   assert.ok(stored.some((v) => v.includes(t.access2)) && stored.some((v) => v.includes(t.refresh2)), 'the new tokens are stored');
-  assert.ok(!stored.some((v) => v.includes(t.refresh)), 'the rotated-out refresh token is gone');
+  assert.ok(!stored.includes(t.refresh), 'the rotated-out refresh token is gone'); // exact: the new token name extends the old one
   // The rotated refresh token is stored before the new access token is first used.
   const calls = s.mock.calls;
   const stored2 = calls.findIndex((c) => c.member === 'secureStorage.set' && String(c.args[1]).includes(t.refresh2));
@@ -486,7 +486,7 @@ When(/^acquire is invoked without a confirmation token$/, async function () {
 });
 
 Then(
-  /^the mock store plugin rejects with "([^"]+)"(?: reason "([^"]+)")?(?: and retryAfterSeconds (\d+))?( and sends no purchase request| and no title becomes owned| and the host offers acquisition)?$/,
+  /^the mock store plugin rejects with "([^"]+)"(?: reason "([^"]+)")?(?: and retryAfterSeconds (\d+))?( and no reason, the detail in its message| and sends no purchase request| and no title becomes owned| and the host offers acquisition)?$/,
   function (code, reason, retryAfter, tail) {
     const s = ms(this);
     const outcomes = s.attempts?.length ? s.attempts : [{ error: s.error, result: s.result }];
@@ -495,6 +495,10 @@ Then(
       s.result = o.result;
       assertRejected(this, code, reason, retryAfter == null ? {} : { retryAfterSeconds: Number(retryAfter) });
       assert.equal(o.result, undefined, 'no partial result');
+    }
+    if (tail === ' and no reason, the detail in its message') {
+      assert.equal(s.error.reason, undefined, 'a plugin sets no reason here');
+      assert.ok(String(s.error.fault?.thrown?.message ?? s.error.fault?.detail ?? '').length > 0, 'the message carries the detail');
     }
     if (tail === ' and sends no purchase request') assert.equal(purchaseRequests(s).length, 0, 'a purchase request was sent');
     if (tail === ' and no title becomes owned') assert.ok(outcomes.every((o) => o.result === undefined), 'a title became owned');

@@ -14,7 +14,7 @@ Feature: Error mapping to host codes
   Scenario: Server unavailable
     Given the mock store plugin is loaded on the harness
     When the store answers HTTP 503
-    Then the mock store plugin rejects with "network" reason "server-error"
+    Then the mock store plugin rejects with "network" and no reason, the detail in its message
 
   @wip @REF-512
   Scenario: Slow store

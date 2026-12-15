@@ -6,6 +6,29 @@
         "method": "GET",
         "url": "https://mock-store.golpo.test/v1/account",
         "headers": {
+          "authorization": "Bearer access-signin"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "displayName": "Reader Seed",
+            "credits": 3,
+            "ownedCount": 0
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/account",
+        "headers": {
           "authorization": "Bearer access-refresh-ok-2"
         }
       },

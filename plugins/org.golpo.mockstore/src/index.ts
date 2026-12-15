@@ -1,9 +1,10 @@
 // The mock store plugin (org.golpo.mockstore): a reference plugin for the repository's test store, which
-// lives in tools/mock-store/. signIn is implemented (src/signin.ts); the other entry points reject with a plugin fault until
+// lives in tools/mock-store/. signIn (src/signin.ts) and getAccount (src/account.ts) are implemented; the other entry points reject with a plugin fault until
 // its implementing task lands (REF-503 records the fixtures, REF-504 to REF-513 implement the entry points).
 // Keep this file, manifest.json and src/golpo-grants.d.ts in step: definePlugin checks the declaration below
 // against the manifest, and the grants file decides which host members the types offer.
 import { definePlugin } from '@golpo/plugin-sdk';
+import { getAccount } from './account.js';
 import { runSignIn } from './signin.js';
 import type { AccountSummary, AcquireResult, BookDetails, DownloadDescriptor, SearchPage } from '@golpo/plugin-sdk';
 
@@ -40,9 +41,7 @@ export default definePlugin(
       throw new host.PluginError('plugin-fault', NOT_IMPLEMENTED);
     },
 
-    async getAccount(): Promise<AccountSummary> {
-      throw new host.PluginError('plugin-fault', NOT_IMPLEMENTED);
-    },
+    getAccount,
 
     async acquire(): Promise<AcquireResult> {
       throw new host.PluginError('plugin-fault', NOT_IMPLEMENTED);
