@@ -8888,23 +8888,26 @@ Log:
 - 2026-12-15T20:03:53Z ref-507: done
 
 ### REF-508 Implement `getDetails` with chapters, series, `sampleUrl`, total `sizeBytes` and `acquireMethods` rules
-status: doing
+status: done
 agent: ref-508
-lease: 2026-12-15T21:04:46Z
 depends: REF-507
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-15T20:19:46Z
+updated: 2026-12-15T20:43:24Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/details.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/details.test.ts
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T20:19:46Z ref-508: claimed
+- 2026-12-15T20:43:23Z ref-508: checked acceptance item 1
+- 2026-12-15T20:43:23Z ref-508: checked acceptance item 2
+- 2026-12-15T20:43:24Z ref-508: getDetails (src/details.ts, shared src/availability.ts), refresh tests moved to real entry points; make check green
+- 2026-12-15T20:43:24Z ref-508: done
 
 ### REF-509 Implement `acquire` reading `confirmationToken` from its third argument as idempotency key, the missing-token fault and library check before a retry
 status: backlog
