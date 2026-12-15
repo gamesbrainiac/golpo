@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "source": { "id": "dracula" },
+  "errors": [
+    { "entry": "getDownload", "args": ["forbidden"], "expect": { "code": "not-entitled" } },
+    { "entry": "getDownload", "args": ["missing"], "expect": { "code": "not-entitled", "reason": "not-found" } },
+    { "entry": "getDownload", "args": ["nosize"], "expect": { "code": "not-entitled" } },
+    { "entry": "getDownload", "args": ["busy"], "expect": { "code": "rate-limited", "retryAfterSeconds": 30 } },
+    { "entry": "getDownload", "args": ["broken"], "expect": { "code": "network" } }
+  ]
+}

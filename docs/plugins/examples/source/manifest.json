@@ -1,0 +1,24 @@
+{
+  "id": "org.example.booksource",
+  "name": "Example Book Source",
+  "version": "0.1.0",
+  "author": {
+    "name": "Your Name"
+  },
+  "description": "The worked example of the source guide: a small source plugin for a sample store with protected files.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "source"
+  ],
+  "permissions": {
+    "network": [
+      "shop.example.org",
+      "cdn.example.org"
+    ],
+    "secureStorage": false
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": ""
+  }
+}

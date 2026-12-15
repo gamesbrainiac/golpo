@@ -1,0 +1,189 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://shop.example.org/api/titles/dracula/licence"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "scheme": "aes-256-ctr",
+            "key": "0KDs/Rd5a3GJSeGO/ByrAInIy7fi7+6lZ85m/xm2Dhs=",
+            "expires": "2099-01-01T00:00:00Z",
+            "files": [
+              {
+                "url": "https://cdn.example.org/f/dracula/1.bin?sig=abc0&exp=4070908800",
+                "type": "audio/mpeg",
+                "bytes": 1048576,
+                "iv": "TYU3YgYet1ZZXVlgqhuVqQ==",
+                "title": "Chapter 1",
+                "seconds": 900,
+                "digest": "3debbd98a7e698ba6fcb03dd81923e9deaefa5c7ee6a5ad207aefc6899ec2a33"
+              },
+              {
+                "url": "https://cdn.example.org/f/dracula/2.bin?sig=abc1&exp=4070908800",
+                "type": "audio/mpeg",
+                "bytes": 2097152,
+                "iv": "9oaNCMAM4CK2vkKrt4gMzQ==",
+                "title": "Chapter 2",
+                "seconds": 1800,
+                "digest": "42c4223c63444461059d243e2d949fcb7701bafcdabb4ca86542ba78b5069eb2"
+              },
+              {
+                "url": "https://cdn.example.org/f/dracula/3.bin?sig=abc2&exp=4070908800",
+                "type": "audio/mpeg",
+                "bytes": 524288,
+                "iv": "kstuxktBMJlALd4CWt2coQ==",
+                "title": "Chapter 3",
+                "seconds": 450
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://shop.example.org/api/titles/nosize/licence"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "scheme": "aes-256-ctr",
+            "key": "0KDs/Rd5a3GJSeGO/ByrAInIy7fi7+6lZ85m/xm2Dhs=",
+            "expires": "2099-01-01T00:00:00Z",
+            "files": [
+              {
+                "url": "https://cdn.example.org/f/dracula/1.bin?sig=abc0&exp=4070908800",
+                "type": "audio/mpeg",
+                "bytes": 1048576,
+                "iv": "TYU3YgYet1ZZXVlgqhuVqQ==",
+                "title": "Chapter 1",
+                "seconds": 900,
+                "digest": "3debbd98a7e698ba6fcb03dd81923e9deaefa5c7ee6a5ad207aefc6899ec2a33"
+              },
+              {
+                "url": "https://cdn.example.org/f/dracula/2.bin?sig=abc1&exp=4070908800",
+                "type": "audio/mpeg",
+                "iv": "9oaNCMAM4CK2vkKrt4gMzQ==",
+                "title": "Chapter 2",
+                "seconds": 1800,
+                "digest": "42c4223c63444461059d243e2d949fcb7701bafcdabb4ca86542ba78b5069eb2"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://shop.example.org/api/titles/badkey/licence"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "scheme": "aes-256-ctr",
+            "key": "c2hvcnQ=",
+            "expires": "2099-01-01T00:00:00Z",
+            "files": [
+              {
+                "url": "https://cdn.example.org/f/dracula/1.bin?sig=abc0&exp=4070908800",
+                "type": "audio/mpeg",
+                "bytes": 1048576,
+                "iv": "TYU3YgYet1ZZXVlgqhuVqQ==",
+                "title": "Chapter 1",
+                "seconds": 900,
+                "digest": "3debbd98a7e698ba6fcb03dd81923e9deaefa5c7ee6a5ad207aefc6899ec2a33"
+              },
+              {
+                "url": "https://cdn.example.org/f/dracula/2.bin?sig=abc1&exp=4070908800",
+                "type": "audio/mpeg",
+                "bytes": 2097152,
+                "iv": "9oaNCMAM4CK2vkKrt4gMzQ==",
+                "title": "Chapter 2",
+                "seconds": 1800,
+                "digest": "42c4223c63444461059d243e2d949fcb7701bafcdabb4ca86542ba78b5069eb2"
+              },
+              {
+                "url": "https://cdn.example.org/f/dracula/3.bin?sig=abc2&exp=4070908800",
+                "type": "audio/mpeg",
+                "bytes": 524288,
+                "iv": "kstuxktBMJlALd4CWt2coQ==",
+                "title": "Chapter 3",
+                "seconds": 450
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://shop.example.org/api/titles/forbidden/licence"
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "content-type": "text/plain"
+        },
+        "body": "not yours"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://shop.example.org/api/titles/missing/licence"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "text/plain"
+        },
+        "body": "not found"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://shop.example.org/api/titles/busy/licence"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "retry-after": "30"
+        },
+        "body": "busy"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://shop.example.org/api/titles/broken/licence"
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-type": "text/plain"
+        },
+        "body": "oops"
+      }
+    }
+  ]
+}

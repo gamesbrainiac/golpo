@@ -36,13 +36,11 @@ Feature: Capability guides
     When the harness runs the guide's refresh example with an expired token fixture
     Then the plugin refreshes once and the rotated token is stored before use
 
-  @wip @REF-706
   Scenario: Expiry guidance
     Given the source guide
     When a reader looks up what happens when a download URL expires
     Then the guide explains `expiresAt` and that the host asks the plugin for a fresh descriptor
 
-  @wip @REF-706
   Scenario: Content key example is tested
     Given the source guide
     When the harness runs the guide's `contentKey` example
