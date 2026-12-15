@@ -32,7 +32,7 @@ written. The rest of the commands run inside `books`.
 ## 3. Implement search
 
 The template already has a working `search` in `src/index.ts`. It calls `host.fetch` for the store's search URL,
-turns a non-200 answer into a `plugin-fault` error, and maps each result to a `BookItem`. `getDetails` is written the same
+turns a non-200 answer into a `network` error, and maps each result to a `BookItem`. `getDetails` is written the same
 way. The template also declares the network domain in `manifest.json` and in `src/golpo-grants.d.ts`, and records the
 store's answers in `fixtures/sample.json`.
 

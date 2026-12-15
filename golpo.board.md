@@ -8935,23 +8935,26 @@ Log:
 - 2026-12-15T21:03:07Z ref-509: done
 
 ### REF-510 Implement `getDownload` mapping the licence to files, digests, chapters, `contentKey`, `expiresAt` and fresh URLs after expiry, with key-free logging
-status: doing
+status: done
 agent: ref-510
-lease: 2026-12-15T21:48:58Z
 depends: REF-509
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-15T21:03:58Z
+updated: 2026-12-15T21:22:03Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/download.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/download.test.ts
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T21:03:58Z ref-510: claimed
+- 2026-12-15T21:22:02Z ref-510: checked acceptance item 1
+- 2026-12-15T21:22:02Z ref-510: checked acceptance item 2
+- 2026-12-15T21:22:03Z ref-510: getDownload in plugins/org.golpo.mockstore/src/download.ts; 4 scenarios green; commit e580781
+- 2026-12-15T21:22:03Z ref-510: done
 
 ### REF-511 Implement `signOut` with remote revoke, local wipe and the offline path
 status: backlog

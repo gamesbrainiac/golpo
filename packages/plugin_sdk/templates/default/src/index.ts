@@ -31,7 +31,7 @@ export default definePlugin(
     async search(query, page): Promise<SearchPage> {
       void page;
       const response = await host.fetch(`${BASE_URL}/search?q=${encodeURIComponent(query.text)}`, { responseType: 'json' });
-      if (response.status !== 200) throw host.PluginError('plugin-fault', `the store answered search with HTTP ${response.status}`);
+      if (response.status !== 200) throw host.PluginError('network', `the store answered search with HTTP ${response.status}`);
       const answer = response.body as unknown as SearchAnswer;
       return { items: answer.results.map(toItem), nextPage: null };
     },
@@ -39,7 +39,7 @@ export default definePlugin(
     async getDetails(id): Promise<BookDetails> {
       const response = await host.fetch(`${BASE_URL}/books/${encodeURIComponent(id)}`, { responseType: 'json' });
       if (response.status === 404) throw host.PluginError('not-entitled', 'the store no longer lists this book', { reason: 'not-found' });
-      if (response.status !== 200) throw host.PluginError('plugin-fault', `the store answered details with HTTP ${response.status}`);
+      if (response.status !== 200) throw host.PluginError('network', `the store answered details with HTTP ${response.status}`);
       const book = response.body as unknown as StoreBook;
       return { ...toItem(book), description: book.description ?? null };
     },
