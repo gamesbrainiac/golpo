@@ -247,6 +247,8 @@ agents:
   ref-208: { model: sonnet, role: builder }
   ref-506: { model: sonnet, role: builder }
   ref-722: { model: haiku, role: builder }
+  ref-705: { model: sonnet, role: builder }
+  ref-721: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8815,23 +8817,26 @@ Log:
 - 2026-12-15T19:09:54Z ref-505: done
 
 ### REF-506 Implement `getAccount` with the signed-out short circuit
-status: doing
+status: done
 agent: ref-506
-lease: 2026-12-15T20:05:43Z
 depends: REF-505
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-15T19:20:43Z
+updated: 2026-12-15T19:50:32Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/account.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/account.test.ts
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T19:20:43Z ref-506: claimed
+- 2026-12-15T19:50:31Z ref-506: checked acceptance item 1
+- 2026-12-15T19:50:31Z ref-506: checked acceptance item 2
+- 2026-12-15T19:50:31Z ref-506: getAccount with signed-out short circuit, 429/5xx mapping; account scenarios green
+- 2026-12-15T19:50:32Z ref-506: done
 
 ### REF-507 Implement `search` with owned and credit availability and no price, signed-out search and marketplace handling
 status: backlog
@@ -9172,17 +9177,23 @@ Log:
 - 2026-12-15T19:31:36Z ref-704: done
 
 ### REF-705 Write the search guide (when to use, `search` and `getDetails` field tables, worked example plugin under `docs/plugins/examples/search/`, error handling, harness and conformance testing, common mistakes)
-status: backlog
+status: doing
+agent: ref-705
+lease: 2026-12-15T20:24:40Z
 depends: REF-704, REF-114
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T19:39:40Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run test:docs -- guides/search passes samples, the example's tests and the structure check
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T19:39:40Z ref-705: claimed
 
 ### REF-706 Write the source guide (descriptor field tables, expiry and renewal, SHA-256 checksums and when to omit them, `contentKey` and per-file IVs, worked example, errors, testing, common mistakes) using the LibriVox and mock-store plugins as reference points
 status: backlog
