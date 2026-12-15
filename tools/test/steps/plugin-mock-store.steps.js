@@ -762,7 +762,7 @@ Then(/^no credit-confirmation option is listed and the host shows its spend conf
 
 function assertRejectedAttempt(a) {
   assert.equal(a.result, undefined, 'a charge without a confirmation');
-  assert.equal(a.error?.code, 'plugin-fault');
+  assert.equal(a.error?.code, 'not-entitled');
 }
 
 When(/^a screen reader user opens the plugin's settings$/, function () {

@@ -10,6 +10,14 @@ so the app shows it as unverified.
 **Status: in progress.** `signIn`, `getAccount`, `search`, `getDetails` and `acquire` are implemented (REF-504 to REF-509); `getDownload` and `signOut` reject with a plugin fault ("not implemented yet"). REF-503 records the
 fixtures in `fixtures/`; REF-504 to REF-513 implement the entry points.
 
+## Settings
+
+`marketplace` (us, uk, de; default us) is sent with the catalogue, title and purchase requests; `quality` (standard,
+high; default high) is sent with the licence request. Both are read on every call, so a change applies to the next call.
+The plugin declares no spend-confirmation setting and no Wi-Fi or network-type setting: the spend confirmation is a
+host concern (the host always shows it before `acquire` is called, with no setting that skips it) and Wi-Fi-only
+downloading is a host concern (the host's per-plugin network setting).
+
 ## Layout
 
 | Path | Content |

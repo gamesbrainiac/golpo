@@ -4,19 +4,16 @@ Feature: Per-plugin settings
   (standard, high; default high), both changing store requests, and declares no
   Wi-Fi setting and no setting that affects spend confirmation.
 
-  @wip @REF-513
   Scenario: Quality changes the licence request
     Given the mock store plugin is loaded on the harness
     When quality is "standard" and a descriptor is requested
     Then the licence request asks for the standard rendition and the files are the standard ones
 
-  @wip @REF-513
   Scenario: Defaults
     Given the mock store plugin is loaded on the harness
     When the user has changed nothing
     Then the plugin uses marketplace "us" and quality "high", and its settings screen lists no Wi-Fi option
 
-  @wip @REF-513
   Scenario: No confirmation setting exists
     Given the mock store plugin is loaded on the harness
     When the user opens the plugin's settings and taps Get with a credit
