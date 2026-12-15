@@ -227,6 +227,10 @@ agents:
   txt-403: { model: sonnet, role: builder }
   ref-716: { model: sonnet, role: builder }
   ref-302: { model: haiku, role: builder }
+  ref-719: { model: haiku, role: builder }
+  ref-718: { model: sonnet, role: builder }
+  ref-717: { model: sonnet, role: builder }
+  ref-504: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7771,12 +7775,16 @@ depends: REF-109, PLG-109, PLG-504
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-15T17:44:13Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] the sdk-interop CI job passes both directions
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T17:44:13Z lead: held by owner decision 2026-12-15: wait until the CI pipeline exists
 
 ### REF-117 Turn the @plugin-sdk step definitions green and add the offline and API-minor-warning checks
 status: backlog
@@ -8497,7 +8505,7 @@ depends: REF-412, REF-403
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-10T22:40:29Z
+updated: 2026-12-15T17:44:12Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.16. Model tier: haiku.
 
@@ -8507,6 +8515,7 @@ Acceptance:
 
 Log:
 - 2026-12-10T22:40:29Z lead: moved to ready
+- 2026-12-15T17:44:12Z lead: held by owner decision 2026-12-15: wait until the CI pipeline exists
 
 ### REF-417 Turn the @mock-store step definitions green
 status: backlog
@@ -8657,17 +8666,23 @@ Log:
 - 2026-12-10T23:24:40Z ref-503: done
 
 ### REF-504 Implement `signIn` with PKCE, `host.auth.callbackUrl` as redirect and `host.auth.openSignIn`, the code exchange and secure-storage token writes
-status: backlog
+status: ready
 depends: REF-503, REF-113
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-15T17:42:35Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.mockstore && npx vitest run test/signin.test.ts passes success, cancel and exchange-failure cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T17:42:30Z ref-504: claimed
+- 2026-12-15T17:42:30Z ref-504: blocked: host API 1.0 offers no CSPRNG or SHA-256 for PKCE; awaiting owner decision
+- 2026-12-15T17:42:35Z ref-504: released
 
 ### REF-505 Implement the token manager with single-flight refresh, rotated-token persistence before use, one retry and `auth-required` on failure
 status: backlog
@@ -9225,11 +9240,14 @@ Log:
 - 2026-12-10T23:17:08Z ref-716: done
 
 ### REF-717 Write the security, privacy and sandbox guidance (data and token handling, log redaction, minimal permissions, a table of what the sandbox forbids with reason and alternative)
-status: backlog
+status: doing
+agent: ref-717
+lease: 2026-12-15T18:27:08Z
 depends: REF-703, REF-113
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T17:42:08Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.17. Model tier: sonnet.
 
@@ -9237,12 +9255,18 @@ Acceptance:
 - [ ] cd packages/plugin_sdk && npm run test:docs -- guides/security passes samples and the check that every prohibition lists a reason and an alternative
 - [ ] `make check` passes
 
+Log:
+- 2026-12-15T17:42:08Z ref-717: claimed
+
 ### REF-718 Write the packaging, signing, versioning, API-version compatibility, updating with permission re-consent, repository and link distribution (no registry in v1) and review checklist guide, each checklist item naming its command
-status: backlog
+status: doing
+agent: ref-718
+lease: 2026-12-15T18:27:01Z
 depends: REF-703, REF-108, REF-109
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T17:42:01Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.18. Model tier: sonnet.
 
@@ -9250,18 +9274,27 @@ Acceptance:
 - [ ] cd packages/plugin_sdk && npm run test:docs -- guides/publishing passes and every checklist item names a command or check
 - [ ] `make check` passes
 
+Log:
+- 2026-12-15T17:42:01Z ref-718: claimed
+
 ### REF-719 Write the debugging guide, troubleshooting table keyed by validation error code, the FAQ and the glossary
-status: backlog
+status: doing
+agent: ref-719
+lease: 2026-12-15T18:26:47Z
 depends: REF-715
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T17:41:47Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.19. Model tier: haiku.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run test:docs -- guides/troubleshooting passes with an entry for every validation error code
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T17:41:47Z ref-719: claimed
 
 ### REF-720 Add the documentation coverage check that fails when any entry point, host function, manifest field or error code is missing from the built pages
 status: backlog
