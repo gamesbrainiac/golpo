@@ -8983,23 +8983,26 @@ Log:
 - 2026-12-15T21:35:34Z ref-511: done
 
 ### REF-512 Implement the store-to-host error mapping and run each fault scenario including rate limit, slow store and offline
-status: doing
+status: done
 agent: ref-512
-lease: 2026-12-15T22:27:34Z
 depends: REF-511
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-15T21:42:34Z
+updated: 2026-12-15T21:59:47Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/errors.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/errors.test.ts
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T21:42:34Z ref-512: claimed
+- 2026-12-15T21:59:47Z ref-512: checked acceptance item 1
+- 2026-12-15T21:59:47Z ref-512: checked acceptance item 2
+- 2026-12-15T21:59:47Z ref-512: Error mapping audited: one Retry-After parser, 429/5xx on code exchange, errors.test.ts matrix, 4 scenarios green
+- 2026-12-15T21:59:47Z ref-512: done
 
 ### REF-513 Apply `quality` and `marketplace` settings to store requests and check defaults and that no confirmation or Wi-Fi setting is declared
 status: backlog
