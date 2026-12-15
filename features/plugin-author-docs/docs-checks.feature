@@ -14,13 +14,11 @@ Feature: Documentation quality checks
     When a fenced code block has no sample mark
     Then the docs check fails naming the page and line
 
-  @wip @REF-720
   Scenario: New host function undocumented
     Given the plugin author documentation source
     When a host function is added to the types without documentation
     Then the coverage check fails naming the function
 
-  @wip @REF-720
   Scenario: Complete coverage
     Given the plugin author documentation source
     When everything is documented

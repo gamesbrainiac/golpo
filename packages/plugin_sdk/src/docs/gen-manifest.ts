@@ -240,6 +240,12 @@ class Gen {
   }
 }
 
+/** The path of every manifest field the schema describes (`permissions.network`, `settings[].key`), in page order. */
+export function manifestFieldPaths(layout: Layout): string[] {
+  const gen = new Gen(loadManifestSchema(layout));
+  return gen.sections().flatMap((section) => gen.members(section.node).map(([name]) => `${section.path}${name}`));
+}
+
 export function generateManifestPage(layout: Layout): string {
   const root = loadManifestSchema(layout);
   const gen = new Gen(root);

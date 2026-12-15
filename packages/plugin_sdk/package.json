@@ -62,6 +62,7 @@
     "check:docs-troubleshooting": "tsc -p tsconfig.build.json && node scripts/docs-check-troubleshooting.mjs",
     "check:docs-checklist": "tsc -p tsconfig.build.json && node scripts/docs-check-checklist.mjs",
     "check:docs-prohibitions": "tsc -p tsconfig.build.json && node scripts/docs-check-prohibitions.mjs",
+    "check:docs-coverage": "tsc -p tsconfig.build.json && node scripts/docs-check-coverage.mjs",
     "check:engine": "node scripts/engine-provenance.mjs --check",
     "check:psl": "node scripts/export-psl.mjs --check",
     "fixtures:sdk-sample": "GOLPO_WRITE_SDK_SAMPLE=1 vitest run test/sign.test.ts -t \"SDK-signed sample\"",
@@ -70,7 +71,7 @@
     "check": "npm run lint && npm run typecheck && npm run test:types && npm run check:docs && npm run check:policy && npm run check:psl && npm run check:engine && npm test && npm run test:walkthrough",
     "test:walkthrough": "tsc -p tsconfig.build.json && node scripts/walkthrough.mjs",
     "check:docs-match-types": "tsc -p tsconfig.build.json && node scripts/docs-check-match-types.mjs",
-    "check:docs": "npm run test:docs && npm run docs:gen:host -- --check && npm run docs:gen:entry-points -- --check && npm run docs:gen:limits -- --check && npm run docs:gen:manifest -- --check && npm run docs:gen:errors -- --check && npm run check:docs-troubleshooting && npm run check:docs-checklist && npm run check:docs-prohibitions && npm run check:docs-match-types"
+    "check:docs": "npm run test:docs && npm run docs:gen:host -- --check && npm run docs:gen:entry-points -- --check && npm run docs:gen:limits -- --check && npm run docs:gen:manifest -- --check && npm run docs:gen:errors -- --check && npm run check:docs-troubleshooting && npm run check:docs-checklist && npm run check:docs-prohibitions && npm run check:docs-match-types && npm run check:docs-coverage"
   },
   "dependencies": {
     "esbuild": "0.28.2",

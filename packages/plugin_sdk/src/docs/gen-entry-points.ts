@@ -364,6 +364,12 @@ function checkAnchors(text: string): void {
 
 const linkList = (names: readonly string[]): string => (names.length === 0 ? 'none' : names.map((name) => `[${code(name)}](#${anchor(name)})`).join(', '));
 
+/** The names of the entry points of `EntryPoints`, each checked against the capability map. */
+export function entryPointNames(layout: Layout): string[] {
+  const types = loadTypeProgram(layout);
+  return readEntryPoints(types, readCapabilityMap(types)).map((entry) => entry.name);
+}
+
 /** Builds the page text. Exported for tests; the generator below is the one the CLI runs. */
 export function generateEntryPointsPage(layout: Layout): string {
   const limits = loadLimits(layout);

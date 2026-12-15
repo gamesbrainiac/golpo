@@ -282,6 +282,16 @@ function literalValues(node: ts.TypeNode): string[] {
   return parts.map((part) => (ts.isLiteralTypeNode(part) && ts.isStringLiteral(part.literal) ? part.literal.text : ''));
 }
 
+/** The names of every member of `host`, nested members included (`host.storage.get`), read from the types. */
+export function hostMemberNames(layout: Layout): string[] {
+  const types = loadTypeProgram(layout, [{ name: PROBE_NAME, text: PROBE }]);
+  const hostFile = sourceFileOf(types, 'host.d.ts');
+  const probeFile = sourceFileOf(types, PROBE_NAME);
+  const ctx: Context = { types, hostFile, enclosing: hostFile };
+  const full = types.checker.getTypeAtLocation(findDeclaration(probeFile, 'FullHost'));
+  return flatten(full.getProperties().map((symbol) => buildMember(ctx, symbol, [symbol.name]))).map((member) => nameOf(member.path));
+}
+
 /** Builds the page text. Exported for tests; the generator below is the one the CLI runs. */
 export function generateHostPage(layout: Layout): string {
   const limits = loadLimits(layout);
