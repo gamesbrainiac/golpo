@@ -244,6 +244,7 @@ agents:
   ref-720: { model: sonnet, role: builder }
   ref-306: { model: sonnet, role: builder }
   ref-704: { model: sonnet, role: builder }
+  ref-208: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8060,17 +8061,23 @@ Log:
 - 2026-12-15T18:51:56Z ref-207: done
 
 ### REF-208 Run the conformance suite for search and source and the offline test run in CI
-status: backlog
+status: doing
+agent: ref-208
+lease: 2026-12-15T19:54:57Z
 depends: REF-207, REF-114
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-15T19:09:57Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.8. Model tier: haiku.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.librivox && npx golpo-plugin test --conformance passes with the network disabled
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T19:09:57Z ref-208: claimed
 
 ### REF-209 Add `tools/bundle-plugins.sh` and `make bundle-plugins` to pack LibriVox into `app/assets/plugins/` (development-key signed; release packages come from the owner-started workflow of 2.11) and replace the fixture plugin in first-launch seeding
 status: backlog
@@ -8782,23 +8789,26 @@ Log:
 - 2026-12-15T18:49:54Z ref-504: done
 
 ### REF-505 Implement the token manager with single-flight refresh, rotated-token persistence before use, one retry and `auth-required` on failure
-status: doing
+status: done
 agent: ref-505
-lease: 2026-12-15T19:43:02Z
 depends: REF-504
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-15T18:58:02Z
+updated: 2026-12-15T19:09:54Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/refresh.test.ts passes the concurrent-call and revoked-token cases
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/refresh.test.ts passes the concurrent-call and revoked-token cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T18:58:02Z ref-505: claimed
+- 2026-12-15T19:09:53Z ref-505: checked acceptance item 1
+- 2026-12-15T19:09:53Z ref-505: checked acceptance item 2
+- 2026-12-15T19:09:53Z ref-505: token manager src/tokens.ts authorisedFetch, 15 vitest cases; BDD scenarios stay @wip until getAccount (REF-506)
+- 2026-12-15T19:09:54Z ref-505: done
 
 ### REF-506 Implement `getAccount` with the signed-out short circuit
 status: backlog
