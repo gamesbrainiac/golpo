@@ -5,9 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Keep vitest's cache out of docs/plugins: tests copy that tree, and a cache changing under the copy breaks them.
+  cacheDir: fileURLToPath(new URL('./node_modules/.vite-examples', import.meta.url)),
   resolve: { alias: { '@golpo/plugin-sdk': fileURLToPath(new URL('./src/index.ts', import.meta.url)) } },
   test: {
     include: ['*/test/**/*.test.ts'],
+    // No module cache on disk: its default place is `node_modules/` under the root, which here is inside docs/plugins.
+    fsModuleCache: false,
     environment: 'node',
     testTimeout: 30_000,
   },

@@ -23,7 +23,7 @@ afterEach(() => {
 function scratchRepo(): string {
   const docs = join(scratch, 'docs/plugins');
   mkdirSync(dirname(docs), { recursive: true });
-  cpSync(realDocs, docs, { recursive: true });
+  cpSync(realDocs, docs, { recursive: true, filter: (source) => !source.split(/[\\/]/).includes('node_modules') });
   const sdk = join(scratch, 'packages/plugin_sdk');
   mkdirSync(sdk, { recursive: true });
   for (const name of readdirSync(sdkDir)) if (name !== 'docs-dist') symlinkSync(join(sdkDir, name), join(sdk, name));
