@@ -48,7 +48,7 @@ const callbackUrl = (s) => s.sdk.signInCallbackUrl(PLUGIN_ID, 'store');
 const sha256b64url = (v) => createHash('sha256').update(v).digest('base64url');
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
 
-const PRICE_WORDS = /price|cost|amount|currency|money|usd|eur|gbp|cents|\bpaid\b/i;
+const PRICE_WORDS = /price|cost|amount|currency|money|\busd\b|\beur\b|\bgbp\b|cents|\bpaid\b/i; // word bounds: the key sampleUrl holds "eur"
 /** Asserts no object key or string value anywhere in `value` talks about a price. */
 function assertNoPrice(value, where = 'result') {
   const walk = (v, path) => {
