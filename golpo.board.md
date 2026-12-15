@@ -260,6 +260,7 @@ agents:
   ref-706: { model: sonnet, role: builder }
   ref-511: { model: sonnet, role: builder }
   ref-707: { model: sonnet, role: builder }
+  ref-512: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8982,17 +8983,23 @@ Log:
 - 2026-12-15T21:35:34Z ref-511: done
 
 ### REF-512 Implement the store-to-host error mapping and run each fault scenario including rate limit, slow store and offline
-status: backlog
+status: doing
+agent: ref-512
+lease: 2026-12-15T22:27:34Z
 depends: REF-511
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-15T21:42:34Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.mockstore && npx vitest run test/errors.test.ts
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T21:42:34Z ref-512: claimed
 
 ### REF-513 Apply `quality` and `marketplace` settings to store requests and check defaults and that no confirmation or Wi-Fi setting is declared
 status: backlog
@@ -9277,43 +9284,49 @@ Log:
 - 2026-12-15T19:58:29Z ref-705: done
 
 ### REF-706 Write the source guide (descriptor field tables, expiry and renewal, SHA-256 checksums and when to omit them, `contentKey` and per-file IVs, worked example, errors, testing, common mistakes) using the LibriVox and mock-store plugins as reference points
-status: doing
+status: done
 agent: ref-706
-lease: 2026-12-15T22:09:31Z
 depends: REF-704, REF-206, REF-510
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-15T21:24:31Z
+updated: 2026-12-15T21:39:53Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/source passes samples, the example's tests and the structure check
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:docs -- guides/source passes samples, the example's tests and the structure check
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T21:24:31Z ref-706: claimed
+- 2026-12-15T21:39:53Z ref-706: checked acceptance item 1
+- 2026-12-15T21:39:53Z ref-706: checked acceptance item 2
+- 2026-12-15T21:39:53Z ref-706: source guide, tested example, 2 scenarios green (ee41dac)
+- 2026-12-15T21:39:53Z ref-706: done
 
 ### REF-707 Write the account guide (host web sign-in with `permissions.signIn`, `host.auth.callbackUrl` and the unverified warning, secure-storage tokens, refresh and rotation, `getAccount` credits and entitlements, host confirmation rule with no money purchases, signed-out and revoked sessions, worked example, testing, common mistakes)
-status: doing
+status: done
 agent: ref-707
-lease: 2026-12-15T22:16:17Z
 depends: REF-704, REF-504, REF-505, REF-509
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-15T21:31:17Z
+updated: 2026-12-15T21:39:48Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/account passes samples including the expired-token refresh example
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:docs -- guides/account passes samples including the expired-token refresh example
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T21:24:44Z ref-707: claimed
 - 2026-12-15T21:31:17Z ref-707: heartbeat
+- 2026-12-15T21:39:48Z ref-707: checked acceptance item 1
+- 2026-12-15T21:39:48Z ref-707: checked acceptance item 2
+- 2026-12-15T21:39:48Z ref-707: account guide, example plugin, 3 scenarios green, make check exit 0 (190073e)
+- 2026-12-15T21:39:48Z ref-707: done
 
 ### REF-708 Write the metadata guide (when to use, metadata and cover lookup field tables and confidence, worked example based on the Open Library plugin, errors, testing, common mistakes)
 status: done
