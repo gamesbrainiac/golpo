@@ -2,8 +2,10 @@
 // The plugin never sees the username or password; tokens go only to host.secureStorage and never to a log.
 // Error policy (owner decision of 2026-12-15): a plugin sets only reason `cancelled` on auth-required, so a failed
 // exchange is an auth-required error with the detail in its message; no message holds the code, verifier, state
-// or a token.
+// or a token. Exception (status.ts): a 429 of the exchange is rate-limited with the Retry-After hint and a 5xx is
+// network, because the store refused nothing; every other failed exchange is auth-required.
 import { CLIENT_ID, STORAGE_KEYS, STORE_ORIGIN } from './keys.js';
+import { throwOnFault } from './status.js';
 
 /** Standard base64 (what host.crypto returns) to base64url without padding. The sandbox has no btoa or atob. */
 export function base64url(b64: string): string {
@@ -93,6 +95,7 @@ export async function runSignIn(): Promise<void> {
     }),
     responseType: 'json',
   });
+  throwOnFault(answer, 'the code exchange'); // 429 is rate-limited, 5xx is network: not a refusal of this sign-in
   const body = answer.body as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown } | null;
   if (answer.status !== 200 || body === null || typeof body !== 'object') {
     throw interrupted('the store rejected the code exchange (' + oauthError(body) + ', status ' + answer.status + ')');

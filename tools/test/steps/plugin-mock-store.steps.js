@@ -497,7 +497,7 @@ Then(
       assert.equal(o.result, undefined, 'no partial result');
     }
     if (tail === ' and no reason, the detail in its message') {
-      assert.equal(s.error.reason, undefined, 'a plugin sets no reason here');
+      assert.equal(s.error.fault?.thrown?.reason, undefined, 'a plugin sets no reason here'); // what the plugin threw, not the harness's fault class
       assert.ok(String(s.error.fault?.thrown?.message ?? s.error.fault?.detail ?? '').length > 0, 'the message carries the detail');
     }
     if (tail === ' and sends no purchase request') assert.equal(purchaseRequests(s).length, 0, 'a purchase request was sent');

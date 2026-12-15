@@ -22,7 +22,7 @@ The plugin SHALL have id `org.golpo.mockstore`, declare capabilities `search`, `
 - **THEN** the consent sheet shows the domain, the sign-in domain, secure storage access, the unverified trust level and the strong account warning, and installation succeeds after the risk tick
 
 ### Requirement: Sign in through the host
-`signIn` SHALL start the store's authorization code flow with a fresh PKCE verifier and `host.auth.callbackUrl` as the redirect address through `host.auth.openSignIn`, SHALL exchange the returned code for tokens, and SHALL store them only in `host.secureStorage`. The plugin SHALL never see the username or password. A `state` that does not match the one sent SHALL fail the sign-in (no retry), and a failed sign-in SHALL store nothing. The host's error reasons are not extended: only `cancelled` is set, on `auth-required`; any other failure is `auth-required` without a reason.
+`signIn` SHALL start the store's authorization code flow with a fresh PKCE verifier and `host.auth.callbackUrl` as the redirect address through `host.auth.openSignIn`, SHALL exchange the returned code for tokens, and SHALL store them only in `host.secureStorage`. The plugin SHALL never see the username or password. A `state` that does not match the one sent SHALL fail the sign-in (no retry), and a failed sign-in SHALL store nothing. The host's error reasons are not extended: only `cancelled` is set, on `auth-required`; any other failure is `auth-required` without a reason, except a 429 or 5xx answer to the code exchange, which maps as in the error-mapping requirement.
 
 #### Scenario: Successful sign-in
 - **WHEN** the user completes the store's sign-in page
@@ -161,7 +161,7 @@ When the host asks again for a descriptor after `expiresAt`, the plugin SHALL fe
 - **THEN** the store answers `invalid_grant`
 
 ### Requirement: Error mapping to host codes
-The plugin SHALL map store responses to the host taxonomy: 401 after a failed refresh to `auth-required`; 403 `not-entitled` and 404 to `not-entitled`; 402 to `not-entitled` reason `insufficient-credits`; 429 to `rate-limited` with `retryAfterSeconds` from `Retry-After`; 5xx and transport failures to `network` (no reason of the plugin's own, the detail in the message only; the host reports transport reasons such as `timeout` and `offline`); malformed responses to `network` (detail in the message only; a plugin never throws `plugin-fault`).
+The plugin SHALL map store responses to the host taxonomy: 401 after a failed refresh to `auth-required`; 403 `not-entitled` and 404 to `not-entitled`; 402 to `not-entitled` (the code, no reason, the detail in the message); 429 to `rate-limited` with `retryAfterSeconds` from `Retry-After` (whole seconds, at most 3600; absent when the header is missing or is not a plain number of seconds), on every entry point, in the token refresh and in the sign-in code exchange; 5xx and transport failures to `network` (no reason of the plugin's own, the detail in the message only; the host reports transport reasons such as `timeout` and `offline`); malformed responses to `network` (detail in the message only; a plugin never throws `plugin-fault`).
 
 #### Scenario: Rate limited
 - **WHEN** fault injection makes the store answer 429 with `Retry-After: 30`

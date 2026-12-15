@@ -18,6 +18,7 @@
 // auth-required and no reason. A transport failure during refresh wipes nothing and propagates as the host made it.
 // No token appears in a log or in any error message.
 import { CLIENT_ID, STORAGE_KEYS, STORE_ORIGIN } from './keys.js';
+import { throwOnFault } from './status.js';
 
 /** Refresh when the access token has less than this left (milliseconds), so a request never starts on a dying token. */
 export const EXPIRY_SKEW_MS = 30_000;
@@ -94,11 +95,7 @@ async function refreshOnce(stale: string | null): Promise<string> {
     throw authRequired('The store no longer accepts this sign-in: sign in again');
   }
   const body = answer.body as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown } | null;
-  if (answer.status === 429) {
-    const after = Number(answer.headers['retry-after']);
-    throw new host.PluginError('rate-limited', 'The store is rate limiting token refreshes', { retryAfterSeconds: Number.isFinite(after) && after >= 0 ? Math.ceil(after) : undefined });
-  }
-  if (answer.status >= 500) throw new host.PluginError('network', 'The store failed to refresh the sign-in (status ' + answer.status + ')');
+  throwOnFault(answer, 'the token refresh'); // 429 and 5xx: the tokens stay as they are
   const access = body !== null && typeof body === 'object' ? body.access_token : undefined;
   const rotated = body !== null && typeof body === 'object' ? body.refresh_token : undefined;
   if (answer.status !== 200 || typeof access !== 'string' || access === '' || typeof rotated !== 'string' || rotated === '') {
