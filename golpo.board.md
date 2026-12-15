@@ -3756,7 +3756,7 @@ depends: PLY-312, PLY-313, PLY-303, PLY-304, PLY-305, PLY-204, PLY-211, PLY-207,
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, integration
-updated: 2026-12-10T06:45:31Z
+updated: 2026-12-15T22:25:27Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.3. Model tier: sonnet.
 
@@ -3770,6 +3770,7 @@ Log:
 - 2026-12-10T06:45:26Z ply-603: checked acceptance item 2
 - 2026-12-10T06:45:27Z ply-603: Script ready: docs/first-device-test.md rewritten as 17 ordered sections, 162 steps (commit 7bcc4d4 on worktree-agent-ab624e98f26c30694, merge 946b599). make check, make build-android-host and make test-tools-android pass. WAITING ON OWNER: run on the Tab S8, fill tables and results summary; lead then files failed steps as tasks. Item 1 left unticked, task not done.
 - 2026-12-10T06:45:31Z ply-603: released
+- 2026-12-15T22:25:27Z lead: owner, 2026-12-15: sections 1-10 of docs/first-device-test.md pass on the Tab S8 (build installed 22:39). Two findings: (1) import is slow because files are copied (picker cache copy plus library copy), owner proposes using the file where it is; (2) a folder of mp3 parts cannot be added as one book (known gap: core folder import exists as LIB-207, no Android entry point). Sections 11-17 continue 2026-12-16.
 
 ### PLY-701 Write `features/audio-output/*.feature` for the requirements from "Supported outputs" to "Automatic route changes" (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions and a fake Cast client (the fake route source comes from 2.6)
 status: backlog
@@ -9740,30 +9741,44 @@ Log:
 - 2026-12-15T22:00:25Z lead: done
 
 ### REF-727 Document publishing as `manifest.json` plus bundle (hash, relative bundle name, link and repository forms, unverified when unsigned, store builds excluded) in the publishing guide with tested `pack --unpacked` samples
-status: backlog
+status: done
 depends: REF-726, REF-718, REF-119
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T22:19:46Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.27. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/publishing passes
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:docs -- guides/publishing passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T22:19:45Z ref-727: checked acceptance item 1
+- 2026-12-15T22:19:45Z ref-727: checked acceptance item 2
+- 2026-12-15T22:19:46Z ref-727: publishing as two plain files, tested samples (REF-727, REF-728)
+- 2026-12-15T22:19:46Z ref-727: done
 
 ### REF-728 Turn the two-plain-files @plugin-author-docs step green
-status: backlog
+status: done
 depends: REF-727
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T22:19:46Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.28. Model tier: haiku.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, the scenario green
-- [ ] `make check` passes
+- [x] make bdd shows, with their `@wip` tags removed, the scenario green
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T22:19:46Z ref-728: checked acceptance item 1
+- 2026-12-15T22:19:46Z ref-728: checked acceptance item 2
+- 2026-12-15T22:19:46Z ref-728: publishing as two plain files, tested samples (REF-727, REF-728)
+- 2026-12-15T22:19:46Z ref-728: done
 
 ## add-companion-texts
 
