@@ -39,6 +39,7 @@ fails to match. The plugin must send exactly these shapes:
   `tools/test/support/mock-store-plugin.js`, `sessionOf`).
 - The `code_verifier` of an exchange is `[REDACTED]` (the plugin draws its own).
 - The licence `key` is the fixed fake `ERERERERERERERERERERERERERERERERERERERERERE=` (32 bytes of 0x11).
+  The keys and IVs in licence.json belong to the mock store's seed data and are test-only by construction: they protect only the store's generated sample audio.
 - Every URL signature (`sig=`) is the fixed fake `FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAK` (43 characters).
 - The host is `mock-store.golpo.test` (the service's port is dropped).
 - Kept real: sizes, digests, IVs, `expires` values, purchase ids and times. Times are real values of the

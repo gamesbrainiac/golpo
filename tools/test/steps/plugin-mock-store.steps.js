@@ -563,8 +563,7 @@ Then(/^the descriptor carries the files, digests, chapters, key, IVs and expiry$
   assert.equal(d.files.length, licence.files.length, 'one file per chapter');
   d.files.forEach((f, i) => {
     const l = licence.files[i];
-    assert.equal(f.url, l.url);
-    assert.ok(f.url.startsWith('https://'));
+    assert.equal(f.url, `https://${STORE_HOST}${l.url}`, 'the licence gives a path on the store; the descriptor an https address');
     assert.equal(new URL(f.url).hostname, STORE_HOST);
     assert.equal(f.sizeBytes, l.sizeBytes);
     assert.match(f.sha256, /^[0-9a-f]{64}$/, 'the digest of the ciphertext');
