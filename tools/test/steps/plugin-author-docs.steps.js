@@ -813,7 +813,8 @@ Then(/^its first use links to the glossary entry$/, function () {
     assert.equal(headings.filter((h) => h === term.toLowerCase()).length, 1, `the glossary must define "${term}" exactly once`);
   }
   for (const page of guides) {
-    const body = prose(readFileSync(page, 'utf8')).split('\n').filter((l) => !/^#{1,6}\s/.test(l)).join('\n');
+    // Headings and table rows are not prose: a term there is not its first use (spec: plain-language style and glossary).
+    const body = prose(readFileSync(page, 'utf8')).split('\n').filter((l) => !/^#{1,6}\s/.test(l) && !/^\s*\|/.test(l)).join('\n');
     const links = [...body.matchAll(/\[([^\]]*)\]\(([^)\s]+)\)/g)].map((m) => ({ from: m.index, to: m.index + m[0].length, target: m[2] }));
     for (const term of CASES.glossaryTerms) {
       const first = new RegExp(`\\b${term.replace(/ /g, '\\s+')}s?\\b`, 'i').exec(body);

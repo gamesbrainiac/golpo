@@ -5,9 +5,9 @@ targets: "1.0"
 
 # Metadata guide
 
-This guide shows you how to write a [plugin](glossary.md) with the `metadata` [capability](glossary.md). The [manifest](glossary.md) declares the capability. The capability needs one [entry point](glossary.md): `lookupMetadata`.
+This guide shows you how to write a [plugin](glossary.md#plugin) with the `metadata` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs one [entry point](glossary.md#entry-point): `lookupMetadata`.
 
-The guide targets [host API](glossary.md) 1.0. It builds one small plugin, included from `examples/metadata/`, and explains each part. The example follows the first-party Open Library plugin in `plugins/org.golpo.openlibrary/`. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.0. It builds one small plugin, included from `examples/metadata/`, and explains each part. The example follows the first-party Open Library plugin in `plugins/org.golpo.openlibrary/`. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [host-api.md](../reference/host-api.md).
 
@@ -54,7 +54,7 @@ A candidate is an item with the details fields and a confidence. These fields ar
 | `coverUrl` | string | Optional. The cover lookup field. HTTPS, printable ASCII, at most 2048 characters, no user name or password, default port. |
 | `availability` | see below | Required, even though a metadata plugin gives no download. |
 
-`availability` is `'free'`, `'owned'`, or `{ credits: n }` for a cost in [credits](glossary.md). A metadata plugin cannot say what a title costs in a store, so the example and the Open Library plugin always return `'free'`.
+`availability` is `'free'`, `'owned'`, or `{ credits: n }` for a cost in [credits](glossary.md#credit). A metadata plugin cannot say what a title costs in a store, so the example and the Open Library plugin always return `'free'`.
 
 These optional fields describe the book. A bad value drops that field alone and the candidate stays:
 
@@ -183,7 +183,7 @@ A reason you set on `rate-limited` or `network` is dropped. A retry hint on any 
 
 ### Limiting the load on the source
 
-The [sandbox](glossary.md) has no timers and the host does not space your calls. A plugin cannot wait and try again. You limit the load on the source in three ways:
+The [sandbox](glossary.md#sandbox) has no timers and the host does not space your calls. A plugin cannot wait and try again. You limit the load on the source in three ways:
 
 - Cap the requests of one call. The example sends at most 2. Count them and throw `network` when a third would be needed.
 - Cache answers in `host.storage`, so a repeat of a lookup does not send a request.
@@ -212,7 +212,7 @@ The checks need sample data. `conformance.json` beside the manifest holds it: th
 
 <!-- include: ../examples/metadata/conformance.json -->
 
-It sends three queries: one with a valid ISBN, one with only a title and authors, and one with an ISBN that the catalogue does not know. Each `host.fetch` request must have a fixture in `fixtures/`, or the call fails. The file `fixtures/catalogue.json` answers every request in the conformance file. It includes a 429 with `Retry-After: 30` for the title "Busy" and a 500 for the title "Broken".
+It sends three queries. The first has a valid ISBN. The second has only a title and authors. The third has an ISBN that the catalogue does not know. Each `host.fetch` request must have a fixture in `fixtures/`, or the call fails. The file `fixtures/catalogue.json` answers every request in the conformance file. It includes a 429 with `Retry-After: 30` for the title "Busy" and a 500 for the title "Broken".
 
 The conformance suite cannot check everything. It judges only the calls that `conformance.json` and the fixtures reach. It cannot check the confidence you chose, what you send, or the age of a cache entry. Write your own tests for the rest.
 

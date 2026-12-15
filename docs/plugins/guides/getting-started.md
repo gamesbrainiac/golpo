@@ -5,7 +5,7 @@ targets: "1.0"
 
 # Getting started
 
-This tutorial takes you from an empty folder to a signed search plugin. You install the plugin SDK, create a project with `golpo-plugin init`, read its `search` entry point, test it, build it, make a signing key, pack and sign the package, and verify it.
+This tutorial takes you from an empty folder to a signed search [plugin](glossary.md#plugin). You install the plugin SDK and create a project with `golpo-plugin init`. Then you read its `search` [entry point](glossary.md#entry-point), test it, build it, make a signing key, pack and sign the package, and verify it.
 
 Every command below is a real command, and the output under it is real output. The tutorial check runs each command in order in a clean folder, with no network, and compares the output with the page. The sample store's answers come from `fixtures/`, never from the network. Run the commands in order in one terminal.
 
@@ -13,7 +13,7 @@ You need Node.js 22.13 or newer and a checkout of the Golpo repository.
 
 ## How to read the output
 
-The check compares each command's output with the block under it, line by line. It makes two changes first. It shows the folder you work in as `<work>`, and it ignores white space at the end of a line. A line with `{{name}}` in it matches any text at that place, for a value that differs on each run, such as a time or a key id. Your paths and keys will differ from the ones shown.
+The check compares each command's output with the block under it, line by line. It makes two changes first. It shows the folder you work in as `<work>`, and it ignores white space at the end of a line. A line with `{{name}}` in it matches any text at that place. It is for a value that differs on each run, such as a time or a key id. Your paths and keys will differ from the ones shown.
 
 ## 1. Install the SDK
 
@@ -79,7 +79,7 @@ npx golpo-plugin --version
 
 ## 3. Implement search
 
-The project already has a working `search` entry point in `src/index.ts`. It asks the store for the query, turns a store answer that is not HTTP 200 into a `plugin-fault` error, and maps each result to a book item.
+The project already has a working `search` entry point in `src/index.ts`. It asks the store for the query. It turns a store answer that is not HTTP 200 into a `plugin-fault` error, and maps each result to a book item.
 
 ```sh run
 sed -n '/async search/,/^    },/p' src/index.ts
@@ -107,7 +107,7 @@ npx golpo-plugin validate
 <work>/books/manifest.json: valid (org.example.books 0.1.0)
 ```
 
-`validate` checks `manifest.json` with the rules of the app. Exit code 0 means the manifest is valid.
+`validate` checks `manifest.json` with the rules of the app. Exit code 0 means the [manifest](glossary.md#manifest) is valid.
 
 ## 5. Build the bundle
 
@@ -153,7 +153,7 @@ search
 Conformant: 9 passed, 0 failed, 0 skipped, 0 warnings
 ```
 
-The suite runs your bundle in the same sandbox as the app. It answers every `host.fetch` call from `fixtures/` and runs the sample query in `conformance.json`. Each check prints PASS or FAIL. Exit code 0 means every check passed.
+The suite runs your bundle in the same [sandbox](glossary.md#sandbox) as the app. It answers every `host.fetch` call from `fixtures/` and runs the sample query in `conformance.json`. Each check prints PASS or FAIL. Exit code 0 means every check passed.
 
 ## 7. Make a signing key
 
@@ -212,13 +212,13 @@ npx golpo-plugin verify org.example.books-0.1.0.golpo
   bundle: plugin.js, 5818 bytes, sha256 {{sha256}}
 ```
 
-`verify` checks the package the way the app does. Exit code 0 means the app would accept it. The app gives the first-party trust level only to keys in its own keyring, so your plugin installs as unverified. This is correct for a plugin you sign yourself. See [security](security.md) for what the user sees.
+`verify` checks the package the way the app does. Exit code 0 means the app would accept it. The app gives the first-party [trust level](glossary.md#trust-level) only to keys in its own keyring, so your plugin installs as unverified. This is correct for a plugin you sign yourself. See [security](security.md) for what the user sees.
 
 ## 10. Install it in the app
 
 This step is not available yet. The app's Plugins screens do not install from a file or a link in this version, and they say that plugins are not available. There is no screen to show.
 
-When the plugin management feature of the app ships, you will install the package you made in step 8 in one of the ways in [publishing](publishing.md#distributing-without-a-registry): open the `.golpo` file, or paste the address of a release or a link. The app checks the hash, the signature and the manifest rules again, then asks the user to confirm the permissions your manifest declares. Until then you can test the plugin with the commands above.
+When the plugin management feature of the app ships, you will install the package you made in step 8. You can do it in one of the ways in [publishing](publishing.md#distributing-without-a-registry): open the `.golpo` file, or paste the address of a release or a link. The app checks the hash, the signature and the manifest rules again, then asks the user to confirm the permissions your manifest declares. Until then you can test the plugin with the commands above.
 
 ## Next steps
 

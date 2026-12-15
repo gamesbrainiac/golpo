@@ -5,9 +5,9 @@ targets: "1.0"
 
 # Search guide
 
-This guide shows you how to write a [plugin](glossary.md) with the `search` [capability](glossary.md). The [manifest](glossary.md) declares the capability. The capability needs two [entry points](glossary.md): `search` and `getDetails`.
+This guide shows you how to write a [plugin](glossary.md#plugin) with the `search` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs two [entry points](glossary.md#entry-point): `search` and `getDetails`.
 
-The guide targets [host API](glossary.md) 1.0. It builds one small plugin, included from `examples/search/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.0. It builds one small plugin, included from `examples/search/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [host-api.md](../reference/host-api.md).
 
@@ -57,7 +57,7 @@ Each item has these fields:
 | `coverUrl` | string | Optional. HTTPS, printable ASCII, at most 2048 characters, no user name or password, default port. |
 | `availability` | see below | Required. What the title costs the user. |
 
-`availability` is `'free'`, `'owned'`, or `{ credits: n }` where `n` is a whole number from 1 to 1000. A [credit](glossary.md) is the unit that a title can cost. A price in money is not supported: an object with a `price` key drops the item.
+`availability` is `'free'`, `'owned'`, or `{ credits: n }` where `n` is a whole number from 1 to 1000. A [credit](glossary.md#credit) is the unit that a title can cost. A price in money is not supported: an object with a `price` key drops the item.
 
 The host drops an item that has a bad required field. It logs one warning for the whole page, and it does not count as a fault. A bad optional field is dropped alone, and the item stays. The `null` value counts as a field that is left out.
 
@@ -167,7 +167,7 @@ A reason you set on `rate-limited` or `network` is dropped. A retry hint on any 
 
 ### Limiting the load on the store
 
-The [sandbox](glossary.md) has no timers and the host does not space your calls. A plugin cannot wait and try again. You limit the load on the store in three ways:
+The [sandbox](glossary.md#sandbox) has no timers and the host does not space your calls. A plugin cannot wait and try again. You limit the load on the store in three ways:
 
 - Cap the requests of one call. The example makes one request per call. If you need more, count them and stop at a fixed number.
 - Cache answers in `host.storage`, so a repeat of a query does not send a request.

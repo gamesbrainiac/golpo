@@ -9,27 +9,47 @@ This page defines the terms that the plugin docs use. Each term has one meaning.
 
 ## Terms of art
 
-**Plugin.** A package that the app installs. A plugin has a manifest, a bundle, an optional icon and an optional signature. The app runs the plugin code in the sandbox.
+### Plugin
 
-**Capability.** A named ability that a plugin declares in its manifest. The capabilities of host API 1.0 are `search`, `source`, `account`, `metadata`, `progress-sync` and `texts`. The host calls only the entry points of the capabilities that you declare.
+A package that the app installs. A plugin has a manifest, a bundle, an optional icon and an optional signature. The app runs the plugin code in the sandbox.
 
-**Manifest.** The file `manifest.json`, one JSON object. It declares the plugin's id, name, version, author, host API version, capabilities, permissions, bundle and icon. `golpo-plugin validate` checks it.
+### Capability
 
-**Descriptor.** An object that a plugin returns to tell the host where a file is and how to get it. A download descriptor comes from `getDownload`. A text descriptor comes from `getTextDownload`. The host checks a descriptor before any transfer starts.
+A named ability that a plugin declares in its manifest. The capabilities of host API 1.0 are `search`, `source`, `account`, `metadata`, `progress-sync` and `texts`. The host calls only the entry points of the capabilities that you declare.
 
-**Host API.** The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.0. A plugin declares the version it uses in `apiVersion`.
+### Manifest
+
+The file `manifest.json`, one JSON object. It declares the plugin's id, name, version, author, host API version, capabilities, permissions, bundle and icon. `golpo-plugin validate` checks it.
+
+### Descriptor
+
+An object that a plugin returns to tell the host where a file is and how to get it. A download descriptor comes from `getDownload`. A text descriptor comes from `getTextDownload`. The host checks a descriptor before any transfer starts.
+
+### Host API
+
+The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.0. A plugin declares the version it uses in `apiVersion`.
 
 **Host object.** The object named `host` that a plugin uses to reach the network, storage, settings, the log and the sign-in sheet. Each member needs a grant from the manifest. A member that is not granted does not exist.
 
-**Sandbox.** The engine that runs plugin code, with limits on CPU time, memory and the size of values. A plugin reaches the outside world only through the host object. The limits are listed in the limits reference.
+### Sandbox
 
-**Trust level.** How the app classifies an installed package, based on its signature. Golpo has two trust levels: `first-party` and `unverified`. Only a package that a first-party key signed is `first-party`. Every other package is `unverified`.
+The engine that runs plugin code, with limits on CPU time, memory and the size of values. A plugin reaches the outside world only through the host object. The limits are listed in the limits reference.
 
-**Entry point.** An exported async function that the host calls. Each capability requires its own entry points. For example, `search` and `getDetails` belong to the `search` capability.
+### Trust level
 
-**Credit.** The unit that a title can cost. A title that costs credits has a whole number of them, from 1 to 1000. Golpo does not support a price in money. The `acquire` entry point obtains a title for the cost that the user confirmed.
+How the app classifies an installed package, based on its signature. Golpo has two trust levels: `first-party` and `unverified`. Only a package that a first-party key signed is `first-party`. Every other package is `unverified`.
 
-**Content key.** The key and the initialisation values that decrypt a downloaded file. A content key has a scheme, such as `aes-256-ctr`, and base64 values of the length that the scheme needs. The host registers the values as secrets.
+### Entry point
+
+An exported async function that the host calls. Each capability requires its own entry points. For example, `search` and `getDetails` belong to the `search` capability.
+
+### Credit
+
+The unit that a title can cost. A title that costs credits has a whole number of them, from 1 to 1000. Golpo does not support a price in money. The `acquire` entry point obtains a title for the cost that the user confirmed.
+
+### Content key
+
+The key and the initialisation values that decrypt a downloaded file. A content key has a scheme, such as `aes-256-ctr`, and base64 values of the length that the scheme needs. The host registers the values as secrets.
 
 ## Other terms
 

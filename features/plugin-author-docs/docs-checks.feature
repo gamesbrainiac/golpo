@@ -39,13 +39,11 @@ Feature: Documentation quality checks
     When a page links to a missing page or anchor
     Then the link check fails naming the page and the link
 
-  @wip @REF-722
   Scenario: Style violation
     Given the plugin author documentation source
     When a page contains a sentence over the configured length limit
     Then the style lint reports the page and sentence
 
-  @wip @REF-722
   Scenario: Term defined once
     Given the plugin author documentation source
     When a guide uses a glossary term

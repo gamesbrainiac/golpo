@@ -5,9 +5,9 @@ targets: "1.0"
 
 # Progress-sync guide
 
-This guide shows you how to write a [plugin](glossary.md) with the `progress-sync` [capability](glossary.md). The [manifest](glossary.md) declares the capability. The capability needs two [entry points](glossary.md): `pushProgress` and `pullProgress`.
+This guide shows you how to write a [plugin](glossary.md#plugin) with the `progress-sync` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs two [entry points](glossary.md#entry-point): `pushProgress` and `pullProgress`.
 
-The guide targets [host API](glossary.md) 1.0. It builds one small plugin, included from `examples/progress-sync/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.0. It builds one small plugin, included from `examples/progress-sync/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 
@@ -187,7 +187,7 @@ Do not throw `plugin-fault` or any value that is not a `host.PluginError`. The h
 
 A reason you set on `rate-limited` or `network` is dropped. A retry hint on any code except `rate-limited` is ignored.
 
-The [sandbox](glossary.md) has no timers, and the host does not space your calls. A plugin cannot wait and try again. Send one request per call, as the example does, and let the host decide when to sync again.
+The [sandbox](glossary.md#sandbox) has no timers, and the host does not space your calls. A plugin cannot wait and try again. Send one request per call, as the example does, and let the host decide when to sync again.
 
 ## Testing with the harness
 

@@ -5,9 +5,9 @@ targets: "1.0"
 
 # Publishing a plugin
 
-This guide takes a finished plugin to your listeners. It covers the package, the signing key, versions, API version compatibility, updates and where to host the package. It ends with a review checklist you can run before each release.
+This guide takes a finished [plugin](glossary.md#plugin) to your listeners. It covers the package, the signing key, versions, API version compatibility, updates and where to host the package. It ends with a review checklist you can run before each release.
 
-There is no plugin registry in v1. You publish from your own repository or web address, and listeners paste that address into Golpo. Every command here is `golpo-plugin`, the CLI of the plugin SDK. The CLI is not on your `PATH` until the SDK is installed, so use the `scripts` that `golpo-plugin init` wrote into `package.json`, or call the CLI by its path.
+There is no plugin registry in v1. You publish from your own repository or web address, and listeners paste that address into Golpo. Every command here is `golpo-plugin`, the CLI of the plugin SDK. The CLI is not on your `PATH` until the SDK is installed. Use the `scripts` that `golpo-plugin init` wrote into `package.json`, or call the CLI by its path.
 
 ## The package
 
@@ -21,7 +21,7 @@ golpo-plugin build
 golpo-plugin pack
 ```
 
-`validate` applies the app's manifest rules and exits 0 when the manifest is valid. `build` writes the bundle and its `bundle.sha256` into the manifest. `pack` writes `<id>-<version>.golpo` in the plugin folder. Use `--out <file>` to choose another name.
+`validate` applies the app's [manifest](glossary.md#manifest) rules and exits 0 when the manifest is valid. `build` writes the bundle and its `bundle.sha256` into the manifest. `pack` writes `<id>-<version>.golpo` in the plugin folder. Use `--out <file>` to choose another name.
 
 A package without a signature still packs. The command prints a warning that the app installs it as unverified. Pass `--allow-unsigned` when that is what you want.
 
@@ -61,7 +61,7 @@ golpo-plugin pack --sign --key publisher.key
 
 ### What a signature gives you
 
-A signature tells the app who published each update. It does not make your plugin first-party. Golpo gives the first-party trust level only to keys in its own keyring, which the Golpo owner holds. A plugin you sign with your own key is unverified, and so is an unsigned plugin. See [limits, permissions and trust levels](../reference/limits.md) for what the user sees at install and at sign-in for each trust level.
+A signature tells the app who published each update. It does not make your plugin first-party. Golpo gives the first-party [trust level](glossary.md#trust-level) only to keys in its own keyring, which the Golpo owner holds. A plugin you sign with your own key is unverified, and so is an unsigned plugin. See [limits, permissions and trust levels](../reference/limits.md) for what the user sees at install and at sign-in for each trust level.
 
 Your key still matters. The app pins the key of the first version that a user installs. Later updates must carry the same key. An unsigned package never replaces a signed plugin.
 
@@ -76,11 +76,11 @@ The app compares versions by semantic version precedence when it updates:
 - Build metadata after `+` does not count: `1.2.0+2` does not update `1.2.0+1`.
 - A pre-release such as `1.3.0-beta.1` ranks below `1.3.0`.
 
-Raise the major number when you remove a capability or change what the plugin does in a way that listeners will notice. Raise the minor number for a new feature. Raise the patch number for a fix.
+Raise the major number when you remove a [capability](glossary.md#capability) or change what the plugin does in a way that listeners will notice. Raise the minor number for a new feature. Raise the patch number for a fix.
 
 ## API version compatibility
 
-`apiVersion` in `manifest.json` names the host API that your plugin targets, as `major.minor`. This SDK targets `1.0`. The app accepts a plugin when its major number equals the host's major number and its minor number is not higher than the host's.
+`apiVersion` in `manifest.json` names the [host API](glossary.md#host-api) that your plugin targets, as `major.minor`. This SDK targets `1.0`. The app accepts a plugin when its major number equals the host's major number and its minor number is not higher than the host's.
 
 The app handles an incompatible plugin in two ways:
 
@@ -89,9 +89,9 @@ The app handles an incompatible plugin in two ways:
 
 A major number below the host's is `package.api-unsupported`. Both codes are in the [error reference](../reference/errors.md).
 
-`golpo-plugin validate`, `pack` and `verify` do not check `apiVersion` against the host today. The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 and the message "plugin declares API 2.0, which is newer; host supports API 1.0" when the plugin declares a newer API. Run it before every release.
+`golpo-plugin validate`, `pack` and `verify` do not check `apiVersion` against the host today. The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 and the message "plugin declares API 2.0, which is newer; host supports API 1.0". It does so when the plugin declares a newer API. Run it before every release.
 
-The entry points and host members of each API minor are in the [host API reference](../reference/host-api.md) and the [entry point reference](../reference/entry-points.md).
+The [entry points](glossary.md#entry-point) and host members of each API minor are in the [host API reference](../reference/host-api.md) and the [entry point reference](../reference/entry-points.md).
 
 ## Updating a plugin
 
@@ -100,7 +100,7 @@ An update is a package with the same `id` and a higher `version`, signed by the 
 The app refuses an update in these cases and keeps the installed version running:
 
 - The package is signed by a different key, with no valid rotation. The user sees "This update is from a different publisher".
-- The package is unsigned and the installed plugin is signed. The user sees "This update is not signed by the plugin's publisher" for an update found by a check, and "This plugin is already installed from a different publisher" for a package opened by hand.
+- The package is unsigned and the installed plugin is signed. The user sees "This update is not signed by the plugin's publisher" for an update found by a check. The user sees "This plugin is already installed from a different publisher" for a package opened by hand.
 - The version is not higher, as described in [versions](#versions).
 
 The SDK has no command that makes a key rotation statement. Treat a lost or replaced key as a break: listeners must remove the plugin and install the new one, which wipes its data. Plan your key custody to avoid it.
