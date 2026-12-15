@@ -9,6 +9,7 @@ library;
 
 import 'bookmarks_steps.dart';
 import 'library_import_steps.dart';
+import 'library_link_steps.dart';
 import 'library_organization_steps.dart';
 import 'library_persistence_steps.dart';
 import 'playback_background_steps.dart';
@@ -23,6 +24,7 @@ StepRegistry buildDomainRegistry() {
   registerPlaybackEngineSteps(registry);
   registerLibraryPersistenceSteps(registry);
   registerLibraryImportSteps(registry);
+  registerLibraryLinkSteps(registry);
   registerLibraryOrganizationSteps(registry);
   return registry;
 }

@@ -24,3 +24,11 @@ Feature: Show import progress
     And the app opens
     Then the import continues
     And the 2 finished files are not imported again
+
+  @wip
+  Scenario: Progress for a linked import
+    Given the app is running
+    When a batch of 5 linked files is being added
+    Then the progress indicator shows "chapter-3.mp3"
+    And the progress indicator shows "2 of 5"
+    And the progress indicator shows no copying step

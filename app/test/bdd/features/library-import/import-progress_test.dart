@@ -16,6 +16,8 @@ import './../../../steps/the_app_is_left.dart';
 import './../../../steps/the_app_opens.dart';
 import './../../../steps/the_import_continues.dart';
 import './../../../steps/the_finished_files_are_not_imported_again.dart';
+import './../../../steps/a_batch_of_linked_files_is_being_added.dart';
+import './../../../steps/the_progress_indicator_shows_no_copying_step.dart';
 
 void main() {
   group('''Show import progress''', () {
@@ -41,5 +43,12 @@ void main() {
       await theImportContinues(tester);
       await theFinishedFilesAreNotImportedAgain(tester, 2);
     });
+    testWidgets('''Progress for a linked import''', (tester) async {
+      await theAppIsRunning(tester);
+      await aBatchOfLinkedFilesIsBeingAdded(tester, 5);
+      await theProgressIndicatorShows(tester, 'chapter-3.mp3');
+      await theProgressIndicatorShows(tester, '2 of 5');
+      await theProgressIndicatorShowsNoCopyingStep(tester);
+    }, tags: ['wip']);
   });
 }

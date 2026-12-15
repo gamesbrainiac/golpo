@@ -12,3 +12,10 @@ Feature: Delete confirmation
     Given the library has the book "Dune"
     When the user chooses delete for "Dune" and dismisses the confirmation
     Then the row of "Dune" is still listed
+
+  @wip @LIB-320
+  Scenario: Delete confirmation for a linked book
+    Given the library has the linked book "Dune"
+    When the user chooses delete for "Dune"
+    Then the confirmation says "Dune" is removed from Golpo only and the audio file stays on the device
+    And the confirm button's screen reader label is "Remove \"Dune\" from Golpo"

@@ -19,6 +19,12 @@ Feature: Import via share sheet and open-in
     And the current tab is unchanged
 
   @wip
+  Scenario: Shared file is copied
+    Given the app is running
+    When another app shares the file "chapter.m4a" to Golpo
+    Then the audio of the book "chapter" is a copy in Golpo's storage
+
+  @wip
   Scenario: Shared file of unsupported type
     Given the app is running
     When another app shares the file "notes.pdf" to Golpo

@@ -101,7 +101,16 @@ The system SHALL let other features register their own tables and migrations in 
 - **THEN** those rows no longer exist
 
 ### Requirement: File references are relative
-The system SHALL store file locations relative to the app storage root, so that they remain valid after app updates and container path changes.
+The system SHALL store the location of a copied file relative to the app storage root, so that it remains valid after app updates and container path changes. A linked file SHALL be stored by its platform document reference (Android document URI, iOS bookmark) together with the grant that covers it, its display name, size and modified time, and never by an absolute path.
+
+#### Scenario: Linked file reference is stored
+- **WHEN** a book is linked
+- **THEN** each part stores its document reference, the covering grant, display name, size and modified time, and no absolute path
+
+#### Scenario: Books copied before linking stay copied
+- **GIVEN** a database from the schema version before linked files, holding books with parts, chapters and positions
+- **WHEN** the app with linked files launches
+- **THEN** the schema is migrated, every book, part, chapter and position is intact and every part is recorded as copied
 
 #### Scenario: Container path changes
 - **GIVEN** books were imported when the app container had one absolute path
@@ -113,7 +122,7 @@ The system SHALL store file locations relative to the app storage root, so that 
 - **THEN** it is rejected and treated as a missing file
 
 ### Requirement: Recover from missing files
-The system SHALL detect books whose files are missing on disk and give the user recovery choices without losing progress.
+The system SHALL detect books whose files are missing on disk, including linked files that were moved or deleted outside Golpo or whose access was removed, and give the user recovery choices without losing progress.
 
 #### Scenario: Missing file flagged
 - **WHEN** a book's file has been deleted outside the app
@@ -131,6 +140,23 @@ The system SHALL detect books whose files are missing on disk and give the user 
 - **WHEN** one part of a multi-file book is missing
 - **THEN** the book is flagged partial and available parts remain listed
 
+#### Scenario: Linked file moved or deleted
+- **WHEN** a linked file is moved or deleted outside Golpo
+- **THEN** the book is flagged missing and keeps its progress
+
+#### Scenario: Access to a linked file removed
+- **WHEN** Golpo's access to a linked file was removed
+- **THEN** the book is flagged missing and keeps its progress
+
+#### Scenario: Open a linked book whose access was removed
+- **GIVEN** Golpo's access to a linked book's file was removed
+- **WHEN** the book is opened for playback
+- **THEN** it is not played and the opening fails as missing files
+
+#### Scenario: Find a linked file again
+- **WHEN** the user chooses "Find the file" for a missing linked book and picks the file at its new place
+- **THEN** the book links the picked file, keeps its progress and metadata, and the access to the old place is released
+
 #### Scenario: Check does not block launch
 - **WHEN** the library holds many books
 - **THEN** the missing-file check runs in the background and the list appears immediately
@@ -146,6 +172,10 @@ The system SHALL export library data (books metadata, folders, order, positions,
 - **GIVEN** the bookmarks feature registered a backup section
 - **WHEN** the user exports
 - **THEN** the backup file contains that section beside the library data
+
+#### Scenario: Linked books are exported by reference
+- **WHEN** the user exports a library that holds a linked book
+- **THEN** the backup holds each linked part's document reference, display name, size and content hash and no audio
 
 #### Scenario: Export with an empty library
 - **WHEN** the library is empty
@@ -165,6 +195,16 @@ The system SHALL restore library data from a backup file and reconnect entries t
 #### Scenario: Restore with missing audio
 - **WHEN** a backup entry has no matching audio file
 - **THEN** the entry is restored as "File missing" with progress kept
+
+#### Scenario: Restore a linked book with access kept
+- **GIVEN** a backup holds a linked book and Golpo still holds access to its file with the same size and content
+- **WHEN** the user imports the backup
+- **THEN** the book is linked to that file again
+
+#### Scenario: Restore a linked book without access
+- **GIVEN** a backup holds a linked book and Golpo holds no access to its file
+- **WHEN** the user imports the backup
+- **THEN** the book is restored as "File missing" with progress kept
 
 #### Scenario: Merge or replace
 - **WHEN** the library is not empty

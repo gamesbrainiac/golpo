@@ -1,8 +1,9 @@
 @library-organization @domain
-Feature: Delete with file removal
-  Deleting a book removes its data and its audio files from the device.
+Feature: Delete books and folders
+  Deleting a book whose audio Golpo copied removes its data and its audio files
+  from the device. Linked books are in delete-linked.feature.
 
-  Scenario: Delete a book and its files
+  Scenario: Delete a copied book and its files
     Given the library holds the book "Dune" with progress, a bookmark and an audio file
     When the user deletes the book "Dune" and confirms
     Then the book "Dune" is no longer in the library

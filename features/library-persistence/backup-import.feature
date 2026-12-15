@@ -29,3 +29,17 @@ Feature: Import a library backup
     Given a backup of the same format version holds a section this app does not know
     When the user imports it
     Then the known data is restored, the unknown section is skipped and the user is told it was skipped
+
+  @wip @LIB-112
+  Scenario: Restore a linked book with access kept
+    Given a backup holds a book linked to the document "story.m4b"
+    And Golpo holds access to the document "story.m4b" with the same size and content
+    When the user imports the backup
+    Then the book "story" is linked to the document "story.m4b" again
+
+  @wip @LIB-112
+  Scenario: Restore a linked book without access
+    Given a backup holds a book linked to the document "story.m4b"
+    And Golpo holds no access to the document "story.m4b"
+    When the user imports the backup
+    Then the book "story" is restored as "File missing" with progress kept

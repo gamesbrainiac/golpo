@@ -11,6 +11,10 @@ import './../../../steps/the_user_picks_a_replacement_file_for_a_missing_book.da
 import './../../../steps/the_book_is_reconnected_and_keeps_its_progress_and_metadata.dart';
 import './../../../steps/the_user_chooses_to_remove_a_missing_book.dart';
 import './../../../steps/its_entry_and_progress_are_deleted.dart';
+import './../../../steps/the_library_has_the_linked_book_whose_file_is_missing.dart';
+import './../../../steps/the_user_chooses_for_and_picks_the_file_at_its_new_place.dart';
+import './../../../steps/links_the_picked_file_and_keeps_its_progress_and_metadata.dart';
+import './../../../steps/the_access_to_the_old_place_of_is_released.dart';
 
 void main() {
   group('''Recover from missing files, list row and actions''', () {
@@ -29,5 +33,15 @@ void main() {
       await theUserChoosesToRemoveAMissingBook(tester);
       await itsEntryAndProgressAreDeleted(tester);
     });
+    testWidgets('''Find a linked file again''', (tester) async {
+      await theLibraryHasTheLinkedBookWhoseFileIsMissing(tester, 'Dune');
+      await theUserChoosesForAndPicksTheFileAtItsNewPlace(
+        tester,
+        'Find the file',
+        'Dune',
+      );
+      await linksThePickedFileAndKeepsItsProgressAndMetadata(tester, 'Dune');
+      await theAccessToTheOldPlaceOfIsReleased(tester, 'Dune');
+    }, tags: ['wip']);
   });
 }

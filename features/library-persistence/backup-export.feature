@@ -16,3 +16,10 @@ Feature: Export a library backup
   Scenario: Export fails
     When writing the backup fails for lack of space
     Then the user sees an error and no partial file is left
+
+  @wip @LIB-122
+  Scenario: Linked books are exported by reference
+    Given the library holds a book linked to the document "story.m4b"
+    When the user exports the library data
+    Then the backup holds the document reference, display name, size and content hash of "story.m4b"
+    And the backup holds no audio

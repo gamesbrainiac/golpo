@@ -178,11 +178,11 @@ The system SHALL let users edit title, author and cover of a book or folder, wit
 - **WHEN** the user saves an empty title
 - **THEN** the save is refused and the title field shows an error
 
-### Requirement: Delete with file removal
-The system SHALL delete books and folders after confirmation and remove their audio files from the device. A book that is loaded in the player SHALL be unloaded first.
+### Requirement: Delete books and folders
+The system SHALL delete books and folders after confirmation. For a book whose audio Golpo copied into its storage, the audio files SHALL be removed from the device. For a linked book, Golpo SHALL remove the book from the library and release its access to the file, and SHALL NOT delete the user's file; the confirmation says so. A book that is loaded in the player SHALL be unloaded first.
 
-#### Scenario: Delete a book and its files
-- **WHEN** the user deletes a book and confirms
+#### Scenario: Delete a copied book and its files
+- **WHEN** the user deletes a book whose audio Golpo copied and confirms
 - **THEN** the book, its progress, its feature data such as bookmarks and its audio files are removed and storage is freed
 
 #### Scenario: Delete the book that is playing
@@ -201,6 +201,20 @@ The system SHALL delete books and folders after confirmation and remove their au
 #### Scenario: Delete failure
 - **WHEN** a file cannot be removed
 - **THEN** the book stays in the list and the user sees an error naming it
+
+#### Scenario: Delete a linked book keeps the file
+- **GIVEN** the library holds a linked book
+- **WHEN** the user deletes it and confirms
+- **THEN** the book, its progress and its feature data are removed, Golpo no longer holds access to its file and the file is still on the device
+
+#### Scenario: Delete confirmation for a linked book
+- **WHEN** the user chooses delete for a linked book
+- **THEN** the confirmation says the book is removed from Golpo only and the audio file stays on the device, and the confirm button's screen reader label says the same
+
+#### Scenario: Delete a folder with linked and copied books
+- **GIVEN** a folder holds one linked book and one copied book
+- **WHEN** the user deletes the folder and confirms
+- **THEN** the copied book's audio file is removed and the linked book's file is still on the device
 
 ### Requirement: Multi-select actions
 The system SHALL support selecting several items and applying move, bind, mark finished, or delete to them at once.
@@ -251,6 +265,10 @@ The system SHALL show the disk space used by each book and the total used by the
 #### Scenario: Total usage
 - **WHEN** the user opens library storage details
 - **THEN** the total and a list of books by size, largest first, are shown
+
+#### Scenario: Linked books are counted apart
+- **WHEN** the user opens library storage details and some books are linked
+- **THEN** linked books are listed as stored in the user's files and are not counted in the space Golpo uses
 
 #### Scenario: Sizes are available offline
 - **GIVEN** the device is offline

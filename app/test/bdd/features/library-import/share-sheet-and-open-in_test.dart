@@ -12,6 +12,7 @@ import './../../../steps/a_book_titled_appears_in_the_library.dart';
 import './../../../steps/the_app_is_running.dart';
 import './../../../steps/the_book_list_is_on_screen.dart';
 import './../../../steps/the_current_tab_is_unchanged.dart';
+import './../../../steps/the_audio_of_the_book_is_a_copy_in_golpos_storage.dart';
 import './../../../steps/the_library_is_unchanged.dart';
 import './../../../steps/i_see_the_message.dart';
 
@@ -29,6 +30,11 @@ void main() {
       await anotherAppSharesTheFileToGolpo(tester, 'chapter.m4a');
       await aBookTitledAppearsInTheLibrary(tester, 'chapter');
       await theCurrentTabIsUnchanged(tester);
+    }, tags: ['wip']);
+    testWidgets('''Shared file is copied''', (tester) async {
+      await theAppIsRunning(tester);
+      await anotherAppSharesTheFileToGolpo(tester, 'chapter.m4a');
+      await theAudioOfTheBookIsACopyInGolposStorage(tester, 'chapter');
     }, tags: ['wip']);
     testWidgets('''Shared file of unsupported type''', (tester) async {
       await theAppIsRunning(tester);
