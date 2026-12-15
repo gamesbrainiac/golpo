@@ -1,6 +1,7 @@
 // ISBN handling for the Open Library lookup (REF-303): checksum validation of ISBN-10 and ISBN-13, and the
 // edition lookup by ISBN.
 import type { MetadataCandidate, MetadataQuery } from '@golpo/plugin-sdk/entry-points';
+import { editionFields } from './fields.js';
 
 /** The ISBN as bare digits (a final X kept, in upper case), or `undefined` when it is not an ISBN with a correct check digit. */
 export function normalizeIsbn(text: string | undefined): string | undefined {
@@ -38,8 +39,26 @@ export async function lookupByIsbn(query: MetadataQuery): Promise<MetadataCandid
     return undefined;
   }
   if (typeof edition !== 'object' || edition === null) return undefined;
-  const { key, title } = edition as { key?: unknown; title?: unknown };
+  const { key, title, works } = edition as { key?: unknown; title?: unknown; works?: unknown };
   if (typeof title !== 'string' || title === '') return undefined;
   const id = typeof key === 'string' && key !== '' ? key.replace(/^\/books\//, '') : isbn;
-  return { id, title, authors: [...query.authors], availability: 'free', confidence: 1 };
+  const work = await readWork(works);
+  return { id, title, authors: [...query.authors], availability: 'free', confidence: 1, ...editionFields(edition as Record<string, unknown>, work, isbn) };
+}
+
+/**
+ * The edition's work record, which carries the description. This is the second and last request of a lookup (the
+ * spec allows 2), so it is never retried; any failure leaves the candidate without a description.
+ */
+async function readWork(works: unknown): Promise<Record<string, unknown> | undefined> {
+  const key = Array.isArray(works) ? (works[0] as { key?: unknown } | undefined)?.key : undefined;
+  if (typeof key !== 'string' || !/^\/works\/OL\w+W$/.test(key)) return undefined;
+  try {
+    const res = await host.fetch(`https://openlibrary.org${key}.json`, { responseType: 'text' });
+    if (res.status !== 200) return undefined;
+    const work: unknown = JSON.parse(res.body);
+    return typeof work === 'object' && work !== null ? (work as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
 }

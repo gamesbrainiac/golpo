@@ -1,7 +1,8 @@
 // Title and author lookup of the Open Library plugin (REF-304): the search request, the deterministic confidence
-// (design D7), the ordering and the 10-candidate cap. Candidate fields beyond id, title and authors, and covers,
-// are REF-305; mapping rate limits, server errors and offline is REF-306 (the `network` throw below is its seam).
+// (design D7), the ordering and the 10-candidate cap. Candidate fields beyond id, title and authors are in fields.ts (REF-305);
+// mapping rate limits, server errors and offline is REF-306 (the `network` throw below is its seam).
 import type { MetadataCandidate, MetadataQuery } from '@golpo/plugin-sdk/entry-points';
+import { searchDocFields } from './fields.js';
 
 const MAX_CANDIDATES = 10;
 /** Only an ISBN match reaches 1, so a text match is clamped below it. */
@@ -82,7 +83,7 @@ export async function lookupByText(query: MetadataQuery): Promise<readonly Metad
     if (id === '' || seen.has(id)) continue;
     seen.add(id);
     const authors = Array.isArray(names) ? names.filter((n): n is string => typeof n === 'string') : [];
-    found.push({ id, title, authors, availability: 'free', confidence: textConfidence(query, title, authors) });
+    found.push({ id, title, authors, availability: 'free', confidence: textConfidence(query, title, authors), ...searchDocFields(doc) });
   }
   // Array sort is stable: equal confidence keeps Open Library's own order, so the same response gives the same list.
   return found.sort((a, b) => b.confidence - a.confidence).slice(0, MAX_CANDIDATES);
