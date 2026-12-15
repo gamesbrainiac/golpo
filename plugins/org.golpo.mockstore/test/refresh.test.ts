@@ -1,6 +1,7 @@
 // Token refresh of the mock store plugin (REF-505), run in the SDK's MockHost with its clock and the recorded
-// fixtures (refresh.json, account.json, library.json): no network. The entry points come from test/refresh-entry.ts,
-// a test-only plugin that sends authorised requests through src/tokens.ts.
+// fixtures (refresh.json, account.json, library.json, details.json): no network. The entry points are the plugin's
+// own (src/index.ts): getAccount sends one authorised request, getDetails of a signed-in user sends two at once
+// (account and library) next to the public title request.
 // Synthetic inline fixtures (not in the recorded files): a retry that is still 401, a 503 and a timeout on the
 // refresh, an answer without tokens.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -17,7 +18,7 @@ const STORE = 'https://mock-store.golpo.test';
 
 let bundle: string;
 beforeAll(async () => {
-  const built = await bundlePlugin({ projectDir: DIR, entry: join(DIR, 'test/refresh-entry.ts') });
+  const built = await bundlePlugin({ projectDir: DIR, entry: join(DIR, 'src/index.ts') });
   expect(built.problems).toEqual([]);
   bundle = built.code ?? '';
 });
@@ -77,7 +78,7 @@ async function fault(promise: Promise<unknown>): Promise<{ code?: string; reason
   return { ...(t ?? {}), message: t?.message ?? (error as PluginFault).detail };
 }
 
-const ACCOUNT = { displayName: 'Reader Seed', credits: 3, ownedCount: 0 };
+const ACCOUNT = { signedIn: true, displayName: 'Reader Seed', creditBalance: 3, ownedCount: 0 };
 const ALL_KEYS = Object.values(STORAGE_KEYS);
 
 describe('expired access token', () => {
@@ -135,16 +136,17 @@ describe('rotation safety', () => {
 describe('concurrent calls', () => {
   it('sends one refresh request for a burst that finds the token expired, and both requests succeed', async () => {
     const t = await start({ access: 'access-refresh-burst', refresh: 'refresh-refresh-burst', expiresIn: -1 });
-    expect(await t.engine.call('getDetails', [])).toEqual([200, 200]);
+    expect(await t.engine.call('getDetails', ['moby-dick'])).toMatchObject({ id: 'moby-dick', acquireMethods: ['credit'] });
     expect(t.refreshes()).toHaveLength(1);
-    expect(t.requests().filter((r) => r.startsWith('GET')).sort()).toEqual(['GET /v1/account', 'GET /v1/library']);
+    expect(t.requests().filter((r) => r.startsWith('GET')).sort()).toEqual(['GET /v1/account', 'GET /v1/library', 'GET /v1/titles/moby-dick?marketplace=us']);
   });
 
   it('sends one refresh request for a burst that is answered 401, and retries both requests once', async () => {
     const t = await start({ access: 'access-refresh-burst', refresh: 'refresh-refresh-burst', expiresIn: 600_000 });
-    expect(await t.engine.call('getDetails', [])).toEqual([200, 200]);
+    expect(await t.engine.call('getDetails', ['moby-dick'])).toMatchObject({ id: 'moby-dick', acquireMethods: ['credit'] });
     expect(t.refreshes()).toHaveLength(1);
-    expect(t.requests().filter((r) => r.startsWith('GET'))).toHaveLength(4);
+    // The public title request, and the account and library requests twice each (401, then the retry).
+    expect(t.requests().filter((r) => r.startsWith('GET') && !r.includes('/v1/titles'))).toHaveLength(4);
   });
 
   it('clears the in-flight promise when the refresh fails, so the next call tries again', async () => {
@@ -168,9 +170,9 @@ describe('revoked refresh token', () => {
     expect(f.reason).toBeUndefined();
     expect(t.host.secureStorage!.snapshot()).toEqual({});
     expect(t.refreshes()).toHaveLength(1);
-    // Signed out now: no more requests at all.
+    // Signed out now: getAccount answers signedIn: false with no more requests at all.
     const before = t.requests().length;
-    expect((await fault(t.engine.call('getAccount', []))).code).toBe('auth-required');
+    expect(await t.engine.call('getAccount', [])).toEqual({ signedIn: false });
     expect(t.requests()).toHaveLength(before);
   });
 
@@ -214,11 +216,10 @@ describe('failures that keep the tokens', () => {
 });
 
 describe('auth-required', () => {
-  it('is raised with no request at all when signed out', async () => {
+  it('sends no request at all when signed out (the token manager is never reached)', async () => {
+    // getAccount itself answers signedIn: false when signed out; the token manager still refuses to send a request.
     const t = await start({ access: null, refresh: null, expiresIn: null });
-    const f = await fault(t.engine.call('getAccount', []));
-    expect(f.code).toBe('auth-required');
-    expect(f.reason).toBeUndefined();
+    expect(await t.engine.call('getAccount', [])).toEqual({ signedIn: false });
     expect(t.requests()).toEqual([]);
   });
 

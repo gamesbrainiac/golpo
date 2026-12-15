@@ -14,7 +14,6 @@ Feature: Token refresh
     When the refresh answers invalid_grant
     Then the plugin clears its tokens and rejects with "auth-required" and the host shows "Sign in again"
 
-  @wip @REF-505
   Scenario: Concurrent calls refresh once
     Given the mock store plugin is loaded on the harness
     When two entry-point calls find the token expired at the same time
