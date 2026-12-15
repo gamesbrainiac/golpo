@@ -8911,23 +8911,27 @@ Log:
 - 2026-12-15T20:43:24Z ref-508: done
 
 ### REF-509 Implement `acquire` reading `confirmationToken` from its third argument as idempotency key, the missing-token fault and library check before a retry
-status: doing
+status: done
 agent: ref-509
-lease: 2026-12-15T21:32:36Z
 depends: REF-508
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-15T20:47:36Z
+updated: 2026-12-15T21:03:07Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.9. Model tier: opus.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/acquire.test.ts passes credit, insufficient-credits, missing-token and retry-after-network-failure cases
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/acquire.test.ts passes credit, insufficient-credits, missing-token and retry-after-network-failure cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T20:47:36Z ref-509: claimed
+- 2026-12-15T20:56:53Z ref-509: heartbeat
+- 2026-12-15T21:03:06Z ref-509: checked acceptance item 1
+- 2026-12-15T21:03:07Z ref-509: checked acceptance item 2
+- 2026-12-15T21:03:07Z ref-509: acquire: token as Idempotency-Key, ownership check per new token, one purchase per call, unknown outcome is network; missing token, non-credit and insufficient credits are not-entitled (commit 7327ab8)
+- 2026-12-15T21:03:07Z ref-509: done
 
 ### REF-510 Implement `getDownload` mapping the licence to files, digests, chapters, `contentKey`, `expiresAt` and fresh URLs after expiry, with key-free logging
 status: backlog
