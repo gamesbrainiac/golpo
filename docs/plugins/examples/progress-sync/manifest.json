@@ -1,0 +1,23 @@
+{
+  "id": "org.example.progresssync",
+  "name": "Example Progress Sync",
+  "version": "0.1.0",
+  "author": {
+    "name": "Your Name"
+  },
+  "description": "The worked example of the progress-sync guide: saves reading positions with a sample sync service.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "progress-sync"
+  ],
+  "permissions": {
+    "network": [
+      "sync.example.org"
+    ],
+    "secureStorage": false
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": "8581104b0fbd089ee6fe36d934993c6879ac77fc2f9fcd851b46699910322dc7"
+  }
+}

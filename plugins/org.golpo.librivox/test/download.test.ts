@@ -34,7 +34,6 @@ async function load(fixtures?: Fixture[]) {
   const host = new MockHost({ manifest: MANIFEST, onLog: (e) => logs.push(e), ...(fixtures === undefined ? { fixturesDir: join(DIR, 'fixtures') } : { fixtures }) });
   const engine = await host.load(bundle, { entryPoints: ['search', 'getDetails', 'getDownload'] });
   open.push(engine);
-  host.clock.advance(1000);
   const urls = () => host.calls.filter((c) => c.member === 'fetch').map((c) => String(c.args[0]));
   return { host, logs, urls, download: async (id: string): Promise<any> => engine.call('getDownload', [id]) };
 }
@@ -73,13 +72,25 @@ describe('getDownload with the recorded fixtures', () => {
     expect(urls()).toEqual([`${FEED}&id=56`, 'https://archive.org/metadata/secret_garden_librivox']);
   });
 
-  it('omits the size of one file and logs a warning', async () => {
-    const { download, logs } = await load();
-    const dl = await download('10001');
-    const unsized = dl.files.filter((f: any) => !('sizeBytes' in f));
-    expect(unsized).toHaveLength(1);
-    expect(dl.files).toHaveLength(12);
-    expect(logs.some((l: any) => l.level === 'warn')).toBe(true);
+  it('rejects with not-entitled, naming the file, when one file has no known size', async () => {
+    const { download } = await load();
+    const fault = await failure(download('10001'));
+    expect(fault.thrown?.code).toBe('not-entitled');
+    expect(fault.thrown?.reason).toBeUndefined();
+    expect(fault.message).toMatch(/no known size/);
+  });
+
+  it.each([['0'], ['abc'], [undefined]])('rejects a file whose listed size is %s', async (size) => {
+    const { download } = await load(
+      inline([
+        [`${FEED}&id=77`, 200, book([section(1)])],
+        ['https://archive.org/metadata/t_librivox', 200, meta([size === undefined ? { name: 't_01_x_64kb.mp3', format: '64Kbps MP3' } : mp3(1, size)])],
+      ]),
+    );
+    const fault = await failure(download('77'));
+    expect(fault.thrown?.code).toBe('not-entitled');
+    expect(fault.thrown?.reason).toBeUndefined();
+    expect(fault.message).toMatch(/no known size/);
   });
 
   it('rejects with not-entitled, naming the incomplete recording, when a section has no file', async () => {

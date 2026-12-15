@@ -50,7 +50,7 @@ function place(sample: Sample, index: number | undefined): Problem {
   return { label: fence.label, line: at, message: suffix };
 }
 
-function matches(page: string, filter: string): boolean {
+export function matches(page: string, filter: string): boolean {
   const want = filter.replace(/\\/g, '/').replace(/^\.?\//, '').replace(/\.md$/, '').replace(/\/$/, '');
   const name = page.replace(/\.md$/, '');
   return name === want || name.startsWith(`${want}/`);

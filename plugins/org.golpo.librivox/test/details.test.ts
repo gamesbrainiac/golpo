@@ -30,7 +30,6 @@ async function load(fixtures?: Fixture[]) {
   const host = new MockHost({ manifest: MANIFEST, ...(fixtures === undefined ? { fixturesDir: join(DIR, 'fixtures') } : { fixtures }) });
   const engine = await host.load(bundle, { entryPoints: ['search', 'getDetails', 'getDownload'] });
   open.push(engine);
-  host.clock.advance(1000);
   const urls = () => host.calls.filter((c) => c.member === 'fetch').map((c) => String(c.args[0]));
   return { host, urls, details: async (id: string): Promise<any> => engine.call('getDetails', [id]) };
 }

@@ -64,6 +64,27 @@ else
   echo "plugin org.golpo.librivox (vitest): FAIL"
   status=1
 fi
+if (cd "$LIBRIVOX_DIR" && npx golpo-plugin test --conformance); then
+  echo "plugin org.golpo.librivox (conformance): PASS"
+else
+  echo "plugin org.golpo.librivox (conformance): FAIL"
+  status=1
+fi
+
+# The committed bundled packages (app/assets/plugins) must equal a fresh bundle of the sources
+# (REF-209); the gate test proves LibriVox bundles while Gutenberg stays refused without sign-off.
+if "$REPO_ROOT/tools/bundle-plugins.sh" --check >/dev/null; then
+  echo "bundled plugins up to date: PASS"
+else
+  echo "bundled plugins up to date: FAIL (run make bundle-plugins)"
+  status=1
+fi
+if sh "$REPO_ROOT/tools/guardrails/test/bundle-plugins-gate_test.sh"; then
+  echo "bundle-plugins gate: PASS"
+else
+  echo "bundle-plugins gate: FAIL"
+  status=1
+fi
 
 OPEN_LIBRARY_DIR="$REPO_ROOT/plugins/org.golpo.openlibrary"
 if [[ ! -f "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" || "$OPEN_LIBRARY_DIR/package-lock.json" -nt "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" ]]; then
@@ -73,6 +94,12 @@ if (cd "$OPEN_LIBRARY_DIR" && npx vitest run); then
   echo "plugin org.golpo.openlibrary (vitest): PASS"
 else
   echo "plugin org.golpo.openlibrary (vitest): FAIL"
+  status=1
+fi
+if (cd "$OPEN_LIBRARY_DIR" && npx golpo-plugin test --conformance); then
+  echo "plugin org.golpo.openlibrary (conformance): PASS"
+else
+  echo "plugin org.golpo.openlibrary (conformance): FAIL"
   status=1
 fi
 

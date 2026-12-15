@@ -482,34 +482,6 @@ void main() {
     });
   });
 
-  test('the shipped index and placeholder package seed as first-party '
-      'under the shipped key', () async {
-    final dir = [
-      Directory('assets/bundled'),
-      Directory('packages/golpo_plugin_host/assets/bundled'),
-    ].firstWhere((d) => File('${d.path}/index.json').existsSync());
-    final index = BundledPluginIndex.parse(
-      File('${dir.path}/index.json').readAsBytesSync(),
-    );
-    for (final e in index.entries) {
-      final bytes = File('${dir.path}/${e.file}').readAsBytesSync();
-      catalog.add(e.id, e.version, bytes);
-    }
-    final shipped = FirstPartyKeys.parse(
-      File('${dir.parent.path}/trust/first_party_keys.json').readAsBytesSync(),
-    );
-    final inst = PluginInstaller(
-      db: db,
-      trustStore: TrustStore(db, firstParty: shipped, clock: () => now),
-      root: root,
-      storeSafe: true,
-      clock: () => now,
-    );
-    final report = await seeder(using: inst).seedOnFirstLaunch();
-    expect(report.problems, isEmpty);
-    expect(report.results, hasLength(index.entries.length));
-  });
-
   group('the index file', () {
     List<int> index(Object? plugins, {int version = 1}) => utf8.encode(
       jsonEncode({

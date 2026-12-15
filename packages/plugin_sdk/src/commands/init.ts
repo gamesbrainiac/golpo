@@ -22,10 +22,6 @@ export const EXIT_INIT_USAGE = 2;
 
 /** The template the default project is copied from, relative to the package root (src/commands and dist/commands are both two levels down). */
 const TEMPLATE_DIR = fileURLToPath(new URL('../../templates/default/', import.meta.url));
-/** The SDK package root, where the CLI and the type declarations live. */
-const SDK_ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const CLI_BIN = join(SDK_ROOT, 'bin', 'golpo-plugin.js');
-const SDK_MODULE = '@golpo/plugin-sdk';
 /** Template files that carry a placeholder in their text; JSON files are changed by parsing, never by text replacement. */
 const PLACEHOLDER_ID = '__PLUGIN_ID__';
 const PLACEHOLDER_NAME = '__PLUGIN_NAME__';
@@ -50,14 +46,6 @@ export function initUsage(): string {
     'Exit code: 0 created, 1 refused (invalid id or name, non-empty directory; nothing written), 2 usage.',
     '',
   ].join('\n');
-}
-
-/** A double-quoted shell word for `text` (the scripts run with sh on macOS and Linux). */
-const shellWord = (text: string): string => `"${text.replace(/["\\$`]/g, '\\$&')}"`;
-
-/** The command the project's scripts run: this SDK's bin under the node that runs it. */
-function cliCommand(): string {
-  return `${shellWord(process.execPath)} ${shellWord(CLI_BIN)}`;
 }
 
 /** The display name default: the last id segment with words capitalised (`org.example.books` gives `Books`). */
@@ -97,19 +85,11 @@ export function projectFiles(id: string, name: string): Map<string, string> {
       manifest['name'] = name;
       files.set(path, `${JSON.stringify(manifest, null, 2)}\n`);
     } else if (rel === 'package.json') {
-      const pkg = JSON.parse(text) as { name: string; scripts: Record<string, string> };
+      // The project names the SDK as a dependency and nothing else: `golpo-plugin` comes from node_modules/.bin and the
+      // types from module resolution, so the project holds no path of this machine.
+      const pkg = JSON.parse(text) as { name: string };
       pkg.name = id;
-      const cli = cliCommand();
-      pkg.scripts = Object.fromEntries(Object.entries(pkg.scripts).map(([k, v]) => [k, v.replace(/^golpo-plugin /, `${cli} `)]));
       files.set(path, `${JSON.stringify(pkg, null, 2)}\n`);
-    } else if (rel === 'tsconfig.json') {
-      const tsconfig = JSON.parse(text) as { compilerOptions: { paths: Record<string, string[]> } };
-      tsconfig.compilerOptions.paths = {
-        [SDK_MODULE]: [SDK_ROOT],
-        [`${SDK_MODULE}/host`]: [join(SDK_ROOT, 'types', 'host.d.ts')],
-        [`${SDK_MODULE}/entry-points`]: [join(SDK_ROOT, 'types', 'entry-points.d.ts')],
-      };
-      files.set(path, `${JSON.stringify(tsconfig, null, 2)}\n`);
     } else {
       files.set(path, fillText(text, id, name));
     }
@@ -190,6 +170,7 @@ export function initCommand(args: readonly string[], { io, cwd }: CommandContext
     '',
     'Next, in that directory:',
     `  cd ${target}`,
+    '  npm install        # installs @golpo/plugin-sdk, which provides golpo-plugin',
     '  npm run validate   # checks manifest.json',
     '  npm run build      # bundles src/index.ts into plugin.js',
     '  npm run test       # runs the conformance suite offline',

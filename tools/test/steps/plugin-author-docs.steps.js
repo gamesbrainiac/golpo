@@ -68,8 +68,13 @@ pageGiven(/^the security and sandbox guidance$/, PAGES.security, 'REF-717');
 pageGiven(/^the publishing guide$/, PAGES.publishing, 'REF-718');
 pageGiven(/^the troubleshooting page$/, PAGES.troubleshooting, 'REF-719');
 
+// The guides land one at a time (REF-705 to REF-710), so this step needs only the guides that exist; the steps that
+// judge a guide read it themselves and fail naming the task that writes it when it is missing.
 Given(/^the six capability guides$/, function () {
-  for (const cap of CAPABILITY_GUIDES) readPage(PAGES.guide(cap), { task: 'the guide tasks REF-705 to REF-710' });
+  assert.equal(CAPABILITY_GUIDES.length, 6, 'there are six capability guides');
+  for (const cap of CAPABILITY_GUIDES) {
+    if (existsSync(join(DOCS_SRC, PAGES.guide(cap)))) readPage(PAGES.guide(cap), { task: 'the guide tasks REF-705 to REF-710' });
+  }
 });
 
 Given(/^the generated reference pages$/, function () {
@@ -749,12 +754,12 @@ Then(/^the lockstep check fails$/, function () {
 When(/^a guide states an API version other than the one the SDK targets without marking itself as for an older version$/, function () {
   const s = ad(this);
   const repo = scratchRepo(this);
-  const rel = PAGES.guide('search');
-  const source = readPage(rel, { docsDir: repo.docs, task: 'REF-705' });
+  const rel = PAGES.tutorial;
+  const source = readPage(rel, { docsDir: repo.docs, task: 'REF-704' });
   const changed = source.replace(/^targets:.*$/m, 'targets: "0.9"');
-  assert.notEqual(changed, source, 'the search guide has no targets front matter to change (or it already targets 0.9)');
+  assert.notEqual(changed, source, 'the getting-started guide has no targets front matter to change (or it already targets 0.9)');
   writeFileSync(join(repo.docs, rel), changed);
-  s.guideFile = 'search.md';
+  s.guideFile = 'getting-started.md';
   runScript(this, SCRIPTS.lockstep, docsArgs(repo.docs), { task: 'REF-721' });
 });
 

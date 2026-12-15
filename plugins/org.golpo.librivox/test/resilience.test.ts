@@ -1,4 +1,4 @@
-// Request spacing, 429/503 mapping, the per-call cap, error mapping and the 10 minute cache of the LibriVox plugin
+// 429/503 mapping, the per-call cap, error mapping and the 10 minute cache of the LibriVox plugin
 // (REF-205), run in the SDK's MockHost with its controllable clock and the recorded fixtures: no network.
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -140,51 +140,6 @@ describe('error mapping', () => {
   it('lets a transport failure propagate as the host made it', async () => {
     const s = await session();
     expect(await thrown(s.search('uncached-offline'))).toMatchObject({ code: 'network', reason: 'offline' });
-  });
-});
-
-describe('request spacing', () => {
-  it('rejects a second call less than a second after a request, with a 1 second hint and no request', async () => {
-    const s = await session();
-    await s.search('dracula');
-    expect(await thrown(s.later(999, 'frankenstein'))).toMatchObject({ code: 'rate-limited', retryAfterSeconds: 1 });
-    expect(s.urls()).toHaveLength(1);
-  });
-
-  it('accepts a call exactly 1 second after the last request', async () => {
-    const s = await session();
-    await s.search('dracula');
-    await s.later(1000, 'zzz-no-such-recording');
-    expect(s.urls()).toHaveLength(2);
-  });
-
-  it('measures from the last request, so a rejected call does not extend the wait', async () => {
-    const s = await session();
-    await s.search('dracula');
-    await thrown(s.later(600, 'frankenstein'));
-    await s.later(400, 'zzz-no-such-recording');
-    expect(s.urls()).toHaveLength(2);
-  });
-
-  it('does not space the requests inside one call', async () => {
-    const s = await session();
-    await s.search('Bram Stoker'); // title, then author, at one instant
-    expect(s.urls()).toHaveLength(2);
-  });
-
-  it('answers from the cache without a request even inside the spacing window', async () => {
-    const s = await session();
-    const first = await s.search('dracula');
-    expect(await s.later(10, 'dracula')).toEqual(first);
-    expect(s.urls()).toHaveLength(1);
-  });
-
-  it('ignores a last-request time in the future (the device clock went back)', async () => {
-    const s = await session();
-    await s.search('dracula');
-    s.clock.set(Date.UTC(2025, 0, 1));
-    await s.search('zzz-no-such-recording');
-    expect(s.urls()).toHaveLength(2);
   });
 });
 

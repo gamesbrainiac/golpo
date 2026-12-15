@@ -244,6 +244,18 @@ agents:
   ref-720: { model: sonnet, role: builder }
   ref-306: { model: sonnet, role: builder }
   ref-704: { model: sonnet, role: builder }
+  ref-208: { model: sonnet, role: builder }
+  ref-506: { model: sonnet, role: builder }
+  ref-722: { model: haiku, role: builder }
+  ref-705: { model: sonnet, role: builder }
+  ref-721: { model: sonnet, role: builder }
+  ref-507: { model: sonnet, role: builder }
+  ref-209: { model: sonnet, role: builder }
+  ref-709: { model: sonnet, role: builder }
+  ref-708: { model: sonnet, role: builder }
+  ref-508: { model: sonnet, role: builder }
+  ref-307: { model: sonnet, role: builder }
+  ref-509: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -8060,30 +8072,50 @@ Log:
 - 2026-12-15T18:51:56Z ref-207: done
 
 ### REF-208 Run the conformance suite for search and source and the offline test run in CI
-status: backlog
+status: done
+agent: ref-208
 depends: REF-207, REF-114
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-15T19:53:40Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.8. Model tier: haiku.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.librivox && npx golpo-plugin test --conformance passes with the network disabled
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.librivox && npx golpo-plugin test --conformance passes with the network disabled
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T19:09:57Z ref-208: claimed
+- 2026-12-15T19:24:01Z ref-208: Part A done (b9e2714); part B stopped: conformance suite freezes the mock clock so the plugin's 1 s request spacing rejects every second distinct request
+- 2026-12-15T19:33:58Z ref-208: heartbeat
+- 2026-12-15T19:53:39Z ref-208: checked acceptance item 1
+- 2026-12-15T19:53:39Z ref-208: checked acceptance item 2
+- 2026-12-15T19:53:40Z ref-208: no cross-call spacing, conformance 14/14 offline, wired in tools/test.sh, make check green
+- 2026-12-15T19:53:40Z ref-208: done
 
 ### REF-209 Add `tools/bundle-plugins.sh` and `make bundle-plugins` to pack LibriVox into `app/assets/plugins/` (development-key signed; release packages come from the owner-started workflow of 2.11) and replace the fixture plugin in first-launch seeding
-status: backlog
+status: done
+agent: ref-209
 depends: REF-208, PLG-505
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-15T20:18:17Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/bundled_seeding_test.dart passes with the LibriVox package and it is enabled
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/bundled_seeding_test.dart passes with the LibriVox package and it is enabled
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T20:00:42Z ref-209: claimed
+- 2026-12-15T20:18:17Z ref-209: checked acceptance item 1
+- 2026-12-15T20:18:17Z ref-209: checked acceptance item 2
+- 2026-12-15T20:18:17Z ref-209: bundle-plugins.sh with per-plugin gate; LibriVox committed in app/assets/plugins, seeded enabled; drift and gate tests in make check
+- 2026-12-15T20:18:17Z ref-209: done
 
 ### REF-210 Turn the @plugin-librivox step definitions green except the journey scenario
 status: backlog
@@ -8244,17 +8276,26 @@ Log:
 - 2026-12-15T19:04:06Z ref-306: done
 
 ### REF-307 Run the metadata conformance suite offline and add Open Library to `make bundle-plugins` and first-launch seeding
-status: backlog
+status: done
+agent: ref-307
 depends: REF-306, REF-209, REF-114
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
+updated: 2026-12-15T20:39:35Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/bundled_seeding_test.dart passes with both first-party plugins
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/bundled_seeding_test.dart passes with both first-party plugins
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T20:20:04Z ref-307: claimed
+- 2026-12-15T20:39:34Z ref-307: checked acceptance item 1
+- 2026-12-15T20:39:34Z ref-307: checked acceptance item 2
+- 2026-12-15T20:39:34Z ref-307: Open Library conformance.json + test.sh run, bundled and seeded (a6944d6)
+- 2026-12-15T20:39:35Z ref-307: done
 
 ### REF-308 Turn the @plugin-open-library step definitions green including the disabled-plugin and low-confidence import scenarios
 status: backlog
@@ -8782,75 +8823,111 @@ Log:
 - 2026-12-15T18:49:54Z ref-504: done
 
 ### REF-505 Implement the token manager with single-flight refresh, rotated-token persistence before use, one retry and `auth-required` on failure
-status: doing
+status: done
 agent: ref-505
-lease: 2026-12-15T19:43:02Z
 depends: REF-504
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
-updated: 2026-12-15T18:58:02Z
+updated: 2026-12-15T19:09:54Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/refresh.test.ts passes the concurrent-call and revoked-token cases
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/refresh.test.ts passes the concurrent-call and revoked-token cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T18:58:02Z ref-505: claimed
+- 2026-12-15T19:09:53Z ref-505: checked acceptance item 1
+- 2026-12-15T19:09:53Z ref-505: checked acceptance item 2
+- 2026-12-15T19:09:53Z ref-505: token manager src/tokens.ts authorisedFetch, 15 vitest cases; BDD scenarios stay @wip until getAccount (REF-506)
+- 2026-12-15T19:09:54Z ref-505: done
 
 ### REF-506 Implement `getAccount` with the signed-out short circuit
-status: backlog
+status: done
+agent: ref-506
 depends: REF-505
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-15T19:50:32Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/account.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/account.test.ts
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T19:20:43Z ref-506: claimed
+- 2026-12-15T19:50:31Z ref-506: checked acceptance item 1
+- 2026-12-15T19:50:31Z ref-506: checked acceptance item 2
+- 2026-12-15T19:50:31Z ref-506: getAccount with signed-out short circuit, 429/5xx mapping; account scenarios green
+- 2026-12-15T19:50:32Z ref-506: done
 
 ### REF-507 Implement `search` with owned and credit availability and no price, signed-out search and marketplace handling
-status: backlog
+status: done
+agent: ref-507
 depends: REF-506
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-15T20:03:53Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/search.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/search.test.ts
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T19:51:31Z ref-507: claimed
+- 2026-12-15T20:03:52Z ref-507: checked acceptance item 1
+- 2026-12-15T20:03:52Z ref-507: checked acceptance item 2
+- 2026-12-15T20:03:53Z ref-507: search implemented with shared status mapping; make check green
+- 2026-12-15T20:03:53Z ref-507: done
 
 ### REF-508 Implement `getDetails` with chapters, series, `sampleUrl`, total `sizeBytes` and `acquireMethods` rules
-status: backlog
+status: done
+agent: ref-508
 depends: REF-507
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-15T20:43:24Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.mockstore && npx vitest run test/details.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.mockstore && npx vitest run test/details.test.ts
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T20:19:46Z ref-508: claimed
+- 2026-12-15T20:43:23Z ref-508: checked acceptance item 1
+- 2026-12-15T20:43:23Z ref-508: checked acceptance item 2
+- 2026-12-15T20:43:24Z ref-508: getDetails (src/details.ts, shared src/availability.ts), refresh tests moved to real entry points; make check green
+- 2026-12-15T20:43:24Z ref-508: done
 
 ### REF-509 Implement `acquire` reading `confirmationToken` from its third argument as idempotency key, the missing-token fault and library check before a retry
-status: backlog
+status: doing
+agent: ref-509
+lease: 2026-12-15T21:32:36Z
 depends: REF-508
 group: add-reference-plugins
 priority: urgent
 tags: model:opus, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-15T20:47:36Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.9. Model tier: opus.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.mockstore && npx vitest run test/acquire.test.ts passes credit, insufficient-credits, missing-token and retry-after-network-failure cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T20:47:36Z ref-509: claimed
 
 ### REF-510 Implement `getDownload` mapping the licence to files, digests, chapters, `contentKey`, `expiresAt` and fresh URLs after expiry, with key-free logging
 status: backlog
@@ -9130,36 +9207,48 @@ Log:
 - 2026-12-10T20:41:33Z ref-703: done
 
 ### REF-704 Write the getting-started tutorial (install, `init`, implement `search`, test, build, keygen, pack, sign, verify, install in the app) as runnable commands with expected output, and extend the walkthrough runner to execute it
-status: doing
+status: done
 agent: ref-704
-lease: 2026-12-15T19:52:53Z
 depends: REF-703, REF-109, REF-110, REF-115
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-15T19:07:53Z
+updated: 2026-12-15T19:31:36Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:tutorial runs every command in a clean directory and verify passes on the package
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:tutorial runs every command in a clean directory and verify passes on the package
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T19:07:53Z ref-704: claimed
+- 2026-12-15T19:31:36Z ref-704: checked acceptance item 1
+- 2026-12-15T19:31:36Z ref-704: checked acceptance item 2
+- 2026-12-15T19:31:36Z ref-704: getting-started tutorial, test:tutorial runner mode, init refers to SDK by package name
+- 2026-12-15T19:31:36Z ref-704: done
 
 ### REF-705 Write the search guide (when to use, `search` and `getDetails` field tables, worked example plugin under `docs/plugins/examples/search/`, error handling, harness and conformance testing, common mistakes)
-status: backlog
+status: done
+agent: ref-705
 depends: REF-704, REF-114
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T19:58:29Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/search passes samples, the example's tests and the structure check
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:docs -- guides/search passes samples, the example's tests and the structure check
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T19:39:40Z ref-705: claimed
+- 2026-12-15T19:58:29Z ref-705: checked acceptance item 1
+- 2026-12-15T19:58:29Z ref-705: checked acceptance item 2
+- 2026-12-15T19:58:29Z ref-705: search guide, example, structure check, test:docs runs example tests (commit 14059cf)
+- 2026-12-15T19:58:29Z ref-705: done
 
 ### REF-706 Write the source guide (descriptor field tables, expiry and renewal, SHA-256 checksums and when to omit them, `contentKey` and per-file IVs, worked example, errors, testing, common mistakes) using the LibriVox and mock-store plugins as reference points
 status: backlog
@@ -9188,30 +9277,46 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-708 Write the metadata guide (when to use, metadata and cover lookup field tables and confidence, worked example based on the Open Library plugin, errors, testing, common mistakes)
-status: backlog
+status: done
 depends: REF-704, REF-303
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T20:17:10Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/metadata passes samples and the structure check
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:docs -- guides/metadata passes samples and the structure check
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T20:17:09Z ref-708: checked acceptance item 1
+- 2026-12-15T20:17:09Z ref-708: checked acceptance item 2
+- 2026-12-15T20:17:09Z ref-708: metadata guide and examples/metadata, commit b3779dd, make check exit 0
+- 2026-12-15T20:17:10Z ref-708: done
 
 ### REF-709 Write the progress-sync guide (when to use, progress push and pull field tables, conflict and offline behaviour, worked example under `docs/plugins/examples/progress-sync/`, errors, testing, common mistakes)
-status: backlog
+status: done
+agent: ref-709
 depends: REF-704, REF-114
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T20:15:22Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/progress-sync passes samples, the example's tests and the structure check
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:docs -- guides/progress-sync passes samples, the example's tests and the structure check
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T20:00:47Z ref-709: claimed
+- 2026-12-15T20:15:21Z ref-709: checked acceptance item 1
+- 2026-12-15T20:15:21Z ref-709: checked acceptance item 2
+- 2026-12-15T20:15:21Z ref-709: progress-sync guide and tested example landed, make check green
+- 2026-12-15T20:15:22Z ref-709: done
 
 ### REF-710 Write the texts guide (`searchTexts(query, page)`, `getTextDownload(id, format)`, formats epub, mobi and txt, companion-only and no-DRM statements, errors, testing, common mistakes) including the Project Gutenberg plugin's source by path as the worked example; needs the Gutenberg plugin from change add-companion-texts to exist, schedule only after it is done
 status: backlog
@@ -9448,30 +9553,43 @@ Log:
 - 2026-12-15T18:59:49Z ref-720: done
 
 ### REF-721 Add the lockstep check (types, schema or `limits.json` changed without `docs/plugins/` changing), the per-guide `targets` version check and the internal link and anchor check, plus the scheduled external link job
-status: backlog
+status: done
 depends: REF-702, REF-720
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T19:54:21Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.21. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npx vitest run test/docs-lockstep.test.ts covers a types-only change, a version mismatch and a broken anchor
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npx vitest run test/docs-lockstep.test.ts covers a types-only change, a version mismatch and a broken anchor
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T19:54:20Z ref-721: checked acceptance item 1
+- 2026-12-15T19:54:20Z ref-721: checked acceptance item 2
+- 2026-12-15T19:54:21Z ref-721: docs lockstep, targets and link/anchor checks, external link command; commit 11bbfa9
+- 2026-12-15T19:54:21Z ref-721: done
 
 ### REF-722 Add the plain-language style lint, the glossary first-use link check and its rule set in `docs/plugins/STYLE.md`
-status: backlog
+status: doing
+agent: ref-722
+lease: 2026-12-15T20:16:33Z
 depends: REF-719
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T19:31:33Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.22. Model tier: haiku.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run lint:docs-style fails on an over-long sentence fixture and passes on the docs
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T19:31:33Z ref-722: claimed
 
 ### REF-723 Add accessibility checks on the built HTML (axe-core via headless browser, alt text, heading order, skip link, contrast in both themes, 200% zoom and phone viewport)
 status: backlog

@@ -122,6 +122,18 @@ describe('golpo-plugin init', () => {
     expect((JSON.parse(readText(dir, 'package.json')) as { name: string }).name).toBe('org.example.custom');
   });
 
+  it('refers to the SDK by its package name and writes no absolute path of this machine', () => {
+    const dir = join(tempRoot(), 'portable');
+    expect(run(['init', dir, '--id', 'org.example.portable'], capture())).toBe(0);
+    const pkg = JSON.parse(readText(dir, 'package.json')) as { scripts: Record<string, string>; devDependencies: Record<string, string> };
+    expect(Object.keys(pkg.devDependencies)).toEqual(['@golpo/plugin-sdk']);
+    expect(pkg.scripts['build']).toBe('golpo-plugin build');
+    for (const rel of ['package.json', 'tsconfig.json']) {
+      expect(readText(dir, rel)).not.toMatch(/(^|["'\s])(\/|[A-Za-z]:\\)[^"'\s]*(plugin_sdk|node)/);
+    }
+    expect((JSON.parse(readText(dir, 'tsconfig.json')) as { compilerOptions: Record<string, unknown> }).compilerOptions['paths']).toBeUndefined();
+  });
+
   it('takes the id from the directory name and capitalises the last id segment as the default name', () => {
     const root = tempRoot();
     const dir = join(root, 'org.example.books');

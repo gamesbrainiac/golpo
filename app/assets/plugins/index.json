@@ -1,0 +1,18 @@
+{
+  "format": "golpo-bundled-plugins",
+  "version": 1,
+  "plugins": [
+    {
+      "id": "org.golpo.librivox",
+      "version": "0.1.0",
+      "file": "org.golpo.librivox.golpo",
+      "placeholder": true
+    },
+    {
+      "id": "org.golpo.openlibrary",
+      "version": "0.1.0",
+      "file": "org.golpo.openlibrary.golpo",
+      "placeholder": true
+    }
+  ]
+}

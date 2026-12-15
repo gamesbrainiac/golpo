@@ -70,7 +70,7 @@ export const CASES = {
 };
 
 /** Hosts the manifest must allow (spec: package and permissions). */
-export const ALLOWED_HOSTS = ['librivox.org', 'archive.org', '*.archive.org', '*.us.archive.org'];
+export const ALLOWED_HOSTS = ['librivox.org', 'archive.org', '*.archive.org', '*.us.archive.org', '*.ca.archive.org'];
 
 let sdkModule;
 export async function loadSdk() {

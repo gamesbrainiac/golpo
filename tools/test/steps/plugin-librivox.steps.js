@@ -170,7 +170,6 @@ When(/^the first page returned a nextPage token and the host requests it$/, asyn
   const s = lv(this);
   await search(this, { text: CASES.pagedQuery });
   s.first = assertResolved(this);
-  s.clock.advance(1000); // calls are spaced by 1 second (REF-205)
   assert.equal(typeof s.first.nextPage, 'string', 'the first page has a nextPage token');
   assert.ok(s.first.nextPage.length >= 1 && s.first.nextPage.length <= 512, 'opaque token of 1 to 512 characters');
   await search(this, { text: CASES.pagedQuery }, s.first.nextPage);
@@ -288,16 +287,6 @@ When(/^the archive lists no size for one section$/, async function () {
   await callEntry(this, 'getDownload', [CASES.downloadNoSize]);
 });
 
-Then(/^the plugin omits that file's sizeBytes and logs a warning rather than inventing a value$/, function () {
-  const s = lv(this);
-  const dl = assertResolved(this);
-  const unsized = dl.files.filter((f) => f.sizeBytes === undefined || f.sizeBytes === null);
-  assert.equal(unsized.length, 1, 'exactly one file has no sizeBytes');
-  assert.ok(!('sizeBytes' in unsized[0]) || unsized[0].sizeBytes === undefined, 'sizeBytes is omitted, not zero or guessed');
-  assert.ok(dl.files.filter((f) => f !== unsized[0]).every((f) => Number.isInteger(f.sizeBytes) && f.sizeBytes > 0));
-  assert.ok(s.logs.some((e) => e.level === 'warn'), `a warning is logged: ${JSON.stringify(s.logs)}`);
-});
-
 When(/^a section's audio file cannot be found in the archive metadata$/, async function () {
   await callEntry(this, 'getDownload', [CASES.downloadMissingSection]);
 });
@@ -329,24 +318,12 @@ Then(/^the plugin rejects with "([^"]+)" and no reason(?: instead of returning a
   assert.equal(lv(this).result, undefined, 'no partial result');
 });
 
+Then(/^the rejection message names the file without a known size$/, function () {
+  assert.match(lv(this).error.fault.message, /no known size/);
+});
+
 Then(/^the rejection message names the incomplete recording$/, function () {
   assert.match(lv(this).error.fault.message, /incomplete recording/);
-});
-
-When(/^the host issues two searches in quick succession$/, async function () {
-  // The sandbox has no timers and the mock clock stands still, so the second search arrives at the same instant.
-  const s = lv(this);
-  const [a, b] = CASES.burst;
-  await search(this, { text: a });
-  assertResolved(this);
-  s.requestsAfterFirst = fetchCalls(s).length;
-  await search(this, { text: b });
-});
-
-Then(/^the second search rejects with "rate-limited" and retryAfterSeconds (\d+) and sends no request$/, function (seconds) {
-  const s = lv(this);
-  assertRejected(this, 'rate-limited', undefined, { retryAfterSeconds: Number(seconds) });
-  assert.equal(fetchCalls(s).length, s.requestsAfterFirst, 'no request reached the catalogue for the second search');
 });
 
 When(/^the device is offline and the same search ran 5 minutes ago$/, async function () {

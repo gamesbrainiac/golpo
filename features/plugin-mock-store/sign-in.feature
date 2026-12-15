@@ -5,7 +5,6 @@ Feature: Sign in through the host
   tokens and keeps them only in secure storage. The plugin never sees the
   username or password.
 
-  @wip @REF-506
   Scenario: Successful sign-in
     Given the mock store plugin is loaded on the harness
     When the user completes the store's sign-in page

@@ -1,0 +1,191 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://sync.example.org/v1/progress"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "book": "dune",
+                "seconds": 600,
+                "done": false,
+                "at": 1766000000
+              },
+              {
+                "book": "emma",
+                "seconds": 40000,
+                "done": true,
+                "at": 1767100000
+              },
+              {
+                "book": "broken",
+                "seconds": -5,
+                "done": false,
+                "at": 1766000000
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://sync.example.org/v1/progress?since=2025-12-31T00%3A00%3A00.000Z"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "book": "dune",
+                "seconds": 700,
+                "done": false,
+                "at": 1767200000
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://sync.example.org/v1/progress?since=2025-01-01T00%3A00%3A00.000Z"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "retry-after": "30"
+        },
+        "body": "busy"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://sync.example.org/v1/progress?since=2026-01-02T00%3A00%3A00.000Z"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "url": "https://sync.example.org/v1/progress",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "book": "dune",
+                "seconds": 1234.5,
+                "done": false,
+                "at": 1767225600
+              },
+              {
+                "book": "emma",
+                "seconds": 40000,
+                "done": true,
+                "at": 1767182400
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "stored": 2
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "url": "https://sync.example.org/v1/progress",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "book": "dune",
+                "seconds": 5,
+                "done": false,
+                "at": 1767225600
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "stored": 1
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "url": "https://sync.example.org/v1/progress",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "items": [
+              {
+                "book": "broken",
+                "seconds": 1,
+                "done": false,
+                "at": 1767225600
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 500,
+        "headers": {},
+        "body": "busy"
+      }
+    }
+  ]
+}

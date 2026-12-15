@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "search": {
+    "queries": [{ "text": "dune" }, { "text": "dune", "author": "Frank Herbert" }],
+    "pages": 3,
+    "detailsId": "dune"
+  },
+  "errors": [
+    { "entry": "search", "args": [{ "text": "busy" }, null], "expect": { "code": "rate-limited", "retryAfterSeconds": 30 } },
+    { "entry": "getDetails", "args": ["gone"], "expect": { "code": "not-entitled", "reason": "not-found" } }
+  ]
+}

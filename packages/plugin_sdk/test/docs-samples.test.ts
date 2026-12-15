@@ -516,14 +516,15 @@ describe('the command line', () => {
     SLOW,
   );
 
-  it('exits 2 for bad arguments, a filter that matches nothing and a mode that is not implemented', async () => {
+  it('exits 2 for bad arguments, a filter that matches nothing and a check that does not exist', async () => {
     const docs = repo({});
     expect((await cli(['--nope'])).code).toBe(2);
     expect((await cli(['--docs'])).code).toBe(2);
     expect((await cli(['--docs', docs, 'missing/page'])).code).toBe(2);
-    const only = await cli(['--docs', docs, '--only', 'structure']);
+    const only = await cli(['--docs', docs, '--only', 'coverage']);
     expect(only.code).toBe(2);
-    expect(only.err).toContain('not implemented');
+    expect(only.err).toContain('not available');
+    expect((await cli(['--docs', docs, '--only', 'structure'])).code).toBe(0);
     expect((await cli(['--help'])).code).toBe(0);
   });
 

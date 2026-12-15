@@ -10,7 +10,8 @@ is available so far" until its task lands. Exit codes: 0 success, 1 the command 
 
 [WALKTHROUGH.md](WALKTHROUGH.md) builds a search plugin from an empty folder: `init`, `validate`, `build`,
 `test --conformance`, `keygen`, `pack --sign` and `verify`. `npm run test:walkthrough` runs its commands in a clean
-temporary folder, and `npm run check:docs` checks that the README and the walkthrough name only commands, flags and host
+temporary folder, `npm run test:tutorial` does the same for `docs/plugins/guides/getting-started.md` and compares each command's
+output with the page, and `npm run check:docs` checks that the README and the walkthrough name only commands, flags and host
 members that exist.
 
 ## Starting a plugin (`init`)
@@ -35,9 +36,10 @@ network access and no `npm install`.
   with exclusive open, so `init` never overwrites or deletes anything.
 - `--capabilities` takes `search` only; the template is the only one so far.
 - Exit codes: 0 created, 1 refused (invalid id or name, non-empty directory, I/O error; nothing written), 2 usage.
-- The scripts and `tsconfig.json` point at this SDK by absolute path (the `node` that ran `init` and `bin/golpo-plugin.js`
-  of this package), because the SDK is not published to npm yet. A project moved to another machine needs those paths
-  changed; when the SDK is installed as a package, `golpo-plugin` on the PATH can replace them.
+- The project refers to the SDK by its package name, `@golpo/plugin-sdk`, as a `devDependency`. The scripts call
+  `golpo-plugin` (from `node_modules/.bin`) and `tsconfig.json` has no `paths`, so the project holds no path of the machine
+  that ran `init`. The SDK is not published to npm yet: install it from a package file with
+  `npm install --save-dev <file>.tgz` (see `docs/plugins/guides/getting-started.md`).
 - `test/init.test.ts` scaffolds into a temporary directory and runs `validate`, `build` and `test --conformance` on it
   through the CLI, with the network disabled (proxies, `fetch`, sockets and DNS fail if used).
 
@@ -66,6 +68,12 @@ npm run docs:build -- --docs <dir> --out <dir>      # any docs folder and output
 ```
 
 Exit codes: `0` the pages were built; `1` the docs have problems, each printed as `<page>:<line>: <message>`, and nothing is written; `2` bad arguments. A page needs front matter with `title` and `targets` (the host API version, such as `"1.0"`). The build fails on a missing include, a path outside the repository, an include cycle, an unsupported Markdown construct or a broken link. Its Markdown conversion uses `markdown-it` (pinned), and the pages load no external resources. The generator is in `src/docs/`; tests are in `test/docs-build.test.ts`.
+
+`npm run check:docs-lockstep` has two parts (`src/docs/check-lockstep.ts`). The targets part always runs: every page's front matter `targets` must equal the host API version the types declare (the highest key of `ApiMinorsUpTo` in `types/host.d.ts`, the same source the generators use; nothing hard-codes `1.0`). No page can yet mark itself as written for an older version, since 1.0 is the only minor. The lockstep part fails when `types/**`, `schema/manifest.schema.json` or `policy/limits.json` changed and nothing under `docs/plugins/` did; a change only to a generated reference page counts as a docs change. The rule is a pure function of the list of changed paths (`--changed <path>`, repeatable, or `git diff --name-only <base>...HEAD` with `--base <ref>` or the environment variable `GOLPO_DOCS_BASE`). With no base it says "not checked, no base given" and exits 0, and it never guesses a base. So the lockstep part only bites where a base is supplied, which is the CI pipeline; that pipeline does not exist yet, and a local `make check` does not run it.
+
+`npm run check:docs-links` (`src/docs/check-links.ts`) checks every relative link and image in `docs/plugins/**/*.md` (includes expanded): the target must be an existing file inside the repository and a `#anchor` (same page or another Markdown page, generated pages included) must be a heading id of the target. It uses `slugOf` and `idAllocator` from `markdown.ts`, the build's own functions, so an anchor means what it means in the built page. It does not fetch external links. `check:docs-lockstep` and `check:docs-links` run as `npm run check:docs-sync`, the last segment of `check:docs`. Tests: `test/docs-lockstep.test.ts`.
+
+`npm run check:docs-external-links` lists the external `http(s)` links (`page:line address`); with `--fetch` it requests each address and fails on an error or a status of 400 or more. It needs the network, so it is not part of `check` or `make check`. It is the command of the scheduled external link job; scheduling that job is left to the CI pipeline tasks (no CI configuration exists yet).
 
 ## Generated reference pages (`docs:gen:host`)
 

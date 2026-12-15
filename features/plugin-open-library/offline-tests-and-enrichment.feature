@@ -4,7 +4,6 @@ Feature: Recorded fixtures and the enrichment flow
   imported book is changed only by the user's choice or a match above the
   host threshold.
 
-  @wip @REF-307
   Scenario: Offline test run
     Given the Open Library plugin is loaded on the harness
     When the Open Library plugin tests run without network

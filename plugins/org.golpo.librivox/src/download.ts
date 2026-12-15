@@ -1,15 +1,15 @@
 // `getDownload`: pairs the recording's sections with the MP3 files of its archive.org item. The catalogue record
 // (feed, `id=`) gives the sections and the item's identifier; `https://archive.org/metadata/<identifier>` gives each
-// file's name, format and size. Two requests at most, both through `Client` (spacing, cap, status mapping, cache).
+// file's name, format and size. Two requests at most, both through `Client` (cap, status mapping, cache).
 //
 // A section pairs with the file its `listen_url` names, else with the 64 kbps MP3 whose name carries the section
 // number (`..._03_...`). A section with no file makes the whole recording unusable: the plugin never returns a partial
 // descriptor. It may not throw `plugin-fault`, so the lasting state "this title cannot be downloaded in full" is
 // `not-entitled` (not a fault; the host does not treat it as a transient failure to retry, unlike `network`) with the
-// detail in the message. A file with no usable size is returned without `sizeBytes` and a warning is logged: the
-// size is never invented. (The host contract requires `sizeBytes` on every file, so the host will refuse such a
-// descriptor; that conflict is the spec's, reported in REF-207.) The archive offers MD5 and SHA-1 only, so `sha256` is
-// omitted, and there is never a content key.
+// detail in the message. The host requires `sizeBytes` (at least 1) on every file and the size is never invented, so
+// a recording with any file of unknown (absent, zero or unparseable) size is `not-entitled` the same way (owner
+// decision of 2026-12-15). The archive offers MD5 and SHA-1 only, so `sha256` is omitted, and there is never a
+// content key.
 import type { DownloadDescriptor, DownloadFile } from '@golpo/plugin-sdk/contracts';
 import type { ItemId } from '@golpo/plugin-sdk/entry-points';
 import { chaptersOf, isObject, type Json, notFound, orderedSections, readRecord } from './details.js';
@@ -104,10 +104,8 @@ export async function getDownload(id: ItemId): Promise<DownloadDescriptor> {
     }
     if (file === undefined || used.has(file.name)) throw incomplete(`no audio file for section ${index + 1} in the archive item ${identifier}`);
     used.add(file.name);
-    const entry: DownloadFile = { url: `https://archive.org/download/${identifier}/${encodeURIComponent(file.name)}`, mimeType: 'audio/mpeg' } as DownloadFile;
-    if (file.size === undefined) host.log.warn(`the archive lists no size for ${file.name}; sizeBytes is left out`);
-    else entry.sizeBytes = file.size;
-    out.push(entry);
+    if (file.size === undefined) throw new host.PluginError('not-entitled', `incomplete recording: the archive lists no known size for ${file.name}`);
+    out.push({ url: `https://archive.org/download/${identifier}/${encodeURIComponent(file.name)}`, sizeBytes: file.size, mimeType: 'audio/mpeg' });
   }
   return { files: out, chapters };
 }

@@ -57,19 +57,19 @@ written by hand from the API's documented shapes.
 | `details.json` | `downloadNoSize` (`10001`) | `...&extended=1&id=10001` | synthetic: copy of the trimmed `56` record with a different `url_iarchive` |
 | `details.json` | `downloadMissingSection` (`10002`) | `...&extended=1&id=10002` | synthetic: copy of the trimmed `56` record with a different `url_iarchive` |
 | `download.json` | `download12` (`56`) | `https://archive.org/metadata/secret_garden_librivox` | recorded, trimmed to the 12 64 kbps MP3 entries |
-| `download.json` | `downloadNoSize` (`10001`) | `https://archive.org/metadata/secret_garden_nosize_librivox` | synthetic: copy of the real entries with one `size` removed |
+| `download.json` | `downloadNoSize` (`10001`) | `https://archive.org/metadata/secret_garden_nosize_librivox` | synthetic: copy of the real entries with one `size` removed (the plugin rejects it with `not-entitled`) |
 | `download.json` | `downloadMissingSection` (`10002`) | `https://archive.org/metadata/secret_garden_missing_librivox` | synthetic: copy of the real entries with one section's file removed |
 | `download.json` | `redirectFrom` | `https://archive.org/download/dracula_librivox/dracula_01_stoker_64kb.mp3` | 302, see the note below; the hop target is synthetic |
-| `download.json` | redirect target | `https://ia800204.us.archive.org/0/items/dracula_librivox/dracula_01_stoker_64kb.mp3` | synthetic empty 200 `audio/mpeg`; no audio was recorded |
+| `download.json` | redirect target | `https://dn720001.ca.archive.org/0/items/dracula_librivox/dracula_01_stoker_64kb.mp3` | synthetic empty 200 `audio/mpeg`; no audio was recorded |
 
 ### Note on the download redirect
 
 The record run on 2026-12-10 saw the real archive answer `302` for `dracula_01_stoker_64kb.mp3` with a
 `Location` on `dn720001.ca.archive.org`, and for `secretgarden_01_burnett_64kb.mp3` a `Location` on
-`dn721803.ca.archive.org`. Neither is an `ia*.us.archive.org` host, so the manifest's `*.us.archive.org`
-entry would refuse the real hop. The fixture in `download.json` keeps the status and the `ia800204.us.archive.org`
-host that the `CASES` table and the scenario require; it is synthetic in its `Location`. Whether the
-manifest must also allow `*.ca.archive.org` is an open question for the download task (REF-207).
+`dn721803.ca.archive.org`. The manifest therefore declares `*.ca.archive.org` (owner decision of 2026-12-15) beside
+`*.us.archive.org`. The fixture in `download.json` keeps the recorded status and uses the recorded
+`dn720001.ca.archive.org` host in the `Location`; it was edited by hand (no network request was made to re-record),
+so the hop target and its empty 200 answer remain synthetic.
 No audio was downloaded, and the record run refused any hop off the two recorded hosts.
 
 ### Trimming

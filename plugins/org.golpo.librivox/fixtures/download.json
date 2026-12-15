@@ -249,14 +249,14 @@
       "response": {
         "status": 302,
         "headers": {
-          "location": "https://ia800204.us.archive.org/0/items/dracula_librivox/dracula_01_stoker_64kb.mp3"
+          "location": "https://dn720001.ca.archive.org/0/items/dracula_librivox/dracula_01_stoker_64kb.mp3"
         }
       }
     },
     {
       "request": {
         "method": "GET",
-        "url": "https://ia800204.us.archive.org/0/items/dracula_librivox/dracula_01_stoker_64kb.mp3"
+        "url": "https://dn720001.ca.archive.org/0/items/dracula_librivox/dracula_01_stoker_64kb.mp3"
       },
       "response": {
         "status": 200,

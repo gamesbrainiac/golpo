@@ -201,10 +201,11 @@ context: |
     codes with the detail in the message only (an unparseable or 5xx answer is `network`); a
     plugin never throws `plugin-fault` itself. Plugin specs and feature files are reworded to
     match by the task that implements the behaviour.
-  - Request spacing without timers: a plugin keeps the time of its last request in
-    `host.storage`; an entry-point call that arrives sooner than the plugin's minimum interval
-    rejects with `rate-limited` and a retry hint equal to the interval, rounded up to whole
-    seconds. Requests inside one call are not spaced. No `host.sleep` and no manifest field.
+  - Request spacing: none across calls. The sandbox has no timers, and rejecting an early
+    call (tried first) made the conformance suite and quick taps in the app fail with
+    `rate-limited`, so that rule was withdrawn the same day. A plugin limits load with its
+    per-call request cap, its response cache and by honouring 429 and 503 with `Retry-After`.
+    No `host.sleep` and no manifest field.
   - Manifest JSON schema: `packages/plugin_sdk/` owns `manifest.schema.json`, proven against
     the shared manifest vectors so it cannot drift from `validate`; the manifest reference
     page is generated from it.

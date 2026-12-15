@@ -8,5 +8,8 @@
     "test": "golpo-plugin test --conformance",
     "pack": "golpo-plugin pack",
     "sign": "golpo-plugin sign ."
+  },
+  "devDependencies": {
+    "@golpo/plugin-sdk": "^0.1.0"
   }
 }

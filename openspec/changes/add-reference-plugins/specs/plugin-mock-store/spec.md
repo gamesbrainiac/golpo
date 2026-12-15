@@ -161,7 +161,7 @@ When the host asks again for a descriptor after `expiresAt`, the plugin SHALL fe
 - **THEN** the store answers `invalid_grant`
 
 ### Requirement: Error mapping to host codes
-The plugin SHALL map store responses to the host taxonomy: 401 after a failed refresh to `auth-required`; 403 `not-entitled` and 404 to `not-entitled`; 402 to `not-entitled` reason `insufficient-credits`; 429 to `rate-limited` with `retryAfterSeconds` from `Retry-After`; 5xx and transport failures to `network`; malformed responses to `plugin-fault`.
+The plugin SHALL map store responses to the host taxonomy: 401 after a failed refresh to `auth-required`; 403 `not-entitled` and 404 to `not-entitled`; 402 to `not-entitled` reason `insufficient-credits`; 429 to `rate-limited` with `retryAfterSeconds` from `Retry-After`; 5xx and transport failures to `network` (no reason of the plugin's own, the detail in the message only; the host reports transport reasons such as `timeout` and `offline`); malformed responses to `network` (detail in the message only; a plugin never throws `plugin-fault`).
 
 #### Scenario: Rate limited
 - **WHEN** fault injection makes the store answer 429 with `Retry-After: 30`
@@ -169,7 +169,7 @@ The plugin SHALL map store responses to the host taxonomy: 401 after a failed re
 
 #### Scenario: Server unavailable
 - **WHEN** the store answers 503
-- **THEN** the plugin rejects with `network` reason `server-error`
+- **THEN** the plugin rejects with `network` and no reason, the detail in its message
 
 #### Scenario: Slow store
 - **WHEN** fault injection delays responses beyond the host's fetch timeout

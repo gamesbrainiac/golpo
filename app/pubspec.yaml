@@ -133,3 +133,5 @@ flutter:
   assets:
     - assets/fonts/Sora-OFL.txt
     - assets/fonts/Inter-OFL.txt
+    # First-party plugin packages and their index (tools/bundle-plugins.sh).
+    - assets/plugins/

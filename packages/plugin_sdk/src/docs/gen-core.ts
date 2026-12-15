@@ -4,6 +4,7 @@
 // exit codes, drift report, Markdown helpers) lives here so the generators of the other pages reuse it.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { slugOf } from './markdown.js';
 import { type Layout, layoutFor } from './paths.js';
 
 /** A problem in the sources of a page (a missing doc comment, an unknown limit): generation stops with exit code 1. */
@@ -146,12 +147,5 @@ export function page(blocks: readonly string[]): string {
 
 /** The id the docs build gives a heading (see `slugOf` in markdown.ts), for links within a page. */
 export function anchor(headingText: string): string {
-  return (
-    headingText
-      .normalize('NFKD')
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s-]/gu, '')
-      .trim()
-      .replace(/\s+/g, '-') || 'section'
-  );
+  return slugOf(headingText);
 }
