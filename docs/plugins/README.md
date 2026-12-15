@@ -16,7 +16,7 @@ Every page targets host API 1.0. The `targets` field in each page's front matter
 The list below is the plan. Each entry is plain text until its page is written, then it becomes a link.
 
 - Getting started: [guides/getting-started.md](guides/getting-started.md), a first search plugin from an empty folder to an installed package
-- Capability guides: [guides/search.md](guides/search.md), `guides/source.md`, `guides/account.md`, [guides/metadata.md](guides/metadata.md), `guides/progress-sync.md`, `guides/texts.md`
+- Capability guides: [guides/search.md](guides/search.md), `guides/source.md`, `guides/account.md`, [guides/metadata.md](guides/metadata.md), [guides/progress-sync.md](guides/progress-sync.md), `guides/texts.md`
 - Combined capabilities: `guides/combined.md`, a store-style plugin that uses several capabilities together
 - Security and sandbox: [guides/security.md](guides/security.md)
 - Publishing: [guides/publishing.md](guides/publishing.md)

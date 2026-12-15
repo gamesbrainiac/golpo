@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "progress": {
+    "entries": [
+      { "bookId": "dune", "positionSeconds": 1234.5, "finished": false, "updatedAt": "2026-01-01T00:00:00.000Z" },
+      { "bookId": "emma", "positionSeconds": 40000, "finished": true, "updatedAt": "2025-12-31T12:00:00.000Z" }
+    ]
+  },
+  "errors": [
+    { "entry": "pullProgress", "args": ["2025-01-01T00:00:00.000Z"], "expect": { "code": "rate-limited", "retryAfterSeconds": 30 } },
+    {
+      "entry": "pushProgress",
+      "args": [[{ "bookId": "broken", "positionSeconds": 1, "finished": false, "updatedAt": "2026-01-01T00:00:00.000Z" }]],
+      "expect": { "code": "network" }
+    }
+  ]
+}
