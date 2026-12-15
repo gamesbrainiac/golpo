@@ -24,19 +24,16 @@ Feature: Documentation quality checks
     When everything is documented
     Then the coverage check passes and prints the counts of covered items
 
-  @wip @REF-721
   Scenario: Types change without docs
     Given the plugin author documentation source
     When a pull request changes the types and no file under `docs/plugins/`
     Then the lockstep check fails
 
-  @wip @REF-721
   Scenario: Version banner mismatch
     Given the plugin author documentation source
     When a guide states an API version other than the one the SDK targets without marking itself as for an older version
     Then the docs check fails naming the guide
 
-  @wip @REF-721
   Scenario: Broken link
     Given the plugin author documentation source
     When a page links to a missing page or anchor

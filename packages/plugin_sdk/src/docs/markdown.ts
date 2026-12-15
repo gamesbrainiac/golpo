@@ -43,9 +43,9 @@ const UNSUPPORTED_NAMES: Readonly<Record<string, string>> = {
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg']);
 /** A URL with a scheme (https:, mailto:) or a protocol-relative one. */
-const EXTERNAL = /^([a-z][a-z0-9+.-]*:|\/\/)/i;
+export const EXTERNAL = /^([a-z][a-z0-9+.-]*:|\/\/)/i;
 
-function createParser(): Parser {
+export function createParser(): Parser {
   const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
   // Code is escaped by hand so that the info string and the code are always escaped the same way.
   const codeRule = (tokens: readonly Token[], index: number): string => {
@@ -74,7 +74,8 @@ function safeDecode(path: string): string {
   }
 }
 
-function slugOf(text: string): string {
+/** The id a heading text gets; the one slug function of the build, the generators and the link check. */
+export function slugOf(text: string): string {
   return (
     text
       .normalize('NFKD')
@@ -83,6 +84,27 @@ function slugOf(text: string): string {
       .trim()
       .replace(/\s+/g, '-') || 'section'
   );
+}
+
+/** Gives the ids of one page's headings in order: the slug, then `-1`, `-2` for a repeated one. */
+export function idAllocator(): (base: string) => string {
+  const used = new Set<string>();
+  return (base) => {
+    let id = base;
+    for (let n = 1; used.has(id); n++) id = `${base}-${n}`;
+    used.add(id);
+    return id;
+  };
+}
+
+/** The ids the build gives the headings of a page (its top-level `heading_open` tokens, in order). */
+export function headingIdsOf(tokens: readonly Token[]): Set<string> {
+  const uniqueId = idAllocator();
+  const ids = new Set<string>();
+  tokens.forEach((token, index) => {
+    if (token.type === 'heading_open') ids.add(uniqueId(slugOf(tokens[index + 1]?.content ?? '')));
+  });
+  return ids;
 }
 
 /**
@@ -96,14 +118,7 @@ export function renderBody(page: string, lines: readonly SourceLine[], layout: L
   if (first === undefined) return { html: '', assets: [] };
   const tokens = md.parse(lines.map((line) => line.text).join('\n'), {});
   const assets = new Map<string, Asset>();
-  const usedIds = new Set<string>();
-
-  const uniqueId = (base: string): string => {
-    let id = base;
-    for (let n = 1; usedIds.has(id); n++) id = `${base}-${n}`;
-    usedIds.add(id);
-    return id;
-  };
+  const uniqueId = idAllocator();
 
   const rewriteLink = (token: Token, here: SourceLine): void => {
     const href = String(token.attrGet('href') ?? '');

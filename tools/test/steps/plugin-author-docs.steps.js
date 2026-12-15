@@ -749,12 +749,12 @@ Then(/^the lockstep check fails$/, function () {
 When(/^a guide states an API version other than the one the SDK targets without marking itself as for an older version$/, function () {
   const s = ad(this);
   const repo = scratchRepo(this);
-  const rel = PAGES.guide('search');
-  const source = readPage(rel, { docsDir: repo.docs, task: 'REF-705' });
+  const rel = PAGES.tutorial;
+  const source = readPage(rel, { docsDir: repo.docs, task: 'REF-704' });
   const changed = source.replace(/^targets:.*$/m, 'targets: "0.9"');
-  assert.notEqual(changed, source, 'the search guide has no targets front matter to change (or it already targets 0.9)');
+  assert.notEqual(changed, source, 'the getting-started guide has no targets front matter to change (or it already targets 0.9)');
   writeFileSync(join(repo.docs, rel), changed);
-  s.guideFile = 'search.md';
+  s.guideFile = 'getting-started.md';
   runScript(this, SCRIPTS.lockstep, docsArgs(repo.docs), { task: 'REF-721' });
 });
 
