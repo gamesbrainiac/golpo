@@ -106,6 +106,37 @@
     {
       "request": {
         "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library/dracula",
+        "headers": {
+          "authorization": "Bearer access-already-owned"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, private",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "purchaseId": "pur_c31684a0bd0bef69e96eed03",
+            "titleId": "dracula",
+            "title": "Dracula",
+            "authors": [
+              "Bram Stoker"
+            ],
+            "coverPath": "/v1/titles/dracula/cover",
+            "samplePath": "/v1/titles/dracula/sample",
+            "method": "credit",
+            "marketplace": "us",
+            "purchasedAt": "2026-01-01T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
         "url": "https://mock-store.golpo.test/v1/library",
         "headers": {
           "authorization": "Bearer access-already-owned"
@@ -142,7 +173,148 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://mock-store.golpo.test/v1/library",
+        "url": "https://mock-store.golpo.test/v1/library/moby-dick",
+        "headers": {
+          "authorization": "Bearer access-buy"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "not-entitled",
+            "message": "the account does not own this title"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library/a-christmas-carol",
+        "headers": {
+          "authorization": "Bearer access-buy"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "not-entitled",
+            "message": "the account does not own this title"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library/no-such-title",
+        "headers": {
+          "authorization": "Bearer access-buy"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "title-not-found",
+            "message": "no such title"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library/moby-dick",
+        "headers": {
+          "authorization": "Bearer access-buy"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, private",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "purchaseId": "pur_90da23d8b17f3f1928856ee9",
+            "titleId": "moby-dick",
+            "title": "Moby-Dick; or, The Whale",
+            "authors": [
+              "Herman Melville"
+            ],
+            "coverPath": "/v1/titles/moby-dick/cover",
+            "samplePath": "/v1/titles/moby-dick/sample",
+            "method": "credit",
+            "marketplace": "us",
+            "purchasedAt": "2026-01-01T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library/moby-dick",
+        "headers": {
+          "authorization": "Bearer access-insufficient"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "not-entitled",
+            "message": "the account does not own this title"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library/moby-dick",
+        "headers": {
+          "authorization": "Bearer access-retry"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "not-entitled",
+            "message": "the account does not own this title"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://mock-store.golpo.test/v1/library/moby-dick",
         "headers": {
           "authorization": "Bearer access-retry"
         }
@@ -155,22 +327,17 @@
         },
         "body": {
           "json": {
-            "total": 1,
-            "items": [
-              {
-                "purchaseId": "pur_5ad1bed49c02a62bbc11621c",
-                "titleId": "moby-dick",
-                "title": "Moby-Dick; or, The Whale",
-                "authors": [
-                  "Herman Melville"
-                ],
-                "coverPath": "/v1/titles/moby-dick/cover",
-                "samplePath": "/v1/titles/moby-dick/sample",
-                "method": "credit",
-                "marketplace": "us",
-                "purchasedAt": "2026-01-01T00:00:00.000Z"
-              }
-            ]
+            "purchaseId": "pur_5ad1bed49c02a62bbc11621c",
+            "titleId": "moby-dick",
+            "title": "Moby-Dick; or, The Whale",
+            "authors": [
+              "Herman Melville"
+            ],
+            "coverPath": "/v1/titles/moby-dick/cover",
+            "samplePath": "/v1/titles/moby-dick/sample",
+            "method": "credit",
+            "marketplace": "us",
+            "purchasedAt": "2026-01-01T00:00:00.000Z"
           }
         }
       }

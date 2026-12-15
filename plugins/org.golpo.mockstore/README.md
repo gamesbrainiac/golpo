@@ -7,7 +7,7 @@ It talks only to `mock-store.golpo.test`, which only development machines and CI
 It is not a release plugin: release builds never include it, and it is signed with a development publisher key,
 so the app shows it as unverified.
 
-**Status: in progress.** `signIn` is implemented (REF-504); the other entry points reject with a plugin fault ("not implemented yet"). REF-503 records the
+**Status: in progress.** `signIn`, `getAccount`, `search`, `getDetails` and `acquire` are implemented (REF-504 to REF-509); `getDownload` and `signOut` reject with a plugin fault ("not implemented yet"). REF-503 records the
 fixtures in `fixtures/`; REF-504 to REF-513 implement the entry points.
 
 ## Layout

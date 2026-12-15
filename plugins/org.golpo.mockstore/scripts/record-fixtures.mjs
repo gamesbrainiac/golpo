@@ -441,15 +441,21 @@ async function cases() {
   s = await signIn('already-owned', 'reader');
   await setupPurchase(s, 'dracula', SETUP_KEY('already-owned'));
   await call('purchase', s, 'POST', '/v1/purchases', { json: { titleId: 'dracula', method: 'credit' }, key: CONFIRM(8), expect: 409 });
+  await call('library', s, 'GET', '/v1/library/dracula', { expect: 200 }); // acquire's ownership check (REF-509)
   await call('details', null, 'GET', '/v1/titles/dracula?marketplace=us', { token: false, expect: 200 });
   await call('account', s, 'GET', '/v1/account', { expect: 200 });
   await call('library', s, 'GET', '/v1/library', { expect: 200 });
 
-  // Purchases: success, idempotent replay with the same key, not credit-eligible.
+  // Purchases: acquire's ownership check first (REF-509: not owned, an unknown id), success, the check again (now
+  // owned), idempotent replay with the same key, not credit-eligible.
   await reset();
   s = await signIn('buy', 'reader');
   const buyBody = { titleId: 'moby-dick', method: 'credit' };
+  await call('library', s, 'GET', '/v1/library/moby-dick', { expect: 403 });
+  await call('library', s, 'GET', '/v1/library/a-christmas-carol', { expect: 403 });
+  await call('library', s, 'GET', '/v1/library/no-such-title', { expect: 404 });
   await call('purchase', s, 'POST', '/v1/purchases', { json: buyBody, key: CONFIRM(1), expect: 201 });
+  await call('library', s, 'GET', '/v1/library/moby-dick', { expect: 200 });
   await call('purchase', s, 'POST', '/v1/purchases', { json: buyBody, key: CONFIRM(1), expect: 201 });
   await call('purchase', s, 'POST', '/v1/purchases', { json: { titleId: 'a-christmas-carol', method: 'credit' }, key: CONFIRM(7), expect: 422 });
 
@@ -457,13 +463,15 @@ async function cases() {
   await reset();
   s = await signIn('insufficient', 'reader');
   await admin('POST', '/admin/faults', { fault: 'insufficient-credit', account: 'reader', times: 1 });
+  await call('library', s, 'GET', '/v1/library/moby-dick', { expect: 403 }); // acquire's ownership check (REF-509)
   await call('purchase', s, 'POST', '/v1/purchases', { json: { titleId: 'moby-dick', method: 'credit' }, key: CONFIRM(2), expect: 402 });
 
-  // Network failure, then the retry: the first purchase request times out (synthetic: the service did
-  // answer 201 in reality, so the plugin must check the library), then the library lists the title as owned.
+  // Network failure, then the retry: acquire's ownership check finds the title not owned, the purchase request
+  // times out (synthetic: the service did answer 201 in reality), then the retry's ownership check finds it owned.
   await reset();
   s = await signIn('retry', 'reader');
   const retryBody = { titleId: 'moby-dick', method: 'credit' };
+  await call('library', s, 'GET', '/v1/library/moby-dick', { expect: 403 });
   const realPurchase = await call(null, s, 'POST', '/v1/purchases', { json: retryBody, key: CONFIRM(3), expect: 201 });
   failure('purchase', {
     method: 'POST',
@@ -476,7 +484,7 @@ async function cases() {
     request: requestPart({ method: 'POST', path: '/v1/purchases', headers: { authorization: `Bearer ${s.access}`, 'idempotency-key': CONFIRM(3) }, json: retryBody }),
     response: responsePart(realPurchase),
   });
-  await call('library', s, 'GET', '/v1/library', { expect: 200 });
+  await call('library', s, 'GET', '/v1/library/moby-dick', { expect: 200 });
 
   // Owned title: the descriptor needs the details and the high licence (the default quality).
   await reset();

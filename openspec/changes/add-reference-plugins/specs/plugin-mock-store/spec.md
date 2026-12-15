@@ -101,7 +101,7 @@ The plugin SHALL refresh the access token transparently when it is expired or an
 - **THEN** `acquireMethods` is empty and availability is `owned`
 
 ### Requirement: Acquire honours the host confirmation
-`acquire(id, method, { confirmationToken })` SHALL be performed only with the confirmation token the host supplies, SHALL send that token as the acquisition idempotency key, and SHALL resolve `{ status: 'owned' }` on success. It SHALL reject any method other than `credit` as a plugin fault. It SHALL never call the purchase endpoint from any other entry point.
+`acquire(id, method, { confirmationToken })` SHALL be performed only with the confirmation token the host supplies, SHALL send that token as the acquisition idempotency key, and SHALL resolve `{ status: 'owned' }` on success. It SHALL reject any method other than `credit`, and a call without a usable confirmation token, with `not-entitled` and the detail in the message, sending no request. It SHALL never call the purchase endpoint from any other entry point. (Owner decision of 2026-12-15: a plugin sets no reason other than `cancelled` and `not-found` and never throws `plugin-fault`; insufficient credits and a missing confirmation are `not-entitled` with the detail in the message.)
 
 #### Scenario: Buy with a credit
 - **WHEN** the host calls `acquire('B001', 'credit', { confirmationToken })` with a fresh token
@@ -109,15 +109,15 @@ The plugin SHALL refresh the access token transparently when it is expired or an
 
 #### Scenario: Insufficient credits
 - **WHEN** the store answers `insufficient-credits`
-- **THEN** the plugin rejects with `not-entitled` reason `insufficient-credits` and no title becomes owned
+- **THEN** the plugin rejects with `not-entitled` with insufficient credits in its message and no title becomes owned
 
 #### Scenario: Non-credit method
 - **WHEN** `acquire('B001', 'money')` is invoked
-- **THEN** the plugin rejects with `plugin-fault` and sends no purchase request
+- **THEN** the plugin rejects with `not-entitled` and sends no purchase request
 
 #### Scenario: Missing token
 - **WHEN** `acquire` is invoked without a confirmation token
-- **THEN** the plugin rejects with `plugin-fault` reason `missing-confirmation` and sends no purchase request
+- **THEN** the plugin rejects with `not-entitled` and sends no purchase request
 
 #### Scenario: Retry with a new token after network failure
 - **WHEN** an acquisition fails with a network error and the host retries with a new token

@@ -505,6 +505,22 @@ Then(
   },
 );
 
+// Owner decision of 2026-12-15: no reason beyond cancelled and not-found, so insufficient credits are not-entitled
+// with the detail in the message only.
+Then(/^the mock store plugin rejects with "([^"]+)" with insufficient credits in its message and no title becomes owned$/, function (code) {
+  const s = ms(this);
+  const c = caseOf(this);
+  assertRejected(this, code);
+  assert.equal(s.error.fault?.thrown?.reason, undefined, 'a plugin sets no reason here');
+  const message = String(s.error.fault?.thrown?.message ?? s.error.fault?.detail ?? '');
+  assert.match(message, /credits/i, 'the message names the insufficient credits');
+  for (const t of c.tokens) assert.ok(!message.includes(t) && !String(s.error.fault).includes(t), 'the confirmation token is in the error');
+  assert.equal(s.result, undefined, 'a title became owned');
+  const sent = purchaseRequests(s);
+  assert.equal(sent.length, 1, 'one purchase request, refused by the store');
+  assert.equal(sent[0].headers[WIRE.idempotencyHeader], c.tokens[0]);
+});
+
 When(/^an acquisition fails with a network error and the host retries with a new token$/, async function () {
   const c = caseOf(this);
   const s = ms(this);

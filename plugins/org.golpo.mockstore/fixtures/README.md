@@ -24,7 +24,8 @@ fails to match. The plugin must send exactly these shapes:
 | Refresh | `POST /oauth/token` form `grant_type=refresh_token`, `refresh_token`, `client_id` | |
 | Sign out | `POST /oauth/revoke` form `token`, `client_id` | |
 | Account | `GET /v1/account` with bearer | |
-| Library | `GET /v1/library` with bearer (the listing; the entitlement route `/v1/library/:id` is not used by these fixtures) | |
+| Library | `GET /v1/library` with bearer (the listing, for search and details) | |
+| Ownership | `GET /v1/library/<id>` with bearer | acquire's check before a purchase: 200 owned, 403 not owned, 404 unknown title |
 | Search | `GET /v1/titles?marketplace=<m>`, `&q=<text>` only when the text is not empty | `limit` is not sent (default 20) |
 | Details | `GET /v1/titles/<id>?marketplace=<m>` | |
 | Purchase | `POST /v1/purchases`, header `idempotency-key`, JSON `{titleId, method:"credit"}` | |
@@ -92,15 +93,20 @@ synthetic entry is listed below.
 | account.json | `GET /v1/account`, `Bearer access-no-credits` (0 credits) | no-credits (empty) | recorded | No credits left |
 | library.json | `GET /v1/library`, `Bearer access-no-credits` (empty) | no-credits | recorded | No credits left |
 | purchase.json | `POST /v1/purchases`, key `CONFIRM(8)` for dracula, 409 `already-owned` | already-owned (reader, dracula bought by a set-up call) | recorded | Already owned |
+| library.json | `GET /v1/library/dracula`, `Bearer access-already-owned`, 200 | already-owned | recorded | acquire of an owned title (no purchase) |
 | account.json | `GET /v1/account`, `Bearer access-already-owned` | already-owned | recorded | Already owned |
 | library.json | `GET /v1/library`, `Bearer access-already-owned` (dracula) | already-owned | recorded | Already owned |
+| library.json | `GET /v1/library/moby-dick` 403, `/a-christmas-carol` 403, `/no-such-title` 404, `Bearer access-buy`, before the purchase | buy | recorded | acquire's ownership check |
 | purchase.json | `POST /v1/purchases` moby-dick, key `CONFIRM(1)` (T1), 201 | buy (reader) | recorded | Buy with a credit |
+| library.json | `GET /v1/library/moby-dick`, `Bearer access-buy`, 200 after the purchase | buy | recorded | a new token for the now owned title |
 | purchase.json | same request again, 201 with `idempotent-replayed: true` | buy | recorded | idempotent replay |
 | purchase.json | `POST /v1/purchases` a-christmas-carol, key `CONFIRM(7)`, 422 `not-credit-eligible` | buy | recorded | not credit-eligible |
+| library.json | `GET /v1/library/moby-dick`, `Bearer access-insufficient`, 403 | insufficient | recorded | acquire's ownership check |
 | purchase.json | `POST /v1/purchases` moby-dick, key `CONFIRM(2)`, 402 `insufficient-credits` | insufficient (reader, insufficient-credit fault, one triggering) | recorded | Insufficient credits |
+| library.json | `GET /v1/library/moby-dick`, `Bearer access-retry`, 403 before the purchase | retry | recorded | the first call's ownership check |
 | purchase.json | `POST /v1/purchases` moby-dick, key `CONFIRM(3)`, failure `timeout` | retry (reader) | **synthetic**: the first request is answered by a simulated network failure, while the service really answers 201 (next entry) | Retry with a new token after network failure |
 | purchase.json | same request, 201 (the purchase the service really made) | retry | recorded | Retry with a new token after network failure |
-| library.json | `GET /v1/library`, `Bearer access-retry` (moby-dick owned) | retry | recorded | Retry with a new token after network failure |
+| library.json | `GET /v1/library/moby-dick`, `Bearer access-retry`, 200 (moby-dick owned) | retry | recorded | Retry with a new token after network failure |
 | details.json | `GET /v1/titles/moby-dick?marketplace=us` | none | recorded | Not owned |
 | licence.json | `GET /v1/titles/moby-dick/licence?quality=high`, `Bearer access-not-owned`, 403 `not-entitled` | not-owned (reader, nothing bought) | recorded | Not owned |
 | licence.json | `GET /v1/titles/dracula/licence?quality=high`, `Bearer access-download` | download (reader, dracula bought by a set-up call) | recorded | Owned title descriptor |
