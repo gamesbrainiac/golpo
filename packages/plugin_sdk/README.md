@@ -6,6 +6,13 @@ This package is being built task by task. `--help`, `--version`, `init`, `build`
 `verify` and `test --conformance` work; `test` without `--conformance` exits with code 2 and "only the conformance suite
 is available so far" until its task lands. Exit codes: 0 success, 1 the command failed, 2 usage error.
 
+## Build a search plugin
+
+[WALKTHROUGH.md](WALKTHROUGH.md) builds a search plugin from an empty folder: `init`, `validate`, `build`,
+`test --conformance`, `keygen`, `pack --sign` and `verify`. `npm run test:walkthrough` runs its commands in a clean
+temporary folder, and `npm run check:docs` checks that the README and the walkthrough name only commands, flags and host
+members that exist.
+
 ## Starting a plugin (`init`)
 
 ```sh
@@ -279,7 +286,7 @@ with `plugin-fault` reason `no-fixture`, and `assertNoUnmatched()` throws a diag
 secrets removed, the closest fixtures and why each did not match), so a test fails even when the plugin
 swallows the error.
 
-Record mode (`record` option; the CLI passes it for `--record` or `GOLPO_RECORD=1`) performs the real
+Record mode (the `record` option, which `recordModeRequested` sets for `GOLPO_RECORD=1`; `golpo-plugin test` has no record flag) performs the real
 requests with Node's fetch under the same rules, follows redirects hop by hop, and writes one fixture file
 per request with secrets replaced by `[REDACTED]`: credential headers (`Authorization`, `Cookie`,
 `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, names containing token, secret, password or credential),
@@ -296,7 +303,7 @@ limit (a fixture can fail with `timeout`), and the address checks (replay resolv
 
 `src/harness/mock-host.ts` (`MockHost`, REF-113) is the whole `host` of one plugin, built from its manifest
 as the app builds it: `new MockHost({ manifest, fixturesDir?, clock?, settings?, secrets? })`, then
-`host.load(bundle, { entryPoints })` (or `HarnessEngine.load(bundle, { ...host.engineOptions(), ... })`).
+`MockHost.load(bundle, { entryPoints })` (or `HarnessEngine.load(bundle, { ...MockHost.engineOptions(), ... })`).
 
 - Members: the app's grant table (`HOST_API_MEMBERS`, `grantHostMembers`): `apiVersion`, `PluginError`,
   `log.*`, `storage.*` and `settings.*` for every plugin; `fetch` only with a `permissions.network`
@@ -312,8 +319,8 @@ as the app builds it: `new MockHost({ manifest, fixturesDir?, clock?, settings?,
   nothing.
 - `host.log` (`MockLog`): entries formatted as the app records them (JSON messages, `[fields omitted]`,
   truncation, 200 per call), with secure-storage values, `Authorization`/`Cookie` values sent with
-  `host.fetch` and declared `secrets` redacted; `host.log.entries` / `lines()`.
-- `host.calls`: every host call and its outcome. `auth.openSignIn` rejects with `auth-required` reason
+  `host.fetch` and declared `secrets` redacted; `MockHost.log.entries` / `lines()`.
+- `MockHost.calls`: every host call and its outcome. `auth.openSignIn` rejects with `auth-required` reason
   `sign-in-unavailable` unless the test passes `openSignIn`.
 - Clock (`MockClock`, default start 2026-01-01T00:00:00Z; `advance`, `set`): the plugin's own `Date`
   inside the engine, log time stamps and `lockUntil` read it and never real time. It does not move the
