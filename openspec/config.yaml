@@ -211,6 +211,10 @@ context: |
   - Host API 1.0 gains `host.crypto` for every plugin: secure random bytes from the
     platform's generator (size-capped per call) and SHA-256. PKCE and OAuth `state` in
     account plugins use it; plugins never use `Math.random` for secrets.
+  - Download file sizes stay required by the host. The LibriVox plugin treats a recording
+    with a file of unknown size as not downloadable (`not-entitled`, detail in the message).
+  - The LibriVox manifest allows `*.ca.archive.org` as well, because real archive.org file
+    links redirect there; wildcards stay single-level for every plugin.
   - Tasks that need a CI job (add-reference-plugins 1.16 and 4.16) wait until the CI pipeline
     exists; they are not built as local-only targets in the meantime.
 

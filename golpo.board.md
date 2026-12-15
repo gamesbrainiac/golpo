@@ -240,6 +240,9 @@ agents:
   ref-206: { model: sonnet, role: builder }
   ref-207: { model: sonnet, role: builder }
   ref-305: { model: sonnet, role: builder }
+  ref-505: { model: sonnet, role: builder }
+  ref-720: { model: sonnet, role: builder }
+  ref-306: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8218,17 +8221,26 @@ Log:
 - 2026-12-15T18:45:04Z ref-305: done
 
 ### REF-306 Implement 429, 5xx and malformed-response mapping, the 2-request cap and the 24-hour LRU lookup cache with offline fallback
-status: backlog
+status: done
+agent: ref-306
 depends: REF-305
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
+updated: 2026-12-15T19:04:06Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.openlibrary && npx vitest run test/resilience.test.ts
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.openlibrary && npx vitest run test/resilience.test.ts
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T19:01:01Z ref-306: claimed
+- 2026-12-15T19:04:05Z ref-306: checked acceptance item 1
+- 2026-12-15T19:04:05Z ref-306: checked acceptance item 2
+- 2026-12-15T19:04:05Z ref-306: 429/5xx/malformed mapping, 2-request cap, 24h LRU cache of raw answers; 6 scenarios green
+- 2026-12-15T19:04:06Z ref-306: done
 
 ### REF-307 Run the metadata conformance suite offline and add Open Library to `make bundle-plugins` and first-launch seeding
 status: backlog
@@ -8769,17 +8781,23 @@ Log:
 - 2026-12-15T18:49:54Z ref-504: done
 
 ### REF-505 Implement the token manager with single-flight refresh, rotated-token persistence before use, one retry and `auth-required` on failure
-status: backlog
+status: doing
+agent: ref-505
+lease: 2026-12-15T19:43:02Z
 depends: REF-504
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-15T18:58:02Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.mockstore && npx vitest run test/refresh.test.ts passes the concurrent-call and revoked-token cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T18:58:02Z ref-505: claimed
 
 ### REF-506 Implement `getAccount` with the signed-out short circuit
 status: backlog
@@ -9401,17 +9419,26 @@ Log:
 - 2026-12-15T18:14:52Z ref-719: done
 
 ### REF-720 Add the documentation coverage check that fails when any entry point, host function, manifest field or error code is missing from the built pages
-status: backlog
+status: done
+agent: ref-720
 depends: REF-712, REF-713, REF-714, REF-715, REF-716
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T18:59:49Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.20. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run check:docs-coverage passes and fails naming the item when a host function is removed from the docs
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run check:docs-coverage passes and fails naming the item when a host function is removed from the docs
+- [x] `make check` passes
+
+Log:
+- 2026-12-15T18:59:48Z ref-720: claimed
+- 2026-12-15T18:59:48Z ref-720: checked acceptance item 1
+- 2026-12-15T18:59:49Z ref-720: checked acceptance item 2
+- 2026-12-15T18:59:49Z ref-720: docs coverage check (check-coverage.ts, 106 items from types/schema/catalogue), test, BDD scenarios enabled; make check passes
+- 2026-12-15T18:59:49Z ref-720: done
 
 ### REF-721 Add the lockstep check (types, schema or `limits.json` changed without `docs/plugins/` changing), the per-guide `targets` version check and the internal link and anchor check, plus the scheduled external link job
 status: backlog
