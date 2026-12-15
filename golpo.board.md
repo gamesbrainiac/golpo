@@ -246,6 +246,7 @@ agents:
   ref-704: { model: sonnet, role: builder }
   ref-208: { model: sonnet, role: builder }
   ref-506: { model: sonnet, role: builder }
+  ref-722: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -8064,12 +8065,12 @@ Log:
 ### REF-208 Run the conformance suite for search and source and the offline test run in CI
 status: doing
 agent: ref-208
-lease: 2026-12-15T19:54:57Z
+lease: 2026-12-15T20:18:58Z
 depends: REF-207, REF-114
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-15T19:24:01Z
+updated: 2026-12-15T19:33:58Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.8. Model tier: haiku.
 
@@ -8080,6 +8081,7 @@ Acceptance:
 Log:
 - 2026-12-15T19:09:57Z ref-208: claimed
 - 2026-12-15T19:24:01Z ref-208: Part A done (b9e2714); part B stopped: conformance suite freezes the mock clock so the plugin's 1 s request spacing rejects every second distinct request
+- 2026-12-15T19:33:58Z ref-208: heartbeat
 
 ### REF-209 Add `tools/bundle-plugins.sh` and `make bundle-plugins` to pack LibriVox into `app/assets/plugins/` (development-key signed; release packages come from the owner-started workflow of 2.11) and replace the fixture plugin in first-launch seeding
 status: backlog
@@ -9148,23 +9150,26 @@ Log:
 - 2026-12-10T20:41:33Z ref-703: done
 
 ### REF-704 Write the getting-started tutorial (install, `init`, implement `search`, test, build, keygen, pack, sign, verify, install in the app) as runnable commands with expected output, and extend the walkthrough runner to execute it
-status: doing
+status: done
 agent: ref-704
-lease: 2026-12-15T19:52:53Z
 depends: REF-703, REF-109, REF-110, REF-115
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-15T19:07:53Z
+updated: 2026-12-15T19:31:36Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:tutorial runs every command in a clean directory and verify passes on the package
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:tutorial runs every command in a clean directory and verify passes on the package
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T19:07:53Z ref-704: claimed
+- 2026-12-15T19:31:36Z ref-704: checked acceptance item 1
+- 2026-12-15T19:31:36Z ref-704: checked acceptance item 2
+- 2026-12-15T19:31:36Z ref-704: getting-started tutorial, test:tutorial runner mode, init refers to SDK by package name
+- 2026-12-15T19:31:36Z ref-704: done
 
 ### REF-705 Write the search guide (when to use, `search` and `getDetails` field tables, worked example plugin under `docs/plugins/examples/search/`, error handling, harness and conformance testing, common mistakes)
 status: backlog
@@ -9479,17 +9484,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-722 Add the plain-language style lint, the glossary first-use link check and its rule set in `docs/plugins/STYLE.md`
-status: backlog
+status: doing
+agent: ref-722
+lease: 2026-12-15T20:16:33Z
 depends: REF-719
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-15T19:31:33Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.22. Model tier: haiku.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run lint:docs-style fails on an over-long sentence fixture and passes on the docs
 - [ ] `make check` passes
+
+Log:
+- 2026-12-15T19:31:33Z ref-722: claimed
 
 ### REF-723 Add accessibility checks on the built HTML (axe-core via headless browser, alt text, heading order, skip link, contrast in both themes, 200% zoom and phone viewport)
 status: backlog
