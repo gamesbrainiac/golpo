@@ -48,6 +48,7 @@ const detailLogLinkKey = ValueKey('plugin-detail-log-link');
 const detailRemoveKey = ValueKey('plugin-detail-remove');
 const detailRemovingKey = ValueKey('plugin-detail-removing');
 const detailRemoveFailedKey = ValueKey('plugin-detail-remove-failed');
+const detailMetadataDisclosureKey = ValueKey('plugin-detail-metadata-line');
 const detailMessageKey = ValueKey('plugin-detail-message');
 
 /// Key of the acknowledge button of credit alert [id].
@@ -394,6 +395,15 @@ class _Loaded extends ConsumerWidget {
         ],
         heading(accessHeading),
         PluginAccessSection(plugin: p),
+        if (p.capabilities.contains(PluginCapability.metadata))
+          Padding(
+            padding: const EdgeInsets.only(top: GolpoSpacing.md),
+            child: Text(
+              metadataDisclosureLine,
+              key: detailMetadataDisclosureKey,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
         heading(aboutHeading),
         _About(plugin: p),
         heading(activityHeading),

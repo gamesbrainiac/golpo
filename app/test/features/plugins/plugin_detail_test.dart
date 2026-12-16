@@ -311,6 +311,30 @@ void _mockStore(DetailHost h) {
 }
 
 void main() {
+  group('metadata disclosure (PLG-810)', () {
+    testWidgets('a metadata plugin says what it looks up', (tester) async {
+      await _open(
+        tester,
+        (h) => h.put(
+          'a',
+          name: 'Open Library',
+          capabilities: {PluginCapability.metadata},
+          network: ['openlibrary.org'],
+        ),
+      );
+      await _scrollTo(tester, find.byKey(detailMetadataDisclosureKey));
+      expect(
+        tester.widget<Text>(find.byKey(detailMetadataDisclosureKey)).data,
+        'Looks up the title and author of books you import',
+      );
+    });
+
+    testWidgets('other plugins do not say it', (tester) async {
+      await _open(tester, (h) => h.put('a', name: 'Mock Store'));
+      expect(find.byKey(detailMetadataDisclosureKey), findsNothing);
+    });
+  });
+
   group('header, version, publisher and trust', () {
     testWidgets('a first-party plugin shows name, Golpo badge, version', (
       tester,

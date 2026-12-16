@@ -12,6 +12,8 @@ import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
+import 'package:golpo/features/plugins/enrichment/candidate_sheet.dart';
+import 'package:golpo/features/plugins/enrichment/details_lookup_port.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/widgets/adaptive_columns.dart';
 import 'package:golpo/widgets/empty_state.dart';
@@ -185,9 +187,30 @@ class LibraryRow extends ConsumerWidget {
       case final LibraryBook book:
         final coverPath = book.coverPath;
         final availability = ref.watch(bookAvailabilityProvider(book.id)).value;
+        final details =
+            ref.watch(detailsActionsProvider(book.id)).value ??
+            DetailsActions.none;
         return RowWithActions(
           title: book.title,
           onEdit: () => unawaited(showEditItemScreen(context, book)),
+          onReview: details.review
+              ? () => unawaited(
+                  showCandidateSheet(
+                    context,
+                    bookId: book.id,
+                    mode: CandidateSheetMode.review,
+                  ),
+                )
+              : null,
+          onFind: details.find
+              ? () => unawaited(
+                  showCandidateSheet(
+                    context,
+                    bookId: book.id,
+                    mode: CandidateSheetMode.find,
+                  ),
+                )
+              : null,
           onDelete: () => unawaited(confirmAndDelete(context, ref, book)),
           onLocate: availability == null || availability.isAvailable
               ? null
