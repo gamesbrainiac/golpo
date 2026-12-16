@@ -93,8 +93,14 @@ final class _FlakySyscalls implements FdSyscalls {
   @override
   int get errno => _errno ?? _real.errno;
 
+  /// Every descriptor passed to [close], in call order.
+  final List<int> closed = <int>[];
+
   @override
-  int close(int fd) => _real.close(fd);
+  int close(int fd) {
+    closed.add(fd);
+    return _real.close(fd);
+  }
 
   @override
   Pointer<Uint8> allocate(int size) => _real.allocate(size);
@@ -292,19 +298,18 @@ void main() {
     });
 
     test('an owning reader closes its fd', () {
+      // The close call itself is recorded: reading the number again to see
+      // EBADF races with other threads that may reuse it.
       final file = _fixtures().first;
       final fd = _openFd(file.path);
-      FdReader(fd, length: file.lengthSync(), ownsFd: true).close();
-      final stale = FdReader(fd, length: file.lengthSync());
-      addTearDown(stale.close);
-      expect(
-        () => stale.readExactly(0, 1),
-        throwsA(
-          isA<FdReadException>()
-              .having((e) => e.kind, 'kind', FdReadErrorKind.badDescriptor)
-              .having((e) => e.errno, 'errno', ebadf),
-        ),
-      );
+      final sys = _FlakySyscalls();
+      FdReader(
+        fd,
+        length: file.lengthSync(),
+        ownsFd: true,
+        syscalls: sys,
+      ).close();
+      expect(sys.closed, [fd]);
     });
   });
 
