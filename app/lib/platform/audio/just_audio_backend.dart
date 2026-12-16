@@ -563,8 +563,12 @@ final class JustAudioBackend implements AudioBackend {
       kind = BackendErrorKind.unknown;
     } else {
       final path = localPathOf(location);
+      // A linked document that fails to load lost its grant or its file
+      // (add-library design L6): it reports the book missing.
       kind = path == null
-          ? BackendErrorKind.unknown
+          ? (Uri.tryParse(location)?.scheme == 'content'
+                ? BackendErrorKind.fileMissing
+                : BackendErrorKind.unknown)
           : (_fileExists(path)
                 ? BackendErrorKind.decode
                 : BackendErrorKind.fileMissing);

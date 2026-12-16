@@ -17,7 +17,6 @@ Feature: Local imports are linked in place
     Then Golpo holds read access to the document "story.m4b"
     And the book "story" is still linked to the document "story.m4b"
 
-  @wip @LIB-223
   Scenario: Linked book opens for playback
     Given the library holds a book linked to the document "story.m4b"
     When the book "story" is opened for playback

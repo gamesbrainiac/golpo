@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:just_audio/just_audio.dart';
 
 /// The handful of just_audio `AudioPlayer` members [JustAudioBackend] uses,
@@ -134,12 +135,15 @@ final class JustAudioPlayerPort implements AudioPlayerPort {
     required int initialIndex,
     required Duration initialPosition,
   }) => _player.setAudioSources(
-    [for (final p in paths) _sourceFor(p)],
+    [for (final p in paths) sourceFor(p)],
     initialIndex: initialIndex,
     initialPosition: initialPosition,
   );
 
-  static AudioSource _sourceFor(String location) {
+  /// The just_audio source for [location]: a path, a `file:` URI, or any
+  /// other URI (a linked `content:` document, add-library design L6).
+  @visibleForTesting
+  static AudioSource sourceFor(String location) {
     final uri = Uri.tryParse(location);
     if (uri != null && uri.hasScheme && uri.scheme != 'file') {
       return AudioSource.uri(uri);

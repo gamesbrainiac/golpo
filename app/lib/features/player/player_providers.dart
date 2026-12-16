@@ -11,6 +11,7 @@ import 'package:golpo/platform/audio/golpo_audio_handler.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
 import 'package:golpo/platform/audio/notification_permission_adapter.dart';
 import 'package:golpo/platform/audio/spoken_audio_session.dart';
+import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 // Riverpod wiring of the playback engine (golpo_core) to the app.
@@ -85,6 +86,7 @@ final bookSourceProvider = FutureProvider<BookSource>((ref) async {
     await ref.watch(libraryRepositoryProvider.future),
     await ref.watch(storageResolverProvider.future),
     fileExists: ref.watch(playbackFileExistsProvider),
+    documents: ref.watch(documentAccessProvider),
   );
 });
 
