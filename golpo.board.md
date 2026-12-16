@@ -4135,17 +4135,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-718 Add the Android system output switcher (MediaRouter2 on API 34, media output panel on API 33) with MediaRouter and Bluetooth settings fallbacks on API 26 to 32
-status: backlog
+status: done
 depends: PLY-704, PLY-705
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T21:30:48Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/output_switcher_test.dart` passes (API-level selection) and `cd app && flutter build apk --debug` succeeds
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/output_switcher_test.dart` passes (API-level selection) and `cd app && flutter build apk --debug` succeeds
+- [x] `make check` passes
+
+Log:
+- 2026-12-16T21:30:47Z ply-718: checked acceptance item 1
+- 2026-12-16T21:30:48Z ply-718: checked acceptance item 2
+- 2026-12-16T21:30:48Z ply-718: Android output switcher (MediaRouter2 / panel / legacy)
+- 2026-12-16T21:30:48Z ply-718: done
 
 ### PLY-719 Write `features/audio-output/*.feature` for the requirements from "Remote playback" to "Landscape picker layout" including Cast on iOS being foreground-only (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: backlog
@@ -12547,14 +12554,15 @@ Log:
 ### PLG-811 Test the host-backed details lookup port against a real PluginHost with recorded Open Library answers, make the row's Review details action appear when a background lookup finishes, and use a decodable image in the candidate sheet golden (follow-ups from PLG-810)
 status: doing
 agent: plg-811
-lease: 2026-12-16T21:44:26Z
+lease: 2026-12-16T22:07:00Z
 depends: PLG-810
 group: add-plugin-runtime
 priority: medium
-updated: 2026-12-16T20:59:26Z
+updated: 2026-12-16T21:22:00Z
 
 Log:
 - 2026-12-16T20:50:42Z lead: added by lead
 - 2026-12-16T20:50:42Z lead: model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ with a test driving HostDetailsLookupPort over a real PluginHost (reuse packages/golpo_plugin_host/test/support/open_library_world.dart ideas), a test that the action appears without leaving the screen, and a golden whose thumbnail renders; also make check passes. Not yet in tasks.md: add as add-plugin-runtime 8.11 when started.
 - 2026-12-16T20:59:26Z plg-811: claimed
+- 2026-12-16T21:22:00Z plg-811: heartbeat
 
