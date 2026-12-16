@@ -1,0 +1,16 @@
+Text#,Type,Issued,Title,Language,Authors,Subjects,LoCC,Bookshelves
+1342,Text,1998-06-01,Pride and Prejudice,en,"Austen, Jane, 1775-1817","Domestic fiction; England -- Fiction",PR,"Category: Novels; Best Books Ever Listings"
+1,Text,1971-12-01,The Declaration of Independence of the United States of America,en,"Jefferson, Thomas, 1743-1826","United States -- History -- Revolution, 1775-1783 -- Sources",E,"Category: History - American; Politics"
+345,Text,1995-10-01,Dracula,en,"Stoker, Bram, 1847-1912","Dracula, Count (Fictitious character) -- Fiction; Horror tales",PR,"Category: Novels; Gothic Fiction; Movie Books"
+2229,Text,2001-12-01,"Faust, Der Tragödie erster Teil",de,"Goethe, Johann Wolfgang von, 1749-1832; Priest, George Madison, 1873-1960 [Translator]",Faust -- Drama,PT,Category: Plays/Films/Dramas
+17489,Text,2006-01-02,"Les Misérables
+Tome I: Fantine",fr,"Hugo, Victor, 1802-1885",Historical fiction,PQ,Category: Novels
+5,Text,2000-01-01,,en,"Doe, John",A row without a title,PR,Category: Novels
+1000,Text,1997-05-01,"""Beowulf"": An Anglo-Saxon Epic Poem, with a ""quoted"" word, and commas",en,,Epic poetry,PR,Category: Poetry
+2000,Text,1997-07-01,"El ingenioso hidalgo ""Don Quijote"" de la Mancha","es","Cervantes Saavedra, Miguel de, 1547-1616; Doe, Jane [Illustrator]",Don Quixote -- Fiction,PQ,Category: Novels; Banned Books
+3000,Text,2004-04-01,La Divina Commedia,it,"Dante Alighieri, 1265-1321",Epic poetry,PQ,Category: Poetry
+4000,Text,2010-10-10,Een Nederlands boek,nl;en,"Multatuli, 1820-1887; Bos, Piet; Jansen, Kees; Smit, Anna",Dutch fiction,PT,
+7000,Sound,2011-01-01,"A spoken recording
+with two lines",en,"Reader, Some",Audio,,Category: Audio Books
+8000,Image,2012-01-01,A photograph,en,"Photographer, Some",Images,,
+9000,Dataset,2013-01-01,A table of numbers,en,"Statistician, Some",Data,,

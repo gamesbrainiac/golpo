@@ -10,13 +10,11 @@ Feature: Gutenberg frozen catalogue
     When the plugin's tests check the shipped Gutenberg index
     Then its sha256 equals the one in the provenance file, it is at most 2,000,000 bytes and its date equals the provenance date
 
-  @wip @TXT-406
   Scenario: Only text items kept
     Given the Gutenberg catalogue generator and its sample catalogue
     When the generator reads a catalogue that also lists sound, image and data items
     Then only the items of type Text are in the index and the others are counted as dropped in the provenance
 
-  @wip @TXT-406
   Scenario: One malformed entry
     Given the Gutenberg catalogue generator and its sample catalogue
     When the generator reads ten text rows of which one lacks a title

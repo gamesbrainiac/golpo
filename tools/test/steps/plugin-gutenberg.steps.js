@@ -1,14 +1,18 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import {
   ALLOWED_HOSTS,
   BUNDLED_PACKAGE,
   CASES,
+  GENERATOR,
   OTHER_ENTRY_POINTS,
   PLUGIN_DIR,
   PLUGIN_ID,
+  SAMPLE_CATALOGUE,
   assertRejected,
   assertResolved,
   callEntry,
@@ -44,8 +48,36 @@ Given(/^the Gutenberg plugin is loaded on the harness$/, async function () {
   await loadPlugin(this);
 });
 
+/**
+ * Runs the generator with --source on the sample catalogue into a scratch folder (never --download, so
+ * never the network) and parses its output: `rows` are the index lines split on tabs.
+ */
 Given(/^the Gutenberg catalogue generator and its sample catalogue$/, function () {
-  pending('TXT-406', 'check that scripts/build-catalogue.mjs and test/fixtures/catalogue-sample.csv exist (support: GENERATOR, SAMPLE_CATALOGUE) and run the generator with --source on the sample into a scratch folder, never with --download');
+  assert.ok(existsSync(GENERATOR), `the generator exists at ${GENERATOR}`);
+  assert.ok(existsSync(SAMPLE_CATALOGUE), `the sample catalogue exists at ${SAMPLE_CATALOGUE}`);
+  const dir = mkdtempSync(join(tmpdir(), 'golpo-gutenberg-bdd-'));
+  const indexPath = join(dir, 'index.generated.ts');
+  const provenancePath = join(dir, 'provenance.json');
+  const r = spawnSync(
+    process.execPath,
+    [GENERATOR, '--source', SAMPLE_CATALOGUE, '--date', '2026-12-16', '--out-index', indexPath, '--out-provenance', provenancePath],
+    { encoding: 'utf8' },
+  );
+  assert.equal(r.status, 0, `the generator ran: ${text(r)}`);
+  const module = readFileSync(indexPath, 'utf8');
+  const literal = /^export const CATALOGUE = (.*);$/m.exec(module);
+  assert.ok(literal, 'the index module exports CATALOGUE');
+  const catalogue = JSON.parse(literal[1]);
+  const lines = catalogue.split('\n');
+  assert.equal(lines[0], 'golpo-gutenberg-index 1');
+  this.generated = {
+    raw: readFileSync(SAMPLE_CATALOGUE, 'utf8'),
+    rows: lines.slice(1).map((line) => {
+      const [id, title, authors, language] = line.split('\t');
+      return { id, title, authors, language };
+    }),
+    provenance: JSON.parse(readFileSync(provenancePath, 'utf8')),
+  };
 });
 
 Given(/^the Gutenberg setting "EPUB without images" is on$/, function () {
@@ -163,19 +195,29 @@ Then(/^its sha256 equals the one in the provenance file, it is at most 2,000,000
 });
 
 When(/^the generator reads a catalogue that also lists sound, image and data items$/, function () {
-  pending('TXT-406', 'run the generator on the sample catalogue, which holds Sound, Image and Dataset rows besides Text rows');
+  const types = new Set(this.generated.raw.split('\n').map((l) => l.split(',')[1]));
+  for (const t of ['Text', 'Sound', 'Image', 'Dataset']) assert.ok(types.has(t), `the sample lists ${t} rows`);
 });
 
 Then(/^only the items of type Text are in the index and the others are counted as dropped in the provenance$/, function () {
-  pending('TXT-406', 'assert the scratch index holds only the sample Text rows and the scratch provenance counts the other rows under a "not text" drop reason');
+  const { rows, provenance } = this.generated;
+  assert.deepEqual(rows.map((r) => r.id).filter((id) => ['7000', '8000', '9000'].includes(id)), [], 'no Sound, Image or Dataset row in the index');
+  assert.equal(provenance.rows.dropped['not text'], 3);
+  assert.equal(provenance.rows.kept, rows.length);
+  assert.equal(provenance.rows.read, 13);
 });
 
 When(/^the generator reads ten text rows of which one lacks a title$/, function () {
-  pending('TXT-406', 'run the generator on the sample catalogue, whose ten Text rows in a supported language include one with an empty Title');
+  const textRows = this.generated.raw.split('\n').filter((l) => /^\d+,Text,/.test(l));
+  assert.equal(textRows.length, 10, 'the sample holds ten Text rows');
+  assert.ok(textRows.some((l) => l.startsWith('5,Text,2000-01-01,,')), 'one has an empty title');
 });
 
 Then(/^the index holds the nine others and the provenance counts one row dropped for a missing title$/, function () {
-  pending('TXT-406', 'assert the scratch index has those nine rows and the scratch provenance counts exactly one row dropped for a missing title');
+  const { rows, provenance } = this.generated;
+  assert.equal(rows.length, 9);
+  assert.ok(!rows.some((r) => r.id === '5'), 'the row without a title is not in the index');
+  assert.equal(provenance.rows.dropped['missing title'], 1);
 });
 
 When(/^the host calls searchTexts and getTextDownload repeatedly over 30 days of clock time$/, function () {
@@ -296,27 +338,33 @@ Then(/^epub is labelled "([^"]+)" and its descriptor points to that variant$/, a
 
 When(/^the catalogue lists "([^"]+)"$/, function (raw) {
   assert.equal(raw, CASES.rawAuthor, 'the sample catalogue holds this author spelling');
-  pending('TXT-406', 'find the sample row whose Authors column is this spelling in the generator output');
+  assert.ok(this.generated.raw.includes(`"${raw}"`), 'the sample catalogue lists that spelling');
+  this.item = this.generated.rows.find((r) => r.id === '345');
+  assert.ok(this.item, 'the row with that author is in the index');
 });
 
-Then(/^the item's author is "([^"]+)"$/, function () {
-  pending('TXT-406', 'assert that row of the scratch index lists this author, with no comma and no life dates');
+Then(/^the item's author is "([^"]+)"$/, function (author) {
+  assert.equal(this.item.authors, author);
+  assert.ok(!/[,0-9]/.test(this.item.authors), 'no comma and no life dates');
 });
 
 When(/^the catalogue gives no author$/, function () {
-  pending('TXT-406', 'find the sample Text row with an empty Authors column in the generator output');
+  this.item = this.generated.rows.find((r) => r.id === '1000');
+  assert.ok(this.generated.raw.split('\n').some((l) => /^1000,Text,[^,]*,.*,en,,Epic/.test(l)), 'the sample row has an empty Authors column');
 });
 
 Then(/^authors is empty and the item is still returned$/, function () {
-  pending('TXT-406', 'assert that row is in the scratch index with an empty authors field');
+  assert.ok(this.item, 'the item is in the index');
+  assert.equal(this.item.authors, '');
 });
 
-When(/^the catalogue lists the language as "([^"]+)"$/, function () {
-  pending('TXT-406', 'find a sample row whose Language column starts with this code in the generator output');
+When(/^the catalogue lists the language as "([^"]+)"$/, function (code) {
+  this.item = this.generated.rows.find((r) => r.id === '345');
+  assert.ok(this.generated.raw.split('\n').some((l) => l.startsWith(`345,Text,`) && l.includes(`,${code},`)), 'the sample row lists that language');
 });
 
-Then(/^the item's language is "([^"]+)"$/, function () {
-  pending('TXT-406', 'assert that row of the scratch index has exactly this language code');
+Then(/^the item's language is "([^"]+)"$/, function (code) {
+  assert.equal(this.item.language, code);
 });
 
 // ---------------------------------------------------------------- download descriptors
