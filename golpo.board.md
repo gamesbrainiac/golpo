@@ -11129,12 +11129,12 @@ Log:
 - 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.10.
 
 ### TXT-411 Implement error mapping (429, 503, 403, 5xx, 404, offline) and the offline cache path
-status: backlog
+status: done
 depends: TXT-410, TXT-409
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T21:43:06Z
+updated: 2026-12-16T21:53:31Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.11. Model tier: sonnet.
 
@@ -11146,6 +11146,8 @@ Log:
 - 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.11.
 - 2026-12-16T21:41:53Z txt-411: started: HEAD checks of 2 ebooks x 4 formats (task 4.11)
 - 2026-12-16T21:43:06Z txt-411: FILE-HOSTS.md recorded: 8 HEAD requests, only www.gutenberg.org; no-images EPUB pattern 404 (unverified); commit 058f2bd
+- 2026-12-16T21:53:31Z lead: moved to done
+- 2026-12-16T21:53:31Z lead: Closed by lead: the replanned task 4.11 (file-host check) is complete in 6f5d6bd; the two acceptance items above belong to the pre-replan task and no longer apply.
 
 ### TXT-412 Record the Project Gutenberg robot and mirror policy review in `plugins/org.golpo.gutenberg/POLICY.md` before any plugin code is built: policy URL, retrieval date, endpoints used, rate limits and the decision between the direct catalogue and the signed catalogue snapshot fallback, with the owner's sign-off as a release gate
 status: done
