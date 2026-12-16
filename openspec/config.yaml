@@ -272,6 +272,12 @@ context: |
     of `plugins/org.golpo.gutenberg/POLICY.md` on their behalf, once. The file's rule that
     only the owner signs stays in force for every later re-review.
 
+  Fallback if Project Gutenberg becomes a problem (discussed with the owner 2026-12-16, not a
+  task and nothing is built for it): the Internet Archive is the named fallback source for
+  public-domain texts and audio (documented public API, welcomes programmatic use);
+  Audiobookshelf (self-hosted, real sign-in) is the candidate if a real account
+  demonstration is wanted later. Neither was checked against current terms.
+
   Owner decisions on switching outputs on Android (2026-12-16, late), binding:
   - Golpo asks for the Android Nearby devices (Bluetooth) permission the first time the
     "Play on" picker opens, with a one-line reason first, so that a tap on a row moves the

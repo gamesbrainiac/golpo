@@ -304,6 +304,7 @@ agents:
   ply-721: { model: sonnet, role: builder }
   txt-411: { model: haiku, role: builder }
   txt-405: { model: haiku, role: builder }
+  txt-406: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -11047,12 +11048,14 @@ Log:
 - 2026-12-16T22:21:44Z txt-405: done
 
 ### TXT-406 Record Gutenberg fixtures (search, empty search, formats, 429, 403, 500, malformed) and the fixture replay setup
-status: backlog
+status: doing
+agent: txt-406
+lease: 2026-12-16T23:21:48Z
 depends: TXT-405, REF-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T21:40:00Z
+updated: 2026-12-16T22:36:48Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -11062,6 +11065,9 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.6.
+- 2026-12-16T22:24:12Z txt-406: claimed
+- 2026-12-16T22:28:00Z txt-406: heartbeat
+- 2026-12-16T22:36:48Z txt-406: heartbeat
 
 ### TXT-407 Implement `searchTexts` over the OPDS catalogue: query building, tolerant feed parsing, paging token, language restriction, empty and malformed handling
 status: backlog
