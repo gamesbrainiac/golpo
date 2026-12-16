@@ -24,6 +24,7 @@ class MainActivity : AudioServiceActivity() {
         SignInStore.register(flutterEngine.dartExecutor.binaryMessenger, this)
         DocumentsChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
         SystemVolumeChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
+        OutputSwitcherChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
     }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {

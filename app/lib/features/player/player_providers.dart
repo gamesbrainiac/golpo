@@ -262,7 +262,9 @@ final playBookProvider = Provider<Future<void> Function(String bookId)>((ref) {
 /// activating one). Tests may override it with a `FakeAudioSessionPort`.
 final audioSessionPortProvider = Provider<AudioSessionPort?>((ref) {
   if (!mediaSessionSupported) return null;
-  final adapter = AudioSessionAdapter();
+  final adapter = AudioSessionAdapter(
+    switchGuard: ref.watch(deliberateSwitchGuardProvider),
+  );
   ref.onDispose(() => unawaited(adapter.dispose()));
   return adapter;
 });
