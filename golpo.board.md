@@ -11075,26 +11075,29 @@ Log:
 - 2026-12-16T22:48:43Z txt-406: moved to done
 
 ### TXT-407 Implement `searchTexts` over the OPDS catalogue: query building, tolerant feed parsing, paging token, language restriction, empty and malformed handling
-status: doing
+status: done
 agent: txt-407
-lease: 2026-12-16T23:57:09Z
 depends: TXT-406, TXT-402
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T23:12:09Z
+updated: 2026-12-16T23:15:22Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.gutenberg && npm test -- search passes against fixtures
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.gutenberg && npm test -- search passes against fixtures
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.7.
 - 2026-12-16T22:49:19Z txt-407: claimed
 - 2026-12-16T22:59:04Z txt-407: heartbeat
 - 2026-12-16T23:12:09Z txt-407: heartbeat
+- 2026-12-16T23:15:21Z txt-407: checked acceptance item 1
+- 2026-12-16T23:15:22Z txt-407: checked acceptance item 2
+- 2026-12-16T23:15:22Z txt-407: catalogue downloaded once (HTTP 200), index 1999996 bytes, 28992 rows; commit 0ab9589
+- 2026-12-16T23:15:22Z txt-407: done
 
 ### TXT-408 Implement format mapping (EPUB with or without images, MOBI, TXT), author name conversion, language code and size extraction
 status: backlog
