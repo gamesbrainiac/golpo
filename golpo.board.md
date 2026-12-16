@@ -11048,14 +11048,14 @@ Log:
 - 2026-12-16T22:21:44Z txt-405: done
 
 ### TXT-406 Record Gutenberg fixtures (search, empty search, formats, 429, 403, 500, malformed) and the fixture replay setup
-status: doing
+status: done
 agent: txt-406
 lease: 2026-12-16T23:21:48Z
 depends: TXT-405, REF-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T22:48:36Z
+updated: 2026-12-16T22:48:43Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -11071,6 +11071,7 @@ Log:
 - 2026-12-16T22:48:15Z txt-406: generator + 18 offline tests + 5 scenarios green; old acceptance items not ticked (revised plan)
 - 2026-12-16T22:48:22Z txt-406: checked acceptance item 2
 - 2026-12-16T22:48:36Z lead: Closed by lead: replanned task 4.6 (one-time generator) complete in 73d7be6; acceptance item 1 belongs to the pre-replan task and no longer applies.
+- 2026-12-16T22:48:43Z txt-406: moved to done
 
 ### TXT-407 Implement `searchTexts` over the OPDS catalogue: query building, tolerant feed parsing, paging token, language restriction, empty and malformed handling
 status: backlog
