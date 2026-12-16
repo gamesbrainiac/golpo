@@ -5,6 +5,7 @@ library;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library/testing.dart';
 
 import '../library/sample_feature.dart';
 import 'import_test_file_systems.dart';
@@ -91,6 +92,16 @@ final class RecordingBookLauncher implements BookLauncher {
       BookLaunchResult.opened;
 }
 
+final class _FailableDocumentAccess extends FakeDocumentAccess {
+  bool fail = false;
+
+  @override
+  Future<void> releaseGrant(String uri) async {
+    if (fail) throw DocumentException(DocumentErrorKind.notFound, uri);
+    await super.releaseGrant(uri);
+  }
+}
+
 /// The storage root every delete test uses.
 const deleteTestRoot = '/data';
 
@@ -105,6 +116,7 @@ final class DeleteWorld {
     this.events,
   ) {
     deleter = LibraryDeleter(
+      documentAccess: documents,
       repository: repo,
       resolver: const StorageResolver(FixedStorageRoot(deleteTestRoot)),
       fileSystem: fs,
@@ -138,6 +150,13 @@ final class DeleteWorld {
       events,
     );
   }
+
+  /// The document provider; linked books hold a grant here.
+  final FakeDocumentAccess documents = _FailableDocumentAccess();
+
+  /// Makes every grant release fail while true.
+  set failRelease(bool value) =>
+      (documents as _FailableDocumentAccess).fail = value;
 
   final LibraryDatabase db;
   final DriftLibraryRepository repo;
@@ -179,6 +198,42 @@ final class DeleteWorld {
     final notes = SampleNotes(db);
     await notes.add(book.id, 'bookmark');
     await notes.tag(book.id, 'tag');
+    return book;
+  }
+
+  /// Creates a book linked to the document [documentName] (its URI is the
+  /// name, and a grant of its own covers it), with progress and a bookmark.
+  /// Nothing is written under the storage root, as for a real linked import.
+  Future<LibraryBook> addLinkedBook(
+    String title,
+    String documentName, {
+    String? parentId,
+    String? relativePath,
+  }) async {
+    documents.addDocument(documentName, displayName: documentName);
+    documents.seedGrant(documentName);
+    final book = await repo.createBook(
+      NewBook(
+        title: title,
+        parentId: parentId,
+        files: [
+          NewBookFile(
+            relativePath: relativePath ?? documentName.split('/').last,
+            link: LinkedLocation(
+              documentUri: documentName,
+              grantUri: documentName,
+              displayName: documentName,
+              modifiedAt: DateTime.utc(2026),
+            ),
+          ),
+        ],
+      ),
+    );
+    await db.customInsert(
+      'INSERT OR REPLACE INTO progress (book_id, position_ms) VALUES (?, 5000)',
+      variables: [Variable.withString(book.id)],
+    );
+    await SampleNotes(db).add(book.id, 'bookmark');
     return book;
   }
 

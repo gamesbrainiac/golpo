@@ -630,7 +630,60 @@ class DriftLibraryRepository implements LibraryRepository {
       exists: true,
       bookIds: bookIds,
       folderCount: folders.read<int>('n'),
+      linkedBookCount: (await _linkedAmong(bookIds)).length,
     );
+  }
+
+  @override
+  Future<List<String>> claimGrantsForRelease(Iterable<String> candidates) =>
+      _db.transaction(() async {
+        final unreferenced = <String>[];
+        for (final uri in candidates.toSet()) {
+          final used = await _db
+              .customSelect(
+                'SELECT 1 FROM book_parts WHERE grant_uri = ?1 LIMIT 1',
+                variables: [Variable.withString(uri)],
+                readsFrom: {_db.bookParts},
+              )
+              .get();
+          if (used.isNotEmpty) continue;
+          unreferenced.add(uri);
+          // A tree grant is a `/tree/...` URI with no `/document/` part.
+          final isTree = uri.contains('/tree/') && !uri.contains('/document/');
+          await _db.customInsert(
+            'INSERT OR IGNORE INTO linked_grants (uri, kind, taken_at) '
+            'VALUES (?1, ?2, ?3)',
+            variables: [
+              Variable.withString(uri),
+              Variable.withString(isTree ? 'tree' : 'document'),
+              Variable.withInt(DateTime.now().millisecondsSinceEpoch),
+            ],
+            updates: {_db.linkedGrants},
+          );
+        }
+        return unreferenced;
+      });
+
+  @override
+  Future<List<String>> pendingGrantReleases() async {
+    final rows = await _db
+        .customSelect(
+          'SELECT uri FROM linked_grants WHERE uri NOT IN '
+          '(SELECT grant_uri FROM book_parts WHERE grant_uri IS NOT NULL) '
+          'ORDER BY uri',
+          readsFrom: {_db.linkedGrants, _db.bookParts},
+        )
+        .get();
+    return [for (final r in rows) r.read<String>('uri')];
+  }
+
+  @override
+  Future<void> forgetGrants(Iterable<String> uris) async {
+    for (final uri in uris) {
+      await (_db.delete(
+        _db.linkedGrants,
+      )..where((t) => t.uri.equals(uri))).go();
+    }
   }
 
   // -- helpers --------------------------------------------------------------

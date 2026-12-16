@@ -127,6 +127,31 @@ class TestLibrary {
     return book;
   }
 
+  /// Adds a linked book: its one file is a document the user keeps, covered
+  /// by a grant of its own, with nothing under Golpo's storage.
+  Future<LibraryBook> addLinkedBook(String title) async {
+    final book = await repository.createBook(
+      NewBook(
+        title: title,
+        files: [
+          NewBookFile(
+            relativePath: 'a.m4b',
+            durationMs: 3600000,
+            link: LinkedLocation(
+              documentUri: 'content://docs/$title/a.m4b',
+              grantUri: 'content://docs/$title/a.m4b',
+              displayName: 'a.m4b',
+              modifiedAt: DateTime.utc(2026),
+            ),
+          ),
+        ],
+      ),
+    );
+    bookIds[title] = book.id;
+    seeded[title] = (author: null, source: null, percent: null);
+    return book;
+  }
+
   /// Adds [count] books titled `prefix 1` to `prefix count`.
   Future<void> addBooks(
     int count, {

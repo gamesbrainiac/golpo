@@ -12,6 +12,71 @@ void main() {
   setUp(() async => w = await DeleteWorld.create());
   tearDown(() => w.close());
 
+  group('deleting linked books', () {
+    test('keeps every file on disk and releases the grant', () async {
+      final other = await w.addBook('Emma', fileNames: ['dune.m4b']);
+      // The linked book's display path equals a file of another book.
+      final dune = await w.addLinkedBook(
+        'Dune',
+        'content://docs/dune.m4b',
+        relativePath: 'dune.m4b',
+      );
+      final before = w.mem.filesUnder(deleteTestRoot).toList()..sort();
+      final result = await w.deleter.delete(dune.id);
+      expect(result, isA<DeleteCompleted>());
+      expect(await w.repo.getItem(dune.id), isNull);
+      expect(w.mem.filesUnder(deleteTestRoot).toList()..sort(), before);
+      expect(w.fileExists('Books/${other.id}/dune.m4b'), isTrue);
+      expect(w.documents.hasDocument('content://docs/dune.m4b'), isTrue);
+      expect(await w.documents.persistedGrants(), isEmpty);
+      expect(await w.repo.pendingGrantReleases(), isEmpty);
+    });
+
+    test('keeps a grant another part still uses', () async {
+      w.documents.addTree('content://tree/t');
+      LinkedLocation at(String name) => LinkedLocation(
+        documentUri: 'content://tree/t/$name',
+        grantUri: 'content://tree/t',
+        displayName: name,
+        modifiedAt: DateTime.utc(2026),
+      );
+      w.documents.seedGrant('content://tree/t');
+      final a = await w.repo.createBook(
+        NewBook(
+          title: 'A',
+          files: [NewBookFile(relativePath: 'a', link: at('a'))],
+        ),
+      );
+      final b = await w.repo.createBook(
+        NewBook(
+          title: 'B',
+          files: [NewBookFile(relativePath: 'b', link: at('b'))],
+        ),
+      );
+      await w.deleter.delete(a.id);
+      expect(await w.documents.persistedGrants(), hasLength(1));
+      await w.deleter.delete(b.id);
+      expect(await w.documents.persistedGrants(), isEmpty);
+    });
+
+    test('a failed release is a leftover the sweep retries', () async {
+      final dune = await w.addLinkedBook('Dune', 'content://docs/dune.m4b');
+      w.failRelease = true;
+      final result = await w.deleter.delete(dune.id);
+      expect(result, isA<DeleteCompleted>());
+      expect(await w.repo.getItem(dune.id), isNull);
+      expect(await w.repo.pendingGrantReleases(), ['content://docs/dune.m4b']);
+      expect(await w.documents.persistedGrants(), hasLength(1));
+      final stuck = await w.deleter.sweepLeftovers();
+      expect(stuck.remainingGrants, ['content://docs/dune.m4b']);
+      w.failRelease = false;
+      final report = await w.deleter.sweepLeftovers();
+      expect(report.releasedGrants, ['content://docs/dune.m4b']);
+      expect(await w.documents.persistedGrants(), isEmpty);
+      expect(await w.repo.pendingGrantReleases(), isEmpty);
+    });
+  });
+
   group('deleting a book', () {
     test('removes the row, progress, feature data, files and cover', () async {
       final dune = await w.addBook('Dune', fileNames: ['a.mp3', 'b.mp3']);

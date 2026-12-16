@@ -3,7 +3,7 @@ import 'document_access.dart';
 
 /// In-memory [DocumentAccess] for tests (pure Dart). Grants honour a
 /// configurable [grantLimit] and evict the oldest first, like Android.
-final class FakeDocumentAccess implements DocumentAccess {
+class FakeDocumentAccess implements DocumentAccess {
   FakeDocumentAccess({this.grantLimit = 512});
 
   /// Most grants held at once; taking one more drops the oldest.
@@ -62,6 +62,9 @@ final class FakeDocumentAccess implements DocumentAccess {
 
   /// Simulates the document disappearing (deleted or moved).
   void removeDocument(String uri) => _docs.remove(uri);
+
+  /// Whether the document at [uri] exists, whatever the grants say.
+  bool hasDocument(String uri) => _docs.containsKey(uri);
 
   /// Simulates the system dropping the grant on [uri] without telling us.
   void revoke(String uri) => _grants.removeWhere((g) => g.uri == uri);
