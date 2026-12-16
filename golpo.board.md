@@ -6352,12 +6352,16 @@ depends: PLG-602, PLG-505
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-16T15:17:56Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/add_plugin_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring; tasks.md updated 2026-12-16)
 
 ### PLG-607 Add URL entry, QR scanning and share-to-app file install entry points, hidden in safe mode
 status: backlog
@@ -6391,12 +6395,16 @@ depends: PLG-604, PLG-506, PLG-211
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-16T15:17:56Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/permission_diff_test.dart test/features/plugins/log_viewer_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring)
 
 ### PLG-610 Accessibility pass for all plugin screens and sheets: semantics labels, 44 pt targets, 200% text-scale goldens in dark and light themes
 status: backlog
@@ -6508,12 +6516,16 @@ depends: PLG-604, PLG-422
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-16T15:17:56Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.18. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/credit_alert_test.dart passes with goldens and semantics
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T15:17:56Z lead: now also depends on PLG-802 and PLG-806 (app wiring)
 
 ### PLG-619 Remove `@wip` from the UI parts of the 4.19 and 5.29 scenarios and turn them green
 status: backlog
@@ -6547,12 +6559,16 @@ depends: PLG-701, PLG-611, PLG-414
 group: add-plugin-runtime
 priority: low
 tags: model:opus, end-to-end integration
+updated: 2026-12-16T15:17:56Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.2. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test integration_test/plugin_journey_test.dart passes on both platforms in CI
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring)
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: backlog
@@ -8365,7 +8381,7 @@ depends: REF-307
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
-updated: 2026-12-15T22:04:40Z
+updated: 2026-12-16T15:17:56Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.8. Model tier: sonnet.
 
@@ -8378,6 +8394,7 @@ Log:
 - 2026-12-15T22:04:24Z ref-308: GAP: 2 scenarios stay @wip @REF-308 (Disabled plugin does no lookups; Low confidence needs the user): import flow never calls lookupMetadata and no host confidence threshold exists in app or host; needs a new enrichment task
 - 2026-12-15T22:04:40Z ref-308: released
 - 2026-12-15T22:04:40Z lead: lead: two scenarios stay deferred (Disabled plugin does no lookups; Low confidence needs the user): no import flow calls lookupMetadata and the host has no confidence threshold; needs a new enrichment-wiring task, owner to decide
+- 2026-12-16T15:17:56Z lead: now depends on PLG-807 (BookEnrichmentService); the two import scenarios move to an @domain feature, names unchanged (tasks.md 3.8 updated)
 
 ### REF-401 Write `features/mock-store/*.feature` mirroring every mock-store spec scenario (tagged `@mock-store`) with failing step definitions that call the service over HTTP
 status: done
@@ -12177,4 +12194,113 @@ updated: 2026-12-15T22:40:51Z
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.31; model: sonnet; verify: `cd app && fvm flutter test integration_test/ios_linked_playback_test.dart` passes on the simulator; also make check passes; scenarios already written @wip @LIB-231 (plan commit lib-plan)
+
+### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
+status: backlog
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:06Z
+
+Log:
+- 2026-12-16T15:18:05Z lead: added by lead
+- 2026-12-16T15:18:06Z lead: OpenSpec add-plugin-runtime tasks.md 8.1; model: sonnet; verify: cd packages/golpo_plugin_host && dart test test/services/settings_store_test.dart test/logging/plugin_feature_migration_test.dart; also make check passes; scenarios already written @wip @PLG-801 by the plan commit (plg-plan)
+
+### PLG-802 Add plugin feature versions 11 (plugin_suspensions, a Drift SuspensionStore for reasons that survive a restart) and 12 (plugin_account_cache, a Drift PluginAccountCache keeping the last known summary and its time), both wiped by (full text in tasks.md 8.2)
+status: backlog
+depends: PLG-801
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:06Z
+
+Log:
+- 2026-12-16T15:18:06Z lead: added by lead
+- 2026-12-16T15:18:06Z lead: OpenSpec add-plugin-runtime tasks.md 8.2; model: sonnet; verify: cd packages/golpo_plugin_host && dart test test/runtime/suspension_store_test.dart test/gateway/account_cache_store_test.dart test/logging/plugin_feature_migration_test.dart and `make bdd` lists "Credit suspension survives a restart" as passed; also make check passes; scenarios already written @wip @PLG-802 by the plan commit (plg-plan)
+
+### PLG-803 Add the per-plugin host services directory lib/src/services/host_services_directory.dart: a HostDispatcher routing on the verified plugin id, building each plugin's fetch service and cookie hooks from its install record on first (full text in tasks.md 8.3)
+status: backlog
+depends: PLG-801
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:06Z
+
+Log:
+- 2026-12-16T15:18:06Z lead: added by lead
+- 2026-12-16T15:18:06Z lead: OpenSpec add-plugin-runtime tasks.md 8.3; model: opus; verify: cd packages/golpo_plugin_host && dart test test/services/host_services_directory_test.dart test/security/storage_isolation_test.dart covers cross-plugin allowlists, a rebuilt allowlist after an update and a removed plugin; also make check passes; scenarios already written @wip @PLG-803 by the plan commit (plg-plan)
+
+### PLG-804 Add PluginHost in packages/golpo_plugin_host/lib/src/plugin_host.dart composing the host from injected platform pieces, with start() (recover, finish removals, revocation load and enforce, reconcile, bundled seeding; gateway (full text in tasks.md 8.4)
+status: backlog
+depends: PLG-802,PLG-803
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:07Z
+
+Log:
+- 2026-12-16T15:18:06Z lead: added by lead
+- 2026-12-16T15:18:07Z lead: OpenSpec add-plugin-runtime tasks.md 8.4; model: opus; verify: cd packages/golpo_plugin_host && dart test test/host/plugin_host_test.dart and `make bdd` lists "Removed built-in plugin stays removed after a restart" and "Development-signed plugins are not loaded in release builds" as passed; also make check passes; scenarios already written @wip @PLG-804 by the plan commit (plg-plan)
+
+### PLG-805 Wire the host into the app: register pluginLibraryFeature() in libraryFeatureRegistryProvider, add pluginHostProvider in app/lib/features/plugins/host/ started after libraryDatabaseProvider with the asset key, revocation and (full text in tasks.md 8.5)
+status: backlog
+depends: PLG-804
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:07Z
+
+Log:
+- 2026-12-16T15:18:07Z lead: added by lead
+- 2026-12-16T15:18:07Z lead: OpenSpec add-plugin-runtime tasks.md 8.5; model: opus; verify: cd app && fvm flutter test test/features/plugins/host/ test/startup_test.dart passes (the first frame still waits only for the theme and version reads) and `make build-android-host` succeeds; also make check passes; scenarios already written @wip @PLG-805 by the plan commit (plg-plan)
+
+### PLG-806 Implement PluginHostPort and PluginSettingsPort adapters over a ready host in app/lib/features/plugins/host/host_plugin_port.dart, make pluginHostPortProvider and pluginSettingsPortProvider read pluginHostProvider instead of (full text in tasks.md 8.6)
+status: backlog
+depends: PLG-805
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:08Z
+
+Log:
+- 2026-12-16T15:18:07Z lead: added by lead
+- 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.6; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/ passes and `make bdd` lists "Plugin host failure leaves the library usable" as passed; also make check passes; scenarios already written @wip @PLG-806 by the plan commit (plg-plan)
+
+### PLG-807 Add BookEnrichmentService in packages/golpo_plugin_host/lib/src/enrichment/ (non-blocking afterImport, one book at a time, enabled metadata plugins in name order, metadataAutoApplyConfidence = 0.8 in policy.dart, fill-only-empty (full text in tasks.md 8.7)
+status: backlog
+depends: PLG-802
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:08Z
+
+Log:
+- 2026-12-16T15:18:08Z lead: added by lead
+- 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.7; model: sonnet; verify: cd packages/golpo_plugin_host && dart test test/enrichment/ and `make bdd` lists "Embedded details are kept", "Enrichment does not delay the import", "Failed lookup leaves the book as imported" and "The user's edit wins over a late match" as passed; also make check passes; scenarios already written @wip @PLG-807 by the plan commit (plg-plan)
+
+### PLG-808 Download a confident candidate's cover for enrichment: a SecureHttpClient limited to the producing plugin's allowlist, 5 MB cap, 15 s timeout, image check and re-encode with cover_reencoder.dart into Covers/<book id>.jpg, set (full text in tasks.md 8.8)
+status: backlog
+depends: PLG-807,PLG-803
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:08Z
+
+Log:
+- 2026-12-16T15:18:08Z lead: added by lead
+- 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.8; model: opus; verify: cd packages/golpo_plugin_host && dart test test/enrichment/cover_fetch_test.dart covers off-allowlist, http, oversize, non-image and an edited cover, and `make bdd` lists "Confident match fills missing details" as passed; also make check passes; scenarios already written @wip @PLG-808 by the plan commit (plg-plan)
+
+### PLG-809 Hook enrichment into the app: PluginHost creates the enrichment service, and EnrichingLibraryImporter in app/lib/features/plugins/enrichment/ wraps the core importer in its provider and passes summary.imported to afterImport (full text in tasks.md 8.9)
+status: backlog
+depends: PLG-806,PLG-807
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:09Z
+
+Log:
+- 2026-12-16T15:18:09Z lead: added by lead
+- 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.9; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/enriching_importer_test.dart passes with a slow fake service and a failing one; also make check passes; scenarios already written @wip @PLG-809 by the plan commit (plg-plan)
+
+### PLG-810 Build the candidate sheet and the book actions "Review details" and "Find details online" in app/lib/features/plugins/enrichment/, applying a chosen candidate through the edit-metadata path, plus the line "Looks up the title and (full text in tasks.md 8.10)
+status: backlog
+depends: PLG-809,PLG-808,LIB-311
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-16T15:18:09Z
+
+Log:
+- 2026-12-16T15:18:09Z lead: added by lead
+- 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.10; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ passes with goldens, semantics, 44 pt targets, 200% text and landscape, and `make bdd` lists the four "Choosing book details from metadata plugins" scenarios as passed; also make check passes; scenarios already written @wip @PLG-810 by the plan commit (plg-plan)
 
