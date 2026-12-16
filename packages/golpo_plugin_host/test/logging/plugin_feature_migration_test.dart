@@ -80,4 +80,103 @@ void main() {
     expect(await store.valuesFor('org.example.a'), {'on': true});
     await store.close();
   });
+
+  test('versions 11 and 12 add plugin_suspensions and plugin_account_cache to '
+      'a version-10 database and keep its data', () async {
+    final db = LibraryDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final steps = pluginLibraryFeature().steps;
+    expect(pluginSuspensionsVersion, 11);
+    expect(pluginSuspensionsStepName, 'plugin_m0011_suspensions');
+    expect(pluginAccountCacheVersion, 12);
+    expect(pluginAccountCacheStepName, 'plugin_m0012_account_cache');
+    expect(steps[10].toVersion, 11);
+    expect(steps[10].name, pluginSuspensionsStepName);
+    expect(steps[11].toVersion, 12);
+    expect(steps[11].name, pluginAccountCacheStepName);
+
+    // The version-10 fixture: every earlier step, with data in it.
+    for (final step in steps.take(10)) {
+      await step.apply(_Ctx(db));
+    }
+    await db.customStatement(
+      "INSERT INTO plugin_kv VALUES ('org.example.a', 'k', 'v', 1)",
+    );
+    await db.customStatement(
+      "INSERT INTO plugin_settings VALUES ('org.example.a', 'on', 'true')",
+    );
+    Future<List<String>> tables() async => [
+      for (final r
+          in await db
+              .customSelect(
+                'SELECT name FROM sqlite_master WHERE name IN '
+                "('plugin_suspensions', 'plugin_account_cache')",
+              )
+              .get())
+        r.read<String>('name'),
+    ];
+    expect(await tables(), isEmpty);
+
+    await steps[10].apply(_Ctx(db));
+    await steps[11].apply(_Ctx(db));
+
+    expect(
+      await tables(),
+      unorderedEquals(['plugin_suspensions', 'plugin_account_cache']),
+    );
+    Future<List<String>> columns(String table) async => [
+      for (final r
+          in await db
+              .customSelect("SELECT name FROM pragma_table_info('$table')")
+              .get())
+        r.read<String>('name'),
+    ];
+    expect(await columns('plugin_suspensions'), [
+      'plugin_id',
+      'reason',
+      'since_us',
+    ]);
+    expect(await columns('plugin_account_cache'), [
+      'plugin_id',
+      'state',
+      'signed_in',
+      'display_name',
+      'credit_balance',
+      'owned_count',
+      'updated_us',
+    ]);
+    expect(
+      (await db.customSelect('SELECT value FROM plugin_kv').getSingle())
+          .read<String>('value'),
+      'v',
+    );
+    expect(
+      (await db.customSelect('SELECT value FROM plugin_settings').getSingle())
+          .read<String>('value'),
+      'true',
+    );
+
+    await LibrarySuspensionStore(db).write(
+      PluginSuspension(
+        pluginId: 'org.example.a',
+        reason: SuspensionReason.unexplainedCreditDrop,
+        since: DateTime.utc(2026, 12, 10),
+      ),
+    );
+    await LibraryPluginAccountCache(db).save(
+      'org.example.a',
+      PluginAccountSnapshot(
+        state: PluginAccountState.signedIn,
+        summary: const PluginAccountSummary(signedIn: true, creditBalance: 4),
+        updatedAt: DateTime.utc(2026, 12, 10),
+      ),
+    );
+    expect(await LibrarySuspensionStore(db).read('org.example.a'), isNotNull);
+    expect(
+      (await LibraryPluginAccountCache(db).load('org.example.a'))!
+          .summary!
+          .creditBalance,
+      4,
+    );
+  });
 }

@@ -7,8 +7,12 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../gateway/credit_ledger.dart'
     show createCreditAlertsTableSql, createCreditLedgerTableSql;
+import '../gateway/library_account_cache.dart'
+    show createPluginAccountCacheTableSql, pluginAccountCacheVersion;
 import '../install/bundled_plugins.dart' show createBundledSeededTableSql;
 import '../install/installed_plugins.dart' show createPluginInstallsTableSql;
+import '../runtime/library_suspension_store.dart'
+    show createPluginSuspensionsTableSql, pluginSuspensionsVersion;
 import '../services/library_plugin_settings_store.dart'
     show createPluginSettingsTableSql;
 import '../trust/plugin_locks.dart' show addRevocationLockColumnsSql;
@@ -75,6 +79,14 @@ const String pluginSettingsStepName = 'plugin_m0010_settings';
 /// The feature version whose step creates `plugin_settings`.
 const int pluginSettingsVersion = 10;
 
+/// Name of the step that creates `plugin_suspensions` (feature version 11),
+/// the suspensions that survive a restart (`LibrarySuspensionStore`).
+const String pluginSuspensionsStepName = 'plugin_m0011_suspensions';
+
+/// Name of the step that creates `plugin_account_cache` (feature version 12),
+/// the last known account summaries (`LibraryPluginAccountCache`).
+const String pluginAccountCacheStepName = 'plugin_m0012_account_cache';
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -119,6 +131,8 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
     'plugin_credit_ledger',
     'plugin_credit_alerts',
     'plugin_settings',
+    'plugin_suspensions',
+    'plugin_account_cache',
   ],
   steps: [
     LibraryMigrationStep(
@@ -225,6 +239,16 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
       toVersion: pluginSettingsVersion,
       name: pluginSettingsStepName,
       apply: (db) => db.execute(createPluginSettingsTableSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginSuspensionsVersion,
+      name: pluginSuspensionsStepName,
+      apply: (db) => db.execute(createPluginSuspensionsTableSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginAccountCacheVersion,
+      name: pluginAccountCacheStepName,
+      apply: (db) => db.execute(createPluginAccountCacheTableSql),
     ),
   ],
 );

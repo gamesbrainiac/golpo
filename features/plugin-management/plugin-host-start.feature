@@ -19,7 +19,6 @@ Feature: Plugin host in the app
     Then no plugin is installed or loaded
     And the plugin host is unavailable with the reason "Built-in plugins are not signed for release"
 
-  @wip @PLG-802
   Scenario: Credit suspension survives a restart
     Given a plugin suspended after an unexplained credit drop
     When the plugin host starts again

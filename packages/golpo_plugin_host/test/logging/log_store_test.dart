@@ -118,6 +118,8 @@ void main() {
       'plugin_credit_ledger',
       'plugin_credit_alerts',
       'plugin_settings',
+      'plugin_suspensions',
+      'plugin_account_cache',
     ]);
     expect(registry.features.single.backupSections, isEmpty);
   });

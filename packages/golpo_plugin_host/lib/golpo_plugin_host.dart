@@ -12,6 +12,7 @@ export 'src/gateway/gateway_arguments.dart'
         PluginTextQuery;
 export 'src/gateway/gateway_plugins.dart';
 export 'src/gateway/gateway_result.dart';
+export 'src/gateway/library_account_cache.dart';
 export 'src/gateway/plugin_gateway.dart';
 export 'src/gateway/progress_sync.dart';
 export 'src/gateway/spend_confirmation.dart';
@@ -43,6 +44,7 @@ export 'src/logging/secret_registry.dart'
     show InMemorySecretRegistry, SecretMatcher, SecretRegistry, redactionMarker;
 export 'src/policy.dart';
 export 'src/runtime/host_bridge.dart';
+export 'src/runtime/library_suspension_store.dart';
 export 'src/runtime/plugin_runtime.dart' hide PluginRuntimeTesting;
 export 'src/runtime/plugin_scheduler.dart';
 export 'src/runtime/runtime_errors.dart';

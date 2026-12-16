@@ -136,7 +136,9 @@ final class _Process {
     RemoveStageObserver? onStage,
     List<RemovalWipe> Function(List<RemovalWipe> standard)? wrapWipes,
   }) : secrets = InMemorySecretRegistry() {
-    scheduler = PluginScheduler();
+    suspensionStore = LibrarySuspensionStore(world.db);
+    accountCache = LibraryPluginAccountCache(world.db);
+    scheduler = PluginScheduler(store: suspensionStore);
     table = GatewayPluginTable();
     gateway = PluginGateway(scheduler: scheduler, plugins: table);
     secure = PluginSecureStorageService(
@@ -155,6 +157,7 @@ final class _Process {
     );
     accounts = PluginAccountService(
       gateway: gateway,
+      cache: accountCache,
       wipers: [
         PluginSessionWiper('secure-storage', secure.clear),
         PluginSessionWiper('cookies', (id) async {
@@ -173,6 +176,7 @@ final class _Process {
       progressSync: world.sync,
       secrets: secrets,
       credits: credits,
+      suspensions: suspensionStore,
     );
     remover = PluginRemover(
       db: world.db,
@@ -202,6 +206,8 @@ final class _Process {
   late final PluginAccountService accounts;
   late final LibraryCreditLedgerStore creditStore;
   late final CreditLedger credits;
+  late final LibrarySuspensionStore suspensionStore;
+  late final LibraryPluginAccountCache accountCache;
   late final PluginRemover remover;
 
   InstalledPluginStore get installed => installer.installed;
@@ -270,6 +276,13 @@ final class _Process {
         raisedAt: DateTime.now().toUtc(),
       ),
     );
+    await suspensionStore.write(
+      PluginSuspension(
+        pluginId: id,
+        reason: SuspensionReason.unexplainedCreditDrop,
+        since: DateTime.now().toUtc(),
+      ),
+    );
     logs.add(
       PluginLogEntry(
         pluginId: id,
@@ -309,6 +322,8 @@ Future<List<String>> _leftovers(_Process p, String id) async {
       (await p.creditStore.loadAlerts()).any((a) => a.pluginId == id)) {
     left.add('credits');
   }
+  if (await p.suspensionStore.read(id) != null) left.add('suspension');
+  if (await p.accountCache.load(id) != null) left.add('account-cache');
   return left;
 }
 
@@ -388,6 +403,7 @@ void main() {
         'progress-sync-state',
         'secret-registry',
         'credit-ledger',
+        'suspension',
         'logs',
         'files',
       ]);
@@ -916,6 +932,8 @@ void main() {
         'plugin_kv',
         'plugin_logs',
         'plugin_settings',
+        'plugin_suspensions',
+        'plugin_account_cache',
       };
       // The one documented exception: the bundled-seeding marker records
       // that a bundled plugin was seeded once, so a REMOVED bundled plugin
@@ -950,10 +968,11 @@ void main() {
           'progress-sync-state',
           'secret-registry',
           'credit-ledger',
+          'suspension',
           'logs',
         ]),
       );
-      expect(await _leftovers(proc, id), hasLength(8));
+      expect(await _leftovers(proc, id), hasLength(10));
       expect(world.keychain.items, isNotEmpty);
 
       expect(await proc.remover.remove(id), isA<Removed>());

@@ -108,6 +108,7 @@ List<RemovalWipe> standardWipes({
   ProgressSyncState? progressSync,
   SecretRegistry? secrets,
   CreditLedger? credits,
+  SuspensionStore? suspensions,
 }) => [
   RemovalWipe(removeStepSecureStorage, secureStorage.deleteForPlugin),
   RemovalWipe(removeStepStorage, (id) async {
@@ -122,6 +123,8 @@ List<RemovalWipe> standardWipes({
   if (secrets != null)
     RemovalWipe(removeStepSecrets, (id) async => secrets.clearPlugin(id)),
   if (credits != null) RemovalWipe(removeStepCreditLedger, credits.forget),
+  if (suspensions != null)
+    RemovalWipe(removeStepSuspension, suspensions.remove),
   RemovalWipe(removeStepLogs, logs.deleteForPlugin),
 ];
 
@@ -132,6 +135,7 @@ const String removeStepSettings = 'settings';
 const String removeStepProgressSync = 'progress-sync-state';
 const String removeStepSecrets = 'secret-registry';
 const String removeStepCreditLedger = 'credit-ledger';
+const String removeStepSuspension = 'suspension';
 const String removeStepLogs = 'logs';
 const String removeStepRuntime = 'runtime';
 const String removeStepFiles = 'files';
