@@ -275,6 +275,10 @@ agents:
   lib-222: { model: sonnet, role: builder }
   lib-224: { model: sonnet, role: builder }
   plg-801: { model: sonnet, role: builder }
+  lib-228: { model: sonnet, role: builder }
+  plg-803: { model: opus, role: builder }
+  plg-802: { model: sonnet, role: builder }
+  lib-121: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12145,15 +12149,18 @@ Log:
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.27; model: sonnet; verify: `make bdd` lists "Replace a linked book" as passed; also make check passes; scenarios already written @wip @LIB-227 (plan commit lib-plan)
 
 ### LIB-228 Handle documents that cannot be read in place: detect non-seekable or virtual documents at link time and copy once from the descriptor into storage with a summary note (design L3, owner question Q2)
-status: backlog
+status: doing
+agent: lib-228
+lease: 2026-12-16T16:38:32Z
 depends: LIB-221
 group: add-library
 priority: low
-updated: 2026-12-15T22:40:50Z
+updated: 2026-12-16T15:53:32Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.28; model: sonnet; verify: `make bdd` lists "Picked file that cannot be read in place" as passed; also make check passes; scenarios already written @wip @LIB-228 (plan commit lib-plan)
+- 2026-12-16T15:53:32Z lib-228: claimed
 
 ### LIB-229 Bound the linked import's reads: host test with a counting DocumentAccess fake over a sparse 1 GB m4b asserting under 32 MB read and no audio written; tablet timing stays owner-run (design L10)
 status: backlog
@@ -12212,26 +12219,34 @@ Log:
 - 2026-12-16T15:43:04Z plg-801: done
 
 ### PLG-802 Add plugin feature versions 11 (plugin_suspensions, a Drift SuspensionStore for reasons that survive a restart) and 12 (plugin_account_cache, a Drift PluginAccountCache keeping the last known summary and its time), both wiped by (full text in tasks.md 8.2)
-status: backlog
+status: doing
+agent: plg-802
+lease: 2026-12-16T16:38:38Z
 depends: PLG-801
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:06Z
+updated: 2026-12-16T15:53:38Z
 
 Log:
 - 2026-12-16T15:18:06Z lead: added by lead
 - 2026-12-16T15:18:06Z lead: OpenSpec add-plugin-runtime tasks.md 8.2; model: sonnet; verify: cd packages/golpo_plugin_host && dart test test/runtime/suspension_store_test.dart test/gateway/account_cache_store_test.dart test/logging/plugin_feature_migration_test.dart and `make bdd` lists "Credit suspension survives a restart" as passed; also make check passes; scenarios already written @wip @PLG-802 by the plan commit (plg-plan)
+- 2026-12-16T15:53:38Z plg-802: claimed
 
 ### PLG-803 Add the per-plugin host services directory lib/src/services/host_services_directory.dart: a HostDispatcher routing on the verified plugin id, building each plugin's fetch service and cookie hooks from its install record on first (full text in tasks.md 8.3)
-status: backlog
+status: done
+agent: plg-803
 depends: PLG-801
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:06Z
+updated: 2026-12-16T16:12:10Z
 
 Log:
 - 2026-12-16T15:18:06Z lead: added by lead
 - 2026-12-16T15:18:06Z lead: OpenSpec add-plugin-runtime tasks.md 8.3; model: opus; verify: cd packages/golpo_plugin_host && dart test test/services/host_services_directory_test.dart test/security/storage_isolation_test.dart covers cross-plugin allowlists, a rebuilt allowlist after an update and a removed plugin; also make check passes; scenarios already written @wip @PLG-803 by the plan commit (plg-plan)
+- 2026-12-16T15:53:34Z plg-803: claimed
+- 2026-12-16T16:02:36Z plg-803: heartbeat
+- 2026-12-16T16:12:10Z plg-803: HostServicesDirectory (W7) at a8534fe: verified-id routing, one build per plugin, drop on change/forget, plugin-fault not-installed/disabled; make check green
+- 2026-12-16T16:12:10Z plg-803: done
 
 ### PLG-804 Add PluginHost in packages/golpo_plugin_host/lib/src/plugin_host.dart composing the host from injected platform pieces, with start() (recover, finish removals, revocation load and enforce, reconcile, bundled seeding; gateway (full text in tasks.md 8.4)
 status: backlog
