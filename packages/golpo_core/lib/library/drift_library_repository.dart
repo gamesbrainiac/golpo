@@ -130,6 +130,7 @@ class DriftLibraryRepository implements LibraryRepository {
             ),
           );
     }
+    await _recordGrants(book.files);
     await _step('files-inserted');
     for (var i = 0; i < book.chapters.length; i++) {
       final chapter = book.chapters[i];
@@ -260,6 +261,7 @@ class DriftLibraryRepository implements LibraryRepository {
             ),
           );
     }
+    await _recordGrants(files);
     for (var i = 0; i < chapters.length; i++) {
       final chapter = chapters[i];
       await _db
@@ -628,7 +630,60 @@ class DriftLibraryRepository implements LibraryRepository {
       exists: true,
       bookIds: bookIds,
       folderCount: folders.read<int>('n'),
+      linkedBookCount: (await _linkedAmong(bookIds)).length,
     );
+  }
+
+  @override
+  Future<List<String>> claimGrantsForRelease(Iterable<String> candidates) =>
+      _db.transaction(() async {
+        final unreferenced = <String>[];
+        for (final uri in candidates.toSet()) {
+          final used = await _db
+              .customSelect(
+                'SELECT 1 FROM book_parts WHERE grant_uri = ?1 LIMIT 1',
+                variables: [Variable.withString(uri)],
+                readsFrom: {_db.bookParts},
+              )
+              .get();
+          if (used.isNotEmpty) continue;
+          unreferenced.add(uri);
+          // A tree grant is a `/tree/...` URI with no `/document/` part.
+          final isTree = uri.contains('/tree/') && !uri.contains('/document/');
+          await _db.customInsert(
+            'INSERT OR IGNORE INTO linked_grants (uri, kind, taken_at) '
+            'VALUES (?1, ?2, ?3)',
+            variables: [
+              Variable.withString(uri),
+              Variable.withString(isTree ? 'tree' : 'document'),
+              Variable.withInt(DateTime.now().millisecondsSinceEpoch),
+            ],
+            updates: {_db.linkedGrants},
+          );
+        }
+        return unreferenced;
+      });
+
+  @override
+  Future<List<String>> pendingGrantReleases() async {
+    final rows = await _db
+        .customSelect(
+          'SELECT uri FROM linked_grants WHERE uri NOT IN '
+          '(SELECT grant_uri FROM book_parts WHERE grant_uri IS NOT NULL) '
+          'ORDER BY uri',
+          readsFrom: {_db.linkedGrants, _db.bookParts},
+        )
+        .get();
+    return [for (final r in rows) r.read<String>('uri')];
+  }
+
+  @override
+  Future<void> forgetGrants(Iterable<String> uris) async {
+    for (final uri in uris) {
+      await (_db.delete(
+        _db.linkedGrants,
+      )..where((t) => t.uri.equals(uri))).go();
+    }
   }
 
   // -- helpers --------------------------------------------------------------
@@ -757,6 +812,36 @@ class DriftLibraryRepository implements LibraryRepository {
   Future<void> _closeUp(String? parentId) async => _writeOrder(parentId, [
     for (final r in await _childrenQuery(parentId).get()) r.id,
   ]);
+
+  /// Records in `linked_grants` the grant of every linked file in [files]
+  /// (design L4): `document` when the grant is the document's own, `tree`
+  /// when it covers a folder. A grant already recorded keeps its row.
+  Future<void> _recordGrants(List<NewBookFile> files) async {
+    for (final link in [for (final f in files) ?f.link]) {
+      await _db
+          .into(_db.linkedGrants)
+          .insert(
+            LinkedGrantsCompanion.insert(
+              uri: link.grantUri,
+              kind: link.grantUri == link.documentUri ? 'document' : 'tree',
+              takenAt: _now().millisecondsSinceEpoch,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+    }
+  }
+
+  @override
+  Future<Set<String>> referencedGrantUris() async {
+    final rows = await _db
+        .customSelect(
+          'SELECT DISTINCT grant_uri FROM book_parts '
+          'WHERE grant_uri IS NOT NULL',
+          readsFrom: {_db.bookParts},
+        )
+        .get();
+    return {for (final r in rows) r.read<String>('grant_uri')};
+  }
 
   /// Ids among [bookIds] that have at least one linked part.
   Future<Set<String>> _linkedAmong(List<String> bookIds) async {

@@ -17,6 +17,8 @@ library;
 import 'dart:async';
 
 import '../library_repository.dart';
+import '../linked/document_access.dart';
+import '../linked/linked_document_reader.dart';
 import '../models.dart';
 import '../storage_root.dart';
 import 'content_hash.dart';
@@ -149,19 +151,29 @@ final class DuplicateMatch {
 }
 
 /// Finds the existing book an incoming plan duplicates.
+///
+/// Linked files, incoming or stored, are read through their descriptors
+/// ([documentAccess] and [linkedReader]); a stored linked file that cannot
+/// be opened (access removed, file gone) makes its book no duplicate, like a
+/// missing copied file.
 final class DuplicateDetector {
   DuplicateDetector({
     required LibraryRepository repository,
     required StorageRoot storageRoot,
     required ImportFileSystem fileSystem,
     this.fullHashChunkSize = 1024 * 1024,
+    DocumentAccess? documentAccess,
+    this._linkedReader,
   }) : _repo = repository,
        _resolver = StorageResolver(storageRoot),
-       _fs = fileSystem;
+       _fs = fileSystem,
+       _access = documentAccess;
 
   final LibraryRepository _repo;
   final StorageResolver _resolver;
   final ImportFileSystem _fs;
+  final DocumentAccess? _access;
+  final LinkedDocumentReader? _linkedReader;
 
   /// Read size of the confirming full hash.
   final int fullHashChunkSize;
@@ -195,6 +207,17 @@ final class DuplicateDetector {
       if (isCancelled?.call() ?? false) return false;
       final incoming = plan.files[i];
       final stored = existing.files[i];
+      final storedLink = stored.link;
+      if (storedLink != null) {
+        final b = await _linkedFullHash(
+          storedLink.documentUri,
+          incoming.sizeBytes,
+        );
+        if (b == null) return false;
+        final a = await _incomingFullHash(incoming);
+        if (a == null || a != b) return false;
+        continue;
+      }
       final String? path;
       try {
         path = _resolver.tryResolveStored(
@@ -208,12 +231,8 @@ final class DuplicateDetector {
         final info = await _fs.stat(path);
         if (info == null || !info.isFile) return false;
         if (info.sizeBytes != incoming.sizeBytes) return false;
-        final a = await fullContentHash(
-          _fs,
-          incoming.path,
-          incoming.sizeBytes,
-          chunkSize: fullHashChunkSize,
-        );
+        final a = await _incomingFullHash(incoming);
+        if (a == null) return false;
         final b = await fullContentHash(
           _fs,
           path,
@@ -228,6 +247,51 @@ final class DuplicateDetector {
       }
     }
     return true;
+  }
+
+  /// The full hash of an incoming file, read by path or, when linked,
+  /// through its descriptor; null when a linked one cannot be read.
+  Future<String?> _incomingFullHash(ImportSourceFile incoming) async {
+    if (incoming.link == null) {
+      return fullContentHash(
+        _fs,
+        incoming.path,
+        incoming.sizeBytes,
+        chunkSize: fullHashChunkSize,
+      );
+    }
+    return _linkedFullHash(incoming.path, incoming.sizeBytes);
+  }
+
+  /// The full hash of the linked document [uri] when its size is
+  /// [expectedSize]; null when it cannot be opened or read, or has another
+  /// size. The descriptor is closed on every path.
+  Future<String?> _linkedFullHash(String uri, int expectedSize) async {
+    final access = _access;
+    final reader = _linkedReader;
+    if (access == null || reader == null) return null;
+    try {
+      final doc = await access.open(uri);
+      try {
+        if (doc.sizeBytes != expectedSize) return null;
+        final chunks = reader.chunks(uri, doc);
+        try {
+          return await fullContentHashOf(
+            chunks,
+            doc.sizeBytes,
+            chunkSize: fullHashChunkSize,
+          );
+        } finally {
+          await chunks.close();
+        }
+      } finally {
+        await access.close(doc.handle);
+      }
+    } on DocumentException {
+      return null;
+    } on ImportIoException {
+      return null;
+    }
   }
 }
 

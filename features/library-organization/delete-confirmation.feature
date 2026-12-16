@@ -13,7 +13,6 @@ Feature: Delete confirmation
     When the user chooses delete for "Dune" and dismisses the confirmation
     Then the row of "Dune" is still listed
 
-  @wip @LIB-320
   Scenario: Delete confirmation for a linked book
     Given the library has the linked book "Dune"
     When the user chooses delete for "Dune"

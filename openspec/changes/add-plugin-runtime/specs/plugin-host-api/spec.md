@@ -350,6 +350,29 @@ A descriptor MAY include `contentKey: { scheme, key, iv?, perFile? }` where `sch
 - **WHEN** a plugin returns 50 candidates
 - **THEN** the host keeps the first 10 and logs the truncation
 
+### Requirement: Import-time metadata enrichment
+After books imported from the device are saved, the host SHALL look each one up with every enabled, not suspended plugin that declares `metadata`, sending only the book's title and author, one book at a time and without delaying, failing or reporting on the import. When the best candidate's confidence is at least the host threshold of 0.8, the host SHALL fill only the details the book lacks (an empty author, a missing cover) and SHALL NOT replace the title, an embedded value or a value the user has edited. Below the threshold the book SHALL stay unchanged and the candidates SHALL be kept for the user to choose. A failed lookup (offline, rate-limited, plugin error, timeout) SHALL leave the book as imported, show no error and not be retried automatically. Books acquired through a plugin and books imported before enrichment existed SHALL NOT be looked up automatically.
+
+#### Scenario: Confident match fills missing details
+- **WHEN** an untagged file "dracula.mp3" is imported and the metadata plugin's best candidate "Dracula" by "Bram Stoker" with a cover has confidence 0.9
+- **THEN** the book gets the author "Bram Stoker" and the candidate's cover and keeps the title "dracula"
+
+#### Scenario: Embedded details are kept
+- **WHEN** a book tagged with the author "Bram Stoker" is imported and the best candidate names the author "B. Stoker" with confidence 0.95
+- **THEN** the book's author stays "Bram Stoker"
+
+#### Scenario: Enrichment does not delay the import
+- **WHEN** a book is imported and the metadata plugin takes 20 seconds to answer
+- **THEN** the import finishes and the book is in the library before the lookup ends
+
+#### Scenario: Failed lookup leaves the book as imported
+- **WHEN** a book is imported while the device is offline
+- **THEN** the book keeps its embedded details, no error is shown and no lookup for it is made later without the user asking
+
+#### Scenario: The user's edit wins over a late match
+- **WHEN** the user sets the author of a just-imported book to "Stoker" while its lookup is running and the lookup then returns a confident match
+- **THEN** the author stays "Stoker"
+
 ### Requirement: Progress-sync contract
 `pushProgress(entries)` SHALL receive `[{ bookId, positionSeconds, finished, updatedAt }]` for books acquired through that plugin only and resolve to `{ accepted }`; `pullProgress(since)` SHALL resolve to entries changed after `since`. The host SHALL resolve conflicts by latest `updatedAt` and SHALL never pass books from other sources.
 

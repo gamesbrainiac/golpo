@@ -41,6 +41,6 @@ void main() {
         tester,
         'Remove "Dune" from Golpo',
       );
-    }, tags: ['wip']);
+    });
   });
 }

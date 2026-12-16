@@ -28,6 +28,26 @@ String deleteConfirmationMessage(LibraryItem item, DeletionImpact impact) {
   const tail =
       'Your place in the book and its bookmarks go too. This cannot be '
       'undone.';
+  if (item is LibraryBook && item.isLinked) {
+    return 'This removes "${item.title}" from Golpo. The audio file stays on '
+        'your device. $tail';
+  }
+  if (item is LibraryFolder && impact.linkedBookCount > 0) {
+    final linked = _count(impact.linkedBookCount, 'linked book');
+    final stays = impact.linkedBookCount == 1 ? 'stays' : 'stay';
+    final what = impact.copiedBookCount == 0
+        ? 'The audio files stay on your device.'
+        : 'It deletes the audio files Golpo stored for '
+              '${_count(impact.copiedBookCount, 'book')}; $linked $stays on '
+              'your device.';
+    final contents = <String>[
+      if (impact.bookCount > 0) _count(impact.bookCount, 'book'),
+      if (impact.folderCount > 0) _count(impact.folderCount, 'folder'),
+    ];
+    return 'This removes the folder "${item.title}" and ${contents.join(' and ')} '
+        'inside it from Golpo. $what Your place in the books and their '
+        'bookmarks go too. This cannot be undone.';
+  }
   if (item is LibraryBook) {
     return 'This removes "${item.title}" and deletes its audio files from '
         'this device. $tail';
@@ -114,13 +134,21 @@ class _DeleteDialog extends StatelessWidget {
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final isFolder = item is LibraryFolder;
     final kind = isFolder ? 'folder' : 'book';
+    final keepsFiles = switch (item) {
+      LibraryBook(:final isLinked) => isLinked,
+      _ => impact.linkedBookCount > 0 && impact.copiedBookCount == 0,
+    };
     const minimum = Size(44, 44);
     return AlertDialog(
       key: deleteConfirmationKey,
       scrollable: true,
       title: Semantics(
         header: true,
-        child: Text('Delete $kind "${item.title}"?'),
+        child: Text(
+          keepsFiles
+              ? 'Remove $kind "${item.title}"?'
+              : 'Delete $kind "${item.title}"?',
+        ),
       ),
       content: Text(deleteConfirmationMessage(item, impact)),
       actions: [
@@ -139,10 +167,15 @@ class _DeleteDialog extends StatelessWidget {
             foregroundColor: theme.colorScheme.onError,
           ),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(
-            'Delete',
-            semanticsLabel: 'Delete $kind "${item.title}" and its files',
-          ),
+          child: keepsFiles
+              ? Text(
+                  'Remove',
+                  semanticsLabel: 'Remove "${item.title}" from Golpo',
+                )
+              : Text(
+                  'Delete',
+                  semanticsLabel: 'Delete $kind "${item.title}" and its files',
+                ),
         ),
       ],
     );

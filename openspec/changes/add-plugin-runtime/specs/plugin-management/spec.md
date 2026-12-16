@@ -353,3 +353,41 @@ A plugin installed from the unpacked form SHALL have the same trust levels, cons
 #### Scenario: Manifest link entry is accessible
 - **WHEN** a screen reader focuses the manifest error message after a failed install
 - **THEN** it announces the message text and the Retry action
+
+### Requirement: Plugin host in the app
+The app SHALL start the plugin host only after its first frame and after the library is open, apply the revocation list before any plugin runs, install the bundled plugins on first launch, keep a bundled plugin the user removed removed across restarts until "Restore built-in plugins", and keep a credit suspension across restarts until the user re-enables the plugin. A release build SHALL never install or load a plugin signed with the development key. When the plugin host cannot start, the library and the player SHALL keep working and the Plugins screens SHALL say that plugins could not start and why.
+
+#### Scenario: Removed built-in plugin stays removed after a restart
+- **WHEN** the user removes a bundled plugin and the app restarts
+- **THEN** the plugin is not installed again and "Restore built-in plugins" offers it
+
+#### Scenario: Development-signed plugins are not loaded in release builds
+- **WHEN** a release build whose bundled plugins are signed with the development key launches
+- **THEN** no plugin is installed or loaded and the plugin host reports "Built-in plugins are not signed for release"
+
+#### Scenario: Credit suspension survives a restart
+- **WHEN** a plugin was suspended after an unexplained credit drop and the app restarts
+- **THEN** the plugin is still suspended with the same reason until the user re-enables it
+
+#### Scenario: Plugin host failure leaves the library usable
+- **WHEN** the plugin host cannot start and the user opens the Plugins screen
+- **THEN** the screen shows "Plugins could not start" with the reason, and the Library tab still lists the books
+
+### Requirement: Choosing book details from metadata plugins
+A book whose lookup kept candidates SHALL offer "Review details" in its actions, and any book SHALL offer "Find details online" while an enabled plugin declares `metadata`. Both open a sheet listing up to 10 candidates best first, each with title, authors, year, a cover thumbnail and the name of the plugin that found it, as plain text. Nothing about the book SHALL change until the user chooses a candidate; choosing one SHALL apply its title, author and cover. The sheet SHALL give each candidate one screen reader label and a 44 pt target and work at 200% text size and in landscape.
+
+#### Scenario: Review kept candidates
+- **WHEN** the user opens "Review details" for a book whose lookup kept three low-confidence candidates
+- **THEN** the sheet lists the three candidates best first, each naming the plugin that found it
+
+#### Scenario: Choose a candidate
+- **WHEN** the user chooses the candidate "Dracula" by "Bram Stoker" in the sheet
+- **THEN** the book shows the title "Dracula", the author "Bram Stoker" and the candidate's cover
+
+#### Scenario: No metadata plugin enabled
+- **WHEN** every plugin that declares `metadata` is disabled and the user opens a book's actions
+- **THEN** the actions do not offer "Find details online"
+
+#### Scenario: Candidate sheet is accessible
+- **WHEN** a screen reader traverses the candidate sheet at 200% text size
+- **THEN** each candidate is one button announcing its title, author, year and plugin name with a 44 pt target

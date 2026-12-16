@@ -85,6 +85,9 @@ final class ImportBatch {
       if (cancelled || token.isCancelled) {
         cancelled = true;
         notAttempted.add(_firstName(request));
+        // The picker took a grant for every linked document; one that will
+        // not become a book gives it back (design L2).
+        await _pipeline.releaseUnusedGrants(request);
         continue;
       }
       final task = _pipeline.start(
@@ -182,7 +185,7 @@ final class ImportBatch {
     for (final failure in failures) {
       final name = failure.sourcePath == null
           ? _firstName(request)
-          : _baseName(failure.sourcePath!);
+          : request.displayNameOf(failure.sourcePath!);
       // One entry per file; the first failure of a file is its reason.
       if (!seen.add(name)) continue;
       result.add(
@@ -196,11 +199,5 @@ final class ImportBatch {
     return result;
   }
 
-  String _firstName(ImportRequest r) =>
-      r.sourcePaths.isEmpty ? '' : _baseName(r.sourcePaths.first);
-}
-
-String _baseName(String path) {
-  final i = path.lastIndexOf(RegExp(r'[/\\]'));
-  return i < 0 ? path : path.substring(i + 1);
+  String _firstName(ImportRequest r) => r.firstDisplayName;
 }

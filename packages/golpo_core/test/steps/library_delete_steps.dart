@@ -17,6 +17,7 @@ class _Scenario {
 
   final DeleteWorld world;
   final Map<String, LibraryBook> books = {};
+  final Map<String, LibraryFolder> folders = {};
   DeleteResult? result;
 
   LibraryBook book(String title) => books[title]!;
@@ -51,6 +52,70 @@ void registerLibraryDeleteSteps(StepRegistry registry) {
         s.world.fs.failDeleteContaining.add('Books/${book.id}');
       },
     )
+    ..define(
+      'the library holds the book {string} linked to the document {string} with progress and a bookmark',
+      (ctx, args) async {
+        final s = await _Scenario.of(ctx);
+        final book = await s.world.addLinkedBook(
+          args[0]! as String,
+          args[1]! as String,
+        );
+        s.books[book.title] = book;
+        expect(await s.world.count('progress'), 1);
+        expect(await s.world.count('sample_notes'), 1);
+      },
+    )
+    ..define(
+      'the library folder {string} holds the copied book {string} and the book {string} linked to the document {string}',
+      (ctx, args) async {
+        final s = await _Scenario.of(ctx);
+        final folder = await s.world.repo.createFolder(
+          title: args[0]! as String,
+        );
+        s.folders[folder.title] = folder;
+        final copied = await s.world.addBook(
+          args[1]! as String,
+          parentId: folder.id,
+        );
+        s.books[copied.title] = copied;
+        final linked = await s.world.addLinkedBook(
+          args[2]! as String,
+          args[3]! as String,
+          parentId: folder.id,
+        );
+        s.books[linked.title] = linked;
+      },
+    )
+    ..define('the user deletes the folder {string} and confirms', (
+      ctx,
+      args,
+    ) async {
+      final s = await _Scenario.of(ctx);
+      s.result = await s.world.deleter.delete(s.folders[args[0]]!.id);
+    })
+    ..define('the audio file of {string} is removed from the device', (
+      ctx,
+      args,
+    ) async {
+      final s = await _Scenario.of(ctx);
+      final id = s.book(args[0]! as String).id;
+      expect(s.result, isA<DeleteCompleted>());
+      expect(s.world.hasFilesUnder('Books/$id'), isFalse);
+    })
+    ..define('the access to {string} is released', (ctx, args) async {
+      final s = await _Scenario.of(ctx);
+      final grants = await s.world.documents.persistedGrants();
+      expect([for (final g in grants) g.uri], isNot(contains(args[0])));
+    })
+    ..define('the document {string} still exists', (ctx, args) async {
+      final s = await _Scenario.of(ctx);
+      try {
+        // Reading needs a grant, so look at the document, not the access.
+        expect(s.world.documents.hasDocument(args[0]! as String), isTrue);
+      } finally {
+        await s.world.close();
+      }
+    })
     ..define('the book {string} is loaded in the player', (ctx, args) async {
       // The player is the recording launcher: it unloads whatever it is told
       // to, and does nothing for books that are not loaded. Loaded means the

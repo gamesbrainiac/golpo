@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import '../cover_reencoder.dart';
 import '../drift_library_repository.dart' show IdGenerator, generateUuidV4;
 import '../library_repository.dart';
+import '../linked/document_access.dart';
+import '../linked/linked_document_reader.dart';
 import '../metadata_reader.dart';
 import '../models.dart';
 import '../relative_path.dart';
@@ -17,6 +19,7 @@ import 'import_cancel_token.dart';
 import 'import_duplicates.dart';
 import 'import_file_system.dart';
 import 'import_models.dart';
+import 'import_rejection.dart' show headerMatchesFormat;
 
 /// A source file that passed validation.
 final class ImportSourceFile {
@@ -27,19 +30,27 @@ final class ImportSourceFile {
     required this.format,
     required this.sizeBytes,
     this.contentHash,
+    this.link,
+    this.modifiedAtMs,
   });
 
   /// Zero-based play order.
   final int index;
 
-  /// Absolute source path.
+  /// Absolute source path, or the linked document's URI.
   final String path;
 
-  /// Base name of [path].
+  /// Base name of [path], or the linked document's display name.
   final String fileName;
 
-  /// Format from the extension.
+  /// Format from the extension (of the display name, for a linked file).
   final AudioFormat format;
+
+  /// The document this file is linked to, or null for a file to copy.
+  final LinkedSource? link;
+
+  /// Last-modified time of a linked document (epoch milliseconds), if known.
+  final int? modifiedAtMs;
 
   /// Size at validation time.
   final int sizeBytes;
@@ -54,6 +65,8 @@ final class ImportSourceFile {
     format: format,
     sizeBytes: sizeBytes,
     contentHash: hash,
+    link: link,
+    modifiedAtMs: modifiedAtMs,
   );
 }
 
@@ -80,7 +93,9 @@ final class ImportPlan {
 }
 
 /// Extra per-file validation (unsupported or corrupt detection, task 2.5).
-/// Returns a failure to reject the file, or null to accept it.
+/// Returns a failure to reject the file, or null to accept it. Runs for
+/// files to copy only: a linked file has no path to read, so the pipeline
+/// checks its size and header itself and its metadata in the metadata stage.
 typedef ImportFileCheck = FutureOr<ImportFailure?> Function(
   ImportSourceFile file,
 );
@@ -222,13 +237,19 @@ class ImportPipeline {
     this.duplicateResolver,
     int fullHashChunkSize = 1024 * 1024,
     IdGenerator? idGenerator,
+    DocumentAccess? documentAccess,
+    LinkedDocumentReader? linkedReader,
   }) : _repo = repository,
        _detector = DuplicateDetector(
          repository: repository,
          storageRoot: storageRoot,
          fileSystem: fileSystem,
          fullHashChunkSize: fullHashChunkSize,
+         documentAccess: documentAccess,
+         linkedReader: linkedReader,
        ),
+       _access = documentAccess,
+       _linkedReader = linkedReader,
        _reader = metadataReader,
        _resolver = StorageResolver(storageRoot),
        _fs = fileSystem,
@@ -242,6 +263,8 @@ class ImportPipeline {
   final CopyEngine _engine;
   final IdGenerator _newId;
   final DuplicateDetector _detector;
+  final DocumentAccess? _access;
+  final LinkedDocumentReader? _linkedReader;
 
   /// Asked what to do with a duplicate. Duplicate detection is on only when
   /// a resolver is given here or to [start]; without one every import adds
@@ -302,6 +325,39 @@ class ImportPipeline {
     cancelToken: cancelToken,
     duplicateResolver: duplicateResolver,
   ).outcome;
+
+  /// Releases the document grants of [request]'s linked sources that no
+  /// book part refers to (design L2: a grant taken for a document that did not become
+  /// a book must not count against the platform's limit). The import
+  /// pipeline does this itself for a cancelled, failed or skipped import;
+  /// call it for a request that was never started (the rest of a cancelled
+  /// batch). Release failures are ignored: an unused grant only costs a
+  /// slot, and a later sweep releases it.
+  Future<void> releaseUnusedGrants(ImportRequest request) async {
+    final access = _access;
+    if (access == null || !request.isLinked) return;
+    final Set<String> referenced;
+    try {
+      referenced = await _repo.referencedGrantUris();
+    } on Object {
+      // Without knowing which grants books use, releasing could cut a book
+      // off its file; keeping one unused grant is the safe side.
+      return;
+    }
+    // Only a document's own grant: a tree grant covers the other books of
+    // its folder too, so the folder importer decides about it (design L8).
+    final grants = {
+      for (final l in request.linkedSources)
+        if (l.grantUri == l.documentUri) l.grantUri,
+    };
+    for (final grant in grants.difference(referenced)) {
+      try {
+        await access.releaseGrant(grant);
+      } on Object {
+        // Left for the start-up sweep (task 2.26).
+      }
+    }
+  }
 
   /// Removes what crashed imports left behind. Call once on start, before
   /// any import runs (directories of imports running in this pipeline are
@@ -452,12 +508,15 @@ final class _ImportRun {
       return result;
     } on _Cancelled catch (c) {
       await _cleanUp();
+      await p.releaseUnusedGrants(request);
       return ImportCancelled(c.stage, idempotencyKey: key);
     } on _Failed catch (f) {
       await _cleanUp();
+      await p.releaseUnusedGrants(request);
       return ImportFailed(List.unmodifiable(f.failures), idempotencyKey: key);
     } on _Skipped catch (s) {
       await _cleanUp();
+      await p.releaseUnusedGrants(request);
       return ImportSkipped(
         s.reason,
         duplicateOf: s.duplicateOf,
@@ -465,6 +524,7 @@ final class _ImportRun {
       );
     } on Object {
       await _cleanUp();
+      await p.releaseUnusedGrants(request);
       rethrow;
     } finally {
       p._activeBookIds.remove(bookId);
@@ -475,11 +535,24 @@ final class _ImportRun {
 
   Future<ImportOutcome> _steps() async {
     _checkCancel();
-    if (request.sourcePaths.isEmpty) {
+    if (request.sourceCount == 0) {
       throw _Failed.one(
         const ImportFailure(
           kind: ImportFailureKind.invalidRequest,
           message: 'The import has no files.',
+        ),
+      );
+    }
+    if (request.isLinked &&
+        (request.sourcePaths.isNotEmpty ||
+            p._access == null ||
+            p._linkedReader == null)) {
+      throw _Failed.one(
+        ImportFailure(
+          kind: ImportFailureKind.invalidRequest,
+          message: request.sourcePaths.isNotEmpty
+              ? 'An import links documents or copies files, not both.'
+              : 'This pipeline cannot read linked documents.',
         ),
       );
     }
@@ -502,10 +575,17 @@ final class _ImportRun {
       );
     }
 
-    await _validate();
+    if (request.isLinked) {
+      await _validateLinked();
+    } else {
+      await _validate();
+    }
     await _hash();
-    final relPaths = await _copy();
-    final imported = await _readMetadata(relPaths);
+    // A linked import has no copy stage (design L10): the documents are read
+    // in place and nothing is written to the storage but the cover.
+    final imported = request.isLinked
+        ? await _readLinkedMetadata()
+        : await _readMetadata(await _copy());
     final target = replacing;
     if (target != null) {
       final book = await _persistReplace(target, imported);
@@ -619,6 +699,166 @@ final class _ImportRun {
     }
   }
 
+  /// Validates linked documents by display name (format), `stat` (still
+  /// granted, still there, size) and an `open` (seekable) with a header
+  /// check through the descriptor. Nothing is copied.
+  Future<void> _validateLinked() async {
+    _enter(ImportStage.validating);
+    final access = p._access!;
+    final failures = <ImportFailure>[];
+    final valid = <ImportSourceFile>[];
+    for (var i = 0; i < request.linkedSources.length; i++) {
+      _checkCancel();
+      final source = request.linkedSources[i];
+      final uri = source.documentUri;
+      final name = source.displayName;
+      fileIndex = i;
+      _emit(name);
+      final format = AudioFormat.fromExtension(name);
+      if (format == null || !name.contains('.')) {
+        failures.add(
+          _fail(
+            ImportFailureKind.unsupportedFormat,
+            uri,
+            'The format of "$name" is not supported.',
+          ),
+        );
+        continue;
+      }
+      final DocumentStat stat;
+      try {
+        stat = (await access.stat([uri])).single;
+      } on DocumentException catch (e) {
+        failures.add(_fromDocument(e.kind, uri, name));
+        continue;
+      }
+      final error = stat.error;
+      if (error != null) {
+        failures.add(_fromDocument(error, uri, name));
+        continue;
+      }
+      final (ImportFailure?, int) checked;
+      try {
+        checked = await _withDocument(uri, (doc) async {
+          if (doc.sizeBytes == 0) {
+            return (
+              _fail(ImportFailureKind.emptyFile, uri, '"$name" is empty.'),
+              0,
+            );
+          }
+          final head = await _readHead(uri, doc);
+          if (!headerMatchesFormat(format, head)) {
+            return (
+              _fail(
+                ImportFailureKind.contentMismatch,
+                uri,
+                '"$name" is not a ${format.name} file.',
+              ),
+              doc.sizeBytes,
+            );
+          }
+          return (null, doc.sizeBytes);
+        });
+      } on DocumentException catch (e) {
+        failures.add(_fromDocument(e.kind, uri, name));
+        continue;
+      } on ImportIoException catch (e) {
+        failures.add(_fromIo(e, uri, reading: true));
+        continue;
+      }
+      final (problem, size) = checked;
+      if (problem != null) {
+        failures.add(problem);
+        continue;
+      }
+      valid.add(
+        ImportSourceFile(
+          index: i,
+          path: uri,
+          fileName: name,
+          format: format,
+          sizeBytes: size,
+          link: source,
+          modifiedAtMs: stat.lastModifiedMs ?? source.modifiedAtMs,
+        ),
+      );
+    }
+    if (failures.isNotEmpty) throw _Failed(failures);
+    files = valid;
+    if (await p._repo.getItem(bookId) != null) {
+      throw _Failed.one(
+        ImportFailure(
+          kind: ImportFailureKind.destinationCollision,
+          message: 'The library already has an item with id $bookId.',
+        ),
+      );
+    }
+  }
+
+  /// Opens [uri], runs [action] on the descriptor and closes it again,
+  /// whatever happens (design L3: every handle is given back).
+  Future<T> _withDocument<T>(
+    String uri,
+    Future<T> Function(OpenedDocument doc) action,
+  ) async {
+    final access = p._access!;
+    final doc = await access.open(uri);
+    try {
+      return await action(doc);
+    } finally {
+      await access.close(doc.handle);
+    }
+  }
+
+  /// Up to [_headBytes] from the start of the open document [uri].
+  Future<Uint8List> _readHead(String uri, OpenedDocument doc) async {
+    final reader = p._linkedReader!.chunks(uri, doc);
+    try {
+      final buffer = Uint8List(_headBytes);
+      var filled = 0;
+      while (filled < _headBytes) {
+        final view = Uint8List.sublistView(buffer, filled);
+        final n = await reader.readInto(view, view.length);
+        if (n <= 0) break;
+        filled += n;
+      }
+      return Uint8List.sublistView(buffer, 0, filled);
+    } finally {
+      await reader.close();
+    }
+  }
+
+  static const _headBytes = 4096;
+
+  ImportFailure _fromDocument(
+    DocumentErrorKind kind,
+    String uri,
+    String name,
+  ) => switch (kind) {
+    DocumentErrorKind.notFound => _fail(
+      ImportFailureKind.sourceMissing,
+      uri,
+      '"$name" no longer exists.',
+    ),
+    DocumentErrorKind.revoked => _fail(
+      ImportFailureKind.sourceUnreadable,
+      uri,
+      'Golpo could not keep access to "$name".',
+    ),
+    // Copying such a document once instead is task 2.28 (owner answer
+    // Q2); until then it is rejected and its grant released.
+    DocumentErrorKind.notSeekable => _fail(
+      ImportFailureKind.sourceUnreadable,
+      uri,
+      '"$name" is not stored on this device and cannot be read in place.',
+    ),
+    DocumentErrorKind.other => _fail(
+      ImportFailureKind.sourceUnreadable,
+      uri,
+      '"$name" cannot be read.',
+    ),
+  };
+
   // ---- hash ---------------------------------------------------------------
 
   Future<void> _hash() async {
@@ -629,13 +869,24 @@ final class _ImportRun {
       fileIndex = file.index;
       _emit(file.fileName);
       try {
-        hashed.add(
-          file._withHash(
-            await partialContentHash(fs, file.path, file.sizeBytes),
-          ),
-        );
+        final String hash;
+        if (file.link != null) {
+          hash = await _withDocument(file.path, (doc) async {
+            final reader = p._linkedReader!.chunks(file.path, doc);
+            try {
+              return await partialContentHashOf(reader, file.sizeBytes);
+            } finally {
+              await reader.close();
+            }
+          });
+        } else {
+          hash = await partialContentHash(fs, file.path, file.sizeBytes);
+        }
+        hashed.add(file._withHash(hash));
       } on ImportIoException catch (e) {
         throw _Failed.one(_fromIo(e, file.path, reading: true));
+      } on DocumentException catch (e) {
+        throw _Failed.one(_fromDocument(e.kind, file.path, file.fileName));
       }
     }
     files = hashed;
@@ -861,6 +1112,70 @@ final class _ImportRun {
     return imported;
   }
 
+  /// Reads every linked document's metadata through its descriptor; the
+  /// format comes from the display name (design L3).
+  Future<List<ImportedFile>> _readLinkedMetadata() async {
+    _enter(ImportStage.readingMetadata);
+    final failures = <ImportFailure>[];
+    final imported = <ImportedFile>[];
+    for (final file in files) {
+      _checkCancel();
+      fileIndex = file.index;
+      _emit(file.fileName);
+      final link = file.link!;
+      try {
+        final metadata = await _withDocument(
+          file.path,
+          (doc) => p._linkedReader!.readMetadata(file.path, doc, file.format),
+        );
+        imported.add(
+          ImportedFile(
+            sourcePath: file.path,
+            relativePath: _linkedDisplayPath(file),
+            contentHash: file.contentHash!,
+            metadata: metadata,
+            copy: const CopyStats(bytes: 0, chunks: 0, bufferSize: 0),
+            sizeBytes: file.sizeBytes,
+            link: LinkedLocation(
+              documentUri: link.documentUri,
+              grantUri: link.grantUri,
+              displayName: link.displayName,
+              modifiedAt: DateTime.fromMillisecondsSinceEpoch(
+                file.modifiedAtMs ?? 0,
+                isUtc: true,
+              ),
+            ),
+          ),
+        );
+      } on MetadataReadException catch (e) {
+        failures.add(
+          ImportFailure(
+            kind: ImportFailureKind.metadataUnreadable,
+            message: e.message,
+            sourcePath: file.path,
+            metadataErrorKind: e.kind,
+          ),
+        );
+      } on DocumentException catch (e) {
+        failures.add(_fromDocument(e.kind, file.path, file.fileName));
+      }
+    }
+    if (failures.isNotEmpty) throw _Failed(failures);
+    return imported;
+  }
+
+  /// The stored `relative_path` of a linked part (design L4): its display
+  /// path inside the link, made a valid relative path. Never resolved under
+  /// the storage root as a file Golpo owns.
+  String _linkedDisplayPath(ImportSourceFile file) {
+    final display = file.link?.displayPath;
+    if (display != null) {
+      final parsed = RelativePath.tryParse(display);
+      if (parsed != null) return parsed.value;
+    }
+    return _destinationName(file);
+  }
+
   // ---- persist ------------------------------------------------------------
 
   Future<LibraryBook> _persist(List<ImportedFile> imported) async {
@@ -963,10 +1278,7 @@ final class _ImportRun {
           chapters.add(
             NewBookChapter(
               title:
-                  _firstNonEmpty([
-                    f.metadata.title,
-                    _stem(_baseName(f.sourcePath)),
-                  ]) ??
+                  _firstNonEmpty([f.metadata.title, _stem(f.fileName)]) ??
                   'Part ${imported.indexOf(f) + 1}',
               startMs: offset,
               endMs: offset + durationMs,
@@ -992,9 +1304,12 @@ final class _ImportRun {
       [
         for (final f in imported)
           NewBookFile(
-            relativePath: f.relativePath.substring(dir.value.length + 1),
+            relativePath: f.link != null
+                ? f.relativePath
+                : f.relativePath.substring(dir.value.length + 1),
             durationMs: f.metadata.duration.inMilliseconds,
-            sizeBytes: f.copy.bytes,
+            sizeBytes: f.sizeBytes,
+            link: f.link,
           ),
       ];
 
@@ -1047,6 +1362,8 @@ final class _ImportRun {
     replaceCreated.clear();
     var oldGone = true;
     for (final old in target.files) {
+      // A linked part is the user's own file: never deleted (design L5).
+      if (old.link != null) continue;
       try {
         await fs.delete(p._resolver.resolve(dirRel.join(old.relativePath)));
       } on ImportIoException {
@@ -1088,7 +1405,7 @@ final class _ImportRun {
   /// else the first file name.
   String _title(List<ImportedFile> imported) {
     final first = imported.first;
-    final stem = _stem(_baseName(first.sourcePath));
+    final stem = _stem(first.fileName);
     final candidates = imported.length == 1
         ? [first.metadata.title, request.title, stem]
         : [
@@ -1126,6 +1443,7 @@ final class _ImportRun {
       if (cover != null) break;
     }
     cover ??= await _readCoverFile(request.coverFilePath);
+    cover ??= await _readCoverDocument(request.coverDocument);
     if (cover == null) return null;
     final rel = ImportLayout.coverPath(bookId);
     final dir = p._resolver.resolve(
@@ -1198,6 +1516,47 @@ final class _ImportRun {
     }
   }
 
+  /// Reads and re-encodes the linked image [source] through its descriptor;
+  /// null when there is none or it is unusable.
+  Future<CoverImage?> _readCoverDocument(LinkedSource? source) async {
+    final access = p._access;
+    final linked = p._linkedReader;
+    if (source == null || access == null || linked == null) return null;
+    OpenedDocument? doc;
+    try {
+      doc = await access.open(source.documentUri);
+      if (doc.sizeBytes <= 0 || doc.sizeBytes > CoverLimits.maxInputBytes) {
+        return null;
+      }
+      final bytes = Uint8List(doc.sizeBytes);
+      final reader = linked.chunks(source.documentUri, doc);
+      try {
+        var filled = 0;
+        while (filled < bytes.length) {
+          final view = Uint8List.sublistView(bytes, filled);
+          final n = await reader.readInto(view, view.length);
+          if (n <= 0) break;
+          filled += n;
+        }
+        if (filled != bytes.length) return null;
+      } finally {
+        await reader.close();
+      }
+      return reencodeCover(bytes);
+    } on Object {
+      // A cover never fails an import.
+      return null;
+    } finally {
+      if (doc != null) {
+        try {
+          await access.close(doc.handle);
+        } on Object {
+          // Closing twice or a dead handle is harmless.
+        }
+      }
+    }
+  }
+
   Future<void> _deleteQuietly(String path) async {
     try {
       await fs.delete(path);
@@ -1263,7 +1622,7 @@ final class _ImportRun {
       ImportProgress(
         stage: stage,
         fileIndex: fileIndex,
-        fileCount: request.sourcePaths.length,
+        fileCount: request.sourceCount,
         fileName: fileName,
         fileBytesCopied: fileBytes,
         fileBytesTotal: total,

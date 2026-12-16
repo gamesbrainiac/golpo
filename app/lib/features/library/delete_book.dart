@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 
@@ -18,6 +19,7 @@ final libraryDeleterProvider = FutureProvider<LibraryDeleter>((ref) async {
     resolver: await ref.watch(storageResolverProvider.future),
     fileSystem: ref.watch(libraryFileSystemProvider),
     launcher: ref.watch(bookLauncherProvider),
+    documentAccess: ref.watch(documentAccessProvider),
   );
 });
 
@@ -32,7 +34,10 @@ final libraryDeleterProvider = FutureProvider<LibraryDeleter>((ref) async {
 /// 2. each book's audio directory is removed, then its row with its progress
 ///    and feature data, then its cover; a file that cannot be removed leaves
 ///    the book in the library and the result says which one;
-/// 3. the availability result of every deleted book is forgotten.
+/// 3. for a linked book nothing is deleted outside Golpo's storage; the
+///    grants no remaining part uses are released after the commit (a failed
+///    release is retried by the leftover sweep);
+/// 4. the availability result of every deleted book is forgotten.
 ///
 /// The list is a live query, so it refreshes by itself. The confirmation and
 /// the failure message are `confirmAndDelete` in `delete_flow.dart`. The

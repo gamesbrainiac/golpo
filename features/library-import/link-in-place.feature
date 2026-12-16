@@ -4,14 +4,12 @@ Feature: Local imports are linked in place
   they are. Golpo keeps permanent read access and makes no copy; share sheet,
   zip, watched-folder and download imports are still copied.
 
-  @wip @LIB-221
   Scenario: Picked file is linked in place
     Given the picker returns the linked document "story.m4b"
     When the linked documents are imported
     Then a book titled "story" is added whose file is the document "story.m4b"
     And no audio is written to Golpo's storage
 
-  @wip @LIB-221
   Scenario: Access is kept after restart
     Given the picker returns the linked document "story.m4b"
     And the linked documents are imported
@@ -37,7 +35,6 @@ Feature: Local imports are linked in place
     When the user picks it with "Files"
     Then the book is in the library within 5 seconds of the picker closing
 
-  @wip @LIB-221
   Scenario: Cancel a linked import
     Given a batch of 5 linked documents is importing
     When the user cancels during the third file
@@ -61,7 +58,6 @@ Feature: Local imports are linked in place
     And the summary suggests adding the folder of "one-more.mp3" instead
     And every earlier linked book still has access to its file
 
-  @wip @LIB-224
   Scenario: Folder is linked in place
     Given the folder picker returns a linked folder with the files "01.mp3", "02.mp3" and "03.mp3"
     When the linked folder is imported

@@ -6,6 +6,7 @@ import '../book_launcher.dart';
 import '../import/import_file_system.dart';
 import '../import/import_pipeline.dart';
 import '../library_repository.dart';
+import '../linked/document_access.dart';
 import '../models.dart';
 import '../relative_path.dart';
 import '../storage_root.dart';
@@ -64,7 +65,18 @@ final class DeleteFailed extends DeleteResult {
 
 /// What [LibraryDeleter.sweepLeftovers] did.
 final class DeleteSweepReport {
-  const DeleteSweepReport({required this.cleaned, required this.remaining});
+  const DeleteSweepReport({
+    required this.cleaned,
+    required this.remaining,
+    this.releasedGrants = const [],
+    this.remainingGrants = const [],
+  });
+
+  /// Grant URIs released by this sweep.
+  final List<String> releasedGrants;
+
+  /// Grant URIs that could not be released yet.
+  final List<String> remainingGrants;
 
   /// Book ids whose leftovers were removed.
   final List<String> cleaned;
@@ -95,6 +107,13 @@ final class DeleteSweepReport {
 /// goes. A failure part way leaves the books not yet processed, and the
 /// folder, in the library.
 ///
+/// A linked part's file belongs to the user and is never touched: only the
+/// directory `Books/<id>` is removed, whatever a part's path says. After the
+/// book's row is gone (step 4), every grant in `linked_grants` that no
+/// remaining part refers to is released (add-library design L5); a release
+/// that fails leaves the grant's row behind and [sweepLeftovers] retries it,
+/// so it never blocks the delete.
+///
 /// Only paths inside `Books/` and `Covers/` under the storage root are ever
 /// deleted: ids and stored paths are validated, and the parent directory is
 /// resolved through symbolic links and must stay inside the root.
@@ -104,13 +123,16 @@ final class LibraryDeleter {
     required this._resolver,
     required ImportFileSystem fileSystem,
     required this._launcher,
-  }) : _repo = repository,
+    DocumentAccess? documentAccess,
+  }) : _documents = documentAccess,
+       _repo = repository,
        _fs = fileSystem;
 
   final LibraryRepository _repo;
   final StorageResolver _resolver;
   final ImportFileSystem _fs;
   final BookLauncher _launcher;
+  final DocumentAccess? _documents;
 
   /// Directory under the storage root holding one empty marker file per book
   /// whose files or cover may still be on the device after a delete.
@@ -194,6 +216,7 @@ final class LibraryDeleter {
       return 'The files are gone but the library entry could not be '
           'removed: $e';
     }
+    await _releaseGrantsOf(d);
     final coverLeftovers = <String>[];
     for (final cover in _coverPaths(d.book)) {
       try {
@@ -211,6 +234,41 @@ final class LibraryDeleter {
       }
     }
     return null;
+  }
+
+  /// Releases the grants [d]'s parts held that no remaining part uses. Never
+  /// throws: a failure leaves the `linked_grants` row for the sweep.
+  Future<void> _releaseGrantsOf(BookDetails d) async {
+    final candidates = <String>{
+      for (final f in d.files)
+        if (f.link != null) f.link!.grantUri,
+    };
+    if (candidates.isEmpty) return;
+    try {
+      final unused = await _repo.claimGrantsForRelease(candidates);
+      await _release(unused);
+    } on Object {
+      // The sweep finds the grants through `linked_grants` next start.
+    }
+  }
+
+  /// Releases each of [uris] and forgets the ones that worked; returns the
+  /// ones that did not.
+  Future<List<String>> _release(List<String> uris) async {
+    final documents = _documents;
+    final failed = <String>[];
+    final released = <String>[];
+    for (final uri in uris) {
+      try {
+        if (documents == null) throw StateError('No document access');
+        await documents.releaseGrant(uri);
+        released.add(uri);
+      } on Object {
+        failed.add(uri);
+      }
+    }
+    if (released.isNotEmpty) await _repo.forgetGrants(released);
+    return failed;
   }
 
   /// The cover files that belong to [book]: the standard one and the stored
@@ -241,11 +299,28 @@ final class LibraryDeleter {
     final remaining = <String>[];
     final String pending;
     List<String> names;
+    var releasedGrants = <String>[];
+    var remainingGrants = <String>[];
+    try {
+      final stale = await _repo.pendingGrantReleases();
+      remainingGrants = await _release(stale);
+      releasedGrants = [
+        for (final u in stale)
+          if (!remainingGrants.contains(u)) u,
+      ];
+    } on Object {
+      // Retried on the next start.
+    }
     try {
       pending = _resolver.resolve(RelativePath.parse(pendingDirectory));
       names = await _fs.list(pending);
     } on Object {
-      return const DeleteSweepReport(cleaned: [], remaining: []);
+      return DeleteSweepReport(
+        cleaned: const [],
+        remaining: const [],
+        releasedGrants: releasedGrants,
+        remainingGrants: remainingGrants,
+      );
     }
     for (final id in names) {
       final dir = _tryRelative('${ImportLayout.booksDirectory}/$id');
@@ -267,7 +342,12 @@ final class LibraryDeleter {
         remaining.add(id);
       }
     }
-    return DeleteSweepReport(cleaned: cleaned, remaining: remaining);
+    return DeleteSweepReport(
+      cleaned: cleaned,
+      remaining: remaining,
+      releasedGrants: releasedGrants,
+      remainingGrants: remainingGrants,
+    );
   }
 
   // -- helpers ----------------------------------------------------------------

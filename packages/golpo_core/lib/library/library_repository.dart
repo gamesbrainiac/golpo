@@ -156,11 +156,27 @@ abstract interface class LibraryRepository {
   /// the siblings close up. Progress, files and chapters cascade.
   Future<void> delete(String id);
 
+  /// Every grant URI that at least one book part refers to (add-library
+  /// design L2, L5): a grant outside this set covers no book, so it may be
+  /// released.
+  Future<Set<String>> referencedGrantUris();
+
   /// What [delete] of [id] would remove: the books at or below it (a book is
   /// its own only entry) and the folders below it, not counting [id] itself.
   /// Empty (`exists` false) for an unknown id. Read only; the confirmation
   /// dialog shows these counts.
   Future<DeletionImpact> deletionImpact(String id);
+
+  /// Of the grant URIs in [candidates], those that no book part refers to any
+  /// more. Each is recorded in `linked_grants` (when not yet there), so a
+  /// release that fails stays findable through [pendingGrantReleases].
+  Future<List<String>> claimGrantsForRelease(Iterable<String> candidates);
+
+  /// Every grant in `linked_grants` that no book part refers to.
+  Future<List<String>> pendingGrantReleases();
+
+  /// Drops the `linked_grants` rows of [uris] after the grants were released.
+  Future<void> forgetGrants(Iterable<String> uris);
 }
 
 /// The scope of a delete, from [LibraryRepository.deletionImpact].
@@ -169,6 +185,7 @@ final class DeletionImpact {
     required this.exists,
     this.bookIds = const [],
     this.folderCount = 0,
+    this.linkedBookCount = 0,
   });
 
   /// Whether the item exists at all.
@@ -180,6 +197,13 @@ final class DeletionImpact {
   /// Folders below the item that would go (the item itself is not counted).
   final int folderCount;
 
+  /// How many of [bookIds] are linked: removed from the library, with the
+  /// user's file left alone.
+  final int linkedBookCount;
+
   /// Number of books that would go.
   int get bookCount => bookIds.length;
+
+  /// How many of the books Golpo stored the audio files of.
+  int get copiedBookCount => bookCount - linkedBookCount;
 }
