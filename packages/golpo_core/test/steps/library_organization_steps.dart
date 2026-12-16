@@ -4,6 +4,7 @@
 library;
 
 import 'library_delete_steps.dart';
+import 'library_edit_steps.dart';
 import 'library_folder_steps.dart';
 import 'library_sort_steps.dart';
 import 'registry.dart';
@@ -18,6 +19,7 @@ void _pending(StepRegistry registry, String text) {
 void registerLibraryOrganizationSteps(StepRegistry registry) {
   registerLibraryFolderSteps(registry);
   registerLibraryDeleteSteps(registry);
+  registerLibraryEditSteps(registry);
   registerLibrarySortSteps(registry);
   for (final text in [
     'the user binds the books {string}, {string} and {string}',
@@ -42,16 +44,6 @@ void registerLibraryOrganizationSteps(StepRegistry registry) {
     'the user marks the book {string} finished',
     'the book {string} shows {int}% progress',
     'the book {string} is listed under the {string} filter',
-    'the user changes the title of {string} to {string}',
-    'the library lists the book {string}',
-    'searching {string} lists the book {string}',
-    'the audio file of the book is untouched',
-    'the user picks an image of {int} by {int} pixels as the cover of {string}',
-    'the book {string} uses that image as its cover',
-    'the stored cover is scaled down to a bounded size',
-    'the library holds the book {string} with a custom cover and an embedded cover',
-    'the user removes the custom cover of {string}',
-    'the book {string} shows its embedded cover',
     'the library holds the book {string} whose files take {int} bytes',
     'the user opens the details of {string}',
     'the size of {string} is shown as {string}',

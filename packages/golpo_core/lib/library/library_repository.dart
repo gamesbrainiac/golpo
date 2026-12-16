@@ -201,6 +201,44 @@ abstract interface class LibraryRepository {
     String? author,
     String? coverPath,
   });
+
+  /// Writes the user's edit of a book's details in one transaction and
+  /// returns the book as it is afterwards. Prefer `BookEditor.edit`, which
+  /// also handles the cover file; this is the database half.
+  ///
+  /// [title] is trimmed and must not be empty (`invalidTitle`) or longer than
+  /// [maxBookTitleLength] (`nameTooLong`). [author] and [coverPath] change only
+  /// when given: a [FieldChange] with a null value clears the field (an
+  /// author is also trimmed, and blank clears it; it may not be longer than
+  /// [maxAuthorLength], `nameTooLong`). Every author or cover change is
+  /// remembered as the user's own (see [editedByUser]), so
+  /// [fillMissingDetails] never writes that field again. Throws
+  /// [LibraryException] (`notFound`) for an unknown id or a folder; the
+  /// library is then unchanged.
+  Future<LibraryBook> updateBookDetails(
+    String bookId, {
+    String? title,
+    FieldChange<String?>? author,
+    FieldChange<String?>? coverPath,
+  });
+
+  /// The details of [bookId] the user has edited or removed, which
+  /// enrichment must not fill again. Empty for an unknown id.
+  Future<Set<MissingDetail>> editedByUser(String bookId);
+}
+
+/// The longest book title the edit path accepts, in characters.
+const maxBookTitleLength = 300;
+
+/// The longest author the edit path accepts, in characters.
+const maxAuthorLength = 200;
+
+/// A requested change of one optional field: [value] null clears it.
+final class FieldChange<T> {
+  const FieldChange(this.value);
+
+  /// The new value, or null to clear the field.
+  final T value;
 }
 
 /// A detail [LibraryRepository.fillMissingDetails] can fill.

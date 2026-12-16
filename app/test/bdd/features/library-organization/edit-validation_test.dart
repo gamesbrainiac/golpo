@@ -17,6 +17,6 @@ void main() {
       await theUserSavesAnEmptyTitleFor(tester, 'Dune');
       await theSaveIsRefused(tester);
       await theTitleFieldShowsAnError(tester);
-    }, tags: ['wip']);
+    });
   });
 }

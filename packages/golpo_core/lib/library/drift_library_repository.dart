@@ -606,6 +606,11 @@ class DriftLibraryRepository implements LibraryRepository {
       }
     }
     await (_db.delete(_db.items)..where((t) => t.id.equals(id))).go();
+    // The remembered user edits of the books that went.
+    await _db.customStatement(
+      "DELETE FROM settings WHERE key LIKE 'book.%.edited' AND "
+      'substr(key, 6, length(key) - 12) NOT IN (SELECT id FROM items)',
+    );
     await _step('item-deleted');
     await _closeUp(row.parentId);
   });
@@ -953,6 +958,86 @@ class DriftLibraryRepository implements LibraryRepository {
     ),
   };
 
+  static String _editedKey(String bookId) => 'book.$bookId.edited';
+
+  Future<Set<MissingDetail>> _readEdited(String bookId) async {
+    final row = await _db
+        .customSelect(
+          'SELECT value FROM settings WHERE key = ?',
+          variables: [Variable.withString(_editedKey(bookId))],
+          readsFrom: {_db.settings},
+        )
+        .getSingleOrNull();
+    final text = row?.read<String>('value') ?? '';
+    return {
+      for (final d in MissingDetail.values)
+        if (text.split(',').contains(d.name)) d,
+    };
+  }
+
+  @override
+  Future<Set<MissingDetail>> editedByUser(String bookId) => _readEdited(bookId);
+
+  @override
+  Future<LibraryBook> updateBookDetails(
+    String bookId, {
+    String? title,
+    FieldChange<String?>? author,
+    FieldChange<String?>? coverPath,
+  }) => _db.transaction(() async {
+    final row = await _requireRow(bookId);
+    if (row.kind != ItemKind.book) {
+      throw LibraryException(
+        LibraryErrorKind.notFound,
+        'Item $bookId is a folder, not a book.',
+      );
+    }
+    final newTitle = title == null ? null : _validTitle(title);
+    if (newTitle != null && newTitle.runes.length > maxBookTitleLength) {
+      throw const LibraryException(
+        LibraryErrorKind.nameTooLong,
+        'A title can have at most $maxBookTitleLength characters.',
+      );
+    }
+    String? newAuthor;
+    if (author != null) {
+      final trimmed = author.value?.trim();
+      newAuthor = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+      if (newAuthor != null && newAuthor.runes.length > maxAuthorLength) {
+        throw const LibraryException(
+          LibraryErrorKind.nameTooLong,
+          'An author can have at most $maxAuthorLength characters.',
+        );
+      }
+    }
+    final cover = coverPath == null || coverPath.value == null
+        ? null
+        : RelativePath.parse(coverPath.value!).value;
+    await (_db.update(_db.items)..where((t) => t.id.equals(bookId))).write(
+      ItemsCompanion(
+        title: newTitle == null ? const Value.absent() : Value(newTitle),
+        titleNormalized: newTitle == null
+            ? const Value.absent()
+            : Value(normalizeTitle(newTitle)),
+        author: author == null ? const Value.absent() : Value(newAuthor),
+        coverPath: coverPath == null ? const Value.absent() : Value(cover),
+      ),
+    );
+    if (author != null || coverPath != null) {
+      final edited = await _readEdited(bookId)
+        ..addAll([
+          if (author != null) MissingDetail.author,
+          if (coverPath != null) MissingDetail.cover,
+        ]);
+      await _db.customStatement(
+        'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+        [_editedKey(bookId), edited.map((d) => d.name).join(',')],
+      );
+    }
+    await _step('book-edited');
+    return (await _itemOf(await _requireRow(bookId))) as LibraryBook;
+  });
+
   @override
   Future<Set<MissingDetail>> fillMissingDetails(
     String bookId, {
@@ -960,7 +1045,9 @@ class DriftLibraryRepository implements LibraryRepository {
     String? coverPath,
   }) => _db.transaction(() async {
     final filled = <MissingDetail>{};
-    final name = author?.trim();
+    // A field the user edited or removed is theirs: never filled again.
+    final edited = await _readEdited(bookId);
+    final name = edited.contains(MissingDetail.author) ? null : author?.trim();
     if (name != null && name.isNotEmpty) {
       final n = await _db.customUpdate(
         "UPDATE items SET author = ? WHERE id = ? AND kind = 'book' "
@@ -970,7 +1057,7 @@ class DriftLibraryRepository implements LibraryRepository {
       );
       if (n > 0) filled.add(MissingDetail.author);
     }
-    if (coverPath != null) {
+    if (coverPath != null && !edited.contains(MissingDetail.cover)) {
       final path = RelativePath.parse(coverPath).value;
       final n = await _db.customUpdate(
         "UPDATE items SET cover_path = ? WHERE id = ? AND kind = 'book' "

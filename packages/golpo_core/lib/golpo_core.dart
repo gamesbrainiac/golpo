@@ -21,6 +21,7 @@ export 'library/db/tables.dart';
 export 'library/delete/library_deleter.dart';
 export 'library/drift_library_repository.dart';
 export 'library/drift_progress_store.dart';
+export 'library/edit/book_editor.dart';
 export 'library/import/chunked_copy.dart';
 export 'library/import/content_hash.dart';
 export 'library/import/directory_lister.dart';

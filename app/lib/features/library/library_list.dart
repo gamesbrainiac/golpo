@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/delete_flow.dart';
+import 'package:golpo/features/library/edit/edit_item_screen.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_providers.dart';
@@ -172,6 +173,7 @@ class LibraryRow extends ConsumerWidget {
             FolderSummary.empty;
         return RowWithActions(
           title: folder.title,
+          onEdit: () => unawaited(showEditItemScreen(context, folder)),
           onDelete: () => unawaited(confirmAndDelete(context, ref, folder)),
           child: FolderRow(
             title: folder.title,
@@ -185,6 +187,7 @@ class LibraryRow extends ConsumerWidget {
         final availability = ref.watch(bookAvailabilityProvider(book.id)).value;
         return RowWithActions(
           title: book.title,
+          onEdit: () => unawaited(showEditItemScreen(context, book)),
           onDelete: () => unawaited(confirmAndDelete(context, ref, book)),
           onLocate: availability == null || availability.isAvailable
               ? null
