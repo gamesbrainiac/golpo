@@ -299,6 +299,7 @@ agents:
   ply-705: { model: sonnet, role: builder }
   plg-810: { model: sonnet, role: builder }
   ply-704: { model: sonnet, role: builder }
+  plg-811: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3930,26 +3931,29 @@ Log:
 - 2026-12-16T20:30:52Z ply-703: done
 
 ### PLY-704 Build the "Play on" picker sheet with volume control, live rows on Android and on iOS the current route, This phone, Cast rows and a system-picker button, with live updates from a fake route source
-status: doing
+status: done
 agent: ply-704
-lease: 2026-12-16T21:39:36Z
 depends: PLY-703
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T20:54:36Z
+updated: 2026-12-16T21:03:48Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags audio-output` passes (picker scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags audio-output` passes (picker scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T20:32:08Z ply-704: claimed
 - 2026-12-16T20:40:14Z ply-704: heartbeat
 - 2026-12-16T20:48:07Z ply-704: heartbeat
 - 2026-12-16T20:54:36Z ply-704: heartbeat
+- 2026-12-16T21:03:48Z ply-704: checked acceptance item 1
+- 2026-12-16T21:03:48Z ply-704: checked acceptance item 2
+- 2026-12-16T21:03:48Z ply-704: Play on picker built; audio-output tests, full tests x2, android host build, make check green
+- 2026-12-16T21:03:48Z ply-704: done
 
 ### PLY-705 Implement local route observation with audio_session in `app/lib/platform/audio/route_observer.dart` including the Android Bluetooth name fallback
 status: review
@@ -12540,13 +12544,16 @@ Log:
 - 2026-12-16T19:39:57Z lib-232: done
 
 ### PLG-811 Test the host-backed details lookup port against a real PluginHost with recorded Open Library answers, make the row's Review details action appear when a background lookup finishes, and use a decodable image in the candidate sheet golden (follow-ups from PLG-810)
-status: backlog
+status: doing
+agent: plg-811
+lease: 2026-12-16T21:44:26Z
 depends: PLG-810
 group: add-plugin-runtime
 priority: medium
-updated: 2026-12-16T20:50:42Z
+updated: 2026-12-16T20:59:26Z
 
 Log:
 - 2026-12-16T20:50:42Z lead: added by lead
 - 2026-12-16T20:50:42Z lead: model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ with a test driving HostDetailsLookupPort over a real PluginHost (reuse packages/golpo_plugin_host/test/support/open_library_world.dart ideas), a test that the action appears without leaving the screen, and a golden whose thumbnail renders; also make check passes. Not yet in tasks.md: add as add-plugin-runtime 8.11 when started.
+- 2026-12-16T20:59:26Z plg-811: claimed
 
