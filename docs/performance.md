@@ -83,4 +83,4 @@ media session's `AudioService.init`.
 
 | Date | Device | Build | Runs | Median (ms) | Max (ms) | Budget (ms) | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| - | Samsung Galaxy Tab S8 (SM-X700) | profile | - | - | - | 2000 | owner-run: not yet measured |
+| - | Samsung Galaxy Tab S8 (SM-X700) | profile | 5 | 671 | 698 | 2000 | owner-run: not yet measured |
