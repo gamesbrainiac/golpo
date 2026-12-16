@@ -204,7 +204,8 @@
       "progressSyncMaxPullRounds": 20,
       "maxTextDescriptorRefreshAttempts": 3,
       "gatewayLoggedIssuePaths": 5,
-      "accountMinRefreshIntervalMs": 60000
+      "accountMinRefreshIntervalMs": 60000,
+      "metadataAutoApplyConfidencePercent": 80
     },
     "spendConfirmation": {
       "spendConfirmationLifetimeMs": 60000,

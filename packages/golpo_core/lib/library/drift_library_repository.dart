@@ -952,4 +952,34 @@ class DriftLibraryRepository implements LibraryRepository {
       isLinked: linked.contains(row.id),
     ),
   };
+
+  @override
+  Future<Set<MissingDetail>> fillMissingDetails(
+    String bookId, {
+    String? author,
+    String? coverPath,
+  }) => _db.transaction(() async {
+    final filled = <MissingDetail>{};
+    final name = author?.trim();
+    if (name != null && name.isNotEmpty) {
+      final n = await _db.customUpdate(
+        "UPDATE items SET author = ? WHERE id = ? AND kind = 'book' "
+        "AND (author IS NULL OR TRIM(author) = '')",
+        variables: [Variable.withString(name), Variable.withString(bookId)],
+        updates: {_db.items},
+      );
+      if (n > 0) filled.add(MissingDetail.author);
+    }
+    if (coverPath != null) {
+      final path = RelativePath.parse(coverPath).value;
+      final n = await _db.customUpdate(
+        "UPDATE items SET cover_path = ? WHERE id = ? AND kind = 'book' "
+        'AND cover_path IS NULL',
+        variables: [Variable.withString(path), Variable.withString(bookId)],
+        updates: {_db.items},
+      );
+      if (n > 0) filled.add(MissingDetail.cover);
+    }
+    return filled;
+  });
 }

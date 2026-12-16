@@ -129,22 +129,8 @@ _Restartable _world(ScenarioContext ctx) =>
 /// `{int}` and `{double}` marking parameters. Keywords are not part of a
 /// match.
 const _appWiringSteps = <String>[
-  'a file tagged with the author {string} is imported',
-  'an enabled metadata plugin that takes {int} seconds to answer',
-  'an enabled metadata plugin whose answer is held back',
   'an enabled metadata plugin whose best candidate is {string} by {string} with a cover and confidence {double}',
-  'an enabled metadata plugin whose best candidate names the author {string} with confidence {double}',
-  'no enrichment error is reported',
-  'no later lookup is queued for that book',
   'the book has the candidate\'s cover',
-  'the book is in the library before the lookup ends',
-  'the book\'s author is {string}',
-  'the book\'s title is {string}',
-  'the enrichment queue is idle',
-  'the held-back lookup returns {string} by {string} with confidence {double}',
-  'the import finishes before the lookup ends',
-  'the untagged file {string} is imported',
-  'the user sets the book\'s author to {string}',
 ];
 
 /// Registers the app wiring steps, all failing stubs for now.

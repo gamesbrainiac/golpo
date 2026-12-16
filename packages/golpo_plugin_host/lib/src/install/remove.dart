@@ -66,6 +66,7 @@ import 'dart:math';
 import 'package:drift/drift.dart' show UpdateKind, Variable;
 import 'package:golpo_core/golpo_core.dart';
 
+import '../enrichment/book_metadata_store.dart';
 import '../gateway/account_service.dart';
 import '../gateway/credit_ledger.dart';
 import '../gateway/gateway_result.dart';
@@ -109,6 +110,7 @@ List<RemovalWipe> standardWipes({
   SecretRegistry? secrets,
   CreditLedger? credits,
   SuspensionStore? suspensions,
+  LibraryBookMetadataStore? bookMetadata,
 }) => [
   RemovalWipe(removeStepSecureStorage, secureStorage.deleteForPlugin),
   RemovalWipe(removeStepStorage, (id) async {
@@ -125,6 +127,8 @@ List<RemovalWipe> standardWipes({
   if (credits != null) RemovalWipe(removeStepCreditLedger, credits.forget),
   if (suspensions != null)
     RemovalWipe(removeStepSuspension, suspensions.remove),
+  if (bookMetadata != null)
+    RemovalWipe(removeStepBookMetadata, bookMetadata.deleteForPlugin),
   RemovalWipe(removeStepLogs, logs.deleteForPlugin),
 ];
 
@@ -136,6 +140,7 @@ const String removeStepProgressSync = 'progress-sync-state';
 const String removeStepSecrets = 'secret-registry';
 const String removeStepCreditLedger = 'credit-ledger';
 const String removeStepSuspension = 'suspension';
+const String removeStepBookMetadata = 'book-metadata';
 const String removeStepLogs = 'logs';
 const String removeStepRuntime = 'runtime';
 const String removeStepFiles = 'files';

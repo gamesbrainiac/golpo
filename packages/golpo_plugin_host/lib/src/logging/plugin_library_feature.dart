@@ -5,6 +5,8 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../enrichment/book_metadata_store.dart'
+    show createPluginBookMetadataTableSql, pluginBookMetadataVersion;
 import '../gateway/credit_ledger.dart'
     show createCreditAlertsTableSql, createCreditLedgerTableSql;
 import '../gateway/library_account_cache.dart'
@@ -87,6 +89,10 @@ const String pluginSuspensionsStepName = 'plugin_m0011_suspensions';
 /// the last known account summaries (`LibraryPluginAccountCache`).
 const String pluginAccountCacheStepName = 'plugin_m0012_account_cache';
 
+/// Name of the step that creates `plugin_book_metadata` (feature version 13),
+/// what import-time enrichment found for each book (`BookEnrichmentService`).
+const String pluginBookMetadataStepName = 'plugin_m0013_book_metadata';
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -117,7 +123,8 @@ const String pluginAccountCacheStepName = 'plugin_m0012_account_cache';
 /// contains plugin logs: they can hold sensitive text even after redaction,
 /// and they leave the device only through the user's explicit log export.
 ///
-/// **Books.** Logs reference no book, so there is no `bookTables` entry.
+/// **Books.** Only `plugin_book_metadata` (version 13) references a book; it
+/// is a `bookTables` entry and is removed with the book.
 LibraryFeature pluginLibraryFeature() => LibraryFeature(
   id: pluginFeatureId,
   tables: const [
@@ -133,7 +140,9 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
     'plugin_settings',
     'plugin_suspensions',
     'plugin_account_cache',
+    'plugin_book_metadata',
   ],
+  bookTables: const {'plugin_book_metadata': 'book_id'},
   steps: [
     LibraryMigrationStep(
       toVersion: 1,
@@ -249,6 +258,11 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
       toVersion: pluginAccountCacheVersion,
       name: pluginAccountCacheStepName,
       apply: (db) => db.execute(createPluginAccountCacheTableSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginBookMetadataVersion,
+      name: pluginBookMetadataStepName,
+      apply: (db) => db.execute(createPluginBookMetadataTableSql),
     ),
   ],
 );

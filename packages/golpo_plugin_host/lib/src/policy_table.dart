@@ -214,6 +214,9 @@ const Map<String, Map<String, Object>> policyTable = {
     'maxTextDescriptorRefreshAttempts': maxTextDescriptorRefreshAttempts,
     'gatewayLoggedIssuePaths': gatewayLoggedIssuePaths,
     'accountMinRefreshInterval': accountMinRefreshInterval,
+    // The export holds integers only: the confidence as a percentage.
+    'metadataAutoApplyConfidencePercent':
+        (metadataAutoApplyConfidence * 100) ~/ 1,
   },
   'spendConfirmation': {
     'spendConfirmationLifetime': spendConfirmationLifetime,

@@ -189,7 +189,22 @@ abstract interface class LibraryRepository {
 
   /// Drops the `linked_grants` rows of [uris] after the grants were released.
   Future<void> forgetGrants(Iterable<String> uris);
+
+  /// Fills details a book still lacks, as one compare-and-set: [author] is
+  /// stored only while the book's author is null or blank, [coverPath] (a path
+  /// relative to the storage root) only while the book has no cover. A value
+  /// the user or the import wrote meanwhile therefore always wins. Returns
+  /// the fields that were written (empty when the book is gone or nothing was
+  /// missing); never changes the title.
+  Future<Set<MissingDetail>> fillMissingDetails(
+    String bookId, {
+    String? author,
+    String? coverPath,
+  });
 }
+
+/// A detail [LibraryRepository.fillMissingDetails] can fill.
+enum MissingDetail { author, cover }
 
 /// The scope of a delete, from [LibraryRepository.deletionImpact].
 final class DeletionImpact {

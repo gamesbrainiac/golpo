@@ -179,4 +179,45 @@ void main() {
       4,
     );
   });
+
+  test('version 13 adds plugin_book_metadata to a version-12 database, '
+      'removes rows with their book and keeps its data', () async {
+    final db = LibraryDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final steps = pluginLibraryFeature().steps;
+    expect(pluginBookMetadataVersion, 13);
+    expect(pluginBookMetadataStepName, 'plugin_m0013_book_metadata');
+    expect(steps, hasLength(13));
+    expect(steps[12].toVersion, 13);
+    expect(steps[12].name, pluginBookMetadataStepName);
+    expect(pluginLibraryFeature().bookTables, {
+      'plugin_book_metadata': 'book_id',
+    });
+
+    for (final step in steps.take(12)) {
+      await step.apply(_Ctx(db));
+    }
+    await db.customStatement(
+      "INSERT INTO plugin_kv VALUES ('org.example.a', 'k', 'v', 1)",
+    );
+    await steps[12].apply(_Ctx(db));
+
+    final columns = await db
+        .customSelect(
+          "SELECT name FROM pragma_table_info('plugin_book_metadata')",
+        )
+        .get();
+    expect(columns.map((r) => r.read<String>('name')), [
+      'book_id',
+      'plugin_id',
+      'state',
+      'candidates',
+      'updated_us',
+    ]);
+    expect(
+      (await db.customSelect('SELECT value FROM plugin_kv').getSingle())
+          .read<String>('value'),
+      'v',
+    );
+  });
 }

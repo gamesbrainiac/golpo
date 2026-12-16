@@ -825,3 +825,14 @@ const bool golpoStoreSafe = bool.fromEnvironment('GOLPO_STORE_SAFE');
 /// still turns safe mode on in an open build (tests, previews).
 bool resolveStoreSafe(bool? requested) =>
     golpoStoreSafe || (requested ?? false);
+
+// ==========================================================================
+// Import-time enrichment (design W10)
+// ==========================================================================
+
+/// The confidence at or above which the host applies a metadata candidate on
+/// its own after an import, filling only what the book lacks (design W10,
+/// spec "Import-time metadata enrichment"). With the reference plugins an
+/// ISBN match is 1 and a text match at most 0.95, so 0.8 needs a near-exact
+/// title and an agreeing author.
+const double metadataAutoApplyConfidence = 0.8;

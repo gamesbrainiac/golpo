@@ -11,6 +11,7 @@ import 'account_steps.dart';
 import 'app_wiring_steps.dart';
 import 'cookie_jar_steps.dart';
 import 'crypto_steps.dart';
+import 'enrichment_steps.dart';
 import 'host_object_steps.dart';
 import 'plugin_host_api_entry_points_steps.dart';
 import 'plugin_host_api_steps.dart';
@@ -30,6 +31,7 @@ StepRegistry buildHostDomainRegistry() {
   registerAppWiringSteps(registry);
   registerCookieJarSteps(registry);
   registerCryptoSteps(registry);
+  registerEnrichmentSteps(registry);
   registerHostObjectSteps(registry);
   registerPluginHostApiEntryPointSteps(registry);
   registerPluginHostApiSteps(registry);

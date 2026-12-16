@@ -177,6 +177,7 @@ final class _Process {
       secrets: secrets,
       credits: credits,
       suspensions: suspensionStore,
+      bookMetadata: LibraryBookMetadataStore(world.db),
     );
     remover = PluginRemover(
       db: world.db,
@@ -324,6 +325,13 @@ Future<List<String>> _leftovers(_Process p, String id) async {
   }
   if (await p.suspensionStore.read(id) != null) left.add('suspension');
   if (await p.accountCache.load(id) != null) left.add('account-cache');
+  final metadataRows = await p.world.db
+      .customSelect(
+        'SELECT COUNT(*) AS n FROM plugin_book_metadata WHERE plugin_id = ?',
+        variables: [Variable<String>(id)],
+      )
+      .getSingle();
+  if (metadataRows.read<int>('n') != 0) left.add('book-metadata');
   return left;
 }
 
@@ -404,6 +412,7 @@ void main() {
         'secret-registry',
         'credit-ledger',
         'suspension',
+        'book-metadata',
         'logs',
         'files',
       ]);
@@ -920,6 +929,10 @@ void main() {
       await proc.install(id, fp);
       await proc.seed(id);
       await proc.accounts.refresh(id);
+      final book = await DriftLibraryRepository(world.db)
+          .createBook(const NewBook(title: 'b'));
+      await LibraryBookMetadataStore(world.db)
+          .save(book.id, id, EnrichmentState.noMatch, const []);
 
       // The plugin_* tables keyed by plugin id, against what is seeded here:
       // a new table makes this fail until it is seeded and wiped.
@@ -934,6 +947,7 @@ void main() {
         'plugin_settings',
         'plugin_suspensions',
         'plugin_account_cache',
+        'plugin_book_metadata',
       };
       // The one documented exception: the bundled-seeding marker records
       // that a bundled plugin was seeded once, so a REMOVED bundled plugin
@@ -969,10 +983,11 @@ void main() {
           'secret-registry',
           'credit-ledger',
           'suspension',
+          'book-metadata',
           'logs',
         ]),
       );
-      expect(await _leftovers(proc, id), hasLength(10));
+      expect(await _leftovers(proc, id), hasLength(11));
       expect(world.keychain.items, isNotEmpty);
 
       expect(await proc.remover.remove(id), isA<Removed>());
