@@ -11,6 +11,7 @@ import 'package:golpo/platform/audio/golpo_audio_handler.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
 import 'package:golpo/platform/audio/notification_permission_adapter.dart';
 import 'package:golpo/platform/audio/spoken_audio_session.dart';
+import 'package:golpo/platform/audio/system_notices.dart';
 import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -128,6 +129,9 @@ final bookmarkServiceProvider = FutureProvider<BookmarkService>((ref) async {
   );
 });
 
+/// The Android notices of the media service (PLY-604; overridable in tests).
+final systemNoticesProvider = Provider<SystemNotices>((ref) => SystemNotices());
+
 /// How the media session is connected to the engine (overridable in tests).
 final mediaSessionConnectorProvider = Provider<MediaSessionConnector>(
   (ref) => connectAudioService,
@@ -146,6 +150,10 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   // Android notification.
   handler?.addBookmark = (bookId, positionMs) async =>
       (await ref.read(bookmarkServiceProvider.future)).add(bookId, positionMs);
+  // PLY-604: a play press that woke the app (the system's resume card) and
+  // found its book gone says so instead of doing nothing.
+  handler?.onWakePlayFailed = ref.read(systemNoticesProvider).nothingToResume;
+  handler?.shareArtwork = ref.read(systemNoticesProvider).shareArtwork;
   if (handler != null && handler.platform == MediaSessionPlatform.android) {
     observeOutputRoute(ref, handler.updateRoute);
   }
@@ -167,6 +175,8 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   ref.onDispose(() {
     handler?.openLastPlayed = null;
     handler?.addBookmark = null;
+    handler?.onWakePlayFailed = null;
+    handler?.shareArtwork = null;
     unawaited(handler?.detach());
   });
   return handler;

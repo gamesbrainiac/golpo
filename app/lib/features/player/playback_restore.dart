@@ -40,7 +40,12 @@ import 'package:material_ui/material_ui.dart';
 // asked "the first time playback starts", never at launch). Without a
 // restored book none of them starts here; `playBook` starts them at the
 // first book played, as before (so on iOS the skip labels, which `init`
-// fixes, follow the intervals the engine read with the book).
+// fixes, follow the intervals the engine read with the book). One
+// exception (Android, PLY-604): when the media service started the process
+// without an activity, the audio session and the media session start even
+// without a restored book, so the press that woke the app is delivered and
+// a press for a book that is gone shows the "Nothing to resume" notice
+// (`SystemNotices`).
 //
 // **Never throws, never blocks**: a failing database, store or platform
 // leaves the app usable with no book loaded (logged).
@@ -61,6 +66,12 @@ final playbackRestoreProvider = FutureProvider<RestoreOutcome>((ref) async {
   }
   if (outcome == RestoreOutcome.restored) {
     _askPermissionAtFirstPlay(ref, engine);
+    await _startServices(ref);
+  } else if (await ref.read(systemNoticesProvider).startedWithoutActivity()) {
+    // PLY-604: the media service woke the app with no book to restore
+    // (deleted, finished, a missing file): a press on the system's resume
+    // card for that book. Connect the session anyway, so the press reaches
+    // the handler and the app can say there is nothing to resume.
     await _startServices(ref);
   }
   return outcome;
