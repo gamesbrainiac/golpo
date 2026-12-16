@@ -11055,19 +11055,22 @@ depends: TXT-405, REF-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T22:36:48Z
+updated: 2026-12-16T22:48:36Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] the fixtures load in the SDK mock host and a fixture-coverage test lists each spec scenario's fixture
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.6.
 - 2026-12-16T22:24:12Z txt-406: claimed
 - 2026-12-16T22:28:00Z txt-406: heartbeat
 - 2026-12-16T22:36:48Z txt-406: heartbeat
+- 2026-12-16T22:48:15Z txt-406: generator + 18 offline tests + 5 scenarios green; old acceptance items not ticked (revised plan)
+- 2026-12-16T22:48:22Z txt-406: checked acceptance item 2
+- 2026-12-16T22:48:36Z lead: Closed by lead: replanned task 4.6 (one-time generator) complete in 73d7be6; acceptance item 1 belongs to the pre-replan task and no longer applies.
 
 ### TXT-407 Implement `searchTexts` over the OPDS catalogue: query building, tolerant feed parsing, paging token, language restriction, empty and malformed handling
 status: backlog
@@ -12567,11 +12570,11 @@ Log:
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T23:06:56Z
+lease: 2026-12-16T23:25:30Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T22:21:56Z
+updated: 2026-12-16T22:40:30Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12595,6 +12598,7 @@ Log:
 - 2026-12-16T20:56:08Z ply-604: claimed
 - 2026-12-16T21:40:18Z ply-604: heartbeat
 - 2026-12-16T22:21:56Z ply-604: heartbeat
+- 2026-12-16T22:40:30Z ply-604: heartbeat
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
