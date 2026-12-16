@@ -295,6 +295,8 @@ agents:
   plg-809: { model: sonnet, role: builder }
   ply-702: { model: sonnet, role: builder }
   lib-311: { model: sonnet, role: builder }
+  ply-703: { model: sonnet, role: builder }
+  ply-705: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2424,12 +2426,12 @@ Acceptance:
 ### LIB-311 Implement rename and edit metadata and cover with validation and cover removal
 status: doing
 agent: lib-311
-lease: 2026-12-16T20:36:59Z
+lease: 2026-12-16T20:42:21Z
 depends: LIB-303, LIB-203, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-16T19:51:59Z
+updated: 2026-12-16T19:57:21Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.11. Model tier: sonnet.
 
@@ -2440,6 +2442,7 @@ Acceptance:
 Log:
 - 2026-12-16T19:42:19Z lib-311: claimed
 - 2026-12-16T19:51:59Z lib-311: heartbeat
+- 2026-12-16T19:57:21Z lib-311: heartbeat
 
 ### LIB-312 Implement delete with confirmation that always removes the files, folder counts, unloading a loaded book through `BookLauncher`, and failure handling
 status: done
@@ -3906,12 +3909,16 @@ depends: PLY-702, PLY-302, PLY-306, PLY-211, PLY-212
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T19:53:52Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags audio-output` passes (indicator and label scenarios green and goldens match)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T19:53:52Z lead: Lead 2026-12-16: built now for Android (full, landscape and mini player, Android notification metadata); only the 'no icon on the iOS lock screen' part waits for PLY-212. Owner decision: local-output picker soon.
 
 ### PLY-704 Build the "Play on" picker sheet with volume control, live rows on Android and on iOS the current route, This phone, Cast rows and a system-picker button, with live updates from a fake route source
 status: backlog
@@ -3927,17 +3934,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-705 Implement local route observation with audio_session in `app/lib/platform/audio/route_observer.dart` including the Android Bluetooth name fallback
-status: backlog
+status: doing
+agent: ply-705
+lease: 2026-12-16T20:43:39Z
 depends: PLY-702
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T19:58:39Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/platform/audio/route_observer_test.dart` passes (route mapping tests); owner-run: a device log shows wired and Bluetooth kinds
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T19:55:26Z ply-705: claimed
+- 2026-12-16T19:58:39Z ply-705: heartbeat
 
 ### PLY-706 Add the iOS `AVRoutePickerView` platform view as the "AirPlay and Bluetooth" button in the picker sheet header
 status: backlog
@@ -8435,20 +8449,19 @@ Log:
 - 2026-12-15T20:39:35Z ref-307: done
 
 ### REF-308 Turn the @plugin-open-library step definitions green including the disabled-plugin and low-confidence import scenarios
-status: doing
+status: done
 agent: ref-308
-lease: 2026-12-16T20:38:24Z
 depends: REF-307
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
-updated: 2026-12-16T19:53:24Z
+updated: 2026-12-16T19:56:44Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-open-library scenario green
-- [ ] `make check` passes
+- [x] make bdd shows, with their `@wip` tags removed, every @plugin-open-library scenario green
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T22:04:23Z ref-308: claimed
@@ -8459,6 +8472,10 @@ Log:
 - 2026-12-16T19:42:19Z ref-308: claimed
 - 2026-12-16T19:45:53Z ref-308: heartbeat
 - 2026-12-16T19:53:24Z ref-308: heartbeat
+- 2026-12-16T19:56:44Z ref-308: checked acceptance item 1
+- 2026-12-16T19:56:44Z ref-308: checked acceptance item 2
+- 2026-12-16T19:56:44Z ref-308: two import scenarios moved to import-enrichment.feature, green on real bundle
+- 2026-12-16T19:56:44Z ref-308: done
 
 ### REF-401 Write `features/mock-store/*.feature` mirroring every mock-store spec scenario (tagged `@mock-store`) with failing step definitions that call the service over HTTP
 status: done
@@ -12444,11 +12461,11 @@ Log:
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T20:18:43Z
+lease: 2026-12-16T20:50:14Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T19:33:43Z
+updated: 2026-12-16T20:05:14Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12463,6 +12480,7 @@ Log:
 - 2026-12-16T19:30:25Z ply-604: Emulator API 37 does NOT reproduce: both pause paths lose the media card after am kill (SystemUI: session destroyed, Removing still-active player; resume test fails: No children found for recent root). Service/notification state identical in both paths. Needs owner dumpsys on the tablet; no fix committed
 - 2026-12-16T19:33:43Z ply-604: claimed
 - 2026-12-16T19:33:43Z ply-604: heartbeat
+- 2026-12-16T20:05:14Z ply-604: heartbeat
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
