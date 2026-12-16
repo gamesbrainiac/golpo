@@ -89,6 +89,11 @@ String capabilityAccessLine(PluginCapability c) => switch (c) {
     'Progress sync: save your listening progress with its service',
 };
 
+/// Shown on the detail screen of a plugin that declares `metadata`: what is
+/// sent when a book is imported (design W10, open question Q4).
+const metadataDisclosureLine =
+    'Looks up the title and author of books you import';
+
 const noNetworkAccessLine = "This plugin can't connect to any website.";
 const networkHeading = 'Connects to these websites';
 const secureStorageLine = 'Stores sign-in tokens securely on this device';

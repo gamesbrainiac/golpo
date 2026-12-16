@@ -9,7 +9,6 @@ Feature: Route selection on iOS
     When the user chooses to change to a Bluetooth or AirPlay output
     Then the system route picker is presented and Golpo shows no row of its own for them
 
-  @wip @PLY-704
   Scenario: iOS Cast row
     Given the app runs on iOS and a Cast speaker is found
     When the picker is open

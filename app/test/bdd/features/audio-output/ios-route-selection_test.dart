@@ -25,6 +25,6 @@ void main() {
       await theAppRunsOnIosAndACastSpeakerIsFound(tester);
       await thePickerIsOpen(tester);
       await golpoListsTheCastSpeakerAsItsOwnRow(tester);
-    }, tags: ['wip']);
+    });
   });
 }

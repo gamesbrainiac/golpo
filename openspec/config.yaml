@@ -256,6 +256,39 @@ context: |
     (Android 16, One UI 8.0); a long press on the tester's headset opens the system
     assistant and never reaches Golpo.
 
+  Owner decisions on Project Gutenberg (2026-12-16), binding:
+  - The Gutenberg texts plugin is a demonstration of how a texts plugin is built, not a
+    plugin for real use ("this app can be a dummy app"). Its catalogue is downloaded ONCE
+    from Gutenberg's public-domain catalogue file, cut down, and shipped frozen inside the
+    plugin; it is never refreshed. There is no weekly job, no snapshot hosting and no
+    snapshot signing key. Search runs on the frozen catalogue and makes no request to
+    Gutenberg. Downloading the one text a listener chooses still requests that file from
+    Gutenberg. In the policy file this is the `snapshot` decision.
+  - The plugin's User-Agent contact is a placeholder, because the plugin is not shipped for
+    real use. Condition recorded by the lead: before Golpo is distributed to other people,
+    the Gutenberg plugin is either left out of that build or given a real contact address
+    and a fresh policy review.
+  - The owner told the lead in the session of 2026-12-16 to write the three sign-off lines
+    of `plugins/org.golpo.gutenberg/POLICY.md` on their behalf, once. The file's rule that
+    only the owner signs stays in force for every later re-review.
+
+  Fallback if Project Gutenberg becomes a problem (discussed with the owner 2026-12-16, not a
+  task and nothing is built for it): the Internet Archive is the named fallback source for
+  public-domain texts and audio (documented public API, welcomes programmatic use);
+  Audiobookshelf (self-hosted, real sign-in) is the candidate if a real account
+  demonstration is wanted later. Neither was checked against current terms.
+
+  Owner decisions on switching outputs on Android (2026-12-16, late), binding:
+  - Golpo asks for the Android Nearby devices (Bluetooth) permission the first time the
+    "Play on" picker opens, with a one-line reason first, so that a tap on a row moves the
+    sound directly. When the listener declines, the picker falls back to the system output
+    switcher. This part of the permissions work is pulled forward as add-playback task 7.21;
+    the Cast, local network and iOS parts stay in 7.13.
+  - On the owner's tablet, moving from Bluetooth to the speaker in the system's own panel
+    kept the book playing, so no task exists for that case.
+  - Gutenberg demo catalogue: about 26,000 titles in seven languages within a 2,000,000 byte
+    index is the plan's choice; the owner may overrule it.
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports

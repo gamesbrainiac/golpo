@@ -35,7 +35,7 @@ void main() {
         tester,
         'Play on',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Open the picker on iOS''', (tester) async {
       await iosPlayingOnAirpodsWithACastSpeakerAvailable(tester, 'Kitchen');
       await theUserTapsTheOutputControl(tester);
@@ -45,26 +45,26 @@ void main() {
         'This phone',
         'Kitchen',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Device appears on Android''', (tester) async {
       await androidAndThePickerIsOpen(tester);
       await aWiredHeadsetIsPluggedIn(tester);
       await aHeadphonesRowAppearsWithoutReopening(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Current route changes on iOS''', (tester) async {
       await iosAndThePickerIsOpen(tester);
       await wiredHeadphonesArePluggedIn(tester);
       await theCurrentRowChangesToHeadphones(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Device disappears''', (tester) async {
       await thePickerLists(tester, 'Kitchen');
       await theSpeakerGoesOffline(tester);
       await itsRowIsRemovedAndTheRestStay(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Volume in the picker''', (tester) async {
       await thePickerIsOpen(tester);
       await theUserMovesTheVolumeControl(tester);
       await theVolumeOfTheCurrentOutputChanges(tester);
-    }, tags: ['wip']);
+    });
   });
 }

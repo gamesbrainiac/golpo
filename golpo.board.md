@@ -298,6 +298,13 @@ agents:
   ply-703: { model: sonnet, role: builder }
   ply-705: { model: sonnet, role: builder }
   plg-810: { model: sonnet, role: builder }
+  ply-704: { model: sonnet, role: builder }
+  plg-811: { model: sonnet, role: builder }
+  ply-718: { model: sonnet, role: builder }
+  ply-721: { model: sonnet, role: builder }
+  txt-411: { model: haiku, role: builder }
+  txt-405: { model: haiku, role: builder }
+  txt-406: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3929,17 +3936,29 @@ Log:
 - 2026-12-16T20:30:52Z ply-703: done
 
 ### PLY-704 Build the "Play on" picker sheet with volume control, live rows on Android and on iOS the current route, This phone, Cast rows and a system-picker button, with live updates from a fake route source
-status: backlog
+status: done
+agent: ply-704
 depends: PLY-703
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T21:03:48Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags audio-output` passes (picker scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags audio-output` passes (picker scenarios green)
+- [x] `make check` passes
+
+Log:
+- 2026-12-16T20:32:08Z ply-704: claimed
+- 2026-12-16T20:40:14Z ply-704: heartbeat
+- 2026-12-16T20:48:07Z ply-704: heartbeat
+- 2026-12-16T20:54:36Z ply-704: heartbeat
+- 2026-12-16T21:03:48Z ply-704: checked acceptance item 1
+- 2026-12-16T21:03:48Z ply-704: checked acceptance item 2
+- 2026-12-16T21:03:48Z ply-704: Play on picker built; audio-output tests, full tests x2, android host build, make check green
+- 2026-12-16T21:03:48Z ply-704: done
 
 ### PLY-705 Implement local route observation with audio_session in `app/lib/platform/audio/route_observer.dart` including the Android Bluetooth name fallback
 status: review
@@ -4120,17 +4139,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-718 Add the Android system output switcher (MediaRouter2 on API 34, media output panel on API 33) with MediaRouter and Bluetooth settings fallbacks on API 26 to 32
-status: backlog
+status: done
 depends: PLY-704, PLY-705
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T21:30:48Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/output_switcher_test.dart` passes (API-level selection) and `cd app && flutter build apk --debug` succeeds
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/output_switcher_test.dart` passes (API-level selection) and `cd app && flutter build apk --debug` succeeds
+- [x] `make check` passes
+
+Log:
+- 2026-12-16T21:30:47Z ply-718: checked acceptance item 1
+- 2026-12-16T21:30:48Z ply-718: checked acceptance item 2
+- 2026-12-16T21:30:48Z ply-718: Android output switcher (MediaRouter2 / panel / legacy)
+- 2026-12-16T21:30:48Z ply-718: done
 
 ### PLY-719 Write `features/audio-output/*.feature` for the requirements from "Remote playback" to "Landscape picker layout" including Cast on iOS being foreground-only (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: backlog
@@ -4151,12 +4177,17 @@ depends: PLY-709, PLY-717
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T21:40:16Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.20. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (foreground-only scenarios with the simulated receiver)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T21:40:00Z lead: model: sonnet; verify: cd app && flutter test --tags audio-output (new permission scenarios green, manifest assertion test, no prompt at first launch) and flutter build apk --debug; owner-run: tablet, Bluetooth playing, choose this device in Play on, sound moves in one tap without pausing. Full line: add-playback tasks.md 7.20.
+- 2026-12-16T21:40:16Z lead: CORRECTION: the previous log line by lead was written to this task by mistake. It belongs to PLY-721 (Nearby devices permission, tasks.md 7.21). This task is unchanged.
 
 ## add-plugin-runtime
 
@@ -10992,30 +11023,55 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-405 Scaffold `plugins/org.golpo.gutenberg/` with the manifest (id, `texts`, domains, no secure storage, settings `epubImages` and `language`) and the project template
-status: backlog
+status: done
+agent: txt-405
 depends: TXT-401, TXT-412, REF-102, REF-106, REF-110
 group: add-companion-texts
 priority: low
 tags: model:haiku, project gutenberg plugin
+updated: 2026-12-16T22:21:44Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.5. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && node bin/golpo-plugin validate ../../plugins/org.golpo.gutenberg passes
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && node bin/golpo-plugin validate ../../plugins/org.golpo.gutenberg passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.5.
+- 2026-12-16T21:42:19Z txt-405: claimed
+- 2026-12-16T21:42:47Z txt-405: heartbeat
+- 2026-12-16T22:02:50Z txt-405: heartbeat
+- 2026-12-16T22:21:44Z txt-405: checked acceptance item 1
+- 2026-12-16T22:21:44Z txt-405: checked acceptance item 2
+- 2026-12-16T22:21:44Z txt-405: scaffolded org.golpo.gutenberg (texts only, placeholder contact, rejecting entry points until 4.8/4.9); commit 2997939 plus merge of main; make check exit 0 twice; two scenarios green
+- 2026-12-16T22:21:44Z txt-405: done
 
 ### TXT-406 Record Gutenberg fixtures (search, empty search, formats, 429, 403, 500, malformed) and the fixture replay setup
-status: backlog
+status: done
+agent: txt-406
+lease: 2026-12-16T23:21:48Z
 depends: TXT-405, REF-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T22:48:43Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] the fixtures load in the SDK mock host and a fixture-coverage test lists each spec scenario's fixture
-- [ ] `make check` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.6.
+- 2026-12-16T22:24:12Z txt-406: claimed
+- 2026-12-16T22:28:00Z txt-406: heartbeat
+- 2026-12-16T22:36:48Z txt-406: heartbeat
+- 2026-12-16T22:48:15Z txt-406: generator + 18 offline tests + 5 scenarios green; old acceptance items not ticked (revised plan)
+- 2026-12-16T22:48:22Z txt-406: checked acceptance item 2
+- 2026-12-16T22:48:36Z lead: Closed by lead: replanned task 4.6 (one-time generator) complete in 73d7be6; acceptance item 1 belongs to the pre-replan task and no longer applies.
+- 2026-12-16T22:48:43Z txt-406: moved to done
 
 ### TXT-407 Implement `searchTexts` over the OPDS catalogue: query building, tolerant feed parsing, paging token, language restriction, empty and malformed handling
 status: backlog
@@ -11023,6 +11079,7 @@ depends: TXT-406, TXT-402
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:00Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.7. Model tier: sonnet.
 
@@ -11030,12 +11087,16 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- search passes against fixtures
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.7.
+
 ### TXT-408 Implement format mapping (EPUB with or without images, MOBI, TXT), author name conversion, language code and size extraction
 status: backlog
 depends: TXT-407
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:00Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.8. Model tier: sonnet.
 
@@ -11043,12 +11104,16 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- mapping passes
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.8.
+
 ### TXT-409 Implement `getTextDownload` returning one file descriptor with no content key and `not-found` mapping for missing formats and ebooks
 status: backlog
 depends: TXT-408
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:43:17Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.9. Model tier: sonnet.
 
@@ -11056,12 +11121,17 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- download passes
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.9.
+- 2026-12-16T21:43:17Z lead: From TXT-411 (FILE-HOSTS.md): only www.gutenberg.org serves files. Verified patterns: /ebooks/<id>.epub3.images, /ebooks/<id>.kindle.images, /ebooks/<id>.txt.utf-8 (each a 302 to /cache/epub/<id>/...). EPUB WITHOUT images: /ebooks/<id>.epub3.noimages returned 404 for both books, so that pattern is wrong and unverified. Lead decision: do not guess with more requests; 4.9 offers EPUB without images only if the frozen catalogue or ONE further header-only request (e.g. /ebooks/<id>.epub.noimages) proves a pattern, otherwise the epubImages setting falls back to the images file and says so.
+
 ### TXT-410 Implement politeness: identifying User-Agent, 2 second request spacing, 2 requests per call cap, one hour cache within the storage quota, block-response handling
 status: backlog
 depends: TXT-407, PLG-304
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.10. Model tier: sonnet.
 
@@ -11069,18 +11139,29 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- polite passes using a fake clock
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.10.
+
 ### TXT-411 Implement error mapping (429, 503, 403, 5xx, 404, offline) and the offline cache path
-status: backlog
+status: done
 depends: TXT-410, TXT-409
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:53:31Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- errors passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.11.
+- 2026-12-16T21:41:53Z txt-411: started: HEAD checks of 2 ebooks x 4 formats (task 4.11)
+- 2026-12-16T21:43:06Z txt-411: FILE-HOSTS.md recorded: 8 HEAD requests, only www.gutenberg.org; no-images EPUB pattern 404 (unverified); commit 058f2bd
+- 2026-12-16T21:53:31Z lead: moved to done
+- 2026-12-16T21:53:31Z lead: Closed by lead: the replanned task 4.11 (file-host check) is complete in 6f5d6bd; the two acceptance items above belong to the pre-replan task and no longer apply.
 
 ### TXT-412 Record the Project Gutenberg robot and mirror policy review in `plugins/org.golpo.gutenberg/POLICY.md` before any plugin code is built: policy URL, retrieval date, endpoints used, rate limits and the decision between the direct catalogue and the signed catalogue snapshot fallback, with the owner's sign-off as a release gate
 status: done
@@ -11111,6 +11192,7 @@ depends: TXT-412, TXT-403, REF-209, PLG-505
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
+updated: 2026-12-16T21:40:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.13. Model tier: sonnet.
 
@@ -11118,18 +11200,25 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- conformance passes and a fresh-install test lists Project Gutenberg as enabled first-party
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.13.
+
 ### TXT-414 Turn every @plugin-gutenberg step definition green except the journey scenario owned by group 5
 status: backlog
 depends: TXT-413
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows every @plugin-gutenberg scenario green except the journey
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.14.
 
 ### TXT-501 Write `features/companion-texts/journey.feature` covering search for a text, choosing the audiobook, download, link, chapter matching, reading, following the audio and Listen from this chapter, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
@@ -11150,12 +11239,16 @@ depends: TXT-501, TXT-414, SRD-402
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
+updated: 2026-12-16T21:40:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.2. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test integration_test/companion_text_journey_test.dart passes on both platforms in CI
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T21:40:01Z lead: Scope grew in the 2026-12-16 replan: also turns features/plugin-gutenberg/journey.feature green; see tasks.md 5.2.
 
 ### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
 status: backlog
@@ -12458,28 +12551,31 @@ Log:
 - 2026-12-16T19:41:03Z plg-809: done
 
 ### PLG-810 Build the candidate sheet and the book actions "Review details" and "Find details online" in app/lib/features/plugins/enrichment/, applying a chosen candidate through the edit-metadata path, plus the line "Looks up the title and (full text in tasks.md 8.10)
-status: doing
+status: done
 agent: plg-810
-lease: 2026-12-16T21:12:15Z
 depends: PLG-809,PLG-808,LIB-311
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T20:27:15Z
+updated: 2026-12-16T20:50:15Z
 
 Log:
 - 2026-12-16T15:18:09Z lead: added by lead
 - 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.10; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ passes with goldens, semantics, 44 pt targets, 200% text and landscape, and `make bdd` lists the four "Choosing book details from metadata plugins" scenarios as passed; also make check passes; scenarios already written @wip @PLG-810 by the plan commit (plg-plan)
 - 2026-12-16T20:16:42Z plg-810: claimed
 - 2026-12-16T20:27:15Z plg-810: heartbeat
+- 2026-12-16T20:36:18Z plg-810: heartbeat
+- 2026-12-16T20:46:27Z plg-810: heartbeat
+- 2026-12-16T20:50:14Z plg-810: Candidate sheet, Review/Find details actions, metadata disclosure line; 4 scenarios green
+- 2026-12-16T20:50:15Z plg-810: done
 
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T21:11:17Z
+lease: 2026-12-16T23:25:30Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T20:26:17Z
+updated: 2026-12-16T22:40:30Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12496,6 +12592,14 @@ Log:
 - 2026-12-16T19:33:43Z ply-604: heartbeat
 - 2026-12-16T20:05:14Z ply-604: heartbeat
 - 2026-12-16T20:26:17Z ply-604: heartbeat
+- 2026-12-16T20:49:26Z ply-604: heartbeat
+- 2026-12-16T20:55:34Z ply-604: Media resumption: recent root offers the unfinished loaded book (9686346, merge 4bf2cb9); emulator: both pause paths now leave a resume card after am kill; body tap = launcher intent (Library); play-from-card/11.12/14.13/reboot unverified (emulator crashed 6x under host load)
+- 2026-12-16T20:55:34Z ply-604: done
+- 2026-12-16T20:56:08Z ply-604: moved to doing
+- 2026-12-16T20:56:08Z ply-604: claimed
+- 2026-12-16T21:40:18Z ply-604: heartbeat
+- 2026-12-16T22:21:56Z ply-604: heartbeat
+- 2026-12-16T22:40:30Z ply-604: heartbeat
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
@@ -12520,4 +12624,39 @@ Log:
 - 2026-12-16T18:36:53Z lead: OpenSpec add-library tasks.md 2.32; model: sonnet; verify: cd app && fvm flutter test test/features/library/import (delayed grant check and first read, sheet already on screen); also make check passes. Owner 2026-12-16: after picking the file there is no feedback other than a greyed-out + button.
 - 2026-12-16T19:39:57Z lib-232: Getting ready sheet/dialog shown as soon as the picker closes; cancel releases grants
 - 2026-12-16T19:39:57Z lib-232: done
+
+### PLG-811 Test the host-backed details lookup port against a real PluginHost with recorded Open Library answers, make the row's Review details action appear when a background lookup finishes, and use a decodable image in the candidate sheet golden (follow-ups from PLG-810)
+status: done
+agent: plg-811
+depends: PLG-810
+group: add-plugin-runtime
+priority: medium
+updated: 2026-12-16T21:43:55Z
+
+Log:
+- 2026-12-16T20:50:42Z lead: added by lead
+- 2026-12-16T20:50:42Z lead: model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ with a test driving HostDetailsLookupPort over a real PluginHost (reuse packages/golpo_plugin_host/test/support/open_library_world.dart ideas), a test that the action appears without leaving the screen, and a golden whose thumbnail renders; also make check passes. Not yet in tasks.md: add as add-plugin-runtime 8.11 when started.
+- 2026-12-16T20:59:26Z plg-811: claimed
+- 2026-12-16T21:22:00Z plg-811: heartbeat
+- 2026-12-16T21:34:42Z plg-811: heartbeat
+- 2026-12-16T21:43:55Z plg-811: closed 8.11 gaps: real-host port test, live Review details, decoding golden
+- 2026-12-16T21:43:55Z plg-811: done
+
+### PLY-721 Ask for the Android Nearby devices permission on first opening Play on, so a row tap moves playback directly; system switcher fallback when declined (add-playback 7.21)
+status: done
+agent: ply-721
+depends: PLY-718
+group: add-playback
+priority: high
+updated: 2026-12-16T22:14:52Z
+
+Log:
+- 2026-12-16T21:40:16Z lead: added by lead
+- 2026-12-16T21:40:17Z lead: model: sonnet; verify: cd app && flutter test --tags audio-output (new permission scenarios green, manifest assertion test, no prompt at first launch) and flutter build apk --debug; owner-run: tablet, Bluetooth playing, choose this device in Play on, sound moves in one tap without pausing. Full line: add-playback tasks.md 7.21.
+- 2026-12-16T21:41:32Z ply-721: claimed
+- 2026-12-16T21:43:30Z ply-721: heartbeat
+- 2026-12-16T21:56:12Z ply-721: heartbeat
+- 2026-12-16T22:11:30Z ply-721: heartbeat
+- 2026-12-16T22:14:51Z ply-721: built Nearby devices ask on first Play on open; commit 0065324; tablet steps owner-run
+- 2026-12-16T22:14:52Z ply-721: done
 

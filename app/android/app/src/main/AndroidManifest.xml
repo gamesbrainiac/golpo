@@ -7,6 +7,15 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Plugin network access and the sign-in web view (PLG-408). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Nearby devices (add-playback task 7.21), asked for only when the "Play on"
+         picker first opens, after an explanation. MediaRouter2 shows an app the
+         built-in and Bluetooth system routes, and lets it transfer to them, only
+         with both permissions. Bluetooth is never used to find a location. No
+         location, Wi-Fi or Cast permission here: those stay in task 7.13. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"/>
 
     <application
         android:label="Golpo"

@@ -1,5 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -7,22 +8,17 @@ import {
   ALLOWED_HOSTS,
   BUNDLED_PACKAGE,
   CASES,
-  ENDPOINTS,
-  HOUR_MS,
-  MAX_DESCRIPTOR_BYTES,
-  MINUTE_MS,
+  GENERATOR,
   OTHER_ENTRY_POINTS,
   PLUGIN_DIR,
   PLUGIN_ID,
-  STORAGE_ENTRY_OVERHEAD_BYTES,
-  STORAGE_QUOTA_BYTES,
+  SAMPLE_CATALOGUE,
   assertRejected,
   assertResolved,
   callEntry,
   fetchCalls,
   getTextDownload,
   gb,
-  hostAllowed,
   itemOf,
   loadPlugin,
   searchTexts,
@@ -30,24 +26,58 @@ import {
 } from '../support/gutenberg.js';
 import { OFFLINE_ENV, requireCli } from '../support/sdk.js';
 
-// Steps of the @plugin-gutenberg scenarios (task TXT-401). Every step really drives the plugin
-// through the plugin SDK's harness (see ../support/gutenberg.js for the plugin location, the build
-// and the fixture inputs): with no plugin under plugins/org.golpo.gutenberg they fail with
-// "Gutenberg plugin not found", which is why the scenarios are deferred (@wip @TXT-4xx) until the
-// plugin tasks make them pass (TXT-414 removes the tags). Step texts say "Gutenberg" so that they
-// never collide with the LibriVox or mock store steps. Patterns are regular expressions because
-// several texts hold braces and quotes. The journey scenario of the spec ("Gutenberg journey") is
-// owned by group 5 of add-companion-texts and has no steps here.
+// Steps of the @plugin-gutenberg scenarios (task TXT-401, revised for the frozen-catalogue
+// demonstration of design D13). Every step really drives the plugin through the plugin SDK's
+// harness (see ../support/gutenberg.js for the plugin location, the build, the frozen index and the
+// inputs): with no plugin under plugins/org.golpo.gutenberg they fail with "Gutenberg plugin not
+// found", which is why the scenarios are deferred (@wip @TXT-4xx) until the plugin tasks make them
+// pass. Steps added by the revision are stubs that fail with "pending (<task>)" and say what the
+// implementing task must assert. Step texts say "Gutenberg" so that they never collide with the
+// LibriVox or mock store steps. Patterns are regular expressions because several texts hold braces
+// and quotes.
 
 const cli = (args, options = {}) => spawnSync(process.execPath, [requireCli(), ...args], { encoding: 'utf8', ...options });
 const text = (r) => `${r.stdout}${r.stderr}`;
-const decoded = (url) => decodeURIComponent(url.replace(/\+/g, ' '));
-const matchesAny = (url, patterns) => patterns.some((p) => p.test(url));
+const pending = (task, what) => {
+  throw new Error(`pending (${task}): ${what}`);
+};
 
 // ---------------------------------------------------------------- shared setup
 
 Given(/^the Gutenberg plugin is loaded on the harness$/, async function () {
   await loadPlugin(this);
+});
+
+/**
+ * Runs the generator with --source on the sample catalogue into a scratch folder (never --download, so
+ * never the network) and parses its output: `rows` are the index lines split on tabs.
+ */
+Given(/^the Gutenberg catalogue generator and its sample catalogue$/, function () {
+  assert.ok(existsSync(GENERATOR), `the generator exists at ${GENERATOR}`);
+  assert.ok(existsSync(SAMPLE_CATALOGUE), `the sample catalogue exists at ${SAMPLE_CATALOGUE}`);
+  const dir = mkdtempSync(join(tmpdir(), 'golpo-gutenberg-bdd-'));
+  const indexPath = join(dir, 'index.generated.ts');
+  const provenancePath = join(dir, 'provenance.json');
+  const r = spawnSync(
+    process.execPath,
+    [GENERATOR, '--source', SAMPLE_CATALOGUE, '--date', '2026-12-16', '--out-index', indexPath, '--out-provenance', provenancePath],
+    { encoding: 'utf8' },
+  );
+  assert.equal(r.status, 0, `the generator ran: ${text(r)}`);
+  const module = readFileSync(indexPath, 'utf8');
+  const literal = /^export const CATALOGUE = (.*);$/m.exec(module);
+  assert.ok(literal, 'the index module exports CATALOGUE');
+  const catalogue = JSON.parse(literal[1]);
+  const lines = catalogue.split('\n');
+  assert.equal(lines[0], 'golpo-gutenberg-index 1');
+  this.generated = {
+    raw: readFileSync(SAMPLE_CATALOGUE, 'utf8'),
+    rows: lines.slice(1).map((line) => {
+      const [id, title, authors, language] = line.split('\t');
+      return { id, title, authors, language };
+    }),
+    provenance: JSON.parse(readFileSync(provenancePath, 'utf8')),
+  };
 });
 
 Given(/^the Gutenberg setting "EPUB without images" is on$/, function () {
@@ -98,7 +128,7 @@ Then(/^the host offers it only for text search and text download, never for audi
   for (const [entry, reason] of Object.entries(s.probes)) assert.equal(reason, 'missing-entry-point', `${entry} must not exist`);
 });
 
-// ---------------------------------------------------------------- bundled and enabled by default
+// ---------------------------------------------------------------- bundled in development builds
 
 When(/^the app is first launched with the Gutenberg bundle$/, function () {
   const s = gb(this);
@@ -130,25 +160,90 @@ Then(/^Project Gutenberg is reinstalled from the app bundle and enabled$/, funct
   assert.equal(fetchCalls(s).length, 0, 'restoring needs no network request');
 });
 
+Given(/^the Gutenberg contact is the placeholder$/, function () {
+  pending('TXT-410', 'run tools/guardrails/gutenberg-contact.sh (support: CONTACT_GUARD) on the committed src/contact.ts and assert it reports the placeholder (an address under .invalid)');
+});
+
+When(/^the bundling step packs the first-party plugins$/, function () {
+  pending('TXT-410', 'run tools/bundle-plugins.sh --check (or into a scratch copy of the repository) so the Gutenberg entry of app/assets/plugins/index.json is produced');
+});
+
+Then(/^the bundled index marks Project Gutenberg as a placeholder entry, a release build does not list it and a development build still seeds it$/, function () {
+  pending('TXT-410', 'assert the org.golpo.gutenberg entry of the bundled index (support: BUNDLED_INDEX) has "placeholder": true, which AssetBundledPluginCatalog drops in a product build and keeps in a debug build');
+});
+
+Given(/^the Gutenberg contact is changed to a real address$/, function () {
+  pending('TXT-410', 'in a scratch copy of the repository, set CONTACT in plugins/org.golpo.gutenberg/src/contact.ts to a real-looking https address that is not under .invalid or example.*');
+});
+
+When(/^the Gutenberg policy sign-off does not name that same contact$/, function () {
+  pending('TXT-410', 'leave the scratch POLICY.md "## Owner sign-off" section without a Contact: line equal to the new address, then run the scratch tools/bundle-plugins.sh org.golpo.gutenberg');
+});
+
+Then(/^the bundling step refuses the Gutenberg plugin and bundles nothing$/, function () {
+  pending('TXT-410', 'assert the bundling step exits non-zero naming the missing fresh review and writes nothing to the scratch app/assets/plugins/');
+});
+
+// ---------------------------------------------------------------- frozen catalogue
+
+When(/^the plugin's tests check the shipped Gutenberg index$/, function () {
+  pending('TXT-407', 'read src/catalogue/index.generated.ts and catalogue/provenance.json (support: INDEX_MODULE, PROVENANCE)');
+});
+
+Then(/^its sha256 equals the one in the provenance file, it is at most 2,000,000 bytes and its date equals the provenance date$/, function () {
+  pending('TXT-407', 'assert sha256 of the CATALOGUE string (UTF-8) equals provenance.index.sha256, its byte length is at most INDEX_BUDGET_BYTES and CATALOGUE_DATE equals the provenance download date');
+});
+
+When(/^the generator reads a catalogue that also lists sound, image and data items$/, function () {
+  const types = new Set(this.generated.raw.split('\n').map((l) => l.split(',')[1]));
+  for (const t of ['Text', 'Sound', 'Image', 'Dataset']) assert.ok(types.has(t), `the sample lists ${t} rows`);
+});
+
+Then(/^only the items of type Text are in the index and the others are counted as dropped in the provenance$/, function () {
+  const { rows, provenance } = this.generated;
+  assert.deepEqual(rows.map((r) => r.id).filter((id) => ['7000', '8000', '9000'].includes(id)), [], 'no Sound, Image or Dataset row in the index');
+  assert.equal(provenance.rows.dropped['not text'], 3);
+  assert.equal(provenance.rows.kept, rows.length);
+  assert.equal(provenance.rows.read, 13);
+});
+
+When(/^the generator reads ten text rows of which one lacks a title$/, function () {
+  const textRows = this.generated.raw.split('\n').filter((l) => /^\d+,Text,/.test(l));
+  assert.equal(textRows.length, 10, 'the sample holds ten Text rows');
+  assert.ok(textRows.some((l) => l.startsWith('5,Text,2000-01-01,,')), 'one has an empty title');
+});
+
+Then(/^the index holds the nine others and the provenance counts one row dropped for a missing title$/, function () {
+  const { rows, provenance } = this.generated;
+  assert.equal(rows.length, 9);
+  assert.ok(!rows.some((r) => r.id === '5'), 'the row without a title is not in the index');
+  assert.equal(provenance.rows.dropped['missing title'], 1);
+});
+
+When(/^the host calls searchTexts and getTextDownload repeatedly over 30 days of clock time$/, function () {
+  pending('TXT-409', 'call searchTexts and getTextDownload several times, advancing the harness clock by DAY_MS between calls up to 30 days');
+});
+
+Then(/^the Gutenberg plugin sends no request and writes nothing to its storage$/, function () {
+  pending('TXT-409', 'assert fetchCalls is empty and the mock host storage is empty (no storage.set call)');
+});
+
+When(/^the Gutenberg description is shown in plugin settings$/, function () {
+  pending('TXT-407', 'read the manifest description and CATALOGUE_DATE of the built plugin');
+});
+
+Then(/^it says it is a demonstration plugin searching a frozen copy of the Project Gutenberg catalogue that is never updated, with the date of the copy$/, function () {
+  pending('TXT-407', 'assert the description contains "Demonstration plugin", "frozen copy of the Project Gutenberg catalogue", "never updated" and the provenance download date');
+});
+
 // ---------------------------------------------------------------- search
 
 When(/^the host searches Gutenberg for the title "([^"]*)"$/, async function (title) {
   await searchTexts(this, { text: title });
 });
 
-Then(/^items for matching ebooks are returned, each with at least one format$/, function () {
-  const s = gb(this);
-  const page = assertResolved(this);
-  assert.ok(Array.isArray(page.items) && page.items.length > 0, 'at least one item');
-  assert.ok(page.items.length <= CASES.pageSize, `at most ${CASES.pageSize} items per page`);
-  for (const item of page.items) {
-    assert.match(item.id, /^\d+$/, 'the id is the ebook number');
-    assert.ok(item.title && Array.isArray(item.authors), `item shape: ${JSON.stringify(item)}`);
-    assert.ok(Array.isArray(item.formats) && item.formats.length >= 1, `${item.id} has a format`);
-    assert.ok(item.availability == null && item.price == null, 'texts have no availability or price');
-  }
-  assert.ok(page.items.some((i) => /dracula/i.test(i.title)), 'a matching ebook');
-  assert.ok(fetchCalls(s).length >= 1, 'the catalogue was queried');
+Then(/^items for matching ebooks are returned, each with at least one format, and no request is made$/, function () {
+  pending('TXT-408', 'assert 1 to 25 items with numeric ebook-number ids, title, authors, at least one format, no availability or price, one Dracula title, and fetchCalls empty');
 });
 
 When(/^the host searches Gutenberg with empty text and author "([^"]*)"$/, async function (author) {
@@ -156,13 +251,11 @@ When(/^the host searches Gutenberg with empty text and author "([^"]*)"$/, async
 });
 
 Then(/^only ebooks credited to that author are returned$/, function () {
-  const s = gb(this);
   const page = assertResolved(this);
   assert.ok(page.items.length > 0, 'at least one item');
   for (const item of page.items) {
     assert.ok(item.authors.some((a) => a.includes('Stoker')), `${item.title} is credited to ${item.authors.join(', ')}`);
   }
-  assert.ok(fetchCalls(s).some((c) => /Stoker/i.test(decoded(c.url))), 'the author reached the catalogue query');
 });
 
 When(/^the host searches Gutenberg with language "([^"]*)"$/, async function (language) {
@@ -193,8 +286,24 @@ Then(/^following Gutenberg results are returned without repeating items$/, funct
   assert.ok(s.second.items.length <= CASES.pageSize);
   const firstIds = new Set(s.first.items.map((i) => i.id));
   for (const item of s.second.items) assert.ok(!firstIds.has(item.id), `${item.id} repeats from the first page`);
-  const urls = fetchCalls(s).map((c) => c.url);
-  assert.equal(new Set(urls).size, urls.length, 'the second page is a different request');
+});
+
+Given(/^the device is offline for Gutenberg$/, function () {
+  pending('TXT-408', 'record an online search for CASES.titleQuery first, then make every host.fetch fail as offline (the mock host has no fetch fixtures, so any request is unmatched)');
+});
+
+Then(/^the same Gutenberg results as online are returned and no request is attempted$/, function () {
+  pending('TXT-408', 'assert the offline result deep-equals the online one and fetchCalls is empty');
+});
+
+When(/^no ebook in the frozen Gutenberg index matches the query$/, async function () {
+  await searchTexts(this, { text: CASES.noMatches });
+});
+
+Then(/^searchTexts resolves with empty items and no nextPage$/, function () {
+  const page = assertResolved(this);
+  assert.deepEqual(page.items, []);
+  assert.ok(page.nextPage === undefined || page.nextPage === null, 'no nextPage');
 });
 
 // ---------------------------------------------------------------- format mapping
@@ -210,7 +319,7 @@ Then(/^its item lists epub labelled "([^"]+)", mobi labelled "([^"]+)" and txt l
   assert.equal(byFormat.epub.label, epub);
   assert.equal(byFormat.mobi.label, mobi);
   assert.equal(byFormat.txt.label, txt);
-  for (const f of item.formats) assert.ok(f.sizeBytes === undefined || f.sizeBytes === null || (Number.isInteger(f.sizeBytes) && f.sizeBytes >= 0), `size of ${f.format}`);
+  for (const f of item.formats) assert.ok(f.sizeBytes === undefined || f.sizeBytes === null, `no size for ${f.format}: the catalogue file states none`);
 });
 
 When(/^the same ebook is searched on Gutenberg$/, async function () {
@@ -218,62 +327,44 @@ When(/^the same ebook is searched on Gutenberg$/, async function () {
 });
 
 Then(/^epub is labelled "([^"]+)" and its descriptor points to that variant$/, async function (label) {
-  const s = gb(this);
   const item = itemOf(assertResolved(this), CASES.threeFormats);
   assert.equal(item.formats.find((f) => f.format === 'epub')?.label, label);
   await getTextDownload(this, CASES.threeFormats, 'epub');
   const descriptor = assertResolved(this);
   assert.match(descriptor.file.url, CASES.noImagesUrl, 'the descriptor points to the variant without images');
-  assert.equal(s.mock.fetch.unmatched.length, 0);
 });
 
-When(/^an ebook offers only formats outside EPUB, MOBI and TXT$/, async function () {
-  await searchTexts(this, { text: CASES.unmappable });
-});
+// ---------------------------------------------------------------- authors and language (generator)
 
-Then(/^that ebook is not returned by Gutenberg$/, function () {
-  const page = assertResolved(this);
-  assert.ok(!page.items.some((i) => i.id === CASES.unmappableId), `ebook ${CASES.unmappableId} must not be returned`);
-  for (const item of page.items) assert.ok(item.formats.length >= 1, `${item.id} has a mapped format`);
-});
-
-// ---------------------------------------------------------------- authors and language
-
-When(/^the catalogue lists "([^"]+)"$/, async function (raw) {
-  const s = gb(this);
-  assert.equal(raw, CASES.rawAuthor, 'the recorded fixture holds this author spelling');
-  assert.ok(s.hasFixtures, `Gutenberg fixtures not found: ${PLUGIN_DIR}/fixtures does not exist (TXT-406 records them)`);
-  const recorded = readdirSync(join(s.dir, 'fixtures'))
-    .map((f) => readFileSync(join(s.dir, 'fixtures', f), 'utf8'))
-    .join('\n');
-  assert.ok(recorded.includes(raw), `a fixture lists the author as "${raw}"`);
-  await searchTexts(this, { text: CASES.titleQuery });
+When(/^the catalogue lists "([^"]+)"$/, function (raw) {
+  assert.equal(raw, CASES.rawAuthor, 'the sample catalogue holds this author spelling');
+  assert.ok(this.generated.raw.includes(`"${raw}"`), 'the sample catalogue lists that spelling');
+  this.item = this.generated.rows.find((r) => r.id === '345');
+  assert.ok(this.item, 'the row with that author is in the index');
 });
 
 Then(/^the item's author is "([^"]+)"$/, function (author) {
-  const item = itemOf(assertResolved(this), CASES.threeFormats);
-  assert.ok(item.authors.includes(author), `authors: ${JSON.stringify(item.authors)}`);
-  for (const a of item.authors) assert.doesNotMatch(a, /,|\d{3,4}/, `no comma or life dates in "${a}"`);
+  assert.equal(this.item.authors, author);
+  assert.ok(!/[,0-9]/.test(this.item.authors), 'no comma and no life dates');
 });
 
-When(/^the catalogue gives no author$/, async function () {
-  await searchTexts(this, { text: CASES.anonymous });
+When(/^the catalogue gives no author$/, function () {
+  this.item = this.generated.rows.find((r) => r.id === '1000');
+  assert.ok(this.generated.raw.split('\n').some((l) => /^1000,Text,[^,]*,.*,en,,Epic/.test(l)), 'the sample row has an empty Authors column');
 });
 
 Then(/^authors is empty and the item is still returned$/, function () {
-  const item = itemOf(assertResolved(this), CASES.anonymousId);
-  assert.deepEqual(item.authors, []);
+  assert.ok(this.item, 'the item is in the index');
+  assert.equal(this.item.authors, '');
 });
 
-When(/^the catalogue lists the language as "([^"]+)"$/, async function (code) {
-  gb(this).code = code;
-  await searchTexts(this, { text: CASES.titleQuery });
+When(/^the catalogue lists the language as "([^"]+)"$/, function (code) {
+  this.item = this.generated.rows.find((r) => r.id === '345');
+  assert.ok(this.generated.raw.split('\n').some((l) => l.startsWith(`345,Text,`) && l.includes(`,${code},`)), 'the sample row lists that language');
 });
 
 Then(/^the item's language is "([^"]+)"$/, function (code) {
-  const item = itemOf(assertResolved(this), CASES.threeFormats);
-  assert.equal(item.language, code);
-  assert.equal(gb(this).code, code);
+  assert.equal(this.item.language, code);
 });
 
 // ---------------------------------------------------------------- download descriptors
@@ -282,21 +373,8 @@ When(/^the host requests getTextDownload\("([^"]*)", "([^"]*)"\)$/, async functi
   await getTextDownload(this, id, format);
 });
 
-Then(/^it receives one HTTPS file URL on www\.gutenberg\.org, format "([^"]+)", a size when known and no content key$/, function (format) {
-  const d = assertResolved(this);
-  assert.equal(d.format, format);
-  const url = new URL(d.file.url);
-  assert.equal(url.protocol, 'https:');
-  assert.equal(url.hostname, 'www.gutenberg.org');
-  assert.ok(hostAllowed(url.hostname, ALLOWED_HOSTS));
-  assert.ok(d.file.sizeBytes === undefined || d.file.sizeBytes === null || (Number.isInteger(d.file.sizeBytes) && d.file.sizeBytes >= 1 && d.file.sizeBytes <= MAX_DESCRIPTOR_BYTES), 'a size from 1 byte to 100 MiB, when known');
-  assert.ok(!('contentKey' in d) || d.contentKey == null, 'no content key');
-  assert.ok(d.file.sha256 == null, 'no checksum is invented');
-  assert.ok(!('files' in d) || d.files == null, 'one file only');
-});
-
-When(/^the host requests mobi for an ebook that has none$/, async function () {
-  await getTextDownload(this, CASES.noMobi, 'mobi');
+Then(/^it receives one HTTPS file URL on www\.gutenberg\.org, format "([^"]+)", no size, no checksum and no content key, and no request is made$/, function () {
+  pending('TXT-409', 'assert format, an https URL on www.gutenberg.org matching ENDPOINTS.files, no file.sizeBytes, no file.sha256, no contentKey, no files array, and fetchCalls empty');
 });
 
 When(/^the id no longer exists in the Gutenberg catalogue$/, async function () {
@@ -308,193 +386,20 @@ Then(/^the Gutenberg plugin rejects with "([^"]+)" reason "([^"]+)"$/, function 
   assert.equal(gb(this).result, undefined, 'no partial result');
 });
 
-Then(/^the Gutenberg plugin rejects with "rate-limited" and retryAfterSeconds (\d+)$/, function (seconds) {
-  assertRejected(this, 'rate-limited', undefined, { retryAfterSeconds: Number(seconds) });
+When(/^the host requests a Gutenberg download descriptor$/, function () {
+  pending('TXT-409', 'call getTextDownload(CASES.threeFormats, "epub")');
 });
 
-// ---------------------------------------------------------------- respectful use
-
-When(/^the Gutenberg plugin makes a request$/, async function () {
-  await searchTexts(this, { text: CASES.titleQuery });
-  assertResolved(this);
+Then(/^the descriptor's headers carry a User-Agent of the form "Golpo\/<plugin version> \(plugin org\.golpo\.gutenberg; \+<contact>\)"$/, function () {
+  pending('TXT-409', 'assert file.headers["User-Agent"] matches Golpo/<manifest version> (plugin org.golpo.gutenberg; +<CONTACT of src/contact.ts>) and is at most 256 printable ASCII characters');
 });
 
-Then(/^the request carries a User-Agent of the form "Golpo\/<version> \(plugin org\.golpo\.gutenberg\)"$/, function () {
-  const { mock } = gb(this);
-  assert.ok(mock.fetch.requests.length >= 1, 'a request was made');
-  for (const r of mock.fetch.requests) {
-    assert.match(r.headers['User-Agent'] ?? r.headers['user-agent'] ?? '', /^Golpo\/\d+\.\d+\.\d+\S* \(plugin org\.golpo\.gutenberg\)$/, `User-Agent of ${r.url}`);
-  }
+When(/^the Gutenberg entry points are exercised for search and for every format$/, function () {
+  pending('TXT-409', 'search by title and by author, then call getTextDownload for epub (both image settings), mobi and txt, keeping every descriptor URL');
 });
 
-When(/^the host issues two Gutenberg searches in quick succession$/, async function () {
-  const [a, b] = CASES.burst;
-  await searchTexts(this, { text: a });
-  assertResolved(this);
-  await searchTexts(this, { text: b });
-  assertResolved(this);
-});
-
-Then(/^the second request to the site starts at least 2 seconds after the first$/, function () {
-  const site = fetchCalls(gb(this)).filter((c) => new URL(c.url).hostname.endsWith('gutenberg.org'));
-  assert.ok(site.length >= 2, 'two requests reached the site');
-  assert.ok(site[1].time - site[0].time >= CASES.minSpacingMs, `${site[1].time - site[0].time} ms between the requests`);
-});
-
-When(/^the same Gutenberg search is repeated within an hour$/, async function () {
-  const s = gb(this);
-  await searchTexts(this, { text: CASES.titleQuery });
-  s.first = assertResolved(this);
-  s.requestsAfterFirst = fetchCalls(s).length;
-  s.clock.advance(30 * MINUTE_MS);
-  assert.ok(30 * MINUTE_MS < HOUR_MS);
-  await searchTexts(this, { text: CASES.titleQuery });
-});
-
-Then(/^the cached Gutenberg result is returned without contacting the site$/, function () {
-  const s = gb(this);
-  assert.deepEqual(assertResolved(this), s.first);
-  assert.equal(fetchCalls(s).length, s.requestsAfterFirst, 'the repeat made no request');
-});
-
-// ---------------------------------------------------------------- site policy
-
-When(/^the site answers 403 to a catalogue request$/, async function () {
-  await searchTexts(this, { text: CASES.blocked });
-});
-
-Then(
-  /^the Gutenberg plugin rejects with "rate-limited" reason "blocked" with retryAfterSeconds of (\d+) and sends no further catalogue request in that window$/,
-  async function (seconds) {
-    const s = gb(this);
-    assert.equal(Number(seconds), CASES.blockedRetryAfterSeconds);
-    assertRejected(this, 'rate-limited', 'blocked', { retryAfterSeconds: Number(seconds) });
-    const sentSoFar = fetchCalls(s).length;
-    s.clock.advance(30 * MINUTE_MS); // still inside the 3600 second window
-    await searchTexts(this, { text: CASES.titleQuery });
-    assertRejected(this, 'rate-limited', undefined);
-    await searchTexts(this, { text: CASES.burst[1] });
-    assertRejected(this, 'rate-limited', undefined);
-    assert.equal(fetchCalls(s).length, sentSoFar, 'no catalogue request was sent inside the window');
-  },
-);
-
-When(/^the Gutenberg plugin runs against its recorded fixtures$/, async function () {
-  const s = gb(this);
-  s.exercised = [];
-  await searchTexts(this, { text: CASES.titleQuery });
-  assertResolved(this);
-  await searchTexts(this, { text: '', author: CASES.author });
-  assertResolved(this);
-  await searchTexts(this, { text: CASES.titleQuery }, null);
-  for (const format of ['epub', 'mobi', 'txt']) {
-    await getTextDownload(this, CASES.threeFormats, format);
-    s.exercised.push(assertResolved(this).file.url);
-  }
-});
-
-Then(/^every request URL matches the documented catalogue and file endpoints and nothing else$/, function () {
-  const s = gb(this);
-  const urls = fetchCalls(s).map((c) => c.url);
-  assert.ok(urls.length > 0, 'the plugin made requests');
-  for (const url of urls) assert.ok(matchesAny(url, [...ENDPOINTS.catalogue, ...ENDPOINTS.files]), `${url} is not a documented endpoint`);
-  for (const url of s.exercised) assert.ok(matchesAny(url, ENDPOINTS.files), `descriptor URL ${url} is not a documented file endpoint`);
-  assert.equal(s.mock.fetch.unmatched.length, 0, 'every request was answered by a fixture');
-});
-
-// ---------------------------------------------------------------- empty and malformed responses
-
-When(/^the catalogue returns no entries$/, async function () {
-  await searchTexts(this, { text: CASES.noMatches });
-});
-
-Then(/^searchTexts resolves with empty items and no nextPage$/, function () {
-  const page = assertResolved(this);
-  assert.deepEqual(page.items, []);
-  assert.ok(page.nextPage === undefined || page.nextPage === null, 'no nextPage');
-});
-
-When(/^one of ten Gutenberg entries lacks a title$/, async function () {
-  await searchTexts(this, { text: CASES.oneMalformed });
-});
-
-Then(/^nine Gutenberg items are returned and the drop is logged$/, function () {
-  const s = gb(this);
-  const page = assertResolved(this);
-  assert.equal(page.items.length, 9);
-  assert.ok(s.logs.some((e) => /drop|malformed|skip|invalid/i.test(e.message)), `a log entry names the drop: ${JSON.stringify(s.logs)}`);
-});
-
-When(/^the site returns an HTML error page with status 200$/, async function () {
-  await searchTexts(this, { text: CASES.htmlPage });
-});
-
-// ---------------------------------------------------------------- error mapping
-
-When(/^the site answers 429 with "Retry-After: (\d+)"$/, async function (seconds) {
-  assert.equal(Number(seconds), CASES.retryAfterSeconds, 'the recorded 429 fixture says Retry-After: 30');
-  await searchTexts(this, { text: CASES.rateLimited });
-});
-
-When(/^the site answers 500$/, async function () {
-  await searchTexts(this, { text: CASES.serverError });
-});
-
-Given(/^the device is offline and no Gutenberg result is cached$/, function () {
-  gb(this).query = { text: CASES.uncachedOffline };
-});
-
-When(/^a Gutenberg search is made$/, async function () {
-  await searchTexts(this, gb(this).query);
-});
-
-// ---------------------------------------------------------------- offline cache
-
-Given(/^the device is offline and the same Gutenberg search ran 5 minutes ago$/, async function () {
-  const s = gb(this);
-  s.query = { text: CASES.cachedSearch };
-  await searchTexts(this, s.query);
-  s.cachedFirst = assertResolved(this);
-  s.clock.advance(5 * MINUTE_MS); // the recorded transport now fails offline
-});
-
-When(/^the Gutenberg search is repeated$/, async function () {
-  await searchTexts(this, gb(this).query);
-});
-
-Then(/^the cached Gutenberg results are returned$/, function () {
-  assert.deepEqual(assertResolved(this), gb(this).cachedFirst);
-});
-
-When(/^the Gutenberg cache would exceed the plugin's storage quota$/, async function () {
-  const s = gb(this);
-  const [first, second] = CASES.quota;
-  await searchTexts(this, { text: first });
-  assertResolved(this);
-  s.clock.advance(10000);
-  // Leave 50 free bytes: the second search's cache entry (about as large as the first) only fits once the
-  // plugin has removed its oldest entry. The filler is not the plugin's: it must survive.
-  const key = 'zz-quota-filler';
-  const free = 50;
-  const room = STORAGE_QUOTA_BYTES - s.mock.storage.usedBytes() - free - STORAGE_ENTRY_OVERHEAD_BYTES - key.length - 2;
-  assert.ok(room > 0, 'the first search leaves room for the filler');
-  s.mock.storage.seed({ [key]: 'x'.repeat(room) });
-  assert.equal(s.mock.storage.usedBytes(), STORAGE_QUOTA_BYTES - free);
-  s.filler = key;
-  s.before = fetchCalls(s).length;
-  await searchTexts(this, { text: second });
-});
-
-Then(/^the oldest cached searches are removed and no quota error reaches the host$/, async function () {
-  const s = gb(this);
-  assertResolved(this); // no quota error reached the host
-  assert.ok(!s.mock.calls.some((c) => !c.ok && c.value?.reason === 'storage-quota' && c.member.startsWith('storage.')), 'the plugin never provoked a storage-quota refusal');
-  assert.ok(s.mock.storage.usedBytes() <= STORAGE_QUOTA_BYTES, 'storage stays within the quota');
-  assert.ok(s.filler in s.mock.storage.snapshot(), 'entries that are not the plugin cache are untouched');
-  const sent = fetchCalls(s).length;
-  await searchTexts(this, { text: CASES.quota[0] });
-  assertResolved(this);
-  assert.ok(fetchCalls(s).length > sent, 'the oldest search was evicted: repeating it goes to the site again');
+Then(/^the Gutenberg plugin itself sends no request and every descriptor URL matches the documented file endpoints and nothing else$/, function () {
+  pending('TXT-409', 'assert fetchCalls is empty and every kept URL matches ENDPOINTS.files');
 });
 
 // ---------------------------------------------------------------- settings
@@ -564,30 +469,25 @@ Then(/^its stored bytes match the downloaded bytes$/, function () {
   // download and the stored file is the ingestion pipeline's (TXT-107, TXT-124).
   const s = gb(this);
   const d = assertResolved(this);
-  assert.ok(matchesAny(d.file.url, ENDPOINTS.files), `${d.file.url} is a canonical Gutenberg file location`);
   assert.ok(d.file.sha256 == null, 'no checksum is invented');
-  assert.ok(!fetchCalls(s).some((c) => c.url === d.file.url), 'the plugin did not fetch the file itself');
+  assert.equal(fetchCalls(s).length, 0, 'the plugin did not fetch the file itself');
 });
 
-// ---------------------------------------------------------------- recorded fixtures
+// ---------------------------------------------------------------- offline tests and journey
 
 When(/^the Gutenberg plugin tests run on a machine without network$/, function () {
   const s = gb(this);
-  assert.ok(s.hasFixtures, `Gutenberg fixtures not found: ${PLUGIN_DIR}/fixtures does not exist (TXT-406 records them)`);
   s.tests = cli(['test', '--conformance'], { cwd: s.dir, env: { ...process.env, ...OFFLINE_ENV } });
-  s.fixtureFiles = readdirSync(join(s.dir, 'fixtures')).filter((f) => f.endsWith('.json'));
 });
 
-Then(/^all Gutenberg tests pass using fixtures only$/, function () {
-  const s = gb(this);
-  assert.equal(s.tests.status, 0, `golpo-plugin test --conformance:\n${text(s.tests)}`);
-  assert.doesNotMatch(text(s.tests), /unmatched|no fixture/i);
-  assert.ok(s.fixtureFiles.length > 0, 'recorded fixtures exist');
-  const statuses = new Set();
-  for (const f of s.fixtureFiles) {
-    const raw = readFileSync(join(s.dir, 'fixtures', f), 'utf8');
-    assert.doesNotMatch(raw, /set-cookie|access_token|authorization/i, `${f} holds no cookie or token`);
-    for (const fixture of JSON.parse(raw).fixtures ?? []) if (fixture.response) statuses.add(fixture.response.status);
-  }
-  for (const status of [200, 403, 429, 500]) assert.ok(statuses.has(status), `a fixture answers ${status}; recorded statuses: ${[...statuses].join(', ')}`);
+Then(/^all Gutenberg tests pass and none of them attempts a request$/, function () {
+  pending('TXT-413', 'assert the offline test run exits 0, reports no unmatched request, and that the plugin has no fetch fixtures and its tests never pass --download to the generator');
+});
+
+When(/^the end-to-end job searches "dracula", links the EPUB to the Dracula audiobook and opens the Text tab$/, function () {
+  pending('TXT-502', 'run the companion-text journey integration test (app/integration_test/companion_text_journey_test.dart) against a recorded copy of the Dracula EPUB');
+});
+
+Then(/^the text is linked, 27 of 27 chapters are matched and the Text tab shows chapter 1$/, function () {
+  pending('TXT-502', 'assert the journey test reports the link, "27 of 27 audio chapters matched" and chapter 1 in the Text tab');
 });

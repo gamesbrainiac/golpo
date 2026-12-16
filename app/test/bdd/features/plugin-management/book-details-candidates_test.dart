@@ -32,7 +32,7 @@ void main() {
       await theUserOpensForTheBook(tester, 'Review details', 'dracula');
       await theCandidateSheetListsTheThreeCandidatesBestFirst(tester);
       await eachCandidateNamesThePlugin(tester, 'Open Library');
-    }, tags: ['wip']);
+    });
     testWidgets('''Choose a candidate''', (tester) async {
       await theBookHasThreeKeptCandidatesFrom(
         tester,
@@ -47,13 +47,13 @@ void main() {
         'Bram Stoker',
       );
       await theBookRowShowsTheChosenCandidatesCover(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''No metadata plugin enabled''', (tester) async {
       await theLibraryHasTheBook(tester, 'Dune');
       await everyPluginThatDeclaresMetadataIsDisabled(tester);
       await theUserOpensTheActionsOfTheBook(tester, 'Dune');
       await theActionsDoNotOffer(tester, 'Find details online');
-    }, tags: ['wip']);
+    });
     testWidgets('''Candidate sheet is accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theSystemTextScaleIs(tester, 200);
@@ -67,6 +67,6 @@ void main() {
         tester,
       );
       await eachCandidateHasATapTargetOfAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

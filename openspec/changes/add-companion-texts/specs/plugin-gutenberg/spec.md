@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines the first-party Project Gutenberg plugin: search of the public catalogue for ebooks and free download descriptors in EPUB, Kindle (MOBI) and plain-text formats, with no account, shipped with the app and enabled by default, as the example `texts` provider.
+Defines the first-party Project Gutenberg plugin, a demonstration of how a `texts` plugin is built: it searches a frozen copy of Gutenberg's public-domain catalogue that ships inside the plugin, downloaded once and never refreshed, and returns free download descriptors in EPUB, Kindle (MOBI) and plain-text formats, with no account. It is bundled and enabled by default in development builds and kept out of release builds while its User-Agent contact is a placeholder.
 
 ## ADDED Requirements
 
 ### Requirement: Package and permissions
-The plugin SHALL have id `org.golpo.gutenberg`, declare the `texts` capability only, declare network permissions limited to `gutenberg.org` and `www.gutenberg.org`, declare `secureStorage: false`, and be signed with the first-party key. It SHALL conform to the plugin-sdk conformance suite for `texts`.
+The plugin SHALL have id `org.golpo.gutenberg`, declare the `texts` capability only, declare network permissions limited to `www.gutenberg.org` (plus exactly the file host that the one manual file-host check recorded, if Gutenberg serves files from another host), declare `secureStorage: false`, and be signed with the first-party key. It SHALL conform to the plugin-sdk conformance suite for `texts`. The whole package SHALL stay within 2.5 MiB uncompressed, half the host's 5 MiB package limit.
 
 #### Scenario: Manifest validates
 - **WHEN** the package is validated by the app and by the SDK
@@ -17,23 +17,59 @@ The plugin SHALL have id `org.golpo.gutenberg`, declare the `texts` capability o
 - **WHEN** the plugin is loaded
 - **THEN** the host offers it only for text search and text download, never for audiobook search, sign-in or credits
 
-### Requirement: Bundled and enabled by default
-The plugin SHALL be included in every app build, seeded on first launch and enabled by default, and SHALL be restorable through "Restore built-in plugins" without network access.
+### Requirement: Bundled in development builds and enabled by default
+The plugin SHALL be bundled in every debug and profile build, seeded on first launch and enabled by default, and SHALL be restorable through "Restore built-in plugins" without network access. While the plugin's User-Agent contact is the placeholder, the bundling step SHALL mark its entry in the bundled index as a placeholder, so that a release build never lists it. A real contact SHALL be accepted only together with a fresh owner review of the access policy that names the same contact; otherwise the bundling step SHALL refuse the plugin.
 
 #### Scenario: Fresh install has Gutenberg
-- **WHEN** the app is launched for the first time
+- **WHEN** a development build of the app is launched for the first time
 - **THEN** Project Gutenberg appears in Settings, Plugins as enabled, first-party, with the "Texts" capability chip
 
 #### Scenario: User removes then restores
 - **WHEN** the user removes the plugin and taps "Restore built-in plugins" while offline
 - **THEN** it is reinstalled from the app bundle and enabled
 
-### Requirement: Search the catalogue
-`searchTexts` SHALL query the Project Gutenberg catalogue by title and author text and return items with a stable `id` (the Project Gutenberg ebook number), `title`, `authors`, `language` and `formats`. Paging SHALL use an opaque `nextPage` token and a page size of at most 25. A `language` in the query, or the plugin's language setting, SHALL restrict results.
+#### Scenario: Placeholder contact keeps Gutenberg out of release builds
+- **GIVEN** the plugin's contact is the placeholder
+- **WHEN** the bundling step packs the first-party plugins
+- **THEN** the bundled index marks Project Gutenberg as a placeholder entry, a release build does not list it and a development build still seeds it
+
+#### Scenario: Real contact needs a fresh review
+- **GIVEN** the plugin's contact is changed to a real address
+- **WHEN** the access policy sign-off does not name that same contact
+- **THEN** the bundling step refuses the plugin and bundles nothing
+
+### Requirement: Frozen catalogue
+The plugin SHALL carry a slim index of Project Gutenberg's catalogue file `pg_catalog.csv`, generated once by the plugin's generator script from exactly one download and never refreshed. The index SHALL keep only items of type Text whose first language is one of the language setting's options, with ebook number, title, authors and first language, and SHALL stay within 2,000,000 bytes. A provenance file SHALL record the download date, the source URL, the row counts (read, kept, dropped per reason, kept per language) and the sha256 of both the source file and the index. The plugin SHALL never request or store the catalogue at run time.
+
+#### Scenario: Index matches its provenance
+- **WHEN** the plugin's tests check the shipped index
+- **THEN** its sha256 equals the one recorded in the provenance file, its size is at most 2,000,000 bytes and its date equals the provenance date
+
+#### Scenario: Only text items kept
+- **WHEN** the generator reads a catalogue that also lists sound, image and data items
+- **THEN** only the items of type Text are in the index and the others are counted as dropped in the provenance
+
+#### Scenario: One malformed entry
+- **WHEN** the generator reads ten text rows of which one lacks a title
+- **THEN** the index holds the nine others and the provenance counts one row dropped for a missing title
+
+#### Scenario: Catalogue is never refreshed
+- **WHEN** the host calls `searchTexts` and `getTextDownload` repeatedly over 30 days of clock time
+- **THEN** the plugin sends no request and writes nothing to its storage
+
+### Requirement: Frozen catalogue notice
+The plugin SHALL tell the listener plainly that it is a demonstration searching a frozen copy of the catalogue: its description SHALL say "Demonstration plugin", that the catalogue copy is frozen and never updated, and the date the copy was taken.
+
+#### Scenario: Frozen catalogue notice
+- **WHEN** the plugin's description is shown in plugin settings
+- **THEN** it says it is a demonstration plugin searching a frozen copy of the Project Gutenberg catalogue that is never updated, with the date of the copy
+
+### Requirement: Search the frozen catalogue
+`searchTexts` SHALL search the frozen index inside the sandbox by title and author text, without any network request, and return items with a stable `id` (the Project Gutenberg ebook number), `title`, `authors`, `language` and `formats`. Matching SHALL ignore case and diacritics and require every query word; titles starting with the query SHALL come first, then ebook number order. Paging SHALL use an opaque `nextPage` token and a page size of at most 25. A `language` in the query, or the plugin's language setting, SHALL restrict results. A search SHALL finish within 500 ms on the first call after a load and within 50 ms afterwards on the shipped index.
 
 #### Scenario: Search by title
 - **WHEN** the host searches `{ text: 'dracula' }`
-- **THEN** items for matching ebooks are returned, each with at least one format
+- **THEN** items for matching ebooks are returned, each with at least one format, and no request is made
 
 #### Scenario: Search by author
 - **WHEN** the host searches `{ text: '', author: 'Bram Stoker' }`
@@ -47,8 +83,17 @@ The plugin SHALL be included in every app build, seeded on first launch and enab
 - **WHEN** the host requests the `nextPage` token of a full first page
 - **THEN** following results are returned without repeating items
 
+#### Scenario: Search while offline
+- **GIVEN** the device is offline
+- **WHEN** the host searches `{ text: 'dracula' }`
+- **THEN** the same results as online are returned and no request is attempted
+
+#### Scenario: No matches
+- **WHEN** no ebook in the frozen index matches the query
+- **THEN** `searchTexts` resolves with empty `items` and no `nextPage`
+
 ### Requirement: Format mapping
-The plugin SHALL list for each ebook the formats the catalogue offers, mapped to `epub`, `mobi` (Kindle) and `txt` (plain text, UTF-8 preferred), with `sizeBytes` when the catalogue states it. For `epub` it SHALL choose the variant with images unless the setting "EPUB without images" is on, and SHALL label the variant. Formats it cannot map SHALL be omitted.
+The plugin SHALL offer every ebook of the index in `epub`, `mobi` (Kindle) and `txt` (plain text, UTF-8), following Project Gutenberg's file naming for the ebook number, without `sizeBytes` (the catalogue file states none). For `epub` it SHALL choose the variant with images unless the setting "EPUB without images" is on, and SHALL label the variant.
 
 #### Scenario: Three formats
 - **WHEN** an ebook offers EPUB with images, Kindle and plain text
@@ -59,12 +104,8 @@ The plugin SHALL list for each ebook the formats the catalogue offers, mapped to
 - **WHEN** the same ebook is searched
 - **THEN** `epub` is labelled "EPUB without images" and its descriptor points to that variant
 
-#### Scenario: Unmappable format only
-- **WHEN** an ebook offers only formats outside EPUB, MOBI and TXT
-- **THEN** it is not returned
-
 ### Requirement: Authors and language data
-Author names SHALL be converted from "Surname, Forename" to "Forename Surname", with life dates removed, and multiple authors listed in catalogue order. The `language` SHALL be the BCP 47 code of the first listed language, and ebooks with several languages SHALL carry the first only. Missing author data SHALL yield an empty `authors` list.
+The generator SHALL convert author names from "Surname, Forename" to "Forename Surname", remove life dates, drop contributors named with a role in brackets (such as illustrators and translators) and keep at most three authors in catalogue order. The `language` SHALL be the BCP 47 code of the first listed language. Missing author data SHALL yield an empty `authors` list.
 
 #### Scenario: Name conversion
 - **WHEN** the catalogue lists "Stoker, Bram, 1847-1912"
@@ -79,88 +120,23 @@ Author names SHALL be converted from "Surname, Forename" to "Forename Surname", 
 - **THEN** the item's `language` is `en`
 
 ### Requirement: Text download descriptors
-`getTextDownload(id, format)` SHALL return one file descriptor with an HTTPS URL on the declared domains, `format`, `sizeBytes` when known and no `contentKey`. Requesting a format the ebook does not offer SHALL reject with `not-entitled` reason `not-found`. No account is needed and no checksum SHALL be invented.
+`getTextDownload(id, format)` SHALL resolve the ebook from the frozen index without any request and return one file descriptor with an HTTPS URL on the declared domains, `format`, no `sizeBytes`, no checksum and no `contentKey`, and a `User-Agent` header of the form `Golpo/<plugin version> (plugin org.golpo.gutenberg; +<contact>)` for the host's download of that file. An id that is not in the frozen index SHALL reject with `not-entitled` reason `not-found`. HTTP errors of the file download itself belong to the download manager; the plugin never fetches, prefetches or retries a file.
 
 #### Scenario: EPUB descriptor
 - **WHEN** the host requests `getTextDownload('345', 'epub')`
-- **THEN** it receives one HTTPS file URL on `www.gutenberg.org`, `format: 'epub'`, a size when known and no content key
-
-#### Scenario: Format not offered
-- **WHEN** the host requests `mobi` for an ebook that has none
-- **THEN** the plugin rejects with `not-entitled` reason `not-found`
+- **THEN** it receives one HTTPS file URL on `www.gutenberg.org`, `format: 'epub'`, no size, no checksum and no content key, and no request is made
 
 #### Scenario: Unknown ebook
 - **WHEN** the id no longer exists in the catalogue
 - **THEN** the plugin rejects with `not-entitled` reason `not-found`
 
-### Requirement: Respectful use of the site
-The plugin SHALL identify itself with an `User-Agent` naming Golpo, the app version and the plugin id, SHALL space its requests to Project Gutenberg by at least 2 seconds, SHALL send at most 2 requests per entry-point call, and SHALL cache search and detail responses for up to 1 hour to avoid repeat requests.
-
 #### Scenario: Identifying client
-- **WHEN** the plugin makes a request
-- **THEN** the request carries a `User-Agent` of the form `Golpo/<version> (plugin org.golpo.gutenberg)`
-
-#### Scenario: Burst of searches
-- **WHEN** the host issues two searches in quick succession
-- **THEN** the second request to the site starts at least 2 seconds after the first
-
-#### Scenario: Repeated query
-- **WHEN** the same search is repeated within an hour
-- **THEN** the cached result is returned without contacting the site
-
-### Requirement: Site policy compliance
-The plugin SHALL only use the catalogue and file locations that Project Gutenberg's published policy for automated access permits, SHALL NOT scrape its human-facing pages, and SHALL stop making catalogue requests when the site answers with a block or policy response until the user retries manually.
-
-#### Scenario: Block response
-- **WHEN** the site answers 403 to a catalogue request
-- **THEN** the plugin rejects with `rate-limited` reason `blocked` with `retryAfterSeconds` of 3600 and sends no further catalogue request in that window
+- **WHEN** the host requests a download descriptor
+- **THEN** the descriptor's headers carry a `User-Agent` of the form `Golpo/<plugin version> (plugin org.golpo.gutenberg; +<contact>)`
 
 #### Scenario: Only declared endpoints
-- **WHEN** the plugin tests run against recorded fixtures
-- **THEN** every request URL matches the documented catalogue and file endpoints and nothing else
-
-### Requirement: Empty and malformed responses
-The plugin SHALL treat "no ebooks found" as an empty result set, drop individual malformed records and log the drop, and reject with `plugin-fault` reason `bad-response` when a response cannot be parsed.
-
-#### Scenario: No matches
-- **WHEN** the catalogue returns no entries
-- **THEN** `searchTexts` resolves with empty `items` and no `nextPage`
-
-#### Scenario: One malformed entry
-- **WHEN** one of ten entries lacks a title
-- **THEN** nine items are returned and the drop is logged
-
-#### Scenario: HTML error page
-- **WHEN** the site returns an HTML error page with status 200
-- **THEN** the plugin rejects with `plugin-fault` reason `bad-response`
-
-### Requirement: Error mapping
-HTTP 429 and 503 SHALL map to `rate-limited` honouring `Retry-After` (default 60 seconds), other 5xx to `network` reason `server-error`, 404 on a download to `not-entitled` reason `not-found`, and transport failures to `network` with the host's reason.
-
-#### Scenario: Slow down
-- **WHEN** the site answers 429 with `Retry-After: 30`
-- **THEN** the plugin rejects with `rate-limited` and `retryAfterSeconds: 30`
-
-#### Scenario: Server error
-- **WHEN** the site answers 500
-- **THEN** the plugin rejects with `network` reason `server-error`
-
-#### Scenario: Offline
-- **GIVEN** the device is offline and no cached result exists
-- **WHEN** a search is made
-- **THEN** the plugin rejects with `network` reason `offline`
-
-### Requirement: Offline cache
-Search results from the last hour SHALL be served from plugin storage when the device is offline, kept within the 1 MB plugin quota, evicting the oldest entries first.
-
-#### Scenario: Cached search offline
-- **GIVEN** the device is offline and the same search ran 5 minutes ago
-- **WHEN** the search is repeated
-- **THEN** the cached results are returned
-
-#### Scenario: Quota respected
-- **WHEN** the cache would exceed the plugin's storage quota
-- **THEN** the oldest cached searches are removed and no quota error reaches the host
+- **WHEN** the plugin's entry points are exercised for search and for every format
+- **THEN** the plugin itself sends no request and every descriptor URL matches the documented file endpoints and nothing else
 
 ### Requirement: Settings
 The plugin SHALL declare settings `epubImages` (boolean "EPUB without images", default off) and `language` (enum "Language": Any, English, French, German, Spanish, Italian, Dutch, Portuguese; default Any), shown in plugin settings and applied to searches and descriptors.
@@ -184,12 +160,12 @@ Results SHALL name "Project Gutenberg" as the source and the detail text SHALL s
 - **WHEN** a downloaded file is linked
 - **THEN** its stored bytes match the downloaded bytes
 
-### Requirement: Fixture-based tests and journey
-The plugin SHALL ship recorded HTTP fixtures for search, empty search, formats, 429, 403, 500 and malformed responses, and its tests SHALL run in CI without network access. The journey (search, choose audiobook, download, link, match, read) SHALL run against these fixtures.
+### Requirement: Offline tests and journey
+The plugin's tests SHALL run without network access: the generator is tested on a small hand-written catalogue sample, and search and descriptors on the shipped index; no test downloads anything. The journey (search, choose audiobook, download, link, match, read) SHALL run against a recorded copy of the chosen file.
 
 #### Scenario: Tests run offline
 - **WHEN** the plugin tests run on a machine without network
-- **THEN** all pass using fixtures only
+- **THEN** all pass and none of them attempts a request
 
 #### Scenario: Gutenberg journey
 - **WHEN** the end-to-end job searches "dracula", links the EPUB to the Dracula audiobook and opens the Text tab

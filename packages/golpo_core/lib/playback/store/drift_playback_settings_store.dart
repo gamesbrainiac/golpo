@@ -34,6 +34,9 @@ abstract final class PlaybackSettingKeys {
 
   /// The notification permission prompt was shown: `1` or absent.
   static const notificationPermissionAsked = 'notificationPermissionAsked';
+
+  /// The Nearby devices explanation was answered: `1` or absent.
+  static const nearbyDevicesAnswered = 'nearbyDevicesAnswered';
 }
 
 /// Keeps every global playback setting in `playback_settings`, a table the
@@ -162,4 +165,12 @@ final class DriftPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setNotificationPermissionAsked() =>
       _write(PlaybackSettingKeys.notificationPermissionAsked, '1');
+
+  @override
+  Future<bool> nearbyDevicesAnswered() async =>
+      await _read(PlaybackSettingKeys.nearbyDevicesAnswered) == '1';
+
+  @override
+  Future<void> setNearbyDevicesAnswered() =>
+      _write(PlaybackSettingKeys.nearbyDevicesAnswered, '1');
 }

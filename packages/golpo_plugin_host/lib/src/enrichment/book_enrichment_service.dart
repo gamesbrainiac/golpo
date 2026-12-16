@@ -65,6 +65,14 @@ final class BookEnrichmentService {
   final Set<String> _queued = {};
   final Set<String> _rateLimited = {};
   Future<void>? _running;
+  final StreamController<String> _finished = StreamController.broadcast(
+    sync: true,
+  );
+
+  /// The id of each book once its lookup has ended and its findings are
+  /// stored (also when nothing was found), so a screen showing the book can
+  /// refresh without polling.
+  Stream<String> get lookupsFinished => _finished.stream;
 
   /// Books waiting for their turn (not counting the one being looked up).
   int get pendingCount => _queue.length;
@@ -97,6 +105,7 @@ final class BookEnrichmentService {
           onError?.call(error, stack);
         }
         _queued.remove(id);
+        _finished.add(id);
       }
     } finally {
       _running = null;

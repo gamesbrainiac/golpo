@@ -15,6 +15,7 @@ import 'package:golpo_core/playback/testing.dart';
 import 'package:test/test.dart';
 
 import 'playback_media_session_steps.dart';
+import 'playback_world.dart';
 import 'registry.dart';
 
 /// Registers the steps of `features/audio-output` tagged `@domain`.
@@ -118,20 +119,123 @@ void registerAudioOutputSteps(StepRegistry registry) {
     },
   );
 
+  // Route selection on Android (PLY-718): the coordinator over a fake port
+  // that stands in for the Kotlin system output switcher. What the platform
+  // really does is in the app's output_switcher_test and the device checklist.
+  void androidWith(
+    ScenarioContext ctx, {
+    required bool bluetoothCurrent,
+    bool programmatic = true,
+  }) {
+    final port = FakeLocalOutputPort([
+      LocalOutput(
+        id: 'speaker',
+        route: OutputRoute.phoneSpeaker,
+        isCurrent: !bluetoothCurrent,
+      ),
+      LocalOutput(
+        id: 'buds',
+        route: const OutputRoute(kind: OutputKind.bluetooth, name: 'Buds'),
+        isCurrent: bluetoothCurrent,
+      ),
+    ]);
+    port.programmatic = programmatic;
+    ctx['port'] = port;
+    ctx['coordinator'] = DefaultOutputCoordinator(
+      platform: OutputPlatform.android,
+      local: port,
+    );
+  }
+
+  registry
+    ..given('the app runs on Android and a Bluetooth device is connected', (
+      ctx,
+      args,
+    ) async {
+      androidWith(ctx, bluetoothCurrent: false);
+      await (ctx['coordinator']! as OutputCoordinator).start();
+    })
+    ..when('the user picks it in "Play on"', (ctx, args) async {
+      ctx['outcome'] = await (ctx['coordinator']! as OutputCoordinator).select(
+        '${OutputCoordinator.localPrefix}buds',
+      );
+    })
+    ..then(
+      'audio moves to it through the system output switcher or MediaRouter',
+      (ctx, args) async {
+        final coordinator = ctx['coordinator']! as OutputCoordinator;
+        expect(ctx['outcome'], OutputSwitchOutcome.moved);
+        expect((ctx['port']! as FakeLocalOutputPort).switches, ['buds']);
+        expect(coordinator.current?.kind, OutputKind.bluetooth);
+        expect(coordinator.current?.route.name, 'Buds');
+      },
+    )
+    ..given('the app runs on Android and a Bluetooth output is current', (
+      ctx,
+      args,
+    ) async {
+      androidWith(ctx, bluetoothCurrent: true);
+      final world = PlaybackWorld.of(ctx)
+        ..defineBook([const Duration(hours: 1)]);
+      await world.play();
+      await world.seek(const Duration(minutes: 12));
+      ctx['positionBefore'] = world.state.position;
+      await (ctx['coordinator']! as OutputCoordinator).start();
+      expect(
+        (ctx['coordinator']! as OutputCoordinator).current?.kind,
+        OutputKind.bluetooth,
+      );
+    })
+    ..when('the user chooses the row for this device in "Play on"', (
+      ctx,
+      args,
+    ) async {
+      ctx['outcome'] = await (ctx['coordinator']! as OutputCoordinator).select(
+        '${OutputCoordinator.localPrefix}speaker',
+      );
+    })
+    ..then(
+      "playback moves to the device's speaker, continues from the same position without pausing, and the Output control shows the phone kind",
+      (ctx, args) async {
+        final world = PlaybackWorld.of(ctx);
+        expect(ctx['outcome'], OutputSwitchOutcome.moved);
+        // The port moves audio only: the engine was not asked to pause or
+        // seek (the real route change is not a "becoming noisy" signal; see
+        // the app's DeliberateSwitchGuard tests).
+        expect(world.state.status, PlaybackStatus.playing);
+        expect(world.state.position, ctx['positionBefore']);
+        expect(
+          (ctx['coordinator']! as OutputCoordinator).current?.kind,
+          OutputKind.phoneSpeaker,
+        );
+      },
+    )
+    ..given('the platform cannot route programmatically to the chosen device', (
+      ctx,
+      args,
+    ) async {
+      androidWith(ctx, bluetoothCurrent: false, programmatic: false);
+      await (ctx['coordinator']! as OutputCoordinator).start();
+    })
+    ..when('the user picks it', (ctx, args) async {
+      ctx['outcome'] = await (ctx['coordinator']! as OutputCoordinator).select(
+        '${OutputCoordinator.localPrefix}buds',
+      );
+    })
+    ..then('the system output switcher opens', (ctx, args) async {
+      expect(ctx['outcome'], OutputSwitchOutcome.systemSwitcherOpened);
+      // Nothing moved by itself: the listener picks in the system UI.
+      expect(
+        (ctx['coordinator']! as OutputCoordinator).current?.kind,
+        OutputKind.phoneSpeaker,
+      );
+    });
+
   for (final text in [
     // Output indicator in the system media controls.
     'iOS and audio plays on a Bluetooth device',
     'it shows no output icon and the player still shows it',
     // Route selection on Android.
-    'the app runs on Android and a Bluetooth device is connected',
-    'the user picks it in "Play on"',
-    'audio moves to it through the system output switcher or MediaRouter',
-    'the app runs on Android and a Bluetooth output is current',
-    'the user chooses the row for this device in "Play on"',
-    "playback moves to the device's speaker, continues from the same position without pausing, and the Output control shows the phone kind",
-    'the platform cannot route programmatically to the chosen device',
-    'the user picks it',
-    'the system output switcher opens',
     // Switching outputs during playback.
     'a book plays at 1.5× at 12:00 on the speaker',
     'the user switches to AirPods',

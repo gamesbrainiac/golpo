@@ -7,6 +7,12 @@ const rowActionsKey = ValueKey('row-actions');
 /// Key of the "Edit details" entry of the actions menu.
 const rowEditKey = ValueKey('row-action-edit');
 
+/// Key of the "Review details" entry (a book whose lookup kept candidates).
+const rowReviewKey = ValueKey('row-action-review');
+
+/// Key of the "Find details online" entry (an enabled metadata plugin exists).
+const rowFindKey = ValueKey('row-action-find');
+
 /// Key of the Delete entry of the actions menu.
 const rowDeleteKey = ValueKey('row-action-delete');
 
@@ -32,6 +38,8 @@ class RowWithActions extends StatelessWidget {
     required this.onDelete,
     this.onEdit,
     this.onLocate,
+    this.onReview,
+    this.onFind,
     required this.child,
   });
 
@@ -48,6 +56,12 @@ class RowWithActions extends StatelessWidget {
   /// files; it then replaces Delete with "Remove from library" (the same
   /// delete, worded for what the user sees).
   final VoidCallback? onLocate;
+
+  /// Called when "Review details" is chosen; hidden when null.
+  final VoidCallback? onReview;
+
+  /// Called when "Find details online" is chosen; hidden when null.
+  final VoidCallback? onFind;
 
   /// The row.
   final Widget child;
@@ -71,6 +85,20 @@ class RowWithActions extends StatelessWidget {
                 onTap: onEdit!,
                 label: 'Edit details of $title',
                 text: 'Edit details',
+              ),
+            if (onReview != null)
+              _item(
+                key: rowReviewKey,
+                onTap: onReview!,
+                label: 'Review details of $title',
+                text: 'Review details',
+              ),
+            if (onFind != null)
+              _item(
+                key: rowFindKey,
+                onTap: onFind!,
+                label: 'Find details online for $title',
+                text: 'Find details online',
               ),
             if (onLocate != null) ...[
               _item(

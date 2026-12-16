@@ -1,0 +1,71 @@
+{
+  "id": "org.golpo.gutenberg",
+  "name": "Project Gutenberg",
+  "version": "0.1.0",
+  "author": {
+    "name": "Golpo"
+  },
+  "description": "Demonstration plugin. Searches a frozen copy of the Project Gutenberg catalogue taken on <CATALOGUE_DATE>; it is never updated. Books are in the public domain in the United States.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "texts"
+  ],
+  "permissions": {
+    "network": [
+      "www.gutenberg.org"
+    ],
+    "secureStorage": false
+  },
+  "settings": [
+    {
+      "key": "epubImages",
+      "label": "EPUB without images",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "language",
+      "label": "Language",
+      "type": "enum",
+      "default": "any",
+      "options": [
+        {
+          "value": "any",
+          "label": "Any"
+        },
+        {
+          "value": "en",
+          "label": "English"
+        },
+        {
+          "value": "fr",
+          "label": "French"
+        },
+        {
+          "value": "de",
+          "label": "German"
+        },
+        {
+          "value": "es",
+          "label": "Spanish"
+        },
+        {
+          "value": "it",
+          "label": "Italian"
+        },
+        {
+          "value": "nl",
+          "label": "Dutch"
+        },
+        {
+          "value": "pt",
+          "label": "Portuguese"
+        }
+      ]
+    }
+  ],
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": "9a272bdb8d72c66a0925ff54ed51e116dcad970984da5e027d25c8f6a9e8a7e1"
+  }
+}

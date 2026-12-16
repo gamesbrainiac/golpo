@@ -7,33 +7,35 @@ import { After } from '@cucumber/cucumber';
 import { hostAllowed, loadSdk, tickingClock } from './librivox.js';
 import { requireCli, sdkDir, sdkImportName } from './sdk.js';
 
-// Support for the @plugin-gutenberg step definitions (task TXT-401). They drive the first-party
-// Project Gutenberg plugin through the plugin SDK's harness, exactly as the LibriVox steps do: the
-// plugin is BUILT with `golpo-plugin build` (in a scratch copy, so the repository is never
-// modified) and loaded in a MockHost made from its own manifest, with host.fetch answered from the
-// plugin's recorded fixtures. Until the plugin exists (TXT-405 scaffolds it, TXT-406 records the
-// fixtures, TXT-407 to TXT-411 implement it) every step that needs it fails with "Gutenberg plugin
-// not found". Deferred scenarios never reach these steps (tools/bdd/tooling-skip.js); TXT-414
-// removes the @wip tags.
+// Support for the @plugin-gutenberg step definitions (task TXT-401, revised for the frozen-catalogue
+// demonstration of design D13). They drive the first-party Project Gutenberg plugin through the
+// plugin SDK's harness, exactly as the LibriVox steps do: the plugin is BUILT with
+// `golpo-plugin build` (in a scratch copy, so the repository is never modified) and loaded in a
+// MockHost made from its own manifest, with NO fetch fixtures: the plugin searches its frozen index
+// and builds descriptors without any request, so any host.fetch is unmatched and fails the step.
+// Until the plugin exists (TXT-405 scaffolds it) every step that needs it fails with "Gutenberg
+// plugin not found". Deferred scenarios never reach these steps (tools/bdd/tooling-skip.js);
+// TXT-414 removes the last @wip tags.
 //
 // The contract this file assumes of the plugin (the implementing tasks may adjust it HERE, in this
 // one file, when they make the scenarios pass):
-//   plugins/org.golpo.gutenberg/        manifest.json, src/ (entry src/index.ts), fixtures/
+//   plugins/org.golpo.gutenberg/        manifest.json, src/ (entry src/index.ts), no fixtures/
+//   src/catalogue/index.generated.ts     the frozen index (CATALOGUE_DATE, CATALOGUE), written once by
+//                                        scripts/build-catalogue.mjs (TXT-406 writes it, TXT-407 runs it)
+//   catalogue/provenance.json            date, source URL, row counts, sha256 of source and index
+//   test/fixtures/catalogue-sample.csv   the hand-written catalogue sample the generator is tested on
+//   src/contact.ts                       the User-Agent contact; the placeholder is under `.invalid`
 //   entry points                         searchTexts, getTextDownload (globals of the bundle)
 //   manifest                             id org.golpo.gutenberg, name "Project Gutenberg", capabilities
-//                                        ["texts"], network ["gutenberg.org", "www.gutenberg.org"],
-//                                        secureStorage false, a description saying the books are in the
-//                                        public domain in the United States, settings `epubImages`
-//                                        (boolean, "EPUB without images", default false) and `language`
-//                                        (enum, "Language", options Any, English, French, German, Spanish,
+//                                        ["texts"], network ["www.gutenberg.org"] (plus the file host
+//                                        TXT-411 records, if any), secureStorage false, a description
+//                                        saying it is a demonstration plugin with a frozen catalogue
+//                                        copy of CATALOGUE_DATE and that the books are in the public
+//                                        domain in the United States, settings `epubImages` (boolean,
+//                                        "EPUB without images", default false) and `language` (enum,
+//                                        "Language", options Any, English, French, German, Spanish,
 //                                        Italian, Dutch, Portuguese, default Any)
-//   fixtures                             replayed by request; the inputs below (CASES) select the
-//                                        recorded or hand-written response of each scenario
 //   app/assets/plugins/org.golpo.gutenberg.golpo   the bundled package (TXT-413)
-// Fixtures answer a request with the first unused matching entry and repeat the last one, so a
-// case that needs two answers in a row lists them in order in one fixture file. The harness gives
-// the plugin a clock that moves 100 ms each time it is read, because a sandboxed plugin has no
-// timers and waits for its 2 second request spacing by polling host calls.
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 export const PLUGIN_DIR = join(root, 'plugins/org.golpo.gutenberg');
@@ -52,65 +54,46 @@ export const OTHER_ENTRY_POINTS = [
   'pushProgress',
   'pullProgress',
 ];
-/** Hosts the manifest must allow (spec: package and permissions). */
-export const ALLOWED_HOSTS = ['gutenberg.org', 'www.gutenberg.org'];
+/** Hosts the manifest must allow (spec: package and permissions; TXT-411 may add the observed file host). */
+export const ALLOWED_HOSTS = ['www.gutenberg.org'];
 export const PLUGIN_ID = 'org.golpo.gutenberg';
 export const APP_VERSION = '1.0.0';
 export const MINUTE_MS = 60000;
-export const HOUR_MS = 60 * MINUTE_MS;
+export const DAY_MS = 24 * 60 * MINUTE_MS;
 export const MAX_DESCRIPTOR_BYTES = 104857600;
-export const STORAGE_QUOTA_BYTES = 1048576;
-export const STORAGE_ENTRY_OVERHEAD_BYTES = 64;
+
+/** The frozen catalogue (design D13). */
+export const INDEX_MODULE = join(PLUGIN_DIR, 'src/catalogue/index.generated.ts');
+export const PROVENANCE = join(PLUGIN_DIR, 'catalogue/provenance.json');
+export const GENERATOR = join(PLUGIN_DIR, 'scripts/build-catalogue.mjs');
+export const SAMPLE_CATALOGUE = join(PLUGIN_DIR, 'test/fixtures/catalogue-sample.csv');
+export const INDEX_BUDGET_BYTES = 2000000;
+export const CONTACT_FILE = join(PLUGIN_DIR, 'src/contact.ts');
+export const CONTACT_GUARD = join(root, 'tools/guardrails/gutenberg-contact.sh');
+export const BUNDLED_INDEX = join(root, 'app/assets/plugins/index.json');
 
 /**
- * The inputs that select each scenario's fixtures. PROVISIONAL (ids and texts are not recorded
- * yet): TXT-406 records or writes the fixtures for exactly these inputs, or changes them here.
+ * The inputs of the scenarios. The ids must be in the frozen index; TXT-407 changes them here if
+ * the cut left one out.
  */
 export const CASES = {
   titleQuery: 'dracula',
   author: 'Bram Stoker',
-  /** Free text of the language scenarios; the fixtures hold German (`de`) and French (`fr`) answers for it. */
+  /** Free text of the language scenarios; the index holds German (`de`) and French (`fr`) ebooks for it. */
   languageQueryText: 'faust',
-  /** The catalogue answers a search with no entries. */
+  /** Matches no ebook of the index. */
   noMatches: 'zzz-no-such-ebook',
-  /** Ten entries, one without a title. */
-  oneMalformed: 'one-malformed-entry',
-  /** HTML error page with status 200. */
-  htmlPage: 'html-error-page',
-  /** 429 with `Retry-After: 30`. */
-  rateLimited: 'rate-limited-30',
-  retryAfterSeconds: 30,
-  /** 403 to the catalogue request. */
-  blocked: 'blocked-403',
-  blockedRetryAfterSeconds: 3600,
-  /** 500. */
-  serverError: 'server-error',
-  /** 200 first, then the transport fails offline, for the same request. */
-  cachedSearch: 'cached-search',
-  /** The transport fails offline and nothing was cached. */
-  uncachedOffline: 'uncached-offline',
-  /** A burst: two different title queries. */
-  burst: ['dracula', 'frankenstein'],
-  /** Two different searches whose cached results have (about) the same size, for the quota scenario. */
-  quota: ['quota-1', 'quota-2'],
-  /** An ebook with EPUB (with images), Kindle and plain text, and with the author "Stoker, Bram, 1847-1912". */
+  /** Dracula: offered as EPUB (with images), Kindle and plain text. */
   threeFormats: '345',
-  /** An ebook with no Kindle file, and one the catalogue does not know any more. */
-  noMobi: '10001',
+  /** An id the frozen index does not know. */
   unknownEbook: '999999999',
-  /** A search that returns an ebook credited to nobody, and one offering only formats outside EPUB, MOBI and TXT. */
-  anonymous: 'anonymous-work',
-  anonymousId: '10002',
-  unmappable: 'unmappable-formats-only',
-  unmappableId: '10003',
-  /** The catalogue's page size (spec: at most 25 per page). */
+  /** The page size (spec: at most 25 per page). */
   pageSize: 25,
-  /** At most this many requests for one entry-point call (spec: respectful use). */
-  maxRequestsPerCall: 2,
-  minSpacingMs: 2000,
+  /** The plugin sends no request at all (design D13). */
+  maxRequestsPerCall: 0,
   /** The EPUB file variant chosen by the setting "EPUB without images". */
   noImagesUrl: /noimages/,
-  /** The raw catalogue spellings the name and language scenarios start from. */
+  /** The raw catalogue spelling the name scenario starts from (a row of the sample catalogue). */
   rawAuthor: 'Stoker, Bram, 1847-1912',
   /** Labels of the formats (spec: format mapping). */
   labels: { epub: 'EPUB with images', epubNoImages: 'EPUB without images', mobi: 'Kindle (MOBI)', txt: 'Plain text' },
@@ -120,14 +103,10 @@ export const CASES = {
 };
 
 /**
- * The documented catalogue and file endpoints (spec: site policy compliance; design D13). The
- * policy review of TXT-412 may change them (for example to a catalogue snapshot); adjust them here.
+ * The documented file endpoints (spec: text download descriptors; design D13). PROVISIONAL: the
+ * manual file-host check of TXT-411 records the real patterns; adjust them here.
  */
 export const ENDPOINTS = {
-  catalogue: [
-    /^https:\/\/www\.gutenberg\.org\/ebooks\/search\.opds\/(\?[^#]*)?$/,
-    /^https:\/\/www\.gutenberg\.org\/ebooks\/\d+\.opds$/,
-  ],
   files: [
     /^https:\/\/www\.gutenberg\.org\/cache\/epub\/\d+\/[^?#]+$/,
     /^https:\/\/www\.gutenberg\.org\/ebooks\/\d+\.(epub3?\.(images|noimages)|kindle\.(images|noimages)|txt\.utf-8)$/,
@@ -163,12 +142,10 @@ export async function loadPlugin(world, { clock } = {}) {
   assert.equal(built.status, 0, `golpo-plugin build failed:\n${built.stdout}${built.stderr}`);
   const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
   const sdk = await loadSdk();
-  const fixturesDir = join(dir, 'fixtures');
-  const hasFixtures = existsSync(fixturesDir);
   const theClock = clock ?? tickingClock(sdk.MockClock);
+  // No fetch fixtures: the plugin must never send a request, so any host.fetch stays unmatched.
   const mock = new sdk.MockHost({
     manifest,
-    ...(hasFixtures ? { fixturesDir } : {}),
     clock: theClock,
     appVersion: APP_VERSION,
     onLog: (e) => s.logs.push(e),
@@ -178,7 +155,6 @@ export async function loadPlugin(world, { clock } = {}) {
     dir,
     manifest,
     mock,
-    hasFixtures,
     clock: theClock,
     bundle: readFileSync(join(dir, manifest.bundle.file)),
   });
@@ -204,13 +180,10 @@ function assertAllowedHost(url) {
 
 /**
  * Calls an entry point. Stores `s.result` or `s.error` ({ code, reason, retryAfterSeconds, fault },
- * as the plugin threw them) and checks the per-call request cap and the allowlist of the spec.
+ * as the plugin threw them) and checks that the plugin sent no request (design D13).
  */
 export async function callEntry(world, entry, args) {
   const s = gb(world);
-  if (ENTRY_POINTS.includes(entry) && !s.hasFixtures) {
-    throw new Error(`Gutenberg fixtures not found: ${PLUGIN_DIR}/fixtures does not exist (TXT-406 records them)`);
-  }
   const engine = await engineOf(s);
   const before = fetchCalls(s).length;
   s.result = undefined;
@@ -223,7 +196,7 @@ export async function callEntry(world, entry, args) {
     s.error = { code: t.code ?? e.code, reason: t.reason ?? e.reason, retryAfterSeconds: t.retryAfterSeconds, fault: e };
   }
   const sent = fetchCalls(s).slice(before);
-  assert.ok(sent.length <= CASES.maxRequestsPerCall, `${entry} sent ${sent.length} requests, the spec allows at most ${CASES.maxRequestsPerCall}`);
+  assert.ok(sent.length <= CASES.maxRequestsPerCall, `${entry} sent ${sent.length} requests; the plugin must send none (it searches its frozen index)`);
   s.mock.assertNoUnmatched();
   for (const { url } of sent) assertAllowedHost(url);
   return s;

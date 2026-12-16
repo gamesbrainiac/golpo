@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
+import 'package:golpo/platform/audio/output_switcher.dart';
 import 'package:golpo/platform/audio/spoken_audio_session.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -29,11 +30,18 @@ import 'package:golpo_core/golpo_core.dart';
 /// permanent focus loss).
 final class AudioSessionAdapter implements AudioSessionPort {
   /// Creates the adapter. [ios] selects the iOS event mapping (default: the
-  /// running platform); [session] is a seam for tests.
-  AudioSessionAdapter({bool? ios, Future<AudioSession> Function()? session})
-    : _ios = ios ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS),
-      _instance = session ?? (() => AudioSession.instance);
+  /// running platform); [session] is a seam for tests. While [switchGuard] is
+  /// active (the listener chose another output in "Play on") a becoming-noisy
+  /// signal is dropped: the route moved on purpose and playback continues.
+  AudioSessionAdapter({
+    bool? ios,
+    Future<AudioSession> Function()? session,
+    this.switchGuard,
+  }) : _ios = ios ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS),
+       _instance = session ?? (() => AudioSession.instance);
 
+  /// The guard of deliberate output switches, if any.
+  final DeliberateSwitchGuard? switchGuard;
   final bool _ios;
   final Future<AudioSession> Function() _instance;
   final _events = StreamController<AudioSessionEvent>.broadcast();
@@ -97,12 +105,16 @@ final class AudioSessionAdapter implements AudioSessionPort {
           (e) => _events.add(toAudioSessionEvent(e, ios: _ios)),
         ),
       )
-      ..add(
-        session.becomingNoisyEventStream.listen(
-          (_) => _events.add(const BecomingNoisy()),
-        ),
-      );
+      ..add(session.becomingNoisyEventStream.listen((_) => onBecomingNoisy()));
     return session;
+  }
+
+  /// Forwards a becoming-noisy signal unless a deliberate output switch is
+  /// under way (see [switchGuard]).
+  @visibleForTesting
+  void onBecomingNoisy() {
+    if (switchGuard?.active ?? false) return;
+    _events.add(const BecomingNoisy());
   }
 
   Future<void> _apply(AudioSession session) async {

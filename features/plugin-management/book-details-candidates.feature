@@ -3,14 +3,12 @@ Feature: Choosing book details from metadata plugins
   A book whose lookup kept candidates, or any book on request, opens a sheet
   of candidates; nothing changes until the user chooses one.
 
-  @wip @PLG-810
   Scenario: Review kept candidates
     Given the book "dracula" has three kept candidates from "Open Library"
     When the user opens "Review details" for the book "dracula"
     Then the candidate sheet lists the three candidates best first
     And each candidate names the plugin "Open Library"
 
-  @wip @PLG-810
   Scenario: Choose a candidate
     Given the book "dracula" has three kept candidates from "Open Library"
     And the user opens "Review details" for the book "dracula"
@@ -18,14 +16,12 @@ Feature: Choosing book details from metadata plugins
     Then the book row shows the title "Dracula" and the author "Bram Stoker"
     And the book row shows the chosen candidate's cover
 
-  @wip @PLG-810
   Scenario: No metadata plugin enabled
     Given the library has the book "Dune"
     And every plugin that declares metadata is disabled
     When the user opens the actions of the book "Dune"
     Then the actions do not offer "Find details online"
 
-  @wip @PLG-810
   Scenario: Candidate sheet is accessible
     Given a screen reader is on
     And the system text scale is 200%

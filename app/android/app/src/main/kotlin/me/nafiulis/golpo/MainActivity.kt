@@ -18,11 +18,15 @@ import io.flutter.plugin.common.MethodChannel
  */
 class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
+    private var nearbyDevices: NearbyDevicesChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler(::onCall)
+        SystemVolumeChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
+        OutputSwitcherChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
+        nearbyDevices = NearbyDevicesChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
     }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
@@ -60,6 +64,7 @@ class MainActivity : AudioServiceActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (nearbyDevices?.onRequestPermissionsResult(requestCode) == true) return
         if (requestCode != REQUEST_CODE) return
         pending?.success(status())
         pending = null

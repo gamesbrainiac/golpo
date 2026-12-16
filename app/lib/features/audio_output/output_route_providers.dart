@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
+import 'package:golpo/platform/audio/output_switcher.dart';
 import 'package:golpo/platform/audio/route_observer.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -20,12 +21,22 @@ final outputRouteSourceProvider = Provider<OutputRouteSource?>((ref) {
   return source;
 });
 
+/// Marks deliberate output switches so the noisy-audio handling ignores them
+/// (task 7.18); shared by the Android switcher and the audio session adapter.
+final deliberateSwitchGuardProvider = Provider<DeliberateSwitchGuard>(
+  (ref) => DeliberateSwitchGuard(),
+);
+
 /// The local outputs the picker lists (task 7.5 observes them; the switch is
-/// the seam of task 7.18): audio_session on Android and iOS, null elsewhere.
-/// Tests override it with a `FakeLocalOutputPort`.
+/// the Android system output switcher of task 7.18, a failure on iOS where the
+/// route picker view does it): audio_session on Android and iOS, null
+/// elsewhere. Tests override it with a `FakeLocalOutputPort`.
 final localOutputPortProvider = Provider<LocalOutputPort?>((ref) {
   if (!mediaSessionSupported) return null;
-  final port = AudioSessionLocalOutputPort();
+  final switcher = AndroidOutputSwitcher(
+    guard: ref.watch(deliberateSwitchGuardProvider),
+  );
+  final port = AudioSessionLocalOutputPort(switcher: switcher.call);
   ref.onDispose(() => unawaited(port.dispose()));
   return port;
 });

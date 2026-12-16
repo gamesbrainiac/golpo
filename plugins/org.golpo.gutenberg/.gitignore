@@ -1,0 +1,5 @@
+node_modules/
+# Local builds: the bundle and packages made from it.
+plugin.js
+dist/
+*.golpo

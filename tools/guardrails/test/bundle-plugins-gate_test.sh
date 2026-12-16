@@ -1,7 +1,9 @@
 #!/bin/sh
-# Proves the release gate is applied per plugin (REF-209): with the Gutenberg POLICY.md unsigned
-# (the owner signs it, not this test), LibriVox still bundles and Gutenberg is refused before
-# anything is built or written. LibriVox runs in --check mode, which writes nothing.
+# Proves the release gate is applied per plugin (REF-209): while the gate refuses the Gutenberg
+# POLICY.md, LibriVox still bundles and Gutenberg is refused before anything is built or written.
+# The owner signed the real file on 2026-12-16, so this test makes the gate refuse it without
+# writing to it: GOLPO_TODAY (the gate's test hook) is set far enough ahead that any sign-off is
+# older than 180 days. LibriVox runs in --check mode, which writes nothing.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -11,8 +13,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
 
+export GOLPO_TODAY=2099-01-01
 if sh "$here/../gutenberg-policy-signoff.sh" "$real" >/dev/null 2>&1; then
-  echo "FAIL the real POLICY.md is signed: this test expects it unsigned"
+  echo "FAIL the gate accepted the real POLICY.md on $GOLPO_TODAY: this test needs it refused"
   exit 1
 fi
 

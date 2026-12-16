@@ -19,7 +19,8 @@
 # spread over lines: on its first line). The reason is mandatory.
 #
 # Files never checked: policy.dart, policy_table.dart (it only names
-# constants), *.g.dart (generated).
+# constants), *.g.dart (generated), src/testing/ (test support, never
+# shipped: `package:golpo_plugin_host/testing.dart`).
 #
 # usage: tool/check_no_inline_limits.sh [dir]     (default: ../lib/src)
 # exit 0: clean; exit 1: violations listed as file:line: text.
@@ -30,7 +31,7 @@ cd "$here/.."
 root="${1:-lib/src}"
 
 find "$root" -name '*.dart' ! -name '*.g.dart' ! -name policy.dart \
-  ! -name policy_table.dart -print0 | sort -z |
+  ! -name policy_table.dart ! -path '*/src/testing/*' -print0 | sort -z |
   xargs -0 perl -e '
 use strict; use warnings;
 my ($bad, $optouts) = (0, 0);

@@ -2563,6 +2563,12 @@ final class _FailingSettings implements PlaybackSettingsStore {
   @override
   Future<void> setNotificationPermissionAsked() =>
       Future.error(StateError('gone'));
+
+  @override
+  Future<bool> nearbyDevicesAnswered() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setNearbyDevicesAnswered() => Future.error(StateError('gone'));
 }
 
 /// Delegates to a fake store, throwing from every write while [failing].

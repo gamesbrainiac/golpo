@@ -86,6 +86,14 @@ else
   status=1
 fi
 
+if sh "$REPO_ROOT/tools/guardrails/no-test-support-in-shipped-code.sh" \
+  && sh "$REPO_ROOT/tools/guardrails/test/no-test-support-in-shipped-code_test.sh" >/dev/null; then
+  echo "no test support in shipped code: PASS"
+else
+  echo "no test support in shipped code: FAIL"
+  status=1
+fi
+
 OPEN_LIBRARY_DIR="$REPO_ROOT/plugins/org.golpo.openlibrary"
 if [[ ! -f "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" || "$OPEN_LIBRARY_DIR/package-lock.json" -nt "$OPEN_LIBRARY_DIR/node_modules/.package-lock.json" ]]; then
   npm --prefix "$OPEN_LIBRARY_DIR" ci
@@ -100,6 +108,17 @@ if (cd "$OPEN_LIBRARY_DIR" && npx golpo-plugin test --conformance); then
   echo "plugin org.golpo.openlibrary (conformance): PASS"
 else
   echo "plugin org.golpo.openlibrary (conformance): FAIL"
+  status=1
+fi
+
+GUTENBERG_DIR="$REPO_ROOT/plugins/org.golpo.gutenberg"
+if [[ ! -f "$GUTENBERG_DIR/node_modules/.package-lock.json" || "$GUTENBERG_DIR/package-lock.json" -nt "$GUTENBERG_DIR/node_modules/.package-lock.json" ]]; then
+  npm --prefix "$GUTENBERG_DIR" ci
+fi
+if npm --prefix "$GUTENBERG_DIR" test; then
+  echo "plugin org.golpo.gutenberg (vitest): PASS"
+else
+  echo "plugin org.golpo.gutenberg (vitest): FAIL"
   status=1
 fi
 
