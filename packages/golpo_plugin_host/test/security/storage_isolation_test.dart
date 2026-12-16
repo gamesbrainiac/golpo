@@ -17,6 +17,7 @@
 @Timeout(Duration(minutes: 4))
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -68,6 +69,17 @@ const V = async (p) => {
 const _invalidArg = 'plugin-fault/invalid-argument';
 const _invalidOut = 'plugin-fault/invalid-output';
 const _quota = 'plugin-fault/storage-quota';
+
+/// A resolver that answers nothing and records what was asked.
+final class _RefusingResolver implements HostResolver {
+  final lookups = <String>[];
+
+  @override
+  Future<List<InternetAddress>> lookup(String host) async {
+    lookups.add(host);
+    return const [];
+  }
+}
 
 /// Records every request with the id the host saw, then routes it.
 final class _RecordingDispatcher implements HostDispatcher {
@@ -2039,5 +2051,202 @@ void main() {
         isNot(contains('LOGSECRET')),
       );
     });
+  });
+
+  // Task 8.3 (design W7): the same walls with the app's dispatcher, the
+  // per-plugin host services directory, in front of the real sandbox. Each
+  // plugin's fetch client is built from its own install record; the network
+  // is never reached (the resolver records and refuses).
+  group('through the per-plugin host services directory', () {
+    const a = 'org.directory.a';
+    const b = 'org.directory.b';
+    late LibraryDatabase db;
+    late PluginStorageService kv;
+    late InMemorySecureKeyValueStore keystore;
+    late GatewayPluginTable table;
+    late Map<String, InstalledPlugin> records;
+    late StreamController<PluginStateChange> changes;
+    late HostServicesDirectory directory;
+    late PluginScheduler scheduler;
+    late _RefusingResolver resolver;
+    late Directory tmp;
+
+    InstalledPlugin record(String id, List<String> network) {
+      final parsed = parseManifestJson({
+        'id': id,
+        'name': id,
+        'version': '1.0.0',
+        'author': {'name': 'Test'},
+        'description': 'TEST ONLY',
+        'apiVersion': '1.0',
+        'capabilities': ['search'],
+        'permissions': {'network': network, 'secureStorage': true},
+        'bundle': {'file': 'plugin.js', 'sha256': 'a' * 64},
+      });
+      return InstalledPlugin(
+        pluginId: id,
+        version: '1.0.0',
+        trust: TrustLevel.unverified,
+        signerKeyId: null,
+        sourceKind: InstallSourceKind.file,
+        sourceValue: 'p.golpo',
+        installedAt: DateTime.utc(2026),
+        enabled: true,
+        manifest: (parsed as ManifestParsed).manifest,
+        canonicalManifest: '{}',
+        manifestSha256: 'a' * 64,
+        bundleSha256: 'b' * 64,
+        iconSha256: null,
+      );
+    }
+
+    setUp(() async {
+      tmp = Directory.systemTemp.createTempSync('golpo-directory-');
+      db = LibraryDatabase(NativeDatabase.memory());
+      for (final step in pluginLibraryFeature().steps) {
+        await step.apply(_Ctx(db));
+      }
+      final secrets = InMemorySecretRegistry();
+      kv = PluginStorageService(db);
+      keystore = InMemorySecureKeyValueStore();
+      final secure = PluginSecureStorageService(
+        store: keystore,
+        secrets: secrets,
+      );
+      table = GatewayPluginTable();
+      records = {};
+      changes = StreamController<PluginStateChange>.broadcast();
+      resolver = _RefusingResolver();
+      directory = HostServicesDirectory(
+        plugins: table,
+        records: (id) async => records[id],
+        changes: changes.stream,
+        shared: HostServiceRouter()
+          ..addAll(kv.hostMembers)
+          ..addAll(secure.handlers),
+        appVersion: '1.0.0',
+        cookies: PluginCookieStore(db, secrets: secrets),
+        clientFor: (allowlist) =>
+            SecureHttpClient(allowlist: allowlist, resolver: resolver),
+        secrets: secrets,
+      );
+      scheduler = PluginScheduler(
+        hostDispatcher: directory,
+        beforeLoad: secure.preloadSecrets,
+      );
+      for (final (id, host) in [
+        (a, 'api.example.org'),
+        (b, 'cdn.example.org'),
+      ]) {
+        final r = records[id] = record(id, [host]);
+        table.put(GatewayPlugin.fromManifest(r.manifest));
+        final file = File('${tmp.path}/$id.js')..writeAsStringSync(_runner);
+        await scheduler.register(
+          PluginBundle(
+            pluginId: id,
+            capabilities: const {PluginCapability.search},
+            bundlePath: file.path,
+            sha256: hexOf(
+              const DartSha256().hashSync(file.readAsBytesSync()).bytes,
+            ),
+            networkDomains: [host],
+            secureStorage: true,
+          ),
+        );
+      }
+    });
+
+    tearDown(() async {
+      await scheduler.dispose();
+      await directory.dispose();
+      await changes.close();
+      await db.close();
+      tmp.deleteSync(recursive: true);
+    });
+
+    Future<Map<String, Object?>> run(String id, String body) async =>
+        ((await scheduler.call(
+          id,
+          'search',
+          args: ['$_prelude\n$body', null],
+        )) as Map).cast<String, Object?>();
+
+    test('storage and secure storage namespaces do not cross', () async {
+      await run(a, r'''
+        await host.storage.set('k', 'A-KV');
+        await host.secureStorage.set('k', 'A-SECURE');
+        return {};
+      ''');
+      final seen = await run(b, r'''
+        const kv = await host.storage.get('k');
+        const secure = await host.secureStorage.get('k');
+        await host.storage.set('k', 'B-KV');
+        await host.secureStorage.set('k', 'B-SECURE');
+        return { kv, secure, keys: await host.storage.keys() };
+      ''');
+      expect(seen, {
+        'kv': null,
+        'secure': null,
+        'keys': ['k'],
+      });
+      final mine = await run(a, r'''
+        return {
+          kv: await host.storage.get('k'),
+          secure: await host.secureStorage.get('k'),
+        };
+      ''');
+      expect(mine, {'kv': 'A-KV', 'secure': 'A-SECURE'});
+      expect(await kv.get(a, 'k'), 'A-KV');
+      expect(await kv.get(b, 'k'), 'B-KV');
+    });
+
+    test(
+      'a plugin cannot fetch a domain only another plugin declared',
+      () async {
+        final result = await run(a, r'''
+        return {
+          other: await E(host.fetch('https://cdn.example.org/b')),
+          own: await E(host.fetch('https://api.example.org/a')),
+        };
+      ''');
+        expect(result['other'], 'network/domain-not-allowed');
+        // Its own domain gets as far as the resolver: the client is A's.
+        expect(result['own'], 'network/dns-failed');
+        expect(resolver.lookups, ['api.example.org']);
+        final fromB = await run(b, r'''
+        return { other: await E(host.fetch('https://api.example.org/a')) };
+      ''');
+        expect(fromB['other'], 'network/domain-not-allowed');
+        expect(resolver.lookups, ['api.example.org']);
+      },
+    );
+
+    test(
+      "a removed plugin's requests are refused; the other plugin works",
+      () async {
+        await run(a, r'''
+        await host.storage.set('k', 'A-KV');
+        return {};
+      ''');
+        records.remove(a);
+        directory.forget(a);
+        final refused = await run(a, r'''
+        return {
+          kv: await E(host.storage.get('k')),
+          fetch: await E(host.fetch('https://api.example.org/a')),
+        };
+      ''');
+        expect(refused, {
+          'kv': 'plugin-fault/$notInstalledReason',
+          'fetch': 'plugin-fault/$notInstalledReason',
+        });
+        expect(
+          await run(b, r'''
+          return { kv: await host.storage.get('k') };
+        '''),
+          {'kv': null},
+        );
+      },
+    );
   });
 }
