@@ -3,7 +3,7 @@ Feature: Gutenberg attribution and unmodified files
   Results name Project Gutenberg as the source with a public-domain note,
   and the downloaded file is never altered by the plugin.
 
-  @wip @TXT-405
+  @wip @TXT-408
   Scenario: Attribution shown
     Given the Gutenberg plugin is loaded on the harness
     When a Gutenberg result is displayed in the Link a text screen

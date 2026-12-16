@@ -9,7 +9,7 @@ Feature: Gutenberg settings
     When the Gutenberg plugin is installed
     Then the settings screen shows "EPUB without images" off and "Language" Any
 
-  @wip @TXT-407
+  @wip @TXT-408
   Scenario: Setting applied
     Given the Gutenberg plugin is loaded on the harness
     When the user sets the Gutenberg Language to German
