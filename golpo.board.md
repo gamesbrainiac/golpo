@@ -11024,12 +11024,12 @@ Acceptance:
 ### TXT-405 Scaffold `plugins/org.golpo.gutenberg/` with the manifest (id, `texts`, domains, no secure storage, settings `epubImages` and `language`) and the project template
 status: doing
 agent: txt-405
-lease: 2026-12-16T22:27:47Z
+lease: 2026-12-16T22:47:50Z
 depends: TXT-401, TXT-412, REF-102, REF-106, REF-110
 group: add-companion-texts
 priority: low
 tags: model:haiku, project gutenberg plugin
-updated: 2026-12-16T21:42:47Z
+updated: 2026-12-16T22:02:50Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.5. Model tier: haiku.
 
@@ -11041,6 +11041,7 @@ Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.5.
 - 2026-12-16T21:42:19Z txt-405: claimed
 - 2026-12-16T21:42:47Z txt-405: heartbeat
+- 2026-12-16T22:02:50Z txt-405: heartbeat
 
 ### TXT-406 Record Gutenberg fixtures (search, empty search, formats, 429, 403, 500, malformed) and the fixture replay setup
 status: backlog
@@ -12627,17 +12628,20 @@ Log:
 - 2026-12-16T21:43:55Z plg-811: done
 
 ### PLY-721 Ask for the Android Nearby devices permission on first opening Play on, so a row tap moves playback directly; system switcher fallback when declined (add-playback 7.21)
-status: doing
+status: done
 agent: ply-721
-lease: 2026-12-16T22:28:30Z
 depends: PLY-718
 group: add-playback
 priority: high
-updated: 2026-12-16T21:43:30Z
+updated: 2026-12-16T22:14:52Z
 
 Log:
 - 2026-12-16T21:40:16Z lead: added by lead
 - 2026-12-16T21:40:17Z lead: model: sonnet; verify: cd app && flutter test --tags audio-output (new permission scenarios green, manifest assertion test, no prompt at first launch) and flutter build apk --debug; owner-run: tablet, Bluetooth playing, choose this device in Play on, sound moves in one tap without pausing. Full line: add-playback tasks.md 7.21.
 - 2026-12-16T21:41:32Z ply-721: claimed
 - 2026-12-16T21:43:30Z ply-721: heartbeat
+- 2026-12-16T21:56:12Z ply-721: heartbeat
+- 2026-12-16T22:11:30Z ply-721: heartbeat
+- 2026-12-16T22:14:51Z ply-721: built Nearby devices ask on first Play on open; commit 0065324; tablet steps owner-run
+- 2026-12-16T22:14:52Z ply-721: done
 
