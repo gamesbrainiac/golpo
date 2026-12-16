@@ -130,8 +130,8 @@ Binding source: `openspec/config.yaml`, "Local imports link in place" and "Folde
 - D8. Share an m4a from the Files app to Golpo (once LIB-213 lands): it is copied (storage grows) and deleting it frees the space.
 - D9. Landscape: the Files/Folder sheet is fully usable; TalkBack reads both choices.
 
-### Open questions for the owner
+### Owner answers (2026-12-16)
 
-- Q1. At the grant limit: refuse further single files with a hint to add the folder (recommended), or copy them into storage.
-- Q2. A picked document that cannot be read in place (cloud, pipe, virtual): copy it automatically and say so in the summary (recommended), or refuse it with a reason.
-- Q3. Books copied before this change: leave them copied (recommended), or offer a one-time "link to the original file" that frees the space.
+- Q1. At the grant limit further single files are refused with a hint to add the folder; they are not copied.
+- Q2. A picked document that cannot be read in place (cloud, pipe, virtual) is copied automatically and the summary says so.
+- Q3. Books copied before this change stay copied; no re-link action is offered.

@@ -233,6 +233,19 @@ context: |
     documentation work: "Add books" offers Files and Folder, and a folder of audio files
     becomes one multi-file book (linked in place, as above).
 
+  Owner decisions of 2026-12-16, binding:
+  - Grant limit: when single picked files would pass Golpo's budget of Android persisted
+    grants, the files beyond it are not added and the import summary tells the listener to
+    add their folder with "Folder" instead. They are never copied as a fallback.
+  - A picked document that cannot be read in place (a cloud file that streams, a virtual
+    document) is copied into Golpo's storage once, and the import summary says "copied
+    because it is not stored on this device".
+  - Books copied before link-in-place stay copied. There is no re-link action.
+  - The plugin host is wired into the app now, not after M1: the wiring task and the
+    import-time metadata enrichment that the Open Library scenarios need (REF-308) are
+    planned and built alongside the link-in-place work. The M1 test script itself still
+    covers the core player only.
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports
