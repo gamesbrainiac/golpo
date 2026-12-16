@@ -76,6 +76,7 @@ import 'install/remove.dart';
 import 'install/update.dart';
 import 'logging/log_store.dart';
 import 'logging/secret_registry.dart';
+import 'policy.dart';
 import 'runtime/host_bridge.dart';
 import 'runtime/library_suspension_store.dart';
 import 'runtime/plugin_scheduler.dart';
@@ -129,10 +130,6 @@ const String startFailedReason = 'Plugin storage could not be opened';
 
 /// The reason of a host disposed before its start finished.
 const String hostClosedReason = 'The plugin host was closed';
-
-/// How long a removal wipe waits for the plugin's host-service work in
-/// flight to end before it wipes anyway.
-const Duration removalHostWorkBound = Duration(seconds: 5);
 
 /// What [PluginHost.start] produced: a running host or why there is none.
 /// A failed start is data, never an exception thrown into a screen.

@@ -755,6 +755,10 @@ const int maxInstallPathSegmentChars = 128;
 /// remote sign-out (queueing behind a running call included).
 const Duration removeSignOutGrace = Duration(seconds: 5);
 
+/// How long a removal wipe waits for the removed plugin's host-service work
+/// in flight to end before it wipes anyway (`PluginHost`, task 8.4).
+const Duration removalHostWorkBound = Duration(seconds: 5);
+
 /// Largest bundled-plugin index file (`assets/bundled/index.json`) the host
 /// parses (task 5.5).
 const int maxBundledIndexBytes = 64 * 1024;
