@@ -282,6 +282,8 @@ agents:
   plg-804: { model: opus, role: builder }
   plg-807: { model: sonnet, role: builder }
   lib-122: { model: haiku, role: builder }
+  lib-227: { model: sonnet, role: builder }
+  lib-229: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12143,15 +12145,18 @@ Log:
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.26; model: sonnet; verify: `make bdd` lists "Access limit reached" as passed with a fake limited to 8 grants; also make check passes; scenarios already written @wip @LIB-226 (plan commit lib-plan)
 
 ### LIB-227 Replace on linked books: keep id, progress and folder, take the incoming parts, delete only Golpo's own old copies, release unreferenced grants; skip releases the grant just taken
-status: backlog
+status: doing
+agent: lib-227
+lease: 2026-12-16T17:21:13Z
 depends: LIB-221,LIB-320
 group: add-library
 priority: low
-updated: 2026-12-15T22:40:50Z
+updated: 2026-12-16T16:36:13Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.27; model: sonnet; verify: `make bdd` lists "Replace a linked book" as passed; also make check passes; scenarios already written @wip @LIB-227 (plan commit lib-plan)
+- 2026-12-16T16:36:13Z lib-227: claimed
 
 ### LIB-228 Handle documents that cannot be read in place: detect non-seekable or virtual documents at link time and copy once from the descriptor into storage with a summary note (design L3, owner question Q2)
 status: done
@@ -12180,16 +12185,17 @@ Log:
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.29; model: sonnet; verify: `make bdd` lists "Linked import reads only what it needs" as passed; also make check passes; scenarios already written @wip @LIB-229 (plan commit lib-plan)
 
 ### LIB-122 Export linked parts in the backup by reference: document URI, grant, display name, size and modified time, same format version (design L4)
-status: backlog
+status: done
 depends: LIB-120,LIB-111
 group: add-library
 priority: low
-updated: 2026-12-16T16:34:05Z
+updated: 2026-12-16T16:43:58Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:48Z lib-plan: OpenSpec add-library tasks.md 1.22; model: haiku; verify: `make bdd` lists "Linked books are exported by reference" as passed; also make check passes; scenarios already written @wip @LIB-122 (plan commit lib-plan)
 - 2026-12-16T16:34:05Z lib-122: Linked parts exported by reference in backup (documentUri, grantUri, displayName, modifiedAtMs); scenario green
+- 2026-12-16T16:43:58Z lib-122: done
 
 ### LIB-230 iOS: link picked files and folders with security-scoped bookmarks behind DocumentAccess (open-mode picker, bookmark rows, stale refresh); after Android, not on M1 (design L11)
 status: backlog
@@ -12257,19 +12263,20 @@ Log:
 - 2026-12-16T16:12:10Z plg-803: done
 
 ### PLG-804 Add PluginHost in packages/golpo_plugin_host/lib/src/plugin_host.dart composing the host from injected platform pieces, with start() (recover, finish removals, revocation load and enforce, reconcile, bundled seeding; gateway (full text in tasks.md 8.4)
-status: doing
+status: done
 agent: plg-804
-lease: 2026-12-16T17:08:51Z
 depends: PLG-802,PLG-803
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T16:23:51Z
+updated: 2026-12-16T16:46:25Z
 
 Log:
 - 2026-12-16T15:18:06Z lead: added by lead
 - 2026-12-16T15:18:07Z lead: OpenSpec add-plugin-runtime tasks.md 8.4; model: opus; verify: cd packages/golpo_plugin_host && dart test test/host/plugin_host_test.dart and `make bdd` lists "Removed built-in plugin stays removed after a restart" and "Development-signed plugins are not loaded in release builds" as passed; also make check passes; scenarios already written @wip @PLG-804 by the plan commit (plg-plan)
 - 2026-12-16T16:15:27Z plg-804: claimed
 - 2026-12-16T16:23:51Z plg-804: heartbeat
+- 2026-12-16T16:46:25Z plg-804: PluginHost composition root: start (keys, revocation, recover, removals, enforce, reconcile, seeding), release TEST-key refusal, remove/restore, dispose; removal wipes wait for host work in flight; both @PLG-804 scenarios green
+- 2026-12-16T16:46:25Z plg-804: done
 
 ### PLG-805 Wire the host into the app: register pluginLibraryFeature() in libraryFeatureRegistryProvider, add pluginHostProvider in app/lib/features/plugins/host/ started after libraryDatabaseProvider with the asset key, revocation and (full text in tasks.md 8.5)
 status: backlog
