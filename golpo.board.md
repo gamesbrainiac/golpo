@@ -11077,12 +11077,12 @@ Log:
 ### TXT-407 Implement `searchTexts` over the OPDS catalogue: query building, tolerant feed parsing, paging token, language restriction, empty and malformed handling
 status: doing
 agent: txt-407
-lease: 2026-12-16T23:44:04Z
+lease: 2026-12-16T23:57:09Z
 depends: TXT-406, TXT-402
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T22:59:04Z
+updated: 2026-12-16T23:12:09Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.7. Model tier: sonnet.
 
@@ -11094,6 +11094,7 @@ Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.7.
 - 2026-12-16T22:49:19Z txt-407: claimed
 - 2026-12-16T22:59:04Z txt-407: heartbeat
+- 2026-12-16T23:12:09Z txt-407: heartbeat
 
 ### TXT-408 Implement format mapping (EPUB with or without images, MOBI, TXT), author name conversion, language code and size extraction
 status: backlog
@@ -12579,7 +12580,7 @@ agent: ply-604
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T23:01:21Z
+updated: 2026-12-16T23:02:08Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12607,17 +12608,19 @@ Log:
 - 2026-12-16T22:54:49Z ply-604: heartbeat
 - 2026-12-16T23:01:21Z ply-604: Emulator API 37 verified: resume-card play after kill (both pause paths), 14.13 stale card -> Nothing to resume notice, 11.12 Hide stays hidden, reboot card + play, cover art; fixes fc8e8ce + merge 797af4e; tablet re-run pending
 - 2026-12-16T23:01:21Z ply-604: done
+- 2026-12-16T23:02:08Z lead: Merged into main by lead 2026-12-17 (merge of branch ply-604, commits 9686346 + fc8e8ce). All five checks verified on the stock API 37 emulator only. OWNER TABLET RE-RUN OUTSTANDING: 14.6 to 14.13 with a LINKED book, 11.12, reboot, cold-start bench (new Application class). 14.13 behaviour changed: a stale resume card stays and play on it shows 'Nothing to resume'.
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T18:36:52Z
+updated: 2026-12-16T23:02:08Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
 - 2026-12-16T18:36:52Z lead: OpenSpec add-playback tasks.md 6.5; model: opus; verify: cd app && fvm flutter test test/platform/audio (mixing test: session active, notification posted), owner re-runs step 13.17; also make check passes. Owner 2026-12-16: Golpo kept playing, its card was missing from the shade and did not return when the other audio paused.
+- 2026-12-16T23:02:08Z lead: Notes from PLY-604: notification is posted only on a play transition and detaches when paused; Golpo is now resumable so system UI may start the app headless; no mixing evidence captured. Emulator recipe and helper scripts: see memory note golpo-emulator-recipe.
 
 ### LIB-232 Show import progress from the moment the picker closes, not only a greyed-out + button; same for Find the file (device test section 15 note; tasks.md 2.32)
 status: done
@@ -12666,4 +12669,15 @@ Log:
 - 2026-12-16T22:11:30Z ply-721: heartbeat
 - 2026-12-16T22:14:51Z ply-721: built Nearby devices ask on first Play on open; commit 0065324; tablet steps owner-run
 - 2026-12-16T22:14:52Z ply-721: done
+
+### PLY-606 Decide and fix which platform channels the headless (no activity) engine needs after PLY-604: SystemVolume, OutputSwitcher and NearbyDevices are registered only in MainActivity; a Dart call to them from the media service engine throws MissingPluginException (follow-up from PLY-604)
+status: backlog
+depends: PLY-604
+group: add-playback
+priority: medium
+updated: 2026-12-16T23:02:08Z
+
+Log:
+- 2026-12-16T23:02:07Z lead: added by lead
+- 2026-12-16T23:02:08Z lead: Not yet in tasks.md (add as add-playback 6.6 when started). GolpoApplication.registerEngineChannels is where activity-free channels go; channels that need an activity must fail softly in the headless engine. Verify with a test at the Dart seam plus the emulator: play from the resume card after am kill with the Play on code paths reachable.
 
