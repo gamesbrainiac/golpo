@@ -193,13 +193,13 @@ class DriftProgressStore implements ProgressStore {
   @override
   Future<LibraryBook?> lastPlayedBook() async {
     final rows = await _lastPlayedQuery().get();
-    return rows.isEmpty ? null : _toBook(rows.first);
+    return rows.isEmpty ? null : await _toBook(rows.first);
   }
 
   @override
-  Stream<LibraryBook?> watchLastPlayedBook() => _lastPlayedQuery().watch().map(
-    (rows) => rows.isEmpty ? null : _toBook(rows.first),
-  );
+  Stream<LibraryBook?> watchLastPlayedBook() => _lastPlayedQuery()
+      .watch()
+      .asyncMap((rows) async => rows.isEmpty ? null : _toBook(rows.first));
 
   /// The unfinished, played books, most recently played first, at most one.
   /// A finished or deleted book drops out, so the next most recent one is
@@ -219,8 +219,17 @@ class DriftProgressStore implements ProgressStore {
         ])
         ..limit(1);
 
-  LibraryBook _toBook(TypedResult result) {
+  Future<LibraryBook> _toBook(TypedResult result) async {
     final row = result.readTable(_db.items);
+    final linked =
+        await (_db.selectOnly(_db.bookParts)
+              ..addColumns([_db.bookParts.id])
+              ..where(
+                _db.bookParts.bookId.equals(row.id) &
+                    _db.bookParts.documentUri.isNotNull(),
+              )
+              ..limit(1))
+            .get();
     return LibraryBook(
       id: row.id,
       parentId: row.parentId,
@@ -232,6 +241,7 @@ class DriftProgressStore implements ProgressStore {
       sourceId: row.sourceId,
       sourceUrl: row.sourceUrl,
       contentHash: row.contentHash,
+      isLinked: linked.isNotEmpty,
     );
   }
 

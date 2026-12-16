@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 import 'library_availability_steps.dart';
 import 'library_backup_steps.dart';
 import 'library_feature_steps.dart';
+import 'library_linked_storage_steps.dart';
 import 'library_migration_steps.dart';
 import 'library_path_steps.dart';
 import 'library_progress_steps.dart';
@@ -25,6 +26,7 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   registerLibraryMigrationSteps(registry);
   registerLibraryBackupSteps(registry);
   registerLibraryFeatureSteps(registry);
+  registerLibraryLinkedStorageSteps(registry);
   registry.define('the user imports a backup and the audio files are present', (
     ctx,
     args,

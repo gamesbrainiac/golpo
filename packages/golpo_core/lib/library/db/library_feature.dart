@@ -51,6 +51,7 @@ import 'migrations/library_migration.dart';
 const Set<String> coreLibraryTableNames = {
   'items',
   'book_parts',
+  'linked_grants',
   'chapters',
   'progress',
   'settings',

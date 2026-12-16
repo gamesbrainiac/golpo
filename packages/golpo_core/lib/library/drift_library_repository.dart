@@ -123,6 +123,10 @@ class DriftLibraryRepository implements LibraryRepository {
               relativePath: filePaths[i],
               durationMs: Value(file.durationMs),
               sizeBytes: Value(file.sizeBytes),
+              documentUri: Value(file.link?.documentUri),
+              grantUri: Value(file.link?.grantUri),
+              displayName: Value(file.link?.displayName),
+              modifiedAtMs: Value(file.link?.modifiedAt.millisecondsSinceEpoch),
             ),
           );
     }
@@ -154,6 +158,7 @@ class DriftLibraryRepository implements LibraryRepository {
       sourceId: book.sourceId,
       sourceUrl: book.sourceUrl,
       contentHash: book.contentHash,
+      isLinked: book.files.any((f) => f.link != null),
     );
   });
 
@@ -205,7 +210,8 @@ class DriftLibraryRepository implements LibraryRepository {
                 (t) => OrderingTerm.asc(t.id),
               ]))
             .get();
-    return [for (final row in rows) _toItem(row) as LibraryBook];
+    final linked = await _linkedAmong([for (final r in rows) r.id]);
+    return [for (final row in rows) _toItem(row, linked) as LibraryBook];
   }
 
   @override
@@ -245,6 +251,12 @@ class DriftLibraryRepository implements LibraryRepository {
               relativePath: filePaths[i],
               durationMs: Value(files[i].durationMs),
               sizeBytes: Value(files[i].sizeBytes),
+              documentUri: Value(files[i].link?.documentUri),
+              grantUri: Value(files[i].link?.grantUri),
+              displayName: Value(files[i].link?.displayName),
+              modifiedAtMs: Value(
+                files[i].link?.modifiedAt.millisecondsSinceEpoch,
+              ),
             ),
           );
     }
@@ -285,13 +297,13 @@ class DriftLibraryRepository implements LibraryRepository {
       );
     }
     await _step('progress-clamped');
-    return _toItem((await _row(bookId))!) as LibraryBook;
+    return (await _itemOf((await _row(bookId))!)) as LibraryBook;
   });
 
   @override
   Future<LibraryItem?> getItem(String id) async {
     final row = await _row(id);
-    return row == null ? null : _toItem(row);
+    return row == null ? null : _itemOf(row);
   }
 
   @override
@@ -309,7 +321,7 @@ class DriftLibraryRepository implements LibraryRepository {
               ..orderBy([(t) => OrderingTerm.asc(t.chapterIndex)]))
             .get();
     return BookDetails(
-      book: _toItem(row) as LibraryBook,
+      book: (await _itemOf(row)) as LibraryBook,
       files: [
         for (final p in parts)
           BookFile(
@@ -318,6 +330,7 @@ class DriftLibraryRepository implements LibraryRepository {
             relativePath: p.relativePath,
             durationMs: p.durationMs,
             sizeBytes: p.sizeBytes,
+            link: _linkOf(p),
           ),
       ],
       chapters: [
@@ -334,15 +347,12 @@ class DriftLibraryRepository implements LibraryRepository {
   }
 
   @override
-  Future<List<LibraryItem>> listChildren(String? parentId) async => [
-    for (final row in await _childrenQuery(parentId).get()) _toItem(row),
-  ];
+  Future<List<LibraryItem>> listChildren(String? parentId) async =>
+      _toItems(await _childrenQuery(parentId).get());
 
   @override
   Stream<List<LibraryItem>> watchChildren(String? parentId) =>
-      _childrenQuery(parentId)
-          .watch()
-          .map((rows) => [for (final row in rows) _toItem(row)]);
+      _childrenQuery(parentId).watch().asyncMap(_toItems);
 
   @override
   Future<List<LibraryItem>> listChildrenSorted(
@@ -363,9 +373,11 @@ class DriftLibraryRepository implements LibraryRepository {
     LibrarySort sort, {
     int offset = 0,
     int? limit,
-  }) => _sortedQuery(parentId, sort, offset: offset, limit: limit).watch().map(
-    (rows) => _sortedItems(rows, sort, offset: offset, limit: limit),
-  );
+  }) => _sortedQuery(parentId, sort, offset: offset, limit: limit)
+      .watch()
+      .asyncMap(
+        (rows) => _sortedItems(rows, sort, offset: offset, limit: limit),
+      );
 
   /// The children of [parentId] ordered in SQL. Every order ends in the
   /// normalised title, the exact title and the id, so it is total.
@@ -404,18 +416,18 @@ class DriftLibraryRepository implements LibraryRepository {
         if (paged) Variable<int>(limit ?? -1),
         if (paged) Variable<int>(offset),
       ],
-      readsFrom: {_db.items, _db.progress},
+      readsFrom: {_db.items, _db.progress, _db.bookParts},
     );
   }
 
-  List<LibraryItem> _sortedItems(
+  Future<List<LibraryItem>> _sortedItems(
     List<QueryRow> rows,
     LibrarySort sort, {
     required int offset,
     required int? limit,
-  }) {
+  }) async {
     final items = [for (final r in rows) _db.items.map(r.data)];
-    if (sort != LibrarySort.author) return [for (final i in items) _toItem(i)];
+    if (sort != LibrarySort.author) return _toItems(items);
     String key(Item i) =>
         i.kind == ItemKind.book ? normalizeTitle(i.author ?? '') : '';
     int compare(Item a, Item b) {
@@ -438,7 +450,7 @@ class DriftLibraryRepository implements LibraryRepository {
 
     items.sort(compare);
     final end = limit == null ? items.length : offset + limit;
-    return [for (final i in items.skip(offset).take(end - offset)) _toItem(i)];
+    return _toItems(items.skip(offset).take(end - offset).toList());
   }
 
   @override
@@ -746,7 +758,53 @@ class DriftLibraryRepository implements LibraryRepository {
     for (final r in await _childrenQuery(parentId).get()) r.id,
   ]);
 
-  LibraryItem _toItem(Item row) => switch (row.kind) {
+  /// Ids among [bookIds] that have at least one linked part.
+  Future<Set<String>> _linkedAmong(List<String> bookIds) async {
+    if (bookIds.isEmpty) return const {};
+    final found = <String>{};
+    // Stay under SQLite's variable limit on large levels.
+    for (var start = 0; start < bookIds.length; start += 500) {
+      final chunk = bookIds.sublist(
+        start,
+        start + 500 > bookIds.length ? bookIds.length : start + 500,
+      );
+      final marks = List.filled(chunk.length, '?').join(', ');
+      final rows = await _db
+          .customSelect(
+            'SELECT DISTINCT book_id FROM book_parts WHERE document_uri IS '
+            'NOT NULL AND book_id IN ($marks)',
+            variables: [for (final id in chunk) Variable<String>(id)],
+            readsFrom: {_db.bookParts},
+          )
+          .get();
+      found.addAll(rows.map((r) => r.read<String>('book_id')));
+    }
+    return found;
+  }
+
+  Future<List<LibraryItem>> _toItems(List<Item> rows) async {
+    final linked = await _linkedAmong([
+      for (final r in rows)
+        if (r.kind == ItemKind.book) r.id,
+    ]);
+    return [for (final row in rows) _toItem(row, linked)];
+  }
+
+  Future<LibraryItem> _itemOf(Item row) async =>
+      _toItem(row, await _linkedAmong([row.id]));
+
+  LinkedLocation? _linkOf(BookPart p) {
+    final uri = p.documentUri;
+    if (uri == null) return null;
+    return LinkedLocation(
+      documentUri: uri,
+      grantUri: p.grantUri ?? uri,
+      displayName: p.displayName ?? p.relativePath,
+      modifiedAt: DateTime.fromMillisecondsSinceEpoch(p.modifiedAtMs ?? 0),
+    );
+  }
+
+  LibraryItem _toItem(Item row, Set<String> linked) => switch (row.kind) {
     ItemKind.folder => LibraryFolder(
       id: row.id,
       parentId: row.parentId,
@@ -765,6 +823,7 @@ class DriftLibraryRepository implements LibraryRepository {
       sourceId: row.sourceId,
       sourceUrl: row.sourceUrl,
       contentHash: row.contentHash,
+      isLinked: linked.contains(row.id),
     ),
   };
 }

@@ -70,6 +70,7 @@ final class LibraryBook extends LibraryItem {
     this.sourceId,
     this.sourceUrl,
     this.contentHash,
+    this.isLinked = false,
   });
 
   /// Author, if known.
@@ -87,6 +88,10 @@ final class LibraryBook extends LibraryItem {
   /// Content hash used for duplicate detection.
   final String? contentHash;
 
+  /// Whether any part of the book is linked to a file outside Golpo's
+  /// storage instead of copied into it.
+  final bool isLinked;
+
   @override
   bool operator ==(Object other) =>
       other is LibraryBook &&
@@ -99,7 +104,8 @@ final class LibraryBook extends LibraryItem {
       other.coverPath == coverPath &&
       other.sourceId == sourceId &&
       other.sourceUrl == sourceUrl &&
-      other.contentHash == contentHash;
+      other.contentHash == contentHash &&
+      other.isLinked == isLinked;
 
   @override
   int get hashCode => Object.hash(
@@ -113,10 +119,49 @@ final class LibraryBook extends LibraryItem {
     sourceId,
     sourceUrl,
     contentHash,
+    isLinked,
   );
 
   @override
   String toString() => 'LibraryBook($id, "$title", order $sortOrder)';
+}
+
+/// Where a linked file lives: a document in the user's own storage, read in
+/// place under a persisted grant (add-library design L4).
+final class LinkedLocation {
+  const LinkedLocation({
+    required this.documentUri,
+    required this.grantUri,
+    required this.displayName,
+    required this.modifiedAt,
+  });
+
+  /// Document reference (Android document URI).
+  final String documentUri;
+
+  /// The persisted grant that covers [documentUri].
+  final String grantUri;
+
+  /// File name shown to the user.
+  final String displayName;
+
+  /// Last-modified time of the document when it was linked.
+  final DateTime modifiedAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LinkedLocation &&
+      other.documentUri == documentUri &&
+      other.grantUri == grantUri &&
+      other.displayName == displayName &&
+      other.modifiedAt == modifiedAt;
+
+  @override
+  int get hashCode =>
+      Object.hash(documentUri, grantUri, displayName, modifiedAt);
+
+  @override
+  String toString() => 'LinkedLocation($displayName)';
 }
 
 /// One audio file of a book.
@@ -127,6 +172,7 @@ final class BookFile {
     required this.relativePath,
     required this.durationMs,
     required this.sizeBytes,
+    this.link,
   });
 
   /// UUID.
@@ -144,6 +190,11 @@ final class BookFile {
   /// Size in bytes.
   final int sizeBytes;
 
+  /// The linked document, or null when the file is a copy in Golpo's
+  /// storage. For a linked file [relativePath] is its display path inside
+  /// the link.
+  final LinkedLocation? link;
+
   @override
   bool operator ==(Object other) =>
       other is BookFile &&
@@ -151,11 +202,12 @@ final class BookFile {
       other.index == index &&
       other.relativePath == relativePath &&
       other.durationMs == durationMs &&
-      other.sizeBytes == sizeBytes;
+      other.sizeBytes == sizeBytes &&
+      other.link == link;
 
   @override
   int get hashCode =>
-      Object.hash(id, index, relativePath, durationMs, sizeBytes);
+      Object.hash(id, index, relativePath, durationMs, sizeBytes, link);
 }
 
 /// A chapter on the book's own timeline.
@@ -220,9 +272,11 @@ final class NewBookFile {
     required this.relativePath,
     this.durationMs = 0,
     this.sizeBytes = 0,
+    this.link,
   });
 
-  /// Path relative to the book's directory.
+  /// Path relative to the book's directory (for a linked file, its display
+  /// path inside the link).
   final String relativePath;
 
   /// Duration in milliseconds.
@@ -230,6 +284,9 @@ final class NewBookFile {
 
   /// Size in bytes.
   final int sizeBytes;
+
+  /// The linked document, or null for a file copied into Golpo's storage.
+  final LinkedLocation? link;
 }
 
 /// A chapter to store with a new book. Its position is its list index.

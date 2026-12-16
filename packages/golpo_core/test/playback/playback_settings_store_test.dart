@@ -56,15 +56,17 @@ void main() {
   /// A v1 library at [path] holding [settings] in the core `settings` table.
   Future<void> seedOld(Map<String, String> settings) async {
     await createV1(path);
-    final db = LibraryDatabase(NativeDatabase(File(path)));
+    // Raw SQL: drift would refuse a v1 file now that the schema is v2.
+    final db = sqlite3.open(path);
     try {
       for (final MapEntry(:key, :value) in settings.entries) {
-        await db
-            .into(db.settings)
-            .insert(SettingsCompanion.insert(key: key, value: value));
+        db.execute('INSERT INTO settings (key, value) VALUES (?, ?)', [
+          key,
+          value,
+        ]);
       }
     } finally {
-      await db.close();
+      db.close();
     }
   }
 

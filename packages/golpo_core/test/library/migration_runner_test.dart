@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library/db/migrations/m0002_linked_files.dart';
 import 'package:golpo_core/library_db_io.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
@@ -66,8 +67,8 @@ void main() {
       File(v0FixturePath).copySync(path);
       final before = hashOf(path);
       final migrations = LibraryMigrations(
-        targetVersion: 1,
-        steps: [v0ToV1Step],
+        targetVersion: 2,
+        steps: [v0ToV1Step, m0002LinkedFiles],
       );
 
       final outcome = await testRunner(migrations: migrations).prepare(path);
@@ -76,9 +77,9 @@ void main() {
       final opened = outcome as LibraryOpened;
       expect(
         (opened.fromVersion, opened.toVersion, opened.migrated),
-        (0, 1, true),
+        (0, 2, true),
       );
-      expect(userVersionOf(path), 1);
+      expect(userVersionOf(path), 2);
       // The pre-migration copy is the untouched fixture.
       expect(hashOf(LibraryDbFiles.backup(path)), before);
       expect(File(LibraryDbFiles.marker(path)).existsSync(), isFalse);
@@ -142,22 +143,23 @@ void main() {
     test('replaces an empty file and creates missing directories', () async {
       File(path).createSync();
       expect(await testRunner().prepare(path), isA<LibraryOpened>());
-      expect(userVersionOf(path), 1);
+      expect(userVersionOf(path), LibraryDatabase.currentSchemaVersion);
 
       final nested = '${dir.path}/a/b/$dbName';
       expect(await testRunner().prepare(nested), isA<LibraryOpened>());
-      expect(userVersionOf(nested), 1);
+      expect(userVersionOf(nested), LibraryDatabase.currentSchemaVersion);
     });
 
     test('opens a current database without changing it', () async {
-      await createV1(path);
+      await testRunner().prepare(path); // creates a current database
       final before = hashOf(path);
 
       final outcome = await testRunner().prepare(path);
 
       expect(outcome, isA<LibraryOpened>());
       final opened = outcome as LibraryOpened;
-      expect((opened.fromVersion, opened.toVersion), (1, 1));
+      const current = LibraryDatabase.currentSchemaVersion;
+      expect((opened.fromVersion, opened.toVersion), (current, current));
       expect((opened.migrated, opened.created), (false, false));
       expect(hashOf(path), before);
       expect(filesIn(dir), [dbName]);
@@ -470,7 +472,10 @@ void main() {
     /// The pre-migration bytes of a fresh v1 database: checkpointed, as the
     /// runner copies it.
     Future<String> settledHash(String p) async {
-      final runner = testRunner(); // current version: checks, changes nothing
+      // The v1 database is already at version 1: checks, changes nothing.
+      final runner = testRunner(
+        migrations: LibraryMigrations(targetVersion: 1),
+      );
       expect(await runner.prepare(p), isA<LibraryOpened>());
       return hashOf(p);
     }
@@ -717,7 +722,7 @@ void main() {
       } finally {
         await db.close();
       }
-      expect(userVersionOf(path), 1);
+      expect(userVersionOf(path), LibraryDatabase.currentSchemaVersion);
     });
 
     test('queries fail with the outcome when it cannot open', () async {

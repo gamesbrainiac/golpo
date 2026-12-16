@@ -54,6 +54,7 @@ import 'library_database.dart';
 import 'library_feature.dart';
 import 'library_open_outcome.dart';
 import 'migration_engine.dart';
+import 'migrations/core_migrations.dart';
 import 'migrations/library_migration.dart';
 
 /// Names of the files the runner keeps next to the database.
@@ -124,8 +125,8 @@ typedef MigrationHook = FutureOr<void> Function(MigrationPoint point);
 final class LibraryMigrationRunner {
   /// A runner over [fileSystem] and `engine`. `createDatabase` builds a
   /// [LibraryDatabase] on a file path; it is used only to create a new
-  /// database. [migrations] defaults to an empty registry at
-  /// [LibraryDatabase.currentSchemaVersion]. [features] are the registered
+  /// database. [migrations] defaults to the core steps
+  /// ([coreLibraryMigrations]). [features] are the registered
   /// feature-owned tables; their pending steps run in the same pass, under
   /// the same backup and restore, after the core steps (see
   /// `library_feature.dart`).
@@ -138,11 +139,7 @@ final class LibraryMigrationRunner {
     this._hook,
     this._chunkSize = 64 * 1024,
   }) : _fs = fileSystem,
-       _migrations =
-           migrations ??
-           LibraryMigrations(
-             targetVersion: LibraryDatabase.currentSchemaVersion,
-           );
+       _migrations = migrations ?? coreLibraryMigrations();
 
   final ImportFileSystem _fs;
   final MigrationDatabaseEngine _engine;

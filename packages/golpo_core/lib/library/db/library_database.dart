@@ -4,17 +4,19 @@ import 'tables.dart';
 
 part 'library_database.g.dart';
 
-/// The library database, schema version 1.
+/// The library database, schema version 2.
 ///
 /// The core package only defines the schema; the caller supplies the
 /// [QueryExecutor] (a file on device, in memory in tests).
-@DriftDatabase(tables: [Items, BookParts, Chapters, Progress, Settings])
+@DriftDatabase(
+  tables: [Items, BookParts, LinkedGrants, Chapters, Progress, Settings],
+)
 class LibraryDatabase extends _$LibraryDatabase {
   /// Creates the database on [executor].
   LibraryDatabase(super.executor);
 
   /// Current schema version.
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
 
   @override
   int get schemaVersion => currentSchemaVersion;

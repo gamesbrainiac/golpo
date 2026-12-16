@@ -61,7 +61,7 @@ void registerLibraryFeatureSteps(StepRegistry registry) {
       try {
         final opened = w.outcome! as LibraryOpened;
         expect(opened.migratedFeatures, ['sample']);
-        expect(userVersionOf(w.path), 1);
+        expect(userVersionOf(w.path), LibraryDatabase.currentSchemaVersion);
         final db = LibraryDatabase(NativeDatabase(File(w.path)));
         try {
           expect(await SampleNotes(db).count('sample_notes'), 0);

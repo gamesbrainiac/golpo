@@ -6,12 +6,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_db_io.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:sqlite3/sqlite3.dart';
+
+import '../fixtures/db/v1_fixture.dart';
 
 /// Name of the database file inside a test directory.
 const dbName = 'library.sqlite';
@@ -52,35 +53,28 @@ Directory snapshot(Directory dir) {
   return copy;
 }
 
-/// Creates a v1 database at [path] through drift with two books and their
-/// positions, then closes it. With [wal] the file is in WAL mode.
+/// Creates a v1 database at [path] (the shipped v1 schema, written as SQL
+/// because drift now creates v2) with two books and their positions. With
+/// [wal] the file is in WAL mode.
 Future<void> createV1(String path, {bool wal = false}) async {
-  final db = LibraryDatabase(NativeDatabase(File(path)));
+  final db = sqlite3.open(path);
   try {
-    if (wal) await db.customStatement('PRAGMA journal_mode = WAL');
-    final added = DateTime.utc(2026);
+    if (wal) db.execute('PRAGMA journal_mode = WAL');
+    v1Schema.forEach(db.execute);
     for (final (id, title) in [('book-a', 'Alpha'), ('book-b', 'Beta')]) {
-      await db
-          .into(db.items)
-          .insert(
-            ItemsCompanion.insert(
-              id: id,
-              kind: ItemKind.book,
-              title: title,
-              addedAt: added,
-            ),
-          );
-      await db
-          .into(db.progress)
-          .insert(
-            ProgressCompanion.insert(
-              bookId: id,
-              positionMs: Value(title.length * 1000),
-            ),
-          );
+      db.execute(
+        'INSERT INTO items (id, kind, title, title_normalized, added_at) '
+        "VALUES ('$id', 'book', '$title', '${title.toLowerCase()}', "
+        '1767225600)',
+      );
+      db.execute(
+        'INSERT INTO progress (book_id, position_ms) '
+        "VALUES ('$id', ${title.length * 1000})",
+      );
     }
+    db.execute('PRAGMA user_version = 1');
   } finally {
-    await db.close();
+    db.close();
   }
 }
 

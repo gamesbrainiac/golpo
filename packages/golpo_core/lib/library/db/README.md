@@ -1,6 +1,6 @@
 # Library database
 
-Drift schema v1. The core package defines tables and `LibraryDatabase`; the
+Drift schema v2. The core package defines tables and `LibraryDatabase`; the
 caller passes a `QueryExecutor` (in memory in tests, a file on device).
 
 Regenerate code and the schema snapshot after changing tables:

@@ -80,6 +80,21 @@ class BookParts extends Table {
   /// Size in bytes.
   IntColumn get sizeBytes => integer().withDefault(const Constant(0))();
 
+  /// Document reference of a linked file (Android document URI); null for a
+  /// part copied into Golpo's storage. Non-null means the part is linked and
+  /// [relativePath] is its display path inside the link.
+  TextColumn get documentUri => text().nullable()();
+
+  /// The persisted grant that covers [documentUri]: the document itself for
+  /// a picked file, the tree for a folder.
+  TextColumn get grantUri => text().nullable()();
+
+  /// File name shown for a linked part.
+  TextColumn get displayName => text().nullable()();
+
+  /// Last-modified time of the linked document, epoch milliseconds.
+  IntColumn get modifiedAtMs => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 
@@ -87,6 +102,23 @@ class BookParts extends Table {
   List<Set<Column<Object>>> get uniqueKeys => [
     {bookId, partIndex},
   ];
+}
+
+/// Persisted access grants Golpo holds for linked files and folders.
+class LinkedGrants extends Table {
+  /// The grant's URI.
+  TextColumn get uri => text()();
+
+  /// `document` for a single picked file, `tree` for a picked folder.
+  TextColumn get kind => text().check(
+    const CustomExpression<bool>("\"kind\" IN ('document', 'tree')"),
+  )();
+
+  /// When the grant was taken, epoch milliseconds.
+  IntColumn get takenAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {uri};
 }
 
 /// Chapters of a book on the book's own timeline.

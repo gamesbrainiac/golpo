@@ -3,13 +3,14 @@ library;
 
 import '../library_database.dart';
 import 'library_migration.dart';
+import 'm0002_linked_files.dart';
 
-/// Core steps, oldest first. Schema v1 is the first shipped schema, so
-/// there are none yet. A schema change bumps
+/// Core steps, oldest first. Schema v1 is the first shipped schema, so the
+/// first step brings v1 to v2. A schema change bumps
 /// [LibraryDatabase.currentSchemaVersion] and adds one file per step here
 /// (`m0002_<what>.dart` defining a [LibraryMigrationStep] with
 /// `toVersion: 2`), tested from a fixture database of the previous version.
-const List<LibraryMigrationStep> coreLibraryMigrationSteps = [];
+const List<LibraryMigrationStep> coreLibraryMigrationSteps = [m0002LinkedFiles];
 
 /// A registry holding the core steps and targeting the current schema;
 /// features add their own steps to it before the database is opened.

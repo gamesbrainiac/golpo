@@ -817,6 +817,50 @@ class $BookPartsTable extends BookParts
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _documentUriMeta = const VerificationMeta(
+    'documentUri',
+  );
+  @override
+  late final GeneratedColumn<String> documentUri = GeneratedColumn<String>(
+    'document_uri',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _grantUriMeta = const VerificationMeta(
+    'grantUri',
+  );
+  @override
+  late final GeneratedColumn<String> grantUri = GeneratedColumn<String>(
+    'grant_uri',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modifiedAtMsMeta = const VerificationMeta(
+    'modifiedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> modifiedAtMs = GeneratedColumn<int>(
+    'modified_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -825,6 +869,10 @@ class $BookPartsTable extends BookParts
     relativePath,
     durationMs,
     sizeBytes,
+    documentUri,
+    grantUri,
+    displayName,
+    modifiedAtMs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -882,6 +930,39 @@ class $BookPartsTable extends BookParts
         sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
       );
     }
+    if (data.containsKey('document_uri')) {
+      context.handle(
+        _documentUriMeta,
+        documentUri.isAcceptableOrUnknown(
+          data['document_uri']!,
+          _documentUriMeta,
+        ),
+      );
+    }
+    if (data.containsKey('grant_uri')) {
+      context.handle(
+        _grantUriMeta,
+        grantUri.isAcceptableOrUnknown(data['grant_uri']!, _grantUriMeta),
+      );
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('modified_at_ms')) {
+      context.handle(
+        _modifiedAtMsMeta,
+        modifiedAtMs.isAcceptableOrUnknown(
+          data['modified_at_ms']!,
+          _modifiedAtMsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -919,6 +1000,22 @@ class $BookPartsTable extends BookParts
         DriftSqlType.int,
         data['${effectivePrefix}size_bytes'],
       )!,
+      documentUri: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document_uri'],
+      ),
+      grantUri: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}grant_uri'],
+      ),
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      modifiedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}modified_at_ms'],
+      ),
     );
   }
 
@@ -946,6 +1043,21 @@ class BookPart extends DataClass implements Insertable<BookPart> {
 
   /// Size in bytes.
   final int sizeBytes;
+
+  /// Document reference of a linked file (Android document URI); null for a
+  /// part copied into Golpo's storage. Non-null means the part is linked and
+  /// [relativePath] is its display path inside the link.
+  final String? documentUri;
+
+  /// The persisted grant that covers [documentUri]: the document itself for
+  /// a picked file, the tree for a folder.
+  final String? grantUri;
+
+  /// File name shown for a linked part.
+  final String? displayName;
+
+  /// Last-modified time of the linked document, epoch milliseconds.
+  final int? modifiedAtMs;
   const BookPart({
     required this.id,
     required this.bookId,
@@ -953,6 +1065,10 @@ class BookPart extends DataClass implements Insertable<BookPart> {
     required this.relativePath,
     required this.durationMs,
     required this.sizeBytes,
+    this.documentUri,
+    this.grantUri,
+    this.displayName,
+    this.modifiedAtMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -963,6 +1079,18 @@ class BookPart extends DataClass implements Insertable<BookPart> {
     map['relative_path'] = Variable<String>(relativePath);
     map['duration_ms'] = Variable<int>(durationMs);
     map['size_bytes'] = Variable<int>(sizeBytes);
+    if (!nullToAbsent || documentUri != null) {
+      map['document_uri'] = Variable<String>(documentUri);
+    }
+    if (!nullToAbsent || grantUri != null) {
+      map['grant_uri'] = Variable<String>(grantUri);
+    }
+    if (!nullToAbsent || displayName != null) {
+      map['display_name'] = Variable<String>(displayName);
+    }
+    if (!nullToAbsent || modifiedAtMs != null) {
+      map['modified_at_ms'] = Variable<int>(modifiedAtMs);
+    }
     return map;
   }
 
@@ -974,6 +1102,18 @@ class BookPart extends DataClass implements Insertable<BookPart> {
       relativePath: Value(relativePath),
       durationMs: Value(durationMs),
       sizeBytes: Value(sizeBytes),
+      documentUri: documentUri == null && nullToAbsent
+          ? const Value.absent()
+          : Value(documentUri),
+      grantUri: grantUri == null && nullToAbsent
+          ? const Value.absent()
+          : Value(grantUri),
+      displayName: displayName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayName),
+      modifiedAtMs: modifiedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modifiedAtMs),
     );
   }
 
@@ -989,6 +1129,10 @@ class BookPart extends DataClass implements Insertable<BookPart> {
       relativePath: serializer.fromJson<String>(json['relativePath']),
       durationMs: serializer.fromJson<int>(json['durationMs']),
       sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      documentUri: serializer.fromJson<String?>(json['documentUri']),
+      grantUri: serializer.fromJson<String?>(json['grantUri']),
+      displayName: serializer.fromJson<String?>(json['displayName']),
+      modifiedAtMs: serializer.fromJson<int?>(json['modifiedAtMs']),
     );
   }
   @override
@@ -1001,6 +1145,10 @@ class BookPart extends DataClass implements Insertable<BookPart> {
       'relativePath': serializer.toJson<String>(relativePath),
       'durationMs': serializer.toJson<int>(durationMs),
       'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'documentUri': serializer.toJson<String?>(documentUri),
+      'grantUri': serializer.toJson<String?>(grantUri),
+      'displayName': serializer.toJson<String?>(displayName),
+      'modifiedAtMs': serializer.toJson<int?>(modifiedAtMs),
     };
   }
 
@@ -1011,6 +1159,10 @@ class BookPart extends DataClass implements Insertable<BookPart> {
     String? relativePath,
     int? durationMs,
     int? sizeBytes,
+    Value<String?> documentUri = const Value.absent(),
+    Value<String?> grantUri = const Value.absent(),
+    Value<String?> displayName = const Value.absent(),
+    Value<int?> modifiedAtMs = const Value.absent(),
   }) => BookPart(
     id: id ?? this.id,
     bookId: bookId ?? this.bookId,
@@ -1018,6 +1170,10 @@ class BookPart extends DataClass implements Insertable<BookPart> {
     relativePath: relativePath ?? this.relativePath,
     durationMs: durationMs ?? this.durationMs,
     sizeBytes: sizeBytes ?? this.sizeBytes,
+    documentUri: documentUri.present ? documentUri.value : this.documentUri,
+    grantUri: grantUri.present ? grantUri.value : this.grantUri,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    modifiedAtMs: modifiedAtMs.present ? modifiedAtMs.value : this.modifiedAtMs,
   );
   BookPart copyWithCompanion(BookPartsCompanion data) {
     return BookPart(
@@ -1031,6 +1187,16 @@ class BookPart extends DataClass implements Insertable<BookPart> {
           ? data.durationMs.value
           : this.durationMs,
       sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      documentUri: data.documentUri.present
+          ? data.documentUri.value
+          : this.documentUri,
+      grantUri: data.grantUri.present ? data.grantUri.value : this.grantUri,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      modifiedAtMs: data.modifiedAtMs.present
+          ? data.modifiedAtMs.value
+          : this.modifiedAtMs,
     );
   }
 
@@ -1042,14 +1208,28 @@ class BookPart extends DataClass implements Insertable<BookPart> {
           ..write('partIndex: $partIndex, ')
           ..write('relativePath: $relativePath, ')
           ..write('durationMs: $durationMs, ')
-          ..write('sizeBytes: $sizeBytes')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('documentUri: $documentUri, ')
+          ..write('grantUri: $grantUri, ')
+          ..write('displayName: $displayName, ')
+          ..write('modifiedAtMs: $modifiedAtMs')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, bookId, partIndex, relativePath, durationMs, sizeBytes);
+  int get hashCode => Object.hash(
+    id,
+    bookId,
+    partIndex,
+    relativePath,
+    durationMs,
+    sizeBytes,
+    documentUri,
+    grantUri,
+    displayName,
+    modifiedAtMs,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1059,7 +1239,11 @@ class BookPart extends DataClass implements Insertable<BookPart> {
           other.partIndex == this.partIndex &&
           other.relativePath == this.relativePath &&
           other.durationMs == this.durationMs &&
-          other.sizeBytes == this.sizeBytes);
+          other.sizeBytes == this.sizeBytes &&
+          other.documentUri == this.documentUri &&
+          other.grantUri == this.grantUri &&
+          other.displayName == this.displayName &&
+          other.modifiedAtMs == this.modifiedAtMs);
 }
 
 class BookPartsCompanion extends UpdateCompanion<BookPart> {
@@ -1069,6 +1253,10 @@ class BookPartsCompanion extends UpdateCompanion<BookPart> {
   final Value<String> relativePath;
   final Value<int> durationMs;
   final Value<int> sizeBytes;
+  final Value<String?> documentUri;
+  final Value<String?> grantUri;
+  final Value<String?> displayName;
+  final Value<int?> modifiedAtMs;
   final Value<int> rowid;
   const BookPartsCompanion({
     this.id = const Value.absent(),
@@ -1077,6 +1265,10 @@ class BookPartsCompanion extends UpdateCompanion<BookPart> {
     this.relativePath = const Value.absent(),
     this.durationMs = const Value.absent(),
     this.sizeBytes = const Value.absent(),
+    this.documentUri = const Value.absent(),
+    this.grantUri = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.modifiedAtMs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BookPartsCompanion.insert({
@@ -1086,6 +1278,10 @@ class BookPartsCompanion extends UpdateCompanion<BookPart> {
     required String relativePath,
     this.durationMs = const Value.absent(),
     this.sizeBytes = const Value.absent(),
+    this.documentUri = const Value.absent(),
+    this.grantUri = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.modifiedAtMs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        bookId = Value(bookId),
@@ -1098,6 +1294,10 @@ class BookPartsCompanion extends UpdateCompanion<BookPart> {
     Expression<String>? relativePath,
     Expression<int>? durationMs,
     Expression<int>? sizeBytes,
+    Expression<String>? documentUri,
+    Expression<String>? grantUri,
+    Expression<String>? displayName,
+    Expression<int>? modifiedAtMs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1107,6 +1307,10 @@ class BookPartsCompanion extends UpdateCompanion<BookPart> {
       if (relativePath != null) 'relative_path': relativePath,
       if (durationMs != null) 'duration_ms': durationMs,
       if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (documentUri != null) 'document_uri': documentUri,
+      if (grantUri != null) 'grant_uri': grantUri,
+      if (displayName != null) 'display_name': displayName,
+      if (modifiedAtMs != null) 'modified_at_ms': modifiedAtMs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1118,6 +1322,10 @@ class BookPartsCompanion extends UpdateCompanion<BookPart> {
     Value<String>? relativePath,
     Value<int>? durationMs,
     Value<int>? sizeBytes,
+    Value<String?>? documentUri,
+    Value<String?>? grantUri,
+    Value<String?>? displayName,
+    Value<int?>? modifiedAtMs,
     Value<int>? rowid,
   }) {
     return BookPartsCompanion(
@@ -1127,6 +1335,10 @@ class BookPartsCompanion extends UpdateCompanion<BookPart> {
       relativePath: relativePath ?? this.relativePath,
       durationMs: durationMs ?? this.durationMs,
       sizeBytes: sizeBytes ?? this.sizeBytes,
+      documentUri: documentUri ?? this.documentUri,
+      grantUri: grantUri ?? this.grantUri,
+      displayName: displayName ?? this.displayName,
+      modifiedAtMs: modifiedAtMs ?? this.modifiedAtMs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1152,6 +1364,18 @@ class BookPartsCompanion extends UpdateCompanion<BookPart> {
     if (sizeBytes.present) {
       map['size_bytes'] = Variable<int>(sizeBytes.value);
     }
+    if (documentUri.present) {
+      map['document_uri'] = Variable<String>(documentUri.value);
+    }
+    if (grantUri.present) {
+      map['grant_uri'] = Variable<String>(grantUri.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (modifiedAtMs.present) {
+      map['modified_at_ms'] = Variable<int>(modifiedAtMs.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1167,6 +1391,279 @@ class BookPartsCompanion extends UpdateCompanion<BookPart> {
           ..write('relativePath: $relativePath, ')
           ..write('durationMs: $durationMs, ')
           ..write('sizeBytes: $sizeBytes, ')
+          ..write('documentUri: $documentUri, ')
+          ..write('grantUri: $grantUri, ')
+          ..write('displayName: $displayName, ')
+          ..write('modifiedAtMs: $modifiedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LinkedGrantsTable extends LinkedGrants
+    with TableInfo<$LinkedGrantsTable, LinkedGrant> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LinkedGrantsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uriMeta = const VerificationMeta('uri');
+  @override
+  late final GeneratedColumn<String> uri = GeneratedColumn<String>(
+    'uri',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    check: () =>
+        const CustomExpression<bool>("\"kind\" IN ('document', 'tree')"),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _takenAtMeta = const VerificationMeta(
+    'takenAt',
+  );
+  @override
+  late final GeneratedColumn<int> takenAt = GeneratedColumn<int>(
+    'taken_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [uri, kind, takenAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'linked_grants';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LinkedGrant> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uri')) {
+      context.handle(
+        _uriMeta,
+        uri.isAcceptableOrUnknown(data['uri']!, _uriMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uriMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('taken_at')) {
+      context.handle(
+        _takenAtMeta,
+        takenAt.isAcceptableOrUnknown(data['taken_at']!, _takenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_takenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uri};
+  @override
+  LinkedGrant map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LinkedGrant(
+      uri: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uri'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      takenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}taken_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LinkedGrantsTable createAlias(String alias) {
+    return $LinkedGrantsTable(attachedDatabase, alias);
+  }
+}
+
+class LinkedGrant extends DataClass implements Insertable<LinkedGrant> {
+  /// The grant's URI.
+  final String uri;
+
+  /// `document` for a single picked file, `tree` for a picked folder.
+  final String kind;
+
+  /// When the grant was taken, epoch milliseconds.
+  final int takenAt;
+  const LinkedGrant({
+    required this.uri,
+    required this.kind,
+    required this.takenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uri'] = Variable<String>(uri);
+    map['kind'] = Variable<String>(kind);
+    map['taken_at'] = Variable<int>(takenAt);
+    return map;
+  }
+
+  LinkedGrantsCompanion toCompanion(bool nullToAbsent) {
+    return LinkedGrantsCompanion(
+      uri: Value(uri),
+      kind: Value(kind),
+      takenAt: Value(takenAt),
+    );
+  }
+
+  factory LinkedGrant.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LinkedGrant(
+      uri: serializer.fromJson<String>(json['uri']),
+      kind: serializer.fromJson<String>(json['kind']),
+      takenAt: serializer.fromJson<int>(json['takenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uri': serializer.toJson<String>(uri),
+      'kind': serializer.toJson<String>(kind),
+      'takenAt': serializer.toJson<int>(takenAt),
+    };
+  }
+
+  LinkedGrant copyWith({String? uri, String? kind, int? takenAt}) =>
+      LinkedGrant(
+        uri: uri ?? this.uri,
+        kind: kind ?? this.kind,
+        takenAt: takenAt ?? this.takenAt,
+      );
+  LinkedGrant copyWithCompanion(LinkedGrantsCompanion data) {
+    return LinkedGrant(
+      uri: data.uri.present ? data.uri.value : this.uri,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      takenAt: data.takenAt.present ? data.takenAt.value : this.takenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LinkedGrant(')
+          ..write('uri: $uri, ')
+          ..write('kind: $kind, ')
+          ..write('takenAt: $takenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(uri, kind, takenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LinkedGrant &&
+          other.uri == this.uri &&
+          other.kind == this.kind &&
+          other.takenAt == this.takenAt);
+}
+
+class LinkedGrantsCompanion extends UpdateCompanion<LinkedGrant> {
+  final Value<String> uri;
+  final Value<String> kind;
+  final Value<int> takenAt;
+  final Value<int> rowid;
+  const LinkedGrantsCompanion({
+    this.uri = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.takenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LinkedGrantsCompanion.insert({
+    required String uri,
+    required String kind,
+    required int takenAt,
+    this.rowid = const Value.absent(),
+  }) : uri = Value(uri),
+       kind = Value(kind),
+       takenAt = Value(takenAt);
+  static Insertable<LinkedGrant> custom({
+    Expression<String>? uri,
+    Expression<String>? kind,
+    Expression<int>? takenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uri != null) 'uri': uri,
+      if (kind != null) 'kind': kind,
+      if (takenAt != null) 'taken_at': takenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LinkedGrantsCompanion copyWith({
+    Value<String>? uri,
+    Value<String>? kind,
+    Value<int>? takenAt,
+    Value<int>? rowid,
+  }) {
+    return LinkedGrantsCompanion(
+      uri: uri ?? this.uri,
+      kind: kind ?? this.kind,
+      takenAt: takenAt ?? this.takenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uri.present) {
+      map['uri'] = Variable<String>(uri.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (takenAt.present) {
+      map['taken_at'] = Variable<int>(takenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LinkedGrantsCompanion(')
+          ..write('uri: $uri, ')
+          ..write('kind: $kind, ')
+          ..write('takenAt: $takenAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2320,6 +2817,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
   late final $ItemsTable items = $ItemsTable(this);
   late final $BookPartsTable bookParts = $BookPartsTable(this);
+  late final $LinkedGrantsTable linkedGrants = $LinkedGrantsTable(this);
   late final $ChaptersTable chapters = $ChaptersTable(this);
   late final $ProgressTable progress = $ProgressTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
@@ -2358,6 +2856,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     items,
     bookParts,
+    linkedGrants,
     chapters,
     progress,
     settings,
@@ -3146,6 +3645,10 @@ typedef $$BookPartsTableCreateCompanionBuilder = BookPartsCompanion Function({
   required String relativePath,
   Value<int> durationMs,
   Value<int> sizeBytes,
+  Value<String?> documentUri,
+  Value<String?> grantUri,
+  Value<String?> displayName,
+  Value<int?> modifiedAtMs,
   Value<int> rowid,
 });
 typedef $$BookPartsTableUpdateCompanionBuilder = BookPartsCompanion Function({
@@ -3155,6 +3658,10 @@ typedef $$BookPartsTableUpdateCompanionBuilder = BookPartsCompanion Function({
   Value<String> relativePath,
   Value<int> durationMs,
   Value<int> sizeBytes,
+  Value<String?> documentUri,
+  Value<String?> grantUri,
+  Value<String?> displayName,
+  Value<int?> modifiedAtMs,
   Value<int> rowid,
 });
 
@@ -3211,6 +3718,26 @@ class $$BookPartsTableFilterComposer
 
   ColumnFilters<int> get sizeBytes => $composableBuilder(
     column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get documentUri => $composableBuilder(
+    column: $table.documentUri,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get grantUri => $composableBuilder(
+    column: $table.grantUri,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get modifiedAtMs => $composableBuilder(
+    column: $table.modifiedAtMs,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3272,6 +3799,26 @@ class $$BookPartsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get documentUri => $composableBuilder(
+    column: $table.documentUri,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get grantUri => $composableBuilder(
+    column: $table.grantUri,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get modifiedAtMs => $composableBuilder(
+    column: $table.modifiedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ItemsTableOrderingComposer get bookId {
     final $$ItemsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3323,6 +3870,24 @@ class $$BookPartsTableAnnotationComposer
 
   GeneratedColumn<int> get sizeBytes =>
       $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get documentUri => $composableBuilder(
+    column: $table.documentUri,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get grantUri =>
+      $composableBuilder(column: $table.grantUri, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get modifiedAtMs => $composableBuilder(
+    column: $table.modifiedAtMs,
+    builder: (column) => column,
+  );
 
   $$ItemsTableAnnotationComposer get bookId {
     final $$ItemsTableAnnotationComposer composer = $composerBuilder(
@@ -3382,6 +3947,10 @@ class $$BookPartsTableTableManager
                 Value<String> relativePath = const Value.absent(),
                 Value<int> durationMs = const Value.absent(),
                 Value<int> sizeBytes = const Value.absent(),
+                Value<String?> documentUri = const Value.absent(),
+                Value<String?> grantUri = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<int?> modifiedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BookPartsCompanion(
                 id: id,
@@ -3390,6 +3959,10 @@ class $$BookPartsTableTableManager
                 relativePath: relativePath,
                 durationMs: durationMs,
                 sizeBytes: sizeBytes,
+                documentUri: documentUri,
+                grantUri: grantUri,
+                displayName: displayName,
+                modifiedAtMs: modifiedAtMs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3400,6 +3973,10 @@ class $$BookPartsTableTableManager
                 required String relativePath,
                 Value<int> durationMs = const Value.absent(),
                 Value<int> sizeBytes = const Value.absent(),
+                Value<String?> documentUri = const Value.absent(),
+                Value<String?> grantUri = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<int?> modifiedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BookPartsCompanion.insert(
                 id: id,
@@ -3408,6 +3985,10 @@ class $$BookPartsTableTableManager
                 relativePath: relativePath,
                 durationMs: durationMs,
                 sizeBytes: sizeBytes,
+                documentUri: documentUri,
+                grantUri: grantUri,
+                displayName: displayName,
+                modifiedAtMs: modifiedAtMs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3474,6 +4055,179 @@ typedef $$BookPartsTableProcessedTableManager =
       (BookPart, $$BookPartsTableReferences),
       BookPart,
       PrefetchHooks Function({bool bookId})
+    >;
+typedef $$LinkedGrantsTableCreateCompanionBuilder =
+    LinkedGrantsCompanion Function({
+      required String uri,
+      required String kind,
+      required int takenAt,
+      Value<int> rowid,
+    });
+typedef $$LinkedGrantsTableUpdateCompanionBuilder =
+    LinkedGrantsCompanion Function({
+      Value<String> uri,
+      Value<String> kind,
+      Value<int> takenAt,
+      Value<int> rowid,
+    });
+
+class $$LinkedGrantsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $LinkedGrantsTable> {
+  $$LinkedGrantsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uri => $composableBuilder(
+    column: $table.uri,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get takenAt => $composableBuilder(
+    column: $table.takenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LinkedGrantsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $LinkedGrantsTable> {
+  $$LinkedGrantsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uri => $composableBuilder(
+    column: $table.uri,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get takenAt => $composableBuilder(
+    column: $table.takenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LinkedGrantsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $LinkedGrantsTable> {
+  $$LinkedGrantsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uri =>
+      $composableBuilder(column: $table.uri, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get takenAt =>
+      $composableBuilder(column: $table.takenAt, builder: (column) => column);
+}
+
+class $$LinkedGrantsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $LinkedGrantsTable,
+          LinkedGrant,
+          $$LinkedGrantsTableFilterComposer,
+          $$LinkedGrantsTableOrderingComposer,
+          $$LinkedGrantsTableAnnotationComposer,
+          $$LinkedGrantsTableCreateCompanionBuilder,
+          $$LinkedGrantsTableUpdateCompanionBuilder,
+          (
+            LinkedGrant,
+            BaseReferences<_$LibraryDatabase, $LinkedGrantsTable, LinkedGrant>,
+          ),
+          LinkedGrant,
+          PrefetchHooks Function()
+        > {
+  $$LinkedGrantsTableTableManager(
+    _$LibraryDatabase db,
+    $LinkedGrantsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LinkedGrantsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LinkedGrantsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LinkedGrantsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uri = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> takenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LinkedGrantsCompanion(
+                uri: uri,
+                kind: kind,
+                takenAt: takenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uri,
+                required String kind,
+                required int takenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LinkedGrantsCompanion.insert(
+                uri: uri,
+                kind: kind,
+                takenAt: takenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LinkedGrantsTable, LinkedGrant>(table),
+                  BaseReferences<
+                    _$LibraryDatabase,
+                    $LinkedGrantsTable,
+                    LinkedGrant
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LinkedGrantsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $LinkedGrantsTable,
+      LinkedGrant,
+      $$LinkedGrantsTableFilterComposer,
+      $$LinkedGrantsTableOrderingComposer,
+      $$LinkedGrantsTableAnnotationComposer,
+      $$LinkedGrantsTableCreateCompanionBuilder,
+      $$LinkedGrantsTableUpdateCompanionBuilder,
+      (
+        LinkedGrant,
+        BaseReferences<_$LibraryDatabase, $LinkedGrantsTable, LinkedGrant>,
+      ),
+      LinkedGrant,
+      PrefetchHooks Function()
     >;
 typedef $$ChaptersTableCreateCompanionBuilder = ChaptersCompanion Function({
   required String id,
@@ -4312,6 +5066,8 @@ class $LibraryDatabaseManager {
       $$ItemsTableTableManager(_db, _db.items);
   $$BookPartsTableTableManager get bookParts =>
       $$BookPartsTableTableManager(_db, _db.bookParts);
+  $$LinkedGrantsTableTableManager get linkedGrants =>
+      $$LinkedGrantsTableTableManager(_db, _db.linkedGrants);
   $$ChaptersTableTableManager get chapters =>
       $$ChaptersTableTableManager(_db, _db.chapters);
   $$ProgressTableTableManager get progress =>
