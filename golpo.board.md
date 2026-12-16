@@ -272,6 +272,8 @@ agents:
   lib-223: { model: sonnet, role: builder }
   lib-221: { model: opus, role: builder }
   lib-320: { model: sonnet, role: builder }
+  lib-222: { model: sonnet, role: builder }
+  lib-224: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12022,15 +12024,18 @@ Log:
 - 2026-12-16T15:08:11Z lib-221: done
 
 ### LIB-222 Link picked files on Android: pickFiles with FilePickerAndroidOptions (lifetime grant, copyToCache false, FileType.any), post-pick persisted-grant check, linked sources for CoreLibraryImporter, progress sheet linked stages without a copy step (design L1, L10)
-status: backlog
+status: doing
+agent: lib-222
+lease: 2026-12-16T15:54:18Z
 depends: LIB-221
 group: add-library
 priority: urgent
-updated: 2026-12-15T22:40:49Z
+updated: 2026-12-16T15:09:18Z
 
 Log:
 - 2026-12-15T22:40:24Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.22; model: sonnet; verify: `cd app && fvm flutter test test/features/library` passes and `make bdd` lists "Progress for a linked import" as passed; also make check passes; scenarios already written @wip @LIB-222 (plan commit lib-plan)
+- 2026-12-16T15:09:18Z lib-222: claimed
 
 ### LIB-223 Play linked files: LibraryBookSource gives the document URI as location and checks it with DocumentAccess.stat; revoked or gone is a missing file; a load error on a linked part reports the book missing (design L6)
 status: doing
@@ -12061,15 +12066,18 @@ Log:
 - 2026-12-16T14:49:24Z lib-320: claimed
 
 ### LIB-224 Link folders in core: DocumentTreeLister over DocumentAccess.listTree and FolderImporter linking every part under the folder's one tree grant, cover read through the descriptor reader, grant released when no audio is found (design L8)
-status: backlog
+status: doing
+agent: lib-224
+lease: 2026-12-16T15:54:57Z
 depends: LIB-221
 group: add-library
 priority: urgent
-updated: 2026-12-15T22:40:49Z
+updated: 2026-12-16T15:09:57Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.24; model: sonnet; verify: `make bdd` lists "Folder is linked in place" as passed and `cd packages/golpo_core && fvm dart test test/library` passes; also make check passes; scenarios already written @wip @LIB-224 (plan commit lib-plan)
+- 2026-12-16T15:09:57Z lib-224: claimed
 
 ### LIB-225 Offer Files and Folder in Add books on Android: labelled 44 pt choices in a sheet that scrolls in landscape and at 200% text, canPickFolder true on Android, pickDirectory with a persisted tree grant into the folder link import (design L8)
 status: backlog
