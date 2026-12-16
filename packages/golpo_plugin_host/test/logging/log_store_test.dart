@@ -117,6 +117,7 @@ void main() {
       'plugin_bundled_seeded',
       'plugin_credit_ledger',
       'plugin_credit_alerts',
+      'plugin_settings',
     ]);
     expect(registry.features.single.backupSections, isEmpty);
   });

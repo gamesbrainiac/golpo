@@ -52,6 +52,7 @@ export 'src/runtime/worker_protocol.dart' show SandboxLimits;
 export 'src/services/address_policy.dart';
 export 'src/services/host_api.dart';
 export 'src/services/host_service_router.dart';
+export 'src/services/library_plugin_settings_store.dart';
 export 'src/services/plugin_cookie_jar.dart'
     show
         CapturedCookie,

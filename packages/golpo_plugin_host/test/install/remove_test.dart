@@ -72,6 +72,20 @@ Map<String, Object?> _overrides(String id) => {
   },
 };
 
+/// The one setting every plugin of these tests declares.
+List<SettingField>? _declared(String pluginId) => [
+  SettingField(
+    key: 'quality',
+    label: 'Quality',
+    type: SettingType.enumeration,
+    defaultValue: 'high',
+    options: const [
+      SettingOption(value: 'high', label: 'High'),
+      SettingOption(value: 'low', label: 'Low'),
+    ],
+  ),
+];
+
 /// One persistent world: what survives an app restart.
 final class _World {
   _World._(
@@ -95,7 +109,7 @@ final class _World {
       root,
       db,
       InMemorySecureKeyValueStore(),
-      InMemoryPluginSettingsStore(),
+      LibraryPluginSettingsStore(db, declarations: _declared),
       InMemoryProgressSyncState(),
     );
   }
@@ -104,7 +118,7 @@ final class _World {
   final Directory root;
   final LibraryDatabase db;
   final InMemorySecureKeyValueStore keychain;
-  final InMemoryPluginSettingsStore settings;
+  final LibraryPluginSettingsStore settings;
   final InMemoryProgressSyncState sync;
 
   Future<void> close() async {
@@ -237,7 +251,7 @@ final class _Process {
       ],
     );
     await cookies.jarFor(id).flush();
-    world.settings.set(id, 'quality', 'high');
+    await world.settings.set(id, 'quality', 'high');
     await world.sync.save(id, const ProgressSyncRecord(deferred: true));
     await credits.observe(
       id,
@@ -901,6 +915,7 @@ void main() {
         'plugin_key_pins',
         'plugin_kv',
         'plugin_logs',
+        'plugin_settings',
       };
       // The one documented exception: the bundled-seeding marker records
       // that a bundled plugin was seeded once, so a REMOVED bundled plugin

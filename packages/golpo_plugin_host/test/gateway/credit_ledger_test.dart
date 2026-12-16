@@ -465,7 +465,7 @@ void main() {
       expect(pluginCreditLedgerStepName, 'plugin_m0009_credit_ledger');
       expect(steps[index].toVersion, 9);
       expect(steps[index - 1].toVersion, 8);
-      expect(index, steps.length - 1);
+      expect(index, lessThan(steps.length));
       for (final step in steps.take(index)) {
         await step.apply(_Ctx(fresh));
       }

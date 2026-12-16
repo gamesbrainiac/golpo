@@ -9,6 +9,8 @@ import '../gateway/credit_ledger.dart'
     show createCreditAlertsTableSql, createCreditLedgerTableSql;
 import '../install/bundled_plugins.dart' show createBundledSeededTableSql;
 import '../install/installed_plugins.dart' show createPluginInstallsTableSql;
+import '../services/library_plugin_settings_store.dart'
+    show createPluginSettingsTableSql;
 import '../trust/plugin_locks.dart' show addRevocationLockColumnsSql;
 import '../trust/revocation_service.dart' show createRevocationStateTableSql;
 import '../trust/trust_store.dart' show createKeyPinsTableSql;
@@ -66,6 +68,13 @@ const String pluginCreditLedgerStepName = 'plugin_m0009_credit_ledger';
 /// The feature version whose step creates the credit ledger tables.
 const int pluginCreditLedgerVersion = 9;
 
+/// Name of the step that creates `plugin_settings` (feature version 10), the
+/// user's setting values (`LibraryPluginSettingsStore`).
+const String pluginSettingsStepName = 'plugin_m0010_settings';
+
+/// The feature version whose step creates `plugin_settings`.
+const int pluginSettingsVersion = 10;
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -109,6 +118,7 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
     'plugin_bundled_seeded',
     'plugin_credit_ledger',
     'plugin_credit_alerts',
+    'plugin_settings',
   ],
   steps: [
     LibraryMigrationStep(
@@ -210,6 +220,11 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
         await db.execute(createCreditLedgerTableSql);
         await db.execute(createCreditAlertsTableSql);
       },
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginSettingsVersion,
+      name: pluginSettingsStepName,
+      apply: (db) => db.execute(createPluginSettingsTableSql),
     ),
   ],
 );
