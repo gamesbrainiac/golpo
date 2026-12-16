@@ -41,6 +41,7 @@ Future<LibraryBook> _createLinkedBook(ScenarioContext ctx, String name) async {
   final book = await LibraryWorld.of(ctx).repo.createBook(
     NewBook(
       title: name.split('.').first,
+      contentHash: 'test-hash-of-$name',
       files: [
         NewBookFile(
           relativePath: name,

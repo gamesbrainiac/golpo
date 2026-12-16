@@ -96,6 +96,7 @@ void registerLibraryBackupSteps(StepRegistry registry) {
           expect(file['displayName'], args[0]);
           expect(file['sizeBytes'], part.sizeBytes);
           expect(file['modifiedAtMs'], link.modifiedAt.millisecondsSinceEpoch);
+          expect(stored.book.contentHash, isNotNull);
           expect(book['contentHash'], stored.book.contentHash);
         } finally {
           await w.dispose();
