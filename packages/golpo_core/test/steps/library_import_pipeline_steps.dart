@@ -17,6 +17,7 @@ import 'package:test/test.dart';
 import '../bdd/runner.dart' show findRepoRoot;
 import '../support/fake_metadata_reader.dart';
 import '../support/import_test_file_systems.dart';
+import 'library_link_import_steps.dart';
 import 'library_repository_world.dart';
 import 'registry.dart';
 
@@ -221,6 +222,8 @@ void registerLibraryImportPipelineSteps(StepRegistry registry) {
   });
 
   registry.define('the user cancels during the third file', (ctx, args) async {
+    final link = LinkWorld.maybeOf(ctx);
+    if (link != null) return link.cancelDuringThird(ctx);
     final w = ImportWorld.of(ctx);
     await (ctx['reachedThird']! as Completer<void>).future;
     expect(
@@ -234,6 +237,8 @@ void registerLibraryImportPipelineSteps(StepRegistry registry) {
   });
 
   registry.define('the remaining files are not imported', (ctx, args) async {
+    final link = LinkWorld.maybeOf(ctx);
+    if (link != null) return link.expectRemainingNotImported();
     final w = ImportWorld.of(ctx);
     expect(w.outcomes, hasLength(3));
     expect(w.outcomes[2], isA<ImportCancelled>());
@@ -265,8 +270,10 @@ void registerLibraryImportPipelineSteps(StepRegistry registry) {
   });
 
   registry.define('the first {int} books remain', (ctx, args) async {
-    final w = ImportWorld.of(ctx);
     final n = args[0]! as int;
+    final link = LinkWorld.maybeOf(ctx);
+    if (link != null) return link.expectFirstBooksRemain(n);
+    final w = ImportWorld.of(ctx);
     final items = await w.library.repo.listChildren(null);
     expect(
       [for (final i in items) i.title],

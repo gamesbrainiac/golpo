@@ -130,6 +130,7 @@ class DriftLibraryRepository implements LibraryRepository {
             ),
           );
     }
+    await _recordGrants(book.files);
     await _step('files-inserted');
     for (var i = 0; i < book.chapters.length; i++) {
       final chapter = book.chapters[i];
@@ -260,6 +261,7 @@ class DriftLibraryRepository implements LibraryRepository {
             ),
           );
     }
+    await _recordGrants(files);
     for (var i = 0; i < chapters.length; i++) {
       final chapter = chapters[i];
       await _db
@@ -757,6 +759,36 @@ class DriftLibraryRepository implements LibraryRepository {
   Future<void> _closeUp(String? parentId) async => _writeOrder(parentId, [
     for (final r in await _childrenQuery(parentId).get()) r.id,
   ]);
+
+  /// Records in `linked_grants` the grant of every linked file in [files]
+  /// (design L4): `document` when the grant is the document's own, `tree`
+  /// when it covers a folder. A grant already recorded keeps its row.
+  Future<void> _recordGrants(List<NewBookFile> files) async {
+    for (final link in [for (final f in files) ?f.link]) {
+      await _db
+          .into(_db.linkedGrants)
+          .insert(
+            LinkedGrantsCompanion.insert(
+              uri: link.grantUri,
+              kind: link.grantUri == link.documentUri ? 'document' : 'tree',
+              takenAt: _now().millisecondsSinceEpoch,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+    }
+  }
+
+  @override
+  Future<Set<String>> referencedGrantUris() async {
+    final rows = await _db
+        .customSelect(
+          'SELECT DISTINCT grant_uri FROM book_parts '
+          'WHERE grant_uri IS NOT NULL',
+          readsFrom: {_db.bookParts},
+        )
+        .get();
+    return {for (final r in rows) r.read<String>('grant_uri')};
+  }
 
   /// Ids among [bookIds] that have at least one linked part.
   Future<Set<String>> _linkedAmong(List<String> bookIds) async {

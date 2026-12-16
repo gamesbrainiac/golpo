@@ -15,13 +15,6 @@ void _pending(StepRegistry registry, String pattern) {
 /// Registers the pending link-in-place steps.
 void registerLibraryLinkSteps(StepRegistry registry) {
   const patterns = [
-    'the picker returns the linked document {string}',
-    'the linked documents are imported',
-    'a book titled {string} is added whose file is the document {string}',
-    'no audio is written to Golpo\'s storage',
-    'the library is reopened',
-    'Golpo holds read access to the document {string}',
-    'the book {string} is still linked to the document {string}',
     'the library holds a book linked to the document {string}',
     'the book {string} is opened for playback',
     'the player receives the document reference of {string}',
@@ -31,8 +24,6 @@ void registerLibraryLinkSteps(StepRegistry registry) {
     'a 1 GB m4b on the Galaxy Tab S8',
     'the user picks it with {string}',
     'the book is in the library within {int} seconds of the picker closing',
-    'a batch of {int} linked documents is importing',
-    'the access taken for the cancelled documents is released',
     'the picker returns the cloud document {string} that cannot be read in place',
     'a book titled {string} is added whose audio is a copy in Golpo\'s storage',
     'the summary says {string} was copied',

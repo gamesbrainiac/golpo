@@ -156,6 +156,11 @@ abstract interface class LibraryRepository {
   /// the siblings close up. Progress, files and chapters cascade.
   Future<void> delete(String id);
 
+  /// Every grant URI that at least one book part refers to (add-library
+  /// design L2, L5): a grant outside this set covers no book, so it may be
+  /// released.
+  Future<Set<String>> referencedGrantUris();
+
   /// What [delete] of [id] would remove: the books at or below it (a book is
   /// its own only entry) and the folders below it, not counting [id] itself.
   /// Empty (`exists` false) for an unknown id. Read only; the confirmation

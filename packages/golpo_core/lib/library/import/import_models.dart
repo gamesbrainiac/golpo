@@ -5,10 +5,52 @@ import '../metadata_reader.dart';
 import '../models.dart';
 import 'chunked_copy.dart';
 
+/// A document the user picked, to be linked in place rather than copied
+/// (add-library design L1, L3, L4): read through a descriptor from
+/// `DocumentAccess.open`, never written to Golpo's storage.
+final class LinkedSource {
+  const LinkedSource({
+    required this.documentUri,
+    required this.displayName,
+    required this.grantUri,
+    this.sizeBytes,
+    this.modifiedAtMs,
+    this.displayPath,
+  });
+
+  /// The document reference (Android document URI).
+  final String documentUri;
+
+  /// The file name the provider shows; the format comes from its extension.
+  final String displayName;
+
+  /// The persisted grant that covers [documentUri]: the document itself for
+  /// a picked file, the tree for a folder part.
+  final String grantUri;
+
+  /// Size the picker reported, if any; the pipeline uses the size
+  /// `DocumentAccess.stat` reports at import time.
+  final int? sizeBytes;
+
+  /// Last-modified time the picker reported (epoch milliseconds), if any.
+  final int? modifiedAtMs;
+
+  /// The part's display path inside its link (`Disc 1/01.mp3` below a tree);
+  /// [displayName] when null.
+  final String? displayPath;
+
+  @override
+  String toString() => 'LinkedSource($displayName)';
+}
+
 /// One book to import from one or more source files.
+///
+/// The sources are either [sourcePaths] (files copied into Golpo's storage)
+/// or [linkedSources] (documents linked in place), never both.
 final class ImportRequest {
   ImportRequest({
-    required List<String> sourcePaths,
+    List<String> sourcePaths = const [],
+    List<LinkedSource> linkedSources = const [],
     this.bookId,
     this.idempotencyKey,
     this.parentId,
@@ -16,7 +58,37 @@ final class ImportRequest {
     this.sourceId,
     this.sourceUrl,
     this.coverFilePath,
-  }) : sourcePaths = List.unmodifiable(sourcePaths);
+  }) : sourcePaths = List.unmodifiable(sourcePaths),
+       linkedSources = List.unmodifiable(linkedSources);
+
+  /// The documents to link, in play order (design L1). Each source's key in
+  /// failures (`ImportFailure.sourcePath`) and `ImportedFile.sourcePath` is
+  /// its [LinkedSource.documentUri].
+  final List<LinkedSource> linkedSources;
+
+  /// Whether this request links documents instead of copying files.
+  bool get isLinked => linkedSources.isNotEmpty;
+
+  /// Number of sources, linked or not.
+  int get sourceCount => sourcePaths.length + linkedSources.length;
+
+  /// The name to show for the source whose key is [source] (a path or a
+  /// document URI): a linked document's display name, else the path's base
+  /// name.
+  String displayNameOf(String source) {
+    for (final l in linkedSources) {
+      if (l.documentUri == source) return l.displayName;
+    }
+    final i = source.lastIndexOf(RegExp(r'[/\\]'));
+    return i < 0 ? source : source.substring(i + 1);
+  }
+
+  /// The name of the first source, or '' when there is none.
+  String get firstDisplayName => linkedSources.isNotEmpty
+      ? linkedSources.first.displayName
+      : sourcePaths.isEmpty
+      ? ''
+      : displayNameOf(sourcePaths.first);
 
   /// An image file (JPEG or PNG) to use as the cover when none of the audio
   /// files carries one. It is re-encoded to the bounded size and stored
@@ -24,7 +96,7 @@ final class ImportRequest {
   /// or unreadable image is ignored: the book then has no cover.
   final String? coverFilePath;
 
-  /// Absolute paths of the audio files, in play order.
+  /// Absolute paths of the audio files to copy, in play order.
   final List<String> sourcePaths;
 
   /// Pre-assigned book id (the download manager assigns it at enqueue); a new
@@ -143,13 +215,33 @@ final class ImportedFile {
     required this.contentHash,
     required this.metadata,
     required this.copy,
+    this.link,
+    this._sizeBytes,
   });
 
-  /// Where it came from.
+  /// Where it came from (a path, or a linked document's URI).
   final String sourcePath;
 
-  /// Where it is now, relative to the storage root.
+  /// Where it is now, relative to the storage root; for a linked file, its
+  /// display path inside the link (nothing was written to the storage).
   final String relativePath;
+
+  /// The document the file stays linked to, or null for a copied file.
+  final LinkedLocation? link;
+
+  final int? _sizeBytes;
+
+  /// Size of the file in bytes: the linked document's size, else
+  /// `copy.bytes`.
+  int get sizeBytes => _sizeBytes ?? copy.bytes;
+
+  /// The file's name as the user knows it.
+  String get fileName {
+    final l = link;
+    if (l != null) return l.displayName;
+    final i = sourcePath.lastIndexOf(RegExp(r'[/\\]'));
+    return i < 0 ? sourcePath : sourcePath.substring(i + 1);
+  }
 
   /// Its partial content hash.
   final String contentHash;
@@ -157,7 +249,8 @@ final class ImportedFile {
   /// What the metadata reader found.
   final AudioMetadata metadata;
 
-  /// How the copy went (proves the chunked, bounded copy).
+  /// How the copy went (proves the chunked, bounded copy); all zero for a
+  /// linked file, which is never copied.
   final CopyStats copy;
 }
 
