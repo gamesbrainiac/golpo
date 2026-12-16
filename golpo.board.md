@@ -12219,18 +12219,19 @@ Log:
 - 2026-12-16T15:43:04Z plg-801: done
 
 ### PLG-802 Add plugin feature versions 11 (plugin_suspensions, a Drift SuspensionStore for reasons that survive a restart) and 12 (plugin_account_cache, a Drift PluginAccountCache keeping the last known summary and its time), both wiped by (full text in tasks.md 8.2)
-status: doing
+status: done
 agent: plg-802
-lease: 2026-12-16T16:38:38Z
 depends: PLG-801
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:53:38Z
+updated: 2026-12-16T16:14:27Z
 
 Log:
 - 2026-12-16T15:18:06Z lead: added by lead
 - 2026-12-16T15:18:06Z lead: OpenSpec add-plugin-runtime tasks.md 8.2; model: sonnet; verify: cd packages/golpo_plugin_host && dart test test/runtime/suspension_store_test.dart test/gateway/account_cache_store_test.dart test/logging/plugin_feature_migration_test.dart and `make bdd` lists "Credit suspension survives a restart" as passed; also make check passes; scenarios already written @wip @PLG-802 by the plan commit (plg-plan)
 - 2026-12-16T15:53:38Z plg-802: claimed
+- 2026-12-16T16:14:27Z plg-802: plugin versions 11 (plugin_suspensions) and 12 (plugin_account_cache), Drift stores, removal wipe, migration tests, credit suspension scenario green
+- 2026-12-16T16:14:27Z plg-802: done
 
 ### PLG-803 Add the per-plugin host services directory lib/src/services/host_services_directory.dart: a HostDispatcher routing on the verified plugin id, building each plugin's fetch service and cookie hooks from its install record on first (full text in tasks.md 8.3)
 status: done
