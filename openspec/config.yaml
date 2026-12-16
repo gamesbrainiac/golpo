@@ -276,7 +276,7 @@ context: |
   - Golpo asks for the Android Nearby devices (Bluetooth) permission the first time the
     "Play on" picker opens, with a one-line reason first, so that a tap on a row moves the
     sound directly. When the listener declines, the picker falls back to the system output
-    switcher. This part of the permissions work is pulled forward as add-playback task 7.20;
+    switcher. This part of the permissions work is pulled forward as add-playback task 7.21;
     the Cast, local network and iOS parts stay in 7.13.
   - On the owner's tablet, moving from Bluetooth to the speaker in the system's own panel
     kept the book playing, so no task exists for that case.

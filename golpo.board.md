@@ -4173,7 +4173,7 @@ depends: PLY-709, PLY-717
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T21:40:00Z
+updated: 2026-12-16T21:40:16Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.20. Model tier: sonnet.
 
@@ -4183,6 +4183,7 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:00Z lead: model: sonnet; verify: cd app && flutter test --tags audio-output (new permission scenarios green, manifest assertion test, no prompt at first launch) and flutter build apk --debug; owner-run: tablet, Bluetooth playing, choose this device in Play on, sound moves in one tap without pausing. Full line: add-playback tasks.md 7.20.
+- 2026-12-16T21:40:16Z lead: CORRECTION: the previous log line by lead was written to this task by mistake. It belongs to PLY-721 (Nearby devices permission, tasks.md 7.21). This task is unchanged.
 
 ## add-plugin-runtime
 
@@ -12610,4 +12611,15 @@ Log:
 - 2026-12-16T20:59:26Z plg-811: claimed
 - 2026-12-16T21:22:00Z plg-811: heartbeat
 - 2026-12-16T21:34:42Z plg-811: heartbeat
+
+### PLY-721 Ask for the Android Nearby devices permission on first opening Play on, so a row tap moves playback directly; system switcher fallback when declined (add-playback 7.21)
+status: backlog
+depends: PLY-718
+group: add-playback
+priority: high
+updated: 2026-12-16T21:40:17Z
+
+Log:
+- 2026-12-16T21:40:16Z lead: added by lead
+- 2026-12-16T21:40:17Z lead: model: sonnet; verify: cd app && flutter test --tags audio-output (new permission scenarios green, manifest assertion test, no prompt at first launch) and flutter build apk --debug; owner-run: tablet, Bluetooth playing, choose this device in Play on, sound moves in one tap without pausing. Full line: add-playback tasks.md 7.21.
 
