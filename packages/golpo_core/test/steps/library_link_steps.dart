@@ -4,10 +4,16 @@
 /// the task named by the scenario's `@wip` tag implements it.
 library;
 
+import 'dart:io';
+
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library/testing.dart';
+import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
 
+import '../bdd/runner.dart' show findRepoRoot;
+import '../support/sparse_linked_fixture.dart';
+import 'library_link_import_steps.dart' show LinkWorld, linkedDocumentUri;
 import 'library_repository_world.dart';
 import 'registry.dart';
 
@@ -168,10 +174,9 @@ void registerLibraryLinkSteps(StepRegistry registry) {
       }
     });
 
+  _registerBoundSteps(registry);
+
   const patterns = [
-    'the picker returns a linked 1 GB m4b with title, author, cover and chapters',
-    'the book\'s title, author, cover, chapters and content hash are stored',
-    'less than {int} MB of the document is read',
     'a 1 GB m4b on the Galaxy Tab S8',
     'the user picks it with {string}',
     'the book is in the library within {int} seconds of the picker closing',
@@ -194,4 +199,89 @@ void registerLibraryLinkSteps(StepRegistry registry) {
   for (final pattern in patterns) {
     _pending(registry, pattern);
   }
+}
+
+const _boundKey = 'linkBound';
+
+/// State of the "reads only what it needs" scenario.
+final class _Bound {
+  _Bound(this.sys, this.expected, this.fixture);
+
+  final CountingFdSyscalls sys;
+  final AudioMetadata expected;
+  final File fixture;
+}
+
+/// The 1 GB linked-import bound (design L10, task 2.29): a sparse file read
+/// through the real fd reader with every `pread` counted.
+void _registerBoundSteps(StepRegistry registry) {
+  registry
+    ..define(
+      'the picker returns a linked 1 GB m4b with title, author, cover and '
+      'chapters',
+      (ctx, args) async {
+        final source =
+            '${findRepoRoot().path}/packages/golpo_core/test/fixtures/audio/'
+            'chapters.m4b';
+        final tmp = Directory.systemTemp.createTempSync('golpo_sparse_');
+        addTearDown(() => tmp.deleteSync(recursive: true));
+        final file = File('${tmp.path}/story.m4b');
+        writeSparseM4b(source, file.path);
+        final expected = await const TagMetadataReader().read(source);
+        expect(expected.cover, isNotNull);
+        expect(expected.chapters, isNotEmpty);
+        expect(expected.author, isNotNull);
+        final sys = CountingFdSyscalls();
+        final w = LinkWorld.of(ctx);
+        final uri = linkedDocumentUri('story.m4b');
+        w
+          ..accessOverride = FileDocumentAccess(uri, file.path)
+          // In-process, so the counter sees every read.
+          ..readerOverride = FdLinkedDocumentReader(
+            metadataInIsolate: false,
+            syscalls: sys,
+          );
+        w.picked.add(
+          LinkedSource(
+            documentUri: uri,
+            displayName: 'story.m4b',
+            grantUri: uri,
+            sizeBytes: sparseFixtureBytes,
+          ),
+        );
+        ctx.state[_boundKey] = _Bound(sys, expected, file);
+      },
+    )
+    ..define(
+      "the book's title, author, cover, chapters and content hash are stored",
+      (ctx, args) async {
+        final w = LinkWorld.of(ctx);
+        final bound = ctx.state[_boundKey]! as _Bound;
+        expect(w.import.summary!.imported, hasLength(1));
+        final expected = bound.expected;
+        final details = await w.book(expected.title!);
+        expect(details.book.isLinked, isTrue);
+        expect((w.accessOverride! as FileDocumentAccess).openFds, isEmpty);
+        expect(details.book.author, expected.author);
+        expect(details.book.contentHash, startsWith('v1:'));
+        expect(details.chapters, hasLength(expected.chapters.length));
+        final cover = details.book.coverPath;
+        expect(cover, isNotNull);
+        expect(File('${w.import.diskRoot}/$cover').existsSync(), isTrue);
+        expect(details.files.single.sizeBytes, sparseFixtureBytes);
+        // Nothing but the cover (and the database) was written; no audio.
+        expect(w.audioInStorage(), isEmpty);
+        expect(w.import.booksTree().where((p) => p.endsWith('.m4b')), isEmpty);
+        expect(bytesUnder(w.import.diskRoot), lessThan(2 * 1024 * 1024));
+      },
+    )
+    ..define('less than {int} MB of the document is read', (ctx, args) {
+      final sys = (ctx.state[_boundKey]! as _Bound).sys;
+      final limit = (args[0]! as int) * 1024 * 1024;
+      stdout.writeln(
+        'linked import read ${sys.bytesRead} bytes in ${sys.calls} preads',
+      );
+      expect(sys.calls, greaterThan(0), reason: 'the reads were counted');
+      expect(sys.bytesRead, lessThan(limit));
+    });
 }

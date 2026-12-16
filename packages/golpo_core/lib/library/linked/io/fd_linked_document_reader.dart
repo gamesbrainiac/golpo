@@ -21,14 +21,23 @@ import 'fd_reader.dart';
 /// a descriptor is valid in every isolate of the process, so only the
 /// number crosses.
 final class FdLinkedDocumentReader implements LinkedDocumentReader {
-  const FdLinkedDocumentReader({this.metadataInIsolate = true});
+  const FdLinkedDocumentReader({this.metadataInIsolate = true, this.syscalls});
+
+  /// The system calls the readers make; null is libc. Tests pass a counting
+  /// wrapper (with [metadataInIsolate] false, so the count is in-process).
+  final FdSyscalls? syscalls;
 
   /// Whether [readMetadata] runs in its own isolate.
   final bool metadataInIsolate;
 
   @override
   ChunkReader chunks(String uri, OpenedDocument document) => _OwningChunkReader(
-    FdReader(document.fd, length: document.sizeBytes, label: uri),
+    FdReader(
+      document.fd,
+      length: document.sizeBytes,
+      label: uri,
+      syscalls: syscalls,
+    ),
   );
 
   @override
@@ -39,10 +48,11 @@ final class FdLinkedDocumentReader implements LinkedDocumentReader {
   ) async {
     final fd = document.fd;
     final length = document.sizeBytes;
+    final sys = syscalls;
     AudioMetadata read() {
       final FdReader reader;
       try {
-        reader = FdReader(fd, length: length, label: uri);
+        reader = FdReader(fd, length: length, label: uri, syscalls: sys);
       } on FdReadException catch (e) {
         throw MetadataReadException(MetadataReadErrorKind.corruptFile, '$e');
       }

@@ -22,7 +22,6 @@ Feature: Local imports are linked in place
     When the book "story" is opened for playback
     Then the player receives the document reference of "story.m4b"
 
-  @wip @LIB-229
   Scenario: Linked import reads only what it needs
     Given the picker returns a linked 1 GB m4b with title, author, cover and chapters
     When the linked documents are imported

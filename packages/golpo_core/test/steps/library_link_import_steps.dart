@@ -134,6 +134,10 @@ final class LinkWorld {
     );
   }
 
+  /// A real-descriptor access that replaces [access] (the 1 GB sparse
+  /// fixture), when a step sets one.
+  DocumentAccess? accessOverride;
+
   /// The pipeline the app builds for linked imports.
   ImportPipeline pipeline() => ImportPipeline(
     repository: import.library.repo,
@@ -142,7 +146,7 @@ final class LinkWorld {
     fileSystem: const IoImportFileSystem(),
     copyEngine: const InProcessCopyEngine(IoImportFileSystem()),
     progressInterval: Duration.zero,
-    documentAccess: access,
+    documentAccess: accessOverride ?? access,
     linkedReader: readerOverride ?? reader,
   );
 
