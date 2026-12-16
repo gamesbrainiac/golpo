@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/platform/storage_root.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_db_io.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart'
+    show pluginLibraryFeature;
 
 // Data wiring of the Library tab: the database, the repository, the progress
 // store and the storage root, all asynchronous so a screen can show a loading
@@ -58,19 +60,25 @@ final firstFrameProvider = FutureProvider<void>((ref) {
   return drawn.future;
 });
 
-/// The features that add their own tables to the library database: today
-/// the playback settings (`playback_settings`). Built before the database is
-/// opened; the same registry goes to the migration runner (through
-/// [libraryDatabaseOpenerProvider]) and to the repository. Test harnesses
-/// create those tables on their in-memory databases themselves.
+/// The features that add their own tables to the library database: the
+/// playback settings (`playback_settings`) and the plugin host (`plugin_*`,
+/// design W4 of add-plugin-runtime). Built before the database is opened;
+/// the same registry goes to the migration runner (through
+/// [libraryDatabaseOpenerProvider]) and to the repository. A database made
+/// before a feature was registered gets that feature's tables at the next
+/// open (`test/features/plugins/host/plugin_feature_upgrade_test.dart`).
+/// Test harnesses create those tables on their in-memory databases
+/// themselves.
 final Provider<LibraryFeatureRegistry> libraryFeatureRegistryProvider =
     Provider<LibraryFeatureRegistry>((ref) {
-      return LibraryFeatureRegistry()..register(
-        playbackLibraryFeature(
-          // Read when a backup is exported, long after the database opened.
-          database: () => ref.read(libraryDatabaseProvider).requireValue,
-        ),
-      );
+      return LibraryFeatureRegistry()
+        ..register(
+          playbackLibraryFeature(
+            // Read when a backup is exported, long after the database opened.
+            database: () => ref.read(libraryDatabaseProvider).requireValue,
+          ),
+        )
+        ..register(pluginLibraryFeature());
     });
 
 /// Opens the library database file under a storage root.

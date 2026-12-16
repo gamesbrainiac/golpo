@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/bootstrap.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/theme/font_licenses.dart';
 
@@ -17,7 +18,9 @@ Future<void> main() async {
       // A failed library open shows its error state with a retry button at
       // once; riverpod's automatic backoff retries would keep it "loading".
       retry: (_, _) => null,
-      child: const GolpoApp(),
+      // Starts the plugin host in the background once the library
+      // database is open (after the first frame); see its doc.
+      child: const PluginHostStarter(child: GolpoApp()),
     ),
   );
 }

@@ -22,9 +22,14 @@ export 'package:golpo/shell/destinations.dart' show AppRoutes;
 /// Branch order matches [primaryDestinations]. Each branch has its own
 /// navigator key (debug label `<name>Branch`) so later tasks can push routes
 /// inside it; route names are `library`, `search`, `downloads`, `settings`.
-GoRouter buildRouter({String initialLocation = AppRoutes.library}) {
+/// [navigatorKey] is the root navigator's key (`rootNavigatorKeyProvider`).
+GoRouter buildRouter({
+  String initialLocation = AppRoutes.library,
+  GlobalKey<NavigatorState>? navigatorKey,
+}) {
   return GoRouter(
     initialLocation: initialLocation,
+    navigatorKey: navigatorKey,
     routes: [
       GoRoute(
         path: playerRoutePath,

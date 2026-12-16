@@ -7,15 +7,15 @@ import 'package:golpo/features/plugins/sign_in/sign_in_sheet.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_system_session.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_warning_sheet.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_web_view.dart';
+import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The navigator the sign-in sheet is pushed on: the app's root navigator.
-/// Null until the plugin host is wired into the app (a later task overrides
-/// this with the router's root navigator key); without one every sheet is
+/// The navigator the sign-in sheet is pushed on: the app router's root
+/// navigator (design W6). Without a mounted navigator every sheet is
 /// [SignInSheetUnavailable].
 final signInNavigatorKeyProvider = Provider<GlobalKey<NavigatorState>?>(
-  (ref) => null,
+  (ref) => ref.watch(rootNavigatorKeyProvider),
 );
 
 /// The platform authentication session (system-session mode).

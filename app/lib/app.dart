@@ -8,6 +8,7 @@ import 'package:golpo/features/player/playback_restore.dart';
 import 'package:golpo/features/player/player_lifecycle.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/shell/app_router.dart';
+import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,6 +26,7 @@ class GolpoApp extends ConsumerStatefulWidget {
 class _GolpoAppState extends ConsumerState<GolpoApp> {
   late final GoRouter _router = buildRouter(
     initialLocation: widget.initialLocation,
+    navigatorKey: ref.read(rootNavigatorKeyProvider),
   );
 
   StreamSubscription<void>? _notificationTaps;
