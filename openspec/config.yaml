@@ -246,6 +246,16 @@ context: |
     planned and built alongside the link-in-place work. The M1 test script itself still
     covers the core player only.
 
+  Owner decisions from the completed first device test (PLY-603, 2026-12-16), binding:
+  - Audio output: the "Play on" picker for local outputs (speaker, wired, Bluetooth) is built
+    soon, right after the link-in-place import work and ahead of the remaining plugin
+    documentation, because the output control looks tappable but does nothing and a listener
+    cannot switch from Bluetooth back to the speaker inside Golpo. Cast and iOS output work
+    keep their later place.
+  - Not defects: the Android media card has no slot for Add bookmark on this tablet
+    (Android 16, One UI 8.0); a long press on the tester's headset opens the system
+    assistant and never reaches Golpo.
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports

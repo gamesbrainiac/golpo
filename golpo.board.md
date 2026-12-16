@@ -286,6 +286,9 @@ agents:
   lib-229: { model: sonnet, role: builder }
   plg-805: { model: opus, role: builder }
   plg-808: { model: opus, role: builder }
+  lib-226: { model: sonnet, role: builder }
+  plg-806: { model: sonnet, role: builder }
+  lib-225: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3805,17 +3808,17 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-603 Prepare the first human test on the Samsung Galaxy Tab S8 (SM-X700): write the test script in `docs/first-device-test.md` (install, import files from the tablet, library in portrait and landscape, play, chapters, speed, skip, scrub, background audio, media notification, rotate while playing, resume after closing the app), build and install with `make install-android`, and record the owner's results and issues as new board tasks
-status: ready
+status: done
 depends: PLY-312, PLY-313, PLY-303, PLY-304, PLY-305, PLY-204, PLY-211, PLY-207, PLY-109, LIB-303, LIB-212, LIB-203, LIB-217, LIB-314, FND-107, FND-409, FND-408
 group: add-playback
 priority: urgent
 tags: model:sonnet, m1, integration
-updated: 2026-12-15T22:40:58Z
+updated: 2026-12-16T18:36:54Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` passes on the commit that is installed, the script lists every step with its expected result, and the owner-run results are recorded in the document
+- [x] `make check` passes on the commit that is installed, the script lists every step with its expected result, and the owner-run results are recorded in the document
 - [x] `make check` passes
 
 Log:
@@ -3826,6 +3829,9 @@ Log:
 - 2026-12-10T06:45:31Z ply-603: released
 - 2026-12-15T22:25:27Z lead: owner, 2026-12-15: sections 1-10 of docs/first-device-test.md pass on the Tab S8 (build installed 22:39). Two findings: (1) import is slow because files are copied (picker cache copy plus library copy), owner proposes using the file where it is; (2) a folder of mp3 parts cannot be added as one book (known gap: core folder import exists as LIB-207, no Android entry point). Sections 11-17 continue 2026-12-16.
 - 2026-12-15T22:40:58Z lib-plan: Link-in-place plan (lib-plan): tablet-testable once LIB-120, LIB-219, LIB-220, LIB-221, LIB-222, LIB-223 land (files linked and playable), then LIB-224 and LIB-225 (Folder entry point) and LIB-320 (linked delete); owner-run device steps D1-D9 for docs/first-device-test.md are listed in openspec/changes/add-library/design.md
+- 2026-12-16T18:36:53Z lead: Owner 2026-12-16: PLY-603 complete on the Tab S8 (Android 16, One UI 8.0). Sections 1-16 pass except: 11.9 no Add bookmark button on the media card (known Android limit, no task); 13.11 long press on the headset opens Google Gemini (headset/assistant mapping, not Golpo; no task); 14.11 -> PLY-604; section 13 mixing note -> PLY-605; section 15 no-feedback note -> LIB-232; section 14 output note -> audio output pulled forward (see PLY-701). Step 2.1 picker slow to open noted. Cold start (profile, 5 runs): median 671 ms, max 698 ms, budget 2000 ms (docs/performance.md).
+- 2026-12-16T18:36:53Z lead: checked acceptance item 1
+- 2026-12-16T18:36:54Z lead: done
 
 ### PLY-701 Write `features/audio-output/*.feature` for the requirements from "Supported outputs" to "Automatic route changes" (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions and a fake Cast client (the fake route source comes from 2.6)
 status: backlog
@@ -3833,12 +3839,16 @@ depends: FND-208, PLY-102, PLY-206
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T18:36:53Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T18:36:53Z lead: Owner decision 2026-12-16 (device test, section 14 note: cannot switch from Bluetooth back to the speaker inside Golpo; the output control looks tappable but does nothing): build the Play on picker soon, right after link-in-place (LIB-225), ahead of the remaining plugin documentation. Start PLY-701, then the local-route chain PLY-702..705, 707, 718; Cast and iOS tasks stay later.
 
 ### PLY-702 Define `RemoteTransport` and `OutputCoordinator` interfaces in `packages/golpo_core/lib/playback/output/` with kind mapping and last-output-per-kind memory (Cast devices only on iOS)
 status: backlog
@@ -12114,15 +12124,18 @@ Log:
 - 2026-12-16T15:31:29Z lib-224: done
 
 ### LIB-225 Offer Files and Folder in Add books on Android: labelled 44 pt choices in a sheet that scrolls in landscape and at 200% text, canPickFolder true on Android, pickDirectory with a persisted tree grant into the folder link import (design L8)
-status: backlog
+status: doing
+agent: lib-225
+lease: 2026-12-16T19:18:19Z
 depends: LIB-222,LIB-224
 group: add-library
 priority: urgent
-updated: 2026-12-15T22:40:50Z
+updated: 2026-12-16T18:33:19Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.25; model: sonnet; verify: `make bdd` lists the four scenarios of `features/library-import/add-books-choice.feature` as passed; also make check passes; scenarios already written @wip @LIB-225 (plan commit lib-plan)
+- 2026-12-16T18:33:19Z lib-225: claimed
 
 ### LIB-121 Check linked parts in LibraryAvailability through DocumentAccess (gone and revoked flag missing) and make LibraryRelocator link the picked document for a linked book: new grant, old released, progress kept, folder books match by display path (design L7)
 status: done
@@ -12138,15 +12151,18 @@ Log:
 - 2026-12-16T16:14:52Z lib-121: done
 
 ### LIB-226 Keep within the platform grant limit: count persisted grants, refuse single files beyond the limit less 16 with the add-the-folder summary reason, release unreferenced grants at start-up (design L2, owner question Q1)
-status: backlog
+status: doing
+agent: lib-226
+lease: 2026-12-16T19:17:59Z
 depends: LIB-221,LIB-320
 group: add-library
 priority: medium
-updated: 2026-12-15T22:40:50Z
+updated: 2026-12-16T18:32:59Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.26; model: sonnet; verify: `make bdd` lists "Access limit reached" as passed with a fake limited to 8 grants; also make check passes; scenarios already written @wip @LIB-226 (plan commit lib-plan)
+- 2026-12-16T18:32:59Z lib-226: claimed
 
 ### LIB-227 Replace on linked books: keep id, progress and folder, take the incoming parts, delete only Golpo's own old copies, release unreferenced grants; skip releases the grant just taken
 status: done
@@ -12304,15 +12320,18 @@ Log:
 - 2026-12-16T17:12:02Z plg-805: done
 
 ### PLG-806 Implement PluginHostPort and PluginSettingsPort adapters over a ready host in app/lib/features/plugins/host/host_plugin_port.dart, make pluginHostPortProvider and pluginSettingsPortProvider read pluginHostProvider instead of (full text in tasks.md 8.6)
-status: backlog
+status: doing
+agent: plg-806
+lease: 2026-12-16T19:18:17Z
 depends: PLG-805
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:08Z
+updated: 2026-12-16T18:33:17Z
 
 Log:
 - 2026-12-16T15:18:07Z lead: added by lead
 - 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.6; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/ passes and `make bdd` lists "Plugin host failure leaves the library usable" as passed; also make check passes; scenarios already written @wip @PLG-806 by the plan commit (plg-plan)
+- 2026-12-16T18:33:17Z plg-806: claimed
 
 ### PLG-807 Add BookEnrichmentService in packages/golpo_plugin_host/lib/src/enrichment/ (non-blocking afterImport, one book at a time, enabled metadata plugins in name order, metadataAutoApplyConfidence = 0.8 in policy.dart, fill-only-empty (full text in tasks.md 8.7)
 status: done
@@ -12366,4 +12385,37 @@ updated: 2026-12-16T15:18:09Z
 Log:
 - 2026-12-16T15:18:09Z lead: added by lead
 - 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.10; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ passes with goldens, semantics, 44 pt targets, 200% text and landscape, and `make bdd` lists the four "Choosing book details from metadata plugins" scenarios as passed; also make check passes; scenarios already written @wip @PLG-810 by the plan commit (plg-plan)
+
+### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
+status: backlog
+depends: PLY-603
+group: add-playback
+priority: urgent
+updated: 2026-12-16T18:36:52Z
+
+Log:
+- 2026-12-16T18:36:52Z lead: added by lead
+- 2026-12-16T18:36:52Z lead: OpenSpec add-playback tasks.md 6.4; model: opus; verify: cd app && fvm flutter test test/platform/audio (both pause paths), make test-tools-android, owner re-runs step 14.11; also make check passes. Owner 2026-12-16: paused INSIDE the app, Home, am kill: notification gone; paused from the notification it stayed (14.6-14.9 pass).
+
+### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
+status: backlog
+depends: PLY-603
+group: add-playback
+priority: urgent
+updated: 2026-12-16T18:36:52Z
+
+Log:
+- 2026-12-16T18:36:52Z lead: added by lead
+- 2026-12-16T18:36:52Z lead: OpenSpec add-playback tasks.md 6.5; model: opus; verify: cd app && fvm flutter test test/platform/audio (mixing test: session active, notification posted), owner re-runs step 13.17; also make check passes. Owner 2026-12-16: Golpo kept playing, its card was missing from the shade and did not return when the other audio paused.
+
+### LIB-232 Show import progress from the moment the picker closes, not only a greyed-out + button; same for Find the file (device test section 15 note; tasks.md 2.32)
+status: backlog
+depends: LIB-225
+group: add-library
+priority: urgent
+updated: 2026-12-16T18:36:53Z
+
+Log:
+- 2026-12-16T18:36:53Z lead: added by lead
+- 2026-12-16T18:36:53Z lead: OpenSpec add-library tasks.md 2.32; model: sonnet; verify: cd app && fvm flutter test test/features/library/import (delayed grant check and first read, sheet already on screen); also make check passes. Owner 2026-12-16: after picking the file there is no feedback other than a greyed-out + button.
 
