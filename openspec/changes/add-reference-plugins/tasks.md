@@ -47,7 +47,7 @@
 - [ ] 3.5 Map candidate fields including string and object descriptions, sparse records, cover URLs and the query-privacy rule (verify: cd plugins/org.golpo.openlibrary && npx vitest run test/fields.test.ts; model: sonnet; depends: 3.4)
 - [ ] 3.6 Implement 429, 5xx and malformed-response mapping, the 2-request cap and the 24-hour LRU lookup cache with offline fallback (verify: cd plugins/org.golpo.openlibrary && npx vitest run test/resilience.test.ts; model: sonnet; depends: 3.5)
 - [ ] 3.7 Run the metadata conformance suite offline and add Open Library to `make bundle-plugins` and first-launch seeding (verify: cd packages/golpo_plugin_host && dart test test/install/bundled_seeding_test.dart passes with both first-party plugins; model: sonnet; depends: 3.6, 2.9, 1.14)
-- [ ] 3.8 Turn the @plugin-open-library step definitions green including the disabled-plugin and low-confidence import scenarios (verify: make bdd shows, with their `@wip` tags removed, every @plugin-open-library scenario green; model: sonnet; depends: 3.7)
+- [ ] 3.8 Turn the @plugin-open-library step definitions green including the disabled-plugin and low-confidence import scenarios, moving those two (names unchanged) into `features/plugin-open-library/import-enrichment.feature` tagged `@domain` and driving the real Open Library bundle with recorded fixtures through the enrichment service (add-plugin-runtime design W10) (verify: make bdd shows, with their `@wip` tags removed, every @plugin-open-library scenario green; model: sonnet; depends: 3.7, add-plugin-runtime/8.7)
 
 ## 4. Mock store (`tools/mock-store/`)
 
