@@ -10,7 +10,6 @@ Feature: Gutenberg package and permissions
     When the Gutenberg package is validated by the app and by the SDK
     Then both accept the Gutenberg package, with trust level first-party and no secure-storage access in the permission summary
 
-  @wip @TXT-405
   Scenario: No audiobook entry points
     Given the Gutenberg plugin is loaded on the harness
     When the Gutenberg entry points are probed

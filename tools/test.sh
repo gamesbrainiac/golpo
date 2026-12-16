@@ -111,6 +111,17 @@ else
   status=1
 fi
 
+GUTENBERG_DIR="$REPO_ROOT/plugins/org.golpo.gutenberg"
+if [[ ! -f "$GUTENBERG_DIR/node_modules/.package-lock.json" || "$GUTENBERG_DIR/package-lock.json" -nt "$GUTENBERG_DIR/node_modules/.package-lock.json" ]]; then
+  npm --prefix "$GUTENBERG_DIR" ci
+fi
+if npm --prefix "$GUTENBERG_DIR" test; then
+  echo "plugin org.golpo.gutenberg (vitest): PASS"
+else
+  echo "plugin org.golpo.gutenberg (vitest): FAIL"
+  status=1
+fi
+
 MOCK_STORE_PLUGIN_DIR="$REPO_ROOT/plugins/org.golpo.mockstore"
 if [[ ! -f "$MOCK_STORE_PLUGIN_DIR/node_modules/.package-lock.json" || "$MOCK_STORE_PLUGIN_DIR/package-lock.json" -nt "$MOCK_STORE_PLUGIN_DIR/node_modules/.package-lock.json" ]]; then
   npm --prefix "$MOCK_STORE_PLUGIN_DIR" ci
