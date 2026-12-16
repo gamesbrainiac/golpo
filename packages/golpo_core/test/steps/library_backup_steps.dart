@@ -69,6 +69,48 @@ void registerLibraryBackupSteps(StepRegistry registry) {
     await _export(ctx, LibraryWorld.of(ctx));
   });
 
+  registry
+    ..define('the user exports the library data', (ctx, args) async {
+      await _export(ctx, LibraryWorld.of(ctx));
+    })
+    ..define(
+      'the backup holds the document reference, display name, size and content hash of {string}',
+      (ctx, args) async {
+        final w = LibraryWorld.of(ctx);
+        try {
+          final result = ctx.state['backupResult'];
+          expect(result, isA<BackupExported>());
+          final dest = ctx.state['backupDest']! as CaptureFileSystem;
+          final zip = readZip(dest.bytesOf(_dest));
+          final items = (zip['sections/library.json']!.json! as Map)['items']!;
+          final book = (items as List).cast<Map<String, Object?>>().single;
+          final file = (book['files']! as List)
+              .cast<Map<String, Object?>>()
+              .single;
+          final stored = (await w.repo.getBook(book['id']! as String))!;
+          final part = stored.files.single;
+          final link = part.link!;
+          expect(link.displayName, args[0]);
+          expect(file['documentUri'], link.documentUri);
+          expect(file['grantUri'], link.grantUri);
+          expect(file['displayName'], args[0]);
+          expect(file['sizeBytes'], part.sizeBytes);
+          expect(file['modifiedAtMs'], link.modifiedAt.millisecondsSinceEpoch);
+          expect(book['contentHash'], stored.book.contentHash);
+        } finally {
+          await w.dispose();
+        }
+      },
+    )
+    ..define('the backup holds no audio', (ctx, args) {
+      final dest = ctx.state['backupDest']! as CaptureFileSystem;
+      final zip = readZip(dest.bytesOf(_dest));
+      for (final name in zip.keys) {
+        final lower = name.toLowerCase();
+        expect(audioExtensions.any(lower.endsWith), isFalse, reason: name);
+      }
+    });
+
   registry.define(
     'the backup file contains that section beside the library data',
     (ctx, args) async {

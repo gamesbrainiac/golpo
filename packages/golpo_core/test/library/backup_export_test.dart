@@ -268,6 +268,106 @@ void main() {
     });
 
     test(
+      'a linked part carries its reference; a copied part does not',
+      () async {
+        final added = DateTime.utc(2026, 1, 2, 3, 4, 5);
+        const linkedBook = '22222222-0000-4000-8000-0000000000a1';
+        const copiedBook = '22222222-0000-4000-8000-0000000000a2';
+        final linked = LibraryBook(
+          id: linkedBook,
+          parentId: null,
+          sortOrder: 0,
+          title: 'Linked',
+          addedAt: added,
+        );
+        final copied = LibraryBook(
+          id: copiedBook,
+          parentId: null,
+          sortOrder: 1,
+          title: 'Copied',
+          addedAt: added,
+        );
+        final library = FakeLibrary(
+          {
+            null: [linked, copied],
+          },
+          {
+            linkedBook: BookDetails(
+              book: linked,
+              files: [
+                BookFile(
+                  id: '33333333-0000-4000-8000-0000000000a1',
+                  index: 0,
+                  relativePath: 'story.m4b',
+                  durationMs: 60000,
+                  sizeBytes: 5000,
+                  link: LinkedLocation(
+                    documentUri: 'content://docs.test/document/story.m4b',
+                    grantUri: 'content://docs.test/tree/story',
+                    displayName: 'story.m4b',
+                    modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 1),
+                  ),
+                ),
+              ],
+              chapters: const [],
+            ),
+            copiedBook: BookDetails(
+              book: copied,
+              files: const [
+                BookFile(
+                  id: '33333333-0000-4000-8000-0000000000a2',
+                  index: 0,
+                  relativePath: 'part1.mp3',
+                  durationMs: 1000,
+                  sizeBytes: 100,
+                ),
+              ],
+              chapters: const [],
+            ),
+          },
+        );
+        final (_, fs) = await _run(
+          _exporter(library: library, source: MemoryImportFileSystem()),
+        );
+        final zip = readZip(fs.bytesOf(_dest));
+        final items =
+            (zip['sections/library.json']!.json! as Map)['items']! as List;
+        final byTitle = {
+          for (final i in items.cast<Map<String, Object?>>()) i['title']: i,
+        };
+        final linkedFile =
+            ((byTitle['Linked']! as Map)['files']! as List).single as Map;
+        expect(linkedFile, {
+          'durationMs': 60000,
+          'id': '33333333-0000-4000-8000-0000000000a1',
+          'index': 0,
+          'relativePath': 'story.m4b',
+          'sizeBytes': 5000,
+          'displayName': 'story.m4b',
+          'documentUri': 'content://docs.test/document/story.m4b',
+          'grantUri': 'content://docs.test/tree/story',
+          'modifiedAtMs': DateTime.utc(
+            2026,
+            1,
+            1,
+            0,
+            0,
+            1,
+          ).millisecondsSinceEpoch,
+        });
+        final copiedFile =
+            ((byTitle['Copied']! as Map)['files']! as List).single as Map;
+        expect(copiedFile.keys.toSet(), {
+          'durationMs',
+          'id',
+          'index',
+          'relativePath',
+          'sizeBytes',
+        });
+      },
+    );
+
+    test(
       'secret settings and device paths are excluded, unknown keys kept',
       () async {
         final f = fixedLibrary();

@@ -571,13 +571,7 @@ final class BackupExporter {
             'coverPath': cover,
             'files': [
               for (final f in details?.files ?? const <BookFile>[])
-                {
-                  'durationMs': f.durationMs,
-                  'id': f.id,
-                  'index': f.index,
-                  'relativePath': f.relativePath,
-                  'sizeBytes': f.sizeBytes,
-                },
+                _fileJson(f),
             ],
             'id': item.id,
             'kind': 'book',
@@ -599,6 +593,25 @@ final class BackupExporter {
     setItemCount(count);
     buf.write(']}');
     yield buf.toString();
+  }
+
+  /// One part of a book. A linked part also carries its reference (optional
+  /// keys, same format version); a copied part has exactly the base keys.
+  static Map<String, Object?> _fileJson(BookFile f) {
+    final link = f.link;
+    return {
+      'durationMs': f.durationMs,
+      'id': f.id,
+      'index': f.index,
+      'relativePath': f.relativePath,
+      'sizeBytes': f.sizeBytes,
+      if (link != null) ...{
+        'displayName': link.displayName,
+        'documentUri': link.documentUri,
+        'grantUri': link.grantUri,
+        'modifiedAtMs': link.modifiedAt.toUtc().millisecondsSinceEpoch,
+      },
+    };
   }
 
   Stream<String> _progressJson(List<String> bookIds) async* {
