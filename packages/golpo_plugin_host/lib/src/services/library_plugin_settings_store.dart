@@ -61,8 +61,8 @@ final class LibraryPluginSettingsStore implements PluginSettingsStore {
       (_controllers[pluginId] ??= StreamController<void>.broadcast()).stream;
 
   void _announce(String pluginId) {
-    final c = _controllers[pluginId];
-    if (c != null && !c.isClosed) c.add(null);
+    // close() empties the map, so a present controller is open.
+    _controllers[pluginId]?.add(null);
   }
 
   @override
