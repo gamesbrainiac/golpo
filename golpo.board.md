@@ -12534,3 +12534,14 @@ Log:
 - 2026-12-16T19:39:57Z lib-232: Getting ready sheet/dialog shown as soon as the picker closes; cancel releases grants
 - 2026-12-16T19:39:57Z lib-232: done
 
+### PLG-811 Test the host-backed details lookup port against a real PluginHost with recorded Open Library answers, make the row's Review details action appear when a background lookup finishes, and use a decodable image in the candidate sheet golden (follow-ups from PLG-810)
+status: backlog
+depends: PLG-810
+group: add-plugin-runtime
+priority: medium
+updated: 2026-12-16T20:50:42Z
+
+Log:
+- 2026-12-16T20:50:42Z lead: added by lead
+- 2026-12-16T20:50:42Z lead: model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ with a test driving HostDetailsLookupPort over a real PluginHost (reuse packages/golpo_plugin_host/test/support/open_library_world.dart ideas), a test that the action appears without leaving the screen, and a golden whose thumbnail renders; also make check passes. Not yet in tasks.md: add as add-plugin-runtime 8.11 when started.
+
