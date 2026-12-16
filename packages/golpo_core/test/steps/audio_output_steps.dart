@@ -48,13 +48,48 @@ void registerAudioOutputSteps(StepRegistry registry) {
     );
   });
 
-  for (final text in [
-    // Supported outputs.
-    'USB-C headphones are plugged in',
-    'a book plays',
+  // Supported outputs: the kind of the output audio plays on (PLY-705; the
+  // platform's device-type mapping is tested in the app's route observer).
+  void connect(ScenarioContext ctx, OutputRoute route) {
+    ctx['coordinator'] = DefaultOutputCoordinator(
+      platform: OutputPlatform.android,
+      local: FakeLocalOutputPort([
+        const LocalOutput(id: 'speaker', route: OutputRoute.phoneSpeaker),
+        LocalOutput(id: 'external', route: route, isCurrent: true),
+      ]),
+    );
+  }
+
+  registry.define('USB-C headphones are plugged in', (ctx, args) async {
+    connect(ctx, const OutputRoute(kind: OutputKind.wiredHeadphones));
+  });
+  registry.define('AirPods are connected', (ctx, args) async {
+    connect(
+      ctx,
+      const OutputRoute(kind: OutputKind.bluetooth, name: 'AirPods'),
+    );
+  });
+  registry.define('a book plays', (ctx, args) async {
+    await (ctx['coordinator']! as OutputCoordinator).start();
+  });
+  registry.define(
     'audio comes from the headphones and the output kind is headphones',
-    'AirPods are connected',
+    (ctx, args) async {
+      final current = (ctx['coordinator']! as OutputCoordinator).current;
+      expect(current?.kind, OutputKind.wiredHeadphones);
+      expect(current?.route.kind.displayName, 'Headphones');
+    },
+  );
+  registry.define(
     'audio comes from the AirPods and the output kind is Bluetooth',
+    (ctx, args) async {
+      final current = (ctx['coordinator']! as OutputCoordinator).current;
+      expect(current?.kind, OutputKind.bluetooth);
+      expect(current?.route.name, 'AirPods');
+    },
+  );
+
+  for (final text in [
     // Output indicator in the system media controls.
     'Android and audio plays on a Cast speaker named "Kitchen"',
     'the media notification is shown',
