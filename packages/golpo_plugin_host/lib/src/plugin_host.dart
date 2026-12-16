@@ -43,9 +43,9 @@
 ///
 /// **Removal.** [remove] runs the remover (whose `unpublish` is the services
 /// directory's `forget`) and then refreshes the state. Each removal wipe
-/// first waits, bounded by [removalHostWorkBound], until the host-service
-/// work of every request the plugin made before it was forgotten has ended
-/// (`HostServicesDirectory.settled`), so a shared-service write in flight
+/// first waits, bounded by [removeSignOutGrace] (the removal's own grace),
+/// until the host-service work of every request the plugin made before it
+/// was forgotten has ended (`HostServicesDirectory.settled`), so a shared-service write in flight
 /// cannot land after the wipe.
 ///
 /// **Dispose ([dispose]).** Waits for a running start, then fails every host
@@ -571,7 +571,7 @@ final class PluginHost {
         RemovalWipe(wipe.name, (id) async {
           await directory
               .settled(id)
-              .timeout(removalHostWorkBound, onTimeout: () {});
+              .timeout(removeSignOutGrace, onTimeout: () {});
           await wipe.wipe(id);
         }),
     ];
