@@ -172,6 +172,8 @@ class PluginFilePickerGateway implements FilePickerGateway {
 /// The picker the app uses. Overridden in tests with a fake.
 final filePickerGatewayProvider = Provider<FilePickerGateway>(
   (ref) => PluginFilePickerGateway(
-    documentAccess: Platform.isAndroid ? ref.read(documentAccessProvider) : null,
+    documentAccess: Platform.isAndroid
+        ? ref.read(documentAccessProvider)
+        : null,
   ),
 );
