@@ -266,6 +266,9 @@ agents:
   ref-513: { model: sonnet, role: builder }
   ref-702: { model: sonnet, role: builder }
   lib-plan: { model: opus, role: planner }
+  lib-220: { model: opus, role: builder }
+  lib-219: { model: sonnet, role: builder }
+  lib-120: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -11956,35 +11959,47 @@ Log:
 - 2026-12-15T18:19:18Z plg-314: done
 
 ### LIB-120 Add schema v2 for linked files: book_parts gains document_uri, grant_uri, display_name, modified_at_ms; table linked_grants; migration m0002_linked_files from a v1 fixture; BookFile.link and LibraryBook.isLinked (design L4)
-status: backlog
+status: doing
+agent: lib-120
+lease: 2026-12-16T14:58:45Z
 depends: LIB-107,LIB-117
 group: add-library
 priority: urgent
-updated: 2026-12-15T22:40:48Z
+updated: 2026-12-16T14:13:45Z
 
 Log:
 - 2026-12-15T22:39:55Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:48Z lib-plan: OpenSpec add-library tasks.md 1.20; model: sonnet; verify: `cd packages/golpo_core && fvm dart test test/library/migration_m0002_test.dart` passes and `make bdd` lists "Linked file reference is stored" and "Books copied before linking stay copied" as passed; also make check passes; scenarios already written @wip @LIB-120 (plan commit lib-plan)
+- 2026-12-16T14:13:45Z lib-120: claimed
 
 ### LIB-219 Add the DocumentAccess interface and fake in golpo_core/lib/library/linked/ and the Android documents channel (DocumentsChannel.kt plus app/lib/platform/documents/): persisted grants, take and release, stat with revoked and notFound, list a tree, open and close a descriptor (design L1)
-status: backlog
+status: done
+agent: lib-219
 group: add-library
 priority: urgent
-updated: 2026-12-15T22:40:49Z
+updated: 2026-12-16T14:32:27Z
 
 Log:
 - 2026-12-15T22:40:10Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.19; model: sonnet; verify: `cd app && fvm flutter test test/platform/documents_channel_test.dart` passes (every call and error kind round trips through a mock method channel) and `make build-android-host` succeeds; also make check passes; scenarios already written @wip @LIB-219 (plan commit lib-plan)
+- 2026-12-16T14:13:38Z lib-219: claimed
+- 2026-12-16T14:32:27Z lib-219: DocumentAccess + fake + DocumentsChannel.kt + Dart adapter; check green
+- 2026-12-16T14:32:27Z lib-219: done
 
 ### LIB-220 Add the descriptor reader in golpo_core/lib/library/linked/io/: pread through dart:ffi, ChunkReader and ByteSource over it, the minimal File and RandomAccessFile adapter for audio_metadata_reader and stream_duration with a pinned member-list test; MetadataReader.read takes an explicit format (design L3)
-status: backlog
+status: done
+agent: lib-220
 group: add-library
 priority: urgent
-updated: 2026-12-15T22:40:49Z
+updated: 2026-12-16T14:27:08Z
 
 Log:
 - 2026-12-15T22:40:11Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.20; model: opus; verify: `cd packages/golpo_core && fvm dart test test/library/fd_reader_test.dart` passes (the golden metadata, chapter and content-hash results of every fixture format are identical through real descriptors); also make check passes; scenarios already written @wip @LIB-220 (plan commit lib-plan)
+- 2026-12-16T14:13:34Z lib-220: claimed
+- 2026-12-16T14:19:50Z lib-220: heartbeat
+- 2026-12-16T14:27:08Z lib-220: fd reader (pread via ffi), FdChunkReader, FdByteSource, DescriptorFile adapter, MetadataReader.read format; fixtures identical via fds and paths; commit f0d9681
+- 2026-12-16T14:27:08Z lib-220: done
 
 ### LIB-221 Add link mode to the import pipeline: linked document sources validated by display name, hashed and read through descriptors, never copied, persisted with their link; grants of cancelled, failed or skipped imports released; duplicate detection reads linked candidates (design L1, L3, L4)
 status: backlog
