@@ -24,21 +24,21 @@ void main() {
       await audioPlaysOnABluetoothDeviceNamed(tester, 'AirPods Pro');
       await theFullscreenPlayerIsShown(tester);
       await theOutputControlShowsTheBluetoothIcon(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Accessible label''', (tester) async {
       await aScreenReaderIsOnAndAudioPlaysOn(tester, 'AirPods Pro');
       await focusMovesToTheOutputControl(tester);
       await itReads(tester, 'Output: AirPods Pro, Bluetooth');
-    }, tags: ['wip']);
+    });
     testWidgets('''Mini player space''', (tester) async {
       await theMiniPlayerIsTooNarrowForTheIconBesideItsControls(tester);
       await itIsShown(tester);
       await theIconIsOmittedAndPlaypauseStaysAtLeastByPoints(tester, 44, 44);
-    }, tags: ['wip']);
+    });
     testWidgets('''Output changes''', (tester) async {
       await audioPlaysOnThePhoneSpeaker(tester);
       await wiredHeadphonesBecomeTheOutput(tester);
       await everyIndicatorShowsTheHeadphonesIcon(tester);
-    }, tags: ['wip']);
+    });
   });
 }

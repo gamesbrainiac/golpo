@@ -35,7 +35,7 @@ void main() {
         tester,
         'Phone',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Cover missing''', (tester) async {
       await aBookWithoutACover(tester);
       await thePlayerIsShown(tester);

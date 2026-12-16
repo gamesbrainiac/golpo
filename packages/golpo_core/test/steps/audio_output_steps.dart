@@ -14,6 +14,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:test/test.dart';
 
+import 'playback_media_session_steps.dart';
 import 'registry.dart';
 
 /// Registers the steps of `features/audio-output` tagged `@domain`.
@@ -47,6 +48,34 @@ void registerAudioOutputSteps(StepRegistry registry) {
       isNot(contains(OutputKind.airPlay)),
     );
   });
+
+  // Output indicator in the system media controls: Android (PLY-703). The iOS
+  // lock-screen scenario waits for PLY-212.
+  registry
+    ..given('Android and audio plays on a Cast speaker named {string}', (
+      ctx,
+      args,
+    ) async {
+      final m = MediaSessionWorld.of(ctx);
+      m.playback.defineBook([const Duration(minutes: 30)]);
+      m
+        ..platform = MediaSessionPlatform.android
+        ..route = OutputRoute(kind: OutputKind.cast, name: args[0]! as String);
+      await m.playback.play();
+      expect(m.playback.state.status, PlaybackStatus.playing);
+    })
+    ..when('the media notification is shown', (ctx, args) {
+      final m = MediaSessionWorld.of(ctx);
+      m.controller();
+      expect(m.port().notificationShown, isTrue);
+    })
+    ..then('it shows the speaker icon and not text alone', (ctx, args) {
+      final output = MediaSessionWorld.of(ctx).port().item!.output;
+      // The icon is chosen by the kind; the name only describes it.
+      expect(output?.kind, OutputKind.cast);
+      expect(output?.description, 'Kitchen');
+      expect(output?.label, 'Output: Kitchen, Cast');
+    });
 
   // Supported outputs: the kind of the output audio plays on (PLY-705; the
   // platform's device-type mapping is tested in the app's route observer).
@@ -91,9 +120,6 @@ void registerAudioOutputSteps(StepRegistry registry) {
 
   for (final text in [
     // Output indicator in the system media controls.
-    'Android and audio plays on a Cast speaker named "Kitchen"',
-    'the media notification is shown',
-    'it shows the speaker icon and not text alone',
     'iOS and audio plays on a Bluetooth device',
     'it shows no output icon and the player still shows it',
     // Route selection on Android.

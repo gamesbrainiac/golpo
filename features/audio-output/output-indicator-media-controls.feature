@@ -2,7 +2,6 @@
 Feature: Output indicator in system media controls
   The Android media notification shows the output icon. The iOS lock screen cannot.
 
-  @wip @PLY-703
   Scenario: Android notification
     Given Android and audio plays on a Cast speaker named "Kitchen"
     When the media notification is shown

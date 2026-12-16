@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/audio_output/output_presentation.dart';
+import 'package:golpo/features/audio_output/output_route_providers.dart';
+import 'package:golpo/features/audio_output/play_on_picker.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
@@ -17,8 +20,14 @@ const miniPlayerOpenKey = ValueKey('mini-player-open');
 const miniPlayerProgressKey = ValueKey('mini-player-progress');
 const miniPlayerPlayPauseKey = ValueKey('mini-player-play-pause');
 const miniPlayerSkipForwardKey = ValueKey('mini-player-skip-forward');
+const miniPlayerOutputKey = ValueKey('mini-player-output');
 const miniPlayerRetryKey = ValueKey('mini-player-retry');
 const miniPlayerSkipFileKey = ValueKey('mini-player-skip-file');
+
+/// Narrowest the mini player is for the Output icon to sit beside play/pause
+/// and skip (spec "Mini player space"): below it the icon is omitted so the
+/// title keeps room and play/pause stays a full target.
+const double _outputIconMinWidth = 340;
 
 /// An upward fling faster than this (logical pixels per second) opens the
 /// full-screen player, like a tap.
@@ -68,6 +77,7 @@ class MiniPlayer extends ConsumerWidget {
         ? 0.0
         : (state.position.inMilliseconds / total).clamp(0.0, 1.0);
     final error = state.error;
+    final route = outputRouteOrDefault(ref.watch(outputRouteProvider));
 
     return SafeArea(
       top: false,
@@ -101,81 +111,93 @@ class MiniPlayer extends ConsumerWidget {
                   top: GolpoSpacing.xs,
                   bottom: GolpoSpacing.xs,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        container: true,
-                        label:
-                            'Open player: $title'
-                            '${subtitle == null ? '' : ', $subtitle'}',
-                        onTap: () => unawaited(context.push(playerRoutePath)),
-                        excludeSemantics: true,
-                        child: InkWell(
-                          key: miniPlayerOpenKey,
-                          borderRadius: BorderRadius.circular(GolpoRadii.md),
+                child: LayoutBuilder(
+                  builder: (context, box) => Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          container: true,
+                          label:
+                              'Open player: $title'
+                              '${subtitle == null ? '' : ', $subtitle'}',
                           onTap: () => unawaited(context.push(playerRoutePath)),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minHeight: GolpoSizes.minTapTarget,
-                            ),
-                            child: Row(
-                              children: [
-                                BookCover(
-                                  title: title,
-                                  imageBytes: coverBytes,
-                                  size: 40,
-                                ),
-                                const SizedBox(width: GolpoSpacing.md),
-                                Expanded(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.titleSmall,
-                                      ),
-                                      if (subtitle != null)
+                          excludeSemantics: true,
+                          child: InkWell(
+                            key: miniPlayerOpenKey,
+                            borderRadius: BorderRadius.circular(GolpoRadii.md),
+                            onTap: () =>
+                                unawaited(context.push(playerRoutePath)),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minHeight: GolpoSizes.minTapTarget,
+                              ),
+                              child: Row(
+                                children: [
+                                  BookCover(
+                                    title: title,
+                                    imageBytes: coverBytes,
+                                    size: 40,
+                                  ),
+                                  const SizedBox(width: GolpoSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
                                         Text(
-                                          subtitle,
+                                          title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: palette.textSecondary,
-                                              ),
+                                          style: theme.textTheme.titleSmall,
                                         ),
-                                    ],
+                                        if (subtitle != null)
+                                          Text(
+                                            subtitle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color: palette.textSecondary,
+                                                ),
+                                          ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    _MiniButton(
-                      buttonKey: miniPlayerPlayPauseKey,
-                      icon: playing ? Icons.pause : Icons.play_arrow,
-                      label: playing ? 'Pause' : 'Play',
-                      onPressed: () =>
-                          unawaited(playing ? engine.pause() : engine.play()),
-                    ),
-                    _MiniButton(
-                      buttonKey: miniPlayerSkipForwardKey,
-                      icon: _forwardIcons[forward],
-                      glyph: _forwardIcons.containsKey(forward)
-                          ? null
-                          : _SkipNumber(seconds: forward),
-                      label: 'Skip forward $forward seconds',
-                      onPressed: () => unawaited(engine.skipForward()),
-                    ),
-                  ],
+                      if (box.maxWidth + GolpoSpacing.md + GolpoSpacing.xs >=
+                          _outputIconMinWidth)
+                        _MiniButton(
+                          buttonKey: miniPlayerOutputKey,
+                          icon: outputIcon(route),
+                          label: outputLabel(route),
+                          hint: outputControlHint,
+                          onPressed: () => unawaited(showPlayOnPicker(context)),
+                        ),
+                      _MiniButton(
+                        buttonKey: miniPlayerPlayPauseKey,
+                        icon: playing ? Icons.pause : Icons.play_arrow,
+                        label: playing ? 'Pause' : 'Play',
+                        onPressed: () =>
+                            unawaited(playing ? engine.pause() : engine.play()),
+                      ),
+                      _MiniButton(
+                        buttonKey: miniPlayerSkipForwardKey,
+                        icon: _forwardIcons[forward],
+                        glyph: _forwardIcons.containsKey(forward)
+                            ? null
+                            : _SkipNumber(seconds: forward),
+                        label: 'Skip forward $forward seconds',
+                        onPressed: () => unawaited(engine.skipForward()),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               if (error != null) _ErrorLine(error: error, engine: engine),
@@ -239,7 +261,11 @@ class _MiniButton extends StatelessWidget {
     this.glyph,
     required this.label,
     required this.onPressed,
+    this.hint,
   });
+
+  /// What the button does, in its tooltip and read after its label.
+  final String? hint;
 
   /// The key of the button itself, so a finder lands on the node that is read.
   final Key buttonKey;
@@ -254,12 +280,12 @@ class _MiniButton extends StatelessWidget {
   Widget build(BuildContext context) {
     // One label: the icon's; the tooltip is for long-press and hover only.
     return Tooltip(
-      message: label,
+      message: hint == null ? label : '$label. $hint',
       excludeFromSemantics: true,
       child: IconButton(
         key: buttonKey,
         icon: glyph == null
-            ? Icon(icon, semanticLabel: label)
+            ? Icon(icon, semanticLabel: hint == null ? label : '$label. $hint')
             : Semantics(label: label, excludeSemantics: true, child: glyph),
         onPressed: onPressed,
         constraints: const BoxConstraints(

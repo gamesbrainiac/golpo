@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/audio_output/output_presentation.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
+import 'package:golpo/features/audio_output/play_on_picker.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
@@ -311,7 +312,8 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             widget.onOpenSpeed ?? () => unawaited(showSpeedSheet(context)),
         onOpenSleepTimer: widget.onOpenSleepTimer,
         onOpenBookmarks: widget.onOpenBookmarks,
-        onOpenOutput: widget.onOpenOutput,
+        onOpenOutput:
+            widget.onOpenOutput ?? () => unawaited(showPlayOnPicker(context)),
       ),
     );
     final error = state.error == null
@@ -935,6 +937,7 @@ class _ControlRow extends ConsumerWidget {
         icon: outputIcon(route),
         text: outputName,
         label: outputLabel(route),
+        hint: outputControlHint,
         onPressed: onOpenOutput,
       ),
     ];
@@ -983,7 +986,11 @@ class _LabelledControl extends StatelessWidget {
     required this.text,
     required this.label,
     required this.onPressed,
+    this.hint,
   });
+
+  /// What the control does, read after the label and in the tooltip.
+  final String? hint;
 
   /// The key of the button's semantics, so a finder by key lands on the node
   /// that is read.
@@ -998,12 +1005,13 @@ class _LabelledControl extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     return Tooltip(
-      message: label,
+      message: hint == null ? label : '$label. $hint',
       excludeFromSemantics: true,
       child: Semantics(
         key: buttonKey,
         button: true,
         label: label,
+        hint: hint,
         onTap: onPressed ?? () {},
         excludeSemantics: true,
         child: InkWell(
