@@ -269,6 +269,9 @@ agents:
   lib-220: { model: opus, role: builder }
   lib-219: { model: sonnet, role: builder }
   lib-120: { model: sonnet, role: builder }
+  lib-223: { model: sonnet, role: builder }
+  lib-221: { model: opus, role: builder }
+  lib-320: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12003,15 +12006,20 @@ Log:
 - 2026-12-16T14:27:08Z lib-220: done
 
 ### LIB-221 Add link mode to the import pipeline: linked document sources validated by display name, hashed and read through descriptors, never copied, persisted with their link; grants of cancelled, failed or skipped imports released; duplicate detection reads linked candidates (design L1, L3, L4)
-status: backlog
+status: done
+agent: lib-221
 depends: LIB-120,LIB-219,LIB-220
 group: add-library
 priority: urgent
-updated: 2026-12-15T22:40:49Z
+updated: 2026-12-16T15:08:11Z
 
 Log:
 - 2026-12-15T22:40:24Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.21; model: opus; verify: `make bdd` lists "Picked file is linked in place", "Access is kept after restart" and "Cancel a linked import" as passed; also make check passes; scenarios already written @wip @LIB-221 (plan commit lib-plan)
+- 2026-12-16T14:49:23Z lib-221: claimed
+- 2026-12-16T14:57:54Z lib-221: heartbeat
+- 2026-12-16T15:08:11Z lib-221: Link mode in ImportPipeline (LinkedSource, LinkedDocumentReader, FdLinkedDocumentReader, grant release, linked duplicates) at c665792; make check green
+- 2026-12-16T15:08:11Z lib-221: done
 
 ### LIB-222 Link picked files on Android: pickFiles with FilePickerAndroidOptions (lifetime grant, copyToCache false, FileType.any), post-pick persisted-grant check, linked sources for CoreLibraryImporter, progress sheet linked stages without a copy step (design L1, L10)
 status: backlog
@@ -12025,26 +12033,32 @@ Log:
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.22; model: sonnet; verify: `cd app && fvm flutter test test/features/library` passes and `make bdd` lists "Progress for a linked import" as passed; also make check passes; scenarios already written @wip @LIB-222 (plan commit lib-plan)
 
 ### LIB-223 Play linked files: LibraryBookSource gives the document URI as location and checks it with DocumentAccess.stat; revoked or gone is a missing file; a load error on a linked part reports the book missing (design L6)
-status: backlog
+status: doing
+agent: lib-223
+lease: 2026-12-16T15:34:19Z
 depends: LIB-120,LIB-219
 group: add-library
 priority: urgent
-updated: 2026-12-15T22:40:49Z
+updated: 2026-12-16T14:49:19Z
 
 Log:
 - 2026-12-15T22:40:24Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.23; model: sonnet; verify: `make bdd` lists "Linked book opens for playback" and "Open a linked book whose access was removed" as passed; also make check passes; scenarios already written @wip @LIB-223 (plan commit lib-plan)
+- 2026-12-16T14:49:19Z lib-223: claimed
 
 ### LIB-320 Delete linked books without touching the user's file: no linked file deleted, unused grants released after commit (failed releases become leftovers), Remove from library releases too, confirmation text and confirm label for linked books and mixed folders (design L5)
-status: backlog
+status: doing
+agent: lib-320
+lease: 2026-12-16T15:34:24Z
 depends: LIB-120,LIB-219
 group: add-library
 priority: urgent
-updated: 2026-12-15T22:40:51Z
+updated: 2026-12-16T14:49:24Z
 
 Log:
 - 2026-12-15T22:40:24Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 3.20; model: sonnet; verify: `make bdd` lists "Delete a linked book keeps the file", "Delete a folder with linked and copied books" and "Delete confirmation for a linked book" as passed; also make check passes; scenarios already written @wip @LIB-320 (plan commit lib-plan)
+- 2026-12-16T14:49:24Z lib-320: claimed
 
 ### LIB-224 Link folders in core: DocumentTreeLister over DocumentAccess.listTree and FolderImporter linking every part under the folder's one tree grant, cover read through the descriptor reader, grant released when no audio is found (design L8)
 status: backlog
