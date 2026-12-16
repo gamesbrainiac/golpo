@@ -95,6 +95,10 @@ final class DetailsActions {
 
 /// The host as the book actions and the sheet see it.
 abstract interface class DetailsLookupPort {
+  /// The id of each book whose background lookup just finished; the book's
+  /// actions may have changed.
+  Stream<String> get lookupsFinished;
+
   /// What the actions of book [bookId] offer now.
   Future<DetailsActions> actionsFor(String bookId);
 
@@ -115,6 +119,9 @@ abstract interface class DetailsLookupPort {
 /// The port while the host is not ready or cannot run: nothing is offered.
 final class NoDetailsLookupPort implements DetailsLookupPort {
   const NoDetailsLookupPort();
+
+  @override
+  Stream<String> get lookupsFinished => const Stream.empty();
 
   @override
   Future<DetailsActions> actionsFor(String bookId) async => DetailsActions.none;
@@ -142,6 +149,10 @@ final class HostDetailsLookupPort implements DetailsLookupPort {
   final PluginHost host;
 
   BookEnrichmentService? get _service => host.enrichment;
+
+  @override
+  Stream<String> get lookupsFinished =>
+      _service?.lookupsFinished ?? const Stream.empty();
 
   @override
   Future<DetailsActions> actionsFor(String bookId) async {
@@ -293,9 +304,15 @@ final detailsLookupPortProvider = Provider<DetailsLookupPort>((ref) {
       : const NoDetailsLookupPort();
 });
 
-/// What the actions of book [bookId] offer; read by the book row, refreshed
-/// by invalidating it (the sheet does after a choice).
+/// What the actions of book [bookId] offer; read by the book row. It
+/// refreshes when a background lookup of the book finishes (no polling) and
+/// when invalidated (the sheet does after a choice).
 final detailsActionsProvider = FutureProvider.autoDispose
-    .family<DetailsActions, String>(
-      (ref, bookId) => ref.watch(detailsLookupPortProvider).actionsFor(bookId),
-    );
+    .family<DetailsActions, String>((ref, bookId) {
+      final port = ref.watch(detailsLookupPortProvider);
+      final sub = port.lookupsFinished
+          .where((id) => id == bookId)
+          .listen((_) => ref.invalidateSelf());
+      ref.onDispose(sub.cancel);
+      return port.actionsFor(bookId);
+    });

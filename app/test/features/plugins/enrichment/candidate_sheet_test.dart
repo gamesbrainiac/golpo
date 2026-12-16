@@ -41,6 +41,29 @@ void main() {
       expect(find.byKey(rowFindKey), findsOneWidget);
     });
 
+    testWidgets('show Review details once a background lookup stores '
+        'candidates, without the row being shown again', (tester) async {
+      final book = await testLibrary.addBook('dracula');
+      await ensureCandidateApp(tester);
+      // The row is on screen and has read its actions: only Find so far.
+      expect(find.text('dracula'), findsOneWidget);
+      fakeDetails.keptBy[book.id] = threeKeptCandidates('Open Library');
+      // A lookup of another book changes nothing here.
+      fakeDetails.finished.add('another-book');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Actions for dracula'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(rowReviewKey), findsNothing);
+      await tester.tapAt(const Offset(1, 1));
+      await tester.pumpAndSettle();
+      // The lookup of this book finishes while the Library stays shown.
+      fakeDetails.finished.add(book.id);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Actions for dracula'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(rowReviewKey), findsOneWidget);
+    });
+
     testWidgets('offer neither while no metadata plugin is enabled', (
       tester,
     ) async {
@@ -231,6 +254,15 @@ void main() {
             ? Brightness.dark
             : Brightness.light;
         await openCandidateSheet(tester, 'dracula', rowReviewKey);
+        // Decode the cover now: a test clock never waits for the engine.
+        await tester.runAsync(
+          () => precacheImage(
+            MemoryImage(testCoverBytes),
+            tester.element(find.byKey(candidateSheetKey)),
+          ),
+        );
+        await tester.pump();
+        expect(find.byType(Image), findsWidgets);
         await expectLater(
           find.byKey(candidateSheetKey),
           matchesGoldenFile('goldens/candidate_sheet_$name.png'),
