@@ -11959,18 +11959,19 @@ Log:
 - 2026-12-15T18:19:18Z plg-314: done
 
 ### LIB-120 Add schema v2 for linked files: book_parts gains document_uri, grant_uri, display_name, modified_at_ms; table linked_grants; migration m0002_linked_files from a v1 fixture; BookFile.link and LibraryBook.isLinked (design L4)
-status: doing
+status: done
 agent: lib-120
-lease: 2026-12-16T14:58:45Z
 depends: LIB-107,LIB-117
 group: add-library
 priority: urgent
-updated: 2026-12-16T14:13:45Z
+updated: 2026-12-16T14:41:52Z
 
 Log:
 - 2026-12-15T22:39:55Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:48Z lib-plan: OpenSpec add-library tasks.md 1.20; model: sonnet; verify: `cd packages/golpo_core && fvm dart test test/library/migration_m0002_test.dart` passes and `make bdd` lists "Linked file reference is stored" and "Books copied before linking stay copied" as passed; also make check passes; scenarios already written @wip @LIB-120 (plan commit lib-plan)
 - 2026-12-16T14:13:45Z lib-120: claimed
+- 2026-12-16T14:41:52Z lib-120: schema v2 linked files: m0002, linked_grants, BookFile.link, LibraryBook.isLinked (b3e394d)
+- 2026-12-16T14:41:52Z lib-120: done
 
 ### LIB-219 Add the DocumentAccess interface and fake in golpo_core/lib/library/linked/ and the Android documents channel (DocumentsChannel.kt plus app/lib/platform/documents/): persisted grants, take and release, stat with revoked and notFound, list a tree, open and close a descriptor (design L1)
 status: done
