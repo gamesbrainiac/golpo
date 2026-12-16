@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/shell/shell_layout.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Key of the progress sheet's content.
@@ -9,6 +10,19 @@ const importSheetKey = ValueKey('import-sheet');
 
 /// Key of the sheet's file name line.
 const importSheetFileKey = ValueKey('import-sheet-file');
+
+/// Key of the sheet's stage line (linked imports).
+const importSheetStageKey = ValueKey('import-sheet-stage');
+
+/// What a linked import is doing to the current file: "Checking", "Reading
+/// details" or "Adding" (design L10). Null for the copy stage, which a linked
+/// import never has.
+String? linkedStageLabel(ImportStage stage) => switch (stage) {
+  ImportStage.validating || ImportStage.hashing => 'Checking',
+  ImportStage.readingMetadata => 'Reading details',
+  ImportStage.persisting => 'Adding',
+  ImportStage.copying => null,
+};
 
 /// Key of the sheet's determinate progress bar.
 const importSheetBarKey = ValueKey('import-sheet-bar');
@@ -152,6 +166,9 @@ class _ImportProgressPanelState extends ConsumerState<ImportProgressPanel> {
     final percent = fraction == null ? null : (fraction * 100).round();
     final current = state.batch?.current;
     final name = state.fileName;
+    final stage = state.linked && current != null
+        ? linkedStageLabel(current.stage)
+        : null;
     final bytes = current != null && current.fileBytesTotal > 0
         ? '${formatBytes(current.fileBytesCopied)} of '
               '${formatBytes(current.fileBytesTotal)}'
@@ -192,6 +209,14 @@ class _ImportProgressPanelState extends ConsumerState<ImportProgressPanel> {
                     Text(
                       '${state.completed} of $total '
                       '${total == 1 ? 'file' : 'files'} done',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                  if (stage != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      key: importSheetStageKey,
+                      stage,
                       style: theme.textTheme.bodyMedium,
                     ),
                   ],

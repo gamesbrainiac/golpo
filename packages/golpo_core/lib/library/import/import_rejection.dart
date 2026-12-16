@@ -40,6 +40,10 @@ enum RejectionReason {
   /// The device ran out of space.
   storageFull('not enough storage'),
 
+  /// The system would not keep the permission to read a picked file in
+  /// place (design L1), so the file was not added.
+  accessLost('Golpo could not keep access to this file'),
+
   /// Any other failure while copying or saving the book.
   otherError('could not be imported');
 

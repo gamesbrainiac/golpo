@@ -94,7 +94,11 @@ class ImportFlowState {
     this.cancelling = false,
     this.report,
     this.duplicate,
+    this.linked = false,
   });
+
+  /// True while files are linked in place (no copy step to show).
+  final bool linked;
 
   /// The duplicate the import is paused on, until the user decides.
   final DuplicateQuestion? duplicate;
@@ -197,7 +201,8 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     final token = _cancel = ImportCancelToken();
     state = ImportFlowState(
       phase: ImportPhase.importing,
-      total: files?.paths.length,
+      total: files == null ? null : files.paths.length + files.linked.length,
+      linked: files != null && files.linked.isNotEmpty,
       report: state.report,
     );
     await ref.read(staleImportCleanupProvider.future);
@@ -214,10 +219,18 @@ class ImportFlowController extends Notifier<ImportFlowState> {
         cancelling: state.cancelling,
         report: state.report,
         duplicate: state.duplicate,
+        linked: state.linked,
       );
     }
 
-    final summary = files != null
+    var summary = files != null && files.linked.isNotEmpty
+        ? await importer.importLinked(
+            files.linked,
+            parentId: parentId,
+            cancelToken: token,
+            onProgress: onProgress,
+          )
+        : files != null
         ? await importer.importFiles(
             files.paths,
             parentId: parentId,
@@ -231,6 +244,9 @@ class ImportFlowController extends Notifier<ImportFlowState> {
             onProgress: onProgress,
           );
     _cancel = null;
+    if (files != null && files.lostAccess.isNotEmpty) {
+      summary = _withLostAccess(summary, files.lostAccess);
+    }
     _finish(
       ImportReport(
         id: ++_reports,
@@ -238,6 +254,28 @@ class ImportFlowController extends Notifier<ImportFlowState> {
         problems: [for (final r in summary.rejected) r.description],
         summary: summary,
       ),
+    );
+  }
+
+  /// [summary] plus the picked files whose read permission could not be kept
+  /// (they never reached the importer).
+  ImportSummary _withLostAccess(ImportSummary summary, List<String> names) {
+    final first = summary.imported.length + summary.rejected.length;
+    return ImportSummary(
+      imported: summary.imported,
+      replaced: summary.replaced,
+      rejected: [
+        ...summary.rejected,
+        for (final (i, name) in names.indexed)
+          RejectedFile(
+            fileName: name,
+            reason: RejectionReason.accessLost,
+            requestIndex: first + i,
+          ),
+      ],
+      skipped: summary.skipped,
+      notAttempted: summary.notAttempted,
+      cancelled: summary.cancelled,
     );
   }
 
@@ -269,6 +307,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
       fileName: state.fileName,
       cancelling: true,
       report: state.report,
+      linked: state.linked,
     );
   }
 
@@ -286,6 +325,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
       cancelling: state.cancelling,
       report: state.report,
       duplicate: DuplicateQuestion(id: ++_questions, info: info),
+      linked: state.linked,
     );
     return answer.future;
   }
@@ -309,6 +349,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
       fileName: state.fileName,
       cancelling: state.cancelling,
       report: state.report,
+      linked: state.linked,
     );
     answer.complete(decision);
   }

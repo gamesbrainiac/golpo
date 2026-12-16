@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 
@@ -14,6 +15,15 @@ abstract interface class LibraryImporter {
   /// Imports each path as its own book into [parentId] (the root when null).
   Future<ImportSummary> importFiles(
     List<String> paths, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  });
+
+  /// Links each of [sources] in place as its own book into [parentId] (the
+  /// root when null); nothing is copied. Android only.
+  Future<ImportSummary> importLinked(
+    List<LinkedSource> sources, {
     String? parentId,
     ImportCancelToken? cancelToken,
     void Function(ImportBatchProgress progress)? onProgress,
@@ -57,12 +67,14 @@ class CoreLibraryImporter implements LibraryImporter {
     DuplicateResolver duplicateResolver = const FixedDuplicateResolver(
       DuplicateChoice.skip,
     ),
+    DocumentAccess? documentAccess,
   }) : this._(
          repository,
          storageRoot,
          duplicateResolver,
          const IoImportFileSystem(),
          const IsolateMetadataReader(TagMetadataReader()),
+         documentAccess,
        );
 
   CoreLibraryImporter._(
@@ -71,6 +83,7 @@ class CoreLibraryImporter implements LibraryImporter {
     DuplicateResolver duplicateResolver,
     IoImportFileSystem fileSystem,
     MetadataReader reader,
+    DocumentAccess? documentAccess,
   ) : _fileSystem = fileSystem,
       _pipeline = ImportPipeline(
         repository: repository,
@@ -85,12 +98,42 @@ class CoreLibraryImporter implements LibraryImporter {
           ).check,
         ),
         duplicateResolver: duplicateResolver,
+        // The pipeline runs on the root isolate, so the method channel is
+        // used from there; only descriptors and the tag reading cross into
+        // isolates.
+        documentAccess: documentAccess,
+        linkedReader: documentAccess == null
+            ? null
+            : const FdLinkedDocumentReader(),
       ),
+      _hasDocuments = documentAccess != null,
       _repository = repository;
 
   final IoImportFileSystem _fileSystem;
   final ImportPipeline _pipeline;
   final LibraryRepository _repository;
+  final bool _hasDocuments;
+
+  @override
+  Future<ImportSummary> importLinked(
+    List<LinkedSource> sources, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  }) {
+    if (!_hasDocuments) {
+      throw StateError('Linking files needs DocumentAccess (Android only).');
+    }
+    // One linked request per pick: every source is its own book.
+    return ImportBatch(_pipeline).run(
+      [
+        for (final source in sources)
+          ImportRequest(linkedSources: [source], parentId: parentId),
+      ],
+      cancelToken: cancelToken,
+      onProgress: onProgress,
+    );
+  }
 
   @override
   Future<ImportSummary> importFiles(
@@ -142,6 +185,7 @@ final libraryImporterProvider = FutureProvider<LibraryImporter>((ref) async {
     repository: await ref.watch(libraryRepositoryProvider.future),
     storageRoot: await ref.watch(storageRootProvider.future),
     duplicateResolver: ref.read(duplicateResolverProvider),
+    documentAccess: ref.read(documentAccessProvider),
   );
 });
 

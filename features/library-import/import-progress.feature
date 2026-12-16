@@ -24,7 +24,6 @@ Feature: Show import progress
     Then the import continues
     And the 2 finished files are not imported again
 
-  @wip @LIB-222
   Scenario: Progress for a linked import
     Given the app is running
     When a batch of 5 linked files is being added

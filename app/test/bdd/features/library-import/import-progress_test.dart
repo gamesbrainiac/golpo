@@ -49,6 +49,6 @@ void main() {
       await theProgressIndicatorShows(tester, 'chapter-3.mp3');
       await theProgressIndicatorShows(tester, '2 of 5');
       await theProgressIndicatorShowsNoCopyingStep(tester);
-    }, tags: ['wip']);
+    });
   });
 }

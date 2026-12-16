@@ -44,6 +44,10 @@ class FakeFilePicker implements FilePickerGateway {
   /// null for "cancelled".
   List<(String fixture, String name)>? nextFiles;
 
+  /// When set, the next file pick is a linked pick of these file names
+  /// (nothing is staged or copied).
+  List<String>? nextLinked;
+
   /// What the next folder pick returns (a directory path), or null.
   String? nextFolder;
 
@@ -78,6 +82,19 @@ class FakeFilePicker implements FilePickerGateway {
     nextFiles = null;
     if (holdOpen && wanted == null) {
       wanted = await (_open = Completer()).future;
+    }
+    final linked = nextLinked;
+    nextLinked = null;
+    if (linked != null) {
+      return PickedFiles.linked([
+        for (final name in linked)
+          LinkedSource(
+            documentUri: 'content://docs/$name',
+            displayName: name,
+            grantUri: 'content://docs/$name',
+            sizeBytes: 4 * 1024 * 1024,
+          ),
+      ]);
     }
     if (wanted == null) return null;
     final paths = <String>[];
@@ -253,6 +270,19 @@ class SwitchableImporter implements LibraryImporter {
   );
 
   @override
+  Future<ImportSummary> importLinked(
+    List<LinkedSource> sources, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  }) => _target.importLinked(
+    sources,
+    parentId: parentId,
+    cancelToken: cancelToken,
+    onProgress: onProgress,
+  );
+
+  @override
   Future<ImportSummary> importFolder(
     String path, {
     String? parentId,
@@ -321,13 +351,14 @@ class HeldImporter implements LibraryImporter {
     required String name,
     double inner = 0,
     int fileBytes = 4 * 1024 * 1024,
+    ImportStage stage = ImportStage.copying,
   }) => _onProgress?.call(
     ImportBatchProgress(
       requestIndex: completed,
       requestCount: total,
       completedBooks: completed,
       current: ImportProgress(
-        stage: ImportStage.copying,
+        stage: stage,
         fileIndex: completed,
         fileCount: total,
         fileName: name,
@@ -365,6 +396,24 @@ class HeldImporter implements LibraryImporter {
     token = cancelToken;
     _onProgress = onProgress;
     return _done.future;
+  }
+
+  /// The sources of the last linked import.
+  List<LinkedSource> lastLinked = const [];
+
+  @override
+  Future<ImportSummary> importLinked(
+    List<LinkedSource> sources, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+  }) {
+    lastLinked = sources;
+    return importFiles(
+      [for (final s in sources) s.documentUri],
+      cancelToken: cancelToken,
+      onProgress: onProgress,
+    );
   }
 
   @override
@@ -457,11 +506,13 @@ class BddBatch {
   int get total => names.length;
 
   /// Reports that [completed] files are done and the next one has begun.
-  void advanceTo(int completed) => importer.advance(
-    total: total,
-    completed: completed,
-    name: names[completed],
-  );
+  void advanceTo(int completed, {ImportStage stage = ImportStage.copying}) =>
+      importer.advance(
+        total: total,
+        completed: completed,
+        name: names[completed],
+        stage: stage,
+      );
 }
 
 BddBatch? bddBatch;
