@@ -11,6 +11,7 @@ tags:
   owner-run:
   # Capability tags (features/<capability>/); add one per capability with @widget features.
   app-shell:
+  audio-output:
   bookmarks:
   library-persistence:
   library-import:
