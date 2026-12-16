@@ -301,6 +301,9 @@ agents:
   ply-704: { model: sonnet, role: builder }
   plg-811: { model: sonnet, role: builder }
   ply-718: { model: sonnet, role: builder }
+  ply-721: { model: sonnet, role: builder }
+  txt-411: { model: haiku, role: builder }
+  txt-405: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -11019,12 +11022,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-405 Scaffold `plugins/org.golpo.gutenberg/` with the manifest (id, `texts`, domains, no secure storage, settings `epubImages` and `language`) and the project template
-status: backlog
+status: doing
+agent: txt-405
+lease: 2026-12-16T22:27:47Z
 depends: TXT-401, TXT-412, REF-102, REF-106, REF-110
 group: add-companion-texts
 priority: low
 tags: model:haiku, project gutenberg plugin
-updated: 2026-12-16T21:40:00Z
+updated: 2026-12-16T21:42:47Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.5. Model tier: haiku.
 
@@ -11034,6 +11039,8 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.5.
+- 2026-12-16T21:42:19Z txt-405: claimed
+- 2026-12-16T21:42:47Z txt-405: heartbeat
 
 ### TXT-406 Record Gutenberg fixtures (search, empty search, formats, 429, 403, 500, malformed) and the fixture replay setup
 status: backlog
@@ -11092,7 +11099,7 @@ depends: TXT-408
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T21:40:00Z
+updated: 2026-12-16T21:43:17Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.9. Model tier: sonnet.
 
@@ -11102,6 +11109,7 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.9.
+- 2026-12-16T21:43:17Z lead: From TXT-411 (FILE-HOSTS.md): only www.gutenberg.org serves files. Verified patterns: /ebooks/<id>.epub3.images, /ebooks/<id>.kindle.images, /ebooks/<id>.txt.utf-8 (each a 302 to /cache/epub/<id>/...). EPUB WITHOUT images: /ebooks/<id>.epub3.noimages returned 404 for both books, so that pattern is wrong and unverified. Lead decision: do not guess with more requests; 4.9 offers EPUB without images only if the frozen catalogue or ONE further header-only request (e.g. /ebooks/<id>.epub.noimages) proves a pattern, otherwise the epubImages setting falls back to the images file and says so.
 
 ### TXT-410 Implement politeness: identifying User-Agent, 2 second request spacing, 2 requests per call cap, one hour cache within the storage quota, block-response handling
 status: backlog
@@ -11126,7 +11134,7 @@ depends: TXT-410, TXT-409
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T21:40:01Z
+updated: 2026-12-16T21:43:06Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.11. Model tier: sonnet.
 
@@ -11136,6 +11144,8 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.11.
+- 2026-12-16T21:41:53Z txt-411: started: HEAD checks of 2 ebooks x 4 formats (task 4.11)
+- 2026-12-16T21:43:06Z txt-411: FILE-HOSTS.md recorded: 8 HEAD requests, only www.gutenberg.org; no-images EPUB pattern 404 (unverified); commit 058f2bd
 
 ### TXT-412 Record the Project Gutenberg robot and mirror policy review in `plugins/org.golpo.gutenberg/POLICY.md` before any plugin code is built: policy URL, retrieval date, endpoints used, rate limits and the decision between the direct catalogue and the signed catalogue snapshot fallback, with the owner's sign-off as a release gate
 status: done
@@ -12545,11 +12555,11 @@ Log:
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T21:41:08Z
+lease: 2026-12-16T22:25:18Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T20:56:08Z
+updated: 2026-12-16T21:40:18Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12571,6 +12581,7 @@ Log:
 - 2026-12-16T20:55:34Z ply-604: done
 - 2026-12-16T20:56:08Z ply-604: moved to doing
 - 2026-12-16T20:56:08Z ply-604: claimed
+- 2026-12-16T21:40:18Z ply-604: heartbeat
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
@@ -12597,13 +12608,12 @@ Log:
 - 2026-12-16T19:39:57Z lib-232: done
 
 ### PLG-811 Test the host-backed details lookup port against a real PluginHost with recorded Open Library answers, make the row's Review details action appear when a background lookup finishes, and use a decodable image in the candidate sheet golden (follow-ups from PLG-810)
-status: doing
+status: done
 agent: plg-811
-lease: 2026-12-16T22:19:42Z
 depends: PLG-810
 group: add-plugin-runtime
 priority: medium
-updated: 2026-12-16T21:34:42Z
+updated: 2026-12-16T21:43:55Z
 
 Log:
 - 2026-12-16T20:50:42Z lead: added by lead
@@ -12611,15 +12621,21 @@ Log:
 - 2026-12-16T20:59:26Z plg-811: claimed
 - 2026-12-16T21:22:00Z plg-811: heartbeat
 - 2026-12-16T21:34:42Z plg-811: heartbeat
+- 2026-12-16T21:43:55Z plg-811: closed 8.11 gaps: real-host port test, live Review details, decoding golden
+- 2026-12-16T21:43:55Z plg-811: done
 
 ### PLY-721 Ask for the Android Nearby devices permission on first opening Play on, so a row tap moves playback directly; system switcher fallback when declined (add-playback 7.21)
-status: backlog
+status: doing
+agent: ply-721
+lease: 2026-12-16T22:28:30Z
 depends: PLY-718
 group: add-playback
 priority: high
-updated: 2026-12-16T21:40:17Z
+updated: 2026-12-16T21:43:30Z
 
 Log:
 - 2026-12-16T21:40:16Z lead: added by lead
 - 2026-12-16T21:40:17Z lead: model: sonnet; verify: cd app && flutter test --tags audio-output (new permission scenarios green, manifest assertion test, no prompt at first launch) and flutter build apk --debug; owner-run: tablet, Bluetooth playing, choose this device in Play on, sound moves in one tap without pausing. Full line: add-playback tasks.md 7.21.
+- 2026-12-16T21:41:32Z ply-721: claimed
+- 2026-12-16T21:43:30Z ply-721: heartbeat
 
