@@ -8,7 +8,9 @@
 /// compare-and-set [LibraryRepository.fillMissingDetails], so embedded values
 /// and edits made while the lookup ran are never replaced. Lower candidates
 /// are kept for the user to choose; failures leave the book as imported, show
-/// nothing and are never retried here. Downloading a cover is task 8.8.
+/// nothing and are never retried here. With [BookEnrichmentService.covers], a
+/// confident candidate's cover is downloaded for a book without one (task
+/// 8.8, [EnrichmentCoverFetcher]); a failed cover leaves the author filled.
 library;
 
 import 'dart:async';
@@ -20,6 +22,7 @@ import '../gateway/gateway_arguments.dart';
 import '../gateway/gateway_result.dart';
 import '../policy.dart';
 import 'book_metadata_store.dart';
+import 'enrichment_cover_fetcher.dart';
 
 /// The gateway's `lookupMetadata`, as the service sees it (pass
 /// `gateway.lookupMetadata`).
@@ -43,6 +46,7 @@ final class BookEnrichmentService {
     required this.plugins,
     required this.lookup,
     required this.store,
+    this.covers,
     this.onError,
   });
 
@@ -50,6 +54,9 @@ final class BookEnrichmentService {
   final EnrichmentPlugins plugins;
   final MetadataLookup lookup;
   final BookMetadataStore store;
+
+  /// Downloads a confident candidate's cover; null downloads none.
+  final EnrichmentCoverFetcher? covers;
 
   /// Receives an unexpected internal error (never shown to the user).
   final void Function(Object error, StackTrace stack)? onError;
@@ -129,7 +136,7 @@ final class BookEnrichmentService {
           if (kept.isEmpty) {
             await store.save(bookId, pluginId, EnrichmentState.noMatch, []);
           } else if (kept.first.confidence >= metadataAutoApplyConfidence) {
-            await _apply(bookId, kept.first);
+            await _apply(bookId, pluginId, kept.first);
             await store.save(bookId, pluginId, EnrichmentState.applied, kept);
             return; // the book is filled; later plugins add nothing.
           } else {
@@ -144,12 +151,22 @@ final class BookEnrichmentService {
     }
   }
 
-  Future<void> _apply(String bookId, PluginMetadataCandidate best) async {
+  Future<void> _apply(
+    String bookId,
+    String pluginId,
+    PluginMetadataCandidate best,
+  ) async {
     final authors = best.details.item.authors;
     await library.fillMissingDetails(
       bookId,
       author: authors.isEmpty ? null : authors.join(', '),
     );
+    final url = best.details.item.coverUrl;
+    final fetcher = covers;
+    if (url != null && fetcher != null) {
+      // Through the producing plugin's allowlist; never throws.
+      await fetcher.fillCover(library, bookId, pluginId, url);
+    }
   }
 
   static String _cut(String text, int max) {

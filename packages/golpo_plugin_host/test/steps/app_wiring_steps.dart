@@ -4,9 +4,8 @@
 /// the domain half of "Plugin host in the app"
 /// (`features/plugin-management/plugin-host-start.feature`).
 ///
-/// Every phrase is a stub that throws [UnimplementedError] until the task
-/// that implements its scenario (PLG-802, PLG-804, PLG-807, PLG-808)
-/// replaces it. The "Plugin host in the app" steps of PLG-804 drive a real
+/// The enrichment phrases live in `enrichment_steps.dart` (PLG-807,
+/// PLG-808). The "Plugin host in the app" steps of PLG-804 drive a real
 /// [PluginHost] over the real bundled plugins ([HostWorld]); the credit
 /// suspension scenario (PLG-802) drives the scheduler over the database
 /// store, and "the plugin host starts again" restarts whichever of the two
@@ -125,21 +124,8 @@ Future<_Restartable> _suspendedPlugin(ScenarioContext ctx) async {
 _Restartable _world(ScenarioContext ctx) =>
     ctx['suspension.world'] as _Restartable;
 
-/// Every new step phrase of the app wiring features, with `{string}`,
-/// `{int}` and `{double}` marking parameters. Keywords are not part of a
-/// match.
-const _appWiringSteps = <String>[
-  'an enabled metadata plugin whose best candidate is {string} by {string} with a cover and confidence {double}',
-  'the book has the candidate\'s cover',
-];
-
-/// Registers the app wiring steps, all failing stubs for now.
+/// Registers the app wiring steps.
 void registerAppWiringSteps(StepRegistry registry) {
-  for (final step in _appWiringSteps) {
-    registry.define(step, (ctx, args) {
-      throw UnimplementedError(step);
-    });
-  }
   registry
     ..given('a plugin suspended after an unexplained credit drop', (
       ctx,

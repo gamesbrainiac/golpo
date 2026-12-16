@@ -22,6 +22,7 @@ dependencies:
 dev_dependencies:
   ffigen: ^23.0.0
   golpo_bdd: any
+  image: ^4.13.1
   plugin_fixtures: any
   sqlite3: ^3.9.3
   test: ^1.31.0

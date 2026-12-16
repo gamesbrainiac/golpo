@@ -205,7 +205,9 @@
       "maxTextDescriptorRefreshAttempts": 3,
       "gatewayLoggedIssuePaths": 5,
       "accountMinRefreshIntervalMs": 60000,
-      "metadataAutoApplyConfidencePercent": 80
+      "metadataAutoApplyConfidencePercent": 80,
+      "enrichmentCoverMaxBytes": 5242880,
+      "enrichmentCoverTimeoutMs": 15000
     },
     "spendConfirmation": {
       "spendConfirmationLifetimeMs": 60000,

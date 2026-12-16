@@ -277,6 +277,8 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       gatewayLoggedIssuePaths: ['count', 'How many issue paths one log entry about dropped items lists.'],
       accountMinRefreshIntervalMs: 'Shortest interval at which the app asks a plugin again for the account summary.',
       metadataAutoApplyConfidencePercent: ['count', 'Confidence, in percent (80 means 0.8), at which the app applies the best `lookupMetadata` candidate to a freshly imported book on its own, filling only empty details.'],
+      enrichmentCoverMaxBytes: 'Largest cover image the app downloads from a confident `lookupMetadata` candidate\'s `coverUrl`; a larger one is not used.',
+      enrichmentCoverTimeoutMs: 'Longest time the app spends downloading that cover; a slower download is abandoned and the book keeps no cover.',
     },
   },
   spendConfirmation: {

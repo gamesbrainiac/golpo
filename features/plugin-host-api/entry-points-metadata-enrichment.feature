@@ -4,7 +4,6 @@ Feature: Import-time metadata enrichment
   plugins after they are saved; only a confident match fills missing details,
   and nothing about the lookup can delay or fail the import.
 
-  @wip @PLG-808
   Scenario: Confident match fills missing details
     Given an enabled metadata plugin whose best candidate is "Dracula" by "Bram Stoker" with a cover and confidence 0.9
     When the untagged file "dracula.mp3" is imported

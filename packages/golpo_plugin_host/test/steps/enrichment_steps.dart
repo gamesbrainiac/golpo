@@ -1,12 +1,15 @@
 /// Steps of "Import-time metadata enrichment"
 /// (`features/plugin-host-api/entry-points-metadata-enrichment.feature`,
 /// task 8.7): a real library database and the real
-/// `BookEnrichmentService`, with a fake metadata lookup. The import itself is
+/// `BookEnrichmentService`, with a fake metadata lookup. A candidate's cover
+/// is served by a hermetic HTTPS server ([CoverWorld], task 8.8) and fetched
+/// by the real `EnrichmentCoverFetcher`. The import itself is
 /// the repository write the importer ends with, followed by the call the app's
 /// decorator makes (`afterImport`, not awaited).
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:golpo_bdd/golpo_bdd.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -18,6 +21,7 @@ import '../support/enrichment_rig.dart';
 const _rigKey = 'enrichment.rig';
 const _bookKey = 'enrichment.book';
 const _importedKey = 'enrichment.importFinished';
+const _coversKey = 'enrichment.covers';
 
 Future<EnrichmentRig> _rig(ScenarioContext ctx) async {
   final existing = ctx[_rigKey];
@@ -51,6 +55,23 @@ Future<LibraryBook> _book(ScenarioContext ctx) async =>
 /// Registers the enrichment steps.
 void registerEnrichmentSteps(StepRegistry registry) {
   registry
+    ..given('an enabled metadata plugin whose best candidate is {string} by '
+        '{string} with a cover and confidence {double}', (ctx, args) async {
+      final rig = await _rig(ctx);
+      final world = await CoverWorld.start();
+      addTearDown(world.close);
+      ctx[_coversKey] = world;
+      rig
+        ..covers = world.fetcher
+        ..answer = [
+          candidateOf(
+            args[0]! as String,
+            args[1]! as String,
+            args[2]! as double,
+            coverUrl: world.serve('cover.png', pngOf(300, 450)),
+          ),
+        ];
+    })
     ..given('an enabled metadata plugin whose best candidate names the author '
         '{string} with confidence {double}', (ctx, args) async {
       (await _rig(ctx)).answer = [
@@ -110,6 +131,16 @@ void registerEnrichmentSteps(StepRegistry registry) {
     })
     ..then('the book\'s author is {string}', (ctx, args) async {
       expect((await _book(ctx)).author, args[0]);
+    })
+    ..then('the book has the candidate\'s cover', (ctx, args) async {
+      final world = ctx[_coversKey]! as CoverWorld;
+      final book = await _book(ctx);
+      expect(book.coverPath, 'Covers/${book.id}.jpg');
+      expect(world.https.requestsTo(coverHost), hasLength(1));
+      // The stored file is the host's re-encoded JPEG, not the served PNG.
+      final stored = await File('${world.root.path}/${book.coverPath}')
+          .readAsBytes();
+      expect(stored.sublist(0, 3), [0xFF, 0xD8, 0xFF]);
     })
     ..then('the book\'s title is {string}', (ctx, args) async {
       expect((await _book(ctx)).title, args[0]);

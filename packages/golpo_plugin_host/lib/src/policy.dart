@@ -836,3 +836,14 @@ bool resolveStoreSafe(bool? requested) =>
 /// ISBN match is 1 and a text match at most 0.95, so 0.8 needs a near-exact
 /// title and an agreeing author.
 const double metadataAutoApplyConfidence = 0.8;
+
+/// Largest cover image the host downloads for a confident enrichment match:
+/// 5 MB, counted after decompression (design W11, task 8.8). A declared
+/// `Content-Length` above it fails before the body is read; a longer body
+/// is cut off there. Either way the book keeps no cover.
+const int enrichmentCoverMaxBytes = 5 * 1024 * 1024;
+
+/// Overall time for one enrichment cover download, from the first DNS
+/// lookup to the last body byte: 15 seconds (design W11, task 8.8). Expiry
+/// aborts the request and the book keeps no cover.
+const Duration enrichmentCoverTimeout = Duration(seconds: 15);
