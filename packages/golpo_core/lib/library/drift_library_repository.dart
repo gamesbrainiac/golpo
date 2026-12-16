@@ -832,6 +832,47 @@ class DriftLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Future<void> relinkParts(
+    String bookId,
+    Map<int, ({LinkedLocation link, int sizeBytes})> links,
+  ) => _db.transaction(() async {
+    final row = await _requireRow(bookId);
+    if (row.kind != ItemKind.book) {
+      throw LibraryException(
+        LibraryErrorKind.notFound,
+        'Item $bookId is a folder, not a book.',
+      );
+    }
+    for (final entry in links.entries) {
+      final updated =
+          await (_db.update(_db.bookParts)..where(
+                (t) => t.bookId.equals(bookId) & t.partIndex.equals(entry.key),
+              ))
+              .write(
+                BookPartsCompanion(
+                  documentUri: Value(entry.value.link.documentUri),
+                  grantUri: Value(entry.value.link.grantUri),
+                  displayName: Value(entry.value.link.displayName),
+                  modifiedAtMs: Value(
+                    entry.value.link.modifiedAt.millisecondsSinceEpoch,
+                  ),
+                  sizeBytes: Value(entry.value.sizeBytes),
+                ),
+              );
+      if (updated == 0) {
+        throw LibraryException(
+          LibraryErrorKind.notFound,
+          'Book $bookId has no part ${entry.key}.',
+        );
+      }
+    }
+    await _recordGrants([
+      for (final e in links.values)
+        NewBookFile(relativePath: 'x', link: e.link),
+    ]);
+  });
+
+  @override
   Future<Set<String>> referencedGrantUris() async {
     final rows = await _db
         .customSelect(

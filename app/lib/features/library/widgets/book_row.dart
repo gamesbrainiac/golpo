@@ -68,7 +68,7 @@ class BookRow extends StatelessWidget {
         title,
         ?author,
         ?source,
-        _statusSpoken(progress, state),
+        _statusSpoken(progress, state, availability?.accessRemoved ?? false),
       ].join(', '),
       onTap: onTap,
       child: ExcludeSemantics(
@@ -157,10 +157,16 @@ String _progressText(BookProgress progress) => switch (progress) {
   BookFinished() => 'Done',
 };
 
-String _statusSpoken(BookProgress progress, AvailabilityStatus state) {
+String _statusSpoken(
+  BookProgress progress,
+  AvailabilityStatus state,
+  bool accessRemoved,
+) {
   switch (state) {
     case AvailabilityStatus.missing:
-      return 'file missing, cannot be played';
+      return accessRemoved
+          ? 'file missing, access to it was removed, cannot be played'
+          : 'file missing, cannot be played';
     case AvailabilityStatus.partial:
       return '${_progressSpoken(progress)}, some files missing';
     case AvailabilityStatus.available:

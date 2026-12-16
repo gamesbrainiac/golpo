@@ -20,6 +20,47 @@ void _pending(StepRegistry registry, String pattern) {
 const _docsKey = 'linkPlayback.documents';
 const _idsKey = 'linkPlayback.ids';
 const _openKey = 'linkPlayback.opened';
+const _causeKey = 'linkPlayback.cause';
+
+/// A disk with no copied files: the book's parts are all linked.
+final class _NothingOnDisk implements FileExistenceChecker {
+  const _NothingOnDisk();
+
+  @override
+  Future<ExistenceReport?> check(
+    List<String> paths, {
+    ImportCancelToken? cancelToken,
+  }) async => ExistenceReport(missing: paths.toSet(), workerName: null);
+}
+
+Future<LibraryBook> _createLinkedBook(ScenarioContext ctx, String name) async {
+  final uri = _documentUri(name);
+  _documents(ctx)
+    ..addDocument(uri, displayName: name, sizeBytes: 1000)
+    ..seedGrant(uri);
+  final book = await LibraryWorld.of(ctx).repo.createBook(
+    NewBook(
+      title: name.split('.').first,
+      files: [
+        NewBookFile(
+          relativePath: name,
+          sizeBytes: 1000,
+          durationMs: 3600000,
+          link: LinkedLocation(
+            documentUri: uri,
+            grantUri: uri,
+            displayName: name,
+            modifiedAt: DateTime.utc(2026, 1, 1),
+          ),
+        ),
+      ],
+    ),
+  );
+  ((ctx.state[_idsKey] ??= <String, String>{})
+          as Map<String, String>)[book.title] =
+      book.id;
+  return book;
+}
 
 FakeDocumentAccess _documents(ScenarioContext ctx) =>
     (ctx.state[_docsKey] ??= FakeDocumentAccess()) as FakeDocumentAccess;
@@ -34,35 +75,56 @@ void registerLibraryLinkSteps(StepRegistry registry) {
       ctx,
       args,
     ) async {
-      final name = args[0]! as String;
-      final uri = _documentUri(name);
-      _documents(ctx)
-        ..addDocument(uri, displayName: name, sizeBytes: 1000)
-        ..seedGrant(uri);
-      final book = await LibraryWorld.of(ctx).repo.createBook(
-        NewBook(
-          title: name.split('.').first,
-          files: [
-            NewBookFile(
-              relativePath: name,
-              sizeBytes: 1000,
-              durationMs: 60000,
-              link: LinkedLocation(
-                documentUri: uri,
-                grantUri: uri,
-                displayName: name,
-                modifiedAt: DateTime.utc(2026, 1, 1),
-              ),
-            ),
-          ],
-        ),
+      await _createLinkedBook(ctx, args[0]! as String);
+    })
+    ..define(
+      'the library holds a book linked to the document {string} at 10:00',
+      (ctx, args) async {
+        final book = await _createLinkedBook(ctx, args[0]! as String);
+        final store = LibraryWorld.of(ctx).store;
+        await store.setPosition(book.id, 600000);
+        await store.flush();
+      },
+    )
+    ..define('the document {string} is moved or deleted outside Golpo', (
+      ctx,
+      args,
+    ) {
+      _documents(ctx).removeDocument(_documentUri(args[0]! as String));
+      ctx.state[_causeKey] = 'gone';
+    })
+    ..define('the book {string} is flagged missing', (ctx, args) async {
+      final w = LibraryWorld.of(ctx);
+      final id = (ctx.state[_idsKey]! as Map<String, String>)[args[0]]!;
+      final availability = LibraryAvailability(
+        w.repo,
+        const StorageResolver(FixedStorageRoot('/golpo-root-not-used')),
+        scanChecker: const _NothingOnDisk(),
+        documents: _documents(ctx),
+        statBatch: 1,
       );
-      ((ctx.state[_idsKey] ??= <String, String>{})
-              as Map<String, String>)[book.title] =
-          book.id;
+      try {
+        expect(await availability.scanAll(), ScanOutcome.completed);
+        final found = availability.availabilityOf(id);
+        expect(found?.status, AvailabilityStatus.missing);
+        // The screen reader text names which: removed access or a gone file.
+        expect(found!.accessRemoved, ctx.state[_causeKey] == 'revoked');
+      } finally {
+        await availability.dispose();
+      }
+    })
+    ..define('the book {string} keeps its position 10:00', (ctx, args) async {
+      final w = LibraryWorld.of(ctx);
+      final id = (ctx.state[_idsKey]! as Map<String, String>)[args[0]]!;
+      try {
+        expect((await w.store.getProgress(id))!.positionMs, 600000);
+      } finally {
+        await w.dispose();
+      }
     })
     ..define("Golpo's access to the document {string} is removed", (ctx, args) {
       _documents(ctx).revoke(_documentUri(args[0]! as String));
+      ctx.state[_causeKey] = 'revoked';
     })
     ..define('the book {string} is opened for playback', (ctx, args) async {
       final w = LibraryWorld.of(ctx);
@@ -118,16 +180,12 @@ void registerLibraryLinkSteps(StepRegistry registry) {
     'Golpo holds as many file grants as the platform keeps, less the reserved headroom',
     'the summary suggests adding the folder of {string} instead',
     'every earlier linked book still has access to its file',
-    'the library holds a book linked to the document {string} at 10:00',
     'the picker returns the linked document {string} with the same content',
     'the linked documents are imported and the user chooses replace',
     'the book links the document {string} at 10:00 in the same folder',
     'the library holds the copied book {string} of {int} bytes and the linked book {string} of {int} bytes',
     '{string} is listed as stored in your files',
     'the space Golpo uses is shown as {string}',
-    'the document {string} is moved or deleted outside Golpo',
-    'the book {string} is flagged missing',
-    'the book {string} keeps its position 10:00',
     'the user exports the library data',
     'the backup holds the document reference, display name, size and content hash of {string}',
     'the backup holds no audio',

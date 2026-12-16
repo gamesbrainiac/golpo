@@ -7,6 +7,7 @@ import '../import/import_file_system.dart';
 import '../import/import_pipeline.dart';
 import '../library_repository.dart';
 import '../linked/document_access.dart';
+import '../linked/grant_releaser.dart';
 import '../models.dart';
 import '../relative_path.dart';
 import '../storage_root.dart';
@@ -133,6 +134,7 @@ final class LibraryDeleter {
   final ImportFileSystem _fs;
   final BookLauncher _launcher;
   final DocumentAccess? _documents;
+  late final GrantReleaser _grants = GrantReleaser(_repo, _documents);
 
   /// Directory under the storage root holding one empty marker file per book
   /// whose files or cover may still be on the device after a delete.
@@ -243,33 +245,12 @@ final class LibraryDeleter {
       for (final f in d.files)
         if (f.link != null) f.link!.grantUri,
     };
-    if (candidates.isEmpty) return;
-    try {
-      final unused = await _repo.claimGrantsForRelease(candidates);
-      await _release(unused);
-    } on Object {
-      // The sweep finds the grants through `linked_grants` next start.
-    }
+    await _grants.releaseUnused(candidates);
   }
 
   /// Releases each of [uris] and forgets the ones that worked; returns the
   /// ones that did not.
-  Future<List<String>> _release(List<String> uris) async {
-    final documents = _documents;
-    final failed = <String>[];
-    final released = <String>[];
-    for (final uri in uris) {
-      try {
-        if (documents == null) throw StateError('No document access');
-        await documents.releaseGrant(uri);
-        released.add(uri);
-      } on Object {
-        failed.add(uri);
-      }
-    }
-    if (released.isNotEmpty) await _repo.forgetGrants(released);
-    return failed;
-  }
+  Future<List<String>> _release(List<String> uris) => _grants.release(uris);
 
   /// The cover files that belong to [book]: the standard one and the stored
   /// one when it is a valid path directly inside `Covers/`.

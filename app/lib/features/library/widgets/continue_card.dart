@@ -62,7 +62,10 @@ class ContinueCard extends StatelessWidget {
       AvailabilityStatus.available => '$percent%',
     };
     final spoken = switch (state) {
-      AvailabilityStatus.missing => 'file missing, cannot be played',
+      AvailabilityStatus.missing =>
+        availability?.accessRemoved ?? false
+            ? 'file missing, access to it was removed, cannot be played'
+            : 'file missing, cannot be played',
       AvailabilityStatus.partial =>
         '$percent percent played, some files missing',
       AvailabilityStatus.available => '$percent percent played',

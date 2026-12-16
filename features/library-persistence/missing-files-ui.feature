@@ -14,7 +14,6 @@ Feature: Recover from missing files, list row and actions
     When the user chooses to remove a missing book
     Then its entry and progress are deleted
 
-  @wip @LIB-121
   Scenario: Find a linked file again
     Given the library has the linked book "Dune" whose file is missing
     When the user chooses "Find the file" for "Dune" and picks the file at its new place

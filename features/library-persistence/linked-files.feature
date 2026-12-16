@@ -15,14 +15,12 @@ Feature: Linked file references and availability
     Then the schema is migrated and every book, part, chapter and position is intact
     And every part is recorded as copied
 
-  @wip @LIB-121
   Scenario: Linked file moved or deleted
     Given the library holds a book linked to the document "story.m4b" at 10:00
     When the document "story.m4b" is moved or deleted outside Golpo
     Then the book "story" is flagged missing
     And the book "story" keeps its position 10:00
 
-  @wip @LIB-121
   Scenario: Access to a linked file removed
     Given the library holds a book linked to the document "story.m4b" at 10:00
     When Golpo's access to the document "story.m4b" is removed

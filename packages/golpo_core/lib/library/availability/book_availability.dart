@@ -31,7 +31,9 @@ final class BookAvailability {
     required this.bookId,
     required this.fileCount,
     required List<int> missingFileIndexes,
-  }) : missingFileIndexes = List.unmodifiable(missingFileIndexes);
+    List<int> revokedFileIndexes = const [],
+  }) : missingFileIndexes = List.unmodifiable(missingFileIndexes),
+       revokedFileIndexes = List.unmodifiable(revokedFileIndexes);
 
   /// The checked book.
   final String bookId;
@@ -41,6 +43,18 @@ final class BookAvailability {
 
   /// `BookFile.index` of every file that is missing, ascending.
   final List<int> missingFileIndexes;
+
+  /// The part of [missingFileIndexes] whose linked document may still exist
+  /// but Golpo's access to it was removed (add-library design L7); the other
+  /// missing files are gone (deleted, moved or renamed). Always empty for a
+  /// copied file.
+  final List<int> revokedFileIndexes;
+
+  /// Whether every missing file is missing because access to it was removed:
+  /// the screen reader text then says so instead of "file missing".
+  bool get accessRemoved =>
+      missingFileIndexes.isNotEmpty &&
+      revokedFileIndexes.length >= missingFileIndexes.length;
 
   /// The overall state.
   AvailabilityStatus get status {
@@ -58,7 +72,8 @@ final class BookAvailability {
       other is BookAvailability &&
       other.bookId == bookId &&
       other.fileCount == fileCount &&
-      _sameInts(other.missingFileIndexes, missingFileIndexes);
+      _sameInts(other.missingFileIndexes, missingFileIndexes) &&
+      _sameInts(other.revokedFileIndexes, revokedFileIndexes);
 
   @override
   int get hashCode => Object.hash(bookId, fileCount, missingFileIndexes.length);

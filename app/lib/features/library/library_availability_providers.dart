@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_availability_io.dart';
 
@@ -30,6 +31,7 @@ final libraryAvailabilityProvider = FutureProvider<LibraryAvailability>((
     await ref.watch(storageResolverProvider.future),
     scanChecker: ref.watch(scanExistenceCheckerProvider),
     bookChecker: ref.watch(bookExistenceCheckerProvider),
+    documents: ref.watch(documentAccessProvider),
   );
   ref.onDispose(() => unawaited(availability.dispose()));
   return availability;

@@ -2,9 +2,11 @@
 library;
 
 import 'dart:async';
+import 'dart:math';
 
 import '../import/import_cancel_token.dart';
 import '../library_repository.dart';
+import '../linked/document_access.dart';
 import '../models.dart';
 import '../storage_root.dart';
 import 'book_availability.dart';
@@ -28,6 +30,15 @@ enum ScanOutcome {
 /// [checkBook] before opening a book, and listen to [changes] or [watchBook]
 /// to show the state.
 ///
+/// A linked part is checked through [DocumentAccess] instead of the file
+/// system (add-library design L7): one `persistedGrants()` call per scan, then
+/// `stat` for the covered documents in batches of [statBatch]. A part whose
+/// covering grant is gone, or whose `stat` fails as revoked, counts as missing
+/// with removed access (`BookAvailability.revokedFileIndexes`); a document
+/// that is gone (deleted, moved or renamed: the URI no longer resolves) counts
+/// as missing. When the platform call itself fails, the linked parts are left
+/// out of the result (not flagged) and the next check tries again.
+///
 /// Safe next to imports and deletions: before a result is stored the book is
 /// read again, and a result for a deleted book is dropped, as is one whose
 /// file list changed meanwhile (a later check covers it). Books created after
@@ -41,7 +52,9 @@ final class LibraryAvailability {
     this._resolver, {
     required FileExistenceChecker scanChecker,
     FileExistenceChecker? bookChecker,
+    this._documents,
     this.batchFiles = 2000,
+    this.statBatch = 100,
   }) : _scanChecker = scanChecker,
        _bookChecker = bookChecker ?? scanChecker;
 
@@ -49,6 +62,10 @@ final class LibraryAvailability {
   final StorageResolver _resolver;
   final FileExistenceChecker _scanChecker;
   final FileExistenceChecker _bookChecker;
+  final DocumentAccess? _documents;
+
+  /// Linked documents per `stat` call.
+  final int statBatch;
 
   /// Files per checker call during a scan.
   final int batchFiles;
@@ -109,20 +126,22 @@ final class LibraryAvailability {
       final stale = _known.keys.where((id) => !ids.contains(id)).toList();
       stale.forEach(_known.remove);
       if (stale.isNotEmpty) _emit();
+      final grants = _GrantsLookup(_documents);
       var batch = <BookDetails>[];
       var files = 0;
       for (final details in books) {
         batch.add(details);
         files += details.files.length;
         if (files >= batchFiles) {
-          if (!await _checkBatch(batch, _scanChecker, own)) {
+          if (!await _checkBatch(batch, _scanChecker, own, grants)) {
             return ScanOutcome.cancelled;
           }
           batch = [];
           files = 0;
         }
       }
-      if (batch.isNotEmpty && !await _checkBatch(batch, _scanChecker, own)) {
+      if (batch.isNotEmpty &&
+          !await _checkBatch(batch, _scanChecker, own, grants)) {
         return ScanOutcome.cancelled;
       }
       return own.isCancelled ? ScanOutcome.cancelled : ScanOutcome.completed;
@@ -143,7 +162,12 @@ final class LibraryAvailability {
       forget(bookId);
       return null;
     }
-    await _checkBatch([details], _bookChecker, cancelToken);
+    await _checkBatch(
+      [details],
+      _bookChecker,
+      cancelToken,
+      _GrantsLookup(_documents),
+    );
     return _known[bookId];
   }
 
@@ -174,11 +198,13 @@ final class LibraryAvailability {
     List<BookDetails> books,
     FileExistenceChecker checker,
     ImportCancelToken? token,
+    _GrantsLookup grants,
   ) async {
     final absolute = <(String, int), String?>{};
     final toCheck = <String>{};
     for (final details in books) {
       for (final f in details.files) {
+        if (f.link != null) continue;
         final path = _resolver.tryResolveStored(
           bookFileStoredPath(details.book.id, f.relativePath),
         );
@@ -188,6 +214,8 @@ final class LibraryAvailability {
     }
     final report = await checker.check(toCheck.toList(), cancelToken: token);
     if (report == null || (token?.isCancelled ?? false)) return false;
+    final linked = await _checkLinked(books, grants, token);
+    if (token?.isCancelled ?? false) return false;
     var changed = false;
     for (final details in books) {
       final id = details.book.id;
@@ -198,15 +226,30 @@ final class LibraryAvailability {
       }
       if (!_sameFiles(details.files, fresh.files)) continue;
       final missing = <int>[];
+      final revoked = <int>[];
       for (final f in details.files) {
+        if (f.link != null) {
+          switch (linked[(id, f.index)]) {
+            case _LinkState.gone:
+              missing.add(f.index);
+            case _LinkState.revoked:
+              missing.add(f.index);
+              revoked.add(f.index);
+            case _LinkState.present || null:
+              break;
+          }
+          continue;
+        }
         final path = absolute[(id, f.index)];
         if (path == null || report.missing.contains(path)) missing.add(f.index);
       }
       missing.sort();
+      revoked.sort();
       final result = BookAvailability(
         bookId: id,
         fileCount: details.files.length,
         missingFileIndexes: missing,
+        revokedFileIndexes: revoked,
       );
       if (_known[id] != result) {
         _known[id] = result;
@@ -217,10 +260,70 @@ final class LibraryAvailability {
     return true;
   }
 
+  /// The state of every linked part of [books] through [DocumentAccess].
+  /// Empty (so nothing is flagged) when there is no linked part or the
+  /// platform call failed.
+  Future<Map<(String, int), _LinkState>> _checkLinked(
+    List<BookDetails> books,
+    _GrantsLookup grants,
+    ImportCancelToken? token,
+  ) async {
+    final parts = <(String, BookFile)>[
+      for (final b in books)
+        for (final f in b.files)
+          if (f.link != null) (b.book.id, f),
+    ];
+    final result = <(String, int), _LinkState>{};
+    if (parts.isEmpty) return result;
+    final documents = _documents;
+    if (documents == null) {
+      for (final (id, f) in parts) {
+        result[(id, f.index)] = _LinkState.gone;
+      }
+      return result;
+    }
+    try {
+      final held = await grants.get();
+      final covered = <(String, BookFile)>[];
+      for (final part in parts) {
+        if (held.contains(part.$2.link!.grantUri)) {
+          covered.add(part);
+        } else {
+          result[(part.$1, part.$2.index)] = _LinkState.revoked;
+        }
+      }
+      final uris = {for (final (_, f) in covered) f.link!.documentUri}.toList();
+      final stats = <String, DocumentStat>{};
+      for (var i = 0; i < uris.length; i += statBatch) {
+        if (token?.isCancelled ?? false) return {};
+        final chunk = uris.sublist(i, min(i + statBatch, uris.length));
+        final answers = await documents.stat(chunk);
+        for (var k = 0; k < chunk.length && k < answers.length; k++) {
+          stats[chunk[k]] = answers[k];
+        }
+      }
+      for (final (id, f) in covered) {
+        final stat = stats[f.link!.documentUri];
+        result[(id, f.index)] = stat == null
+            ? _LinkState.present
+            : stat.isOk
+            ? _LinkState.present
+            : stat.error == DocumentErrorKind.revoked
+            ? _LinkState.revoked
+            : _LinkState.gone;
+      }
+      return result;
+    } on Object {
+      return {};
+    }
+  }
+
   static bool _sameFiles(List<BookFile> a, List<BookFile> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      if (a[i].index != b[i].index || a[i].relativePath != b[i].relativePath) {
+      if (a[i].index != b[i].index ||
+          a[i].relativePath != b[i].relativePath ||
+          a[i].link != b[i].link) {
         return false;
       }
     }
@@ -236,4 +339,18 @@ final class LibraryAvailability {
     _activeScan?.cancel();
     await _changes.close();
   }
+}
+
+enum _LinkState { present, gone, revoked }
+
+/// The persisted grants, asked for once per scan or single check.
+final class _GrantsLookup {
+  _GrantsLookup(this._documents);
+
+  final DocumentAccess? _documents;
+  Future<Set<String>>? _grants;
+
+  Future<Set<String>> get() => _grants ??= _documents!.persistedGrants().then(
+    (list) => {for (final g in list) g.uri},
+  );
 }

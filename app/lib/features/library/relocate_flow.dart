@@ -6,6 +6,8 @@ import 'package:golpo/features/library/import/file_picker_gateway.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/library/linked_file_picker.dart';
+import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,6 +42,13 @@ final relocateMetadataReaderProvider = Provider<MetadataReader>(
   (ref) => const IsolateMetadataReader(TagMetadataReader()),
 );
 
+/// Reads the picked documents of a linked book (the duration, for the
+/// plausibility check): through their descriptors in the app, replaced in
+/// tests.
+final relocateLinkedReaderProvider = Provider<LinkedDocumentReader>(
+  (ref) => const FdLinkedDocumentReader(),
+);
+
 /// The core relocator over the open library, the storage root and the
 /// availability tracker (re-checked after a relocation so the row updates).
 final libraryRelocatorProvider = FutureProvider<LibraryRelocator>((ref) async {
@@ -50,6 +59,8 @@ final libraryRelocatorProvider = FutureProvider<LibraryRelocator>((ref) async {
     copyEngine: ref.watch(relocateCopyEngineProvider),
     metadataReader: ref.watch(relocateMetadataReaderProvider),
     availability: await ref.watch(libraryAvailabilityProvider.future),
+    documents: ref.watch(documentAccessProvider),
+    linkedReader: ref.watch(relocateLinkedReaderProvider),
   );
 });
 
@@ -78,6 +89,11 @@ Future<void> locateMissingFiles(
         closeIconColor: closeColor,
       ),
     );
+  }
+
+  if (book.isLinked) {
+    await _locateLinked(context, ref, book, say);
+    return;
   }
 
   final PickedFiles? picked;
@@ -133,6 +149,78 @@ Future<void> locateMissingFiles(
   }
 }
 
+/// "Find the file" for a linked book (add-library design L7): the linking
+/// picker (files, or the folder again for a folder book), then the documents
+/// are linked in place of the missing ones. Nothing is copied, so there is no
+/// progress dialog; the old grants that no part uses any more are released.
+Future<void> _locateLinked(
+  BuildContext context,
+  WidgetRef ref,
+  LibraryBook book,
+  void Function(String message) say,
+) async {
+  final picker = ref.read(linkedFilePickerProvider);
+  final repository = await ref.read(libraryRepositoryProvider.future);
+  final details = await repository.getBook(book.id);
+  if (details == null) return;
+  // A folder book holds its parts under one tree grant.
+  final folderBook = details.files.any(
+    (f) => f.link != null && f.link!.grantUri != f.link!.documentUri,
+  );
+  List<String>? documentUris;
+  String? treeUri;
+  try {
+    if (folderBook) {
+      treeUri = await picker.pickTree();
+      if (treeUri == null) return;
+    } else {
+      documentUris = await picker.pickDocuments();
+      if (documentUris == null || documentUris.isEmpty) return;
+    }
+  } on Object {
+    say('Could not open the file picker.');
+    return;
+  }
+  final picked = [...?documentUris, ?treeUri];
+  try {
+    final relocator = await ref.read(libraryRelocatorProvider.future);
+    var relocated = 0;
+    final problems = <RelocateItem>[];
+    var uris = documentUris ?? const <String>[];
+    var confirmed = <String>{};
+    while (true) {
+      final report = await relocator.relocateLinked(
+        bookId: book.id,
+        documentUris: uris,
+        treeUri: treeUri,
+        confirmed: confirmed,
+      );
+      if (!report.bookFound) return;
+      relocated += report.relocatedCount;
+      problems.addAll(report.problems);
+      final ask = report.needingConfirmation;
+      if (ask.isEmpty || !context.mounted) break;
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (_) => _ConfirmDialog(title: book.title, items: ask),
+      );
+      if (accepted != true) break;
+      uris = [for (final i in ask) i.sourcePath];
+      confirmed = {...uris};
+    }
+    final still = await _stillMissing(ref, book.id);
+    say(_summary(book.title, relocated, false, problems, still, linked: true));
+  } on Object {
+    say('Could not link the file for "${book.title}". Nothing was changed.');
+  } finally {
+    // The picker took a grant for each pick; one no part uses is given back.
+    await GrantReleaser(
+      repository,
+      ref.read(documentAccessProvider),
+    ).releaseUnused(picked);
+  }
+}
+
 Future<bool> _stillMissing(WidgetRef ref, String bookId) async {
   try {
     final availability = await ref.read(libraryAvailabilityProvider.future);
@@ -148,8 +236,9 @@ String _summary(
   int relocated,
   bool cancelled,
   List<RelocateItem> problems,
-  bool stillMissing,
-) {
+  bool stillMissing, {
+  bool linked = false,
+}) {
   final parts = <String>[];
   if (relocated > 0) {
     parts.add(
@@ -162,6 +251,7 @@ String _summary(
   for (final item in problems) {
     parts.add(switch (item.outcome) {
       RelocateRejected(:final reason) => '"${item.fileName}": ${reason.label}.',
+      RelocateFailed() when linked => '"${item.fileName}" could not be linked.',
       RelocateFailed(:final reason) =>
         reason == RejectionReason.storageFull
             ? 'Not enough storage to copy "${item.fileName}".'

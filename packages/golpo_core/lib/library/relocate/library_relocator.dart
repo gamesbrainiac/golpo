@@ -10,10 +10,13 @@ import '../import/import_file_system.dart';
 import '../import/import_pipeline.dart';
 import '../import/import_rejection.dart';
 import '../library_repository.dart';
+import '../linked/document_access.dart';
+import '../linked/linked_document_reader.dart';
 import '../metadata_reader.dart';
 import '../models.dart';
 import '../relative_path.dart';
 import '../storage_root.dart';
+import 'linked_relocator.dart';
 
 /// What happened to one picked file.
 sealed class RelocateOutcome {
@@ -175,6 +178,8 @@ final class LibraryRelocator {
     required CopyEngine copyEngine,
     required MetadataReader metadataReader,
     this.availability,
+    this._documents,
+    this._linkedReader,
     this.durationTolerance = const Duration(seconds: 2),
     this.chunkSize = defaultCopyChunkSize,
   }) : _repo = repository,
@@ -192,6 +197,8 @@ final class LibraryRelocator {
   final CopyEngine _engine;
   final MetadataReader _reader;
   final ImportPreflight _preflight;
+  final DocumentAccess? _documents;
+  final LinkedDocumentReader? _linkedReader;
 
   /// Re-checked after parts were reconnected, so the list row updates.
   final LibraryAvailability? availability;
@@ -289,6 +296,37 @@ final class LibraryRelocator {
     }
     return report;
   }
+
+  /// "Find the file" for a linked book (add-library design L7): links the
+  /// documents the user picked again, or the parts found under a re-picked
+  /// folder, in place of the missing ones. Nothing is copied; the new
+  /// grants are in place before the old ones that no part uses any more are
+  /// released; progress, chapters and metadata are untouched.
+  ///
+  /// Give [documentUris] (the picker already took a persisted grant on each)
+  /// or, for a folder book, [treeUri]. [RelocateItem.sourcePath] is the
+  /// document URI. Needs `documentAccess` (and `linkedReader` for the
+  /// duration check); without it every pick fails. Never throws.
+  Future<RelocateReport> relocateLinked({
+    required String bookId,
+    List<String> documentUris = const [],
+    String? treeUri,
+    Set<String> confirmed = const {},
+    ImportCancelToken? cancelToken,
+  }) =>
+      LinkedRelocator(
+        repository: _repo,
+        documents: _documents,
+        reader: _linkedReader,
+        durationTolerance: durationTolerance,
+        availability: availability,
+      ).relocate(
+        bookId: bookId,
+        documentUris: documentUris,
+        treeUri: treeUri,
+        confirmed: confirmed,
+        token: cancelToken ?? ImportCancelToken(),
+      );
 
   Future<List<BookFile>> _missingParts(BookDetails details) async {
     final missing = <BookFile>[];

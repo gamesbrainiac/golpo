@@ -42,6 +42,6 @@ void main() {
       );
       await linksThePickedFileAndKeepsItsProgressAndMetadata(tester, 'Dune');
       await theAccessToTheOldPlaceOfIsReleased(tester, 'Dune');
-    }, tags: ['wip']);
+    });
   });
 }

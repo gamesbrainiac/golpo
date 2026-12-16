@@ -161,6 +161,18 @@ abstract interface class LibraryRepository {
   /// released.
   Future<Set<String>> referencedGrantUris();
 
+  /// Points parts of the linked book [bookId] at other documents (add-library
+  /// design L7, "Find the file"): [links] maps `BookFile.index` to the new
+  /// location and size. Part ids, durations, chapters, progress and metadata
+  /// stay. The new grants are recorded in `linked_grants`; the old ones stay
+  /// until the caller releases them (see `claimGrantsForRelease`). One
+  /// transaction. Throws [LibraryException] (`notFound`) for an unknown book
+  /// or a part index it does not have; the library is then unchanged.
+  Future<void> relinkParts(
+    String bookId,
+    Map<int, ({LinkedLocation link, int sizeBytes})> links,
+  );
+
   /// What [delete] of [id] would remove: the books at or below it (a book is
   /// its own only entry) and the folders below it, not counting [id] itself.
   /// Empty (`exists` false) for an unknown id. Read only; the confirmation
