@@ -294,6 +294,7 @@ agents:
   lib-232: { model: sonnet, role: builder }
   plg-809: { model: sonnet, role: builder }
   ply-702: { model: sonnet, role: builder }
+  lib-311: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2421,17 +2422,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-311 Implement rename and edit metadata and cover with validation and cover removal
-status: backlog
+status: doing
+agent: lib-311
+lease: 2026-12-16T20:36:59Z
 depends: LIB-303, LIB-203, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-16T19:51:59Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (edit tests pass incl. empty title rejection)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T19:42:19Z lib-311: claimed
+- 2026-12-16T19:51:59Z lib-311: heartbeat
 
 ### LIB-312 Implement delete with confirmation that always removes the files, folder counts, unloading a loaded book through `BookLauncher`, and failure handling
 status: done
@@ -3870,24 +3878,27 @@ Log:
 - 2026-12-16T19:23:36Z ply-701: done
 
 ### PLY-702 Define `RemoteTransport` and `OutputCoordinator` interfaces in `packages/golpo_core/lib/playback/output/` with kind mapping and last-output-per-kind memory (Cast devices only on iOS)
-status: doing
+status: done
 agent: ply-702
-lease: 2026-12-16T20:18:24Z
 depends: PLY-701, PLY-206
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T19:33:24Z
+updated: 2026-12-16T19:53:39Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/playback/output` passes
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/playback/output` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T19:30:28Z ply-702: claimed
 - 2026-12-16T19:33:24Z ply-702: heartbeat
+- 2026-12-16T19:53:38Z ply-702: checked acceptance item 1
+- 2026-12-16T19:53:38Z ply-702: checked acceptance item 2
+- 2026-12-16T19:53:38Z ply-702: OutputCoordinator, RemoteTransport, LocalOutputPort interfaces + fake; AirPlay on Android green; PLY-718 scenario added
+- 2026-12-16T19:53:39Z ply-702: done
 
 ### PLY-703 Build the Output control (icons come from 2.6) with accessible label "Output: name, kind" in the full player, landscape player, mini player (where space allows) and Android media notification metadata, and no icon on the iOS lock screen
 status: backlog
@@ -8424,12 +8435,14 @@ Log:
 - 2026-12-15T20:39:35Z ref-307: done
 
 ### REF-308 Turn the @plugin-open-library step definitions green including the disabled-plugin and low-confidence import scenarios
-status: ready
+status: doing
+agent: ref-308
+lease: 2026-12-16T20:38:24Z
 depends: REF-307
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, open library plugin (`plugins/org.golpo.openlibrary/`)
-updated: 2026-12-16T15:17:56Z
+updated: 2026-12-16T19:53:24Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 3.8. Model tier: sonnet.
 
@@ -8443,6 +8456,9 @@ Log:
 - 2026-12-15T22:04:40Z ref-308: released
 - 2026-12-15T22:04:40Z lead: lead: two scenarios stay deferred (Disabled plugin does no lookups; Low confidence needs the user): no import flow calls lookupMetadata and the host has no confidence threshold; needs a new enrichment-wiring task, owner to decide
 - 2026-12-16T15:17:56Z lead: now depends on PLG-807 (BookEnrichmentService); the two import scenarios move to an @domain feature, names unchanged (tasks.md 3.8 updated)
+- 2026-12-16T19:42:19Z ref-308: claimed
+- 2026-12-16T19:45:53Z ref-308: heartbeat
+- 2026-12-16T19:53:24Z ref-308: heartbeat
 
 ### REF-401 Write `features/mock-store/*.feature` mirroring every mock-store spec scenario (tagged `@mock-store`) with failing step definitions that call the service over HTTP
 status: done
