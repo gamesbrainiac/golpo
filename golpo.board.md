@@ -290,6 +290,8 @@ agents:
   plg-806: { model: sonnet, role: builder }
   lib-225: { model: sonnet, role: builder }
   ply-604: { model: opus, role: builder }
+  ply-701: { model: sonnet, role: builder }
+  lib-232: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3835,12 +3837,14 @@ Log:
 - 2026-12-16T18:36:54Z lead: done
 
 ### PLY-701 Write `features/audio-output/*.feature` for the requirements from "Supported outputs" to "Automatic route changes" (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions and a fake Cast client (the fake route source comes from 2.6)
-status: backlog
+status: doing
+agent: ply-701
+lease: 2026-12-16T19:55:43Z
 depends: FND-208, PLY-102, PLY-206
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T18:36:53Z
+updated: 2026-12-16T19:10:43Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.1. Model tier: sonnet.
 
@@ -3850,6 +3854,15 @@ Acceptance:
 
 Log:
 - 2026-12-16T18:36:53Z lead: Owner decision 2026-12-16 (device test, section 14 note: cannot switch from Bluetooth back to the speaker inside Golpo; the output control looks tappable but does nothing): build the Play on picker soon, right after link-in-place (LIB-225), ahead of the remaining plugin documentation. Start PLY-701, then the local-route chain PLY-702..705, 707, 718; Cast and iOS tasks stay later.
+- 2026-12-16T18:57:32Z ply-701: claimed
+- 2026-12-16T19:01:52Z ply-701: heartbeat
+- 2026-12-16T19:03:17Z ply-701: heartbeat
+- 2026-12-16T19:07:35Z ply-701: heartbeat
+- 2026-12-16T19:08:25Z ply-701: heartbeat
+- 2026-12-16T19:08:40Z ply-701: heartbeat
+- 2026-12-16T19:09:02Z ply-701: heartbeat
+- 2026-12-16T19:09:31Z ply-701: heartbeat
+- 2026-12-16T19:10:43Z ply-701: heartbeat
 
 ### PLY-702 Define `RemoteTransport` and `OutputCoordinator` interfaces in `packages/golpo_core/lib/playback/output/` with kind mapping and last-output-per-kind memory (Cast devices only on iOS)
 status: backlog
@@ -12156,17 +12169,18 @@ Log:
 ### LIB-226 Keep within the platform grant limit: count persisted grants, refuse single files beyond the limit less 16 with the add-the-folder summary reason, release unreferenced grants at start-up (design L2, owner question Q1)
 status: doing
 agent: lib-226
-lease: 2026-12-16T19:35:42Z
+lease: 2026-12-16T19:55:38Z
 depends: LIB-221,LIB-320
 group: add-library
 priority: medium
-updated: 2026-12-16T18:50:42Z
+updated: 2026-12-16T19:10:38Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.26; model: sonnet; verify: `make bdd` lists "Access limit reached" as passed with a fake limited to 8 grants; also make check passes; scenarios already written @wip @LIB-226 (plan commit lib-plan)
 - 2026-12-16T18:32:59Z lib-226: claimed
 - 2026-12-16T18:50:42Z lib-226: heartbeat
+- 2026-12-16T19:10:38Z lib-226: heartbeat
 
 ### LIB-227 Replace on linked books: keep id, progress and folder, take the incoming parts, delete only Golpo's own old copies, release unreferenced grants; skip releases the grant just taken
 status: done
@@ -12324,19 +12338,21 @@ Log:
 - 2026-12-16T17:12:02Z plg-805: done
 
 ### PLG-806 Implement PluginHostPort and PluginSettingsPort adapters over a ready host in app/lib/features/plugins/host/host_plugin_port.dart, make pluginHostPortProvider and pluginSettingsPortProvider read pluginHostProvider instead of (full text in tasks.md 8.6)
-status: doing
+status: done
 agent: plg-806
-lease: 2026-12-16T19:25:35Z
 depends: PLG-805
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T18:40:35Z
+updated: 2026-12-16T19:15:24Z
 
 Log:
 - 2026-12-16T15:18:07Z lead: added by lead
 - 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.6; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/ passes and `make bdd` lists "Plugin host failure leaves the library usable" as passed; also make check passes; scenarios already written @wip @PLG-806 by the plan commit (plg-plan)
 - 2026-12-16T18:33:17Z plg-806: claimed
 - 2026-12-16T18:40:35Z plg-806: heartbeat
+- 2026-12-16T18:58:10Z plg-806: heartbeat
+- 2026-12-16T19:15:23Z plg-806: Host port adapters, could-not-start state, scenario green
+- 2026-12-16T19:15:24Z plg-806: done
 
 ### PLG-807 Add BookEnrichmentService in packages/golpo_plugin_host/lib/src/enrichment/ (non-blocking afterImport, one book at a time, enabled metadata plugins in name order, metadataAutoApplyConfidence = 0.8 in policy.dart, fill-only-empty (full text in tasks.md 8.7)
 status: done
@@ -12394,11 +12410,11 @@ Log:
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T19:30:23Z
+lease: 2026-12-16T19:44:19Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T18:45:23Z
+updated: 2026-12-16T18:59:19Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12408,6 +12424,7 @@ Log:
 - 2026-12-16T18:44:01Z ply-604: released
 - 2026-12-16T18:44:01Z lead: Blocked 2026-12-16: both pause paths send audio_service identical states from Dart (proved by a throwaway test), so the cause is in audio_service's Android side, Android itself, or the test order (14.11 follows 14.10: a restored book that was never played again has no notification of its own). Needs a device or emulator, or the owner's dumpsys output. Released until the owner answers.
 - 2026-12-16T18:45:23Z ply-604: claimed
+- 2026-12-16T18:59:19Z ply-604: heartbeat
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
