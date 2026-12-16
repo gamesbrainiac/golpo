@@ -285,6 +285,7 @@ agents:
   lib-227: { model: sonnet, role: builder }
   lib-229: { model: sonnet, role: builder }
   plg-805: { model: opus, role: builder }
+  plg-808: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -12052,18 +12053,20 @@ Log:
 - 2026-12-16T15:08:11Z lib-221: done
 
 ### LIB-222 Link picked files on Android: pickFiles with FilePickerAndroidOptions (lifetime grant, copyToCache false, FileType.any), post-pick persisted-grant check, linked sources for CoreLibraryImporter, progress sheet linked stages without a copy step (design L1, L10)
-status: doing
+status: done
 agent: lib-222
-lease: 2026-12-16T15:54:18Z
 depends: LIB-221
 group: add-library
 priority: urgent
-updated: 2026-12-16T15:09:18Z
+updated: 2026-12-16T17:32:49Z
 
 Log:
 - 2026-12-15T22:40:24Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.22; model: sonnet; verify: `cd app && fvm flutter test test/features/library` passes and `make bdd` lists "Progress for a linked import" as passed; also make check passes; scenarios already written @wip @LIB-222 (plan commit lib-plan)
 - 2026-12-16T15:09:18Z lib-222: claimed
+- 2026-12-16T17:13:34Z lib-222: heartbeat
+- 2026-12-16T17:32:49Z lib-222: Linked picks on Android: lifetime grant, post-pick grant check, linked importer, linked progress stages (e6308fa, 7f73dbd)
+- 2026-12-16T17:32:49Z lib-222: done
 
 ### LIB-223 Play linked files: LibraryBookSource gives the document URI as location and checks it with DocumentAccess.stat; revoked or gone is a missing file; a load error on a linked part reports the book missing (design L6)
 status: done
@@ -12146,18 +12149,19 @@ Log:
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.26; model: sonnet; verify: `make bdd` lists "Access limit reached" as passed with a fake limited to 8 grants; also make check passes; scenarios already written @wip @LIB-226 (plan commit lib-plan)
 
 ### LIB-227 Replace on linked books: keep id, progress and folder, take the incoming parts, delete only Golpo's own old copies, release unreferenced grants; skip releases the grant just taken
-status: doing
+status: done
 agent: lib-227
-lease: 2026-12-16T17:21:13Z
 depends: LIB-221,LIB-320
 group: add-library
 priority: low
-updated: 2026-12-16T16:36:13Z
+updated: 2026-12-16T17:17:13Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.27; model: sonnet; verify: `make bdd` lists "Replace a linked book" as passed; also make check passes; scenarios already written @wip @LIB-227 (plan commit lib-plan)
 - 2026-12-16T16:36:13Z lib-227: claimed
+- 2026-12-16T17:17:13Z lib-227: replace on linked books: all four combos, streamed-copy replace works, old grants released via GrantReleaser
+- 2026-12-16T17:17:13Z lib-227: done
 
 ### LIB-228 Handle documents that cannot be read in place: detect non-seekable or virtual documents at link time and copy once from the descriptor into storage with a summary note (design L3, owner question Q2)
 status: done
@@ -12175,15 +12179,17 @@ Log:
 - 2026-12-16T16:34:57Z lib-228: done
 
 ### LIB-229 Bound the linked import's reads: host test with a counting DocumentAccess fake over a sparse 1 GB m4b asserting under 32 MB read and no audio written; tablet timing stays owner-run (design L10)
-status: backlog
+status: done
 depends: LIB-221
 group: add-library
 priority: low
-updated: 2026-12-15T22:40:50Z
+updated: 2026-12-16T17:07:49Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.29; model: sonnet; verify: `make bdd` lists "Linked import reads only what it needs" as passed; also make check passes; scenarios already written @wip @LIB-229 (plan commit lib-plan)
+- 2026-12-16T17:07:49Z lib-229: Linked import bound test: 212907 bytes read in 93 preads over sparse 1 GB m4b, no audio written
+- 2026-12-16T17:07:49Z lib-229: done
 
 ### LIB-122 Export linked parts in the backup by reference: document URI, grant, display name, size and modified time, same format version (design L4)
 status: done
@@ -12280,13 +12286,12 @@ Log:
 - 2026-12-16T16:46:25Z plg-804: done
 
 ### PLG-805 Wire the host into the app: register pluginLibraryFeature() in libraryFeatureRegistryProvider, add pluginHostProvider in app/lib/features/plugins/host/ started after libraryDatabaseProvider with the asset key, revocation and (full text in tasks.md 8.5)
-status: doing
+status: done
 agent: plg-805
-lease: 2026-12-16T17:48:02Z
 depends: PLG-804
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T17:03:02Z
+updated: 2026-12-16T17:12:02Z
 
 Log:
 - 2026-12-16T15:18:07Z lead: added by lead
@@ -12295,6 +12300,8 @@ Log:
 - 2026-12-16T16:54:18Z plg-805: heartbeat
 - 2026-12-16T16:59:51Z plg-805: heartbeat
 - 2026-12-16T17:03:02Z plg-805: heartbeat
+- 2026-12-16T17:12:02Z plg-805: pluginHostProvider + plugin feature registered; host starts in background via PluginHostStarter after DB; release TEST ONLY key -> unavailable; commit 169d949
+- 2026-12-16T17:12:02Z plg-805: done
 
 ### PLG-806 Implement PluginHostPort and PluginSettingsPort adapters over a ready host in app/lib/features/plugins/host/host_plugin_port.dart, make pluginHostPortProvider and pluginSettingsPortProvider read pluginHostProvider instead of (full text in tasks.md 8.6)
 status: backlog
@@ -12323,15 +12330,20 @@ Log:
 - 2026-12-16T17:06:41Z plg-807: done
 
 ### PLG-808 Download a confident candidate's cover for enrichment: a SecureHttpClient limited to the producing plugin's allowlist, 5 MB cap, 15 s timeout, image check and re-encode with cover_reencoder.dart into Covers/<book id>.jpg, set (full text in tasks.md 8.8)
-status: backlog
+status: done
+agent: plg-808
 depends: PLG-807,PLG-803
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:08Z
+updated: 2026-12-16T17:22:58Z
 
 Log:
 - 2026-12-16T15:18:08Z lead: added by lead
 - 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.8; model: opus; verify: cd packages/golpo_plugin_host && dart test test/enrichment/cover_fetch_test.dart covers off-allowlist, http, oversize, non-image and an edited cover, and `make bdd` lists "Confident match fills missing details" as passed; also make check passes; scenarios already written @wip @PLG-808 by the plan commit (plg-plan)
+- 2026-12-16T17:07:31Z plg-808: claimed
+- 2026-12-16T17:13:13Z plg-808: heartbeat
+- 2026-12-16T17:22:58Z plg-808: EnrichmentCoverFetcher: cover of a confident match via SecureHttpClient on the producing plugin's allowlist, 5 MB, 15 s, re-encoded to Covers/<id>.jpg, CAS set; scenario green; commit de88406
+- 2026-12-16T17:22:58Z plg-808: done
 
 ### PLG-809 Hook enrichment into the app: PluginHost creates the enrichment service, and EnrichingLibraryImporter in app/lib/features/plugins/enrichment/ wraps the core importer in its provider and passes summary.imported to afterImport (full text in tasks.md 8.9)
 status: backlog
