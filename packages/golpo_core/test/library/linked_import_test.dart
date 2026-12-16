@@ -44,9 +44,12 @@ final class _Env {
   late final DocumentAccess access;
   late final LinkedDocumentReader reader;
 
-  ImportPipeline pipeline({DuplicateResolver? resolver}) => ImportPipeline(
+  ImportPipeline pipeline({
+    DuplicateResolver? resolver,
+    MetadataReader? metadataReader,
+  }) => ImportPipeline(
     repository: repo,
-    metadataReader: FakeMetadataReader(),
+    metadataReader: metadataReader ?? FakeMetadataReader(),
     storageRoot: FixedStorageRoot(root),
     fileSystem: const IoImportFileSystem(),
     copyEngine: const InProcessCopyEngine(IoImportFileSystem()),
@@ -72,6 +75,7 @@ final class _Env {
         sizeBytes: bytes.length,
         lastModifiedMs: 1000,
         seekable: seekable,
+        bytes: bytes,
       )
       ..seedGrant(uri);
     fakeReader.bytes[uri] = bytes;
@@ -147,15 +151,32 @@ void main() {
     },
   );
 
-  test('a document that cannot be read in place is rejected (copying it is '
-      'task 2.28) and its grant released', () async {
+  test('a document that cannot be read in place is copied once from its '
+      'stream into a normal book, and its grant released', () async {
     final source = env.pick('remote.mp3', seekable: false);
-    final outcome = await env.pipeline().import(
-      ImportRequest(linkedSources: [source]),
+    final outcome = await env
+        .pipeline(
+          metadataReader: FakeMetadataReader({
+            'remote.mp3': AudioMetadata(
+              format: AudioFormat.mp3,
+              duration: const Duration(seconds: 30),
+            ),
+          }, true),
+        )
+        .import(ImportRequest(linkedSources: [source]));
+    final ok = outcome as ImportSucceeded;
+    expect(ok.copiedFromDocuments, ['remote.mp3']);
+    final details = (await env.repo.getBook(ok.bookId))!;
+    expect(details.book.isLinked, isFalse);
+    expect(details.files.single.link, isNull);
+    expect(env.storageFiles().map((p) => p.split('/').last), ['remote.mp3']);
+    expect(
+      File(env.storageFiles().single).readAsBytesSync(),
+      _fixture('tagged.mp3'),
     );
-    final failure = (outcome as ImportFailed).failures.single;
-    expect(failure.kind, ImportFailureKind.sourceUnreadable);
-    expect(failure.sourcePath, source.documentUri);
+    expect(env.fake.streamed, [source.documentUri]);
+    expect(env.fake.openStreams, 0);
+    expect(env.fakeReader.bytesRead, isEmpty);
     expect(await env.grants(), isEmpty);
   });
 
@@ -360,6 +381,10 @@ final class _FileDocumentAccess implements DocumentAccess {
       sizeBytes: File(path).lengthSync(),
     );
   }
+
+  @override
+  Future<DocumentByteStream> openStream(String uri) =>
+      throw UnimplementedError();
 
   @override
   Future<void> close(int handle) async {

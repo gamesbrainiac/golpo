@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../import/folder_plan.dart';
 
 /// Why a document call failed (add-library design L1, L3).
@@ -9,7 +11,7 @@ enum DocumentErrorKind {
   notFound,
 
   /// The document is virtual or not a seekable regular file, so it cannot
-  /// be read in place; a later task falls back to copying it once (Q2).
+  /// be read in place; the import copies it once instead (Q2), through [openStream].
   notSeekable,
 
   /// Anything else (provider failure, limit exceeded, bad arguments).
@@ -121,6 +123,20 @@ final class OpenedDocument {
   final int sizeBytes;
 }
 
+/// A document read from front to back (no seeking), for documents that
+/// cannot be read in place (a pipe, a virtual document): see
+/// [DocumentAccess.openStream]. The bytes go straight from the provider to
+/// the caller; nothing is cached.
+abstract interface class DocumentByteStream {
+  /// Reads up to [length] bytes into the start of [buffer] and returns how
+  /// many were read; 0 means the end of the document. Throws
+  /// [DocumentException].
+  Future<int> readInto(Uint8List buffer, int length);
+
+  /// Releases the stream; closing twice is harmless.
+  Future<void> close();
+}
+
 /// Read-only access to documents the user granted through the system
 /// picker (design L1). Never writes and never deletes a document.
 abstract interface class DocumentAccess {
@@ -147,6 +163,11 @@ abstract interface class DocumentAccess {
   /// Opens [uri] read-only. Throws [DocumentException]; a non-seekable or
   /// virtual document is `notSeekable`.
   Future<OpenedDocument> open(String uri);
+
+  /// Opens [uri] for a single sequential read, whatever kind of document it
+  /// is (the fallback for a `notSeekable` one: the app copies it once into
+  /// its storage, owner answer Q2). Throws [DocumentException].
+  Future<DocumentByteStream> openStream(String uri);
 
   /// Closes a descriptor from [open]; closing twice is harmless.
   Future<void> close(int handle);

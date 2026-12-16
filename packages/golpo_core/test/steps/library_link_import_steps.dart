@@ -97,10 +97,47 @@ final class LinkWorld {
     );
   }
 
+  /// Metadata of documents copied into storage, by file name (a copy is read
+  /// like any copied file).
+  final Map<String, Object> copiedMetadata = {};
+
+  /// Adds a picked document named [name] that cannot be read in place (a
+  /// cloud provider's pipe): only its stream works.
+  void pickCloud(String name) {
+    final uri = linkedDocumentUri(name);
+    final format = AudioFormat.fromExtension(name)!;
+    final bytes = File(
+      '${findRepoRoot().path}/packages/golpo_core/test/fixtures/audio/'
+      '${format == AudioFormat.mp3 ? 'tagged.mp3' : 'tagged.m4b'}',
+    ).readAsBytesSync();
+    access
+      ..addDocument(
+        uri,
+        displayName: name,
+        sizeBytes: bytes.length,
+        mimeType: format == AudioFormat.mp3 ? 'audio/mpeg' : 'audio/mp4',
+        seekable: false,
+        bytes: Uint8List.fromList(bytes),
+      )
+      ..seedGrant(uri);
+    copiedMetadata[name] = AudioMetadata(
+      format: format,
+      duration: const Duration(minutes: 1),
+    );
+    picked.add(
+      LinkedSource(
+        documentUri: uri,
+        displayName: name,
+        grantUri: uri,
+        sizeBytes: bytes.length,
+      ),
+    );
+  }
+
   /// The pipeline the app builds for linked imports.
   ImportPipeline pipeline() => ImportPipeline(
     repository: import.library.repo,
-    metadataReader: FakeMetadataReader(),
+    metadataReader: FakeMetadataReader(copiedMetadata, true),
     storageRoot: FixedStorageRoot(import.diskRoot),
     fileSystem: const IoImportFileSystem(),
     copyEngine: const InProcessCopyEngine(IoImportFileSystem()),
@@ -229,6 +266,50 @@ void registerLibraryLinkImportSteps(StepRegistry registry) {
     args,
   ) {
     LinkWorld.of(ctx).pick(args[0]! as String);
+  });
+
+  registry.define(
+    'the picker returns the cloud document {string} that cannot be read in place',
+    (ctx, args) {
+      LinkWorld.of(ctx).pickCloud(args[0]! as String);
+    },
+  );
+
+  registry.define(
+    "a book titled {string} is added whose audio is a copy in Golpo's storage",
+    (ctx, args) async {
+      final w = LinkWorld.of(ctx);
+      expect(w.import.summary!.imported, hasLength(1));
+      final details = await w.book(args[0]! as String);
+      expect(details.book.isLinked, isFalse);
+      final file = details.files.single;
+      expect(file.link, isNull);
+      final copy = File(
+        '${w.import.diskRoot}/Books/${details.book.id}/'
+        '${file.relativePath}',
+      );
+      expect(copy.existsSync(), isTrue);
+      expect(
+        copy.readAsBytesSync(),
+        w.access.documentBytes(w.picked.single.documentUri),
+      );
+      // Read once, straight from the stream; no staging file is left and
+      // the grant the picker took is given back.
+      expect(w.access.streamed, hasLength(1));
+      expect(w.access.openStreams, 0);
+      expect(w.access.openHandles, isEmpty);
+      expect(await w.grants(), isNot(contains(w.picked.single.grantUri)));
+      expect(await w.import.library.repo.referencedGrantUris(), isEmpty);
+      expect(w.import.booksTree().where((e) => e.endsWith('.part')), isEmpty);
+    },
+  );
+
+  registry.define('the summary says {string} was copied', (ctx, args) {
+    final w = LinkWorld.of(ctx);
+    expect(w.import.summary!.copiedNotes, [
+      '"${args[0]! as String}" was copied because it is not stored on this '
+          'device',
+    ]);
   });
 
   registry.define('the linked documents are imported', (ctx, args) async {

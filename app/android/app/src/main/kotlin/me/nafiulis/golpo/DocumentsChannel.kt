@@ -33,7 +33,11 @@ import java.util.concurrent.atomic.AtomicInteger
  *   mimeType}`; child uris come from `buildDocumentUriUsingTree`.
  * - `open(uri)`: `{handle, fd, size}` for a regular seekable file, else the
  *   error `notSeekable`. The descriptor stays open until `close(handle)`.
- * - `close(handle)`.
+ * - `openStream(uri)`: `{handle}` for a sequential read of any document,
+ *   including the non-seekable and virtual ones `open` refuses (the import
+ *   copies those once into storage). `read(handle, length)` answers the next
+ *   bytes (empty at the end). Nothing is cached.
+ * - `close(handle)` (descriptors and streams).
  *
  * Errors surface as `PlatformException` codes `revoked`, `notFound`,
  * `notSeekable`, `other`. Everything runs on a background executor and
@@ -46,6 +50,7 @@ class DocumentsChannel private constructor(context: Context) :
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newFixedThreadPool(2)
     private val handles = ConcurrentHashMap<Int, ParcelFileDescriptor>()
+    private val streams = ConcurrentHashMap<Int, java.io.InputStream>()
     private val nextHandle = AtomicInteger(1)
 
     private class Failure(val kind: String, message: String) : Exception(message)
@@ -89,9 +94,16 @@ class DocumentsChannel private constructor(context: Context) :
             )
         }
         "open" -> open(uriArg(call))
+        "openStream" -> openStream(uriArg(call))
+        "read" -> {
+            val handle = call.argument<Int>("handle") ?: throw Failure("other", "handle missing")
+            val length = call.argument<Int>("length") ?: throw Failure("other", "length missing")
+            read(handle, length)
+        }
         "close" -> {
             val handle = call.argument<Int>("handle") ?: throw Failure("other", "handle missing")
             handles.remove(handle)?.close()
+            streams.remove(handle)?.close()
             null
         }
         else -> throw NotImplementedError()
@@ -237,6 +249,30 @@ class DocumentsChannel private constructor(context: Context) :
             pfd.close()
             throw e
         }
+    }
+
+    private fun openStream(uri: Uri): Map<String, Any?> {
+        val info = stat(uri.toString())
+        (info["error"] as String?)?.let { throw Failure(it, info["message"] as String? ?: "") }
+        val flags = info["flags"] as Int
+        val input = if (flags and DocumentsContract.Document.FLAG_VIRTUAL_DOCUMENT != 0) {
+            // A virtual document (a cloud-native file) streams an export of itself.
+            val type = resolver.getStreamTypes(uri, "*/*")?.firstOrNull()
+                ?: throw Failure("other", "The document has no readable form")
+            resolver.openTypedAssetFileDescriptor(uri, type, null)?.createInputStream()
+        } else {
+            resolver.openInputStream(uri)
+        } ?: throw Failure("notFound", "Provider returned no stream")
+        val handle = nextHandle.getAndIncrement()
+        streams[handle] = input
+        return mapOf("handle" to handle)
+    }
+
+    private fun read(handle: Int, length: Int): ByteArray {
+        val input = streams[handle] ?: throw Failure("other", "Unknown stream")
+        val buffer = ByteArray(length)
+        val n = input.read(buffer, 0, length)
+        return if (n <= 0) ByteArray(0) else buffer.copyOf(n)
     }
 
     companion object {

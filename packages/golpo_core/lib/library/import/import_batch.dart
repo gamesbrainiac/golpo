@@ -124,13 +124,18 @@ final class ImportBatch {
         await sub.cancel();
       }
       switch (outcome) {
-        case ImportSucceeded(:final book, :final keptBothWith):
+        case ImportSucceeded(
+          :final book,
+          :final keptBothWith,
+          :final copiedFromDocuments,
+        ):
           imported.add(
             ImportedBookEntry(
               bookId: book.id,
               title: book.title,
               requestIndex: i,
               duplicateOfTitle: keptBothWith?.title,
+              copiedFileNames: copiedFromDocuments,
             ),
           );
         case ImportReplaced(:final book):

@@ -32,6 +32,7 @@ final class ImportSourceFile {
     this.contentHash,
     this.link,
     this.modifiedAtMs,
+    this.copyFromDocument = false,
   });
 
   /// Zero-based play order.
@@ -52,6 +53,10 @@ final class ImportSourceFile {
   /// Last-modified time of a linked document (epoch milliseconds), if known.
   final int? modifiedAtMs;
 
+  /// A linked document that cannot be read in place (a pipe or a virtual
+  /// document): it is copied once from the provider's stream (Q2).
+  final bool copyFromDocument;
+
   /// Size at validation time.
   final int sizeBytes;
 
@@ -67,6 +72,7 @@ final class ImportSourceFile {
     contentHash: hash,
     link: link,
     modifiedAtMs: modifiedAtMs,
+    copyFromDocument: copyFromDocument,
   );
 }
 
@@ -484,6 +490,10 @@ final class _ImportRun {
   /// The book directory, once this import created it.
   String? createdDir;
 
+  /// Display names of the documents copied because they cannot be read in
+  /// place.
+  List<String> copiedFromDocuments = const [];
+
   /// Absolute paths of the cover (temp copy, then final file) this import
   /// wrote; removed again on any failure before the commit.
   final List<String> coverCreated = [];
@@ -505,6 +515,8 @@ final class _ImportRun {
     final key = request.idempotencyKey;
     try {
       final result = await _steps();
+      // The copy needs no grant any more (Q2): give it back.
+      if (copiedFromDocuments.isNotEmpty) await p.releaseUnusedGrants(request);
       return result;
     } on _Cancelled catch (c) {
       await _cleanUp();
@@ -580,10 +592,28 @@ final class _ImportRun {
     } else {
       await _validate();
     }
+    // A document that cannot be read in place makes the whole book a copied
+    // one: its files are copied now (so they can be hashed) and the rest is
+    // the ordinary copied-book path.
+    final streamedCopies = files.any((f) => f.copyFromDocument)
+        ? await _copyFromDocuments()
+        : null;
     await _hash();
+    if (streamedCopies != null && replacing != null) {
+      throw _Failed.one(
+        const ImportFailure(
+          kind: ImportFailureKind.invalidRequest,
+          message:
+              'A document that is not stored on this device cannot replace '
+              'a book.',
+        ),
+      );
+    }
     // A linked import has no copy stage (design L10): the documents are read
     // in place and nothing is written to the storage but the cover.
-    final imported = request.isLinked
+    final imported = streamedCopies != null
+        ? await _readMetadata(streamedCopies)
+        : request.isLinked
         ? await _readLinkedMetadata()
         : await _readMetadata(await _copy());
     final target = replacing;
@@ -600,6 +630,7 @@ final class _ImportRun {
       book: book,
       files: List.unmodifiable(imported),
       keptBothWith: keptBoth,
+      copiedFromDocuments: copiedFromDocuments,
       idempotencyKey: request.idempotencyKey,
     );
   }
@@ -760,6 +791,23 @@ final class _ImportRun {
           return (null, doc.sizeBytes);
         });
       } on DocumentException catch (e) {
+        if (e.kind == DocumentErrorKind.notSeekable) {
+          // Not readable in place: copied once from its stream (Q2). The
+          // header is checked on the copy, so the document is read once.
+          valid.add(
+            ImportSourceFile(
+              index: i,
+              path: uri,
+              fileName: name,
+              format: format,
+              sizeBytes: stat.sizeBytes ?? 0,
+              link: source,
+              modifiedAtMs: stat.lastModifiedMs ?? source.modifiedAtMs,
+              copyFromDocument: true,
+            ),
+          );
+          continue;
+        }
         failures.add(_fromDocument(e.kind, uri, name));
         continue;
       } on ImportIoException catch (e) {
@@ -845,8 +893,8 @@ final class _ImportRun {
       uri,
       'Golpo could not keep access to "$name".',
     ),
-    // Copying such a document once instead is task 2.28 (owner answer
-    // Q2); until then it is rejected and its grant released.
+    // Only reached when the stream itself reports it (the in-place check
+    // copies such a document instead, owner answer Q2).
     DocumentErrorKind.notSeekable => _fail(
       ImportFailureKind.sourceUnreadable,
       uri,
@@ -1070,6 +1118,175 @@ final class _ImportRun {
       }
     }
     return result;
+  }
+
+  // ---- copy from documents ------------------------------------------------
+
+  /// Copies every file of a request that holds a document that cannot be
+  /// read in place into the new book directory, reading each document once,
+  /// straight from the provider (no cache copy), and turns [files] into
+  /// ordinary copied files at their final paths. The documents' grants are
+  /// released when the import ends (nothing refers to them).
+  Future<List<(RelativePath, CopyStats)>> _copyFromDocuments() async {
+    _checkCancel();
+    _enter(ImportStage.copying);
+    final access = p._access!;
+    final dirRel = ImportLayout.bookDirectory(bookId);
+    final books = p._resolver.resolve(
+      RelativePath.parse(ImportLayout.booksDirectory),
+    );
+    final dir = p._resolver.resolve(dirRel);
+    await _io(() => fs.createDirectory(books, recursive: true), null);
+    final root = await _io(() => fs.resolveLinks(p._resolver.root.path), null);
+    final realBooks = await _io(() => fs.resolveLinks(books), null);
+    if (!realBooks.startsWith('$root/') && !realBooks.startsWith('$root\\')) {
+      throw _Failed.one(
+        const ImportFailure(
+          kind: ImportFailureKind.writeFailed,
+          message: 'The books directory leads outside the storage root.',
+        ),
+      );
+    }
+    try {
+      await fs.createDirectory(dir);
+    } on ImportIoException catch (e) {
+      throw _Failed.one(_fromIo(e, null, reading: false));
+    }
+    createdDir = dir;
+    final markerPath = p._resolver.resolve(
+      dirRel.join(ImportLayout.inProgressMarker),
+    );
+    final marker = await _io(() => fs.createWrite(markerPath), null);
+    await _io(marker.close, null);
+
+    final taken = <String>{};
+    final importId = p._newId();
+    final result = <(RelativePath, CopyStats)>[];
+    final copiedFiles = <ImportSourceFile>[];
+    final names = <String>[];
+    for (final file in files) {
+      _checkCancel();
+      fileIndex = file.index;
+      fileBytes = 0;
+      _emit(file.fileName);
+      final name = _uniqueName(_destinationName(file), taken);
+      final finalRel = dirRel.join(name);
+      final tempAbs = p._resolver.resolve(
+        dirRel.join(ImportLayout.tempName(importId, file.index)),
+      );
+      final finalAbs = p._resolver.resolve(finalRel);
+      final buffer = Uint8List(p.chunkSize);
+      var total = 0;
+      var chunks = 0;
+      try {
+        final writer = await _io(() => fs.createWrite(tempAbs), file.path);
+        try {
+          final read = await _openCopySource(access, file);
+          try {
+            while (true) {
+              _checkCancel();
+              final n = await read.readInto(buffer, buffer.length);
+              if (n <= 0) break;
+              await writer.write(buffer, n);
+              total += n;
+              chunks++;
+              fileBytes = total;
+              _emit(file.fileName, bytesOverride: bytesDone + total);
+            }
+          } finally {
+            await read.close();
+          }
+          await writer.flush();
+        } finally {
+          await writer.close();
+        }
+      } on ImportIoException catch (e) {
+        throw _Failed.one(_fromIo(e, file.path, reading: false));
+      } on DocumentException catch (e) {
+        throw _Failed.one(_fromDocument(e.kind, file.path, file.fileName));
+      }
+      if (total == 0) {
+        throw _Failed.one(
+          _fail(
+            ImportFailureKind.emptyFile,
+            file.path,
+            '"${file.fileName}" is empty.',
+          ),
+        );
+      }
+      final head = await _readFileHead(tempAbs, file.path);
+      if (!headerMatchesFormat(file.format, head)) {
+        throw _Failed.one(
+          _fail(
+            ImportFailureKind.contentMismatch,
+            file.path,
+            '"${file.fileName}" is not a ${file.format.name} file.',
+          ),
+        );
+      }
+      try {
+        await fs.rename(tempAbs, finalAbs);
+      } on ImportIoException catch (e) {
+        throw _Failed.one(_fromIo(e, file.path, reading: false));
+      }
+      bytesDone += total;
+      fileBytes = total;
+      result.add((
+        finalRel,
+        CopyStats(bytes: total, chunks: chunks, bufferSize: buffer.length),
+      ));
+      copiedFiles.add(
+        ImportSourceFile(
+          index: file.index,
+          path: finalAbs,
+          fileName: file.fileName,
+          format: file.format,
+          sizeBytes: total,
+        ),
+      );
+      if (file.copyFromDocument) names.add(file.fileName);
+    }
+    files = copiedFiles;
+    copiedFromDocuments = names;
+    return result;
+  }
+
+  /// The bytes of [file], front to back: the provider's stream for a
+  /// document that cannot be read in place, else its descriptor.
+  Future<_SequentialSource> _openCopySource(
+    DocumentAccess access,
+    ImportSourceFile file,
+  ) async {
+    if (file.copyFromDocument) {
+      return _StreamSource(await access.openStream(file.path));
+    }
+    final doc = await access.open(file.path);
+    return _DescriptorSource(
+      access,
+      doc,
+      p._linkedReader!.chunks(file.path, doc),
+    );
+  }
+
+  Future<Uint8List> _readFileHead(String path, String source) async {
+    try {
+      final reader = await fs.openRead(path);
+      try {
+        final buffer = Uint8List(_headBytes);
+        var filled = 0;
+        while (filled < _headBytes) {
+          final view = Uint8List.sublistView(buffer, filled);
+          final n = await reader.readInto(view, view.length);
+          if (n <= 0) break;
+          filled += n;
+        }
+        return Uint8List.sublistView(buffer, 0, filled);
+      } finally {
+        await reader.close();
+      }
+    } on ImportIoException catch (e) {
+      throw _Failed.one(_fromIo(e, source, reading: false));
+    }
   }
 
   // ---- metadata -----------------------------------------------------------
@@ -1733,4 +1950,44 @@ String? _firstNonEmpty(Iterable<String?> values) {
     if (t != null && t.isNotEmpty) return t;
   }
   return null;
+}
+
+/// One file's bytes read front to back while copying from a document.
+abstract interface class _SequentialSource {
+  Future<int> readInto(Uint8List buffer, int length);
+  Future<void> close();
+}
+
+final class _StreamSource implements _SequentialSource {
+  _StreamSource(this._stream);
+
+  final DocumentByteStream _stream;
+
+  @override
+  Future<int> readInto(Uint8List buffer, int length) =>
+      _stream.readInto(buffer, length);
+
+  @override
+  Future<void> close() => _stream.close();
+}
+
+final class _DescriptorSource implements _SequentialSource {
+  _DescriptorSource(this._access, this._doc, this._reader);
+
+  final DocumentAccess _access;
+  final OpenedDocument _doc;
+  final ChunkReader _reader;
+
+  @override
+  Future<int> readInto(Uint8List buffer, int length) =>
+      _reader.readInto(buffer, length);
+
+  @override
+  Future<void> close() async {
+    try {
+      await _reader.close();
+    } finally {
+      await _access.close(_doc.handle);
+    }
+  }
 }

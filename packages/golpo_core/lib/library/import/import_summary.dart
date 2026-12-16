@@ -20,7 +20,17 @@ final class ImportedBookEntry {
     required this.title,
     required this.requestIndex,
     this.duplicateOfTitle,
+    this.copiedFileNames = const [],
   });
+
+  /// Picked documents that were copied into Golpo's storage because they
+  /// are not stored on this device and cannot be read in place; the summary
+  /// says so with [copiedNote].
+  final List<String> copiedFileNames;
+
+  /// The note for a document in [copiedFileNames].
+  static String copiedNote(String fileName) =>
+      '"$fileName" was copied because it is not stored on this device';
 
   final String bookId;
   final String title;
@@ -38,11 +48,17 @@ final class ImportedBookEntry {
       other.bookId == bookId &&
       other.title == title &&
       other.duplicateOfTitle == duplicateOfTitle &&
+      _listEq(other.copiedFileNames, copiedFileNames) &&
       other.requestIndex == requestIndex;
 
   @override
-  int get hashCode =>
-      Object.hash(bookId, title, requestIndex, duplicateOfTitle);
+  int get hashCode => Object.hash(
+    bookId,
+    title,
+    requestIndex,
+    duplicateOfTitle,
+    Object.hashAll(copiedFileNames),
+  );
 
   @override
   String toString() => 'ImportedBookEntry($bookId, $title)';
@@ -141,6 +157,13 @@ final class ImportSummary {
   List<ImportedBookEntry> get keptBoth => [
     for (final b in imported)
       if (b.duplicateOfTitle != null) b,
+  ];
+
+  /// One note per picked document that was copied because it is not stored
+  /// on this device, in selection order.
+  List<String> get copiedNotes => [
+    for (final b in [...imported, ...replaced])
+      for (final n in b.copiedFileNames) ImportedBookEntry.copiedNote(n),
   ];
 
   /// Files that could not be imported.

@@ -42,7 +42,6 @@ Feature: Local imports are linked in place
     And the access taken for the cancelled documents is released
     And the first 2 books remain
 
-  @wip @LIB-228
   Scenario: Picked file that cannot be read in place
     Given the picker returns the cloud document "remote.m4b" that cannot be read in place
     When the linked documents are imported

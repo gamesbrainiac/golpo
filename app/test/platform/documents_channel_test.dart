@@ -119,6 +119,40 @@ void main() {
     expect((calls.last.arguments as Map)['handle'], 7);
   });
 
+  test('openStream reads chunks until an empty answer, then closes', () async {
+    final chunks = [
+      Uint8List.fromList([1, 2, 3]),
+      Uint8List.fromList([4]),
+      Uint8List(0),
+    ];
+    answer = (call) => switch (call.method) {
+      'openStream' => {'handle': 9},
+      'read' => chunks.removeAt(0),
+      _ => null,
+    };
+    final stream = await access.openStream('u');
+    final buffer = Uint8List(8);
+    expect(await stream.readInto(buffer, 8), 3);
+    expect(buffer.sublist(0, 3), [1, 2, 3]);
+    expect(await stream.readInto(buffer, 8), 1);
+    expect(buffer[0], 4);
+    expect(await stream.readInto(buffer, 8), 0);
+    final read = calls.where((c) => c.method == 'read').first.arguments as Map;
+    expect((read['handle'], read['length']), (9, 8));
+    await stream.close();
+    await stream.close();
+    expect(calls.where((c) => c.method == 'close'), hasLength(1));
+    expect((calls.last.arguments as Map)['handle'], 9);
+  });
+
+  test('a stream read error becomes a DocumentException', () async {
+    answer = (call) => call.method == 'openStream'
+        ? {'handle': 1}
+        : throw PlatformException(code: 'other', message: 'lost');
+    final stream = await access.openStream('u');
+    expect(stream.readInto(Uint8List(4), 4), throwsA(isA<DocumentException>()));
+  });
+
   for (final (code, kind) in [
     ('revoked', DocumentErrorKind.revoked),
     ('notFound', DocumentErrorKind.notFound),

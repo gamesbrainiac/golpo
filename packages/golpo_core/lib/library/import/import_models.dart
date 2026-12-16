@@ -274,8 +274,13 @@ final class ImportSucceeded extends ImportOutcome {
     required this.book,
     required this.files,
     this.keptBothWith,
+    this.copiedFromDocuments = const [],
     super.idempotencyKey,
   });
+
+  /// Display names of the picked documents that could not be read in place
+  /// and were copied into storage instead (Q2); empty for a normal import.
+  final List<String> copiedFromDocuments;
 
   /// The existing book this one duplicates and was kept next to, when the
   /// user chose "keep both"; null for an ordinary import.

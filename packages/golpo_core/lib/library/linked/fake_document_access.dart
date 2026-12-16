@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../import/folder_plan.dart';
 import 'document_access.dart';
 
@@ -30,6 +32,7 @@ class FakeDocumentAccess implements DocumentAccess {
     String? relativePath,
     bool seekable = true,
     int flags = 0,
+    Uint8List? bytes,
   }) {
     _docs[uri] = _Doc(
       displayName: displayName,
@@ -40,9 +43,28 @@ class FakeDocumentAccess implements DocumentAccess {
       relativePath: relativePath ?? displayName,
       seekable: seekable,
       flags: flags,
+      bytes: bytes,
       isTree: mimeType == 'vnd.android.document/directory',
     );
   }
+
+  /// Streams opened with [openStream] and not yet closed.
+  int get openStreams => _openStreams;
+  int _openStreams = 0;
+
+  /// The bytes given to [addDocument] for [uri], if any.
+  Uint8List? documentBytes(String uri) => _docs[uri]?.bytes;
+
+  /// Uris opened with [openStream], in call order.
+  final List<String> streamed = [];
+
+  /// When set, a stream fails with `other` once it has served this many
+  /// bytes (a provider that drops the connection).
+  int? streamFailsAfter;
+
+  /// Called before each stream read, with the uri and the bytes served so
+  /// far (for tests that cancel in the middle of a copy).
+  void Function(String uri, int served)? onStreamRead;
 
   /// Registers a tree (a folder document). Children are added with
   /// [addDocument] and `parentTree: treeUri`.
@@ -185,7 +207,60 @@ class FakeDocumentAccess implements DocumentAccess {
   }
 
   @override
+  Future<DocumentByteStream> openStream(String uri) async {
+    final doc = _docs[uri];
+    if (!_covered(uri)) {
+      throw DocumentException(DocumentErrorKind.revoked, uri);
+    }
+    if (doc == null) throw DocumentException(DocumentErrorKind.notFound, uri);
+    streamed.add(uri);
+    _openStreams++;
+    return _FakeStream(this, uri, doc.bytes, doc.sizeBytes);
+  }
+
+  @override
   Future<void> close(int handle) async => _open.remove(handle);
+}
+
+final class _FakeStream implements DocumentByteStream {
+  _FakeStream(this._owner, this._uri, this._bytes, this._size);
+
+  final FakeDocumentAccess _owner;
+  final String _uri;
+  final Uint8List? _bytes;
+  final int _size;
+  int _position = 0;
+  bool _closed = false;
+
+  @override
+  Future<int> readInto(Uint8List buffer, int length) async {
+    if (_closed) throw StateError('read after close');
+    _owner.onStreamRead?.call(_uri, _position);
+    final limit = _owner.streamFailsAfter;
+    if (limit != null && _position >= limit) {
+      throw const DocumentException(DocumentErrorKind.other, 'connection lost');
+    }
+    final total = _bytes?.length ?? _size;
+    var n = length < buffer.length ? length : buffer.length;
+    if (n > total - _position) n = total - _position;
+    if (limit != null && n > limit - _position) n = limit - _position;
+    if (n <= 0) return 0;
+    final data = _bytes;
+    if (data != null) {
+      buffer.setRange(0, n, data, _position);
+    } else {
+      buffer.fillRange(0, n, 0);
+    }
+    _position += n;
+    return n;
+  }
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    _owner._openStreams--;
+  }
 }
 
 final class _Doc {
@@ -198,6 +273,7 @@ final class _Doc {
     required this.relativePath,
     required this.seekable,
     required this.flags,
+    this.bytes,
     this.isTree = false,
   });
 
@@ -209,5 +285,6 @@ final class _Doc {
   final String relativePath;
   final bool seekable;
   final int flags;
+  final Uint8List? bytes;
   final bool isTree;
 }
