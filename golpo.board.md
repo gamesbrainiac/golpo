@@ -305,6 +305,7 @@ agents:
   txt-411: { model: haiku, role: builder }
   txt-405: { model: haiku, role: builder }
   txt-406: { model: sonnet, role: builder }
+  txt-407: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -11074,12 +11075,14 @@ Log:
 - 2026-12-16T22:48:43Z txt-406: moved to done
 
 ### TXT-407 Implement `searchTexts` over the OPDS catalogue: query building, tolerant feed parsing, paging token, language restriction, empty and malformed handling
-status: backlog
+status: doing
+agent: txt-407
+lease: 2026-12-16T23:44:04Z
 depends: TXT-406, TXT-402
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T21:40:00Z
+updated: 2026-12-16T22:59:04Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.7. Model tier: sonnet.
 
@@ -11089,6 +11092,8 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.7.
+- 2026-12-16T22:49:19Z txt-407: claimed
+- 2026-12-16T22:59:04Z txt-407: heartbeat
 
 ### TXT-408 Implement format mapping (EPUB with or without images, MOBI, TXT), author name conversion, language code and size extraction
 status: backlog
@@ -12569,13 +12574,12 @@ Log:
 - 2026-12-16T20:50:15Z plg-810: done
 
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
-status: doing
+status: done
 agent: ply-604
-lease: 2026-12-16T23:25:30Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T22:40:30Z
+updated: 2026-12-16T23:01:21Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12600,6 +12604,9 @@ Log:
 - 2026-12-16T21:40:18Z ply-604: heartbeat
 - 2026-12-16T22:21:56Z ply-604: heartbeat
 - 2026-12-16T22:40:30Z ply-604: heartbeat
+- 2026-12-16T22:54:49Z ply-604: heartbeat
+- 2026-12-16T23:01:21Z ply-604: Emulator API 37 verified: resume-card play after kill (both pause paths), 14.13 stale card -> Nothing to resume notice, 11.12 Hide stays hidden, reboot card + play, cover art; fixes fc8e8ce + merge 797af4e; tablet re-run pending
+- 2026-12-16T23:01:21Z ply-604: done
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
