@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
+import 'package:golpo/features/audio_output/play_on_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
+
+import 'play_on_fakes.dart';
 
 /// The playback fakes of one test: a [FakeClock] that only moves when a
 /// test advances it, and a [FakeAudioBackend] on it whose files last an hour
@@ -28,6 +31,27 @@ class TestPlayer {
 
   /// The audio output route: the phone speaker until a scenario moves it.
   final FakeOutputRouteSource routes = FakeOutputRouteSource();
+
+  /// The local outputs the "Play on" picker lists: the phone, current.
+  final FakeLocalOutputPort localOutputs = FakeLocalOutputPort(const [
+    LocalOutput(id: 'phone', route: OutputRoute.phoneSpeaker, isCurrent: true),
+  ]);
+
+  /// The Cast speakers the picker lists.
+  late final FakeCastClient cast = FakeCastClient();
+
+  /// The system media volume behind the picker's volume control.
+  final FakeSystemVolumePort volume = FakeSystemVolumePort();
+
+  /// The volume a scenario noted before it moved the control.
+  double? volumeBefore;
+
+  /// The platform whose rules the picker follows.
+  OutputPlatform platform = OutputPlatform.android;
+
+  /// How many times the iOS "AirPlay and Bluetooth" button asked the system
+  /// route picker to open.
+  int systemPickerOpens = 0;
 }
 
 TestPlayer? _current;
@@ -54,6 +78,14 @@ List<Override> playerOverrides() {
     playbackClockProvider.overrideWithValue(player.clock),
     notificationPermissionPortProvider.overrideWithValue(player.permission),
     outputRouteSourceProvider.overrideWithValue(player.routes),
+    localOutputPortProvider.overrideWithValue(player.localOutputs),
+    remoteTransportProvider.overrideWithValue(FakeRemoteTransport(player.cast)),
+    systemVolumePortProvider.overrideWithValue(player.volume),
+    outputPlatformProvider.overrideWithValue(player.platform),
+    systemRoutePickerOpenerProvider.overrideWithValue(() async {
+      player.systemPickerOpens++;
+      return false;
+    }),
     playbackFileExistsProvider.overrideWithValue(
       (path) async => !player.missingFiles.any(path.endsWith),
     ),
