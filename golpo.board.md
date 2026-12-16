@@ -4173,12 +4173,16 @@ depends: PLY-709, PLY-717
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T21:40:00Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.20. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (foreground-only scenarios with the simulated receiver)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T21:40:00Z lead: model: sonnet; verify: cd app && flutter test --tags audio-output (new permission scenarios green, manifest assertion test, no prompt at first launch) and flutter build apk --debug; owner-run: tablet, Bluetooth playing, choose this device in Play on, sound moves in one tap without pausing. Full line: add-playback tasks.md 7.20.
 
 ## add-plugin-runtime
 
@@ -11019,6 +11023,7 @@ depends: TXT-401, TXT-412, REF-102, REF-106, REF-110
 group: add-companion-texts
 priority: low
 tags: model:haiku, project gutenberg plugin
+updated: 2026-12-16T21:40:00Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.5. Model tier: haiku.
 
@@ -11026,12 +11031,16 @@ Acceptance:
 - [ ] cd packages/plugin_sdk && node bin/golpo-plugin validate ../../plugins/org.golpo.gutenberg passes
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.5.
+
 ### TXT-406 Record Gutenberg fixtures (search, empty search, formats, 429, 403, 500, malformed) and the fixture replay setup
 status: backlog
 depends: TXT-405, REF-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:00Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.6. Model tier: sonnet.
 
@@ -11039,12 +11048,16 @@ Acceptance:
 - [ ] the fixtures load in the SDK mock host and a fixture-coverage test lists each spec scenario's fixture
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.6.
+
 ### TXT-407 Implement `searchTexts` over the OPDS catalogue: query building, tolerant feed parsing, paging token, language restriction, empty and malformed handling
 status: backlog
 depends: TXT-406, TXT-402
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:00Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.7. Model tier: sonnet.
 
@@ -11052,12 +11065,16 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- search passes against fixtures
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.7.
+
 ### TXT-408 Implement format mapping (EPUB with or without images, MOBI, TXT), author name conversion, language code and size extraction
 status: backlog
 depends: TXT-407
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:00Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.8. Model tier: sonnet.
 
@@ -11065,12 +11082,16 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- mapping passes
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.8.
+
 ### TXT-409 Implement `getTextDownload` returning one file descriptor with no content key and `not-found` mapping for missing formats and ebooks
 status: backlog
 depends: TXT-408
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:00Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.9. Model tier: sonnet.
 
@@ -11078,12 +11099,16 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- download passes
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.9.
+
 ### TXT-410 Implement politeness: identifying User-Agent, 2 second request spacing, 2 requests per call cap, one hour cache within the storage quota, block-response handling
 status: backlog
 depends: TXT-407, PLG-304
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.10. Model tier: sonnet.
 
@@ -11091,18 +11116,25 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- polite passes using a fake clock
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.10.
+
 ### TXT-411 Implement error mapping (429, 503, 403, 5xx, 404, offline) and the offline cache path
 status: backlog
 depends: TXT-410, TXT-409
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- errors passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.11.
 
 ### TXT-412 Record the Project Gutenberg robot and mirror policy review in `plugins/org.golpo.gutenberg/POLICY.md` before any plugin code is built: policy URL, retrieval date, endpoints used, rate limits and the decision between the direct catalogue and the signed catalogue snapshot fallback, with the owner's sign-off as a release gate
 status: done
@@ -11133,6 +11165,7 @@ depends: TXT-412, TXT-403, REF-209, PLG-505
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
+updated: 2026-12-16T21:40:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.13. Model tier: sonnet.
 
@@ -11140,18 +11173,25 @@ Acceptance:
 - [ ] cd plugins/org.golpo.gutenberg && npm test -- conformance passes and a fresh-install test lists Project Gutenberg as enabled first-party
 - [ ] `make check` passes
 
+Log:
+- 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.13.
+
 ### TXT-414 Turn every @plugin-gutenberg step definition green except the journey scenario owned by group 5
 status: backlog
 depends: TXT-413
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
+updated: 2026-12-16T21:40:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows every @plugin-gutenberg scenario green except the journey
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.14.
 
 ### TXT-501 Write `features/companion-texts/journey.feature` covering search for a text, choosing the audiobook, download, link, chapter matching, reading, following the audio and Listen from this chapter, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
@@ -11172,12 +11212,16 @@ depends: TXT-501, TXT-414, SRD-402
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
+updated: 2026-12-16T21:40:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.2. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test integration_test/companion_text_journey_test.dart passes on both platforms in CI
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T21:40:01Z lead: Scope grew in the 2026-12-16 replan: also turns features/plugin-gutenberg/journey.feature green; see tasks.md 5.2.
 
 ### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
 status: backlog
@@ -12554,15 +12598,16 @@ Log:
 ### PLG-811 Test the host-backed details lookup port against a real PluginHost with recorded Open Library answers, make the row's Review details action appear when a background lookup finishes, and use a decodable image in the candidate sheet golden (follow-ups from PLG-810)
 status: doing
 agent: plg-811
-lease: 2026-12-16T22:07:00Z
+lease: 2026-12-16T22:19:42Z
 depends: PLG-810
 group: add-plugin-runtime
 priority: medium
-updated: 2026-12-16T21:22:00Z
+updated: 2026-12-16T21:34:42Z
 
 Log:
 - 2026-12-16T20:50:42Z lead: added by lead
 - 2026-12-16T20:50:42Z lead: model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ with a test driving HostDetailsLookupPort over a real PluginHost (reuse packages/golpo_plugin_host/test/support/open_library_world.dart ideas), a test that the action appears without leaving the screen, and a golden whose thumbnail renders; also make check passes. Not yet in tasks.md: add as add-plugin-runtime 8.11 when started.
 - 2026-12-16T20:59:26Z plg-811: claimed
 - 2026-12-16T21:22:00Z plg-811: heartbeat
+- 2026-12-16T21:34:42Z plg-811: heartbeat
 
