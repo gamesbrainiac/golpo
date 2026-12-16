@@ -293,6 +293,7 @@ agents:
   ply-701: { model: sonnet, role: builder }
   lib-232: { model: sonnet, role: builder }
   plg-809: { model: sonnet, role: builder }
+  ply-702: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3869,17 +3870,24 @@ Log:
 - 2026-12-16T19:23:36Z ply-701: done
 
 ### PLY-702 Define `RemoteTransport` and `OutputCoordinator` interfaces in `packages/golpo_core/lib/playback/output/` with kind mapping and last-output-per-kind memory (Cast devices only on iOS)
-status: backlog
+status: doing
+agent: ply-702
+lease: 2026-12-16T20:18:24Z
 depends: PLY-701, PLY-206
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T19:33:24Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/playback/output` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T19:30:28Z ply-702: claimed
+- 2026-12-16T19:33:24Z ply-702: heartbeat
 
 ### PLY-703 Build the Output control (icons come from 2.6) with accessible label "Output: name, kind" in the full player, landscape player, mini player (where space allows) and Android media notification metadata, and no icon on the iOS lock screen
 status: backlog
@@ -12391,19 +12399,20 @@ Log:
 - 2026-12-16T17:22:58Z plg-808: done
 
 ### PLG-809 Hook enrichment into the app: PluginHost creates the enrichment service, and EnrichingLibraryImporter in app/lib/features/plugins/enrichment/ wraps the core importer in its provider and passes summary.imported to afterImport (full text in tasks.md 8.9)
-status: doing
+status: done
 agent: plg-809
-lease: 2026-12-16T20:10:02Z
 depends: PLG-806,PLG-807
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T19:25:02Z
+updated: 2026-12-16T19:41:03Z
 
 Log:
 - 2026-12-16T15:18:09Z lead: added by lead
 - 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.9; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/enriching_importer_test.dart passes with a slow fake service and a failing one; also make check passes; scenarios already written @wip @PLG-809 by the plan commit (plg-plan)
 - 2026-12-16T19:17:08Z plg-809: claimed
 - 2026-12-16T19:25:02Z plg-809: heartbeat
+- 2026-12-16T19:41:03Z plg-809: Enrichment wired: host creates service and cover fetcher, EnrichingLibraryImporter wraps all import paths
+- 2026-12-16T19:41:03Z plg-809: done
 
 ### PLG-810 Build the candidate sheet and the book actions "Review details" and "Find details online" in app/lib/features/plugins/enrichment/, applying a chosen candidate through the edit-metadata path, plus the line "Looks up the title and (full text in tasks.md 8.10)
 status: backlog
@@ -12419,11 +12428,11 @@ Log:
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T20:10:02Z
+lease: 2026-12-16T20:18:43Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T19:25:02Z
+updated: 2026-12-16T19:33:43Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12435,6 +12444,9 @@ Log:
 - 2026-12-16T18:45:23Z ply-604: claimed
 - 2026-12-16T18:59:19Z ply-604: heartbeat
 - 2026-12-16T19:25:02Z ply-604: heartbeat
+- 2026-12-16T19:30:25Z ply-604: Emulator API 37 does NOT reproduce: both pause paths lose the media card after am kill (SystemUI: session destroyed, Removing still-active player; resume test fails: No children found for recent root). Service/notification state identical in both paths. Needs owner dumpsys on the tablet; no fix committed
+- 2026-12-16T19:33:43Z ply-604: claimed
+- 2026-12-16T19:33:43Z ply-604: heartbeat
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
@@ -12448,13 +12460,15 @@ Log:
 - 2026-12-16T18:36:52Z lead: OpenSpec add-playback tasks.md 6.5; model: opus; verify: cd app && fvm flutter test test/platform/audio (mixing test: session active, notification posted), owner re-runs step 13.17; also make check passes. Owner 2026-12-16: Golpo kept playing, its card was missing from the shade and did not return when the other audio paused.
 
 ### LIB-232 Show import progress from the moment the picker closes, not only a greyed-out + button; same for Find the file (device test section 15 note; tasks.md 2.32)
-status: backlog
+status: done
 depends: LIB-225
 group: add-library
 priority: urgent
-updated: 2026-12-16T18:36:53Z
+updated: 2026-12-16T19:39:57Z
 
 Log:
 - 2026-12-16T18:36:53Z lead: added by lead
 - 2026-12-16T18:36:53Z lead: OpenSpec add-library tasks.md 2.32; model: sonnet; verify: cd app && fvm flutter test test/features/library/import (delayed grant check and first read, sheet already on screen); also make check passes. Owner 2026-12-16: after picking the file there is no feedback other than a greyed-out + button.
+- 2026-12-16T19:39:57Z lib-232: Getting ready sheet/dialog shown as soon as the picker closes; cancel releases grants
+- 2026-12-16T19:39:57Z lib-232: done
 
