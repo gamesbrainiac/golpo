@@ -274,6 +274,7 @@ agents:
   lib-320: { model: sonnet, role: builder }
   lib-222: { model: sonnet, role: builder }
   lib-224: { model: sonnet, role: builder }
+  plg-801: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12083,18 +12084,19 @@ Log:
 - 2026-12-16T14:49:24Z lib-320: claimed
 
 ### LIB-224 Link folders in core: DocumentTreeLister over DocumentAccess.listTree and FolderImporter linking every part under the folder's one tree grant, cover read through the descriptor reader, grant released when no audio is found (design L8)
-status: doing
+status: done
 agent: lib-224
-lease: 2026-12-16T15:54:57Z
 depends: LIB-221
 group: add-library
 priority: urgent
-updated: 2026-12-16T15:09:57Z
+updated: 2026-12-16T15:31:29Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.24; model: sonnet; verify: `make bdd` lists "Folder is linked in place" as passed and `cd packages/golpo_core && fvm dart test test/library` passes; also make check passes; scenarios already written @wip @LIB-224 (plan commit lib-plan)
 - 2026-12-16T15:09:57Z lib-224: claimed
+- 2026-12-16T15:31:28Z lib-224: Link folders in core: DocumentTreeLister + FolderImporter.importLinkedFolder
+- 2026-12-16T15:31:29Z lib-224: done
 
 ### LIB-225 Offer Files and Folder in Add books on Android: labelled 44 pt choices in a sheet that scrolls in landscape and at 200% text, canPickFolder true on Android, pickDirectory with a persisted tree grant into the folder link import (design L8)
 status: backlog
