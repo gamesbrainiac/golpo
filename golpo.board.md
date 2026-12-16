@@ -289,6 +289,7 @@ agents:
   lib-226: { model: sonnet, role: builder }
   plg-806: { model: sonnet, role: builder }
   lib-225: { model: sonnet, role: builder }
+  ply-604: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -12124,18 +12125,20 @@ Log:
 - 2026-12-16T15:31:29Z lib-224: done
 
 ### LIB-225 Offer Files and Folder in Add books on Android: labelled 44 pt choices in a sheet that scrolls in landscape and at 200% text, canPickFolder true on Android, pickDirectory with a persisted tree grant into the folder link import (design L8)
-status: doing
+status: done
 agent: lib-225
-lease: 2026-12-16T19:18:19Z
 depends: LIB-222,LIB-224
 group: add-library
 priority: urgent
-updated: 2026-12-16T18:33:19Z
+updated: 2026-12-16T18:55:47Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.25; model: sonnet; verify: `make bdd` lists the four scenarios of `features/library-import/add-books-choice.feature` as passed; also make check passes; scenarios already written @wip @LIB-225 (plan commit lib-plan)
 - 2026-12-16T18:33:19Z lib-225: claimed
+- 2026-12-16T18:41:36Z lib-225: heartbeat
+- 2026-12-16T18:55:46Z lib-225: Add books Files/Folder sheet, Android folder link, linked picker default, copied notes, folderTooLarge
+- 2026-12-16T18:55:47Z lib-225: done
 
 ### LIB-121 Check linked parts in LibraryAvailability through DocumentAccess (gone and revoked flag missing) and make LibraryRelocator link the picked document for a linked book: new grant, old released, progress kept, folder books match by display path (design L7)
 status: done
@@ -12153,16 +12156,17 @@ Log:
 ### LIB-226 Keep within the platform grant limit: count persisted grants, refuse single files beyond the limit less 16 with the add-the-folder summary reason, release unreferenced grants at start-up (design L2, owner question Q1)
 status: doing
 agent: lib-226
-lease: 2026-12-16T19:17:59Z
+lease: 2026-12-16T19:35:42Z
 depends: LIB-221,LIB-320
 group: add-library
 priority: medium
-updated: 2026-12-16T18:32:59Z
+updated: 2026-12-16T18:50:42Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.26; model: sonnet; verify: `make bdd` lists "Access limit reached" as passed with a fake limited to 8 grants; also make check passes; scenarios already written @wip @LIB-226 (plan commit lib-plan)
 - 2026-12-16T18:32:59Z lib-226: claimed
+- 2026-12-16T18:50:42Z lib-226: heartbeat
 
 ### LIB-227 Replace on linked books: keep id, progress and folder, take the incoming parts, delete only Golpo's own old copies, release unreferenced grants; skip releases the grant just taken
 status: done
@@ -12322,16 +12326,17 @@ Log:
 ### PLG-806 Implement PluginHostPort and PluginSettingsPort adapters over a ready host in app/lib/features/plugins/host/host_plugin_port.dart, make pluginHostPortProvider and pluginSettingsPortProvider read pluginHostProvider instead of (full text in tasks.md 8.6)
 status: doing
 agent: plg-806
-lease: 2026-12-16T19:18:17Z
+lease: 2026-12-16T19:25:35Z
 depends: PLG-805
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T18:33:17Z
+updated: 2026-12-16T18:40:35Z
 
 Log:
 - 2026-12-16T15:18:07Z lead: added by lead
 - 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.6; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/ passes and `make bdd` lists "Plugin host failure leaves the library usable" as passed; also make check passes; scenarios already written @wip @PLG-806 by the plan commit (plg-plan)
 - 2026-12-16T18:33:17Z plg-806: claimed
+- 2026-12-16T18:40:35Z plg-806: heartbeat
 
 ### PLG-807 Add BookEnrichmentService in packages/golpo_plugin_host/lib/src/enrichment/ (non-blocking afterImport, one book at a time, enabled metadata plugins in name order, metadataAutoApplyConfidence = 0.8 in policy.dart, fill-only-empty (full text in tasks.md 8.7)
 status: done
@@ -12387,15 +12392,22 @@ Log:
 - 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.10; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ passes with goldens, semantics, 44 pt targets, 200% text and landscape, and `make bdd` lists the four "Choosing book details from metadata plugins" scenarios as passed; also make check passes; scenarios already written @wip @PLG-810 by the plan commit (plg-plan)
 
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
-status: backlog
+status: doing
+agent: ply-604
+lease: 2026-12-16T19:30:23Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T18:36:52Z
+updated: 2026-12-16T18:45:23Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
 - 2026-12-16T18:36:52Z lead: OpenSpec add-playback tasks.md 6.4; model: opus; verify: cd app && fvm flutter test test/platform/audio (both pause paths), make test-tools-android, owner re-runs step 14.11; also make check passes. Owner 2026-12-16: paused INSIDE the app, Home, am kill: notification gone; paused from the notification it stayed (14.6-14.9 pass).
+- 2026-12-16T18:37:35Z ply-604: claimed
+- 2026-12-16T18:43:43Z ply-604: Blocked: Dart side proven identical for both pause paths (handler.pause vs engine.pause publish the same PlaybackState sequence); cause is native/OS and needs emulator or owner dumpsys evidence
+- 2026-12-16T18:44:01Z ply-604: released
+- 2026-12-16T18:44:01Z lead: Blocked 2026-12-16: both pause paths send audio_service identical states from Dart (proved by a throwaway test), so the cause is in audio_service's Android side, Android itself, or the test order (14.11 follows 14.10: a restored book that was never played again has no notification of its own). Needs a device or emulator, or the owner's dumpsys output. Released until the owner answers.
+- 2026-12-16T18:45:23Z ply-604: claimed
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
