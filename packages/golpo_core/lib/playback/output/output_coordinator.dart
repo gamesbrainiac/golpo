@@ -1,0 +1,321 @@
+/// The "Play on" model: which outputs the listener can choose, which one is
+/// current and which one was last used per kind (add-playback task 7.2).
+///
+/// Local outputs (speaker, wired, Bluetooth, car) come from a
+/// [LocalOutputPort] (task 7.5 observes them, tasks 7.3 and 7.18 switch
+/// them); Cast speakers come from an optional [RemoteTransport]. With no
+/// transport the coordinator is the Android local-output picker alone.
+library;
+
+import 'dart:async';
+
+import 'output_route.dart';
+import 'remote_transport.dart';
+
+/// The operating system the picker follows (the platform rules differ).
+enum OutputPlatform {
+  /// Android: the picker lists every local output.
+  android,
+
+  /// iOS and iPadOS: Bluetooth and AirPlay go through the system picker, so
+  /// Golpo lists only the current route, "This phone" and Cast speakers.
+  ios,
+}
+
+/// One local output as the platform reports it.
+final class LocalOutput {
+  /// Creates a local output with a platform-stable [id].
+  const LocalOutput({
+    required this.id,
+    required this.route,
+    this.isCurrent = false,
+  });
+
+  /// The platform id of the device.
+  final String id;
+
+  /// Its kind and name.
+  final OutputRoute route;
+
+  /// Whether audio plays on it now.
+  final bool isCurrent;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LocalOutput &&
+      other.id == id &&
+      other.route == route &&
+      other.isCurrent == isCurrent;
+
+  @override
+  int get hashCode => Object.hash(id, route, isCurrent);
+
+  @override
+  String toString() => 'LocalOutput($id, $route, current: $isCurrent)';
+}
+
+/// How a switch to a local output ended.
+enum OutputSwitchOutcome {
+  /// Audio moved to the chosen output without Golpo pausing.
+  moved,
+
+  /// The platform cannot route programmatically: the system output switcher
+  /// opened and the listener picks there.
+  systemSwitcherOpened,
+
+  /// The switch did not happen (the device vanished, the platform refused).
+  failed,
+}
+
+/// The platform side of local output selection. Task 7.5 implements the
+/// observation, tasks 7.3 and 7.18 the switch (MediaRouter2 or the system
+/// output switcher on Android); [FakeLocalOutputPort] in `testing.dart`
+/// stands in for tests.
+abstract interface class LocalOutputPort {
+  /// The outputs connected now, one marked current. Never throws: a platform
+  /// failure gives the phone speaker alone.
+  Future<List<LocalOutput>> outputs();
+
+  /// The outputs after each change. A broadcast stream.
+  Stream<List<LocalOutput>> get changes;
+
+  /// Moves audio to the output [id] and does not pause or seek: the book
+  /// keeps its position and play state. Never throws.
+  Future<OutputSwitchOutcome> switchTo(String id);
+}
+
+/// One row of the "Play on" picker.
+final class OutputChoice {
+  /// Creates a row.
+  const OutputChoice({
+    required this.id,
+    required this.route,
+    this.isCurrent = false,
+  });
+
+  /// `local:<platform id>` or `remote:<receiver id>`.
+  final String id;
+
+  /// The icon kind and the name the row shows.
+  final OutputRoute route;
+
+  /// Whether this is the output audio plays on.
+  final bool isCurrent;
+
+  /// The kind of the row.
+  OutputKind get kind => route.kind;
+
+  /// Whether the row is a remote receiver.
+  bool get isRemote => id.startsWith(OutputCoordinator.remotePrefix);
+
+  @override
+  bool operator ==(Object other) =>
+      other is OutputChoice &&
+      other.id == id &&
+      other.route == route &&
+      other.isCurrent == isCurrent;
+
+  @override
+  int get hashCode => Object.hash(id, route, isCurrent);
+
+  @override
+  String toString() => 'OutputChoice($id, $route, current: $isCurrent)';
+}
+
+/// Remembers the last output that was current for each kind, so a picker or a
+/// reconnect can offer "the Bluetooth device used last" even after it went
+/// away.
+final class LastOutputMemory {
+  final _byKind = <OutputKind, OutputChoice>{};
+
+  /// Records [choice] as the last output of its kind.
+  void remember(OutputChoice choice) => _byKind[choice.kind] = choice;
+
+  /// The last output of [kind] that was current, or null.
+  OutputChoice? lastOf(OutputKind kind) => _byKind[kind];
+}
+
+/// The picker's model.
+abstract interface class OutputCoordinator {
+  /// The id prefix of local rows.
+  static const localPrefix = 'local:';
+
+  /// The id prefix of remote rows.
+  static const remotePrefix = 'remote:';
+
+  /// The platform whose rules the rows follow.
+  OutputPlatform get platform;
+
+  /// The rows now, in picker order, the current one marked. Empty before
+  /// [start].
+  List<OutputChoice> get choices;
+
+  /// The rows after each change. A broadcast stream.
+  Stream<List<OutputChoice>> get choicesChanges;
+
+  /// The current row, or null when nothing plays anywhere.
+  OutputChoice? get current;
+
+  /// The last output of [kind] that was current, kept after it went away.
+  OutputChoice? lastChoiceOfKind(OutputKind kind);
+
+  /// Reads the outputs and starts following changes.
+  Future<void> start();
+
+  /// Moves audio to the row [id]. An id no row has is
+  /// [OutputSwitchOutcome.failed].
+  Future<OutputSwitchOutcome> select(String id);
+
+  /// Stops following changes and closes [choicesChanges].
+  Future<void> dispose();
+}
+
+/// The [OutputCoordinator] over a [LocalOutputPort] and an optional
+/// [RemoteTransport].
+///
+/// Kind mapping: a local output keeps the kind the platform gave it, except
+/// that AirPlay is dropped on Android (nothing there can offer it) and a
+/// remote receiver is always [OutputKind.cast]. On iOS the rows are the
+/// current local output, "This phone" and the Cast speakers; on Android every
+/// local output and the Cast speakers.
+///
+/// Choosing a remote row is [OutputSwitchOutcome.failed] until the remote
+/// backend swap (the `RemoteAudioBackend` tasks) lands: this class only lists
+/// receivers.
+final class DefaultOutputCoordinator implements OutputCoordinator {
+  /// Creates a coordinator; [remote] is null where Cast is not built.
+  DefaultOutputCoordinator({
+    required this.platform,
+    required this.local,
+    this.remote,
+    LastOutputMemory? memory,
+  }) : _memory = memory ?? LastOutputMemory();
+
+  @override
+  final OutputPlatform platform;
+
+  /// The platform's local outputs.
+  final LocalOutputPort local;
+
+  /// The Cast transport, or null where Cast is not built.
+  final RemoteTransport? remote;
+
+  final LastOutputMemory _memory;
+  final _changes = StreamController<List<OutputChoice>>.broadcast();
+  final _subscriptions = <StreamSubscription<Object?>>[];
+  List<LocalOutput> _localOutputs = const [];
+  List<OutputChoice> _choices = const [];
+
+  @override
+  List<OutputChoice> get choices => _choices;
+
+  @override
+  Stream<List<OutputChoice>> get choicesChanges => _changes.stream;
+
+  @override
+  OutputChoice? get current {
+    for (final choice in _choices) {
+      if (choice.isCurrent) return choice;
+    }
+    return null;
+  }
+
+  @override
+  OutputChoice? lastChoiceOfKind(OutputKind kind) => _memory.lastOf(kind);
+
+  @override
+  Future<void> start() async {
+    _localOutputs = await local.outputs();
+    _rebuild(publish: false);
+    _subscriptions.add(
+      local.changes.listen((outputs) {
+        _localOutputs = outputs;
+        _rebuild();
+      }),
+    );
+    final remote = this.remote;
+    if (remote != null) {
+      _subscriptions.add(remote.devicesChanges.listen((_) => _rebuild()));
+    }
+  }
+
+  @override
+  Future<OutputSwitchOutcome> select(String id) async {
+    if (!_choices.any((c) => c.id == id)) return OutputSwitchOutcome.failed;
+    if (id.startsWith(OutputCoordinator.remotePrefix)) {
+      return OutputSwitchOutcome.failed;
+    }
+    return local.switchTo(id.substring(OutputCoordinator.localPrefix.length));
+  }
+
+  @override
+  Future<void> dispose() async {
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+    _subscriptions.clear();
+    await _changes.close();
+  }
+
+  void _rebuild({bool publish = true}) {
+    final remote = this.remote;
+    final remoteCurrent = remote?.connected?.id;
+    final rows = <OutputChoice>[
+      ..._localRows(remoteActive: remoteCurrent != null),
+      if (remote != null)
+        for (final device in remote.devices)
+          OutputChoice(
+            id: '${OutputCoordinator.remotePrefix}${device.id}',
+            route: OutputRoute(kind: OutputKind.cast, name: device.name),
+            isCurrent: device.id == remoteCurrent,
+          ),
+    ];
+    for (final row in rows) {
+      if (row.isCurrent) _memory.remember(row);
+    }
+    if (_sameRows(rows, _choices)) return;
+    _choices = List.unmodifiable(rows);
+    if (publish && !_changes.isClosed) _changes.add(_choices);
+  }
+
+  Iterable<OutputChoice> _localRows({required bool remoteActive}) sync* {
+    final usable = _localOutputs.where(
+      (o) => o.route.available && o.route.kind != _hiddenLocalKind,
+    );
+    switch (platform) {
+      case OutputPlatform.android:
+        for (final output in usable) {
+          yield _row(output, remoteActive);
+        }
+      case OutputPlatform.ios:
+        // The current local route (when it is not the phone itself), then
+        // "This phone"; other Bluetooth and AirPlay devices belong to the
+        // system picker.
+        final phone = usable
+            .where((o) => o.route.kind == OutputKind.phoneSpeaker)
+            .firstOrNull;
+        final current = usable.where((o) => o.isCurrent).firstOrNull;
+        if (current != null && current.route.kind != OutputKind.phoneSpeaker) {
+          yield _row(current, remoteActive);
+        }
+        if (phone != null) yield _row(phone, remoteActive);
+    }
+  }
+
+  OutputKind? get _hiddenLocalKind =>
+      platform == OutputPlatform.android ? OutputKind.airPlay : null;
+
+  OutputChoice _row(LocalOutput output, bool remoteActive) => OutputChoice(
+    id: '${OutputCoordinator.localPrefix}${output.id}',
+    route: output.route,
+    isCurrent: output.isCurrent && !remoteActive,
+  );
+
+  static bool _sameRows(List<OutputChoice> a, List<OutputChoice> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}

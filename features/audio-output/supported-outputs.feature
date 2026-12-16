@@ -15,7 +15,6 @@ Feature: Supported outputs
     When a book plays
     Then audio comes from the AirPods and the output kind is Bluetooth
 
-  @wip @PLY-702
   Scenario: AirPlay on Android
     Given the app runs on Android
     When the picker lists outputs

@@ -10,10 +10,44 @@
 /// `playback-background` and defined in `playback_background_steps.dart`.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing.dart';
+import 'package:test/test.dart';
+
 import 'registry.dart';
 
 /// Registers the steps of `features/audio-output` tagged `@domain`.
 void registerAudioOutputSteps(StepRegistry registry) {
+  // Supported outputs: AirPlay on Android (PLY-702).
+  registry.define('the app runs on Android', (ctx, args) async {
+    // A platform that reports an AirPlay device must still not list it.
+    ctx['coordinator'] = DefaultOutputCoordinator(
+      platform: OutputPlatform.android,
+      local: FakeLocalOutputPort(const [
+        LocalOutput(
+          id: 'speaker',
+          route: OutputRoute.phoneSpeaker,
+          isCurrent: true,
+        ),
+        LocalOutput(
+          id: 'tv',
+          route: OutputRoute(kind: OutputKind.airPlay, name: 'TV'),
+        ),
+      ]),
+    );
+  });
+  registry.define('the picker lists outputs', (ctx, args) async {
+    await (ctx['coordinator']! as OutputCoordinator).start();
+  });
+  registry.define('no AirPlay output is offered', (ctx, args) async {
+    final coordinator = ctx['coordinator']! as OutputCoordinator;
+    expect(coordinator.choices, isNotEmpty);
+    expect(
+      coordinator.choices.map((c) => c.kind),
+      isNot(contains(OutputKind.airPlay)),
+    );
+  });
+
   for (final text in [
     // Supported outputs.
     'USB-C headphones are plugged in',
@@ -21,9 +55,6 @@ void registerAudioOutputSteps(StepRegistry registry) {
     'audio comes from the headphones and the output kind is headphones',
     'AirPods are connected',
     'audio comes from the AirPods and the output kind is Bluetooth',
-    'the app runs on Android',
-    'the picker lists outputs',
-    'no AirPlay output is offered',
     // Output indicator in the system media controls.
     'Android and audio plays on a Cast speaker named "Kitchen"',
     'the media notification is shown',
@@ -34,6 +65,9 @@ void registerAudioOutputSteps(StepRegistry registry) {
     'the app runs on Android and a Bluetooth device is connected',
     'the user picks it in "Play on"',
     'audio moves to it through the system output switcher or MediaRouter',
+    'the app runs on Android and a Bluetooth output is current',
+    'the user chooses the row for this device in "Play on"',
+    "playback moves to the device's speaker, continues from the same position without pausing, and the Output control shows the phone kind",
     'the platform cannot route programmatically to the chosen device',
     'the user picks it',
     'the system output switcher opens',
