@@ -47,7 +47,6 @@ Feature: Local imports are linked in place
     Then a book titled "remote" is added whose audio is a copy in Golpo's storage
     And the summary says "remote.m4b" was copied
 
-  @wip @LIB-226
   Scenario: Access limit reached
     Given Golpo holds as many file grants as the platform keeps, less the reserved headroom
     And the picker returns the linked document "one-more.mp3"

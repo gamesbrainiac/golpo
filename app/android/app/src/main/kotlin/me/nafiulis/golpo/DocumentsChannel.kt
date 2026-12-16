@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -73,6 +74,9 @@ class DocumentsChannel private constructor(context: Context) :
 
     private fun dispatch(call: MethodCall): Any? = when (call.method) {
         "persistedGrants" -> persistedGrants()
+        // Android 8 to 10 keep 128 persisted grants, Android 11+ keep 512
+        // (design L2); beyond that the system drops the oldest silently.
+        "platformGrantLimit" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 512 else 128
         "takeGrant" -> {
             take(uriArg(call))
             null

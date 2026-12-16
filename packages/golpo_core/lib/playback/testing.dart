@@ -7,6 +7,7 @@ export 'testing/fake_audio_backend.dart';
 export 'testing/fake_audio_session_port.dart';
 export 'testing/fake_book_source.dart';
 export 'testing/fake_bookmark_store.dart';
+export 'testing/fake_cast_client.dart';
 export 'testing/fake_clock.dart';
 export 'testing/fake_media_session_port.dart';
 export 'testing/fake_notification_permission_port.dart';

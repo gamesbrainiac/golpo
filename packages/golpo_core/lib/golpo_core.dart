@@ -40,6 +40,7 @@ export 'library/library_repository.dart';
 export 'library/library_sort.dart';
 export 'library/linked/document_access.dart';
 export 'library/linked/document_tree_lister.dart';
+export 'library/linked/grant_budget.dart';
 export 'library/linked/grant_releaser.dart';
 export 'library/linked/linked_document_reader.dart';
 export 'library/metadata_fallbacks.dart';

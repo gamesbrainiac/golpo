@@ -1,0 +1,62 @@
+/// Step definitions for the `audio-output` domain features (PLY-701). Every
+/// step throws until the task named by its scenario's `@wip` tag implements
+/// it: PLY-702 (output coordinator), PLY-703 (media controls), PLY-705 (route
+/// mapping), PLY-707 (switching and automatic route changes), PLY-709 (Cast
+/// session) and PLY-718 (Android output switcher). The scenarios use a
+/// `FakeOutputRouteSource` and a `FakeCastClient` from
+/// `package:golpo_core/playback/testing.dart`.
+///
+/// The step "the lock screen card is shown" is shared with
+/// `playback-background` and defined in `playback_background_steps.dart`.
+library;
+
+import 'registry.dart';
+
+/// Registers the steps of `features/audio-output` tagged `@domain`.
+void registerAudioOutputSteps(StepRegistry registry) {
+  for (final text in [
+    // Supported outputs.
+    'USB-C headphones are plugged in',
+    'a book plays',
+    'audio comes from the headphones and the output kind is headphones',
+    'AirPods are connected',
+    'audio comes from the AirPods and the output kind is Bluetooth',
+    'the app runs on Android',
+    'the picker lists outputs',
+    'no AirPlay output is offered',
+    // Output indicator in the system media controls.
+    'Android and audio plays on a Cast speaker named "Kitchen"',
+    'the media notification is shown',
+    'it shows the speaker icon and not text alone',
+    'iOS and audio plays on a Bluetooth device',
+    'it shows no output icon and the player still shows it',
+    // Route selection on Android.
+    'the app runs on Android and a Bluetooth device is connected',
+    'the user picks it in "Play on"',
+    'audio moves to it through the system output switcher or MediaRouter',
+    'the platform cannot route programmatically to the chosen device',
+    'the user picks it',
+    'the system output switcher opens',
+    // Switching outputs during playback.
+    'a book plays at 1.5× at 12:00 on the speaker',
+    'the user switches to AirPods',
+    'playback continues from about 12:00 at 1.5× after a pause of at most one second',
+    'playback is paused',
+    'the user switches output',
+    'it stays paused at the same position',
+    // Automatic route changes.
+    'a book plays on the speaker',
+    'the user connects Bluetooth headphones that the platform routes to',
+    'audio moves to them and the indicator updates',
+    'a book plays on Bluetooth earbuds',
+    'they disconnect',
+    'playback pauses and nothing plays on the speaker',
+    'a book plays on a Cast speaker',
+    'the speaker is unplugged',
+    'playback pauses on the phone at the last position and the picker shows the phone as current',
+  ]) {
+    registry.define(text, (ctx, args) {
+      throw UnimplementedError(text);
+    });
+  }
+}

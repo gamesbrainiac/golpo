@@ -69,6 +69,7 @@ class CoreLibraryImporter implements LibraryImporter {
       DuplicateChoice.skip,
     ),
     DocumentAccess? documentAccess,
+    int? grantLimit,
   }) : this._(
          repository,
          storageRoot,
@@ -76,6 +77,7 @@ class CoreLibraryImporter implements LibraryImporter {
          const IoImportFileSystem(),
          const IsolateMetadataReader(TagMetadataReader()),
          documentAccess,
+         grantLimit,
        );
 
   CoreLibraryImporter._(
@@ -85,6 +87,7 @@ class CoreLibraryImporter implements LibraryImporter {
     IoImportFileSystem fileSystem,
     MetadataReader reader,
     DocumentAccess? documentAccess,
+    this._grantLimit,
   ) : _fileSystem = fileSystem,
       _pipeline = ImportPipeline(
         repository: repository,
@@ -117,6 +120,9 @@ class CoreLibraryImporter implements LibraryImporter {
   final bool _hasDocuments;
   final DocumentAccess? _documents;
 
+  /// The platform's persisted-grant limit (design L2); null: no budget.
+  final int? _grantLimit;
+
   @override
   Future<ImportSummary> importLinked(
     List<LinkedSource> sources, {
@@ -128,7 +134,7 @@ class CoreLibraryImporter implements LibraryImporter {
       throw StateError('Linking files needs DocumentAccess (Android only).');
     }
     // One linked request per pick: every source is its own book.
-    return ImportBatch(_pipeline).run(
+    return ImportBatch(_pipeline, grantLimit: _grantLimit).run(
       [
         for (final source in sources)
           ImportRequest(linkedSources: [source], parentId: parentId),
@@ -190,6 +196,9 @@ class CoreLibraryImporter implements LibraryImporter {
   @override
   Future<void> cleanUpStaleImports() async {
     await _pipeline.cleanUpStaleImports();
+    // Grants no book part refers to (a crash, a failed release) must not
+    // leak into the platform limit; nothing has been imported yet (design L2).
+    await _pipeline.releaseOrphanGrants();
   }
 }
 
@@ -206,11 +215,17 @@ String treeDisplayName(String treeUri) {
 
 /// The importer over the open library and the storage root.
 final libraryImporterProvider = FutureProvider<LibraryImporter>((ref) async {
+  final access = ref.read(documentAccessProvider);
+  int? grantLimit;
+  if (access is GrantLimitSource) {
+    grantLimit = await (access as GrantLimitSource).platformGrantLimit();
+  }
   final core = CoreLibraryImporter(
     repository: await ref.watch(libraryRepositoryProvider.future),
     storageRoot: await ref.watch(storageRootProvider.future),
     duplicateResolver: ref.read(duplicateResolverProvider),
-    documentAccess: ref.read(documentAccessProvider),
+    documentAccess: access,
+    grantLimit: grantLimit,
   );
   // Imported books are looked up by metadata plugins in the background
   // (design W10); the import never waits for it.

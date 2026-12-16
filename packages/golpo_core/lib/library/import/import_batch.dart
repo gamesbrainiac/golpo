@@ -1,6 +1,7 @@
 /// Imports many books in a row and summarises the result.
 library;
 
+import '../linked/grant_budget.dart';
 import 'import_cancel_token.dart';
 import 'import_duplicates.dart';
 import 'import_models.dart';
@@ -49,9 +50,22 @@ final class ImportBatchProgress {
 /// ImportPreflight(...).check)` so unsupported and corrupt files are
 /// rejected before anything is copied.
 final class ImportBatch {
-  ImportBatch(this._pipeline, {this.duplicateResolver});
+  ImportBatch(
+    this._pipeline, {
+    this.duplicateResolver,
+    this.grantLimit,
+    this.headroom = grantHeadroom,
+  });
 
   final ImportPipeline _pipeline;
+
+  /// The platform's persisted-grant limit (design L2); when set, linked
+  /// single files that would take Golpo past `limit - 16` grants are
+  /// rejected with [RejectionReason.grantLimit] and their grant is released.
+  final int? grantLimit;
+
+  /// Grants kept free below [grantLimit]; only tests change it.
+  final int headroom;
 
   /// Asked about each duplicate (also: skipped when null and the pipeline has
   /// none, in which case duplicates are imported as new books). A decision
@@ -79,6 +93,10 @@ final class ImportBatch {
     final skipped = <SkippedItem>[];
     final notAttempted = <String>[];
     var cancelled = false;
+    final limit = grantLimit;
+    final overBudget = limit == null
+        ? const <String>{}
+        : await _pipeline.grantsOverLimit(requests, limit, headroom: headroom);
 
     for (var i = 0; i < requests.length; i++) {
       final request = requests[i];
@@ -87,6 +105,19 @@ final class ImportBatch {
         notAttempted.add(_firstName(request));
         // The picker took a grant for every linked document; one that will
         // not become a book gives it back (design L2).
+        await _pipeline.releaseUnusedGrants(request);
+        continue;
+      }
+      if (overBudget.isNotEmpty &&
+          request.isLinked &&
+          request.linkedSources.every((l) => overBudget.contains(l.grantUri))) {
+        rejected.add(
+          RejectedFile(
+            fileName: _firstName(request),
+            reason: RejectionReason.grantLimit,
+            requestIndex: i,
+          ),
+        );
         await _pipeline.releaseUnusedGrants(request);
         continue;
       }
