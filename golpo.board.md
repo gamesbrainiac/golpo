@@ -3908,21 +3908,25 @@ Log:
 - 2026-12-16T19:53:39Z ply-702: done
 
 ### PLY-703 Build the Output control (icons come from 2.6) with accessible label "Output: name, kind" in the full player, landscape player, mini player (where space allows) and Android media notification metadata, and no icon on the iOS lock screen
-status: backlog
+status: done
 depends: PLY-702, PLY-302, PLY-306, PLY-211, PLY-212
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T19:53:52Z
+updated: 2026-12-16T20:30:52Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags audio-output` passes (indicator and label scenarios green and goldens match)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags audio-output` passes (indicator and label scenarios green and goldens match)
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T19:53:52Z lead: Lead 2026-12-16: built now for Android (full, landscape and mini player, Android notification metadata); only the 'no icon on the iOS lock screen' part waits for PLY-212. Owner decision: local-output picker soon.
+- 2026-12-16T20:30:51Z ply-703: checked acceptance item 1
+- 2026-12-16T20:30:52Z ply-703: checked acceptance item 2
+- 2026-12-16T20:30:52Z ply-703: Output control built (full, landscape, mini, Play on placeholder seam showPlayOnPicker); iOS lock-screen scenario left for PLY-212
+- 2026-12-16T20:30:52Z ply-703: done
 
 ### PLY-704 Build the "Play on" picker sheet with volume control, live rows on Android and on iOS the current route, This phone, Cast rows and a system-picker button, with live updates from a fake route source
 status: backlog
@@ -12456,16 +12460,17 @@ Log:
 ### PLG-810 Build the candidate sheet and the book actions "Review details" and "Find details online" in app/lib/features/plugins/enrichment/, applying a chosen candidate through the edit-metadata path, plus the line "Looks up the title and (full text in tasks.md 8.10)
 status: doing
 agent: plg-810
-lease: 2026-12-16T21:01:42Z
+lease: 2026-12-16T21:12:15Z
 depends: PLG-809,PLG-808,LIB-311
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T20:16:42Z
+updated: 2026-12-16T20:27:15Z
 
 Log:
 - 2026-12-16T15:18:09Z lead: added by lead
 - 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.10; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ passes with goldens, semantics, 44 pt targets, 200% text and landscape, and `make bdd` lists the four "Choosing book details from metadata plugins" scenarios as passed; also make check passes; scenarios already written @wip @PLG-810 by the plan commit (plg-plan)
 - 2026-12-16T20:16:42Z plg-810: claimed
+- 2026-12-16T20:27:15Z plg-810: heartbeat
 
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
