@@ -9,6 +9,7 @@ library;
 
 import 'bookmarks_steps.dart';
 import 'library_import_steps.dart';
+import 'library_link_folder_steps.dart';
 import 'library_link_import_steps.dart';
 import 'library_link_steps.dart';
 import 'library_organization_steps.dart';
@@ -27,6 +28,7 @@ StepRegistry buildDomainRegistry() {
   registerLibraryImportSteps(registry);
   registerLibraryLinkSteps(registry);
   registerLibraryLinkImportSteps(registry);
+  registerLibraryLinkFolderSteps(registry);
   registerLibraryOrganizationSteps(registry);
   return registry;
 }

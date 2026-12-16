@@ -2,6 +2,8 @@
 library;
 
 import '../library_repository.dart';
+import '../linked/document_access.dart';
+import '../linked/document_tree_lister.dart';
 import 'directory_lister.dart';
 import 'folder_plan.dart';
 import 'folder_scan.dart';
@@ -59,13 +61,16 @@ final class FolderImporter {
   FolderImporter({
     required this._pipeline,
     required LibraryRepository repository,
-    required this._lister,
+    this._lister,
+    DocumentAccess? documentAccess,
     this.limits = const FolderImportLimits(),
-  }) : _repo = repository;
+  }) : _repo = repository,
+       _access = documentAccess;
 
   final ImportPipeline _pipeline;
   final LibraryRepository _repo;
-  final DirectoryLister _lister;
+  final DirectoryLister? _lister;
+  final DocumentAccess? _access;
 
   /// Depth and size bounds of the scan.
   final FolderImportLimits limits;
@@ -79,17 +84,100 @@ final class FolderImporter {
     void Function(ImportBatchProgress progress)? onProgress,
     DuplicateResolver? duplicateResolver,
   }) async {
+    final lister = _lister;
+    if (lister == null) {
+      throw StateError('importFolder needs a DirectoryLister');
+    }
+    return _run(
+      path,
+      lister,
+      parentId: parentId,
+      cancelToken: cancelToken,
+      onProgress: onProgress,
+      duplicateResolver: duplicateResolver,
+    );
+  }
+
+  /// Links the folder the user granted with ONE tree grant ([treeUri]) in
+  /// place (add-library L1, L8): the same plan as [importFolder] (natural
+  /// sort, subfolders become a library folder of books, disc folders
+  /// merge), every part a linked document under that grant with its display
+  /// path inside the tree as `relative_path`, and the cover image read
+  /// through the descriptor reader. [displayName] names the folder (a tree
+  /// URI has no readable name).
+  ///
+  /// The tree grant is released again when no book refers to it afterwards
+  /// (no audio, cancel, everything failed or skipped, scan failure); it is
+  /// never released while a book refers to it. The pipeline must have been
+  /// built with `documentAccess` and `linkedReader`.
+  Future<FolderImportResult> importLinkedFolder(
+    String treeUri, {
+    required String displayName,
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+    DuplicateResolver? duplicateResolver,
+  }) async {
+    final access = _access;
+    if (access == null) {
+      throw StateError('importLinkedFolder needs a DocumentAccess');
+    }
+    final lister = DocumentTreeLister(access, treeUri, limits: limits);
+    try {
+      return await _run(
+        treeUri,
+        lister,
+        parentId: parentId,
+        cancelToken: cancelToken,
+        onProgress: onProgress,
+        duplicateResolver: duplicateResolver,
+        displayName: displayName,
+        linked: lister,
+      );
+    } finally {
+      await _releaseTreeIfUnused(access, treeUri);
+    }
+  }
+
+  Future<void> _releaseTreeIfUnused(DocumentAccess access, String tree) async {
+    try {
+      if ((await _repo.referencedGrantUris()).contains(tree)) return;
+      await access.releaseGrant(tree);
+    } on Object {
+      // Unknown usage: keeping one unused grant is the safe side; a later
+      // sweep releases it.
+    }
+  }
+
+  Future<FolderImportResult> _run(
+    String path,
+    DirectoryLister lister, {
+    String? parentId,
+    ImportCancelToken? cancelToken,
+    void Function(ImportBatchProgress progress)? onProgress,
+    DuplicateResolver? duplicateResolver,
+    String? displayName,
+    DocumentTreeLister? linked,
+  }) async {
     final token = cancelToken ?? ImportCancelToken();
-    final ScannedFolder tree;
+    ScannedFolder tree;
     try {
       tree = await scanFolder(
-        _lister,
+        lister,
         path,
         limits: limits,
         isCancelled: () => token.isCancelled,
       );
     } on FolderScanException catch (e) {
-      return _failed(path, e);
+      return _failed(displayName ?? path, e);
+    }
+    if (displayName != null) {
+      tree = ScannedFolder(
+        name: displayName,
+        path: tree.path,
+        files: tree.files,
+        folders: tree.folders,
+      );
     }
     if (token.isCancelled) {
       return FolderImportResult(
@@ -101,7 +189,7 @@ final class FolderImporter {
     try {
       plan = planFolderImport(tree, limits: limits);
     } on FolderScanException catch (e) {
-      return _failed(path, e);
+      return _failed(displayName ?? path, e);
     }
     final root = plan.root;
     if (root == null) {
@@ -122,7 +210,7 @@ final class FolderImporter {
     final created = <_CreatedFolder>[];
     final requests = <ImportRequest>[];
     try {
-      await _materialise(root, parentId, created, requests);
+      await _materialise(root, parentId, created, requests, linked);
     } on Object {
       await _remove(created);
       rethrow;
@@ -181,17 +269,32 @@ final class FolderImporter {
     String? parentId,
     List<_CreatedFolder> created,
     List<ImportRequest> requests,
+    DocumentTreeLister? linked,
   ) async {
     switch (item) {
       case PlannedBook():
-        requests.add(
-          ImportRequest(
-            sourcePaths: [for (final p in item.parts) p.path],
-            parentId: parentId,
-            title: item.title,
-            coverFilePath: item.coverFilePath,
-          ),
-        );
+        if (linked == null) {
+          requests.add(
+            ImportRequest(
+              sourcePaths: [for (final p in item.parts) p.path],
+              parentId: parentId,
+              title: item.title,
+              coverFilePath: item.coverFilePath,
+            ),
+          );
+        } else {
+          final cover = item.coverFilePath;
+          requests.add(
+            ImportRequest(
+              linkedSources: [
+                for (final p in item.parts) _source(linked, p.path),
+              ],
+              parentId: parentId,
+              title: item.title,
+              coverDocument: cover == null ? null : _source(linked, cover),
+            ),
+          );
+        }
       case PlannedFolder():
         final folder = await _repo.createFolder(
           title: item.title,
@@ -202,7 +305,7 @@ final class FolderImporter {
         for (final child in item.children) {
           final before = created.length;
           final firstRequest = requests.length;
-          await _materialise(child, folder.id, created, requests);
+          await _materialise(child, folder.id, created, requests, linked);
           // Record the child's place for the final ordering.
           if (child is PlannedBook) {
             record.order.add(_Slot.request(firstRequest));
@@ -211,6 +314,20 @@ final class FolderImporter {
           }
         }
     }
+  }
+
+  /// The linked source of the document at scanned [path]: one grant, the
+  /// tree's, covers every part.
+  LinkedSource _source(DocumentTreeLister lister, String path) {
+    final entry = lister.entryAt(path)!;
+    return LinkedSource(
+      documentUri: entry.uri,
+      displayName: entry.displayName,
+      grantUri: lister.treeUri,
+      sizeBytes: entry.sizeBytes,
+      modifiedAtMs: entry.lastModifiedMs,
+      displayPath: entry.relativePath,
+    );
   }
 
   /// Removes folders that ended up empty (deepest first) and puts the

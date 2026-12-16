@@ -58,6 +58,7 @@ final class ImportRequest {
     this.sourceId,
     this.sourceUrl,
     this.coverFilePath,
+    this.coverDocument,
   }) : sourcePaths = List.unmodifiable(sourcePaths),
        linkedSources = List.unmodifiable(linkedSources);
 
@@ -95,6 +96,11 @@ final class ImportRequest {
   /// under `Covers/`; the source file is never changed. A missing, oversized
   /// or unreadable image is ignored: the book then has no cover.
   final String? coverFilePath;
+
+  /// A linked image document (JPEG or PNG) used like [coverFilePath], read
+  /// through the linked reader; its grant is the book's own (a folder's
+  /// tree), so it is never released on its own.
+  final LinkedSource? coverDocument;
 
   /// Absolute paths of the audio files to copy, in play order.
   final List<String> sourcePaths;

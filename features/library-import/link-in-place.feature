@@ -59,7 +59,6 @@ Feature: Local imports are linked in place
     And the summary suggests adding the folder of "one-more.mp3" instead
     And every earlier linked book still has access to its file
 
-  @wip @LIB-224
   Scenario: Folder is linked in place
     Given the folder picker returns a linked folder with the files "01.mp3", "02.mp3" and "03.mp3"
     When the linked folder is imported

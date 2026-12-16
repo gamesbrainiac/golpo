@@ -1443,6 +1443,7 @@ final class _ImportRun {
       if (cover != null) break;
     }
     cover ??= await _readCoverFile(request.coverFilePath);
+    cover ??= await _readCoverDocument(request.coverDocument);
     if (cover == null) return null;
     final rel = ImportLayout.coverPath(bookId);
     final dir = p._resolver.resolve(
@@ -1512,6 +1513,47 @@ final class _ImportRun {
       return reencodeCover(bytes);
     } on ImportIoException {
       return null;
+    }
+  }
+
+  /// Reads and re-encodes the linked image [source] through its descriptor;
+  /// null when there is none or it is unusable.
+  Future<CoverImage?> _readCoverDocument(LinkedSource? source) async {
+    final access = p._access;
+    final linked = p._linkedReader;
+    if (source == null || access == null || linked == null) return null;
+    OpenedDocument? doc;
+    try {
+      doc = await access.open(source.documentUri);
+      if (doc.sizeBytes <= 0 || doc.sizeBytes > CoverLimits.maxInputBytes) {
+        return null;
+      }
+      final bytes = Uint8List(doc.sizeBytes);
+      final reader = linked.chunks(source.documentUri, doc);
+      try {
+        var filled = 0;
+        while (filled < bytes.length) {
+          final view = Uint8List.sublistView(bytes, filled);
+          final n = await reader.readInto(view, view.length);
+          if (n <= 0) break;
+          filled += n;
+        }
+        if (filled != bytes.length) return null;
+      } finally {
+        await reader.close();
+      }
+      return reencodeCover(bytes);
+    } on Object {
+      // A cover never fails an import.
+      return null;
+    } finally {
+      if (doc != null) {
+        try {
+          await access.close(doc.handle);
+        } on Object {
+          // Closing twice or a dead handle is harmless.
+        }
+      }
     }
   }
 

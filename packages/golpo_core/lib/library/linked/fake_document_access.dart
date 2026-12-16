@@ -40,6 +40,7 @@ final class FakeDocumentAccess implements DocumentAccess {
       relativePath: relativePath ?? displayName,
       seekable: seekable,
       flags: flags,
+      isTree: mimeType == 'vnd.android.document/directory',
     );
   }
 
