@@ -5,7 +5,7 @@
   "author": {
     "name": "Golpo"
   },
-  "description": "Demonstration plugin. Searches a frozen copy of the Project Gutenberg catalogue taken on <CATALOGUE_DATE>; it is never updated. Books are in the public domain in the United States.",
+  "description": "Demonstration plugin. Searches a frozen copy of the Project Gutenberg catalogue taken on 2026-12-16; it is never updated. Books are in the public domain in the United States.",
   "apiVersion": "1.0",
   "capabilities": [
     "texts"

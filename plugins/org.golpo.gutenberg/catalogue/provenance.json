@@ -1,0 +1,41 @@
+{
+  "generatorVersion": 1,
+  "catalogueDate": "2026-12-16",
+  "downloadedAt": "2026-12-16T23:02:10Z",
+  "source": {
+    "url": "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv",
+    "httpStatus": 200,
+    "file": "pg_catalog.csv",
+    "bytes": 21290329,
+    "sha256": "8c06ec1c46751dc184b640b8a8ed5842c873ae3b621d575f8e76837f12f33eb6"
+  },
+  "rows": {
+    "read": 79769,
+    "kept": 28992,
+    "dropped": {
+      "not text": 1251,
+      "malformed row": 0,
+      "invalid id": 0,
+      "duplicate id": 0,
+      "unsupported language": 5951,
+      "missing title": 0,
+      "over budget": 43575
+    },
+    "keptPerLanguage": {
+      "en": 23283,
+      "fr": 3132,
+      "de": 940,
+      "es": 161,
+      "it": 848,
+      "nl": 307,
+      "pt": 321
+    }
+  },
+  "index": {
+    "sha256": "113eb75e695eaac629587e0178aa9716b1e3848170d102d32c78c9898e3b3461",
+    "bytes": 1883328,
+    "moduleSha256": "7dcf2aa07ce1c14f788d98b8ba9e627a1400f046ee49161b7bcc20b47bcaa27b",
+    "moduleBytes": 1999996,
+    "budgetBytes": 2000000
+  }
+}

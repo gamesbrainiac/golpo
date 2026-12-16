@@ -1,4 +1,5 @@
 import { Given, When, Then } from '@cucumber/cucumber';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,9 +10,12 @@ import {
   BUNDLED_PACKAGE,
   CASES,
   GENERATOR,
+  INDEX_BUDGET_BYTES,
+  INDEX_MODULE,
   OTHER_ENTRY_POINTS,
   PLUGIN_DIR,
   PLUGIN_ID,
+  PROVENANCE,
   SAMPLE_CATALOGUE,
   assertRejected,
   assertResolved,
@@ -187,11 +191,20 @@ Then(/^the bundling step refuses the Gutenberg plugin and bundles nothing$/, fun
 // ---------------------------------------------------------------- frozen catalogue
 
 When(/^the plugin's tests check the shipped Gutenberg index$/, function () {
-  pending('TXT-407', 'read src/catalogue/index.generated.ts and catalogue/provenance.json (support: INDEX_MODULE, PROVENANCE)');
+  const s = gb(this);
+  const module = readFileSync(INDEX_MODULE, 'utf8');
+  const match = /^\/\/[^\n]*\n\/\/[^\n]*\nexport const CATALOGUE_DATE = ("[^"\n]*");\nexport const CATALOGUE = ("(?:[^"\\\n]|\\.)*");\n$/.exec(module);
+  assert.ok(match, 'the index module has the generated shape');
+  s.index = { date: JSON.parse(match[1]), catalogue: JSON.parse(match[2]), moduleBytes: Buffer.byteLength(module) };
+  s.provenance = JSON.parse(readFileSync(PROVENANCE, 'utf8'));
 });
 
 Then(/^its sha256 equals the one in the provenance file, it is at most 2,000,000 bytes and its date equals the provenance date$/, function () {
-  pending('TXT-407', 'assert sha256 of the CATALOGUE string (UTF-8) equals provenance.index.sha256, its byte length is at most INDEX_BUDGET_BYTES and CATALOGUE_DATE equals the provenance download date');
+  const { index, provenance } = gb(this);
+  assert.equal(createHash('sha256').update(index.catalogue).digest('hex'), provenance.index.sha256);
+  assert.ok(index.moduleBytes <= INDEX_BUDGET_BYTES, `the index module is ${index.moduleBytes} bytes`);
+  assert.equal(index.moduleBytes, provenance.index.moduleBytes);
+  assert.equal(index.date, provenance.catalogueDate);
 });
 
 When(/^the generator reads a catalogue that also lists sound, image and data items$/, function () {
@@ -229,11 +242,16 @@ Then(/^the Gutenberg plugin sends no request and writes nothing to its storage$/
 });
 
 When(/^the Gutenberg description is shown in plugin settings$/, function () {
-  pending('TXT-407', 'read the manifest description and CATALOGUE_DATE of the built plugin');
+  const s = gb(this);
+  s.description = s.manifest.description;
+  s.provenance = JSON.parse(readFileSync(PROVENANCE, 'utf8'));
 });
 
 Then(/^it says it is a demonstration plugin searching a frozen copy of the Project Gutenberg catalogue that is never updated, with the date of the copy$/, function () {
-  pending('TXT-407', 'assert the description contains "Demonstration plugin", "frozen copy of the Project Gutenberg catalogue", "never updated" and the provenance download date');
+  const { description, provenance } = gb(this);
+  for (const part of ['Demonstration plugin', 'frozen copy of the Project Gutenberg catalogue', 'never updated', provenance.catalogueDate]) {
+    assert.ok(description.includes(part), `the description says "${part}": ${description}`);
+  }
 });
 
 // ---------------------------------------------------------------- search

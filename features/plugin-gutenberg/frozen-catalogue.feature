@@ -4,7 +4,6 @@ Feature: Gutenberg frozen catalogue
   generated once from one download, recorded in a provenance file, never
   refreshed, and says so plainly to the listener.
 
-  @wip @TXT-407
   Scenario: Index matches its provenance
     Given the Gutenberg plugin is loaded on the harness
     When the plugin's tests check the shipped Gutenberg index
@@ -26,7 +25,6 @@ Feature: Gutenberg frozen catalogue
     When the host calls searchTexts and getTextDownload repeatedly over 30 days of clock time
     Then the Gutenberg plugin sends no request and writes nothing to its storage
 
-  @wip @TXT-407
   Scenario: Frozen catalogue notice
     Given the Gutenberg plugin is loaded on the harness
     When the Gutenberg description is shown in plugin settings
