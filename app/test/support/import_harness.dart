@@ -13,7 +13,9 @@ import 'package:golpo/features/library/import/import_lifecycle.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library/testing.dart' show FakeDocumentAccess;
 import 'package:path/path.dart' as p;
 
 import 'library_harness.dart';
@@ -84,8 +86,16 @@ class FakeFilePicker implements FilePickerGateway {
   /// Makes the next file pick throw.
   Object? failWith;
 
+  /// When set, a pick that chose something waits for this after the picker
+  /// closed (the grant check of the real gateway); [onPicked] has been called
+  /// by then.
+  Completer<void>? holdGrants;
+
+  /// Called when a grant check starts; the grants a pick "took".
+  int pickedCalls = 0;
+
   @override
-  Future<PickedFiles?> pickFiles() async {
+  Future<PickedFiles?> pickFiles({void Function()? onPicked}) async {
     filePickerOpened++;
     await holdFilePick?.future;
     final error = failWith;
@@ -97,6 +107,11 @@ class FakeFilePicker implements FilePickerGateway {
     }
     final linked = nextLinked;
     nextLinked = null;
+    if (linked != null || wanted != null) {
+      pickedCalls++;
+      onPicked?.call();
+      await holdGrants?.future;
+    }
     if (linked != null) {
       return PickedFiles.linked([
         for (final name in linked)
@@ -132,11 +147,18 @@ class FakeFilePicker implements FilePickerGateway {
   }
 
   @override
-  Future<String?> pickFolder() async {
+  Future<String?> pickFolder({void Function()? onPicked}) async {
     folderPickerOpened++;
-    final folder = nextFolder;
+    var folder = nextFolder;
     nextFolder = null;
-    if (holdOpen && folder == null) return (_openFolder = Completer()).future;
+    if (holdOpen && folder == null) {
+      folder = await (_openFolder = Completer<String?>()).future;
+    }
+    if (folder != null) {
+      pickedCalls++;
+      onPicked?.call();
+      await holdGrants?.future;
+    }
     return folder;
   }
 }
@@ -176,10 +198,14 @@ class ImportTestRig {
   final Directory staging;
   late final FakeFilePicker picker;
 
-  /// Overrides to pass to `pumpGolpoApp`: the fake picker and a real storage
-  /// directory under the importer.
+  /// The platform documents under the app: linked picks are granted here.
+  final documents = FakeDocumentAccess();
+
+  /// Overrides to pass to `pumpGolpoApp`: the fake picker, the fake documents
+  /// and a real storage directory under the importer.
   List<Override> get overrides => [
     filePickerGatewayProvider.overrideWithValue(picker),
+    documentAccessProvider.overrideWithValue(documents),
   ];
 
   /// [overrides] plus an importer that hands imports to [scripted] when it is
@@ -546,6 +572,9 @@ class BddBatch {
 }
 
 BddBatch? bddBatch;
+
+/// What the current BDD scenario heard announced to a screen reader.
+List<String>? bddAnnounced;
 
 /// Set by a step that turned the semantics tree on only for the announcement
 /// check: "the screen reader announces" releases the handle after looking.

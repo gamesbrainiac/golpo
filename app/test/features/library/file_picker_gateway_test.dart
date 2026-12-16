@@ -19,10 +19,10 @@ class _Gateway implements FilePickerGateway {
   bool get canPickFolder => true;
 
   @override
-  Future<PickedFiles?> pickFiles() async => files;
+  Future<PickedFiles?> pickFiles({void Function()? onPicked}) async => files;
 
   @override
-  Future<String?> pickFolder() async => folder;
+  Future<String?> pickFolder({void Function()? onPicked}) async => folder;
 }
 
 PickedFiles _linked(List<String> uris, {List<String> lost = const []}) =>

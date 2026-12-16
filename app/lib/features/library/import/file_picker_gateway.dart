@@ -63,10 +63,16 @@ abstract interface class FilePickerGateway {
 
   /// Opens the picker for one or more audio files. Null when the user
   /// cancelled. Throws when the picker could not be opened.
-  Future<PickedFiles?> pickFiles();
+  ///
+  /// [onPicked] is called the moment the system picker has closed with a
+  /// choice, before the work that follows (checking the read grants), so the
+  /// caller can show progress meanwhile. Never called when the user backed
+  /// out.
+  Future<PickedFiles?> pickFiles({void Function()? onPicked});
 
-  /// Opens the folder picker. Null when the user cancelled.
-  Future<String?> pickFolder();
+  /// Opens the folder picker. Null when the user cancelled. [onPicked] as for
+  /// [pickFiles].
+  Future<String?> pickFolder({void Function()? onPicked});
 }
 
 /// The platform family the picker is asked on; a seam so tests can check
@@ -125,10 +131,10 @@ class PluginFilePickerGateway implements FilePickerGateway {
       (platform == PickerPlatform.android && documentAccess != null);
 
   @override
-  Future<PickedFiles?> pickFiles() async {
+  Future<PickedFiles?> pickFiles({void Function()? onPicked}) async {
     final access = documentAccess;
     if (access != null && platform == PickerPlatform.android) {
-      return _pickLinked(access);
+      return _pickLinked(access, onPicked);
     }
     final picked = await FilePicker.pickFiles(
       dialogTitle: 'Choose audio files',
@@ -138,13 +144,17 @@ class PluginFilePickerGateway implements FilePickerGateway {
         if (file.path != null) file.path!,
     ];
     if (paths.isEmpty) return null;
+    onPicked?.call();
     return PickedFiles(paths, onRelease: () => _deleteStaged(paths));
   }
 
   /// `FileType.any` is what makes the system picker use
   /// `ACTION_OPEN_DOCUMENT`, whose grants can be kept; an audio filter would
   /// use `ACTION_GET_CONTENT`, whose grants cannot.
-  Future<PickedFiles?> _pickLinked(DocumentAccess access) async {
+  Future<PickedFiles?> _pickLinked(
+    DocumentAccess access,
+    void Function()? onPicked,
+  ) async {
     final picked = await FilePicker.pickFiles(
       dialogTitle: 'Choose audio files',
       type: FileType.any,
@@ -157,6 +167,8 @@ class PluginFilePickerGateway implements FilePickerGateway {
       ),
     );
     if (picked.isEmpty) return null;
+    // The system picker is closed; the grant check below is Golpo's own work.
+    onPicked?.call();
     final sources = [
       for (final file in picked)
         LinkedSource(
@@ -175,12 +187,17 @@ class PluginFilePickerGateway implements FilePickerGateway {
   /// here and asked for again when the system does not hold it). Null when
   /// the user cancelled. Throws when the grant could not be kept.
   @override
-  Future<String?> pickFolder() async {
+  Future<String?> pickFolder({void Function()? onPicked}) async {
     final access = documentAccess;
     final android = access != null && platform == PickerPlatform.android;
     final uri = await (pickTree ?? _pickDirectory)(android);
     if (uri == null) return null;
-    if (!android) return uri.scheme == 'file' ? uri.toFilePath() : null;
+    if (!android) {
+      if (uri.scheme != 'file') return null;
+      onPicked?.call();
+      return uri.toFilePath();
+    }
+    onPicked?.call();
     final tree = uri.toString();
     var held = await _holds(access, tree);
     if (!held) {

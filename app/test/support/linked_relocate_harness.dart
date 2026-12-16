@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/book_launcher_provider.dart';
@@ -20,17 +22,29 @@ final class FakeLinkedPicker implements LinkedFilePicker {
   /// The tree the next folder pick returns; null means the user cancels.
   String? nextTree;
 
+  /// When set, a pick that chose something waits for this after the picker
+  /// closed (the grant check); `onPicked` has been called by then.
+  Completer<void>? holdGrants;
+
   @override
-  Future<List<String>?> pickDocuments() async {
+  Future<List<String>?> pickDocuments({void Function()? onPicked}) async {
     final picked = nextDocuments;
     nextDocuments = null;
+    if (picked != null) {
+      onPicked?.call();
+      await holdGrants?.future;
+    }
     return picked;
   }
 
   @override
-  Future<String?> pickTree() async {
+  Future<String?> pickTree({void Function()? onPicked}) async {
     final picked = nextTree;
     nextTree = null;
+    if (picked != null) {
+      onPicked?.call();
+      await holdGrants?.future;
+    }
     return picked;
   }
 }

@@ -8,12 +8,15 @@ import 'package:golpo/features/library/import/file_picker_gateway.dart';
 abstract interface class LinkedFilePicker {
   /// Opens the picker for one or more audio files and returns their document
   /// URIs, each with a persisted grant taken. Null when the user cancelled.
-  /// Throws when the picker could not be opened.
-  Future<List<String>?> pickDocuments();
+  /// Throws when the picker could not be opened. [onPicked] is called as soon
+  /// as the system picker has closed with a choice (see
+  /// `FilePickerGateway.pickFiles`).
+  Future<List<String>?> pickDocuments({void Function()? onPicked});
 
   /// Opens the folder picker and returns the tree URI with a persisted grant
   /// taken. Null when the user cancelled. Throws when it could not be opened.
-  Future<String?> pickTree();
+  /// [onPicked] as for [pickDocuments].
+  Future<String?> pickTree({void Function()? onPicked});
 }
 
 /// The linking picker on the app's file picker gateway: the same system
@@ -25,8 +28,8 @@ final class GatewayLinkedFilePicker implements LinkedFilePicker {
   final FilePickerGateway _gateway;
 
   @override
-  Future<List<String>?> pickDocuments() async {
-    final picked = await _gateway.pickFiles();
+  Future<List<String>?> pickDocuments({void Function()? onPicked}) async {
+    final picked = await _gateway.pickFiles(onPicked: onPicked);
     if (picked == null) return null;
     try {
       if (picked.linked.isEmpty) {
@@ -41,7 +44,8 @@ final class GatewayLinkedFilePicker implements LinkedFilePicker {
   }
 
   @override
-  Future<String?> pickTree() => _gateway.pickFolder();
+  Future<String?> pickTree({void Function()? onPicked}) =>
+      _gateway.pickFolder(onPicked: onPicked);
 }
 
 /// The linking picker the app uses. Overridden in tests with a fake.

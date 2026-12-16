@@ -381,7 +381,13 @@ void main() {
       await tester.tap(find.byKey(importSheetHideKey));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byKey(importProgressKey), findsOneWidget);
-      expect(find.text('Importing…'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(importProgressKey),
+          matching: find.text('Getting ready…'),
+        ),
+        findsOneWidget,
+      );
       // The button is disabled while importing and still labelled.
       expect(tester.widget<IconButton>(_addButton).onPressed, isNull);
 

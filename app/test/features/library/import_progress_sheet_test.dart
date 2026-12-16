@@ -93,7 +93,7 @@ void main() {
   ) async {
     final run = await _start(tester);
     expect(_sheet, findsOneWidget);
-    expect(find.text('Preparing…'), findsOneWidget);
+    expect(_fileLine(tester), 'Getting ready…');
     expect(find.text('0 of 5 files done'), findsOneWidget);
     expect(_barValue(tester), isNull);
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -312,7 +312,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       importer.advance(total: 1, completed: 0, name: 'a.mp3', inner: 0.6);
       await tester.pump();
-      expect(captured, ['Importing 1 file']);
+      expect(captured, ['Getting ready to import']);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(captured.last, 'Importing, 60 percent complete');
@@ -325,27 +325,29 @@ void main() {
     ) async {
       final said = captureAnnouncements(tester);
       final run = await _start(tester);
-      expect(said, ['Importing 5 files']);
+      const ready = 'Getting ready to import';
+      expect(said, [ready]);
 
-      // Hundreds of chunk-sized ticks inside the first fifth say nothing.
+      // The first file starting says what the import is, once; hundreds of
+      // chunk-sized ticks inside the first fifth say nothing more.
       for (var i = 1; i <= 100; i++) {
         await run.at(0, inner: i / 500);
       }
-      expect(said, ['Importing 5 files']);
+      expect(said, [ready, 'Importing 5 files']);
 
       await run.at(1, inner: 0.5);
       await run.at(2);
       for (var i = 0; i < 50; i++) {
         await run.at(2, inner: i / 1000);
       }
-      expect(said, ['Importing 5 files', '30 percent complete']);
+      expect(said, [ready, 'Importing 5 files', '30 percent complete']);
       // The next quarter is announced once, however many ticks follow.
       await run.at(2, inner: 0.9);
       await run.at(3);
-      expect(said, [...said.take(2), '58 percent complete']);
+      expect(said, [...said.take(3), '58 percent complete']);
       await run.at(3, inner: 0.75);
       expect(said.last, '75 percent complete');
-      expect(said, hasLength(4));
+      expect(said, hasLength(5));
 
       await tester.tap(_cancel);
       await tester.pump();
@@ -362,7 +364,7 @@ void main() {
           '4 books imported, 1 file not imported because the import was '
           'cancelled';
       expect(find.text(sentence), findsOneWidget);
-      expect(said, hasLength(6));
+      expect(said, hasLength(7));
       expect(said.last, sentence);
     });
 
@@ -372,7 +374,7 @@ void main() {
       final said = captureAnnouncements(tester);
       final run = await _start(tester);
       await _finish(run);
-      expect(said, ['Importing 5 files']);
+      expect(said, ['Getting ready to import']);
     });
   });
 

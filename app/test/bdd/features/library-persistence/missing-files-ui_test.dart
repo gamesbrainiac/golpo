@@ -15,6 +15,9 @@ import './../../../steps/the_library_has_the_linked_book_whose_file_is_missing.d
 import './../../../steps/the_user_chooses_for_and_picks_the_file_at_its_new_place.dart';
 import './../../../steps/links_the_picked_file_and_keeps_its_progress_and_metadata.dart';
 import './../../../steps/the_access_to_the_old_place_of_is_released.dart';
+import './../../../steps/the_user_picks_the_file_for_and_its_access_grant_is_still_being_checked.dart';
+import './../../../steps/a_dialog_with_cancel_is_on_screen.dart';
+import './../../../steps/cancelling_links_nothing_and_releases_the_grant.dart';
 
 void main() {
   group('''Recover from missing files, list row and actions''', () {
@@ -43,5 +46,17 @@ void main() {
       await linksThePickedFileAndKeepsItsProgressAndMetadata(tester, 'Dune');
       await theAccessToTheOldPlaceOfIsReleased(tester, 'Dune');
     });
+    testWidgets(
+      '''Find the file shows progress as soon as the picker closes''',
+      (tester) async {
+        await theLibraryHasTheLinkedBookWhoseFileIsMissing(tester, 'Dune');
+        await theUserPicksTheFileForAndItsAccessGrantIsStillBeingChecked(
+          tester,
+          'Dune',
+        );
+        await aDialogWithCancelIsOnScreen(tester, 'Getting ready');
+        await cancellingLinksNothingAndReleasesTheGrant(tester);
+      },
+    );
   });
 }

@@ -199,7 +199,11 @@ class _ImportProgressPanelState extends ConsumerState<ImportProgressPanel> {
                   const SizedBox(height: 16),
                   Text(
                     key: importSheetFileKey,
-                    name == null ? 'Preparing…' : middleEllipsis(name),
+                    name != null
+                        ? middleEllipsis(name)
+                        : state.gettingReady
+                        ? 'Getting ready…'
+                        : 'Preparing…',
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge,
@@ -229,7 +233,9 @@ class _ImportProgressPanelState extends ConsumerState<ImportProgressPanel> {
                     // The label is what a screen reader says; the bar's own
                     // semantic value stays the number 0 to 100.
                     semanticsLabel: percent == null
-                        ? 'Preparing import'
+                        ? (state.gettingReady
+                              ? 'Getting ready'
+                              : 'Preparing import')
                         : '$percent percent complete',
                   ),
                   const SizedBox(height: 8),

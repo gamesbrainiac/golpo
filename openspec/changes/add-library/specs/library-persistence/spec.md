@@ -157,6 +157,10 @@ The system SHALL detect books whose files are missing on disk, including linked 
 - **WHEN** the user chooses "Find the file" for a missing linked book and picks the file at its new place
 - **THEN** the book links the picked file, keeps its progress and metadata, and the access to the old place is released
 
+#### Scenario: Find the file shows progress as soon as the picker closes
+- **WHEN** the user picks the file for a missing linked book and its access grant is still being checked
+- **THEN** a "Getting ready" dialog with Cancel is on screen until the file is linked, and Cancel links nothing and releases the grant
+
 #### Scenario: Check does not block launch
 - **WHEN** the library holds many books
 - **THEN** the missing-file check runs in the background and the list appears immediately

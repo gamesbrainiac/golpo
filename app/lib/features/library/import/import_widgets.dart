@@ -226,7 +226,11 @@ class _ImportProgressStripState extends ConsumerState<ImportProgressStrip> {
     if (!state.importing) return const SizedBox.shrink();
     final progress = state.progress;
     final percent = progress == null ? null : (progress * 100).round();
-    final text = percent == null ? 'Importing…' : 'Importing… $percent%';
+    final text = state.gettingReady && percent == null
+        ? 'Getting ready…'
+        : percent == null
+        ? 'Importing…'
+        : 'Importing… $percent%';
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
