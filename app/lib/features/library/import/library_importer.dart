@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/plugins/enrichment/enriching_library_importer.dart';
 import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
@@ -219,13 +220,16 @@ final libraryImporterProvider = FutureProvider<LibraryImporter>((ref) async {
   if (access is GrantLimitSource) {
     grantLimit = await (access as GrantLimitSource).platformGrantLimit();
   }
-  return CoreLibraryImporter(
+  final core = CoreLibraryImporter(
     repository: await ref.watch(libraryRepositoryProvider.future),
     storageRoot: await ref.watch(storageRootProvider.future),
     duplicateResolver: ref.read(duplicateResolverProvider),
     documentAccess: access,
     grantLimit: grantLimit,
   );
+  // Imported books are looked up by metadata plugins in the background
+  // (design W10); the import never waits for it.
+  return EnrichingLibraryImporter(core, ref.read(enrichAfterImportProvider));
 });
 
 /// Cleans up what a crashed import left behind, once per run, after the first
