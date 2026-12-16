@@ -1,6 +1,7 @@
 #!/bin/sh
 # Tests tools/guardrails/gutenberg-policy-signoff.sh on temporary copies with a fictitious
-# sign-off. The real POLICY.md is only read, never written; it must still be unsigned.
+# sign-off. The real POLICY.md is only read, never written. It is either unsigned or carries a
+# complete sign-off that was valid on its own date (the owner signed it on 2026-12-16).
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -69,9 +70,19 @@ printf 'Decision: direct\n' >> "$tmp/policy.md"
 expect refuse "duplicate Decision line"
 rm -f "$tmp/policy.md"; expect refuse "missing file"
 
+# The real file: no half-filled or invalid sign-off. Checked as of its own date, so this test
+# does not start failing when the sign-off ages (the gate itself enforces the 180 days).
 if grep -Eq '^(Decision|Signed-off-by|Date):[[:space:]]*[^[:space:]]' "$real"; then
-  echo "FAIL the real POLICY.md has a filled sign-off line"
-  failures=$((failures + 1))
+  real_date=$(sed -n 's/^Date:[[:space:]]*//p' "$real" | head -1)
+  if GOLPO_TODAY="$real_date" sh "$guard" "$real" > "$tmp/out" 2>&1; then
+    echo "PASS the real POLICY.md carries a complete sign-off"
+  else
+    echo "FAIL the real POLICY.md has a filled sign-off line but the sign-off is not valid"
+    cat "$tmp/out"
+    failures=$((failures + 1))
+  fi
+else
+  echo "PASS the real POLICY.md is unsigned"
 fi
 
 [ "$failures" -eq 0 ] || { echo "$failures failure(s)"; exit 1; }
