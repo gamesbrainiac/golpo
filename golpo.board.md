@@ -12070,18 +12070,19 @@ Log:
 - 2026-12-16T14:49:19Z lib-223: claimed
 
 ### LIB-320 Delete linked books without touching the user's file: no linked file deleted, unused grants released after commit (failed releases become leftovers), Remove from library releases too, confirmation text and confirm label for linked books and mixed folders (design L5)
-status: doing
+status: done
 agent: lib-320
-lease: 2026-12-16T15:34:24Z
 depends: LIB-120,LIB-219
 group: add-library
 priority: urgent
-updated: 2026-12-16T14:49:24Z
+updated: 2026-12-16T15:43:03Z
 
 Log:
 - 2026-12-15T22:40:24Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 3.20; model: sonnet; verify: `make bdd` lists "Delete a linked book keeps the file", "Delete a folder with linked and copied books" and "Delete confirmation for a linked book" as passed; also make check passes; scenarios already written @wip @LIB-320 (plan commit lib-plan)
 - 2026-12-16T14:49:24Z lib-320: claimed
+- 2026-12-16T15:43:03Z lib-320: Linked delete: grants released after commit, leftovers swept, linked confirmation texts
+- 2026-12-16T15:43:03Z lib-320: done
 
 ### LIB-224 Link folders in core: DocumentTreeLister over DocumentAccess.listTree and FolderImporter linking every part under the folder's one tree grant, cover read through the descriptor reader, grant released when no audio is found (design L8)
 status: done
@@ -12198,14 +12199,16 @@ Log:
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.31; model: sonnet; verify: `cd app && fvm flutter test integration_test/ios_linked_playback_test.dart` passes on the simulator; also make check passes; scenarios already written @wip @LIB-231 (plan commit lib-plan)
 
 ### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
-status: backlog
+status: done
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:06Z
+updated: 2026-12-16T15:43:04Z
 
 Log:
 - 2026-12-16T15:18:05Z lead: added by lead
 - 2026-12-16T15:18:06Z lead: OpenSpec add-plugin-runtime tasks.md 8.1; model: sonnet; verify: cd packages/golpo_plugin_host && dart test test/services/settings_store_test.dart test/logging/plugin_feature_migration_test.dart; also make check passes; scenarios already written @wip @PLG-801 by the plan commit (plg-plan)
+- 2026-12-16T15:43:04Z plg-801: plugin_settings v10, LibraryPluginSettingsStore, validated set/reset, change stream, wipe
+- 2026-12-16T15:43:04Z plg-801: done
 
 ### PLG-802 Add plugin feature versions 11 (plugin_suspensions, a Drift SuspensionStore for reasons that survive a restart) and 12 (plugin_account_cache, a Drift PluginAccountCache keeping the last known summary and its time), both wiped by (full text in tasks.md 8.2)
 status: backlog
