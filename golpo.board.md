@@ -281,6 +281,7 @@ agents:
   lib-121: { model: sonnet, role: builder }
   plg-804: { model: opus, role: builder }
   plg-807: { model: sonnet, role: builder }
+  lib-122: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -12153,18 +12154,19 @@ Log:
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.27; model: sonnet; verify: `make bdd` lists "Replace a linked book" as passed; also make check passes; scenarios already written @wip @LIB-227 (plan commit lib-plan)
 
 ### LIB-228 Handle documents that cannot be read in place: detect non-seekable or virtual documents at link time and copy once from the descriptor into storage with a summary note (design L3, owner question Q2)
-status: doing
+status: done
 agent: lib-228
-lease: 2026-12-16T16:38:32Z
 depends: LIB-221
 group: add-library
 priority: low
-updated: 2026-12-16T15:53:32Z
+updated: 2026-12-16T16:34:57Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.28; model: sonnet; verify: `make bdd` lists "Picked file that cannot be read in place" as passed; also make check passes; scenarios already written @wip @LIB-228 (plan commit lib-plan)
 - 2026-12-16T15:53:32Z lib-228: claimed
+- 2026-12-16T16:34:56Z lib-228: Non-seekable documents are copied once via DocumentAccess.openStream into a normal book; grant released; summary note
+- 2026-12-16T16:34:57Z lib-228: done
 
 ### LIB-229 Bound the linked import's reads: host test with a counting DocumentAccess fake over a sparse 1 GB m4b asserting under 32 MB read and no audio written; tablet timing stays owner-run (design L10)
 status: backlog
@@ -12182,11 +12184,12 @@ status: backlog
 depends: LIB-120,LIB-111
 group: add-library
 priority: low
-updated: 2026-12-15T22:40:48Z
+updated: 2026-12-16T16:34:05Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:48Z lib-plan: OpenSpec add-library tasks.md 1.22; model: haiku; verify: `make bdd` lists "Linked books are exported by reference" as passed; also make check passes; scenarios already written @wip @LIB-122 (plan commit lib-plan)
+- 2026-12-16T16:34:05Z lib-122: Linked parts exported by reference in backup (documentUri, grantUri, displayName, modifiedAtMs); scenario green
 
 ### LIB-230 iOS: link picked files and folders with security-scoped bookmarks behind DocumentAccess (open-mode picker, bookmark rows, stale refresh); after Android, not on M1 (design L11)
 status: backlog
