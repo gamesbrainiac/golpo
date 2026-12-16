@@ -66,6 +66,7 @@ export 'playback/clock.dart';
 export 'playback/media_button_controller.dart';
 export 'playback/media_session.dart';
 export 'playback/media_session_controller.dart';
+export 'playback/nearby_devices_permission.dart';
 export 'playback/notification_permission.dart';
 export 'playback/output/output_coordinator.dart';
 export 'playback/output/output_route.dart';

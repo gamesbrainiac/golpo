@@ -29,6 +29,11 @@ class TestPlayer {
   final FakeNotificationPermissionPort permission =
       FakeNotificationPermissionPort(NotificationPermissionStatus.granted);
 
+  /// The Nearby devices permission: not required, so tests that open the
+  /// picker see no explanation unless they set a status.
+  final FakeNearbyDevicesPermissionPort nearby =
+      FakeNearbyDevicesPermissionPort();
+
   /// The audio output route: the phone speaker until a scenario moves it.
   final FakeOutputRouteSource routes = FakeOutputRouteSource();
 
@@ -81,6 +86,7 @@ List<Override> playerOverrides() {
     localOutputPortProvider.overrideWithValue(player.localOutputs),
     remoteTransportProvider.overrideWithValue(FakeRemoteTransport(player.cast)),
     systemVolumePortProvider.overrideWithValue(player.volume),
+    nearbyDevicesPermissionPortProvider.overrideWithValue(player.nearby),
     outputPlatformProvider.overrideWithValue(player.platform),
     systemRoutePickerOpenerProvider.overrideWithValue(() async {
       player.systemPickerOpens++;

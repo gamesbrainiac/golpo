@@ -39,7 +39,9 @@ import java.util.concurrent.Executor
  *   transfer times out, so the path ends in
  *   [MediaRouter2.showSystemOutputSwitcher] (public since API 34; it returns
  *   false when the app is not in the foreground, which is `failed`). This
- *   channel never requests a permission (permissions are task 7.13).
+ *   channel never requests a permission: the "Play on" picker asks for
+ *   Nearby devices through [NearbyDevicesChannel] (task 7.21), and every
+ *   call here looks the routes up afresh, so a grant counts at once.
  * - `mediaOutputPanel` (API 33): the legacy MediaRouter attempt below first,
  *   then the Settings media output panel. Its action
  *   (`com.android.settings.panel.action.MEDIA_OUTPUT`, with the package name

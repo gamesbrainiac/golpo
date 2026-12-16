@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
+import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
+import 'package:golpo/platform/audio/nearby_devices_permission_adapter.dart';
 import 'package:golpo/platform/audio/system_volume_port.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -74,4 +76,111 @@ final class _PhoneOnlyPort implements LocalOutputPort {
   @override
   Future<OutputSwitchOutcome> switchTo(String id) async =>
       OutputSwitchOutcome.failed;
+}
+
+/// The Android Nearby devices permission (task 7.21): the activity's prompt on
+/// Android, "not required" elsewhere. Nothing reads it until the "Play on"
+/// picker opens. Tests override it with a `FakeNearbyDevicesPermissionPort`.
+final nearbyDevicesPermissionPortProvider =
+    Provider<NearbyDevicesPermissionPort>(
+      (ref) => ref.watch(outputPlatformProvider) == OutputPlatform.android
+          ? NearbyDevicesPermissionAdapter()
+          : const NoNearbyDevicesPermission(),
+    );
+
+/// What the "Play on" sheet shows about the Nearby devices permission.
+enum NearbyPrompt {
+  /// Nothing: allowed, not needed on this platform, or still loading.
+  none,
+
+  /// First open without the permission: a one-line reason with Allow and
+  /// Not now, before the system prompt.
+  explain,
+
+  /// Not now or refused once: one quiet line offers to allow it later.
+  offerLater,
+
+  /// Refused so that the system prompt no longer appears: one line explains
+  /// it can be allowed in the system settings and opens them.
+  openSettings,
+}
+
+/// The picker's Nearby devices state and its answers. It asks the platform
+/// nothing before the picker reads it, and shows the explanation once: the
+/// answer (Allow or Not now) is remembered in the playback settings store.
+final nearbyDevicesProvider =
+    AsyncNotifierProvider.autoDispose<NearbyDevicesController, NearbyPrompt>(
+      NearbyDevicesController.new,
+    );
+
+/// Reads and changes [nearbyDevicesProvider].
+class NearbyDevicesController extends AsyncNotifier<NearbyPrompt> {
+  @override
+  Future<NearbyPrompt> build() async {
+    final status = await ref.read(nearbyDevicesPermissionPortProvider).status();
+    return switch (status) {
+      NearbyDevicesStatus.granted ||
+      NearbyDevicesStatus.notRequired => NearbyPrompt.none,
+      NearbyDevicesStatus.deniedForGood => NearbyPrompt.openSettings,
+      NearbyDevicesStatus.denied =>
+        await _answered() ? NearbyPrompt.offerLater : NearbyPrompt.explain,
+    };
+  }
+
+  Future<bool> _answered() async {
+    try {
+      final store = await ref.read(playbackSettingsStoreProvider.future);
+      return await store.nearbyDevicesAnswered();
+    } on Object catch (error) {
+      debugPrint('Nearby devices answer not read: $error');
+      return false;
+    }
+  }
+
+  Future<void> _remember() async {
+    try {
+      final store = await ref.read(playbackSettingsStoreProvider.future);
+      await store.setNearbyDevicesAnswered();
+    } on Object catch (error) {
+      debugPrint('Nearby devices answer not saved: $error');
+    }
+  }
+
+  /// Allow: the system prompt. When it is granted the outputs are read again
+  /// (Bluetooth names, and the direct switch, need the permission).
+  Future<void> allow() async {
+    await _remember();
+    final status = await ref
+        .read(nearbyDevicesPermissionPortProvider)
+        .request();
+    if (status == NearbyDevicesStatus.granted) {
+      ref.invalidate(outputCoordinatorProvider);
+    }
+    state = AsyncData(switch (status) {
+      NearbyDevicesStatus.granted ||
+      NearbyDevicesStatus.notRequired => NearbyPrompt.none,
+      NearbyDevicesStatus.deniedForGood => NearbyPrompt.openSettings,
+      NearbyDevicesStatus.denied => NearbyPrompt.offerLater,
+    });
+  }
+
+  /// Not now: no system prompt, and the explanation is not shown again.
+  Future<void> notNow() async {
+    await _remember();
+    state = const AsyncData(NearbyPrompt.offerLater);
+  }
+
+  /// Opens the app's page in the system settings.
+  Future<bool> openSettings() =>
+      ref.read(nearbyDevicesPermissionPortProvider).openSettings();
+
+  /// Reads the status again, after the listener came back from the settings.
+  Future<void> recheck() async {
+    final before = state.value;
+    final status = await ref.read(nearbyDevicesPermissionPortProvider).status();
+    if (status == NearbyDevicesStatus.granted && before != NearbyPrompt.none) {
+      ref.invalidate(outputCoordinatorProvider);
+      state = const AsyncData(NearbyPrompt.none);
+    }
+  }
 }

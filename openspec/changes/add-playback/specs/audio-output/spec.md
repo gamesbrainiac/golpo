@@ -316,6 +316,26 @@ The system SHALL NOT ask for local network access (iOS) or nearby devices permis
 - **WHEN** the picker opens
 - **THEN** phone, wired and Bluetooth outputs work and a row explains how to allow Cast devices in settings
 
+#### Scenario: Explanation before the Nearby devices prompt
+- **GIVEN** Android with Nearby devices not allowed and the picker never opened before
+- **WHEN** the user opens the picker
+- **THEN** a one-line reason with Allow and Not now is shown and no system prompt has appeared yet
+
+#### Scenario: Allowed Nearby devices moves playback directly
+- **GIVEN** the Nearby devices explanation is shown and Bluetooth headphones are playing
+- **WHEN** the user taps Allow, accepts the system prompt and taps "This phone"
+- **THEN** the Bluetooth device is listed by name and the sound moves to the phone speaker without opening the system switcher
+
+#### Scenario: Declined Nearby devices keeps the system switcher
+- **GIVEN** the Nearby devices explanation is shown
+- **WHEN** the user taps Not now and opens the picker again later
+- **THEN** the picker still lists the outputs, a row tap opens the system output switcher and the explanation is not shown again
+
+#### Scenario: Nearby devices declined for good
+- **GIVEN** the user refused the Nearby devices prompt so that it no longer appears
+- **WHEN** the user opens the picker
+- **THEN** a line explains it can be allowed in the system settings and its button opens them
+
 ### Requirement: Output errors
 The system SHALL report output failures in plain words with a way forward: device unavailable, connection failed and receiver busy, without losing the position.
 

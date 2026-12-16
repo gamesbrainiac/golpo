@@ -122,7 +122,7 @@ Stream<Iterable<PlatformOutput>> _sessionDeviceChanges() async* {
 /// speaker folded into a single "phone" row, the row [chooseOutputRoute]
 /// picks marked current. On iOS the list is the current route, so it is one
 /// row. A Bluetooth name the platform withholds (Android 12 and later without
-/// `BLUETOOTH_CONNECT`, which this app does not hold) leaves the row without
+/// `BLUETOOTH_CONNECT`, which the picker asks for first, task 7.21) leaves the row without
 /// a name, and the player shows the kind alone ("Bluetooth").
 ///
 /// **Switching (the seam for task 7.18).** [switchTo] delegates to the

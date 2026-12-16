@@ -16,6 +16,26 @@ const playOnVolumeKey = ValueKey('play-on-volume');
 /// Key of the inline message under the rows, for tests.
 const playOnMessageKey = ValueKey('play-on-message');
 
+/// Key of the Nearby devices explanation (Allow, Not now), for tests.
+const playOnNearbyExplainKey = ValueKey('play-on-nearby-explain');
+
+/// Key of the Allow button of the explanation, for tests.
+const playOnNearbyAllowKey = ValueKey('play-on-nearby-allow');
+
+/// Key of the Not now button of the explanation, for tests.
+const playOnNearbyNotNowKey = ValueKey('play-on-nearby-not-now');
+
+/// Key of the quiet line that offers to allow Nearby devices later, for tests.
+const playOnNearbyLaterKey = ValueKey('play-on-nearby-later');
+
+/// Key of the line that sends to the system settings, for tests.
+const playOnNearbySettingsKey = ValueKey('play-on-nearby-settings');
+
+/// The one-line reason shown before the system prompt.
+const playOnNearbyReason =
+    'Allow Nearby devices so Golpo can show your Bluetooth headphones by '
+    'name and switch to them in one tap.';
+
 /// Key of the iOS "AirPlay and Bluetooth" button, for tests.
 const playOnSystemPickerKey = ValueKey('play-on-system-picker');
 
@@ -68,7 +88,8 @@ class PlayOnSheet extends ConsumerStatefulWidget {
   ConsumerState<PlayOnSheet> createState() => _PlayOnSheetState();
 }
 
-class _PlayOnSheetState extends ConsumerState<PlayOnSheet> {
+class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
+    with WidgetsBindingObserver {
   String? _message;
   double? _volume;
   bool _volumeAvailable = true;
@@ -76,7 +97,22 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_loadVolume());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the system settings: the permission may have been allowed.
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(nearbyDevicesProvider.notifier).recheck());
+    }
   }
 
   Future<void> _loadVolume() async {
@@ -130,6 +166,10 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet> {
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final choices = ref.watch(outputChoicesProvider);
     final ios = ref.watch(outputPlatformProvider) == OutputPlatform.ios;
+    final nearby = ios
+        ? NearbyPrompt.none
+        : ref.watch(nearbyDevicesProvider).value ?? NearbyPrompt.none;
+    final nearbyController = ref.read(nearbyDevicesProvider.notifier);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
         horizontal: GolpoSpacing.screenPadding,
@@ -157,6 +197,12 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet> {
             ],
           ),
           const SizedBox(height: GolpoSpacing.md),
+          if (nearby == NearbyPrompt.explain)
+            _NearbyExplanation(
+              palette: palette,
+              onAllow: () => unawaited(nearbyController.allow()),
+              onNotNow: () => unawaited(nearbyController.notNow()),
+            ),
           for (final choice in choices.value ?? const <OutputChoice>[])
             _OutputRow(
               choice: choice,
@@ -182,6 +228,24 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet> {
                 ),
               ),
             ),
+          if (nearby == NearbyPrompt.offerLater)
+            _NearbyLine(
+              key: playOnNearbyLaterKey,
+              palette: palette,
+              text: 'Switching opens the system list.',
+              action: 'Allow Nearby devices',
+              onPressed: () => unawaited(nearbyController.allow()),
+            ),
+          if (nearby == NearbyPrompt.openSettings)
+            _NearbyLine(
+              key: playOnNearbySettingsKey,
+              palette: palette,
+              text:
+                  'Nearby devices is off for Golpo. You can allow it in the '
+                  'system settings.',
+              action: 'Open settings',
+              onPressed: () => unawaited(nearbyController.openSettings()),
+            ),
           const SizedBox(height: GolpoSpacing.md),
           _VolumeRow(
             palette: palette,
@@ -190,6 +254,118 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet> {
             onChanged: _setVolume,
           ),
           const SizedBox(height: GolpoSpacing.lg),
+        ],
+      ),
+    );
+  }
+}
+
+/// The one-line reason with Allow and Not now, shown before the system prompt.
+class _NearbyExplanation extends StatelessWidget {
+  const _NearbyExplanation({
+    required this.palette,
+    required this.onAllow,
+    required this.onNotNow,
+  });
+
+  final GolpoPalette palette;
+  final VoidCallback onAllow;
+  final VoidCallback onNotNow;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      key: playOnNearbyExplainKey,
+      container: true,
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: GolpoSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              playOnNearbyReason,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: palette.textSecondary,
+              ),
+            ),
+            const SizedBox(height: GolpoSpacing.sm),
+            Wrap(
+              spacing: GolpoSpacing.sm,
+              children: [
+                FilledButton(
+                  key: playOnNearbyAllowKey,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(
+                      GolpoSizes.minTapTarget,
+                      GolpoSizes.minTapTarget,
+                    ),
+                  ),
+                  onPressed: onAllow,
+                  child: const Text('Allow'),
+                ),
+                TextButton(
+                  key: playOnNearbyNotNowKey,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(
+                      GolpoSizes.minTapTarget,
+                      GolpoSizes.minTapTarget,
+                    ),
+                  ),
+                  onPressed: onNotNow,
+                  child: const Text('Not now'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A quiet line under the rows with one action (allow later, or open the
+/// system settings).
+class _NearbyLine extends StatelessWidget {
+  const _NearbyLine({
+    required this.palette,
+    required this.text,
+    required this.action,
+    required this.onPressed,
+    super.key,
+  });
+
+  final GolpoPalette palette;
+  final String text;
+  final String action;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: GolpoSpacing.sm),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: GolpoSpacing.sm,
+        children: [
+          Text(
+            text,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: palette.textSecondary,
+            ),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(
+                GolpoSizes.minTapTarget,
+                GolpoSizes.minTapTarget,
+              ),
+            ),
+            onPressed: onPressed,
+            child: Text(action),
+          ),
         ],
       ),
     );

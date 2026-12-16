@@ -65,6 +65,14 @@ abstract interface class PlaybackSettingsStore {
 
   /// Records that the permission prompt was shown.
   Future<void> setNotificationPermissionAsked();
+
+  /// Whether the "Play on" picker already explained the Nearby devices
+  /// permission and the listener answered (Allow or Not now); false when
+  /// never set. Explained once, ever (task 7.21).
+  Future<bool> nearbyDevicesAnswered();
+
+  /// Records that the Nearby devices explanation was answered.
+  Future<void> setNearbyDevicesAnswered();
 }
 
 /// A [PlaybackSettingsStore] in memory, for tests and as the engine's
@@ -82,6 +90,7 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   bool _mix = false;
   bool _autoPlay = true;
   bool _asked = false;
+  bool _nearbyAnswered = false;
 
   @override
   Future<PlaybackSpeed> defaultSpeed() async => _speed;
@@ -133,4 +142,10 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
 
   @override
   Future<void> setNotificationPermissionAsked() async => _asked = true;
+
+  @override
+  Future<bool> nearbyDevicesAnswered() async => _nearbyAnswered;
+
+  @override
+  Future<void> setNearbyDevicesAnswered() async => _nearbyAnswered = true;
 }
