@@ -12056,18 +12056,19 @@ Log:
 - 2026-12-16T15:09:18Z lib-222: claimed
 
 ### LIB-223 Play linked files: LibraryBookSource gives the document URI as location and checks it with DocumentAccess.stat; revoked or gone is a missing file; a load error on a linked part reports the book missing (design L6)
-status: doing
+status: done
 agent: lib-223
-lease: 2026-12-16T15:34:19Z
 depends: LIB-120,LIB-219
 group: add-library
 priority: urgent
-updated: 2026-12-16T14:49:19Z
+updated: 2026-12-16T15:51:18Z
 
 Log:
 - 2026-12-15T22:40:24Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:49Z lib-plan: OpenSpec add-library tasks.md 2.23; model: sonnet; verify: `make bdd` lists "Linked book opens for playback" and "Open a linked book whose access was removed" as passed; also make check passes; scenarios already written @wip @LIB-223 (plan commit lib-plan)
 - 2026-12-16T14:49:19Z lib-223: claimed
+- 2026-12-16T15:51:18Z lib-223: linked parts play from document URIs; revoked/gone is missingFiles; content load error is fileMissing
+- 2026-12-16T15:51:18Z lib-223: done
 
 ### LIB-320 Delete linked books without touching the user's file: no linked file deleted, unused grants released after commit (failed releases become leftovers), Remove from library releases too, confirmation text and confirm label for linked books and mixed folders (design L5)
 status: done
