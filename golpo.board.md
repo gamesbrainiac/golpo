@@ -284,6 +284,7 @@ agents:
   lib-122: { model: haiku, role: builder }
   lib-227: { model: sonnet, role: builder }
   lib-229: { model: sonnet, role: builder }
+  plg-805: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -12279,15 +12280,21 @@ Log:
 - 2026-12-16T16:46:25Z plg-804: done
 
 ### PLG-805 Wire the host into the app: register pluginLibraryFeature() in libraryFeatureRegistryProvider, add pluginHostProvider in app/lib/features/plugins/host/ started after libraryDatabaseProvider with the asset key, revocation and (full text in tasks.md 8.5)
-status: backlog
+status: doing
+agent: plg-805
+lease: 2026-12-16T17:48:02Z
 depends: PLG-804
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:07Z
+updated: 2026-12-16T17:03:02Z
 
 Log:
 - 2026-12-16T15:18:07Z lead: added by lead
 - 2026-12-16T15:18:07Z lead: OpenSpec add-plugin-runtime tasks.md 8.5; model: opus; verify: cd app && fvm flutter test test/features/plugins/host/ test/startup_test.dart passes (the first frame still waits only for the theme and version reads) and `make build-android-host` succeeds; also make check passes; scenarios already written @wip @PLG-805 by the plan commit (plg-plan)
+- 2026-12-16T16:47:29Z plg-805: claimed
+- 2026-12-16T16:54:18Z plg-805: heartbeat
+- 2026-12-16T16:59:51Z plg-805: heartbeat
+- 2026-12-16T17:03:02Z plg-805: heartbeat
 
 ### PLG-806 Implement PluginHostPort and PluginSettingsPort adapters over a ready host in app/lib/features/plugins/host/host_plugin_port.dart, make pluginHostPortProvider and pluginSettingsPortProvider read pluginHostProvider instead of (full text in tasks.md 8.6)
 status: backlog
@@ -12301,18 +12308,19 @@ Log:
 - 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.6; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/ passes and `make bdd` lists "Plugin host failure leaves the library usable" as passed; also make check passes; scenarios already written @wip @PLG-806 by the plan commit (plg-plan)
 
 ### PLG-807 Add BookEnrichmentService in packages/golpo_plugin_host/lib/src/enrichment/ (non-blocking afterImport, one book at a time, enabled metadata plugins in name order, metadataAutoApplyConfidence = 0.8 in policy.dart, fill-only-empty (full text in tasks.md 8.7)
-status: doing
+status: done
 agent: plg-807
-lease: 2026-12-16T17:00:28Z
 depends: PLG-802
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T16:15:28Z
+updated: 2026-12-16T17:06:41Z
 
 Log:
 - 2026-12-16T15:18:08Z lead: added by lead
 - 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.7; model: sonnet; verify: cd packages/golpo_plugin_host && dart test test/enrichment/ and `make bdd` lists "Embedded details are kept", "Enrichment does not delay the import", "Failed lookup leaves the book as imported" and "The user's edit wins over a late match" as passed; also make check passes; scenarios already written @wip @PLG-807 by the plan commit (plg-plan)
 - 2026-12-16T16:15:28Z plg-807: claimed
+- 2026-12-16T17:06:41Z plg-807: BookEnrichmentService, plugin feature v13, fillMissingDetails; 4 scenarios green
+- 2026-12-16T17:06:41Z plg-807: done
 
 ### PLG-808 Download a confident candidate's cover for enrichment: a SecureHttpClient limited to the producing plugin's allowlist, 5 MB cap, 15 s timeout, image check and re-encode with cover_reencoder.dart into Covers/<book id>.jpg, set (full text in tasks.md 8.8)
 status: backlog
