@@ -63,7 +63,6 @@ Feature: Local imports are linked in place
     And no audio is written to Golpo's storage
     And Golpo holds 1 access grant for the folder
 
-  @wip @LIB-227
   Scenario: Replace a linked book
     Given the library holds a book linked to the document "story.m4b" at 10:00
     And the picker returns the linked document "story-copy.m4b" with the same content

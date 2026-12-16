@@ -8,6 +8,7 @@ import '../cover_reencoder.dart';
 import '../drift_library_repository.dart' show IdGenerator, generateUuidV4;
 import '../library_repository.dart';
 import '../linked/document_access.dart';
+import '../linked/grant_releaser.dart';
 import '../linked/linked_document_reader.dart';
 import '../metadata_reader.dart';
 import '../models.dart';
@@ -595,19 +596,14 @@ final class _ImportRun {
     // A document that cannot be read in place makes the whole book a copied
     // one: its files are copied now (so they can be hashed) and the rest is
     // the ordinary copied-book path.
-    final streamedCopies = files.any((f) => f.copyFromDocument)
+    var streamedCopies = files.any((f) => f.copyFromDocument)
         ? await _copyFromDocuments()
         : null;
     await _hash();
+    // "Replace" chosen for such a document: its copies move from the new
+    // directory into the replaced book's own.
     if (streamedCopies != null && replacing != null) {
-      throw _Failed.one(
-        const ImportFailure(
-          kind: ImportFailureKind.invalidRequest,
-          message:
-              'A document that is not stored on this device cannot replace '
-              'a book.',
-        ),
-      );
+      streamedCopies = await _moveIntoReplaced(streamedCopies);
     }
     // A linked import has no copy stage (design L10): the documents are read
     // in place and nothing is written to the storage but the cover.
@@ -1040,6 +1036,7 @@ final class _ImportRun {
       // Replace: the new files go next to the old ones, under names the old
       // ones do not use, and the marker tells a crash-recovery that this
       // directory may hold files the book row does not refer to.
+      await _ensureBookDirectory(dir);
       if (await _io(() => fs.stat(markerPath), null) == null) {
         replaceCreated.add(markerPath);
         final marker = await _io(() => fs.createWrite(markerPath), null);
@@ -1248,6 +1245,69 @@ final class _ImportRun {
     }
     files = copiedFiles;
     copiedFromDocuments = names;
+    return result;
+  }
+
+  /// Makes sure the directory of a replaced book exists: a linked book has
+  /// none. A failed import removes one this call created.
+  Future<void> _ensureBookDirectory(String dir) async {
+    if (await _io(() => fs.stat(dir), null) != null) return;
+    await _io(() => fs.createDirectory(dir, recursive: true), null);
+    replaceCreated.add(dir);
+  }
+
+  /// Moves the copies [copied] (made into this import's own new directory,
+  /// before the duplicate was found) into the directory of the book being
+  /// replaced, under names its files do not use, and removes the new
+  /// directory. The marker tells crash recovery the directory may hold files
+  /// the row does not refer to.
+  Future<List<(RelativePath, CopyStats)>> _moveIntoReplaced(
+    List<(RelativePath, CopyStats)> copied,
+  ) async {
+    final dirRel = ImportLayout.bookDirectory(replacing!.book.id);
+    final dir = p._resolver.resolve(dirRel);
+    final markerPath = p._resolver.resolve(
+      dirRel.join(ImportLayout.inProgressMarker),
+    );
+    await _ensureBookDirectory(dir);
+    if (await _io(() => fs.stat(markerPath), null) == null) {
+      replaceCreated.add(markerPath);
+      final marker = await _io(() => fs.createWrite(markerPath), null);
+      await _io(marker.close, null);
+    }
+    final taken = {
+      for (final name in await _io(() => fs.list(dir), null))
+        name.toLowerCase(),
+    };
+    final result = <(RelativePath, CopyStats)>[];
+    final moved = <ImportSourceFile>[];
+    for (var i = 0; i < files.length; i++) {
+      _checkCancel();
+      final file = files[i];
+      final finalRel = dirRel.join(_uniqueName(_destinationName(file), taken));
+      final finalAbs = p._resolver.resolve(finalRel);
+      try {
+        await fs.rename(file.path, finalAbs);
+      } on ImportIoException catch (e) {
+        throw _Failed.one(_fromIo(e, file.path, reading: false));
+      }
+      replaceCreated.add(finalAbs);
+      result.add((finalRel, copied[i].$2));
+      moved.add(
+        ImportSourceFile(
+          index: file.index,
+          path: finalAbs,
+          fileName: file.fileName,
+          format: file.format,
+          sizeBytes: file.sizeBytes,
+          contentHash: file.contentHash,
+        ),
+      );
+    }
+    files = moved;
+    final own = createdDir;
+    createdDir = null;
+    if (own != null) await _deleteQuietly(own);
     return result;
   }
 
@@ -1549,6 +1609,17 @@ final class _ImportRun {
     final dirRel = ImportLayout.bookDirectory(id);
     final newFiles = _bookFiles(imported, dirRel);
     final hash = bookContentHash([for (final f in imported) f.contentHash]);
+    // Old copies are deleted after the commit: without a copied new file
+    // there is no marker yet, and a crash must leave something to find them.
+    final markerPath = p._resolver.resolve(
+      dirRel.join(ImportLayout.inProgressMarker),
+    );
+    if (target.files.any((f) => f.link == null) &&
+        await _io(() => fs.stat(markerPath), null) == null) {
+      replaceCreated.add(markerPath);
+      final marker = await _io(() => fs.createWrite(markerPath), null);
+      await _io(marker.close, null);
+    }
     LibraryBook book;
     try {
       book = await p._repo.replaceBookContent(
@@ -1589,13 +1660,20 @@ final class _ImportRun {
     }
     if (oldGone) {
       try {
-        await fs.delete(
-          p._resolver.resolve(dirRel.join(ImportLayout.inProgressMarker)),
-        );
+        await fs.delete(markerPath);
+        // A book that is linked now keeps nothing in its directory.
+        final dir = p._resolver.resolve(dirRel);
+        if ((await fs.list(dir)).isEmpty) await fs.delete(dir);
       } on ImportIoException {
         // Cleared on next start.
       }
     }
+    // The old documents' grants that no part refers to any more (design L5;
+    // the user's own files stay where they are).
+    await GrantReleaser(p._repo, p._access).releaseUnused({
+      for (final old in target.files)
+        if (old.link != null) old.link!.grantUri,
+    });
     return book;
   }
 

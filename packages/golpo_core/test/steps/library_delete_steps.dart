@@ -6,6 +6,9 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../support/delete_test_world.dart';
+import 'library_link_steps.dart'
+    show LinkReplaceState, linkReplaceKey, linkReplaceUri;
+import 'library_repository_world.dart';
 import 'registry.dart';
 
 class _Scenario {
@@ -103,11 +106,33 @@ void registerLibraryDeleteSteps(StepRegistry registry) {
       expect(s.world.hasFilesUnder('Books/$id'), isFalse);
     })
     ..define('the access to {string} is released', (ctx, args) async {
+      final replace = ctx.state[linkReplaceKey];
+      if (replace is LinkReplaceState) {
+        // "Replace a linked book" shares this step with the delete scenarios.
+        expect(
+          replace.grantsAfter,
+          isNot(contains(linkReplaceUri(args[0]! as String))),
+        );
+        return;
+      }
       final s = await _Scenario.of(ctx);
       final grants = await s.world.documents.persistedGrants();
       expect([for (final g in grants) g.uri], isNot(contains(args[0])));
     })
     ..define('the document {string} still exists', (ctx, args) async {
+      final replace = ctx.state[linkReplaceKey];
+      if (replace is LinkReplaceState) {
+        try {
+          expect(
+            replace.documentsAfter,
+            contains(linkReplaceUri(args[0]! as String)),
+          );
+        } finally {
+          replace.dispose();
+          await LibraryWorld.of(ctx).dispose();
+        }
+        return;
+      }
       final s = await _Scenario.of(ctx);
       try {
         // Reading needs a grant, so look at the document, not the access.
