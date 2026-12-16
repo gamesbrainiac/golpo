@@ -453,6 +453,47 @@ void main() {
       expect(run.said.where((s) => s.contains('imported')), isEmpty);
     });
 
+    testWidgets('a copied document is named, also at 200% text', (
+      tester,
+    ) async {
+      useDevice(tester, phone, textScale: 2);
+      final run = await _start(tester);
+      await run.finish(
+        ImportSummary(
+          imported: const [
+            ImportedBookEntry(
+              bookId: 'id-0',
+              title: 'Remote',
+              requestIndex: 0,
+              copiedFileNames: ['remote-with-a-rather-long-name.m4b'],
+            ),
+          ],
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      // A plain success with a copied document still opens the dialog.
+      expect(_summary, findsOneWidget);
+      final note = find.text(
+        '"remote-with-a-rather-long-name.m4b" was copied because it is not '
+        'stored on this device',
+      );
+      await tester.scrollUntilVisible(
+        note,
+        100,
+        scrollable: find.descendant(
+          of: find.byKey(summaryListKey),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(note, findsOneWidget);
+      // The note wraps to several lines instead of being cut off.
+      expect(
+        tester.getSize(note).height,
+        greaterThan(tester.getSize(find.text('Done')).height),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('replaced alone, skipped alone and keep-both each get one', (
       tester,
     ) async {

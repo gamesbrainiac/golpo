@@ -10,6 +10,7 @@ import 'package:golpo/app.dart';
 import 'package:golpo/features/library/import/file_picker_gateway.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/features/library/import/import_lifecycle.dart';
+import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -27,7 +28,7 @@ class FakeFilePicker implements FilePickerGateway {
   /// Where picked copies are staged.
   final Directory stagingDir;
 
-  final bool folderSupported;
+  bool folderSupported;
 
   @override
   bool get canPickFolder => folderSupported;
@@ -68,6 +69,17 @@ class FakeFilePicker implements FilePickerGateway {
 
   /// Whether a file picker is open and waiting for an answer.
   bool get isOpen => _open != null && !_open!.isCompleted;
+
+  Completer<String?>? _openFolder;
+
+  /// Answers the open folder picker with the directory at [path].
+  void chooseFolder(String path) => _openFolder!.complete(path);
+
+  /// Dismisses the open folder picker without choosing.
+  void dismissFolder() => _openFolder!.complete(null);
+
+  /// Whether a folder picker is open and waiting for an answer.
+  bool get isFolderOpen => _openFolder != null && !_openFolder!.isCompleted;
 
   /// Makes the next file pick throw.
   Object? failWith;
@@ -124,6 +136,7 @@ class FakeFilePicker implements FilePickerGateway {
     folderPickerOpened++;
     final folder = nextFolder;
     nextFolder = null;
+    if (holdOpen && folder == null) return (_openFolder = Completer()).future;
     return folder;
   }
 }
@@ -209,6 +222,18 @@ class ImportTestRig {
         if (e is File && !p.basename(e.path).startsWith('.')) e.path,
     ];
   }
+}
+
+/// When the "Add books" chooser is showing, taps its Files choice, which
+/// opens the file picker. Does nothing when the button opened the picker
+/// itself.
+Future<void> chooseFiles(WidgetTester tester) async {
+  // The sheet slides in over a few frames.
+  await tester.pump(const Duration(milliseconds: 500));
+  final files = find.byKey(importChooseFilesKey);
+  if (files.evaluate().isEmpty) return;
+  await tester.tap(files);
+  await tester.pumpAndSettle();
 }
 
 ProviderContainer appContainer(WidgetTester tester) =>
@@ -431,12 +456,17 @@ class HeldImporter implements LibraryImporter {
   Future<void> cleanUpStaleImports() async => cleanups++;
 }
 
+/// Whether the current BDD scenario says it runs on Android.
+bool platformIsAndroid = false;
+
 ImportTestRig? _bddRig;
 
 /// The picker and storage the BDD steps share in the current scenario.
 ImportTestRig importRig() {
   if (_bddRig == null) {
-    _bddRig = ImportTestRig();
+    // The BDD scenarios run as on Android, where "Add books" asks Files or
+    // Folder; steps that pick files open the Files choice first.
+    _bddRig = ImportTestRig(folderSupported: true);
     addTearDown(() => _bddRig = null);
   }
   return _bddRig!;

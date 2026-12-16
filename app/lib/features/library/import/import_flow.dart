@@ -45,7 +45,8 @@ class ImportReport {
         s.cancelled ||
         s.skipped.isNotEmpty ||
         s.replaced.isNotEmpty ||
-        s.keptBoth.isNotEmpty;
+        s.keptBoth.isNotEmpty ||
+        s.copiedNotes.isNotEmpty;
   }
 
   /// Increases with each report, so a listener shows each one once.

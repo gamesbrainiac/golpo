@@ -216,8 +216,8 @@ void main() {
     await _tap(tester, _addButton);
     await tester.pumpAndSettle();
     // Two clearly labelled options.
-    expect(find.text('Choose audio files'), findsOneWidget);
-    expect(find.text('Choose a folder'), findsOneWidget);
+    expect(find.text('Files'), findsOneWidget);
+    expect(find.text('Folder'), findsOneWidget);
     await runImport(
       tester,
       () => tester.tap(find.byKey(importChooseFolderKey)),

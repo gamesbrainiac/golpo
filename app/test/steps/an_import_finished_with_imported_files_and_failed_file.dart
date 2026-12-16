@@ -29,6 +29,7 @@ Future<void> anImportFinishedWithImportedFilesAndFailedFile(
   ];
   await tester.tap(find.byKey(importAddButtonKey));
   await tester.pump();
+  await chooseFiles(tester);
   rig.picker.choose([for (final n in names) ('untagged.mp3', n)]);
   for (var i = 0; i < 100 && held.importCalls == 0; i++) {
     await tester.runAsync(

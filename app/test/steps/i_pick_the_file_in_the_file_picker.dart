@@ -9,6 +9,7 @@ Future<void> iPickTheFileInTheFilePicker(
   WidgetTester tester,
   String fileName,
 ) async {
+  await chooseFiles(tester);
   final picker = importRig().picker;
   expect(picker.isOpen, isTrue, reason: 'the file picker is not open');
   await runImport(

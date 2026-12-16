@@ -896,7 +896,7 @@ final class _ImportRun {
       uri,
       '"$name" is not stored on this device and cannot be read in place.',
     ),
-    DocumentErrorKind.other => _fail(
+    DocumentErrorKind.other || DocumentErrorKind.limitExceeded => _fail(
       ImportFailureKind.sourceUnreadable,
       uri,
       '"$name" cannot be read.',

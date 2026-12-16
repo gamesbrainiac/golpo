@@ -32,9 +32,11 @@ Future<ScannedFolder> scanFolder(
       entries = await lister.listEntries(dir);
     } on ImportIoException catch (e) {
       throw FolderScanException(
-        e.kind == ImportIoErrorKind.notFound
-            ? FolderScanErrorKind.notAFolder
-            : FolderScanErrorKind.unreadable,
+        switch (e.kind) {
+          ImportIoErrorKind.notFound => FolderScanErrorKind.notAFolder,
+          ImportIoErrorKind.limitExceeded => FolderScanErrorKind.tooManyEntries,
+          _ => FolderScanErrorKind.unreadable,
+        },
         e.message,
         path: dir,
       );

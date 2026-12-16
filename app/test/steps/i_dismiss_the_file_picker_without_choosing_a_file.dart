@@ -6,6 +6,7 @@ import '../support/import_harness.dart';
 Future<void> iDismissTheFilePickerWithoutChoosingAFile(
   WidgetTester tester,
 ) async {
+  await chooseFiles(tester);
   final picker = importRig().picker;
   expect(picker.isOpen, isTrue, reason: 'the file picker is not open');
   picker.dismiss();

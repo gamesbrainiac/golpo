@@ -107,12 +107,14 @@ class CoreLibraryImporter implements LibraryImporter {
             : const FdLinkedDocumentReader(),
       ),
       _hasDocuments = documentAccess != null,
+      _documents = documentAccess,
       _repository = repository;
 
   final IoImportFileSystem _fileSystem;
   final ImportPipeline _pipeline;
   final LibraryRepository _repository;
   final bool _hasDocuments;
+  final DocumentAccess? _documents;
 
   @override
   Future<ImportSummary> importLinked(
@@ -159,17 +161,28 @@ class CoreLibraryImporter implements LibraryImporter {
     ImportCancelToken? cancelToken,
     void Function(ImportBatchProgress progress)? onProgress,
   }) async {
-    final result =
-        await FolderImporter(
-          pipeline: _pipeline,
-          repository: _repository,
-          lister: _fileSystem,
-        ).importFolder(
-          path,
-          parentId: parentId,
-          cancelToken: cancelToken,
-          onProgress: onProgress,
-        );
+    final importer = FolderImporter(
+      pipeline: _pipeline,
+      repository: _repository,
+      lister: _fileSystem,
+      documentAccess: _documents,
+    );
+    // Android hands over a tree URI with a persisted grant: the folder is
+    // linked in place as one book (design L8).
+    final result = _documents != null && path.startsWith('content://')
+        ? await importer.importLinkedFolder(
+            path,
+            displayName: treeDisplayName(path),
+            parentId: parentId,
+            cancelToken: cancelToken,
+            onProgress: onProgress,
+          )
+        : await importer.importFolder(
+            path,
+            parentId: parentId,
+            cancelToken: cancelToken,
+            onProgress: onProgress,
+          );
     return result.summary;
   }
 
@@ -177,6 +190,17 @@ class CoreLibraryImporter implements LibraryImporter {
   Future<void> cleanUpStaleImports() async {
     await _pipeline.cleanUpStaleImports();
   }
+}
+
+/// The folder's name in a document tree URI such as
+/// `content://com.android.externalstorage.documents/tree/primary%3AAudio%2FDune`
+/// (its last path segment, decoded, after the last `/` or `:`); a tree URI
+/// has no readable name of its own.
+String treeDisplayName(String treeUri) {
+  final segments = Uri.parse(treeUri).pathSegments;
+  final id = segments.isEmpty ? '' : segments.last;
+  final name = id.split(RegExp(r'[/:]')).where((s) => s.isNotEmpty);
+  return name.isEmpty ? 'Folder' : name.last;
 }
 
 /// The importer over the open library and the storage root.

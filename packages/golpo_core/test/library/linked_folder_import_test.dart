@@ -25,7 +25,10 @@ void main() {
   late FakeLinkedDocumentReader reader;
   late Uint8List mp3;
 
-  FolderImporter importer() => FolderImporter(
+  FolderImporter importer({
+    FolderImportLimits limits = const FolderImportLimits(),
+  }) => FolderImporter(
+    limits: limits,
     pipeline: ImportPipeline(
       repository: repo,
       metadataReader: FakeMetadataReader(),
@@ -136,6 +139,22 @@ void main() {
     ))!;
     expect(details.book.coverPath, isNotNull);
     expect(access.openHandles, isEmpty);
+  });
+
+  test('a linked folder over the limits is rejected as too large', () async {
+    for (var i = 0; i < 6; i++) {
+      add('$i.mp3');
+    }
+    final result = await importer(
+      limits: const FolderImportLimits(maxEntries: 5),
+    ).importLinkedFolder(_tree, displayName: 'My Book');
+    expect(result.scanError?.kind, FolderScanErrorKind.tooManyEntries);
+    expect(
+      result.summary.rejected.single.reason,
+      RejectionReason.folderTooLarge,
+    );
+    expect(await repo.listChildren(null), isEmpty);
+    expect(await grants(), isEmpty);
   });
 
   test('a folder with no audio releases the tree grant', () async {

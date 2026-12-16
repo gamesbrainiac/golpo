@@ -128,6 +128,7 @@ final class MethodChannelDocumentAccess implements DocumentAccess {
     'revoked' => DocumentErrorKind.revoked,
     'notFound' => DocumentErrorKind.notFound,
     'notSeekable' => DocumentErrorKind.notSeekable,
+    'limitExceeded' => DocumentErrorKind.limitExceeded,
     _ => DocumentErrorKind.other,
   };
 }

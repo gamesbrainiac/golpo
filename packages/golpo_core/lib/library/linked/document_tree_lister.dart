@@ -36,13 +36,12 @@ final class DocumentTreeLister implements DirectoryLister {
     try {
       entries = await _access.listTree(treeUri, limits: limits);
     } on DocumentException catch (e) {
-      throw ImportIoException(
-        e.kind == DocumentErrorKind.notFound ||
-                e.kind == DocumentErrorKind.revoked
-            ? ImportIoErrorKind.notFound
-            : ImportIoErrorKind.other,
-        e.message,
-      );
+      throw ImportIoException(switch (e.kind) {
+        DocumentErrorKind.notFound ||
+        DocumentErrorKind.revoked => ImportIoErrorKind.notFound,
+        DocumentErrorKind.limitExceeded => ImportIoErrorKind.limitExceeded,
+        _ => ImportIoErrorKind.other,
+      }, e.message);
     }
     final byPath = <String, DocumentEntry>{};
     final children = <String, List<DocumentEntry>>{};

@@ -195,7 +195,7 @@ class DocumentsChannel private constructor(context: Context) :
             cursor.use {
                 while (it.moveToNext()) {
                     if (out.size >= maxEntries) {
-                        throw Failure("other", "The folder has more than $maxEntries entries.")
+                        throw Failure("limitExceeded", "The folder has more than $maxEntries entries.")
                     }
                     val id = it.getString(0)
                     val name = it.getString(1) ?: id
@@ -215,7 +215,7 @@ class DocumentsChannel private constructor(context: Context) :
                     )
                     if (isDir) {
                         if (depth + 1 > maxDepth) {
-                            throw Failure("other", "The folder is nested deeper than $maxDepth levels.")
+                            throw Failure("limitExceeded", "The folder is nested deeper than $maxDepth levels.")
                         }
                         walk(id, "$path/", depth + 1)
                     }

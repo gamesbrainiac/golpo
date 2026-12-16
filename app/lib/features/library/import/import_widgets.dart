@@ -116,29 +116,66 @@ class _ImportChooser extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
+    return const SafeArea(
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
+            _Choice(
               key: importChooseFilesKey,
-              minTileHeight: _target,
-              leading: const Icon(Icons.audio_file_outlined),
-              title: const Text('Choose audio files'),
-              subtitle: const Text('Each file becomes its own book.'),
-              onTap: () => Navigator.of(context).pop(ImportSource.files),
+              icon: Icons.audio_file_outlined,
+              title: 'Files',
+              subtitle: 'Each file becomes its own book.',
+              label: 'Add audio files',
+              result: ImportSource.files,
             ),
-            ListTile(
+            _Choice(
               key: importChooseFolderKey,
-              minTileHeight: _target,
-              leading: const Icon(Icons.folder_open),
-              title: const Text('Choose a folder'),
-              subtitle: const Text('A folder of audio files becomes one book.'),
-              onTap: () => Navigator.of(context).pop(ImportSource.folder),
+              icon: Icons.folder_open,
+              title: 'Folder',
+              subtitle: 'A folder of audio files becomes one book.',
+              label: 'Add a folder as one book',
+              result: ImportSource.folder,
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One row of the chooser: a tile at least [_target] tall, read to a screen
+/// reader as [label] (the visible words stay short).
+class _Choice extends StatelessWidget {
+  const _Choice({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.label,
+    required this.result,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String label;
+  final ImportSource result;
+
+  @override
+  Widget build(BuildContext context) {
+    void choose() => Navigator.of(context).pop(result);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: choose,
+      child: ListTile(
+        minTileHeight: _target,
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        onTap: choose,
       ),
     );
   }

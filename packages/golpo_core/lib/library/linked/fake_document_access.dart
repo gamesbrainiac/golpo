@@ -171,14 +171,14 @@ class FakeDocumentAccess implements DocumentAccess {
     ];
     if (entries.length > limits.maxEntries) {
       throw const DocumentException(
-        DocumentErrorKind.other,
+        DocumentErrorKind.limitExceeded,
         'The folder has too many entries.',
       );
     }
     for (final e in entries) {
       if ('/'.allMatches(e.relativePath).length + 1 > limits.maxDepth + 1) {
         throw const DocumentException(
-          DocumentErrorKind.other,
+          DocumentErrorKind.limitExceeded,
           'The folder is nested too deeply.',
         );
       }

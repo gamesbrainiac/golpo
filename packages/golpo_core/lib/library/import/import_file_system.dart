@@ -22,6 +22,9 @@ enum ImportIoErrorKind {
   /// The operating system refused access.
   permissionDenied,
 
+  /// A listing went over the depth or entry limit.
+  limitExceeded,
+
   /// Anything else.
   other,
 }

@@ -28,7 +28,7 @@ void main() {
         tester,
         44,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Add books choice in landscape''', (tester) async {
       await theAppIsRunningInLandscapeOnATablet(tester);
       await iTapTheButton(tester, 'Add books');
@@ -37,20 +37,20 @@ void main() {
         'Files',
         'Folder',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Pick a folder on Android''', (tester) async {
       await theAppIsRunning(tester);
       await thePlatformIsAndroid(tester);
       await iTapTheButton(tester, 'Add books');
       await iChooseAndPickAFolderOfAudioFilesNamed(tester, 'Folder', 'Dune');
       await aBookTitledAppearsInTheLibrary(tester, 'Dune');
-    }, tags: ['wip']);
+    });
     testWidgets('''Cancel the folder picker''', (tester) async {
       await theAppIsRunning(tester);
       await iTapTheButton(tester, 'Add books');
       await iChooseAndDismissTheFolderPicker(tester, 'Folder');
       await theLibraryIsUnchanged(tester);
       await iSeeNoErrorMessage(tester);
-    }, tags: ['wip']);
+    });
   });
 }

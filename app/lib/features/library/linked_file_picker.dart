@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/import/file_picker_gateway.dart';
 
 /// The system picker used to link files in place instead of copying them
 /// (add-library design L1, L7): every document or tree it returns already
@@ -15,22 +16,35 @@ abstract interface class LinkedFilePicker {
   Future<String?> pickTree();
 }
 
-/// The picker before the linking picker exists in the app (LIB-222 supplies
-/// the real one): opening it fails, so "Find the file" for a linked book says
-/// the picker could not be opened and changes nothing.
-final class UnavailableLinkedFilePicker implements LinkedFilePicker {
-  const UnavailableLinkedFilePicker();
+/// The linking picker on the app's file picker gateway: the same system
+/// picker "Add books" uses, so every document or tree it returns already
+/// holds a persisted grant (an Android pick is linked, never copied).
+final class GatewayLinkedFilePicker implements LinkedFilePicker {
+  const GatewayLinkedFilePicker(this._gateway);
+
+  final FilePickerGateway _gateway;
 
   @override
-  Future<List<String>?> pickDocuments() =>
-      Future.error(StateError('The linking picker is not available yet.'));
+  Future<List<String>?> pickDocuments() async {
+    final picked = await _gateway.pickFiles();
+    if (picked == null) return null;
+    try {
+      if (picked.linked.isEmpty) {
+        // Nothing was linked: the grant was lost, or this platform copies.
+        if (picked.lostAccess.isEmpty && picked.paths.isEmpty) return null;
+        throw StateError('The picked files could not be linked.');
+      }
+      return [for (final s in picked.linked) s.documentUri];
+    } finally {
+      await picked.release();
+    }
+  }
 
   @override
-  Future<String?> pickTree() =>
-      Future.error(StateError('The linking picker is not available yet.'));
+  Future<String?> pickTree() => _gateway.pickFolder();
 }
 
 /// The linking picker the app uses. Overridden in tests with a fake.
 final linkedFilePickerProvider = Provider<LinkedFilePicker>(
-  (ref) => const UnavailableLinkedFilePicker(),
+  (ref) => GatewayLinkedFilePicker(ref.watch(filePickerGatewayProvider)),
 );
