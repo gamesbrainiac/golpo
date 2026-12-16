@@ -4,6 +4,11 @@
 /// the task named by the scenario's `@wip` tag implements it.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library/testing.dart';
+import 'package:test/test.dart';
+
+import 'library_repository_world.dart';
 import 'registry.dart';
 
 void _pending(StepRegistry registry, String pattern) {
@@ -12,8 +17,94 @@ void _pending(StepRegistry registry, String pattern) {
   });
 }
 
-/// Registers the pending link-in-place steps.
+const _docsKey = 'linkPlayback.documents';
+const _idsKey = 'linkPlayback.ids';
+const _openKey = 'linkPlayback.opened';
+
+FakeDocumentAccess _documents(ScenarioContext ctx) =>
+    (ctx.state[_docsKey] ??= FakeDocumentAccess()) as FakeDocumentAccess;
+
+String _documentUri(String name) => 'content://docs.test/document/$name';
+
+/// Registers the link-in-place steps (the playback ones are real, LIB-223;
+/// the rest pending).
 void registerLibraryLinkSteps(StepRegistry registry) {
+  registry
+    ..define('the library holds a book linked to the document {string}', (
+      ctx,
+      args,
+    ) async {
+      final name = args[0]! as String;
+      final uri = _documentUri(name);
+      _documents(ctx)
+        ..addDocument(uri, displayName: name, sizeBytes: 1000)
+        ..seedGrant(uri);
+      final book = await LibraryWorld.of(ctx).repo.createBook(
+        NewBook(
+          title: name.split('.').first,
+          files: [
+            NewBookFile(
+              relativePath: name,
+              sizeBytes: 1000,
+              durationMs: 60000,
+              link: LinkedLocation(
+                documentUri: uri,
+                grantUri: uri,
+                displayName: name,
+                modifiedAt: DateTime.utc(2026, 1, 1),
+              ),
+            ),
+          ],
+        ),
+      );
+      ((ctx.state[_idsKey] ??= <String, String>{})
+              as Map<String, String>)[book.title] =
+          book.id;
+    })
+    ..define("Golpo's access to the document {string} is removed", (ctx, args) {
+      _documents(ctx).revoke(_documentUri(args[0]! as String));
+    })
+    ..define('the book {string} is opened for playback', (ctx, args) async {
+      final w = LibraryWorld.of(ctx);
+      final id = (ctx.state[_idsKey]! as Map<String, String>)[args[0]]!;
+      final source = LibraryBookSource(
+        w.repo,
+        const StorageResolver(FixedStorageRoot('/golpo-root-not-used')),
+        documents: _documents(ctx),
+      );
+      try {
+        ctx.state[_openKey] = await source.open(id);
+      } on BookSourceException catch (e) {
+        ctx.state[_openKey] = e;
+      }
+    })
+    ..define('the player receives the document reference of {string}', (
+      ctx,
+      args,
+    ) async {
+      try {
+        final opened = ctx.state[_openKey];
+        expect(opened, isA<PlayableBook>(), reason: 'opening failed: $opened');
+        expect((opened! as PlayableBook).files.map((f) => f.location), [
+          _documentUri(args[0]! as String),
+        ]);
+      } finally {
+        await LibraryWorld.of(ctx).dispose();
+      }
+    })
+    ..define('the opening fails as missing files', (ctx, args) async {
+      try {
+        final opened = ctx.state[_openKey];
+        expect(opened, isA<BookSourceException>());
+        expect(
+          (opened! as BookSourceException).failure,
+          BookSourceFailure.missingFiles,
+        );
+      } finally {
+        await LibraryWorld.of(ctx).dispose();
+      }
+    });
+
   const patterns = [
     'the picker returns the linked document {string}',
     'the linked documents are imported',
@@ -22,9 +113,6 @@ void registerLibraryLinkSteps(StepRegistry registry) {
     'the library is reopened',
     'Golpo holds read access to the document {string}',
     'the book {string} is still linked to the document {string}',
-    'the library holds a book linked to the document {string}',
-    'the book {string} is opened for playback',
-    'the player receives the document reference of {string}',
     'the picker returns a linked 1 GB m4b with title, author, cover and chapters',
     'the book\'s title, author, cover, chapters and content hash are stored',
     'less than {int} MB of the document is read',
@@ -59,8 +147,6 @@ void registerLibraryLinkSteps(StepRegistry registry) {
     'the document {string} is moved or deleted outside Golpo',
     'the book {string} is flagged missing',
     'the book {string} keeps its position 10:00',
-    'Golpo\'s access to the document {string} is removed',
-    'the opening fails as missing files',
     'the user exports the library data',
     'the backup holds the document reference, display name, size and content hash of {string}',
     'the backup holds no audio',

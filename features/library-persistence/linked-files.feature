@@ -29,7 +29,6 @@ Feature: Linked file references and availability
     Then the book "story" is flagged missing
     And the book "story" keeps its position 10:00
 
-  @wip @LIB-223
   Scenario: Open a linked book whose access was removed
     Given the library holds a book linked to the document "story.m4b"
     And Golpo's access to the document "story.m4b" is removed

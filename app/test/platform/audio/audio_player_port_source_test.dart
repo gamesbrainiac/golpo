@@ -1,0 +1,31 @@
+// How a playable file's location becomes a just_audio source (add-library
+// design L6): a linked document URI is opened as a URI, not as a file.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/platform/audio/audio_player_port.dart';
+import 'package:just_audio/just_audio.dart';
+
+void main() {
+  test('a content URI becomes a URI source', () {
+    final source = JustAudioPlayerPort.sourceFor(
+      'content://com.android.providers/document/story.m4b',
+    );
+    expect(source, isA<UriAudioSource>());
+    expect(
+      (source as UriAudioSource).uri.toString(),
+      'content://com.android.providers/document/story.m4b',
+    );
+  });
+
+  test('a path stays a file source', () {
+    expect(
+      JustAudioPlayerPort.sourceFor('/books/a.mp3'),
+      isA<UriAudioSource>(),
+    );
+    expect(
+      (JustAudioPlayerPort.sourceFor(
+        '/books/a.mp3',
+      ) as UriAudioSource).uri.scheme,
+      'file',
+    );
+  });
+}

@@ -313,6 +313,14 @@ void main() {
         },
       );
 
+      test('a linked document that fails to load is fileMissing', () async {
+        const doc = 'content://docs/tree/x/document/story.m4b';
+        start(broken: {doc});
+        await backend.load(const [BackendSource(doc)]);
+        expect(errors.single.kind, BackendErrorKind.fileMissing);
+        expect(errors.single.fileIndex, 0);
+      });
+
       test('an existing file that fails is a decode error', () async {
         start(broken: {_a});
         await backend.load(_sources);
