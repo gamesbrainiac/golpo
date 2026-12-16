@@ -298,6 +298,7 @@ agents:
   ply-703: { model: sonnet, role: builder }
   ply-705: { model: sonnet, role: builder }
   plg-810: { model: sonnet, role: builder }
+  ply-704: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3929,17 +3930,25 @@ Log:
 - 2026-12-16T20:30:52Z ply-703: done
 
 ### PLY-704 Build the "Play on" picker sheet with volume control, live rows on Android and on iOS the current route, This phone, Cast rows and a system-picker button, with live updates from a fake route source
-status: backlog
+status: doing
+agent: ply-704
+lease: 2026-12-16T21:33:07Z
 depends: PLY-703
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-16T20:48:07Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags audio-output` passes (picker scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-16T20:32:08Z ply-704: claimed
+- 2026-12-16T20:40:14Z ply-704: heartbeat
+- 2026-12-16T20:48:07Z ply-704: heartbeat
 
 ### PLY-705 Implement local route observation with audio_session in `app/lib/platform/audio/route_observer.dart` including the Android Bluetooth name fallback
 status: review
@@ -12458,28 +12467,31 @@ Log:
 - 2026-12-16T19:41:03Z plg-809: done
 
 ### PLG-810 Build the candidate sheet and the book actions "Review details" and "Find details online" in app/lib/features/plugins/enrichment/, applying a chosen candidate through the edit-metadata path, plus the line "Looks up the title and (full text in tasks.md 8.10)
-status: doing
+status: done
 agent: plg-810
-lease: 2026-12-16T21:12:15Z
 depends: PLG-809,PLG-808,LIB-311
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T20:27:15Z
+updated: 2026-12-16T20:50:15Z
 
 Log:
 - 2026-12-16T15:18:09Z lead: added by lead
 - 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.10; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ passes with goldens, semantics, 44 pt targets, 200% text and landscape, and `make bdd` lists the four "Choosing book details from metadata plugins" scenarios as passed; also make check passes; scenarios already written @wip @PLG-810 by the plan commit (plg-plan)
 - 2026-12-16T20:16:42Z plg-810: claimed
 - 2026-12-16T20:27:15Z plg-810: heartbeat
+- 2026-12-16T20:36:18Z plg-810: heartbeat
+- 2026-12-16T20:46:27Z plg-810: heartbeat
+- 2026-12-16T20:50:14Z plg-810: Candidate sheet, Review/Find details actions, metadata disclosure line; 4 scenarios green
+- 2026-12-16T20:50:15Z plg-810: done
 
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T21:11:17Z
+lease: 2026-12-16T21:34:26Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T20:26:17Z
+updated: 2026-12-16T20:49:26Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12496,6 +12508,7 @@ Log:
 - 2026-12-16T19:33:43Z ply-604: heartbeat
 - 2026-12-16T20:05:14Z ply-604: heartbeat
 - 2026-12-16T20:26:17Z ply-604: heartbeat
+- 2026-12-16T20:49:26Z ply-604: heartbeat
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
