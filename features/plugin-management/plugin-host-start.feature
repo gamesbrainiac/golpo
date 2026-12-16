@@ -4,7 +4,6 @@ Feature: Plugin host in the app
   plugins once, keeps what the user removed removed, keeps credit suspensions
   across restarts and never loads development-signed plugins in a release.
 
-  @wip @PLG-804
   Scenario: Removed built-in plugin stays removed after a restart
     Given the plugin host has seeded the bundled plugins
     And the user removes a seeded bundled plugin
@@ -12,7 +11,6 @@ Feature: Plugin host in the app
     Then that bundled plugin is not installed again
     And the built-in plugin entries list it as removed by the user
 
-  @wip @PLG-804
   Scenario: Development-signed plugins are not loaded in release builds
     Given a release build whose bundled plugins are signed with the development key
     When the plugin host starts

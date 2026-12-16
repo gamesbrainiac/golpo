@@ -42,6 +42,7 @@ export 'src/logging/plugin_library_feature.dart';
 export 'src/logging/redaction.dart';
 export 'src/logging/secret_registry.dart'
     show InMemorySecretRegistry, SecretMatcher, SecretRegistry, redactionMarker;
+export 'src/plugin_host.dart';
 export 'src/policy.dart';
 export 'src/runtime/host_bridge.dart';
 export 'src/runtime/library_suspension_store.dart';

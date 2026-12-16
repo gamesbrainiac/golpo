@@ -346,6 +346,13 @@ final class PluginStateService implements GatewayPluginDirectory {
     return entry == null ? null : _status(pluginId, entry);
   }
 
+  /// The verified manifest of [pluginId]'s install record as last
+  /// evaluated, or null when it is not known or its record does not
+  /// validate. A synchronous lookup for the services that need one (sign-in
+  /// domains, settings declarations).
+  PluginManifest? manifestOf(String pluginId) =>
+      _entries[pluginId]?.row?.manifest;
+
   /// Every known plugin, by id.
   List<PluginStatus> all() => [
     for (final id in _entries.keys.toList()..sort()) _status(id, _entries[id]!),

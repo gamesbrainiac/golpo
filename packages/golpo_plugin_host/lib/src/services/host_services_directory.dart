@@ -126,6 +126,10 @@ final class HostServicesDirectory implements HostDispatcher {
   /// Plugins [forget] removed and no change has brought back.
   final _removed = <String>{};
 
+  /// The service work behind each request, by plugin id, until it ends
+  /// (it may outlive the request's own future, which a drop fails at once).
+  final _work = <String, Set<Future<void>>>{};
+
   var _closed = false;
 
   /// Whether [pluginId]'s per-plugin services are built now.
@@ -142,6 +146,15 @@ final class HostServicesDirectory implements HostDispatcher {
         ? _perPlugin(request, flight)
         : Future.sync(() => _shared.dispatch(request));
     unawaited(work.then(flight.complete, onError: flight.fail));
+    final settled = work.then<void>((_) {}, onError: (Object _) {});
+    (_work[id] ??= {}).add(settled);
+    unawaited(
+      settled.whenComplete(() {
+        final set = _work[id];
+        set?.remove(settled);
+        if (set != null && set.isEmpty) _work.remove(id);
+      }),
+    );
     return flight.done.future.whenComplete(() {
       final set = _flights[id];
       set?.remove(flight);
@@ -157,6 +170,18 @@ final class HostServicesDirectory implements HostDispatcher {
   void forget(String pluginId) {
     _removed.add(pluginId);
     _drop(pluginId, failWith: _refusal(notInstalledReason));
+  }
+
+  /// Completes when the service work of every request [pluginId] made
+  /// through this directory so far has ended, whatever its outcome. A
+  /// dropped request fails at once, but a shared service may still be
+  /// writing for it: the host waits for this after [forget] and before the
+  /// removal wipes, so no write of a removed plugin lands after its data
+  /// was wiped. Requests made after [forget] are refused and never tracked.
+  Future<void> settled(String pluginId) async {
+    final work = _work[pluginId];
+    if (work == null) return;
+    await Future.wait(work.toList());
   }
 
   /// Stops listening for changes, drops every plugin's services and fails
