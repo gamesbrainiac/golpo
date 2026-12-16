@@ -292,6 +292,7 @@ agents:
   ply-604: { model: opus, role: builder }
   ply-701: { model: sonnet, role: builder }
   lib-232: { model: sonnet, role: builder }
+  plg-809: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3837,20 +3838,19 @@ Log:
 - 2026-12-16T18:36:54Z lead: done
 
 ### PLY-701 Write `features/audio-output/*.feature` for the requirements from "Supported outputs" to "Automatic route changes" (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions and a fake Cast client (the fake route source comes from 2.6)
-status: doing
+status: done
 agent: ply-701
-lease: 2026-12-16T19:55:43Z
 depends: FND-208, PLY-102, PLY-206
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T19:10:43Z
+updated: 2026-12-16T19:23:36Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
-- [ ] `make check` passes
+- [x] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T18:36:53Z lead: Owner decision 2026-12-16 (device test, section 14 note: cannot switch from Bluetooth back to the speaker inside Golpo; the output control looks tappable but does nothing): build the Play on picker soon, right after link-in-place (LIB-225), ahead of the remaining plugin documentation. Start PLY-701, then the local-route chain PLY-702..705, 707, 718; Cast and iOS tasks stay later.
@@ -3863,6 +3863,10 @@ Log:
 - 2026-12-16T19:09:02Z ply-701: heartbeat
 - 2026-12-16T19:09:31Z ply-701: heartbeat
 - 2026-12-16T19:10:43Z ply-701: heartbeat
+- 2026-12-16T19:23:35Z ply-701: checked acceptance item 1
+- 2026-12-16T19:23:35Z ply-701: checked acceptance item 2
+- 2026-12-16T19:23:35Z ply-701: audio-output features (24 scenarios, wip) with stubs and FakeCastClient; make check green
+- 2026-12-16T19:23:36Z ply-701: done
 
 ### PLY-702 Define `RemoteTransport` and `OutputCoordinator` interfaces in `packages/golpo_core/lib/playback/output/` with kind mapping and last-output-per-kind memory (Cast devices only on iOS)
 status: backlog
@@ -12167,13 +12171,12 @@ Log:
 - 2026-12-16T16:14:52Z lib-121: done
 
 ### LIB-226 Keep within the platform grant limit: count persisted grants, refuse single files beyond the limit less 16 with the add-the-folder summary reason, release unreferenced grants at start-up (design L2, owner question Q1)
-status: doing
+status: done
 agent: lib-226
-lease: 2026-12-16T19:55:38Z
 depends: LIB-221,LIB-320
 group: add-library
 priority: medium
-updated: 2026-12-16T19:10:38Z
+updated: 2026-12-16T19:27:58Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
@@ -12181,6 +12184,8 @@ Log:
 - 2026-12-16T18:32:59Z lib-226: claimed
 - 2026-12-16T18:50:42Z lib-226: heartbeat
 - 2026-12-16T19:10:38Z lib-226: heartbeat
+- 2026-12-16T19:27:58Z lib-226: Grant budget (limit-16), grantLimit rejection, start-up orphan release; Access limit reached green
+- 2026-12-16T19:27:58Z lib-226: done
 
 ### LIB-227 Replace on linked books: keep id, progress and folder, take the incoming parts, delete only Golpo's own old copies, release unreferenced grants; skip releases the grant just taken
 status: done
@@ -12386,15 +12391,19 @@ Log:
 - 2026-12-16T17:22:58Z plg-808: done
 
 ### PLG-809 Hook enrichment into the app: PluginHost creates the enrichment service, and EnrichingLibraryImporter in app/lib/features/plugins/enrichment/ wraps the core importer in its provider and passes summary.imported to afterImport (full text in tasks.md 8.9)
-status: backlog
+status: doing
+agent: plg-809
+lease: 2026-12-16T20:10:02Z
 depends: PLG-806,PLG-807
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:09Z
+updated: 2026-12-16T19:25:02Z
 
 Log:
 - 2026-12-16T15:18:09Z lead: added by lead
 - 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.9; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/enriching_importer_test.dart passes with a slow fake service and a failing one; also make check passes; scenarios already written @wip @PLG-809 by the plan commit (plg-plan)
+- 2026-12-16T19:17:08Z plg-809: claimed
+- 2026-12-16T19:25:02Z plg-809: heartbeat
 
 ### PLG-810 Build the candidate sheet and the book actions "Review details" and "Find details online" in app/lib/features/plugins/enrichment/, applying a chosen candidate through the edit-metadata path, plus the line "Looks up the title and (full text in tasks.md 8.10)
 status: backlog
@@ -12410,11 +12419,11 @@ Log:
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T19:44:19Z
+lease: 2026-12-16T20:10:02Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T18:59:19Z
+updated: 2026-12-16T19:25:02Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12425,6 +12434,7 @@ Log:
 - 2026-12-16T18:44:01Z lead: Blocked 2026-12-16: both pause paths send audio_service identical states from Dart (proved by a throwaway test), so the cause is in audio_service's Android side, Android itself, or the test order (14.11 follows 14.10: a restored book that was never played again has no notification of its own). Needs a device or emulator, or the owner's dumpsys output. Released until the owner answers.
 - 2026-12-16T18:45:23Z ply-604: claimed
 - 2026-12-16T18:59:19Z ply-604: heartbeat
+- 2026-12-16T19:25:02Z ply-604: heartbeat
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
