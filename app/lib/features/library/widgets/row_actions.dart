@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 /// inside the row, or by tooltip "Actions for <title>").
 const rowActionsKey = ValueKey('row-actions');
 
+/// Key of the "Edit details" entry of the actions menu.
+const rowEditKey = ValueKey('row-action-edit');
+
 /// Key of the Delete entry of the actions menu.
 const rowDeleteKey = ValueKey('row-action-delete');
 
@@ -27,6 +30,7 @@ class RowWithActions extends StatelessWidget {
     super.key,
     required this.title,
     required this.onDelete,
+    this.onEdit,
     this.onLocate,
     required this.child,
   });
@@ -36,6 +40,9 @@ class RowWithActions extends StatelessWidget {
 
   /// Called when Delete is chosen from the menu.
   final VoidCallback onDelete;
+
+  /// Called when "Edit details" is chosen; the entry is hidden when null.
+  final VoidCallback? onEdit;
 
   /// Called when "Find the file" is chosen. Set only for a book with missing
   /// files; it then replaces Delete with "Remove from library" (the same
@@ -58,6 +65,13 @@ class RowWithActions extends StatelessWidget {
           iconSize: 24,
           constraints: const BoxConstraints(minWidth: 160),
           itemBuilder: (context) => [
+            if (onEdit != null)
+              _item(
+                key: rowEditKey,
+                onTap: onEdit!,
+                label: 'Edit details of $title',
+                text: 'Edit details',
+              ),
             if (onLocate != null) ...[
               _item(
                 key: rowLocateKey,

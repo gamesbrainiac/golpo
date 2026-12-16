@@ -7,7 +7,8 @@ import 'package:golpo/features/library/import/import_lifecycle.dart';
 /// Decides what a screen reader is told while an import runs.
 ///
 /// Policy (kept small so a listener is never flooded):
-/// - once when the import starts ("Importing 5 files");
+/// - once when the picker closes ("Getting ready to import"), then once
+///   when the first file starts ("Importing 5 files");
 /// - once per quarter of the batch (25, 50 and 75 percent), never per chunk;
 /// - once when cancelling starts;
 /// - while the app is in the background nothing is said; when it returns,
@@ -17,6 +18,7 @@ import 'package:golpo/features/library/import/import_lifecycle.dart';
 /// for itself.
 class ImportAnnouncementPolicy {
   bool _started = false;
+  bool _ready = false;
   bool _cancelling = false;
   bool _wasAway = false;
   int _quarter = 0;
@@ -36,6 +38,7 @@ class ImportAnnouncementPolicy {
     final summary = _summary;
     if (!state.importing) {
       _started = false;
+      _ready = false;
       _cancelling = false;
       _wasAway = false;
       _quarter = 0;
@@ -51,6 +54,22 @@ class ImportAnnouncementPolicy {
     _wasAway = away;
     if (!_started) {
       _started = true;
+      _ready = state.gettingReady;
+      if (!away) {
+        said.add(
+          state.gettingReady
+              ? 'Getting ready to import'
+              : files == null
+              ? 'Importing'
+              : 'Importing $files ${files == 1 ? 'file' : 'files'}',
+        );
+      }
+    } else if (state.cancelling && !_cancelling) {
+      _ready = false;
+      if (!away) said.add('Cancelling import');
+    } else if (_ready && !state.gettingReady) {
+      // The first file started: say what the import is now.
+      _ready = false;
       if (!away) {
         said.add(
           files == null
@@ -58,8 +77,6 @@ class ImportAnnouncementPolicy {
               : 'Importing $files ${files == 1 ? 'file' : 'files'}',
         );
       }
-    } else if (state.cancelling && !_cancelling) {
-      if (!away) said.add('Cancelling import');
     } else if (returned) {
       // While a duplicate waits, its dialog is what the listener needs.
       if (state.duplicate == null) {

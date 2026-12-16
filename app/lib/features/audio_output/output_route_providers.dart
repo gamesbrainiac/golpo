@@ -20,6 +20,16 @@ final outputRouteSourceProvider = Provider<OutputRouteSource?>((ref) {
   return source;
 });
 
+/// The local outputs the picker lists (task 7.5 observes them; the switch is
+/// the seam of task 7.18): audio_session on Android and iOS, null elsewhere.
+/// Tests override it with a `FakeLocalOutputPort`.
+final localOutputPortProvider = Provider<LocalOutputPort?>((ref) {
+  if (!mediaSessionSupported) return null;
+  final port = AudioSessionLocalOutputPort();
+  ref.onDispose(() => unawaited(port.dispose()));
+  return port;
+});
+
 /// The current output route: the phone speaker until the platform answers
 /// (and always without a platform source), then every change.
 final outputRouteProvider = StreamProvider<OutputRoute>((ref) async* {

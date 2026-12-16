@@ -26,6 +26,15 @@ class _Scenario {
   LibraryBook book(String title) => books[title]!;
 }
 
+/// The delete world and the books of the scenario by title, shared with the
+/// edit steps (LIB-311), which start from the same "holds the book" step.
+Future<({DeleteWorld world, Map<String, LibraryBook> books})> libraryScenarioOf(
+  ScenarioContext ctx,
+) async {
+  final s = await _Scenario.of(ctx);
+  return (world: s.world, books: s.books);
+}
+
 /// Registers the LIB-312 domain steps.
 void registerLibraryDeleteSteps(StepRegistry registry) {
   registry

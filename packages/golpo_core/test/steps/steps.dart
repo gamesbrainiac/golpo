@@ -7,6 +7,7 @@
 /// next to this one and call it from [buildDomainRegistry].
 library;
 
+import 'audio_output_steps.dart';
 import 'bookmarks_steps.dart';
 import 'library_import_steps.dart';
 import 'library_link_folder_steps.dart';
@@ -22,6 +23,7 @@ import 'registry.dart';
 StepRegistry buildDomainRegistry() {
   final registry = StepRegistry();
   registerPlaybackBackgroundSteps(registry);
+  registerAudioOutputSteps(registry);
   registerBookmarksSteps(registry);
   registerPlaybackEngineSteps(registry);
   registerLibraryPersistenceSteps(registry);

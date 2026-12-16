@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/import_flow.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/plugins/enrichment/enriching_library_importer.dart';
 import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
@@ -68,6 +69,7 @@ class CoreLibraryImporter implements LibraryImporter {
       DuplicateChoice.skip,
     ),
     DocumentAccess? documentAccess,
+    int? grantLimit,
   }) : this._(
          repository,
          storageRoot,
@@ -75,6 +77,7 @@ class CoreLibraryImporter implements LibraryImporter {
          const IoImportFileSystem(),
          const IsolateMetadataReader(TagMetadataReader()),
          documentAccess,
+         grantLimit,
        );
 
   CoreLibraryImporter._(
@@ -84,6 +87,7 @@ class CoreLibraryImporter implements LibraryImporter {
     IoImportFileSystem fileSystem,
     MetadataReader reader,
     DocumentAccess? documentAccess,
+    this._grantLimit,
   ) : _fileSystem = fileSystem,
       _pipeline = ImportPipeline(
         repository: repository,
@@ -107,12 +111,17 @@ class CoreLibraryImporter implements LibraryImporter {
             : const FdLinkedDocumentReader(),
       ),
       _hasDocuments = documentAccess != null,
+      _documents = documentAccess,
       _repository = repository;
 
   final IoImportFileSystem _fileSystem;
   final ImportPipeline _pipeline;
   final LibraryRepository _repository;
   final bool _hasDocuments;
+  final DocumentAccess? _documents;
+
+  /// The platform's persisted-grant limit (design L2); null: no budget.
+  final int? _grantLimit;
 
   @override
   Future<ImportSummary> importLinked(
@@ -125,7 +134,7 @@ class CoreLibraryImporter implements LibraryImporter {
       throw StateError('Linking files needs DocumentAccess (Android only).');
     }
     // One linked request per pick: every source is its own book.
-    return ImportBatch(_pipeline).run(
+    return ImportBatch(_pipeline, grantLimit: _grantLimit).run(
       [
         for (final source in sources)
           ImportRequest(linkedSources: [source], parentId: parentId),
@@ -159,34 +168,68 @@ class CoreLibraryImporter implements LibraryImporter {
     ImportCancelToken? cancelToken,
     void Function(ImportBatchProgress progress)? onProgress,
   }) async {
-    final result =
-        await FolderImporter(
-          pipeline: _pipeline,
-          repository: _repository,
-          lister: _fileSystem,
-        ).importFolder(
-          path,
-          parentId: parentId,
-          cancelToken: cancelToken,
-          onProgress: onProgress,
-        );
+    final importer = FolderImporter(
+      pipeline: _pipeline,
+      repository: _repository,
+      lister: _fileSystem,
+      documentAccess: _documents,
+    );
+    // Android hands over a tree URI with a persisted grant: the folder is
+    // linked in place as one book (design L8).
+    final result = _documents != null && path.startsWith('content://')
+        ? await importer.importLinkedFolder(
+            path,
+            displayName: treeDisplayName(path),
+            parentId: parentId,
+            cancelToken: cancelToken,
+            onProgress: onProgress,
+          )
+        : await importer.importFolder(
+            path,
+            parentId: parentId,
+            cancelToken: cancelToken,
+            onProgress: onProgress,
+          );
     return result.summary;
   }
 
   @override
   Future<void> cleanUpStaleImports() async {
     await _pipeline.cleanUpStaleImports();
+    // Grants no book part refers to (a crash, a failed release) must not
+    // leak into the platform limit; nothing has been imported yet (design L2).
+    await _pipeline.releaseOrphanGrants();
   }
+}
+
+/// The folder's name in a document tree URI such as
+/// `content://com.android.externalstorage.documents/tree/primary%3AAudio%2FDune`
+/// (its last path segment, decoded, after the last `/` or `:`); a tree URI
+/// has no readable name of its own.
+String treeDisplayName(String treeUri) {
+  final segments = Uri.parse(treeUri).pathSegments;
+  final id = segments.isEmpty ? '' : segments.last;
+  final name = id.split(RegExp(r'[/:]')).where((s) => s.isNotEmpty);
+  return name.isEmpty ? 'Folder' : name.last;
 }
 
 /// The importer over the open library and the storage root.
 final libraryImporterProvider = FutureProvider<LibraryImporter>((ref) async {
-  return CoreLibraryImporter(
+  final access = ref.read(documentAccessProvider);
+  int? grantLimit;
+  if (access is GrantLimitSource) {
+    grantLimit = await (access as GrantLimitSource).platformGrantLimit();
+  }
+  final core = CoreLibraryImporter(
     repository: await ref.watch(libraryRepositoryProvider.future),
     storageRoot: await ref.watch(storageRootProvider.future),
     duplicateResolver: ref.read(duplicateResolverProvider),
-    documentAccess: ref.read(documentAccessProvider),
+    documentAccess: access,
+    grantLimit: grantLimit,
   );
+  // Imported books are looked up by metadata plugins in the background
+  // (design W10); the import never waits for it.
+  return EnrichingLibraryImporter(core, ref.read(enrichAfterImportProvider));
 });
 
 /// Cleans up what a crashed import left behind, once per run, after the first

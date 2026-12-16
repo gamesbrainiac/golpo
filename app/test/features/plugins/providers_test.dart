@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/plugins/list/plugin_list_screen.dart'
-    show isPluginHostNotWired;
+import 'package:golpo/features/plugins/host/host_plugin_port.dart'
+    show PluginHostUnavailableError, pluginHostUnavailableReason;
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
@@ -277,27 +278,56 @@ void main() {
   });
 
   group('host port', () {
-    test('throws a clear message until the host is wired', () {
-      final c = ProviderContainer();
+    test('an unavailable host fails every read with its reason', () async {
+      final c = ProviderContainer(
+        overrides: [
+          pluginHostProvider.overrideWith(
+            (ref) async => const PluginHostUnavailable('No keys'),
+          ),
+        ],
+      );
       addTearDown(c.dispose);
-      expect(
-        () => c.read(pluginHostPortProvider),
+      await expectLater(
+        c.read(pluginHostPortProvider).installedPlugins(),
         throwsA(
-          isA<Object>().having(
-            (e) => e.toString(),
-            'message',
-            contains('not wired'),
+          isA<PluginHostUnavailableError>().having(
+            (e) => e.reason,
+            'reason',
+            'No keys',
           ),
         ),
       );
     });
 
-    test('a screen provider reports the missing host as an error state', () {
-      final c = ProviderContainer();
+    test('a screen provider reports the unavailable host as an error state '
+        'with the reason', () async {
+      final c = ProviderContainer(
+        overrides: [
+          pluginHostProvider.overrideWith(
+            (ref) async => const PluginHostUnavailable('No keys'),
+          ),
+        ],
+      );
       addTearDown(c.dispose);
       final sub = _keep(c, installedPluginsProvider);
+      await pumpEventQueue();
       expect(sub.read().hasError, isTrue);
+      expect(pluginHostUnavailableReason(sub.read().error!), 'No keys');
     });
+
+    test(
+      'a host that is still starting leaves the screen provider loading',
+      () async {
+        final start = Completer<PluginHostHandle>();
+        final c = ProviderContainer(
+          overrides: [pluginHostProvider.overrideWith((ref) => start.future)],
+        );
+        addTearDown(c.dispose);
+        final sub = _keep(c, installedPluginsProvider);
+        await pumpEventQueue();
+        expect(sub.read().isLoading, isTrue);
+      },
+    );
   });
 
   group('state mapping', () {
@@ -1088,12 +1118,25 @@ void main() {
       expect(await actions.reset('a', 'region'), isA<SettingSaveFailed>());
     });
 
-    test('the port is unwired until the composition root supplies it', () {
-      final c = ProviderContainer();
+    test('the port reads the host handle: an unavailable host fails every '
+        'read with its reason', () async {
+      final c = ProviderContainer(
+        overrides: [
+          pluginHostProvider.overrideWith(
+            (ref) async => const PluginHostUnavailable('No keys'),
+          ),
+        ],
+      );
       addTearDown(c.dispose);
-      expect(
-        () => c.read(pluginSettingsPortProvider),
-        throwsA(predicate<Object>(isPluginHostNotWired)),
+      await expectLater(
+        c.read(pluginSettingsPortProvider).readSettings('a'),
+        throwsA(
+          isA<PluginHostUnavailableError>().having(
+            (e) => e.reason,
+            'reason',
+            'No keys',
+          ),
+        ),
       );
     });
   });

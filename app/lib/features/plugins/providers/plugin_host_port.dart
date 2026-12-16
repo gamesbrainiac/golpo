@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/plugins/host/host_plugin_port.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
@@ -62,8 +64,7 @@ final class PluginInstallInfo {
 /// package's constructors. The production implementation (an adapter over
 /// `PluginStateService`, `InstalledPluginStore`, `PluginAccountService`,
 /// `CreditLedger`, `PluginRemover`, the bundled catalog and seeder) is
-/// created by the composition root, which is not wired yet: until it is,
-/// [pluginHostPortProvider] throws.
+/// `HostPluginPort` (`host/host_plugin_port.dart`).
 ///
 /// Stream contract (the providers re-read on every event, so events carry no
 /// payload): [pluginChanges] fires after any change of an installed plugin's
@@ -105,16 +106,13 @@ abstract interface class PluginHostPort {
   Future<RemoveOutcome> remove(String pluginId);
 }
 
-/// The plugin host as the screens see it.
+/// The plugin host as the screens see it: [DeferredPluginHostPort] over
+/// `pluginHostProvider` (design W9). Tests override it with a fake.
 ///
-/// Deferred wiring (what remains for the composition-root task): construct
-/// the host in the order of `startPluginHost` (installer `recover()`,
-/// remover `finishPendingRemovals()`, revocation load and enforce, state
-/// `reconcile()`), wrap it in a [PluginHostPort] adapter and override this
-/// provider with it in `main`. Until then reading it throws.
+/// While the host starts, reads wait (the screens show their loading state);
+/// when the host could not start, they fail with
+/// `PluginHostUnavailableError`, which the screens show as "Plugins could not
+/// start" with the reason.
 final pluginHostPortProvider = Provider<PluginHostPort>(
-  (ref) => throw UnimplementedError(
-    'The plugin host is not wired into the app yet: override '
-    'pluginHostPortProvider with a PluginHostPort at the composition root.',
-  ),
+  (ref) => DeferredPluginHostPort(ref.watch(pluginHostProvider.future)),
 );

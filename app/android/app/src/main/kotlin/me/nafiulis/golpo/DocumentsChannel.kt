@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -73,6 +74,9 @@ class DocumentsChannel private constructor(context: Context) :
 
     private fun dispatch(call: MethodCall): Any? = when (call.method) {
         "persistedGrants" -> persistedGrants()
+        // Android 8 to 10 keep 128 persisted grants, Android 11+ keep 512
+        // (design L2); beyond that the system drops the oldest silently.
+        "platformGrantLimit" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 512 else 128
         "takeGrant" -> {
             take(uriArg(call))
             null
@@ -195,7 +199,7 @@ class DocumentsChannel private constructor(context: Context) :
             cursor.use {
                 while (it.moveToNext()) {
                     if (out.size >= maxEntries) {
-                        throw Failure("other", "The folder has more than $maxEntries entries.")
+                        throw Failure("limitExceeded", "The folder has more than $maxEntries entries.")
                     }
                     val id = it.getString(0)
                     val name = it.getString(1) ?: id
@@ -215,7 +219,7 @@ class DocumentsChannel private constructor(context: Context) :
                     )
                     if (isDir) {
                         if (depth + 1 > maxDepth) {
-                            throw Failure("other", "The folder is nested deeper than $maxDepth levels.")
+                            throw Failure("limitExceeded", "The folder is nested deeper than $maxDepth levels.")
                         }
                         walk(id, "$path/", depth + 1)
                     }

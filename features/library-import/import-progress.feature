@@ -30,3 +30,10 @@ Feature: Show import progress
     Then the progress indicator shows "chapter-3.mp3"
     And the progress indicator shows "2 of 5"
     And the progress indicator shows no copying step
+
+  Scenario: Progress is shown as soon as the picker closes
+    Given the app is running
+    When 2 files are picked and their access grants are still being checked
+    Then the import sheet shows "Getting ready"
+    And a screen reader announces "Getting ready to import"
+    And cancelling releases the grants already taken

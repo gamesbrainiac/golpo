@@ -1,0 +1,176 @@
+// The Plugins screens' ports over a started plugin host (task 8.6 of
+// add-plugin-runtime; design W9): the real host with the bundled first-party
+// plugins, read through the adapter.
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/plugins/host/host_plugin_port.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
+import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
+import 'package:golpo/platform/storage_root.dart';
+import 'package:golpo_core/library_db_io.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:path/path.dart' as p;
+
+const _librivox = 'org.golpo.librivox';
+
+final class _NoSheets implements SignInPresenter {
+  @override
+  Future<SignInWarningChoice> warnUnverified(
+    SignInSheetRequest request, {
+    required Future<void> close,
+  }) async => SignInWarningChoice.unavailable;
+
+  @override
+  Future<SignInSheetResult> present(
+    SignInSheetRequest request, {
+    required Future<void> close,
+  }) async => const SignInSheetUnavailable('test');
+}
+
+Future<PluginHostReady> _startedHost() async {
+  final dir = Directory.systemTemp.createTempSync('golpo-host-port-');
+  final container = ProviderContainer();
+  final db = openLibraryDatabase(
+    p.join(dir.path, AppStorageRoot.databaseFileName),
+    features: container.read(libraryFeatureRegistryProvider),
+    executor: NativeDatabase.new,
+  );
+  container.dispose();
+  final host = buildAppPluginHost(
+    database: db,
+    root: Directory(p.join(dir.path, pluginInstallDirectoryName)),
+    presenter: _NoSheets(),
+    appVersion: '9.9.9',
+    secureStore: InMemorySecureKeyValueStore(),
+    productBuild: false,
+    onProblem: (message, [error, stack]) {},
+  );
+  addTearDown(() async {
+    await host.dispose();
+    await db.close();
+    dir.deleteSync(recursive: true);
+  });
+  return await host.start() as PluginHostReady;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('HostPluginPort over a started host', () {
+    late HostPluginPort port;
+
+    setUp(() async {
+      port = HostPluginPort((await _startedHost()).host, storeSafe: true);
+    });
+
+    test('lists the installed plugins with their access fields', () async {
+      final infos = await port.installedPlugins();
+      expect([for (final i in infos) i.pluginId]..sort(), [
+        _librivox,
+        'org.golpo.openlibrary',
+      ]);
+      final librivox = infos.firstWhere((i) => i.pluginId == _librivox);
+      expect(librivox.trust, PluginTrust.firstParty);
+      expect(librivox.networkDomains, isNotEmpty);
+      expect(librivox.name, isNotEmpty);
+      expect(port.storeSafe, isTrue);
+      final statuses = await port.statuses();
+      expect(statuses.map((s) => s.pluginId), contains(_librivox));
+    });
+
+    test('lists the built-in packages and the seeded ids', () async {
+      expect([for (final b in await port.bundledPackages()) b.id]..sort(), [
+        _librivox,
+        'org.golpo.openlibrary',
+      ]);
+      expect(await port.seededBundledIds(), containsAll([_librivox]));
+    });
+
+    test(
+      'disable, enable and remove change the state and announce it',
+      () async {
+        var events = 0;
+        final sub = port.pluginChanges.listen((_) => events++);
+        addTearDown(sub.cancel);
+
+        expect(await port.disable(_librivox), isA<Disabled>());
+        await pumpEventQueue();
+        expect(events, greaterThan(0));
+        expect(await port.enable(_librivox), isA<Enabled>());
+        expect(await port.remove(_librivox), isA<Removed>());
+        expect(
+          (await port.installedPlugins()).map((i) => i.pluginId),
+          isNot(contains(_librivox)),
+        );
+        final report = await port.restoreBuiltIns();
+        expect(report.of(_librivox)?.status, BundledSeedStatus.installed);
+      },
+    );
+
+    test(
+      'settings of a plugin that is not installed are not written',
+      () async {
+        expect(
+          await port.writeSetting('org.example.none', 'k', 'v'),
+          SettingWriteStatus.notInstalled,
+        );
+        expect(
+          await port.resetSetting('org.example.none', 'k'),
+          SettingWriteStatus.notInstalled,
+        );
+        expect(
+          await port.writeSetting(_librivox, 'undeclared', 'v'),
+          SettingWriteStatus.rejected,
+        );
+        expect(await port.readSettings(_librivox), isEmpty);
+      },
+    );
+
+    test('acknowledging an unknown credit alert reports it', () async {
+      expect(await port.acknowledgeCreditAlert(999), isFalse);
+      expect(await port.creditAlerts(), isEmpty);
+    });
+  });
+
+  group('the deferred ports', () {
+    test('wait for the host to start', () async {
+      final start = Completer<PluginHostHandle>();
+      final port = DeferredPluginHostPort(start.future);
+      var answered = false;
+      unawaited(port.installedPlugins().then((_) => answered = true));
+      await pumpEventQueue();
+      expect(answered, isFalse);
+      start.complete(await _startedHost());
+      await pumpEventQueue(times: 200);
+      expect(answered, isTrue);
+    });
+
+    test('an unavailable host fails reads with the reason and has silent '
+        'streams', () async {
+      final port = DeferredPluginHostPort(
+        Future.value(const PluginHostUnavailable('No keys')),
+      );
+      await expectLater(
+        port.installedPlugins(),
+        throwsA(isA<PluginHostUnavailableError>()),
+      );
+      expect(await port.pluginChanges.toList(), isEmpty);
+      expect(await port.creditAlertChanges.toList(), isEmpty);
+      final settings = DeferredPluginSettingsPort(
+        Future.value(const PluginHostUnavailable('No keys')),
+      );
+      expect(await settings.settingsChanges('a').toList(), isEmpty);
+      expect(
+        pluginHostUnavailableReason(const PluginHostUnavailableError('x')),
+        'x',
+      );
+    });
+  });
+}

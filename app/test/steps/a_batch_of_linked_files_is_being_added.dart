@@ -23,6 +23,7 @@ Future<void> aBatchOfLinkedFilesIsBeingAdded(
 
   await tester.tap(find.byKey(importAddButtonKey));
   await tester.pump();
+  await chooseFiles(tester);
   rig.picker.nextLinked = names;
   rig.picker.choose(const []);
   for (var i = 0; i < 100 && held.importCalls == 0; i++) {

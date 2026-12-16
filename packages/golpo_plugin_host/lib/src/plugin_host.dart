@@ -60,6 +60,9 @@ import 'dart:io';
 
 import 'package:golpo_core/golpo_core.dart';
 
+import 'enrichment/book_enrichment_service.dart';
+import 'enrichment/book_metadata_store.dart';
+import 'enrichment/enrichment_cover_fetcher.dart';
 import 'gateway/account_service.dart';
 import 'gateway/credit_ledger.dart';
 import 'gateway/library_account_cache.dart';
@@ -166,7 +169,7 @@ final class PluginHostUnavailable extends PluginHostHandle {
 }
 
 /// The plugin host. See the library documentation.
-final class PluginHost {
+final class PluginHost implements EnrichmentPlugins {
   /// [root] is the install root (`<application support>/plugins/`; created
   /// when missing). [storeSafe] defaults to the compile-time App Store-safe
   /// flag; [productBuild] to whether this is a release build; [httpClientFor]
@@ -189,6 +192,8 @@ final class PluginHost {
     this._productBuild = isProductBuild,
     PluginHttpClientFactory? httpClientFor,
     ConsentHook? bundledUpdateConsent,
+    this._library,
+    this._storageRoot,
     this._onProblem,
   }) : _db = database,
        _loadKeys = firstPartyKeys,
@@ -211,6 +216,8 @@ final class PluginHost {
   final bool _productBuild;
   final PluginHttpClientFactory? _clientFor;
   final ConsentHook? _updateConsent;
+  final LibraryRepository? _library;
+  final StorageRoot? _storageRoot;
   final PluginHostProblemSink? _onProblem;
 
   /// The bundled packages of this build.
@@ -279,6 +286,35 @@ final class PluginHost {
 
   /// Every secret registered for redaction.
   SecretRegistry get secrets => _p.secrets;
+
+  /// The import-time enrichment service (design W10); null when the host was
+  /// built without a library repository (tests).
+  BookEnrichmentService? get enrichment => _p.enrichment;
+
+  /// Ids of the installed plugins that declare `metadata` and are enabled and
+  /// not suspended now, in display-name order; empty before the host runs.
+  @override
+  Future<List<String>> metadataPluginIds() async {
+    final p = _parts;
+    if (!_ready || p == null || _disposed) return const [];
+    final found = <(String name, String id)>[];
+    for (final status in p.state.all()) {
+      if (status.state is! PluginEnabled || status.suspension != null) {
+        continue;
+      }
+      final manifest = p.state.manifestOf(status.pluginId);
+      if (manifest == null ||
+          !manifest.capabilities.contains(PluginCapability.metadata)) {
+        continue;
+      }
+      found.add((manifest.name, status.pluginId));
+    }
+    found.sort((a, b) {
+      final byName = a.$1.toLowerCase().compareTo(b.$1.toLowerCase());
+      return byName != 0 ? byName : a.$2.compareTo(b.$2);
+    });
+    return [for (final f in found) f.$2];
+  }
 
   // -------------------------------------------------------------------------
   // Operations that keep the state service in step.
@@ -557,6 +593,7 @@ final class PluginHost {
         }),
       ],
     );
+    final bookMetadata = LibraryBookMetadataStore(db);
     final wipes = [
       for (final wipe in standardWipes(
         secureStorage: secureStorage,
@@ -567,6 +604,7 @@ final class PluginHost {
         secrets: secrets,
         credits: creditLedger,
         suspensions: suspensions,
+        bookMetadata: bookMetadata,
       ))
         RemovalWipe(wipe.name, (id) async {
           await directory
@@ -603,7 +641,22 @@ final class PluginHost {
       state: state,
       onError: (e, s) => _report('Revocation could not be applied', e, s),
     );
+    final library = _library;
+    final storageRoot = _storageRoot;
+    final BookEnrichmentService? enrichment = library == null
+        ? null
+        : BookEnrichmentService(
+            library: library,
+            plugins: this,
+            lookup: gateway.lookupMetadata,
+            store: bookMetadata,
+            covers: storageRoot == null
+                ? null
+                : _coverFetcher(installed, storageRoot),
+            onError: (e, s) => _report('Metadata lookup failed', e, s),
+          );
     return _Parts(
+      enrichment: enrichment,
       secrets: secrets,
       logs: logs,
       scheduler: scheduler,
@@ -622,6 +675,33 @@ final class PluginHost {
       seeder: seeder,
       enforcer: enforcer,
     );
+  }
+}
+
+/// Downloads covers through each plugin's own allowlisted client (W11).
+extension on PluginHost {
+  EnrichmentCoverFetcher _coverFetcher(
+    InstalledPluginStore installed,
+    StorageRoot storageRoot,
+  ) {
+    Future<DomainAllowlist?> allowlistOf(String id) async {
+      final record = await installed.byId(id);
+      return record == null
+          ? null
+          : DomainAllowlist.fromManifest(record.manifest);
+    }
+
+    final clientFor = _clientFor;
+    return clientFor == null
+        ? EnrichmentCoverFetcher(
+            allowlistOf: allowlistOf,
+            storageRoot: storageRoot,
+          )
+        : EnrichmentCoverFetcher(
+            allowlistOf: allowlistOf,
+            storageRoot: storageRoot,
+            clientFor: clientFor,
+          );
   }
 }
 
@@ -650,6 +730,7 @@ final class _ForwardingDispatcher implements HostDispatcher {
 /// Every object of one running host.
 final class _Parts {
   _Parts({
+    required this.enrichment,
     required this.secrets,
     required this.logs,
     required this.scheduler,
@@ -669,6 +750,7 @@ final class _Parts {
     required this.enforcer,
   });
 
+  final BookEnrichmentService? enrichment;
   final SecretRegistry secrets;
   final PluginLogStore logs;
   final PluginScheduler scheduler;

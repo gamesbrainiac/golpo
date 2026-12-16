@@ -13,6 +13,7 @@ Future<void> iPickFilesInOneSelection(
 ) async {
   const fixtures = ['tagged.m4b', 'cover-large.m4b', 'untagged.m4a'];
   expect(count, lessThanOrEqualTo(fixtures.length));
+  await chooseFiles(tester);
   final picker = importRig().picker;
   expect(picker.isOpen, isTrue, reason: 'the file picker is not open');
   await runImport(

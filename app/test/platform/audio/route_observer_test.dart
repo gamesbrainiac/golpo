@@ -7,7 +7,7 @@ import 'package:golpo/platform/audio/route_observer.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 PlatformOutput _out(String type, [String name = '']) =>
-    (type: type, name: name, isOutput: true);
+    (id: '$type:$name', type: type, name: name, isOutput: true);
 
 /// The names of audio_session's `AudioDeviceType` values, read from the
 /// installed package (the type is experimental, so the app code cannot name
@@ -77,7 +77,9 @@ void main() {
 
     test('inputs are ignored', () {
       expect(
-        outputRouteOf([(type: 'builtInMic', name: 'Mic', isOutput: false)]),
+        outputRouteOf([
+          (id: 'mic', type: 'builtInMic', name: 'Mic', isOutput: false),
+        ]),
         OutputRoute.none,
       );
     });
@@ -203,6 +205,72 @@ void main() {
       await sub.cancel();
       await source.dispose();
       await devices.close();
+    });
+  });
+
+  group('AudioSessionLocalOutputPort', () {
+    test('lists one phone row, marks the chosen output current', () async {
+      final port = AudioSessionLocalOutputPort(
+        devices: () async => [
+          _out('builtInEarpiece', 'Pixel 9'),
+          _out('builtInSpeaker', 'Pixel 9'),
+          _out('wiredHeadphones', 'H'),
+          _out('bluetoothA2dp', 'Buds'),
+        ],
+      );
+      final outputs = await port.outputs();
+      expect(outputs.map((o) => o.route.kind), [
+        OutputKind.phoneSpeaker,
+        OutputKind.wiredHeadphones,
+        OutputKind.bluetooth,
+      ]);
+      expect(outputs.where((o) => o.isCurrent).single.route.name, 'Buds');
+    });
+
+    test('Bluetooth without a name keeps the kind alone', () async {
+      final port = AudioSessionLocalOutputPort(
+        devices: () async => [_out('bluetoothA2dp', '  ')],
+      );
+      final only = (await port.outputs()).single;
+      expect(only.route, const OutputRoute(kind: OutputKind.bluetooth));
+      expect(only.route.kind.displayName, 'Bluetooth');
+    });
+
+    test('publishes each change and the unplug', () async {
+      final devices = StreamController<Iterable<PlatformOutput>>();
+      final port = AudioSessionLocalOutputPort(
+        devices: () async => [_out('builtInSpeaker')],
+        deviceChanges: () => devices.stream,
+      );
+      final seen = <List<LocalOutput>>[];
+      final sub = port.changes.listen(seen.add);
+      await port.outputs();
+      devices
+        ..add([_out('builtInSpeaker')])
+        ..add([_out('builtInSpeaker'), _out('wiredHeadphones', 'H')])
+        ..add([_out('builtInSpeaker'), _out('wiredHeadphones', 'H')])
+        ..add([_out('builtInSpeaker')]);
+      await Future<void>.delayed(Duration.zero);
+      expect(seen.length, 2);
+      expect(seen.first.last.isCurrent, isTrue);
+      expect(seen.last.single.route, OutputRoute.phoneSpeaker);
+      await sub.cancel();
+      await port.dispose();
+      await devices.close();
+    });
+
+    test('failures give the phone and switching delegates', () async {
+      final port = AudioSessionLocalOutputPort(
+        devices: () async => throw StateError('no platform'),
+      );
+      expect((await port.outputs()).single.route, OutputRoute.phoneSpeaker);
+      expect(await port.switchTo('x'), OutputSwitchOutcome.failed);
+      final switching = AudioSessionLocalOutputPort(
+        switcher: (id) async => OutputSwitchOutcome.moved,
+      );
+      expect(await switching.switchTo('x'), OutputSwitchOutcome.moved);
+      await port.dispose();
+      await switching.dispose();
     });
   });
 }

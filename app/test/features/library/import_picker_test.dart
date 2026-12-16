@@ -216,8 +216,8 @@ void main() {
     await _tap(tester, _addButton);
     await tester.pumpAndSettle();
     // Two clearly labelled options.
-    expect(find.text('Choose audio files'), findsOneWidget);
-    expect(find.text('Choose a folder'), findsOneWidget);
+    expect(find.text('Files'), findsOneWidget);
+    expect(find.text('Folder'), findsOneWidget);
     await runImport(
       tester,
       () => tester.tap(find.byKey(importChooseFolderKey)),
@@ -381,7 +381,13 @@ void main() {
       await tester.tap(find.byKey(importSheetHideKey));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byKey(importProgressKey), findsOneWidget);
-      expect(find.text('Importing…'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(importProgressKey),
+          matching: find.text('Getting ready…'),
+        ),
+        findsOneWidget,
+      );
       // The button is disabled while importing and still labelled.
       expect(tester.widget<IconButton>(_addButton).onPressed, isNull);
 

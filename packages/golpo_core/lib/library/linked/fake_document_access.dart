@@ -2,10 +2,11 @@ import 'dart:typed_data';
 
 import '../import/folder_plan.dart';
 import 'document_access.dart';
+import 'grant_budget.dart';
 
 /// In-memory [DocumentAccess] for tests (pure Dart). Grants honour a
 /// configurable [grantLimit] and evict the oldest first, like Android.
-class FakeDocumentAccess implements DocumentAccess {
+class FakeDocumentAccess implements DocumentAccess, GrantLimitSource {
   FakeDocumentAccess({this.grantLimit = 512});
 
   /// Most grants held at once; taking one more drops the oldest.
@@ -19,6 +20,9 @@ class FakeDocumentAccess implements DocumentAccess {
 
   /// Handles opened and not yet closed.
   Set<int> get openHandles => _open.keys.toSet();
+
+  @override
+  Future<int> platformGrantLimit() async => grantLimit;
 
   /// Adds a document. [parentTree] is the tree grant that covers it (for
   /// tree children); a standalone document is covered by a grant on [uri].
@@ -171,14 +175,14 @@ class FakeDocumentAccess implements DocumentAccess {
     ];
     if (entries.length > limits.maxEntries) {
       throw const DocumentException(
-        DocumentErrorKind.other,
+        DocumentErrorKind.limitExceeded,
         'The folder has too many entries.',
       );
     }
     for (final e in entries) {
       if ('/'.allMatches(e.relativePath).length + 1 > limits.maxDepth + 1) {
         throw const DocumentException(
-          DocumentErrorKind.other,
+          DocumentErrorKind.limitExceeded,
           'The folder is nested too deeply.',
         );
       }

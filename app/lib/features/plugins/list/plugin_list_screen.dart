@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
@@ -169,13 +169,6 @@ class _Loading extends StatelessWidget {
   }
 }
 
-/// Whether [error] is the "host not wired yet" error of the port.
-bool isPluginHostNotWired(Object error) {
-  if (error is UnimplementedError) return true;
-  if (error is ProviderException) return error.exception is UnimplementedError;
-  return false;
-}
-
 class _LoadError extends StatelessWidget {
   const _LoadError({required this.error, required this.onRetry});
 
@@ -186,13 +179,11 @@ class _LoadError extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    final notWired = isPluginHostNotWired(error);
-    final title = notWired
-        ? 'Plugins are not available yet'
+    final unavailable = pluginHostUnavailableReason(error);
+    final title = unavailable != null
+        ? pluginsCouldNotStartTitle
         : "Couldn't load plugins";
-    final message = notWired
-        ? 'They will be available in a later update.'
-        : 'Something went wrong reading your plugins.';
+    final message = unavailable ?? 'Something went wrong reading your plugins.';
     return SingleChildScrollView(
       key: pluginListErrorKey,
       child: Padding(
@@ -221,15 +212,26 @@ class _LoadError extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
             ),
-            const SizedBox(height: GolpoSpacing.xxl),
-            FilledButton(
-              key: pluginListRetryKey,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(_minTarget, _minTarget),
+            if (unavailable != null) ...[
+              const SizedBox(height: GolpoSpacing.md),
+              Text(
+                pluginsCouldNotStartHint,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: palette.muted,
+                ),
               ),
-              onPressed: onRetry,
-              child: const Text('Try again'),
-            ),
+            ] else ...[
+              const SizedBox(height: GolpoSpacing.xxl),
+              FilledButton(
+                key: pluginListRetryKey,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(_minTarget, _minTarget),
+                ),
+                onPressed: onRetry,
+                child: const Text('Try again'),
+              ),
+            ],
           ],
         ),
       ),

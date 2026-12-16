@@ -18,6 +18,13 @@ const relocateProgressKey = ValueKey('relocate-progress');
 /// Key of the progress dialog's Cancel action.
 const relocateCancelKey = ValueKey('relocate-cancel');
 
+/// Key of the "Getting ready" dialog shown from the moment the picker closes
+/// until the picked documents are linked.
+const relocateReadyKey = ValueKey('relocate-ready');
+
+/// Key of that dialog's Cancel action.
+const relocateReadyCancelKey = ValueKey('relocate-ready-cancel');
+
 /// Key of the dialog that asks whether a differing file should be used.
 const relocateConfirmKey = ValueKey('relocate-confirm');
 
@@ -160,6 +167,7 @@ Future<void> _locateLinked(
   void Function(String message) say,
 ) async {
   final picker = ref.read(linkedFilePickerProvider);
+  final navigator = Navigator.of(context, rootNavigator: true);
   final repository = await ref.read(libraryRepositoryProvider.future);
   final details = await repository.getBook(book.id);
   if (details == null) return;
@@ -169,32 +177,65 @@ Future<void> _locateLinked(
   );
   List<String>? documentUris;
   String? treeUri;
+  // "Getting ready" is on screen from the moment the system picker closes
+  // (the grant check and the first read follow), not only once they are done.
+  var cancelled = false;
+  var readyShown = false;
+  void hideReady() {
+    if (!readyShown) return;
+    readyShown = false;
+    navigator.pop();
+  }
+
+  void showReady() {
+    if (readyShown || !context.mounted) return;
+    readyShown = true;
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _ReadyDialog(
+          title: book.title,
+          onCancel: () {
+            cancelled = true;
+            hideReady();
+          },
+        ),
+      ),
+    );
+  }
+
   try {
     if (folderBook) {
-      treeUri = await picker.pickTree();
+      treeUri = await picker.pickTree(onPicked: showReady);
       if (treeUri == null) return;
     } else {
-      documentUris = await picker.pickDocuments();
+      documentUris = await picker.pickDocuments(onPicked: showReady);
       if (documentUris == null || documentUris.isEmpty) return;
     }
   } on Object {
+    hideReady();
     say('Could not open the file picker.');
     return;
   }
   final picked = [...?documentUris, ?treeUri];
   try {
+    if (cancelled) return;
     final relocator = await ref.read(libraryRelocatorProvider.future);
     var relocated = 0;
     final problems = <RelocateItem>[];
     var uris = documentUris ?? const <String>[];
     var confirmed = <String>{};
     while (true) {
+      if (cancelled) return;
       final report = await relocator.relocateLinked(
         bookId: book.id,
         documentUris: uris,
         treeUri: treeUri,
         confirmed: confirmed,
       );
+      hideReady();
+      if (cancelled) return;
       if (!report.bookFound) return;
       relocated += report.relocatedCount;
       problems.addAll(report.problems);
@@ -213,6 +254,7 @@ Future<void> _locateLinked(
   } on Object {
     say('Could not link the file for "${book.title}". Nothing was changed.');
   } finally {
+    hideReady();
     // The picker took a grant for each pick; one no part uses is given back.
     await GrantReleaser(
       repository,
@@ -344,6 +386,37 @@ class _ProgressDialog extends StatelessWidget {
       actions: [
         TextButton(
           key: relocateCancelKey,
+          autofocus: true,
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: onCancel,
+          child: const Text('Cancel'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Shown while the picked documents are checked and linked.
+class _ReadyDialog extends StatelessWidget {
+  const _ReadyDialog({required this.title, required this.onCancel});
+
+  final String title;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      key: relocateReadyKey,
+      scrollable: true,
+      title: Semantics(
+        header: true,
+        liveRegion: true,
+        child: Text('Getting ready for "$title"'),
+      ),
+      content: const LinearProgressIndicator(semanticsLabel: 'Getting ready'),
+      actions: [
+        TextButton(
+          key: relocateReadyCancelKey,
           autofocus: true,
           style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: onCancel,

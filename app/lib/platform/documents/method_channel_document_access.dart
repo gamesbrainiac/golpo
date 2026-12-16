@@ -7,7 +7,8 @@ const documentsChannelName = 'me.nafiulis.golpo/documents';
 /// golpo_core's [DocumentAccess] over the `documents` method channel
 /// (add-library design L1). Read-only: the channel has no write or delete
 /// call.
-final class MethodChannelDocumentAccess implements DocumentAccess {
+final class MethodChannelDocumentAccess
+    implements DocumentAccess, GrantLimitSource {
   /// Creates the adapter; [channel] is a seam for tests.
   MethodChannelDocumentAccess({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel(documentsChannelName);
@@ -21,6 +22,17 @@ final class MethodChannelDocumentAccess implements DocumentAccess {
       for (final item in answer ?? const <Object?>[])
         _grantOf(item! as Map<Object?, Object?>),
     ];
+  }
+
+  /// 128 on Android 8 to 10, 512 from Android 11 (design L2); the safe 128
+  /// when the platform does not answer.
+  @override
+  Future<int> platformGrantLimit() async {
+    try {
+      return await _invoke<int>('platformGrantLimit') ?? 128;
+    } on Object {
+      return 128;
+    }
   }
 
   DocumentGrant _grantOf(Map<Object?, Object?> m) => DocumentGrant(
@@ -128,6 +140,7 @@ final class MethodChannelDocumentAccess implements DocumentAccess {
     'revoked' => DocumentErrorKind.revoked,
     'notFound' => DocumentErrorKind.notFound,
     'notSeekable' => DocumentErrorKind.notSeekable,
+    'limitExceeded' => DocumentErrorKind.limitExceeded,
     _ => DocumentErrorKind.other,
   };
 }

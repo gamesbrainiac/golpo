@@ -11,6 +11,7 @@ Read this before starting a board task. The lead's task message adds the task-sp
 2. `fvm flutter pub get` at the worktree root. There is no bare `dart` or `flutter`: always `fvm dart` / `fvm flutter`; scripts source `tools/lib/toolchain.sh`. One root `pubspec.lock`; never `dependency_overrides`; every package's `test` constraint must stay compatible with the `test_api` pinned by `flutter_test`.
 3. `npm --prefix tools ci`
 3a. `npm --prefix packages/plugin_sdk ci` (`make setup` runs it, and `make check` installs it when stale, so this is only needed for SDK work outside `make check`)
+3b. `for d in plugins/*/; do npm --prefix "$d" ci; done` (each first-party plugin has its own `node_modules`; a fresh worktree has none and `make check` fails in the plugin gates without them)
 4. `make check` must pass before you change anything. If it does not, stop and report the exact output.
 
 ## Board (central file; never hand-edit; never commit the worktree's copy of `golpo.board.md`)

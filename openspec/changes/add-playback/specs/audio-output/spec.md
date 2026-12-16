@@ -108,6 +108,11 @@ The system SHALL use what each platform allows to select an output. On iOS, Blue
 - **WHEN** the user picks it in "Play on"
 - **THEN** audio moves to it through the system output switcher or MediaRouter
 
+#### Scenario: Android switch back to the device speaker
+- **GIVEN** the app runs on Android and a Bluetooth output is current
+- **WHEN** the user chooses the row for this device in "Play on"
+- **THEN** playback moves to the device's speaker, continues from the same position without pausing, and the Output control shows the phone kind
+
 #### Scenario: Older Android
 - **GIVEN** the platform cannot route programmatically to the chosen device
 - **WHEN** the user picks it

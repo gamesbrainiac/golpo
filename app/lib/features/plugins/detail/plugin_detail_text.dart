@@ -157,6 +157,10 @@ String? removeOutcomeMessage(String name, PluginRemoveOutcome outcome) =>
 String removeFailedText(String name) =>
     "Couldn't remove $name. It is still installed. Try again.";
 
+/// The account card's text while plugins cannot start.
+const accountsUnavailableText =
+    'Accounts are unavailable while plugins cannot start';
+
 const unknownPluginTitle = "This plugin isn't installed";
 const unknownPluginBody = 'It may have been removed.';
 const backToPluginsLabel = 'Back to plugins';

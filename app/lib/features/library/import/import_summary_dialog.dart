@@ -103,6 +103,10 @@ List<_Row> _rows(ImportSummary s) {
       const _Heading('Not imported because the import was cancelled'),
       for (final n in s.notAttempted) _Line(n),
     ],
+    if (s.copiedNotes.isNotEmpty) ...[
+      const _Heading('Copied into Golpo'),
+      for (final n in s.copiedNotes) _Line(n),
+    ],
   ];
 }
 

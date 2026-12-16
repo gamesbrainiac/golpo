@@ -256,6 +256,10 @@ The system SHALL show per-import progress and let the user cancel one import or 
 - **WHEN** a batch of linked files is being added
 - **THEN** the progress indicator shows the current file and a completed count out of total and no copying step
 
+#### Scenario: Progress is shown as soon as the picker closes
+- **WHEN** the system picker closes with files chosen while their access grants are still being checked
+- **THEN** the "Importing books" sheet shows "Getting ready" within 200 ms, a screen reader announces it, and Cancel stops the import and releases the grants already taken
+
 #### Scenario: Progress is accessible
 - **WHEN** a screen reader focuses the progress indicator
 - **THEN** it announces the percent complete and the cancel control is at least 44pt

@@ -8,6 +8,7 @@ import '../cover_reencoder.dart';
 import '../drift_library_repository.dart' show IdGenerator, generateUuidV4;
 import '../library_repository.dart';
 import '../linked/document_access.dart';
+import '../linked/grant_budget.dart';
 import '../linked/grant_releaser.dart';
 import '../linked/linked_document_reader.dart';
 import '../metadata_reader.dart';
@@ -289,6 +290,10 @@ class ImportPipeline {
 
   final Set<String> _activeBookIds = {};
 
+  /// Whether any import has been planned or started on this pipeline; the
+  /// start-up grant release must run before that (see [releaseOrphanGrants]).
+  bool _importsBegan = false;
+
   /// Starts importing [request]. Cancel with [cancelToken]; sharing one
   /// token across several imports cancels the batch. [duplicateResolver]
   /// overrides the pipeline's own for this import.
@@ -297,6 +302,7 @@ class ImportPipeline {
     ImportCancelToken? cancelToken,
     DuplicateResolver? duplicateResolver,
   }) {
+    _importsBegan = true;
     final events = StreamController<ImportEvent>.broadcast(sync: false);
     final outcome = Completer<ImportOutcome>();
     final run = _ImportRun(
@@ -363,6 +369,64 @@ class ImportPipeline {
       } on Object {
         // Left for the start-up sweep (task 2.26).
       }
+    }
+  }
+
+  /// The document grants among [requests]' linked single files that must be
+  /// refused so Golpo stays within `limit - 16` grants (design L2, owner
+  /// answer Q1). The picker already took a grant for each picked document, so
+  /// the system's grants are counted without them and the first picks that
+  /// fit keep theirs; grants of books are never refused. Empty when unknown
+  /// (no access, or the library cannot be read): the platform then decides.
+  Future<Set<String>> grantsOverLimit(
+    List<ImportRequest> requests,
+    int limit, {
+    int headroom = grantHeadroom,
+  }) async {
+    _importsBegan = true;
+    final access = _access;
+    if (access == null) return const {};
+    final candidates = [
+      for (final r in requests)
+        if (r.isLinked)
+          for (final l in r.linkedSources)
+            if (l.grantUri == l.documentUri) l.grantUri,
+    ];
+    if (candidates.isEmpty) return const {};
+    try {
+      return grantsOverBudget(
+        candidates: candidates,
+        held: {for (final g in await access.persistedGrants()) g.uri},
+        referenced: await _repo.referencedGrantUris(),
+        limit: limit,
+        headroom: headroom,
+      );
+    } on Object {
+      return const {};
+    }
+  }
+
+  /// Releases every persisted grant no book part refers to (design L2: the
+  /// count must not leak). Call once at start-up, before any import is
+  /// planned or started: a grant an import in progress has just taken is not
+  /// referenced yet, so this does nothing (returns false) once one began.
+  Future<bool> releaseOrphanGrants() async {
+    final access = _access;
+    if (access == null || _importsBegan || _activeBookIds.isNotEmpty) {
+      return false;
+    }
+    try {
+      final held = {for (final g in await access.persistedGrants()) g.uri};
+      final referenced = await _repo.referencedGrantUris();
+      // An import may have been planned while the grants were read.
+      if (_importsBegan) return false;
+      await GrantReleaser(
+        _repo,
+        access,
+      ).releaseUnused(held.difference(referenced));
+      return true;
+    } on Object {
+      return false;
     }
   }
 
@@ -896,7 +960,7 @@ final class _ImportRun {
       uri,
       '"$name" is not stored on this device and cannot be read in place.',
     ),
-    DocumentErrorKind.other => _fail(
+    DocumentErrorKind.other || DocumentErrorKind.limitExceeded => _fail(
       ImportFailureKind.sourceUnreadable,
       uri,
       '"$name" cannot be read.',

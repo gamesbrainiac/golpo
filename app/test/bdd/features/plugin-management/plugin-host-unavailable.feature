@@ -4,7 +4,6 @@ Feature: Plugin host failure
   If the plugin host cannot start, the Plugins screen says why and the
   library keeps working.
 
-  @wip
   Scenario: Plugin host failure leaves the library usable
     Given the library has the book "Dune"
     And the plugin host could not start with the reason "Built-in plugins are not signed for release"

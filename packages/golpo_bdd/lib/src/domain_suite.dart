@@ -33,6 +33,7 @@ const pluginHostCapabilities = <String>{
   'plugin-sandbox',
   'plugin-host-api',
   'plugin-management',
+  'plugin-open-library',
 };
 
 /// The capability of a feature at [featureFile] (`features/<capability>/...`,

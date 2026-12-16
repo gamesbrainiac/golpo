@@ -14,7 +14,10 @@ enum DocumentErrorKind {
   /// be read in place; the import copies it once instead (Q2), through [openStream].
   notSeekable,
 
-  /// Anything else (provider failure, limit exceeded, bad arguments).
+  /// A folder listing went over the depth or entry limit.
+  limitExceeded,
+
+  /// Anything else (provider failure, bad arguments).
   other,
 }
 

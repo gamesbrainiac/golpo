@@ -12,7 +12,6 @@ Feature: Full-screen player layout
     When the player is shown
     Then the skip buttons show 15 and 30
 
-  @wip @PLY-703
   Scenario: Output control shows an icon
     Given audio plays on the phone speaker
     When the player is shown

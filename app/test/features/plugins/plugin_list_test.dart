@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart'
     show detailNameKey;
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
@@ -644,18 +645,40 @@ void main() {
       expect(find.byKey(pluginListErrorKey), findsNothing);
     });
 
-    testWidgets('the host not being wired is an ordinary error state', (
-      tester,
-    ) async {
-      await pumpGolpoApp(tester, location: pluginsLocation);
+    testWidgets('a host that could not start says so with the reason and '
+        'offers no retry', (tester) async {
+      await pumpGolpoApp(
+        tester,
+        location: pluginsLocation,
+        overrides: [
+          pluginHostProvider.overrideWith(
+            (ref) async => const PluginHostUnavailable('No keys'),
+          ),
+        ],
+      );
       expect(tester.takeException(), isNull);
       expect(find.byKey(pluginListErrorKey), findsOneWidget);
-      expect(find.text('Plugins are not available yet'), findsOneWidget);
-      // Retrying fails the same way, still without a crash.
-      await tester.tap(find.byKey(pluginListRetryKey));
+      expect(find.text('Plugins could not start'), findsOneWidget);
+      expect(find.text('No keys'), findsOneWidget);
+      expect(find.byKey(pluginListRetryKey), findsNothing);
+    });
+
+    testWidgets('a host that is still starting shows the loading state', (
+      tester,
+    ) async {
+      final start = Completer<PluginHostHandle>();
+      await pumpGolpoApp(
+        tester,
+        location: pluginsLocation,
+        settle: false,
+        overrides: [pluginHostProvider.overrideWith((ref) => start.future)],
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(pluginListLoadingKey), findsOneWidget);
+      expect(find.byKey(pluginListErrorKey), findsNothing);
+      start.complete(const PluginHostUnavailable('No keys'));
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.text('Plugins are not available yet'), findsOneWidget);
+      expect(find.text('Plugins could not start'), findsOneWidget);
     });
   });
 
@@ -971,7 +994,17 @@ void main() {
       tester,
     ) async {
       useDevice(tester, phone, landscape: true, textScale: 2);
-      await pumpGolpoApp(tester, location: pluginsLocation);
+      await pumpGolpoApp(
+        tester,
+        location: pluginsLocation,
+        overrides: [
+          pluginHostProvider.overrideWith(
+            (ref) async => const PluginHostUnavailable(
+              'Built-in plugins are not signed for release',
+            ),
+          ),
+        ],
+      );
       expect(tester.takeException(), isNull);
     });
   });

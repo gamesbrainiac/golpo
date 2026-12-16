@@ -4,11 +4,11 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:golpo_core/golpo_core.dart';
 
-/// One audio device as reported by the platform: [type] is the name of
+/// One audio device as reported by the platform: [id] its platform id, [type] is the name of
 /// audio_session's `AudioDeviceType` (see [outputKindOf]), [name] the product
 /// name. Plain strings, because `AudioDeviceType` is marked experimental and
 /// analysis forbids naming it in this app.
-typedef PlatformOutput = ({String type, String name, bool isOutput});
+typedef PlatformOutput = ({String id, String type, String name, bool isOutput});
 
 /// golpo_core's [OutputRouteSource] over audio_session's device lists.
 ///
@@ -94,8 +94,12 @@ final class AudioSessionRouteSource implements OutputRouteSource {
   }
 }
 
-PlatformOutput _platformOutput(AudioDevice device) =>
-    (type: device.type.name, name: device.name, isOutput: device.isOutput);
+PlatformOutput _platformOutput(AudioDevice device) => (
+  id: device.id,
+  type: device.type.name,
+  name: device.name,
+  isOutput: device.isOutput,
+);
 
 Future<Iterable<PlatformOutput>> _sessionDevices() async {
   final session = await AudioSession.instance;
@@ -108,6 +112,132 @@ Stream<Iterable<PlatformOutput>> _sessionDeviceChanges() async* {
   yield* session.devicesStream.map(
     (devices) => devices.map(_platformOutput).toList(),
   );
+}
+
+/// golpo_core's [LocalOutputPort] over the same device lists as
+/// [AudioSessionRouteSource] (task 7.5): the observing half. It reads the
+/// platform only on the first [outputs] call or the first [changes] listener.
+///
+/// **Rows.** One row per connected output device, the phone's earpiece and
+/// speaker folded into a single "phone" row, the row [chooseOutputRoute]
+/// picks marked current. On iOS the list is the current route, so it is one
+/// row. A Bluetooth name the platform withholds (Android 12 and later without
+/// `BLUETOOTH_CONNECT`, which this app does not hold) leaves the row without
+/// a name, and the player shows the kind alone ("Bluetooth").
+///
+/// **Switching (the seam for task 7.18).** [switchTo] delegates to the
+/// injected `switcher`; without one it answers
+/// [OutputSwitchOutcome.failed]. Task 7.18 supplies the Android system output
+/// switcher as that `switcher`.
+final class AudioSessionLocalOutputPort implements LocalOutputPort {
+  /// Creates the port; [devices] and [deviceChanges] are the test seam,
+  /// [switcher] the seam of task 7.18.
+  AudioSessionLocalOutputPort({
+    Future<Iterable<PlatformOutput>> Function()? devices,
+    Stream<Iterable<PlatformOutput>> Function()? deviceChanges,
+    this._switcher,
+  }) : _devices = devices ?? _sessionDevices,
+       _deviceChanges = deviceChanges ?? _sessionDeviceChanges {
+    _changes = StreamController<List<LocalOutput>>.broadcast(
+      onListen: _listen,
+      onCancel: _stopListening,
+    );
+  }
+
+  final Future<Iterable<PlatformOutput>> Function() _devices;
+  final Stream<Iterable<PlatformOutput>> Function() _deviceChanges;
+  final Future<OutputSwitchOutcome> Function(String id)? _switcher;
+  late final StreamController<List<LocalOutput>> _changes;
+  StreamSubscription<Iterable<PlatformOutput>>? _subscription;
+  List<LocalOutput>? _last;
+
+  @override
+  Stream<List<LocalOutput>> get changes => _changes.stream;
+
+  @override
+  Future<List<LocalOutput>> outputs() async {
+    try {
+      return _last = localOutputsOf(await _devices());
+    } on Object catch (error) {
+      debugPrint('Local outputs not read: $error');
+      return _phoneOnly;
+    }
+  }
+
+  @override
+  Future<OutputSwitchOutcome> switchTo(String id) async {
+    final switcher = _switcher;
+    if (switcher == null) return OutputSwitchOutcome.failed;
+    try {
+      return await switcher(id);
+    } on Object catch (error) {
+      debugPrint('Output switch failed: $error');
+      return OutputSwitchOutcome.failed;
+    }
+  }
+
+  void _listen() {
+    unawaited(_subscription?.cancel());
+    try {
+      _subscription = _deviceChanges().listen(
+        (devices) {
+          final outputs = localOutputsOf(devices);
+          if (listEquals(outputs, _last)) return;
+          _last = outputs;
+          _changes.add(outputs);
+        },
+        onError: (Object error) =>
+            debugPrint('Local outputs stream failed: $error'),
+      );
+    } on Object catch (error) {
+      debugPrint('Local outputs not observed: $error');
+    }
+  }
+
+  void _stopListening() {
+    final subscription = _subscription;
+    _subscription = null;
+    if (subscription != null) unawaited(subscription.cancel());
+  }
+
+  /// Stops listening and closes [changes].
+  Future<void> dispose() async {
+    _stopListening();
+    await _changes.close();
+  }
+}
+
+const _phoneOnly = [
+  LocalOutput(id: 'phone', route: OutputRoute.phoneSpeaker, isCurrent: true),
+];
+
+/// The local outputs among [devices] (inputs are ignored): the phone's own
+/// outputs are one row, and the row of [outputRouteOf] is current. No output
+/// device gives an empty list.
+List<LocalOutput> localOutputsOf(Iterable<PlatformOutput> devices) {
+  final rows = <LocalOutput>[];
+  final routes = <OutputRoute>[];
+  var phoneSeen = false;
+  for (final device in devices) {
+    if (!device.isOutput) continue;
+    final route = _routeOf(device);
+    if (route.kind == OutputKind.phoneSpeaker) {
+      if (phoneSeen) continue;
+      phoneSeen = true;
+    }
+    rows.add(LocalOutput(id: device.id, route: route));
+    routes.add(route);
+  }
+  final chosen = chooseOutputRoute(routes);
+  final currentIndex = chosen.available ? routes.indexOf(chosen) : -1;
+  return List.unmodifiable([
+    for (var i = 0; i < rows.length; i++)
+      LocalOutput(
+        id: rows[i].id,
+        route: rows[i].route,
+        isCurrent: i == currentIndex,
+      ),
+  ]);
 }
 
 /// The route audio plays on among [devices] (inputs are ignored). No output

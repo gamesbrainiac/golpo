@@ -59,6 +59,8 @@ PluginHost buildAppPluginHost({
   required Directory root,
   required SignInPresenter presenter,
   required String appVersion,
+  LibraryRepository? library,
+  StorageRoot? storageRoot,
   AssetBundle? bundle,
   SecureKeyValueStore? secureStore,
   bool productBuild = kReleaseMode,
@@ -76,6 +78,8 @@ PluginHost buildAppPluginHost({
     secureStore: secureStore ?? FlutterSecureKeyValueStore(),
     signInPresenter: presenter,
     appVersion: appVersion,
+    library: library,
+    storageRoot: storageRoot,
     storeSafe: golpoStoreSafe,
     productBuild: productBuild,
     onProblem: onProblem,
@@ -94,11 +98,16 @@ typedef PluginHostBuilder = PluginHost Function(
 final pluginHostBuilderProvider = Provider<PluginHostBuilder>((ref) {
   final presenter = ref.watch(signInSheetControllerProvider);
   final appVersion = ref.watch(appInfoProvider).version;
+  final features = ref.watch(libraryFeatureRegistryProvider);
   return (database, root) => buildAppPluginHost(
     database: database,
     root: root,
     presenter: presenter,
     appVersion: appVersion,
+    // The enrichment service (W10) reads and fills book rows and writes
+    // covers; [pluginHostProvider] awaited the storage root before building.
+    library: DriftLibraryRepository(database, features: features),
+    storageRoot: ref.read(storageRootProvider).value,
   );
 });
 

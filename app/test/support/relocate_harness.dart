@@ -28,7 +28,7 @@ final class FakeRelocatePicker implements FilePickerGateway {
   bool get canPickFolder => false;
 
   @override
-  Future<PickedFiles?> pickFiles() async {
+  Future<PickedFiles?> pickFiles({void Function()? onPicked}) async {
     opened++;
     final paths = next;
     next = null;
@@ -37,7 +37,7 @@ final class FakeRelocatePicker implements FilePickerGateway {
   }
 
   @override
-  Future<String?> pickFolder() async => null;
+  Future<String?> pickFolder({void Function()? onPicked}) async => null;
 }
 
 /// Reads the durations the test registered, by file name.

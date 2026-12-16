@@ -9,6 +9,7 @@ import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/detail/plugin_remove_dialog.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
@@ -1462,12 +1463,22 @@ void main() {
       expect(find.byKey(detailUnknownKey), findsOneWidget);
     });
 
-    testWidgets('the host not being wired is an ordinary error state', (
+    testWidgets('a host that could not start says so with the reason', (
       tester,
     ) async {
-      await pumpGolpoApp(tester, location: pluginDetailLocation('a'));
+      await pumpGolpoApp(
+        tester,
+        location: pluginDetailLocation('a'),
+        overrides: [
+          pluginHostProvider.overrideWith(
+            (ref) async => const PluginHostUnavailable('No keys'),
+          ),
+        ],
+      );
       expect(find.byKey(detailErrorKey), findsOneWidget);
-      expect(_text('Plugins are not available yet'), findsOneWidget);
+      expect(_text('Plugins could not start'), findsOneWidget);
+      expect(_text('No keys'), findsOneWidget);
+      expect(find.byKey(detailRetryKey), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

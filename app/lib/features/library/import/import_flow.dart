@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/file_picker_gateway.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
+import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:path/path.dart' as path;
 
@@ -45,7 +47,8 @@ class ImportReport {
         s.cancelled ||
         s.skipped.isNotEmpty ||
         s.replaced.isNotEmpty ||
-        s.keptBoth.isNotEmpty;
+        s.keptBoth.isNotEmpty ||
+        s.copiedNotes.isNotEmpty;
   }
 
   /// Increases with each report, so a listener shows each one once.
@@ -95,7 +98,13 @@ class ImportFlowState {
     this.report,
     this.duplicate,
     this.linked = false,
+    this.gettingReady = false,
   });
+
+  /// True from the moment the picker closes until the first file starts: the
+  /// grants are being checked and the importer prepared. The sheet shows
+  /// "Getting ready" meanwhile, and Cancel works.
+  final bool gettingReady;
 
   /// True while files are linked in place (no copy step to show).
   final bool linked;
@@ -157,16 +166,27 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     state = ImportFlowState(phase: ImportPhase.picking, report: state.report);
     final gateway = ref.read(filePickerGatewayProvider);
     PickedFiles? files;
+    String? folder;
     try {
-      String? folder;
+      // The sheet opens the moment the system picker closes with a choice,
+      // before the grants are checked and the importer is prepared. When the
+      // user backed out, nothing was shown.
       if (source == ImportSource.files) {
-        files = await gateway.pickFiles();
+        files = await gateway.pickFiles(onPicked: _gettingReady);
       } else {
-        folder = await gateway.pickFolder();
+        folder = await gateway.pickFolder(onPicked: _gettingReady);
       }
       if (files == null && folder == null) {
         // Cancelled: back to where the listener was, nothing said.
+        _cancel = null;
         state = ImportFlowState(report: state.report);
+        return;
+      }
+      if (_cancel?.isCancelled ?? false) {
+        // Cancelled while getting ready: nothing is imported, and the grants
+        // the pick took are given back.
+        await _giveBack(files, folder);
+        _finishQuietly();
         return;
       }
       await _run(files: files, folder: folder, parentId: parentId);
@@ -191,6 +211,43 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     }
   }
 
+  /// The picker closed with a choice: show progress now.
+  void _gettingReady() {
+    _cancel = ImportCancelToken();
+    state = ImportFlowState(
+      phase: ImportPhase.importing,
+      gettingReady: true,
+      report: state.report,
+    );
+  }
+
+  /// Releases the grants a cancelled pick took that no book uses.
+  Future<void> _giveBack(PickedFiles? files, String? folder) async {
+    final uris = [
+      ?folder,
+      if (files != null)
+        for (final s in files.linked) s.grantUri,
+    ];
+    if (uris.isEmpty) return;
+    try {
+      final repository = await ref.read(libraryRepositoryProvider.future);
+      await GrantReleaser(
+        repository,
+        ref.read(documentAccessProvider),
+      ).releaseUnused(uris);
+    } on Object {
+      // The start-up sweep releases what is left.
+    }
+  }
+
+  /// Ends a cancelled getting-ready state: no report, the add buttons are
+  /// enabled again.
+  void _finishQuietly() {
+    _cancel = null;
+    if (!ref.mounted) return;
+    state = ImportFlowState(report: state.report);
+  }
+
   Future<void> _run({
     PickedFiles? files,
     String? folder,
@@ -198,11 +255,13 @@ class ImportFlowController extends Notifier<ImportFlowState> {
   }) async {
     // The token exists from the start, so a cancel while the importer is
     // still being prepared is not lost.
-    final token = _cancel = ImportCancelToken();
+    final token = _cancel ??= ImportCancelToken();
     state = ImportFlowState(
       phase: ImportPhase.importing,
       total: files == null ? null : files.paths.length + files.linked.length,
       linked: files != null && files.linked.isNotEmpty,
+      gettingReady: true,
+      cancelling: state.cancelling,
       report: state.report,
     );
     await ref.read(staleImportCleanupProvider.future);
@@ -220,6 +279,9 @@ class ImportFlowController extends Notifier<ImportFlowState> {
         report: state.report,
         duplicate: state.duplicate,
         linked: state.linked,
+        // The first file has started.
+        gettingReady:
+            state.gettingReady && p.current == null && p.fraction <= 0,
       );
     }
 
@@ -308,6 +370,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
       cancelling: true,
       report: state.report,
       linked: state.linked,
+      gettingReady: state.gettingReady,
     );
   }
 
@@ -326,6 +389,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
       report: state.report,
       duplicate: DuplicateQuestion(id: ++_questions, info: info),
       linked: state.linked,
+      gettingReady: state.gettingReady,
     );
     return answer.future;
   }
@@ -350,6 +414,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
       cancelling: state.cancelling,
       report: state.report,
       linked: state.linked,
+      gettingReady: state.gettingReady,
     );
     answer.complete(decision);
   }

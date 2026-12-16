@@ -150,10 +150,19 @@ final class LinkWorld {
     linkedReader: readerOverride ?? reader,
   );
 
+  /// The platform's grant limit and the headroom kept below it, when a step
+  /// sets them (the app builds its batch the same way, design L2).
+  int? grantLimit;
+  int grantHeadroom = 16;
+
   /// Imports every picked document as its own book (one book per picked
   /// file, as "Add books" does).
-  Future<ImportSummary> importPicked() async =>
-      import.summary = await ImportBatch(pipeline()).run([
+  Future<ImportSummary> importPicked() async => import.summary =
+      await ImportBatch(
+        pipeline(),
+        grantLimit: grantLimit,
+        headroom: grantHeadroom,
+      ).run([
         for (final s in picked) ImportRequest(linkedSources: [s]),
       ], cancelToken: import.token);
 
@@ -270,6 +279,64 @@ void registerLibraryLinkImportSteps(StepRegistry registry) {
     args,
   ) {
     LinkWorld.of(ctx).pick(args[0]! as String);
+  });
+
+  // The fake keeps 8 grants (design L2 test); 2 of them are headroom, so the
+  // budget is 6, and the library already holds 6 linked books.
+  registry.define(
+    'Golpo holds as many file grants as the platform keeps, less the reserved '
+    'headroom',
+    (ctx, args) async {
+      final w = LinkWorld.of(ctx);
+      w.access.grantLimit = 8;
+      w
+        ..grantLimit = await w.access.platformGrantLimit()
+        ..grantHeadroom = 2;
+      for (var i = 1; i <= 6; i++) {
+        w.pick('Earlier $i.mp3', title: 'Earlier $i');
+      }
+      await w.importPicked();
+      expect(w.import.summary!.imported, hasLength(6));
+      expect(await w.grants(), hasLength(6));
+      w.picked.clear();
+      w.import.existingBooks = 6;
+    },
+  );
+
+  registry.define(
+    'the summary suggests adding the folder of {string} instead',
+    (ctx, args) async {
+      final w = LinkWorld.of(ctx);
+      final name = args[0]! as String;
+      final rejected = w.import.summary!.rejected;
+      expect(rejected, hasLength(1));
+      expect(rejected.single.fileName, name);
+      expect(rejected.single.reason, RejectionReason.grantLimit);
+      expect(rejected.single.description, contains('"Folder"'));
+      // Not copied either, and the grant just taken is given back.
+      expect(w.audioInStorage(), isEmpty);
+      expect(await w.grants(), isNot(contains(linkedDocumentUri(name))));
+    },
+  );
+
+  registry.define('every earlier linked book still has access to its file', (
+    ctx,
+    args,
+  ) async {
+    final w = LinkWorld.of(ctx);
+    final lib = w.import.library;
+    final books = [
+      for (final i in await lib.repo.listChildren(null))
+        if (i is LibraryBook) i,
+    ];
+    expect(books, hasLength(6));
+    final grants = await w.grants();
+    for (final b in books) {
+      final link = (await lib.repo.getBook(b.id))!.files.single.link!;
+      expect(grants, contains(link.grantUri), reason: b.title);
+      final stat = (await w.access.stat([link.documentUri])).single;
+      expect(stat.isOk, isTrue, reason: b.title);
+    }
   });
 
   registry.define(
