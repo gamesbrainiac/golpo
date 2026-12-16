@@ -33,7 +33,7 @@ final class FakeMetadataReader implements MetadataReader {
   List<String> get requestedPaths => List.unmodifiable(_requested);
 
   @override
-  Future<AudioMetadata> read(String absolutePath) async {
+  Future<AudioMetadata> read(String absolutePath, {AudioFormat? format}) async {
     _requested.add(absolutePath);
     final key = byFileName
         ? absolutePath.substring(absolutePath.lastIndexOf('/') + 1)

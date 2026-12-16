@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart' as tags;
 
+import 'chapters/byte_source.dart';
 import 'chapters/chapter_reader.dart';
 import 'cover_reencoder.dart';
 import 'metadata_reader.dart';
@@ -32,11 +33,11 @@ final class TagMetadataReader implements MetadataReader {
   const TagMetadataReader();
 
   @override
-  Future<AudioMetadata> read(String absolutePath) async =>
-      readSync(absolutePath);
+  Future<AudioMetadata> read(String location, {AudioFormat? format}) async =>
+      readSync(location, format: format);
 
   /// Synchronous form of [read].
-  AudioMetadata readSync(String absolutePath) {
+  AudioMetadata readSync(String absolutePath, {AudioFormat? format}) {
     final file = File(absolutePath);
     if (!file.existsSync()) {
       throw MetadataReadException(
@@ -44,37 +45,66 @@ final class TagMetadataReader implements MetadataReader {
         'no file at $absolutePath',
       );
     }
-    final format = AudioFormat.fromExtension(absolutePath);
-    if (format == null) {
+    final resolved = format ?? AudioFormat.fromExtension(absolutePath);
+    if (resolved == null) {
       throw MetadataReadException(
         MetadataReadErrorKind.unsupportedFormat,
         'unsupported file type: $absolutePath',
       );
     }
+    return readFileSync(file, resolved);
+  }
 
+  /// Metadata of the [format] file [file], which must exist. Reads only
+  /// through `File.openSync` and the opened [RandomAccessFile], so it also
+  /// works over a descriptor adapter whose path has no extension.
+  AudioMetadata readFileSync(File file, AudioFormat format) {
+    final name = file.path;
     try {
       final tag = _readTag(file);
       final duration = _duration(file, format, tag);
       if (duration == null || duration <= Duration.zero) {
         throw MetadataReadException(
           MetadataReadErrorKind.corruptFile,
-          'no playable audio found in $absolutePath',
+          'no playable audio found in $name',
         );
       }
-      final chapters = readEmbeddedChapters(absolutePath, format, duration);
+      final chapters = _chapters(file, format, duration);
       return _build(format, duration, tag, chapters);
     } on MetadataReadException {
       rethrow;
     } on FileSystemException catch (e) {
       throw MetadataReadException(
         MetadataReadErrorKind.corruptFile,
-        'cannot read $absolutePath: ${e.message}',
+        'cannot read $name: ${e.message}',
       );
     } on Object catch (e) {
       throw MetadataReadException(
         MetadataReadErrorKind.corruptFile,
-        'cannot parse $absolutePath: $e',
+        'cannot parse $name: $e',
       );
+    }
+  }
+
+  /// Chapters read through [file]; see [readEmbeddedChapters].
+  List<EmbeddedChapter> _chapters(
+    File file,
+    AudioFormat format,
+    Duration duration,
+  ) {
+    RandomAccessFile? handle;
+    try {
+      handle = file.openSync();
+      return readEmbeddedChaptersFrom(FileByteSource(handle), format, duration);
+    } on Object {
+      // Chapters are optional: unreadable chapter data must not fail a read.
+      return const [];
+    } finally {
+      try {
+        handle?.closeSync();
+      } on FileSystemException {
+        // Nothing more to do with a handle that will not close.
+      }
     }
   }
 

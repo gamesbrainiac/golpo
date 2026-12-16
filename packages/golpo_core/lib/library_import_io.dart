@@ -7,3 +7,5 @@ library;
 
 export 'library/import/io/io_import_file_system.dart';
 export 'library/import/io/isolate_copy_engine.dart';
+export 'library/linked/io/descriptor_file.dart';
+export 'library/linked/io/fd_reader.dart';

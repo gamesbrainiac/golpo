@@ -34,10 +34,7 @@ List<EmbeddedChapter> readEmbeddedChapters(
   RandomAccessFile? file;
   try {
     file = File(absolutePath).openSync();
-    return normaliseChapters(
-      readRawChapters(FileByteSource(file), format),
-      duration,
-    );
+    return readEmbeddedChaptersFrom(FileByteSource(file), format, duration);
   } on Object {
     // Chapters are optional: unreadable chapter data must not fail an import.
     return const [];
@@ -47,6 +44,23 @@ List<EmbeddedChapter> readEmbeddedChapters(
     } on FileSystemException {
       // Nothing more to do with a handle that will not close.
     }
+  }
+}
+
+/// The chapters of the [format] file behind [src] (for example a descriptor
+/// read in place), normalised against [duration] like
+/// [readEmbeddedChapters]. Empty when the chapter data cannot be read; never
+/// throws.
+List<EmbeddedChapter> readEmbeddedChaptersFrom(
+  ByteSource src,
+  AudioFormat format,
+  Duration duration,
+) {
+  try {
+    return normaliseChapters(readRawChapters(src, format), duration);
+  } on Object {
+    // Chapters are optional: unreadable chapter data must not fail an import.
+    return const [];
   }
 }
 

@@ -27,7 +27,7 @@ final class _Reader implements MetadataReader {
   final Map<String, Object> byName = {};
 
   @override
-  Future<AudioMetadata> read(String absolutePath) async {
+  Future<AudioMetadata> read(String absolutePath, {AudioFormat? format}) async {
     final name = absolutePath.substring(absolutePath.lastIndexOf('/') + 1);
     final result = byName[name];
     if (result is AudioMetadata) return result;

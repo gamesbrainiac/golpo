@@ -41,8 +41,8 @@ class IsolateMetadataReader implements MetadataReader {
   final MetadataReader inner;
 
   @override
-  Future<AudioMetadata> read(String absolutePath) =>
-      Isolate.run(() => inner.read(absolutePath));
+  Future<AudioMetadata> read(String location, {AudioFormat? format}) =>
+      Isolate.run(() => inner.read(location, format: format));
 }
 
 /// The [LibraryImporter] on the core pipeline: preflight validation, the

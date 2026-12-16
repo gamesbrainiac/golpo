@@ -45,7 +45,7 @@ final class _TestReader implements MetadataReader {
   final Map<String, int> seconds = {};
 
   @override
-  Future<AudioMetadata> read(String absolutePath) async {
+  Future<AudioMetadata> read(String absolutePath, {AudioFormat? format}) async {
     final name = absolutePath.substring(absolutePath.lastIndexOf('/') + 1);
     final length = seconds[name];
     if (length == null) {

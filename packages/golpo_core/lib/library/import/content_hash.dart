@@ -36,22 +36,34 @@ Future<String> partialContentHash(
   int sizeBytes, {
   int window = contentHashWindow,
 }) async {
+  final reader = await fs.openRead(path);
+  try {
+    return await partialContentHashOf(reader, sizeBytes, window: window);
+  } finally {
+    await reader.close();
+  }
+}
+
+/// [partialContentHash] read through an open [reader] (for example a linked
+/// document's descriptor) of a file of [sizeBytes]. Moves the reader's
+/// position and does not close it.
+Future<String> partialContentHashOf(
+  ChunkReader reader,
+  int sizeBytes, {
+  int window = contentHashWindow,
+}) async {
   final out = _DigestSink();
   final input = sha256.startChunkedConversion(out)
     ..add(utf8.encode('golpo-content-$contentHashVersion\n'))
     ..add(_bigEndian64(sizeBytes));
   final buffer = Uint8List(window);
-  final reader = await fs.openRead(path);
-  try {
-    final head = min(sizeBytes, window);
-    await _readExactly(reader, buffer, head, input);
-    final tail = min(sizeBytes - head, window);
-    if (tail > 0) {
-      await reader.setPosition(sizeBytes - tail);
-      await _readExactly(reader, buffer, tail, input);
-    }
-  } finally {
-    await reader.close();
+  await reader.setPosition(0);
+  final head = min(sizeBytes, window);
+  await _readExactly(reader, buffer, head, input);
+  final tail = min(sizeBytes - head, window);
+  if (tail > 0) {
+    await reader.setPosition(sizeBytes - tail);
+    await _readExactly(reader, buffer, tail, input);
   }
   input.close();
   return '$contentHashVersion:$sizeBytes:${out.value}';
@@ -65,19 +77,30 @@ Future<String> fullContentHash(
   int sizeBytes, {
   int chunkSize = 1024 * 1024,
 }) async {
+  final reader = await fs.openRead(path);
+  try {
+    return await fullContentHashOf(reader, sizeBytes, chunkSize: chunkSize);
+  } finally {
+    await reader.close();
+  }
+}
+
+/// [fullContentHash] read through an open [reader] of a file of
+/// [sizeBytes]. Moves the reader's position and does not close it.
+Future<String> fullContentHashOf(
+  ChunkReader reader,
+  int sizeBytes, {
+  int chunkSize = 1024 * 1024,
+}) async {
   final out = _DigestSink();
   final input = sha256.startChunkedConversion(out);
   final buffer = Uint8List(chunkSize);
-  final reader = await fs.openRead(path);
-  try {
-    var left = sizeBytes;
-    while (left > 0) {
-      final n = min(left, chunkSize);
-      await _readExactly(reader, buffer, n, input);
-      left -= n;
-    }
-  } finally {
-    await reader.close();
+  await reader.setPosition(0);
+  var left = sizeBytes;
+  while (left > 0) {
+    final n = min(left, chunkSize);
+    await _readExactly(reader, buffer, n, input);
+    left -= n;
   }
   input.close();
   return '${contentHashVersion}full:$sizeBytes:${out.value}';

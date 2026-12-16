@@ -890,7 +890,7 @@ final class _CancellingReader implements MetadataReader {
   final MetadataReader inner;
 
   @override
-  Future<AudioMetadata> read(String absolutePath) {
+  Future<AudioMetadata> read(String absolutePath, {AudioFormat? format}) {
     token.cancel();
     return inner.read(absolutePath);
   }

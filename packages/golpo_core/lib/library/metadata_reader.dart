@@ -216,10 +216,15 @@ final class MetadataReadException implements Exception {
   String toString() => 'MetadataReadException(${kind.name}): $message';
 }
 
-/// Reads [AudioMetadata] from an audio file on disk.
+/// Reads [AudioMetadata] from an audio file.
 abstract interface class MetadataReader {
-  /// Metadata of the file at [absolutePath].
+  /// Metadata of the file at [location] (an absolute path).
+  ///
+  /// The format is [format] when given, otherwise it comes from the
+  /// location's extension. Callers pass it for files whose location has no
+  /// usable extension, such as a linked document read through a descriptor,
+  /// whose format comes from its display name.
   ///
   /// Throws [MetadataReadException] when the file cannot be read.
-  Future<AudioMetadata> read(String absolutePath);
+  Future<AudioMetadata> read(String location, {AudioFormat? format});
 }

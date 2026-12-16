@@ -18,7 +18,7 @@ final class _SizeReader implements MetadataReader {
   String? author;
 
   @override
-  Future<AudioMetadata> read(String absolutePath) async {
+  Future<AudioMetadata> read(String absolutePath, {AudioFormat? format}) async {
     final length = File(absolutePath).lengthSync();
     final name = absolutePath.substring(absolutePath.lastIndexOf('/') + 1);
     var stem = name.substring(0, name.lastIndexOf('.'));
