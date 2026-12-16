@@ -297,6 +297,7 @@ agents:
   lib-311: { model: sonnet, role: builder }
   ply-703: { model: sonnet, role: builder }
   ply-705: { model: sonnet, role: builder }
+  plg-810: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3937,24 +3938,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-705 Implement local route observation with audio_session in `app/lib/platform/audio/route_observer.dart` including the Android Bluetooth name fallback
-status: doing
+status: review
 agent: ply-705
-lease: 2026-12-16T20:43:39Z
 depends: PLY-702
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T19:58:39Z
+updated: 2026-12-16T20:26:20Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/platform/audio/route_observer_test.dart` passes (route mapping tests); owner-run: a device log shows wired and Bluetooth kinds
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T19:55:26Z ply-705: claimed
 - 2026-12-16T19:58:39Z ply-705: heartbeat
+- 2026-12-16T20:25:29Z ply-705: checked acceptance item 2
+- 2026-12-16T20:25:29Z ply-705: AudioSessionLocalOutputPort over the existing route mapping; 2 scenarios green; switcher seam for PLY-718
+- 2026-12-16T20:26:20Z ply-705: sent to review
 
 ### PLY-706 Add the iOS `AVRoutePickerView` platform view as the "AirPlay and Bluetooth" button in the picker sheet header
 status: backlog
@@ -12451,24 +12454,27 @@ Log:
 - 2026-12-16T19:41:03Z plg-809: done
 
 ### PLG-810 Build the candidate sheet and the book actions "Review details" and "Find details online" in app/lib/features/plugins/enrichment/, applying a chosen candidate through the edit-metadata path, plus the line "Looks up the title and (full text in tasks.md 8.10)
-status: backlog
+status: doing
+agent: plg-810
+lease: 2026-12-16T21:01:42Z
 depends: PLG-809,PLG-808,LIB-311
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:09Z
+updated: 2026-12-16T20:16:42Z
 
 Log:
 - 2026-12-16T15:18:09Z lead: added by lead
 - 2026-12-16T15:18:09Z lead: OpenSpec add-plugin-runtime tasks.md 8.10; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/enrichment/ passes with goldens, semantics, 44 pt targets, 200% text and landscape, and `make bdd` lists the four "Choosing book details from metadata plugins" scenarios as passed; also make check passes; scenarios already written @wip @PLG-810 by the plan commit (plg-plan)
+- 2026-12-16T20:16:42Z plg-810: claimed
 
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T20:50:14Z
+lease: 2026-12-16T21:11:17Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T20:05:14Z
+updated: 2026-12-16T20:26:17Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12484,6 +12490,7 @@ Log:
 - 2026-12-16T19:33:43Z ply-604: claimed
 - 2026-12-16T19:33:43Z ply-604: heartbeat
 - 2026-12-16T20:05:14Z ply-604: heartbeat
+- 2026-12-16T20:26:17Z ply-604: heartbeat
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
