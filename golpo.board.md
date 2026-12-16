@@ -3932,12 +3932,12 @@ Log:
 ### PLY-704 Build the "Play on" picker sheet with volume control, live rows on Android and on iOS the current route, This phone, Cast rows and a system-picker button, with live updates from a fake route source
 status: doing
 agent: ply-704
-lease: 2026-12-16T21:33:07Z
+lease: 2026-12-16T21:39:36Z
 depends: PLY-703
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T20:48:07Z
+updated: 2026-12-16T20:54:36Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.4. Model tier: sonnet.
 
@@ -3949,6 +3949,7 @@ Log:
 - 2026-12-16T20:32:08Z ply-704: claimed
 - 2026-12-16T20:40:14Z ply-704: heartbeat
 - 2026-12-16T20:48:07Z ply-704: heartbeat
+- 2026-12-16T20:54:36Z ply-704: heartbeat
 
 ### PLY-705 Implement local route observation with audio_session in `app/lib/platform/audio/route_observer.dart` including the Android Bluetooth name fallback
 status: review
@@ -12487,11 +12488,11 @@ Log:
 ### PLY-604 Keep the paused media notification after the process is killed when paused inside the app, and open the player from its body (device test step 14.11; tasks.md 6.4)
 status: doing
 agent: ply-604
-lease: 2026-12-16T21:34:26Z
+lease: 2026-12-16T21:41:08Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T20:49:26Z
+updated: 2026-12-16T20:56:08Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12509,6 +12510,10 @@ Log:
 - 2026-12-16T20:05:14Z ply-604: heartbeat
 - 2026-12-16T20:26:17Z ply-604: heartbeat
 - 2026-12-16T20:49:26Z ply-604: heartbeat
+- 2026-12-16T20:55:34Z ply-604: Media resumption: recent root offers the unfinished loaded book (9686346, merge 4bf2cb9); emulator: both pause paths now leave a resume card after am kill; body tap = launcher intent (Library); play-from-card/11.12/14.13/reboot unverified (emulator crashed 6x under host load)
+- 2026-12-16T20:55:34Z ply-604: done
+- 2026-12-16T20:56:08Z ply-604: moved to doing
+- 2026-12-16T20:56:08Z ply-604: claimed
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: backlog
