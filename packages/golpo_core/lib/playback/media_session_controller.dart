@@ -132,6 +132,14 @@ final class MediaSessionController {
   /// source that shows the single published item and its controls.
   List<MediaSessionItem> get browsableItems => const [];
 
+  /// The book to offer for media resumption now (see
+  /// [mediaSessionResumeItem]), with the same artwork as the published
+  /// item; null when there is nothing to resume.
+  MediaSessionResumeItem? get resumeItem {
+    final s = engine.state;
+    return mediaSessionResumeItem(s, artwork: _artworkFor(s));
+  }
+
   /// Starts following the engine and publishes its current state.
   void start() {
     _subscription ??= engine.states.listen(_onEngine);

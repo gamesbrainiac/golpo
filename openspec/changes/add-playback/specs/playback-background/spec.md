@@ -213,6 +213,16 @@ The system SHALL restore the last book, position and speed after the app process
 - **WHEN** the app restores state
 - **THEN** no book is loaded and the mini player is hidden
 
+#### Scenario: Paused book stays in the Android media controls after the process ends
+- **GIVEN** Android and the book was paused at 10:00, in the app or from the notification
+- **WHEN** the app process ends
+- **THEN** the system media controls still offer the book at 10:00, and their play button resumes it without opening the app
+
+#### Scenario: No Android media controls for a finished or deleted book
+- **GIVEN** Android and the last played book was finished or deleted
+- **WHEN** the system asks which media to offer after the process ended
+- **THEN** Golpo offers no book
+
 ### Requirement: Unsupported surfaces are deferred
 The system SHALL NOT expose CarPlay, Android Auto, watch or widget surfaces in this change. The system media session SHALL keep them possible later without changes to the engine's public interface.
 

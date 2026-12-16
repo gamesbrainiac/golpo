@@ -481,6 +481,195 @@ void main() {
     });
   });
 
+  // PLY-604: Android's system UI keeps a resume card for a dead session only
+  // when the media browser's recent root has a playable child; an empty one
+  // dropped the card at process death whichever way the book was paused.
+  group('media resumption: the recent root', () {
+    Future<List<svc.MediaItem>> recent(_Rig rig) =>
+        rig.handler.getChildren(svc.AudioService.recentRootId);
+
+    test('a book paused in the app is offered with its progress', () async {
+      rig = _Rig();
+      await rig.play(_chaptered, at: _m(6));
+      await rig.engine.pause();
+      await pumpEventQueue();
+      final children = await recent(rig);
+      expect(children, hasLength(1));
+      final item = children.single;
+      expect(item.id, _chaptered);
+      expect(item.title, 'Title $_chaptered');
+      expect(item.artist, 'Author $_chaptered');
+      expect(item.artUri, Uri.file(_cover));
+      expect(item.playable, isTrue);
+      expect(item.duration, _m(30));
+      expect(item.extras, {
+        completionStatusExtra: completionStatusPartiallyPlayed,
+        completionPercentageExtra: closeTo(0.2, 0.001),
+      });
+    });
+
+    test('a book paused from the notification is offered the same '
+        'way', () async {
+      rig = _Rig();
+      await rig.play(_chaptered, at: _m(6));
+      await rig.handler.pause();
+      await pumpEventQueue();
+      final fromNotification = await recent(rig);
+      final inApp = _Rig();
+      addTearDown(inApp.dispose);
+      await inApp.play(_chaptered, at: _m(6));
+      await inApp.engine.pause();
+      await pumpEventQueue();
+      expect(fromNotification, await recent(inApp));
+      expect(fromNotification, hasLength(1));
+    });
+
+    test('a loaded book that was never played is offered as not '
+        'played', () async {
+      rig = _Rig();
+      await rig.load(_plain);
+      final children = await recent(rig);
+      expect(children.single.extras, {
+        completionStatusExtra: completionStatusNotPlayed,
+        completionPercentageExtra: 0.0,
+      });
+    });
+
+    test('nothing when no book is loaded', () async {
+      rig = _Rig();
+      await rig.handler.attach(rig.engine);
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('nothing after the playing book was deleted', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(3));
+      await rig.engine.pause();
+      await rig.engine.unload(_plain);
+      await pumpEventQueue();
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('nothing when a file of the book is missing', () async {
+      rig = _Rig();
+      await rig.play(_broken, at: _m(10) - _s(2));
+      await rig.advance(_s(4));
+      expect(rig.engine.state.status, PlaybackStatus.error);
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('nothing when the book is finished', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: const Duration(hours: 1) - _s(2));
+      await rig.advance(_s(4));
+      expect(rig.engine.state.status, PlaybackStatus.completed);
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('a request from a cold start waits for the restore to '
+        'attach', () async {
+      rig = _Rig();
+      await rig.engine.load(_plain);
+      await rig.engine.seek(_m(5));
+      final pending = recent(rig);
+      await pumpEventQueue();
+      await rig.handler.attach(rig.engine);
+      expect((await pending).single.id, _plain);
+    });
+
+    test('nothing after detach', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(3));
+      await rig.handler.detach();
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('the browsable root stays empty', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(3));
+      expect(
+        await rig.handler.getChildren(svc.AudioService.browsableRootId),
+        isEmpty,
+      );
+    });
+
+    test('the artwork is shared so the system UI can draw it', () async {
+      rig = _Rig();
+      final shared = <Uri>[];
+      rig.handler.shareArtwork = (artwork) async {
+        shared.add(artwork);
+        return Uri.parse('content://me.nafiulis.golpo.artwork/Covers/c.jpg');
+      };
+      await rig.play(_chaptered, at: _m(6));
+      await rig.engine.pause();
+      final item = (await recent(rig)).single;
+      expect(shared, [Uri.file(_cover)]);
+      expect(
+        item.artUri,
+        Uri.parse('content://me.nafiulis.golpo.artwork/Covers/c.jpg'),
+      );
+    });
+
+    test('an artwork that cannot be shared is left out', () async {
+      rig = _Rig();
+      rig.handler.shareArtwork = (_) async => null;
+      await rig.play(_chaptered, at: _m(6));
+      await rig.engine.pause();
+      expect((await recent(rig)).single.artUri, Uri.file(_cover));
+    });
+  });
+
+  // PLY-604: Android keeps the resume card after its book is gone and gives
+  // the app no way to remove it; a press on it that wakes the app and finds
+  // nothing to play is reported so the app can say so.
+  group('a play press that woke the app', () {
+    test('finding nothing to play reports the failure', () async {
+      rig = _Rig();
+      var failures = 0;
+      rig.handler.onWakePlayFailed = () async => failures++;
+      await rig.handler.play();
+      await rig.handler.attach(rig.engine);
+      rig.handler.openLastPlayed = () async {};
+      await rig.handler.deliverPending();
+      expect(rig.engine.state.status, PlaybackStatus.idle);
+      expect(failures, 1);
+    });
+
+    test('a book in error reports the failure', () async {
+      rig = _Rig();
+      var failures = 0;
+      rig.handler.onWakePlayFailed = () async => failures++;
+      await rig.handler.play();
+      await rig.handler.attach(rig.engine);
+      await rig.engine.load('gone');
+      await rig.handler.deliverPending();
+      expect(rig.engine.state.status, PlaybackStatus.error);
+      expect(failures, 1);
+    });
+
+    test('that plays reports nothing', () async {
+      rig = _Rig();
+      var failures = 0;
+      rig.handler.onWakePlayFailed = () async => failures++;
+      await rig.handler.play();
+      await rig.handler.attach(rig.engine);
+      await rig.engine.load(_plain);
+      await rig.handler.deliverPending();
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+      expect(failures, 0);
+    });
+
+    test('a later play with nothing loaded reports nothing', () async {
+      rig = _Rig();
+      var failures = 0;
+      rig.handler.onWakePlayFailed = () async => failures++;
+      await rig.handler.attach(rig.engine);
+      await rig.handler.deliverPending();
+      await rig.handler.play();
+      expect(failures, 0);
+    });
+  });
+
   group('service lifecycle', () {
     test('playing keeps the service in the foreground; paused leaves the '
         'notification', () async {
@@ -499,16 +688,30 @@ void main() {
       await rig.play(_plain, at: _m(3));
       await rig.advance(_s(9));
       await rig.handler.stop();
+      // Paused and saved at once; the session ends a moment later (after
+      // the system UI removed a hidden card, PLY-604).
       expect(rig.engine.state.status, PlaybackStatus.paused);
-      expect(rig.state.processingState, svc.AudioProcessingState.idle);
       expect(
         rig.store.durablePositions[_plain],
         (_m(3) + _s(9)).inMilliseconds,
       );
+      expect(rig.state.processingState, isNot(svc.AudioProcessingState.idle));
+      await rig.advance(rig.handler.stopSessionDelay);
+      expect(rig.state.processingState, svc.AudioProcessingState.idle);
       await rig.engine.play();
       await pumpEventQueue();
       expect(rig.state.processingState, svc.AudioProcessingState.ready);
       expect(rig.state.playing, isTrue);
+    });
+
+    test('playing again before the session ends keeps it', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(3));
+      await rig.handler.stop();
+      await rig.engine.play();
+      await rig.advance(rig.handler.stopSessionDelay + _s(1));
+      expect(rig.engine.state.status, PlaybackStatus.playing);
+      expect(rig.state.processingState, svc.AudioProcessingState.ready);
     });
 
     test('dismissing the paused notification stops', () async {
@@ -516,6 +719,7 @@ void main() {
       await rig.play(_plain);
       await rig.handler.pause();
       await rig.handler.onNotificationDeleted();
+      await rig.advance(rig.handler.stopSessionDelay);
       expect(rig.state.processingState, svc.AudioProcessingState.idle);
     });
 

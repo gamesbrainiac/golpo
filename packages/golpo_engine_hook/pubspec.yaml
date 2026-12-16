@@ -1,0 +1,22 @@
+name: golpo_engine_hook
+description: >-
+  Android-only Flutter plugin that lets the Golpo app register its own
+  platform channels on every Flutter engine, including the one
+  audio_service starts without an activity (PLY-604).
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: me.nafiulis.golpo.engine_hook
+        pluginClass: EngineHookPlugin

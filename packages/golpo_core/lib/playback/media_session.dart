@@ -632,6 +632,101 @@ MediaSessionItem? mediaSessionItem(
   );
 }
 
+/// The book offered for media resumption: what the system media controls
+/// may keep after the app process ends (Android: the item of the media
+/// browser's "recent" root, which keeps a resume card in the shade and
+/// survives a reboot; PLY-604).
+final class MediaSessionResumeItem {
+  /// Creates an item.
+  const MediaSessionResumeItem({
+    required this.id,
+    required this.title,
+    required this.position,
+    required this.duration,
+    this.artist,
+    this.artwork,
+  });
+
+  /// The book id.
+  final String id;
+
+  /// The book title.
+  final String title;
+
+  /// The author, when known.
+  final String? artist;
+
+  /// The cover (or default artwork) URI, null when neither is available.
+  final Uri? artwork;
+
+  /// Where the book is, on the book timeline.
+  final Duration position;
+
+  /// The length of the book.
+  final Duration duration;
+
+  /// How much of the book was listened to, from 0 to 1 (the resume card's
+  /// progress).
+  double get progress {
+    if (duration <= Duration.zero) return 0;
+    return (position.inMicroseconds / duration.inMicroseconds).clamp(0.0, 1.0);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MediaSessionResumeItem &&
+      other.id == id &&
+      other.title == title &&
+      other.artist == artist &&
+      other.artwork == artwork &&
+      other.position == position &&
+      other.duration == duration;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, title, artist, artwork, position, duration);
+
+  @override
+  String toString() =>
+      'MediaSessionResumeItem($id, $title, $position of $duration)';
+}
+
+/// The book to offer for media resumption in [state], or null: only an
+/// open book that can be resumed (ready, playing, buffering or paused) and
+/// is not finished. Nothing while no book is loaded (never played, or the
+/// book was deleted), while it is loading, at its end, or in an error (a
+/// missing or broken file).
+MediaSessionResumeItem? mediaSessionResumeItem(
+  PlaybackState state, {
+  Uri? artwork,
+}) {
+  final book = state.book;
+  final id = state.bookId;
+  if (book == null || id == null) return null;
+  switch (state.status) {
+    case PlaybackStatus.ready:
+    case PlaybackStatus.playing:
+    case PlaybackStatus.buffering:
+    case PlaybackStatus.paused:
+      break;
+    case PlaybackStatus.idle:
+    case PlaybackStatus.loading:
+    case PlaybackStatus.completed:
+    case PlaybackStatus.error:
+      return null;
+  }
+  final total = state.total;
+  if (total > Duration.zero && state.position >= total) return null;
+  return MediaSessionResumeItem(
+    id: id,
+    title: book.title,
+    artist: book.author,
+    artwork: artwork,
+    position: state.position,
+    duration: total,
+  );
+}
+
 /// The state published for [state] at [now].
 MediaSessionState mediaSessionState(
   PlaybackState state, {

@@ -13,6 +13,8 @@ import io.flutter.plugin.common.MethodChannel
  * needs of its own: the Android 13 notification permission (task 2.7).
  * Channel `me.nafiulis.golpo/notification_permission`, methods `status` and
  * `request`, answering `granted`, `denied` or `notRequired` (before API 33).
+ * The channels that need no activity are registered on every engine by
+ * [GolpoApplication].
  */
 class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
@@ -22,8 +24,6 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler(::onCall)
-        SignInStore.register(flutterEngine.dartExecutor.binaryMessenger, this)
-        DocumentsChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
         SystemVolumeChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
         OutputSwitcherChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
         nearbyDevices = NearbyDevicesChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)

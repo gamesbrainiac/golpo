@@ -76,6 +76,8 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     this.coverExists = _fileExists,
     this.bookmarks = false,
     this.pressWindow = const Duration(milliseconds: 400),
+    this.resumeAttachWait = const Duration(seconds: 10),
+    this.stopSessionDelay = const Duration(milliseconds: 1500),
   });
 
   /// Which action set is published.
@@ -159,6 +161,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
       openLastPlayed: _openLastPlayed,
       pressWindow: pressWindow,
     );
+    if (!_firstAttach.isCompleted) _firstAttach.complete(controller);
   }
 
   /// Stops following the engine (the scope is going away). Publishes the
@@ -167,6 +170,8 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     final controller = _controller;
     if (controller == null) return;
     _controller = null;
+    _stopTimer?.cancel();
+    _stopTimer = null;
     _buttons?.dispose();
     _buttons = null;
     await controller.dispose();
@@ -207,16 +212,37 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   /// same way. Does nothing while detached. The app calls it after [attach]
   /// and after setting [openLastPlayed] and [addBookmark].
   Future<void> deliverPending() async {
+    var played = false;
     while (_pending.isNotEmpty) {
       final buttons = _buttons;
       if (buttons == null) return;
-      await buttons.press(_pending.removeAt(0));
+      final event = _pending.removeAt(0);
+      played = played || event == MediaButtonEvent.play;
+      await buttons.press(event);
     }
     if (_pendingBookmark && _controller != null) {
       _pendingBookmark = false;
       await _run(MediaSessionCommand.addBookmark);
     }
+    if (played && !_isPlayingOrStarting(engine?.state)) {
+      await onWakePlayFailed?.call();
+    }
   }
+
+  /// Called by [deliverPending] when a play press that woke the app left
+  /// nothing playing: the book the press meant is gone (deleted, finished,
+  /// a missing file), typically a press on the system's resume card, which
+  /// Android keeps after the book is gone and gives the app no way to
+  /// remove (PLY-604). The app shows a notice. Never called for a headset
+  /// hook press (it toggles after the press window).
+  Future<void> Function()? onWakePlayFailed;
+
+  static bool _isPlayingOrStarting(PlaybackState? s) => switch (s?.status) {
+    PlaybackStatus.playing ||
+    PlaybackStatus.buffering ||
+    PlaybackStatus.loading => true,
+    _ => false,
+  };
 
   bool _pendingBookmark = false;
 
@@ -291,13 +317,34 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   @override
   Future<void> skipToPrevious() => _run(MediaSessionCommand.previousChapter);
 
-  /// Saves, pauses and removes the notification (Android ends the service).
+  /// Pauses (saving the position) at once, then, [stopSessionDelay] later
+  /// and unless playback started again, ends the session: the notification
+  /// goes and Android ends the service.
+  ///
+  /// **Why the delay** (PLY-604). Hiding the paused card in Android's media
+  /// controls sends stop and removes the card a moment later (the hide
+  /// animation). Golpo is resumable, so a notification removed before that
+  /// turns the card into a resume card, which looked as if the hidden card
+  /// came back on its own. Ending the session after the system UI removed
+  /// the card leaves nothing to convert.
   @override
   Future<void> stop() async {
     final controller = _controller;
     if (controller == null) return super.stop();
-    await controller.stop();
+    final engine = controller.engine;
+    if (engine.state.isPlaying) await engine.pause();
+    _stopTimer?.cancel();
+    _stopTimer = clock.schedule(stopSessionDelay, () {
+      _stopTimer = null;
+      if (!identical(_controller, controller) || engine.state.isPlaying) return;
+      unawaited(controller.stop());
+    });
   }
+
+  /// How long [stop] waits before it ends the session.
+  final Duration stopSessionDelay;
+
+  Timer? _stopTimer;
 
   /// Swiped from recents: a playing book goes on with its notification; a
   /// paused one is saved and the service stops (spec: "Android notification
@@ -311,14 +358,100 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   @override
   Future<void> onNotificationDeleted() => stop();
 
-  /// No browse tree (Android Auto and car head units are deferred): the
-  /// default empty children stay.
+  /// Media resumption (Android, PLY-604): the "recent" root holds the book to
+  /// resume ([MediaSessionController.resumeItem]) as one playable item, or
+  /// nothing. Any other root is empty: no browse tree (Android Auto and car
+  /// head units are deferred).
+  ///
+  /// **Why.** When the app process ends (killed in the background, or after
+  /// a reboot), Android's system UI drops the media card of a dead session
+  /// unless the app is resumable: while the session is alive it binds this
+  /// service's media browser with the recent hint (audio_service answers
+  /// with the [svc.AudioService.recentRootId] root) and asks for its
+  /// children; an empty list ("No children found") means "cannot resume"
+  /// and the card goes with the process, whichever way the book was paused.
+  /// With an item the card becomes a resume card. Its play button binds the
+  /// service again (which starts a killed app without UI, see
+  /// [deliverPending]) and sends prepare and play: the same restore-after-
+  /// kill path as a press on the notification. After a reboot the system UI
+  /// asks again; the app restores the last book, then `AudioService.init`
+  /// hands the queued request over.
+  ///
+  /// A request that arrives before the first [attach] (a cold start by the
+  /// system UI) waits up to [resumeAttachWait] for the restore to attach
+  /// the engine; after [detach] there is nothing to offer.
   @override
   Future<List<svc.MediaItem>> getChildren(
     String parentMediaId, [
     Map<String, dynamic>? options,
-  ]) async => const [];
+  ]) async {
+    if (parentMediaId != svc.AudioService.recentRootId) return const [];
+    var controller = _controller;
+    if (controller == null && !_wasAttached) {
+      controller = await _firstAttach.future.timeout(
+        resumeAttachWait,
+        onTimeout: () => null,
+      );
+    }
+    final item = controller?.resumeItem;
+    if (item == null) return const [];
+    final artwork = item.artwork;
+    final share = shareArtwork;
+    final shared = artwork == null || share == null
+        ? artwork
+        : await share(artwork);
+    return [toResumeMediaItem(item, artwork: shared)];
+  }
+
+  /// Turns the item's `file:` artwork into a URI the system UI can read
+  /// (Android: a granted `content:` URI); null leaves the artwork as it is.
+  /// The resume card is drawn by the system UI, which cannot read Golpo's
+  /// private files.
+  Future<Uri?> Function(Uri artwork)? shareArtwork;
+
+  /// How long a recent-root request waits for the first [attach].
+  final Duration resumeAttachWait;
+
+  final Completer<MediaSessionController?> _firstAttach = Completer();
 }
+
+/// The description extra with the completion status (androidx
+/// `MediaConstants.DESCRIPTION_EXTRAS_KEY_COMPLETION_STATUS`); the system UI
+/// reads it with `getInt`, so it must stay a small int.
+const String completionStatusExtra = 'android.media.extra.PLAYBACK_STATUS';
+
+/// The description extra with the fraction listened, 0 to 1 (androidx
+/// `MediaConstants.DESCRIPTION_EXTRAS_KEY_COMPLETION_PERCENTAGE`), read with
+/// `getDouble`.
+const String completionPercentageExtra =
+    'androidx.media.MediaItem.Extras.COMPLETION_PERCENTAGE';
+
+/// [completionStatusExtra] values (androidx `MediaConstants`).
+const int completionStatusNotPlayed = 0;
+
+/// See [completionStatusNotPlayed].
+const int completionStatusPartiallyPlayed = 1;
+
+/// The audio_service browse item for the book to resume: playable, with the
+/// title, author, artwork ([artwork] when given, else the item's) and the
+/// completion extras the system UI uses for the resume card's progress bar.
+svc.MediaItem toResumeMediaItem(MediaSessionResumeItem item, {Uri? artwork}) =>
+    svc.MediaItem(
+      id: item.id,
+      title: item.title,
+      artist: item.artist,
+      artUri: artwork ?? item.artwork,
+      duration: item.duration,
+      playable: true,
+      displayTitle: item.title,
+      displaySubtitle: item.artist,
+      extras: {
+        completionStatusExtra: item.position > Duration.zero
+            ? completionStatusPartiallyPlayed
+            : completionStatusNotPlayed,
+        completionPercentageExtra: item.progress,
+      },
+    );
 
 /// The audio_service item for [item].
 svc.MediaItem toMediaItem(MediaSessionItem item) => svc.MediaItem(

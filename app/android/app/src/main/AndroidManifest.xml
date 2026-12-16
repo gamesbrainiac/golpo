@@ -19,7 +19,7 @@
 
     <application
         android:label="Golpo"
-        android:name="${applicationName}"
+        android:name=".GolpoApplication"
         android:icon="@mipmap/ic_launcher"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules">
@@ -66,6 +66,14 @@
                     android:host="callback"/>
             </intent-filter>
         </activity>
+        <!-- Covers and the default artwork for the system media controls
+             resume card (PLY-604): not exported; Golpo grants the system UI
+             read access to each URI it offers (ArtworkProvider.share). -->
+        <provider
+            android:name=".ArtworkProvider"
+            android:authorities="${applicationId}.artwork"
+            android:exported="false"
+            android:grantUriPermissions="true"/>
         <service
             android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"
