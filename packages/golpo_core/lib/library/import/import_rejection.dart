@@ -44,6 +44,13 @@ enum RejectionReason {
   /// place (design L1), so the file was not added.
   accessLost('Golpo could not keep access to this file'),
 
+  /// Golpo already keeps as many single-file permissions as the platform
+  /// allows (design L2); the folder entry point needs only one.
+  grantLimit(
+    'Golpo cannot keep access to more single files; '
+    'add their folder with "Folder" instead',
+  ),
+
   /// Any other failure while copying or saving the book.
   otherError('could not be imported');
 

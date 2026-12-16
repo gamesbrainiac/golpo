@@ -45,6 +45,14 @@ void main() {
     expect(grants.last.persistedAtMs, isNull);
   });
 
+  test('platformGrantLimit asks the platform and falls back to 128', () async {
+    answer = (_) => 512;
+    expect(await access.platformGrantLimit(), 512);
+    expect(calls.single.method, 'platformGrantLimit');
+    answer = (_) => throw PlatformException(code: 'other');
+    expect(await access.platformGrantLimit(), 128);
+  });
+
   test('takeGrant and releaseGrant pass the uri', () async {
     await access.takeGrant('content://a');
     await access.releaseGrant('content://a');

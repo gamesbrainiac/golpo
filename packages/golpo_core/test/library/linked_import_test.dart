@@ -180,6 +180,66 @@ void main() {
     expect(await env.grants(), isEmpty);
   });
 
+  test('the budget refuses the last picks and releases their grants', () async {
+    final sources = [for (var i = 1; i <= 5; i++) env.pick('b$i.mp3')];
+    // Limit 8, headroom 2: a budget of 6, one tree grant already held.
+    env.fake.seedGrant('content://docs/tree/folder');
+    final summary =
+        await ImportBatch(env.pipeline(), grantLimit: 8, headroom: 2).run([
+          for (final s in sources) ImportRequest(linkedSources: [s]),
+        ]);
+    expect(
+      [for (final e in summary.imported) e.title],
+      ['b1', 'b2', 'b3', 'b4', 'b5'],
+      reason: '${summary.rejected} ${summary.skipped}',
+    );
+    // 6 held (5 books + tree) is exactly the budget: a sixth file is refused.
+    final extra = env.pick('b6.mp3');
+    final second = await ImportBatch(env.pipeline(), grantLimit: 8, headroom: 2)
+        .run([
+          ImportRequest(linkedSources: [extra]),
+        ]);
+    expect(second.imported, isEmpty);
+    expect(second.rejected.single.reason, RejectionReason.grantLimit);
+    expect(await env.grants(), isNot(contains(extra.grantUri)));
+    expect(
+      await env.grants(),
+      containsAll([for (final s in sources) s.grantUri]),
+    );
+    expect(env.storageFiles(), isEmpty);
+  });
+
+  test('grantsOverBudget keeps the first picks and never refuses a book '
+      'grant', () {
+    final over = grantsOverBudget(
+      candidates: ['a', 'b', 'c', 'old'],
+      held: {'t', 'a', 'b', 'c', 'old'},
+      referenced: {'old'},
+      limit: 18,
+      headroom: 16,
+    );
+    // Budget 2; the tree and the book's grant hold 2 already, nothing left.
+    expect(over, {'a', 'b', 'c'});
+    expect(grantBudgetOf(128), 112);
+    expect(grantBudgetOf(512), 496);
+  });
+
+  test('start-up releases grants no book refers to, and only then', () async {
+    final kept = env.pick('kept.mp3');
+    await env.pipeline().import(ImportRequest(linkedSources: [kept]));
+    env.fake
+      ..addDocument(_uri('orphan.mp3'), displayName: 'orphan.mp3')
+      ..seedGrant(_uri('orphan.mp3'));
+    final pipeline = env.pipeline();
+    expect(await pipeline.releaseOrphanGrants(), isTrue);
+    expect(await env.grants(), {kept.grantUri});
+
+    env.fake.seedGrant(_uri('taken-by-import.mp3'));
+    await pipeline.grantsOverLimit(const [], 512);
+    expect(await pipeline.releaseOrphanGrants(), isFalse);
+    expect(await env.grants(), contains(_uri('taken-by-import.mp3')));
+  });
+
   test('a header that does not fit the display name is rejected', () async {
     final source = env.pick('wrong.m4b');
     final outcome = await env.pipeline().import(
