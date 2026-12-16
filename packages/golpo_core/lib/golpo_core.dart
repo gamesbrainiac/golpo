@@ -38,6 +38,7 @@ export 'library/import/import_summary.dart';
 export 'library/import/natural_sort.dart';
 export 'library/library_repository.dart';
 export 'library/library_sort.dart';
+export 'library/linked/document_access.dart';
 export 'library/metadata_fallbacks.dart';
 export 'library/metadata_reader.dart';
 export 'library/models.dart';

@@ -22,6 +22,7 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler(::onCall)
         SignInStore.register(flutterEngine.dartExecutor.binaryMessenger, this)
+        DocumentsChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
     }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {

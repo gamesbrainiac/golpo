@@ -1,0 +1,209 @@
+import '../import/folder_plan.dart';
+import 'document_access.dart';
+
+/// In-memory [DocumentAccess] for tests (pure Dart). Grants honour a
+/// configurable [grantLimit] and evict the oldest first, like Android.
+final class FakeDocumentAccess implements DocumentAccess {
+  FakeDocumentAccess({this.grantLimit = 512});
+
+  /// Most grants held at once; taking one more drops the oldest.
+  int grantLimit;
+
+  final Map<String, _Doc> _docs = {};
+  final List<DocumentGrant> _grants = [];
+  final Map<int, OpenedDocument> _open = {};
+  int _clock = 1;
+  int _nextHandle = 1;
+
+  /// Handles opened and not yet closed.
+  Set<int> get openHandles => _open.keys.toSet();
+
+  /// Adds a document. [parentTree] is the tree grant that covers it (for
+  /// tree children); a standalone document is covered by a grant on [uri].
+  void addDocument(
+    String uri, {
+    required String displayName,
+    int sizeBytes = 0,
+    int lastModifiedMs = 0,
+    String mimeType = 'audio/mpeg',
+    String? parentTree,
+    String? relativePath,
+    bool seekable = true,
+    int flags = 0,
+  }) {
+    _docs[uri] = _Doc(
+      displayName: displayName,
+      sizeBytes: sizeBytes,
+      lastModifiedMs: lastModifiedMs,
+      mimeType: mimeType,
+      parentTree: parentTree,
+      relativePath: relativePath ?? displayName,
+      seekable: seekable,
+      flags: flags,
+    );
+  }
+
+  /// Registers a tree (a folder document). Children are added with
+  /// [addDocument] and `parentTree: treeUri`.
+  void addTree(String treeUri) {
+    _docs[treeUri] = _Doc(
+      displayName: treeUri,
+      sizeBytes: 0,
+      lastModifiedMs: 0,
+      mimeType: 'vnd.android.document/directory',
+      parentTree: null,
+      relativePath: '',
+      seekable: false,
+      flags: 0,
+      isTree: true,
+    );
+  }
+
+  /// Simulates the document disappearing (deleted or moved).
+  void removeDocument(String uri) => _docs.remove(uri);
+
+  /// Simulates the system dropping the grant on [uri] without telling us.
+  void revoke(String uri) => _grants.removeWhere((g) => g.uri == uri);
+
+  /// Seeds a grant without existence checks (as a picker would have).
+  void seedGrant(String uri) => _grant(uri);
+
+  bool _covered(String uri) {
+    final doc = _docs[uri];
+    return _grants.any((g) => g.uri == uri || g.uri == doc?.parentTree);
+  }
+
+  void _grant(String uri) {
+    _grants.removeWhere((g) => g.uri == uri);
+    _grants.add(DocumentGrant(uri, persistedAtMs: _clock++));
+    while (_grants.length > grantLimit) {
+      _grants.removeAt(0);
+    }
+  }
+
+  @override
+  Future<List<DocumentGrant>> persistedGrants() async =>
+      List.unmodifiable(_grants);
+
+  @override
+  Future<void> takeGrant(String uri) async {
+    if (!_docs.containsKey(uri)) {
+      throw DocumentException(DocumentErrorKind.notFound, uri);
+    }
+    _grant(uri);
+  }
+
+  @override
+  Future<void> releaseGrant(String uri) async => revoke(uri);
+
+  @override
+  Future<List<DocumentStat>> stat(List<String> uris) async => [
+    for (final uri in uris) _stat(uri),
+  ];
+
+  DocumentStat _stat(String uri) {
+    final doc = _docs[uri];
+    if (!_covered(uri)) {
+      return DocumentStat.failed(uri, DocumentErrorKind.revoked);
+    }
+    if (doc == null) {
+      return DocumentStat.failed(uri, DocumentErrorKind.notFound);
+    }
+    return DocumentStat.ok(
+      uri: uri,
+      displayName: doc.displayName,
+      sizeBytes: doc.sizeBytes,
+      lastModifiedMs: doc.lastModifiedMs,
+      flags: doc.flags,
+      mimeType: doc.mimeType,
+    );
+  }
+
+  @override
+  Future<List<DocumentEntry>> listTree(
+    String treeUri, {
+    FolderImportLimits limits = const FolderImportLimits(),
+  }) async {
+    if (!_covered(treeUri)) {
+      throw DocumentException(DocumentErrorKind.revoked, treeUri);
+    }
+    if (!_docs.containsKey(treeUri)) {
+      throw DocumentException(DocumentErrorKind.notFound, treeUri);
+    }
+    final entries = <DocumentEntry>[
+      for (final MapEntry(:key, :value) in _docs.entries)
+        if (value.parentTree == treeUri)
+          DocumentEntry(
+            uri: key,
+            displayName: value.displayName,
+            relativePath: value.relativePath,
+            isDirectory: value.isTree,
+            sizeBytes: value.sizeBytes,
+            lastModifiedMs: value.lastModifiedMs,
+            mimeType: value.mimeType,
+          ),
+    ];
+    if (entries.length > limits.maxEntries) {
+      throw const DocumentException(
+        DocumentErrorKind.other,
+        'The folder has too many entries.',
+      );
+    }
+    for (final e in entries) {
+      if ('/'.allMatches(e.relativePath).length + 1 > limits.maxDepth + 1) {
+        throw const DocumentException(
+          DocumentErrorKind.other,
+          'The folder is nested too deeply.',
+        );
+      }
+    }
+    return entries;
+  }
+
+  @override
+  Future<OpenedDocument> open(String uri) async {
+    final doc = _docs[uri];
+    if (!_covered(uri)) {
+      throw DocumentException(DocumentErrorKind.revoked, uri);
+    }
+    if (doc == null) throw DocumentException(DocumentErrorKind.notFound, uri);
+    if (!doc.seekable) {
+      throw DocumentException(DocumentErrorKind.notSeekable, uri);
+    }
+    final handle = _nextHandle++;
+    final opened = OpenedDocument(
+      handle: handle,
+      fd: 100 + handle,
+      sizeBytes: doc.sizeBytes,
+    );
+    _open[handle] = opened;
+    return opened;
+  }
+
+  @override
+  Future<void> close(int handle) async => _open.remove(handle);
+}
+
+final class _Doc {
+  _Doc({
+    required this.displayName,
+    required this.sizeBytes,
+    required this.lastModifiedMs,
+    required this.mimeType,
+    required this.parentTree,
+    required this.relativePath,
+    required this.seekable,
+    required this.flags,
+    this.isTree = false,
+  });
+
+  final String displayName;
+  final int sizeBytes;
+  final int lastModifiedMs;
+  final String mimeType;
+  final String? parentTree;
+  final String relativePath;
+  final bool seekable;
+  final int flags;
+  final bool isTree;
+}
