@@ -217,6 +217,6 @@ sign. Allowed decisions: `direct` or `snapshot` (see sections 1 and 5). The date
 `tools/guardrails/gutenberg-policy-signoff.sh` checks these lines, and `make bundle-plugins`
 refuses to bundle while they are empty or invalid.
 
-Decision:
-Signed-off-by:
-Date:
+Decision: snapshot
+Signed-off-by: Nafiul Islam
+Date: 2026-12-16

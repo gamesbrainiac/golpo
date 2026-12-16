@@ -256,6 +256,22 @@ context: |
     (Android 16, One UI 8.0); a long press on the tester's headset opens the system
     assistant and never reaches Golpo.
 
+  Owner decisions on Project Gutenberg (2026-12-16), binding:
+  - The Gutenberg texts plugin is a demonstration of how a texts plugin is built, not a
+    plugin for real use ("this app can be a dummy app"). Its catalogue is downloaded ONCE
+    from Gutenberg's public-domain catalogue file, cut down, and shipped frozen inside the
+    plugin; it is never refreshed. There is no weekly job, no snapshot hosting and no
+    snapshot signing key. Search runs on the frozen catalogue and makes no request to
+    Gutenberg. Downloading the one text a listener chooses still requests that file from
+    Gutenberg. In the policy file this is the `snapshot` decision.
+  - The plugin's User-Agent contact is a placeholder, because the plugin is not shipped for
+    real use. Condition recorded by the lead: before Golpo is distributed to other people,
+    the Gutenberg plugin is either left out of that build or given a real contact address
+    and a fresh policy review.
+  - The owner told the lead in the session of 2026-12-16 to write the three sign-off lines
+    of `plugins/org.golpo.gutenberg/POLICY.md` on their behalf, once. The file's rule that
+    only the owner signs stays in force for every later re-review.
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports
