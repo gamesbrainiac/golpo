@@ -146,3 +146,11 @@ String _refusal(PluginUiState state) => switch (state) {
     "Golpo can't verify its list of blocked plugins yet",
   PluginUiEnabled() || PluginUiDisabled() => 'try again',
 };
+
+/// The title of the state shown when the plugin host could not start; the
+/// reason follows it in plain words (design W9).
+const pluginsCouldNotStartTitle = 'Plugins could not start';
+
+/// Under the reason: the rest of the app is not affected.
+const pluginsCouldNotStartHint =
+    'The library, the player and the rest of Settings still work.';

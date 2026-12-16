@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
-import 'package:golpo/features/plugins/list/plugin_list_screen.dart'
-    show isPluginHostNotWired;
+import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -120,7 +119,7 @@ class _PluginAccountCardState extends ConsumerState<PluginAccountCard> {
       );
     } else if (account.hasError) {
       body = _ReadFailed(
-        notWired: isPluginHostNotWired(account.error!),
+        unavailable: pluginHostUnavailableReason(account.error!) != null,
         onRetry: () => ref.invalidate(pluginAccountProvider(widget.pluginId)),
       );
     } else {
@@ -149,9 +148,9 @@ class _PluginAccountCardState extends ConsumerState<PluginAccountCard> {
 }
 
 class _ReadFailed extends StatelessWidget {
-  const _ReadFailed({required this.notWired, required this.onRetry});
+  const _ReadFailed({required this.unavailable, required this.onRetry});
 
-  final bool notWired;
+  final bool unavailable;
   final VoidCallback onRetry;
 
   @override
@@ -162,20 +161,20 @@ class _ReadFailed extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          notWired
-              ? 'Accounts are not available yet.'
-              : "Couldn't read the account.",
+          unavailable ? accountsUnavailableText : "Couldn't read the account.",
           style: theme.textTheme.bodyLarge,
         ),
-        const SizedBox(height: GolpoSpacing.md),
-        OutlinedButton(
-          key: accountRetryKey,
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(_minTarget, _minTarget),
+        if (!unavailable) ...[
+          const SizedBox(height: GolpoSpacing.md),
+          OutlinedButton(
+            key: accountRetryKey,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(_minTarget, _minTarget),
+            ),
+            onPressed: onRetry,
+            child: const Text(retryLabel),
           ),
-          onPressed: onRetry,
-          child: const Text(retryLabel),
-        ),
+        ],
       ],
     );
   }

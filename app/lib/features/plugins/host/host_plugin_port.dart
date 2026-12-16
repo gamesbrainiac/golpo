@@ -1,0 +1,355 @@
+/// The Plugins screens' ports over the app's plugin host (task 8.6 of
+/// add-plugin-runtime; design W9).
+///
+/// [HostPluginPort] implements both [PluginHostPort] and
+/// [PluginSettingsPort] over a started `PluginHost`. The screens never wait
+/// for the host themselves: [DeferredPluginHostPort] and
+/// [DeferredPluginSettingsPort] wrap the handle future of
+/// `pluginHostProvider`, so
+///
+/// * while the host starts, every read simply has not answered yet (the
+///   providers stay loading and the screens show their loading state);
+/// * when the host could not start, every read fails with
+///   [PluginHostUnavailableError] carrying the reason, which the screens
+///   show as "Plugins could not start" (no retry loop: the start is not
+///   repeated);
+/// * change streams of an unavailable host are empty.
+library;
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/misc.dart' show ProviderException;
+import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
+import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:path/path.dart' as p;
+
+/// The plugin host could not start; [reason] is the plain-words reason the
+/// Plugins screen shows.
+final class PluginHostUnavailableError implements Exception {
+  const PluginHostUnavailableError(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'PluginHostUnavailableError($reason)';
+}
+
+/// The reason in [error] when it says the plugin host could not start
+/// (directly or wrapped by Riverpod), else null.
+String? pluginHostUnavailableReason(Object error) {
+  if (error is PluginHostUnavailableError) return error.reason;
+  if (error is ProviderException) {
+    final inner = error.exception;
+    if (inner is PluginHostUnavailableError) return inner.reason;
+  }
+  return null;
+}
+
+/// The ports over a started [host].
+final class HostPluginPort implements PluginHostPort, PluginSettingsPort {
+  HostPluginPort(this.host, {bool? storeSafe})
+    : storeSafe = storeSafe ?? golpoStoreSafe;
+
+  final PluginHost host;
+
+  @override
+  final bool storeSafe;
+
+  final _alerts = StreamController<void>.broadcast();
+
+  // -------------------------------------------------------------------------
+  // Plugins.
+
+  @override
+  Stream<void> get pluginChanges =>
+      _merge([host.state.changes, host.scheduler.suspensionChanges]);
+
+  @override
+  Future<List<PluginInstallInfo>> installedPlugins() async {
+    final layout = host.state.layout;
+    return [
+      for (final plugin in await host.installed.all())
+        PluginInstallInfo(
+          pluginId: plugin.pluginId,
+          name: plugin.manifest.name,
+          version: plugin.version,
+          trust: switch (plugin.trust) {
+            TrustLevel.firstParty => PluginTrust.firstParty,
+            TrustLevel.unverified => PluginTrust.unverified,
+          },
+          publisher: plugin.manifest.author.name,
+          signerKeyId: plugin.signerKeyId,
+          capabilities: plugin.manifest.capabilities.toSet(),
+          iconPath: plugin.manifest.icon == null
+              ? null
+              : p.join(
+                  plugin.directory(layout).path,
+                  plugin.manifest.icon!.file,
+                ),
+          networkDomains: plugin.manifest.permissions.network,
+          signInDomains: plugin.manifest.permissions.signInDomains,
+          usesSecureStorage: plugin.manifest.permissions.secureStorage,
+          settings: plugin.manifest.settings,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<PluginStatus>> statuses() async => host.state.all();
+
+  @override
+  Future<EnableOutcome> enable(String pluginId) => host.state.enable(pluginId);
+
+  @override
+  Future<DisableOutcome> disable(String pluginId) =>
+      host.state.disable(pluginId);
+
+  @override
+  Future<RemoveOutcome> remove(String pluginId) => host.remove(pluginId);
+
+  // -------------------------------------------------------------------------
+  // Accounts and credit alerts.
+
+  @override
+  Stream<PluginAccountChange> get accountChanges => host.accounts.changes;
+
+  @override
+  Future<PluginAccountSnapshot> account(String pluginId) =>
+      host.accounts.account(pluginId);
+
+  @override
+  Future<GatewayResult<PluginAccountSnapshot>> refreshAccount(
+    String pluginId,
+  ) => host.accounts.refresh(pluginId);
+
+  /// Fires after an alert is raised (the ledger's stream, which also reports
+  /// an acknowledgement but only after it is stored) and after one is
+  /// acknowledged here.
+  @override
+  Stream<void> get creditAlertChanges =>
+      _merge([host.creditLedger.changes, _alerts.stream]);
+
+  @override
+  Future<List<CreditAlert>> creditAlerts({
+    String? pluginId,
+    bool includeAcknowledged = false,
+  }) => host.creditLedger.alerts(
+    pluginId: pluginId,
+    includeAcknowledged: includeAcknowledged,
+  );
+
+  @override
+  Future<bool> acknowledgeCreditAlert(int id) async {
+    final done = await host.creditLedger.acknowledge(id);
+    if (done && !_alerts.isClosed) _alerts.add(null);
+    return done;
+  }
+
+  // -------------------------------------------------------------------------
+  // Built-in plugins.
+
+  @override
+  Future<List<BundledPluginPackage>> bundledPackages() =>
+      host.catalog.packages();
+
+  @override
+  Future<Set<String>> seededBundledIds() => host.seeds.all();
+
+  @override
+  Future<BundledSeedReport> restoreBuiltIns() => host.restoreBuiltIns();
+
+  // -------------------------------------------------------------------------
+  // Settings.
+
+  @override
+  Stream<void> settingsChanges(String pluginId) =>
+      host.settings.changes(pluginId);
+
+  @override
+  Future<Map<String, Object?>> readSettings(String pluginId) =>
+      host.settings.valuesFor(pluginId);
+
+  @override
+  Future<SettingWriteStatus> writeSetting(
+    String pluginId,
+    String key,
+    Object value,
+  ) async {
+    if (host.state.manifestOf(pluginId) == null) {
+      return SettingWriteStatus.notInstalled;
+    }
+    try {
+      await host.settings.set(pluginId, key, value);
+      return SettingWriteStatus.saved;
+    } on PluginSettingRejected {
+      return SettingWriteStatus.rejected;
+    }
+  }
+
+  @override
+  Future<SettingWriteStatus> resetSetting(String pluginId, String key) async {
+    if (host.state.manifestOf(pluginId) == null) {
+      return SettingWriteStatus.notInstalled;
+    }
+    try {
+      await host.settings.reset(pluginId, key);
+      return SettingWriteStatus.saved;
+    } on PluginSettingRejected {
+      return SettingWriteStatus.rejected;
+    }
+  }
+}
+
+/// A broadcast stream of one event per event of any of [sources], each
+/// source listened to only while the merged stream has a listener.
+Stream<void> _merge(List<Stream<Object?>> sources) {
+  return Stream<void>.multi((controller) {
+    final subscriptions = [
+      for (final source in sources) source.listen((_) => controller.add(null)),
+    ];
+    controller.onCancel = () async {
+      for (final s in subscriptions) {
+        await s.cancel();
+      }
+    };
+  }, isBroadcast: true);
+}
+
+/// Waits for the host handle and delegates to a [HostPluginPort], or fails
+/// every read with [PluginHostUnavailableError].
+Future<HostPluginPort> _ready(Future<PluginHostHandle> handle) async {
+  return switch (await handle) {
+    PluginHostReady(:final host) => HostPluginPort(host),
+    PluginHostUnavailable(:final reason) => throw PluginHostUnavailableError(
+      reason,
+    ),
+  };
+}
+
+Stream<T> _afterReady<T>(
+  Future<HostPluginPort> port,
+  Stream<T> Function(HostPluginPort port) stream,
+) async* {
+  final HostPluginPort ready;
+  try {
+    ready = await port;
+  } on PluginHostUnavailableError {
+    return;
+  }
+  yield* stream(ready);
+}
+
+/// [PluginHostPort] over the host handle of `pluginHostProvider`.
+final class DeferredPluginHostPort implements PluginHostPort {
+  DeferredPluginHostPort(Future<PluginHostHandle> handle, {bool? storeSafe})
+    : _port = _ready(handle),
+      storeSafe = storeSafe ?? golpoStoreSafe {
+    // A failed start is reported to each reader; the future itself must not
+    // end as an unhandled error when nobody reads it.
+    unawaited(_port.then<void>((_) {}, onError: (Object _) {}));
+  }
+
+  final Future<HostPluginPort> _port;
+
+  @override
+  final bool storeSafe;
+
+  Future<T> _use<T>(Future<T> Function(HostPluginPort port) body) async =>
+      body(await _port);
+
+  @override
+  Stream<void> get pluginChanges =>
+      _afterReady(_port, (port) => port.pluginChanges);
+
+  @override
+  Future<List<PluginInstallInfo>> installedPlugins() =>
+      _use((p) => p.installedPlugins());
+
+  @override
+  Future<List<PluginStatus>> statuses() => _use((p) => p.statuses());
+
+  @override
+  Stream<PluginAccountChange> get accountChanges =>
+      _afterReady(_port, (port) => port.accountChanges);
+
+  @override
+  Future<PluginAccountSnapshot> account(String pluginId) =>
+      _use((p) => p.account(pluginId));
+
+  @override
+  Future<GatewayResult<PluginAccountSnapshot>> refreshAccount(
+    String pluginId,
+  ) => _use((p) => p.refreshAccount(pluginId));
+
+  @override
+  Stream<void> get creditAlertChanges =>
+      _afterReady(_port, (port) => port.creditAlertChanges);
+
+  @override
+  Future<List<CreditAlert>> creditAlerts({
+    String? pluginId,
+    bool includeAcknowledged = false,
+  }) => _use(
+    (p) => p.creditAlerts(
+      pluginId: pluginId,
+      includeAcknowledged: includeAcknowledged,
+    ),
+  );
+
+  @override
+  Future<bool> acknowledgeCreditAlert(int id) =>
+      _use((p) => p.acknowledgeCreditAlert(id));
+
+  @override
+  Future<List<BundledPluginPackage>> bundledPackages() =>
+      _use((p) => p.bundledPackages());
+
+  @override
+  Future<Set<String>> seededBundledIds() => _use((p) => p.seededBundledIds());
+
+  @override
+  Future<BundledSeedReport> restoreBuiltIns() =>
+      _use((p) => p.restoreBuiltIns());
+
+  @override
+  Future<EnableOutcome> enable(String pluginId) =>
+      _use((p) => p.enable(pluginId));
+
+  @override
+  Future<DisableOutcome> disable(String pluginId) =>
+      _use((p) => p.disable(pluginId));
+
+  @override
+  Future<RemoveOutcome> remove(String pluginId) =>
+      _use((p) => p.remove(pluginId));
+}
+
+/// [PluginSettingsPort] over the host handle of `pluginHostProvider`.
+final class DeferredPluginSettingsPort implements PluginSettingsPort {
+  DeferredPluginSettingsPort(Future<PluginHostHandle> handle)
+    : _port = _ready(handle) {
+    unawaited(_port.then<void>((_) {}, onError: (Object _) {}));
+  }
+
+  final Future<HostPluginPort> _port;
+
+  @override
+  Stream<void> settingsChanges(String pluginId) =>
+      _afterReady(_port, (port) => port.settingsChanges(pluginId));
+
+  @override
+  Future<Map<String, Object?>> readSettings(String pluginId) async =>
+      (await _port).readSettings(pluginId);
+
+  @override
+  Future<SettingWriteStatus> writeSetting(
+    String pluginId,
+    String key,
+    Object value,
+  ) async => (await _port).writeSetting(pluginId, key, value);
+
+  @override
+  Future<SettingWriteStatus> resetSetting(String pluginId, String key) async =>
+      (await _port).resetSetting(pluginId, key);
+}

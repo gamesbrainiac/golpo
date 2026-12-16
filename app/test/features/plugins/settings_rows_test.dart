@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_text.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
@@ -415,27 +416,35 @@ void main() {
       expect(find.byKey(settingRowKey('region')), findsOneWidget);
     });
 
-    testWidgets('an unwired port shows the error, not a crash', (tester) async {
-      final host = _Host(
-        PluginInstallInfo(
-          pluginId: 'a',
-          name: 'Mock Store',
-          version: '1.0.0',
-          trust: PluginTrust.firstParty,
-          publisher: 'Acme',
-          capabilities: const {PluginCapability.search},
-          settings: _all,
-        ),
-        const PluginEnabled(),
-      );
-      await pumpGolpoApp(
-        tester,
-        location: pluginDetailLocation('a'),
-        overrides: [pluginHostPortProvider.overrideWithValue(host)],
-      );
-      await _scrollTo(tester, find.byKey(settingsErrorKey));
-      expect(find.byKey(settingsErrorKey), findsOneWidget);
-    });
+    testWidgets(
+      'a port whose host could not start shows the error, not a crash',
+      (tester) async {
+        final host = _Host(
+          PluginInstallInfo(
+            pluginId: 'a',
+            name: 'Mock Store',
+            version: '1.0.0',
+            trust: PluginTrust.firstParty,
+            publisher: 'Acme',
+            capabilities: const {PluginCapability.search},
+            settings: _all,
+          ),
+          const PluginEnabled(),
+        );
+        await pumpGolpoApp(
+          tester,
+          location: pluginDetailLocation('a'),
+          overrides: [
+            pluginHostPortProvider.overrideWithValue(host),
+            pluginHostProvider.overrideWith(
+              (ref) async => const PluginHostUnavailable('No keys'),
+            ),
+          ],
+        );
+        await _scrollTo(tester, find.byKey(settingsErrorKey));
+        expect(find.byKey(settingsErrorKey), findsOneWidget);
+      },
+    );
   });
 
   group('boolean', () {

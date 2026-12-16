@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/plugins/host/host_plugin_port.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 
 /// What the store said to a settings write.
 enum SettingWriteStatus {
@@ -17,7 +19,7 @@ enum SettingWriteStatus {
 /// A separate port (rather than members of `PluginHostPort`) so the screens
 /// that do not touch settings need no change. The declared schema is not
 /// here: it comes with the install record (`PluginInstallInfo.settings`).
-/// The production adapter, written with the composition root, supplies:
+/// The production adapter (`HostPluginPort`) supplies:
 ///
 /// * [readSettings]: the raw stored values from `PluginSettingsStore.valuesFor`
 ///   (the screen applies the declared-type and default rules itself, the same
@@ -50,13 +52,8 @@ abstract interface class PluginSettingsPort {
   Future<SettingWriteStatus> resetSetting(String pluginId, String key);
 }
 
-/// The settings port. Like the host port it is supplied by the composition
-/// root and throws until then; the settings section only reads it when the
-/// plugin declares settings.
+/// The settings port: [DeferredPluginSettingsPort] over `pluginHostProvider`
+/// (design W9). Tests override it with a fake.
 final pluginSettingsPortProvider = Provider<PluginSettingsPort>(
-  (ref) => throw UnimplementedError(
-    'The plugin settings are not wired into the app yet: override '
-    'pluginSettingsPortProvider with a PluginSettingsPort at the '
-    'composition root.',
-  ),
+  (ref) => DeferredPluginSettingsPort(ref.watch(pluginHostProvider.future)),
 );

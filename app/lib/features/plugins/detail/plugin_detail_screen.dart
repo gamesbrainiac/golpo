@@ -8,6 +8,7 @@ import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/detail/plugin_remove_dialog.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_text.dart';
+import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
@@ -296,7 +297,7 @@ class _LoadError extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    final notWired = isPluginHostNotWired(error);
+    final unavailable = pluginHostUnavailableReason(error);
     return SingleChildScrollView(
       key: detailErrorKey,
       child: Padding(
@@ -314,8 +315,8 @@ class _LoadError extends StatelessWidget {
             Semantics(
               header: true,
               child: Text(
-                notWired
-                    ? 'Plugins are not available yet'
+                unavailable != null
+                    ? pluginsCouldNotStartTitle
                     : "Couldn't load this plugin",
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge,
@@ -323,21 +324,21 @@ class _LoadError extends StatelessWidget {
             ),
             const SizedBox(height: GolpoSpacing.md),
             Text(
-              notWired
-                  ? 'They will be available in a later update.'
-                  : 'Something went wrong reading your plugins.',
+              unavailable ?? 'Something went wrong reading your plugins.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
             ),
-            const SizedBox(height: GolpoSpacing.xxl),
-            FilledButton(
-              key: detailRetryKey,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(_minTarget, _minTarget),
+            if (unavailable == null) ...[
+              const SizedBox(height: GolpoSpacing.xxl),
+              FilledButton(
+                key: detailRetryKey,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(_minTarget, _minTarget),
+                ),
+                onPressed: onRetry,
+                child: const Text(retryLabel),
               ),
-              onPressed: onRetry,
-              child: const Text(retryLabel),
-            ),
+            ],
           ],
         ),
       ),

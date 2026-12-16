@@ -28,6 +28,6 @@ void main() {
         'Built-in plugins are not signed for release',
       );
       await theLibraryTabStillListsTheBook(tester, 'Dune');
-    }, tags: ['wip']);
+    });
   });
 }
