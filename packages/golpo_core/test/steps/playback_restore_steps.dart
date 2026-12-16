@@ -34,7 +34,28 @@ Future<RestoreOutcome> _restore(ScenarioContext ctx) async {
   return outcome;
 }
 
-/// Registers the PLY-208 steps.
+/// The Android media session of [world]'s engine, started.
+MediaSessionController _androidSession(PlaybackWorld world) =>
+    MediaSessionController(
+      engine: world.engine,
+      port: FakeMediaSessionPort(),
+      clock: world.clock,
+      options: const MediaSessionOptions(
+        platform: MediaSessionPlatform.android,
+      ),
+    )..start();
+
+/// What the system media controls ask a process the system UI started
+/// without UI (PLY-604): the app restores the last book, attaches the media
+/// session, and the session answers with its resume item.
+Future<MediaSessionController> _coldStartSession(ScenarioContext ctx) async {
+  await _restore(ctx);
+  final session = _androidSession(PlaybackWorld.of(ctx));
+  ctx.state['offered'] = session.resumeItem;
+  return session;
+}
+
+/// Registers the PLY-208 and PLY-604 steps.
 void registerPlaybackRestoreSteps(StepRegistry registry) {
   registry
     ..given('Android and the process was killed while paused at 10:00', (
@@ -132,5 +153,90 @@ void registerPlaybackRestoreSteps(StepRegistry registry) {
       await world.advance(const Duration(minutes: 20));
       expect(world.state.status, PlaybackStatus.playing);
       expect(ctx.state['sleepTimerFired'], isNull);
+    })
+    ..given('Android and the book was paused at 10:00, in the app or from the '
+        'notification', (ctx, args) async {
+      final world = PlaybackWorld.of(ctx)..ensureBook();
+      await world.seek(const Duration(minutes: 10));
+      final session = _androidSession(world);
+      // From the notification: the platform's pause reaches the session.
+      await world.play();
+      await session.handle(MediaSessionCommand.pause);
+      await pumpEventQueue();
+      final fromNotification = session.resumeItem;
+      // In the app: the player calls the engine directly.
+      await world.play();
+      await world.pause();
+      final inApp = session.resumeItem;
+      expect(fromNotification, isNotNull);
+      expect(inApp, fromNotification);
+      expect(inApp!.position, const Duration(minutes: 10));
+      await session.dispose();
+    })
+    ..when('the app process ends', (ctx, args) async {
+      _kill(ctx);
+      ctx.state['session'] = await _coldStartSession(ctx);
+    })
+    ..then('the system media controls still offer the book at 10:00, and their '
+        'play button resumes it without opening the app', (ctx, args) async {
+      final world = PlaybackWorld.of(ctx);
+      final offered = ctx.state['offered'] as MediaSessionResumeItem?;
+      expect(offered, isNotNull);
+      expect(offered!.id, PlaybackWorld.bookId);
+      expect(offered.position, const Duration(minutes: 10));
+      expect(offered.progress, closeTo(10 / 60, 0.001));
+      // The resume card's play reaches the handler as play, through the
+      // same button policy as the notification's play after a kill.
+      final session = ctx.state['session']! as MediaSessionController;
+      final buttons = MediaButtonController(
+        controller: session,
+        clock: world.clock,
+      );
+      await buttons.press(MediaButtonEvent.play);
+      await pumpEventQueue();
+      expect(world.state.status, PlaybackStatus.playing);
+      expect(world.state.position, const Duration(minutes: 10));
+      buttons.dispose();
+      await session.dispose();
+    })
+    ..given('Android and the last played book was finished or deleted', (
+      ctx,
+      args,
+    ) async {
+      final world = PlaybackWorld.of(ctx)..ensureBook();
+      await world.seek(const Duration(minutes: 10));
+      await world.play();
+      await world.pause();
+      final session = _androidSession(world);
+      expect(session.resumeItem, isNotNull);
+      // Deleted while loaded: the engine unloads the book.
+      await world.engine.unload(PlaybackWorld.bookId);
+      await pumpEventQueue();
+      ctx.state['offeredAfterDelete'] = session.resumeItem;
+      // Finished: played to the end.
+      await world.engine.load(PlaybackWorld.bookId);
+      await world.engine.seek(
+        const Duration(hours: 1) - const Duration(seconds: 2),
+      );
+      await world.engine.play();
+      await world.advance(const Duration(seconds: 4));
+      expect(world.state.status, PlaybackStatus.completed);
+      ctx.state['offeredWhenFinished'] = session.resumeItem;
+      await session.dispose();
+      // Home before the kill: the app saves (and flushes) on leaving.
+      await world.engine.onAppPaused();
+    })
+    ..when('the system asks which media to offer after the process ended', (
+      ctx,
+      args,
+    ) async {
+      _kill(ctx);
+      final session = await _coldStartSession(ctx);
+      await session.dispose();
+    })
+    ..then('Golpo offers no book', (ctx, args) async {
+      expect(ctx.state['offeredAfterDelete'], isNull);
+      expect(ctx.state['offeredWhenFinished'], isNull);
+      expect(ctx.state['offered'], isNull);
     });
 }

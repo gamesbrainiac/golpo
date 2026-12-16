@@ -481,6 +481,119 @@ void main() {
     });
   });
 
+  // PLY-604: Android's system UI keeps a resume card for a dead session only
+  // when the media browser's recent root has a playable child; an empty one
+  // dropped the card at process death whichever way the book was paused.
+  group('media resumption: the recent root', () {
+    Future<List<svc.MediaItem>> recent(_Rig rig) =>
+        rig.handler.getChildren(svc.AudioService.recentRootId);
+
+    test('a book paused in the app is offered with its progress', () async {
+      rig = _Rig();
+      await rig.play(_chaptered, at: _m(6));
+      await rig.engine.pause();
+      await pumpEventQueue();
+      final children = await recent(rig);
+      expect(children, hasLength(1));
+      final item = children.single;
+      expect(item.id, _chaptered);
+      expect(item.title, 'Title $_chaptered');
+      expect(item.artist, 'Author $_chaptered');
+      expect(item.artUri, Uri.file(_cover));
+      expect(item.playable, isTrue);
+      expect(item.duration, _m(30));
+      expect(item.extras, {
+        completionStatusExtra: completionStatusPartiallyPlayed,
+        completionPercentageExtra: closeTo(0.2, 0.001),
+      });
+    });
+
+    test('a book paused from the notification is offered the same '
+        'way', () async {
+      rig = _Rig();
+      await rig.play(_chaptered, at: _m(6));
+      await rig.handler.pause();
+      await pumpEventQueue();
+      final fromNotification = await recent(rig);
+      final inApp = _Rig();
+      addTearDown(inApp.dispose);
+      await inApp.play(_chaptered, at: _m(6));
+      await inApp.engine.pause();
+      await pumpEventQueue();
+      expect(fromNotification, await recent(inApp));
+      expect(fromNotification, hasLength(1));
+    });
+
+    test('a loaded book that was never played is offered as not '
+        'played', () async {
+      rig = _Rig();
+      await rig.load(_plain);
+      final children = await recent(rig);
+      expect(children.single.extras, {
+        completionStatusExtra: completionStatusNotPlayed,
+        completionPercentageExtra: 0.0,
+      });
+    });
+
+    test('nothing when no book is loaded', () async {
+      rig = _Rig();
+      await rig.handler.attach(rig.engine);
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('nothing after the playing book was deleted', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(3));
+      await rig.engine.pause();
+      await rig.engine.unload(_plain);
+      await pumpEventQueue();
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('nothing when a file of the book is missing', () async {
+      rig = _Rig();
+      await rig.play(_broken, at: _m(10) - _s(2));
+      await rig.advance(_s(4));
+      expect(rig.engine.state.status, PlaybackStatus.error);
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('nothing when the book is finished', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: const Duration(hours: 1) - _s(2));
+      await rig.advance(_s(4));
+      expect(rig.engine.state.status, PlaybackStatus.completed);
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('a request from a cold start waits for the restore to '
+        'attach', () async {
+      rig = _Rig();
+      await rig.engine.load(_plain);
+      await rig.engine.seek(_m(5));
+      final pending = recent(rig);
+      await pumpEventQueue();
+      await rig.handler.attach(rig.engine);
+      expect((await pending).single.id, _plain);
+    });
+
+    test('nothing after detach', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(3));
+      await rig.handler.detach();
+      expect(await recent(rig), isEmpty);
+    });
+
+    test('the browsable root stays empty', () async {
+      rig = _Rig();
+      await rig.play(_plain, at: _m(3));
+      expect(
+        await rig.handler.getChildren(svc.AudioService.browsableRootId),
+        isEmpty,
+      );
+    });
+  });
+
   group('service lifecycle', () {
     test('playing keeps the service in the foreground; paused leaves the '
         'notification', () async {

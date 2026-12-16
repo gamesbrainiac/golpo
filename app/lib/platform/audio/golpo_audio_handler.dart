@@ -76,6 +76,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     this.coverExists = _fileExists,
     this.bookmarks = false,
     this.pressWindow = const Duration(milliseconds: 400),
+    this.resumeAttachWait = const Duration(seconds: 10),
   });
 
   /// Which action set is published.
@@ -159,6 +160,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
       openLastPlayed: _openLastPlayed,
       pressWindow: pressWindow,
     );
+    if (!_firstAttach.isCompleted) _firstAttach.complete(controller);
   }
 
   /// Stops following the engine (the scope is going away). Publishes the
@@ -311,14 +313,87 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   @override
   Future<void> onNotificationDeleted() => stop();
 
-  /// No browse tree (Android Auto and car head units are deferred): the
-  /// default empty children stay.
+  /// Media resumption (Android, PLY-604): the "recent" root holds the book to
+  /// resume ([MediaSessionController.resumeItem]) as one playable item, or
+  /// nothing. Any other root is empty: no browse tree (Android Auto and car
+  /// head units are deferred).
+  ///
+  /// **Why.** When the app process ends (killed in the background, or after
+  /// a reboot), Android's system UI drops the media card of a dead session
+  /// unless the app is resumable: while the session is alive it binds this
+  /// service's media browser with the recent hint (audio_service answers
+  /// with the [svc.AudioService.recentRootId] root) and asks for its
+  /// children; an empty list ("No children found") means "cannot resume"
+  /// and the card goes with the process, whichever way the book was paused.
+  /// With an item the card becomes a resume card. Its play button binds the
+  /// service again (which starts a killed app without UI, see
+  /// [deliverPending]) and sends prepare and play: the same restore-after-
+  /// kill path as a press on the notification. After a reboot the system UI
+  /// asks again; the app restores the last book, then `AudioService.init`
+  /// hands the queued request over.
+  ///
+  /// A request that arrives before the first [attach] (a cold start by the
+  /// system UI) waits up to [resumeAttachWait] for the restore to attach
+  /// the engine; after [detach] there is nothing to offer.
   @override
   Future<List<svc.MediaItem>> getChildren(
     String parentMediaId, [
     Map<String, dynamic>? options,
-  ]) async => const [];
+  ]) async {
+    if (parentMediaId != svc.AudioService.recentRootId) return const [];
+    var controller = _controller;
+    if (controller == null && !_wasAttached) {
+      controller = await _firstAttach.future.timeout(
+        resumeAttachWait,
+        onTimeout: () => null,
+      );
+    }
+    final item = controller?.resumeItem;
+    return item == null ? const [] : [toResumeMediaItem(item)];
+  }
+
+  /// How long a recent-root request waits for the first [attach].
+  final Duration resumeAttachWait;
+
+  final Completer<MediaSessionController?> _firstAttach = Completer();
 }
+
+/// The description extra with the completion status (androidx
+/// `MediaConstants.DESCRIPTION_EXTRAS_KEY_COMPLETION_STATUS`); the system UI
+/// reads it with `getInt`, so it must stay a small int.
+const String completionStatusExtra = 'android.media.extra.PLAYBACK_STATUS';
+
+/// The description extra with the fraction listened, 0 to 1 (androidx
+/// `MediaConstants.DESCRIPTION_EXTRAS_KEY_COMPLETION_PERCENTAGE`), read with
+/// `getDouble`.
+const String completionPercentageExtra =
+    'androidx.media.MediaItem.Extras.COMPLETION_PERCENTAGE';
+
+/// [completionStatusExtra] values (androidx `MediaConstants`).
+const int completionStatusNotPlayed = 0;
+
+/// See [completionStatusNotPlayed].
+const int completionStatusPartiallyPlayed = 1;
+
+/// The audio_service browse item for the book to resume: playable, with the
+/// title, author, artwork and the completion extras the system UI uses for
+/// the resume card's progress bar.
+svc.MediaItem toResumeMediaItem(MediaSessionResumeItem item) => svc.MediaItem(
+  id: item.id,
+  title: item.title,
+  artist: item.artist,
+  artUri: item.artwork,
+  duration: item.duration,
+  playable: true,
+  displayTitle: item.title,
+  displaySubtitle: item.artist,
+  extras: {
+    completionStatusExtra: item.position > Duration.zero
+        ? completionStatusPartiallyPlayed
+        : completionStatusNotPlayed,
+    completionPercentageExtra: item.progress,
+  },
+);
 
 /// The audio_service item for [item].
 svc.MediaItem toMediaItem(MediaSessionItem item) => svc.MediaItem(
