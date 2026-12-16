@@ -300,6 +300,7 @@ agents:
   plg-810: { model: sonnet, role: builder }
   ply-704: { model: sonnet, role: builder }
   plg-811: { model: sonnet, role: builder }
+  ply-718: { model: sonnet, role: builder }
 ---
 
 # Golpo
