@@ -34,6 +34,7 @@ const exampleHosts = [
   'cdn.example.net',
   'librivox.org',
   'gutenberg.org',
+  'openlibrary.org',
 ];
 
 /// A server context presenting the TEST ONLY leaf [name]: `example` (the

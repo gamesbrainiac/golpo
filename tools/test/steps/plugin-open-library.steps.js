@@ -30,10 +30,10 @@ import { OFFLINE_ENV, requireCli } from '../support/sdk.js';
 // Steps of the @plugin-open-library scenarios (task REF-301). Every step really drives the plugin
 // through the plugin SDK's harness (see ../support/open-library.js for the plugin location, the
 // build and the fixture inputs): with no plugin under plugins/org.golpo.openlibrary they fail with
-// "Open Library plugin not found", which is why the scenarios are deferred (@wip @REF-3xx) until
-// the plugin tasks make them pass (REF-308 removes the tags). Patterns are regular expressions
-// because several texts hold quotes. Two scenarios are app-side (the disabled plugin, the
-// threshold): their steps assert the plugin-boundary half and REF-308 adds the app-side half.
+// "Open Library plugin not found". Patterns are regular expressions because several texts hold
+// quotes. Two scenarios are app-side (the disabled plugin, the threshold): they live in
+// features/plugin-open-library/import-enrichment.feature and run in the plugin host package's domain suite
+// (packages/golpo_plugin_host/test/steps/open_library_steps.dart) against the real bundle.
 
 const cli = (args, options = {}) => spawnSync(process.execPath, [requireCli(), ...args], { encoding: 'utf8', ...options });
 const text = (r) => `${r.stdout}${r.stderr}`;
@@ -102,21 +102,6 @@ Then(/^Open Library appears in Settings, Plugins as enabled and first-party$/, f
   assert.match(text(s.verified), /org\.golpo\.openlibrary/);
   assert.doesNotMatch(text(s.verified), /unsigned/i, 'signed, so the seeded plugin is first-party');
   assert.equal(s.manifest.id, PLUGIN_ID);
-});
-
-When(/^the user disables Open Library and imports a book$/, async function () {
-  // Plugin-boundary half: the app calls only an enabled plugin, and the plugin never reaches out by
-  // itself, so a plugin that is loaded but never called makes no request. REF-308 adds the app-side
-  // half (disable in Settings, import a book, assert the library keeps the embedded metadata).
-  const s = ol(this);
-  await engineOf(s);
-});
-
-Then(/^no request is made to Open Library and the book keeps its embedded metadata$/, function () {
-  const s = ol(this);
-  assert.equal(fetchCalls(s).length, 0, 'loading the plugin made a request');
-  assert.equal(s.mock.fetch?.requests.length ?? 0, 0, 'the transport saw no request');
-  assert.ok(!s.mock.calls.some((c) => c.member.startsWith('storage.set')), 'the plugin stored nothing without a lookup');
 });
 
 // ---------------------------------------------------------------- lookup by ISBN
@@ -388,21 +373,3 @@ Then(/^all Open Library tests pass using fixtures$/, function () {
   assert.ok(entries.some((e) => e.failure), 'a transport failure (offline) fixture');
 });
 
-When(/^the best Open Library candidate has confidence below the host threshold$/, async function () {
-  const s = ol(this);
-  await lookup(this, LOOKUPS.weakMatch);
-  s.weak = assertCandidates(this);
-  assert.ok(s.weak.length >= 1, 'a weak candidate exists');
-  assert.ok(s.weak[0].confidence < CASES.hostThreshold, `the best confidence ${s.weak[0].confidence} is below ${CASES.hostThreshold}`);
-});
-
-Then(/^the book is not changed until the user chooses an Open Library candidate$/, function () {
-  // Plugin-boundary half: a lookup only offers candidates. It sent read-only requests, kept nothing but its
-  // own cache and touched no host member that could change a book. The app-side half (the library record
-  // stays as imported until a candidate is chosen) is REF-308's.
-  const s = ol(this);
-  assert.ok(s.weak[0].confidence < 1, 'a weak match is never claimed as certain');
-  assert.ok(s.lastRequests.every((r) => [undefined, 'GET'].includes(r.options.method)), 'read-only requests');
-  const members = new Set(s.mock.calls.map((c) => c.member));
-  for (const m of members) assert.ok(m === 'fetch' || m.startsWith('storage.') || m.startsWith('log.'), `unexpected host member ${m}`);
-});
