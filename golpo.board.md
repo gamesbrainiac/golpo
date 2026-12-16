@@ -279,6 +279,8 @@ agents:
   plg-803: { model: opus, role: builder }
   plg-802: { model: sonnet, role: builder }
   lib-121: { model: sonnet, role: builder }
+  plg-804: { model: opus, role: builder }
+  plg-807: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12116,15 +12118,17 @@ Log:
 - 2026-12-15T22:40:50Z lib-plan: OpenSpec add-library tasks.md 2.25; model: sonnet; verify: `make bdd` lists the four scenarios of `features/library-import/add-books-choice.feature` as passed; also make check passes; scenarios already written @wip @LIB-225 (plan commit lib-plan)
 
 ### LIB-121 Check linked parts in LibraryAvailability through DocumentAccess (gone and revoked flag missing) and make LibraryRelocator link the picked document for a linked book: new grant, old released, progress kept, folder books match by display path (design L7)
-status: backlog
+status: done
 depends: LIB-120,LIB-219,LIB-220,LIB-110
 group: add-library
 priority: medium
-updated: 2026-12-15T22:40:48Z
+updated: 2026-12-16T16:14:52Z
 
 Log:
 - 2026-12-15T22:40:25Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:48Z lib-plan: OpenSpec add-library tasks.md 1.21; model: sonnet; verify: `make bdd` lists "Linked file moved or deleted", "Access to a linked file removed" and "Find a linked file again" as passed; also make check passes; scenarios already written @wip @LIB-121 (plan commit lib-plan)
+- 2026-12-16T16:14:52Z lib-121: linked availability via DocumentAccess, relocateLinked, GrantReleaser shared with delete; 3 scenarios green
+- 2026-12-16T16:14:52Z lib-121: done
 
 ### LIB-226 Keep within the platform grant limit: count persisted grants, refuse single files beyond the limit less 16 with the add-the-folder summary reason, release unreferenced grants at start-up (design L2, owner question Q1)
 status: backlog
@@ -12250,15 +12254,19 @@ Log:
 - 2026-12-16T16:12:10Z plg-803: done
 
 ### PLG-804 Add PluginHost in packages/golpo_plugin_host/lib/src/plugin_host.dart composing the host from injected platform pieces, with start() (recover, finish removals, revocation load and enforce, reconcile, bundled seeding; gateway (full text in tasks.md 8.4)
-status: backlog
+status: doing
+agent: plg-804
+lease: 2026-12-16T17:08:51Z
 depends: PLG-802,PLG-803
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:07Z
+updated: 2026-12-16T16:23:51Z
 
 Log:
 - 2026-12-16T15:18:06Z lead: added by lead
 - 2026-12-16T15:18:07Z lead: OpenSpec add-plugin-runtime tasks.md 8.4; model: opus; verify: cd packages/golpo_plugin_host && dart test test/host/plugin_host_test.dart and `make bdd` lists "Removed built-in plugin stays removed after a restart" and "Development-signed plugins are not loaded in release builds" as passed; also make check passes; scenarios already written @wip @PLG-804 by the plan commit (plg-plan)
+- 2026-12-16T16:15:27Z plg-804: claimed
+- 2026-12-16T16:23:51Z plg-804: heartbeat
 
 ### PLG-805 Wire the host into the app: register pluginLibraryFeature() in libraryFeatureRegistryProvider, add pluginHostProvider in app/lib/features/plugins/host/ started after libraryDatabaseProvider with the asset key, revocation and (full text in tasks.md 8.5)
 status: backlog
@@ -12283,15 +12291,18 @@ Log:
 - 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.6; model: sonnet; verify: cd app && fvm flutter test test/features/plugins/ passes and `make bdd` lists "Plugin host failure leaves the library usable" as passed; also make check passes; scenarios already written @wip @PLG-806 by the plan commit (plg-plan)
 
 ### PLG-807 Add BookEnrichmentService in packages/golpo_plugin_host/lib/src/enrichment/ (non-blocking afterImport, one book at a time, enabled metadata plugins in name order, metadataAutoApplyConfidence = 0.8 in policy.dart, fill-only-empty (full text in tasks.md 8.7)
-status: backlog
+status: doing
+agent: plg-807
+lease: 2026-12-16T17:00:28Z
 depends: PLG-802
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-16T15:18:08Z
+updated: 2026-12-16T16:15:28Z
 
 Log:
 - 2026-12-16T15:18:08Z lead: added by lead
 - 2026-12-16T15:18:08Z lead: OpenSpec add-plugin-runtime tasks.md 8.7; model: sonnet; verify: cd packages/golpo_plugin_host && dart test test/enrichment/ and `make bdd` lists "Embedded details are kept", "Enrichment does not delay the import", "Failed lookup leaves the book as imported" and "The user's edit wins over a late match" as passed; also make check passes; scenarios already written @wip @PLG-807 by the plan commit (plg-plan)
+- 2026-12-16T16:15:28Z plg-807: claimed
 
 ### PLG-808 Download a confident candidate's cover for enrichment: a SecureHttpClient limited to the producing plugin's allowlist, 5 MB cap, 15 s timeout, image check and re-encode with cover_reencoder.dart into Covers/<book id>.jpg, set (full text in tasks.md 8.8)
 status: backlog
