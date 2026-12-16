@@ -2424,25 +2424,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-311 Implement rename and edit metadata and cover with validation and cover removal
-status: doing
+status: done
 agent: lib-311
-lease: 2026-12-16T20:42:21Z
 depends: LIB-303, LIB-203, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-16T19:57:21Z
+updated: 2026-12-16T20:15:49Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (edit tests pass incl. empty title rejection)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (edit tests pass incl. empty title rejection)
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T19:42:19Z lib-311: claimed
 - 2026-12-16T19:51:59Z lib-311: heartbeat
 - 2026-12-16T19:57:21Z lib-311: heartbeat
+- 2026-12-16T20:15:47Z lib-311: checked acceptance item 1
+- 2026-12-16T20:15:48Z lib-311: checked acceptance item 2
+- 2026-12-16T20:15:48Z lib-311: BookEditor.edit entry point, edit screen, edit memory for enrichment
+- 2026-12-16T20:15:49Z lib-311: done
 
 ### LIB-312 Implement delete with confirmation that always removes the files, folder counts, unloading a loaded book through `BookLauncher`, and failure handling
 status: done
