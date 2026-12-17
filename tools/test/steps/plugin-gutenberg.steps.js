@@ -9,6 +9,7 @@ import {
   ALLOWED_HOSTS,
   BUNDLED_PACKAGE,
   CASES,
+  ENTRY_POINTS,
   GENERATOR,
   INDEX_BUDGET_BYTES,
   INDEX_MODULE,
@@ -261,7 +262,16 @@ When(/^the host searches Gutenberg for the title "([^"]*)"$/, async function (ti
 });
 
 Then(/^items for matching ebooks are returned, each with at least one format, and no request is made$/, function () {
-  pending('TXT-408', 'assert 1 to 25 items with numeric ebook-number ids, title, authors, at least one format, no availability or price, one Dracula title, and fetchCalls empty');
+  const page = assertResolved(this);
+  assert.ok(page.items.length >= 1 && page.items.length <= CASES.pageSize, `1 to ${CASES.pageSize} items, got ${page.items.length}`);
+  for (const item of page.items) {
+    assert.match(item.id, /^[1-9][0-9]*$/, 'the id is the ebook number');
+    assert.ok(item.title && Array.isArray(item.authors), 'title and authors');
+    assert.ok(item.formats.length >= 1, `${item.id} has a format`);
+    assert.ok(item.availability == null && item.price == null, 'no availability or price');
+  }
+  assert.ok(page.items.some((i) => /dracula/i.test(i.title)), 'a Dracula title is returned');
+  assert.deepEqual(fetchCalls(gb(this)), [], 'no request is made');
 });
 
 When(/^the host searches Gutenberg with empty text and author "([^"]*)"$/, async function (author) {
@@ -289,12 +299,12 @@ Then(/^only German-language ebooks are returned$/, function () {
 
 When(/^the host requests the Gutenberg nextPage token of a full first page$/, async function () {
   const s = gb(this);
-  await searchTexts(this, { text: CASES.titleQuery });
+  await searchTexts(this, { text: CASES.pagingQuery });
   s.first = assertResolved(this);
   assert.equal(s.first.items.length, CASES.pageSize, 'the first page is full');
   assert.equal(typeof s.first.nextPage, 'string', 'the first page has a nextPage token');
   assert.ok(s.first.nextPage.length >= 1 && s.first.nextPage.length <= 512, 'opaque token of 1 to 512 characters');
-  await searchTexts(this, { text: CASES.titleQuery }, s.first.nextPage);
+  await searchTexts(this, { text: CASES.pagingQuery }, s.first.nextPage);
   s.second = assertResolved(this);
 });
 
@@ -306,12 +316,22 @@ Then(/^following Gutenberg results are returned without repeating items$/, funct
   for (const item of s.second.items) assert.ok(!firstIds.has(item.id), `${item.id} repeats from the first page`);
 });
 
-Given(/^the device is offline for Gutenberg$/, function () {
-  pending('TXT-408', 'record an online search for CASES.titleQuery first, then make every host.fetch fail as offline (the mock host has no fetch fixtures, so any request is unmatched)');
+Given(/^the device is offline for Gutenberg$/, async function () {
+  // The plugin has no fetch fixtures, so any request would be unmatched and fail the step: the device is
+  // effectively offline for it. Record the online answer first, from a second engine on the same bundle.
+  const s = gb(this);
+  const recorder = await s.mock.load(s.bundle, { entryPoints: ENTRY_POINTS });
+  try {
+    s.online = await recorder.call('searchTexts', [{ text: CASES.titleQuery }, null]);
+  } finally {
+    await recorder.dispose();
+  }
 });
 
 Then(/^the same Gutenberg results as online are returned and no request is attempted$/, function () {
-  pending('TXT-408', 'assert the offline result deep-equals the online one and fetchCalls is empty');
+  const s = gb(this);
+  assert.deepEqual(assertResolved(this), s.online);
+  assert.deepEqual(fetchCalls(s), [], 'no request is attempted');
 });
 
 When(/^no ebook in the frozen Gutenberg index matches the query$/, async function () {

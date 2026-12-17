@@ -3,7 +3,6 @@ Feature: Gutenberg format mapping
   Every ebook of the frozen index is offered as epub, mobi and txt, with the
   EPUB variant chosen by the images setting.
 
-  @wip @TXT-408
   Scenario: Three formats
     Given the Gutenberg plugin is loaded on the harness
     When an ebook offers EPUB with images, Kindle and plain text

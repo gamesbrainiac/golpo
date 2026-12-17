@@ -21,7 +21,7 @@ afterEach(async () => {
   for (const engine of open.splice(0)) await engine.dispose();
 });
 
-async function rejectionOf(entry: 'searchTexts' | 'getTextDownload', args: unknown[]) {
+async function rejectionOf(entry: 'getTextDownload', args: unknown[]) {
   const host = new MockHost({ manifest: MANIFEST });
   const engine = await host.load(bundle, { entryPoints: ['searchTexts', 'getTextDownload'] });
   open.push(engine);
@@ -36,10 +36,7 @@ async function rejectionOf(entry: 'searchTexts' | 'getTextDownload', args: unkno
 }
 
 describe('Project Gutenberg entry points before the catalogue (task 4.5)', () => {
-  it.each([
-    ['searchTexts', [{ text: 'dracula' }, null]],
-    ['getTextDownload', ['345', 'epub']],
-  ] as const)('%s rejects with not-entitled reason not-found and sends no request', async (entry, args) => {
+  it.each([['getTextDownload', ['345', 'epub']]] as const)('%s rejects with not-entitled reason not-found and sends no request', async (entry, args) => {
     const { caught, urls } = await rejectionOf(entry, [...args]);
     expect(caught).toBeInstanceOf(PluginFault);
     const fault = caught as PluginFault & { thrown?: { code?: string; reason?: string } };

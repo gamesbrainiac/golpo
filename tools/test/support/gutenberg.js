@@ -79,6 +79,8 @@ export const BUNDLED_INDEX = join(root, 'app/assets/plugins/index.json');
 export const CASES = {
   titleQuery: 'dracula',
   author: 'Bram Stoker',
+  /** A broad query with far more than one page of matches (the frozen index holds only two Dracula titles). */
+  pagingQuery: 'the',
   /** Free text of the language scenarios; the index holds German (`de`) and French (`fr`) ebooks for it. */
   languageQueryText: 'faust',
   /** Matches no ebook of the index. */
