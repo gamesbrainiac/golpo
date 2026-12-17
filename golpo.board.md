@@ -4130,24 +4130,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-715 Add picker accessibility (row labels, 44 pt targets, 200 percent text, screen reader announcements on output change) and the landscape picker layout
-status: doing
+status: done
 agent: ply-715
-lease: 2026-12-17T15:53:33Z
 depends: PLY-704, PLY-308, PLY-719, PLY-313
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-17T15:08:33Z
+updated: 2026-12-17T15:58:49Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags audio-output` passes (accessibility and landscape scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags audio-output` passes (accessibility and landscape scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-17T15:01:52Z ply-715: claimed
 - 2026-12-17T15:08:33Z ply-715: heartbeat
+- 2026-12-17T15:54:16Z ply-715: heartbeat
+- 2026-12-17T15:58:48Z ply-715: checked acceptance item 1
+- 2026-12-17T15:58:48Z ply-715: checked acceptance item 2
+- 2026-12-17T15:58:49Z ply-715: picker a11y + landscape side panel; 5 scenarios green; gate green
+- 2026-12-17T15:58:49Z ply-715: done
 
 ### PLY-716 Extend `docs/playback-device-checklist.md` with output checks for wired, Bluetooth, AirPods, AirPlay, with Cast marked as simulated-receiver only, and update store privacy notes
 status: backlog
