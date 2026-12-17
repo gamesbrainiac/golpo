@@ -314,6 +314,7 @@ agents:
   txt-409: { model: sonnet, role: builder }
   plg-606: { model: sonnet, role: builder }
   ref-601: { model: sonnet, role: builder }
+  ply-707: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -3970,13 +3971,13 @@ Log:
 - 2026-12-16T21:03:48Z ply-704: done
 
 ### PLY-705 Implement local route observation with audio_session in `app/lib/platform/audio/route_observer.dart` including the Android Bluetooth name fallback
-status: review
+status: done
 agent: ply-705
 depends: PLY-702
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T20:26:20Z
+updated: 2026-12-17T13:48:34Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.5. Model tier: sonnet.
 
@@ -3990,6 +3991,8 @@ Log:
 - 2026-12-16T20:25:29Z ply-705: checked acceptance item 2
 - 2026-12-16T20:25:29Z ply-705: AudioSessionLocalOutputPort over the existing route mapping; 2 scenarios green; switcher seam for PLY-718
 - 2026-12-16T20:26:20Z ply-705: sent to review
+- 2026-12-17T13:48:34Z ply-705: Owner decision 2026-12-17: closed without the device log; the wired/Bluetooth kinds device-log step moves to docs/playback-device-checklist.md for the next tablet run. Risk accepted: PLY-707 builds on the tested mapping.
+- 2026-12-17T13:48:34Z ply-705: moved to done
 
 ### PLY-706 Add the iOS `AVRoutePickerView` platform view as the "AirPlay and Bluetooth" button in the picker sheet header
 status: backlog
@@ -4005,17 +4008,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-707 Implement automatic switch on connect, pause on disconnect for wired, Bluetooth and lost Cast speaker, and position and speed retention on switch
-status: backlog
+status: doing
+agent: ply-707
+lease: 2026-12-17T14:34:13Z
 depends: PLY-705, PLY-204, PLY-719
 group: add-playback
 priority: low
 tags: model:opus, audio output
+updated: 2026-12-17T13:49:13Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.7. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (automatic route and switching scenarios green with the fake source)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-17T13:49:13Z ply-707: claimed
 
 ### PLY-708 Implement Cast discovery on Android with `play-services-cast-framework` through the Dart `CastClient` platform channel and list devices in the picker
 status: backlog
@@ -6479,24 +6488,27 @@ Log:
 - 2026-12-10T17:36:34Z plg-605: done
 
 ### PLG-606 Build the Add plugin screen: the built-in plugins with install state and "Restore built-in plugins" in both flavours, and the link entry area only outside safe mode (no registry in v1)
-status: doing
+status: done
 agent: plg-606
-lease: 2026-12-17T13:47:47Z
 depends: PLG-602, PLG-505
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-17T13:02:47Z
+updated: 2026-12-17T13:41:35Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/add_plugin_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/add_plugin_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring; tasks.md updated 2026-12-16)
 - 2026-12-17T13:02:47Z plg-606: claimed
+- 2026-12-17T13:41:29Z plg-606: Add plugin screen: built-ins, restore, link area
+- 2026-12-17T13:41:34Z plg-606: checked acceptance item 1
+- 2026-12-17T13:41:34Z plg-606: checked acceptance item 2
+- 2026-12-17T13:41:35Z plg-606: done
 
 ### PLG-607 Add URL entry, QR scanning and share-to-app file install entry points, hidden in safe mode
 status: backlog
@@ -12671,13 +12683,12 @@ Log:
 - 2026-12-16T23:02:08Z lead: Merged into main by lead 2026-12-17 (merge of branch ply-604, commits 9686346 + fc8e8ce). All five checks verified on the stock API 37 emulator only. OWNER TABLET RE-RUN OUTSTANDING: 14.6 to 14.13 with a LINKED book, 11.12, reboot, cold-start bench (new Application class). 14.13 behaviour changed: a stale resume card stays and play on it shows 'Nothing to resume'.
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
-status: doing
+status: done
 agent: ply-605
-lease: 2026-12-17T14:01:21Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-17T13:16:21Z
+updated: 2026-12-17T13:48:21Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12686,6 +12697,8 @@ Log:
 - 2026-12-17T12:21:25Z ply-605: claimed
 - 2026-12-17T12:59:27Z ply-605: heartbeat
 - 2026-12-17T13:16:21Z ply-605: heartbeat
+- 2026-12-17T13:48:20Z ply-605: 6262969: re-request mixing focus after permanent loss while playing; stock API 37 emulator did not reproduce (card stayed); owner tablet re-run of 13.17 owed
+- 2026-12-17T13:48:21Z ply-605: done
 
 ### LIB-232 Show import progress from the moment the picker closes, not only a greyed-out + button; same for Find the file (device test section 15 note; tasks.md 2.32)
 status: done
