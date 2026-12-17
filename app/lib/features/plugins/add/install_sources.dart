@@ -9,9 +9,9 @@
 /// Seams still open, each a provider that tests and later tasks override:
 /// * [pluginUrlSourceFactoryProvider]: the HTTPS package fetcher (5.15) is not
 ///   built yet, so there is no source for a URL and the screen says so;
-/// * [pluginConsentHookProvider]: the consent sheet is task 6.8; until then
-///   every install is declined at the consent step (nothing is installed
-///   without the user seeing what the plugin can access);
+/// * [pluginConsentHookProvider]: the consent sheet (task 6.8); nothing is
+///   installed without the user seeing what the plugin can access and tapping
+///   Install;
 /// * [pluginQrScannerProvider]: no camera package is chosen yet (owner
 ///   decision), so the QR control is not shown.
 library;
@@ -21,6 +21,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/plugins/add/consent_sheet.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -109,11 +110,10 @@ final pluginUrlSourceFactoryProvider = Provider<PluginUrlSourceFactory?>(
   (ref) => null,
 );
 
-/// Shows the consent screen. Declines until the consent sheet (6.8) replaces
-/// this default.
+/// Shows the consent sheet (task 6.8) on the root navigator; nothing installs
+/// unless the user taps Install on it.
 final pluginConsentHookProvider = Provider<ConsentHook>(
-  (ref) =>
-      (request) async => ConsentDecision.decline,
+  (ref) => ref.watch(consentSheetControllerProvider).present,
 );
 
 /// Hands sources to the host's install path.
