@@ -12,6 +12,7 @@ import 'package:golpo/features/plugins/detail/plugin_remove_dialog.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
+import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -270,6 +271,7 @@ Future<DetailHost> _open(
     location: location ?? pluginDetailLocation(id),
     overrides: [
       pluginHostPortProvider.overrideWithValue(host),
+      pluginLogPortProvider.overrideWithValue(_EmptyLogPort()),
       pluginDetailNowProvider.overrideWithValue(() => _now),
       if (launcher != null)
         pluginAccountLauncherProvider.overrideWithValue(launcher),
@@ -277,6 +279,16 @@ Future<DetailHost> _open(
     settle: settle,
   );
   return host;
+}
+
+/// The log screen's port: an empty log.
+final class _EmptyLogPort implements PluginLogPort {
+  @override
+  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
+      Stream.value(const []);
+
+  @override
+  Future<List<StoredPluginLog>> exportLog(String pluginId) async => const [];
 }
 
 Finder _text(String t) => find.text(t);

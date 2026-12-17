@@ -1,7 +1,6 @@
 // The per-plugin log viewer and its export (task 6.9 of add-plugin-runtime;
 // plugin-sandbox spec, "Per-plugin structured logs": "Log viewer is
 // accessible").
-import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -40,14 +39,12 @@ class _FakePort implements PluginLogPort {
   _FakePort(this.entries);
 
   final List<StoredPluginLog> entries;
-  final changes = StreamController<List<StoredPluginLog>>.broadcast();
   int exports = 0;
   bool failExport = false;
 
   @override
   Stream<List<StoredPluginLog>> watchLog(String pluginId) async* {
     yield entries;
-    yield* changes.stream;
   }
 
   @override
