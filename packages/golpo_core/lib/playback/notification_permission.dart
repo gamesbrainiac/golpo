@@ -18,6 +18,12 @@ enum NotificationPermissionStatus {
   /// The platform has no runtime permission for it (Android before 13, iOS
   /// for the media card, hosts without a platform).
   notRequired,
+
+  /// The platform cannot answer now: Golpo was started by the media service
+  /// without an activity (play on the system's resume card after the process
+  /// was killed), and the prompt needs one (PLY-606). Not a refusal: nothing
+  /// is recorded, and the next play with the app open asks.
+  unavailable,
 }
 
 /// The platform's notification permission.
@@ -38,7 +44,9 @@ abstract interface class NotificationPermissionPort {
 /// asks again, also when the app died with the prompt open or the user
 /// dismissed it. Playback never waits for the answer: callers start the
 /// book right away (see [askOnFirstPlay]) and it goes on when the answer is
-/// a refusal. A failing port is the same as a refusal.
+/// a refusal. A failing port is the same as a refusal; an
+/// [NotificationPermissionStatus.unavailable] one is not asked and not
+/// recorded, so the prompt waits for a play with the app open.
 final class NotificationPermissionPolicy {
   /// Creates the policy.
   NotificationPermissionPolicy({required this.port, required this.settings});

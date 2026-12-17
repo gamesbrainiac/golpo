@@ -11,9 +11,12 @@ const nearbyDevicesPermissionChannelName =
 /// `requestPermissions` of `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN`).
 ///
 /// The channel answers `granted`, `denied`, `deniedForGood` or `notRequired`
-/// (Android before 12). Without Android (iOS, hosts) the adapter answers
-/// [NearbyDevicesStatus.notRequired] and never touches the channel. Nothing
-/// here runs before the "Play on" picker asks for it.
+/// (Android before 12), or `unavailable` from an engine without an activity
+/// (the media service started Golpo, or the activity is gone; PLY-606); a
+/// missing channel reads as unavailable too, never thrown. Without Android
+/// (iOS, hosts) the adapter answers [NearbyDevicesStatus.notRequired] and
+/// never touches the channel. Nothing here runs before the "Play on" picker
+/// asks for it.
 final class NearbyDevicesPermissionAdapter
     implements NearbyDevicesPermissionPort {
   /// Creates the adapter. [android] defaults to the running platform;
@@ -39,6 +42,9 @@ final class NearbyDevicesPermissionAdapter
     if (!_android) return false;
     try {
       return await _channel.invokeMethod<bool>('openSettings') ?? false;
+    } on MissingPluginException {
+      debugPrint('Settings not opened: no activity');
+      return false;
     } on Object catch (error) {
       debugPrint('Settings not opened: $error');
       return false;
@@ -52,8 +58,12 @@ final class NearbyDevicesPermissionAdapter
         'granted' => NearbyDevicesStatus.granted,
         'notRequired' => NearbyDevicesStatus.notRequired,
         'deniedForGood' => NearbyDevicesStatus.deniedForGood,
+        'unavailable' => NearbyDevicesStatus.unavailable,
         _ => NearbyDevicesStatus.denied,
       };
+    } on MissingPluginException {
+      debugPrint('Nearby devices permission $method: no activity to ask');
+      return NearbyDevicesStatus.unavailable;
     } on Object catch (error) {
       debugPrint('Nearby devices permission $method failed: $error');
       return NearbyDevicesStatus.denied;

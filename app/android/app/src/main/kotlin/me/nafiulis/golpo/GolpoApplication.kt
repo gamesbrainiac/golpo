@@ -23,8 +23,16 @@ import me.nafiulis.golpo.engine_hook.EngineHookPlugin
  * documents channel; registered only in `MainActivity` it was missing there,
  * the restore failed and the press that woke the app was lost.
  *
- * Only channels that need no activity belong here; the notification
- * permission request stays in [MainActivity].
+ * Only channels that need no activity are answered here: documents,
+ * sign-in, notices, the system volume ([SystemVolumeChannel]) and the output
+ * switcher ([OutputSwitcherChannel], which starts settings screens as a new
+ * task and reports `failed` when the system switcher needs a foreground app).
+ * The notification permission and the Nearby devices permission need an
+ * activity to prompt through (PLY-606): on every engine they first answer
+ * [registerActivityChannelsUnavailable]'s `unavailable`, [MainActivity]
+ * replaces that with the real handlers while it is attached to the engine
+ * and puts it back when it leaves (audio_service shares one engine between
+ * the media service and the activity, so the engine outlives the activity).
  *
  * Channel `me.nafiulis.golpo/notices`:
  * - `startedWithoutActivity()`: true while no activity was created in this
@@ -68,6 +76,9 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
         DocumentsChannel.register(messenger, this)
         SignInStore.register(messenger, this)
         MethodChannel(messenger, NOTICES_CHANNEL).setMethodCallHandler(::onNotice)
+        SystemVolumeChannel.register(messenger, this)
+        OutputSwitcherChannel.register(messenger, this)
+        registerActivityChannelsUnavailable(messenger)
     }
 
     private fun onNotice(call: MethodCall, result: MethodChannel.Result) {
@@ -130,12 +141,29 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
         return true
     }
 
-    private companion object {
-        const val NOTICES_CHANNEL = "me.nafiulis.golpo/notices"
-        const val NOTICES_CHANNEL_ID = "me.nafiulis.golpo.notices"
-        const val NOTHING_TO_RESUME_ID = 2604
+    companion object {
+        /**
+         * Answers the channels that need an activity with `unavailable`
+         * (`status`, `request`) or false (`openSettings`), so Dart gets a
+         * defined answer and never a `MissingPluginException` (PLY-606).
+         */
+        fun registerActivityChannelsUnavailable(messenger: BinaryMessenger) {
+            for (name in listOf(MainActivity.CHANNEL, NearbyDevicesChannel.CHANNEL)) {
+                MethodChannel(messenger, name).setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "status", "request" -> result.success("unavailable")
+                        "openSettings" -> result.success(false)
+                        else -> result.notImplemented()
+                    }
+                }
+            }
+        }
+
+        private const val NOTICES_CHANNEL = "me.nafiulis.golpo/notices"
+        private const val NOTICES_CHANNEL_ID = "me.nafiulis.golpo.notices"
+        private const val NOTHING_TO_RESUME_ID = 2604
 
         /** The notice goes by itself: it is about one press. */
-        const val NOTICE_TIMEOUT_MS = 2L * 60 * 1000
+        private const val NOTICE_TIMEOUT_MS = 2L * 60 * 1000
     }
 }

@@ -14,6 +14,8 @@ import io.flutter.plugin.common.MethodChannel
  * - `set` (`volume`, 0.0 to 1.0): sets the music stream volume; answers null.
  *
  * It is the volume the hardware buttons change, so the picker follows them.
+ * It needs no activity: [GolpoApplication] registers it on every engine
+ * (PLY-606).
  */
 class SystemVolumeChannel private constructor(context: Context) :
     MethodChannel.MethodCallHandler {

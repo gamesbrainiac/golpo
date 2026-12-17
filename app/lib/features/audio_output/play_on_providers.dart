@@ -90,7 +90,8 @@ final nearbyDevicesPermissionPortProvider =
 
 /// What the "Play on" sheet shows about the Nearby devices permission.
 enum NearbyPrompt {
-  /// Nothing: allowed, not needed on this platform, or still loading.
+  /// Nothing: allowed, not needed on this platform, no activity to ask
+  /// through (PLY-606), or still loading.
   none,
 
   /// First open without the permission: a one-line reason with Allow and
@@ -120,7 +121,8 @@ class NearbyDevicesController extends AsyncNotifier<NearbyPrompt> {
     final status = await ref.read(nearbyDevicesPermissionPortProvider).status();
     return switch (status) {
       NearbyDevicesStatus.granted ||
-      NearbyDevicesStatus.notRequired => NearbyPrompt.none,
+      NearbyDevicesStatus.notRequired ||
+      NearbyDevicesStatus.unavailable => NearbyPrompt.none,
       NearbyDevicesStatus.deniedForGood => NearbyPrompt.openSettings,
       NearbyDevicesStatus.denied =>
         await _answered() ? NearbyPrompt.offerLater : NearbyPrompt.explain,
@@ -158,7 +160,8 @@ class NearbyDevicesController extends AsyncNotifier<NearbyPrompt> {
     }
     state = AsyncData(switch (status) {
       NearbyDevicesStatus.granted ||
-      NearbyDevicesStatus.notRequired => NearbyPrompt.none,
+      NearbyDevicesStatus.notRequired ||
+      NearbyDevicesStatus.unavailable => NearbyPrompt.none,
       NearbyDevicesStatus.deniedForGood => NearbyPrompt.openSettings,
       NearbyDevicesStatus.denied => NearbyPrompt.offerLater,
     });

@@ -54,6 +54,9 @@ import java.util.concurrent.Executor
  *   and the selected route is the target. Otherwise the Bluetooth settings
  *   screen opens (`systemSwitcherOpened`), because the listener has to
  *   disconnect or pick the device there.
+ *
+ * It needs no activity (the application context; settings screens start as
+ * a new task): [GolpoApplication] registers it on every engine (PLY-606).
  */
 class OutputSwitcherChannel private constructor(private val context: Context) :
     MethodChannel.MethodCallHandler {

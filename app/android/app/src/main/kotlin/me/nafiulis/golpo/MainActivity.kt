@@ -13,8 +13,11 @@ import io.flutter.plugin.common.MethodChannel
  * needs of its own: the Android 13 notification permission (task 2.7).
  * Channel `me.nafiulis.golpo/notification_permission`, methods `status` and
  * `request`, answering `granted`, `denied` or `notRequired` (before API 33).
- * The channels that need no activity are registered on every engine by
- * [GolpoApplication].
+ * It also answers the Nearby devices permission ([NearbyDevicesChannel]).
+ * Both need this activity, so they are registered while it is attached to
+ * the engine and handed back to [GolpoApplication]'s `unavailable` answer
+ * when it leaves (PLY-606). The channels that need no activity are
+ * registered on every engine by [GolpoApplication].
  */
 class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
@@ -24,9 +27,18 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler(::onCall)
-        SystemVolumeChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
-        OutputSwitcherChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
         nearbyDevices = NearbyDevicesChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        // The engine goes on without this activity (the media service keeps
+        // playing): no handler may keep a destroyed activity.
+        GolpoApplication.registerActivityChannelsUnavailable(flutterEngine.dartExecutor.binaryMessenger)
+        nearbyDevices?.detach()
+        nearbyDevices = null
+        pending?.success("unavailable")
+        pending = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
@@ -70,8 +82,8 @@ class MainActivity : AudioServiceActivity() {
         pending = null
     }
 
-    private companion object {
+    companion object {
         const val CHANNEL = "me.nafiulis.golpo/notification_permission"
-        const val REQUEST_CODE = 207
+        private const val REQUEST_CODE = 207
     }
 }

@@ -20,6 +20,11 @@ enum NearbyDevicesStatus {
 
   /// The platform has no such permission (Android before 12, iOS, hosts).
   notRequired,
+
+  /// The platform cannot answer now: no activity to ask through (Golpo was
+  /// started by the media service, or its activity is gone; PLY-606). The
+  /// picker shows no prompt; it reads the status again when it opens.
+  unavailable,
 }
 
 /// The platform's Nearby devices permission.

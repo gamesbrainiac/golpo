@@ -11,7 +11,10 @@ const notificationPermissionChannelName =
 /// `checkSelfPermission` and `requestPermissions` of `POST_NOTIFICATIONS`).
 ///
 /// The channel has two methods, `status` and `request`, both answering
-/// `granted`, `denied` or `notRequired` (Android before 13). Without
+/// `granted`, `denied`, `notRequired` (Android before 13) or `unavailable`.
+/// The prompt needs an activity: an engine without one (the media service
+/// started Golpo, or the activity is gone) answers `unavailable`, and a
+/// missing channel is read the same way, never thrown (PLY-606). Without
 /// Android (iOS, where the media card needs no permission; hosts) the
 /// adapter answers [NotificationPermissionStatus.notRequired] and never
 /// touches the channel.
@@ -37,10 +40,17 @@ final class NotificationPermissionAdapter
 
   Future<NotificationPermissionStatus> _call(String method) async {
     if (!_android) return NotificationPermissionStatus.notRequired;
-    final answer = await _channel.invokeMethod<String>(method);
+    final String? answer;
+    try {
+      answer = await _channel.invokeMethod<String>(method);
+    } on MissingPluginException {
+      debugPrint('Notification permission $method: no activity to ask');
+      return NotificationPermissionStatus.unavailable;
+    }
     return switch (answer) {
       'granted' => NotificationPermissionStatus.granted,
       'notRequired' => NotificationPermissionStatus.notRequired,
+      'unavailable' => NotificationPermissionStatus.unavailable,
       _ => NotificationPermissionStatus.denied,
     };
   }

@@ -33,6 +33,8 @@ import io.flutter.plugin.common.MethodChannel
  * a rationale, which is when its prompt stops appearing.
  *
  * MainActivity forwards [onRequestPermissionsResult] here: the one hook.
+ * It registers this handler while attached to the engine; otherwise the
+ * engine answers `unavailable` ([GolpoApplication], PLY-606).
  */
 class NearbyDevicesChannel private constructor(private val activity: Activity) :
     MethodChannel.MethodCallHandler {
@@ -92,8 +94,14 @@ class NearbyDevicesChannel private constructor(private val activity: Activity) :
         return true
     }
 
+    /** The activity leaves the engine: an open request ends `unavailable`. */
+    fun detach() {
+        pending?.success("unavailable")
+        pending = null
+    }
+
     companion object {
-        private const val CHANNEL = "me.nafiulis.golpo/nearby_devices_permission"
+        const val CHANNEL = "me.nafiulis.golpo/nearby_devices_permission"
         private const val PREFS = "golpo_nearby_devices"
         private const val KEY_ASKED = "asked"
         private const val REQUEST_CODE = 721

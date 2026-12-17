@@ -36,6 +36,23 @@ void main() {
     expect(status, NotificationPermissionStatus.denied);
   });
 
+  test(
+    'without an activity it neither asks nor records it (PLY-606)',
+    () async {
+      port.current = NotificationPermissionStatus.unavailable;
+      expect(
+        await policy().askOnFirstPlay(),
+        NotificationPermissionStatus.unavailable,
+      );
+      expect(port.requests, 0);
+      expect(await settings.notificationPermissionAsked(), isFalse);
+      // The next play with the app open asks.
+      port.current = NotificationPermissionStatus.denied;
+      await policy().askOnFirstPlay();
+      expect(port.requests, 1);
+    },
+  );
+
   test('does not ask when granted or not required', () async {
     for (final s in [
       NotificationPermissionStatus.granted,
