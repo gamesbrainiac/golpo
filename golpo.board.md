@@ -316,6 +316,8 @@ agents:
   ref-601: { model: sonnet, role: builder }
   ply-707: { model: opus, role: builder }
   plg-607: { model: sonnet, role: builder }
+  ply-606: { model: opus, role: builder }
+  txt-413: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6516,23 +6518,26 @@ Log:
 - 2026-12-17T13:41:35Z plg-606: done
 
 ### PLG-607 Add URL entry, QR scanning and share-to-app file install entry points, hidden in safe mode
-status: doing
+status: done
 agent: plg-607
-lease: 2026-12-17T14:35:54Z
 depends: PLG-606, PLG-510
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-17T13:50:54Z
+updated: 2026-12-17T14:17:04Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/install_sources_test.dart with and without -DGOLPO_STORE_SAFE=true
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/install_sources_test.dart with and without -DGOLPO_STORE_SAFE=true
+- [x] `make check` passes
 
 Log:
 - 2026-12-17T13:50:54Z plg-607: claimed
+- 2026-12-17T14:17:03Z plg-607: checked acceptance item 1
+- 2026-12-17T14:17:03Z plg-607: checked acceptance item 2
+- 2026-12-17T14:17:04Z plg-607: URL, QR-seam and file install controls on Add plugin screen; 73f2cfb
+- 2026-12-17T14:17:04Z plg-607: done
 
 ### PLG-608 Build the install consent sheet with plain-language capability lines, domains, secure storage note, and the unverified warning with risk acknowledgement
 status: backlog
@@ -11280,12 +11285,14 @@ Log:
 - 2026-12-10T22:20:20Z txt-412: done
 
 ### TXT-413 Run the texts conformance suite offline, add the plugin to `make bundle-plugins` and bundled seeding as enabled by default, and add the Restore built-in test
-status: backlog
+status: doing
+agent: txt-413
+lease: 2026-12-17T15:01:23Z
 depends: TXT-412, TXT-403, REF-209, PLG-505
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
-updated: 2026-12-16T21:40:01Z
+updated: 2026-12-17T14:16:23Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.13. Model tier: sonnet.
 
@@ -11295,6 +11302,7 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.13.
+- 2026-12-17T14:16:23Z txt-413: claimed
 
 ### TXT-414 Turn every @plugin-gutenberg step definition green except the journey scenario owned by group 5
 status: backlog
@@ -12764,13 +12772,17 @@ Log:
 - 2026-12-16T22:14:52Z ply-721: done
 
 ### PLY-606 Decide and fix which platform channels the headless (no activity) engine needs after PLY-604: SystemVolume, OutputSwitcher and NearbyDevices are registered only in MainActivity; a Dart call to them from the media service engine throws MissingPluginException (follow-up from PLY-604)
-status: backlog
+status: doing
+agent: ply-606
+lease: 2026-12-17T15:05:29Z
 depends: PLY-604
 group: add-playback
 priority: medium
-updated: 2026-12-16T23:02:08Z
+updated: 2026-12-17T14:20:29Z
 
 Log:
 - 2026-12-16T23:02:07Z lead: added by lead
 - 2026-12-16T23:02:08Z lead: Not yet in tasks.md (add as add-playback 6.6 when started). GolpoApplication.registerEngineChannels is where activity-free channels go; channels that need an activity must fail softly in the headless engine. Verify with a test at the Dart seam plus the emulator: play from the resume card after am kill with the Play on code paths reachable.
+- 2026-12-17T14:16:05Z ply-606: claimed
+- 2026-12-17T14:20:29Z ply-606: heartbeat
 

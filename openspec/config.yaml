@@ -289,6 +289,15 @@ context: |
   - Gutenberg demo catalogue: about 26,000 titles in seven languages within a 2,000,000 byte
     index is the plan's choice; the owner may overrule it.
 
+  Owner decisions of 2026-12-17, binding:
+  - PLY-705 (add-playback 7.5) is closed without the owner's device log. The route kinds
+    (wired, Bluetooth) are checked on the tablet later with the steps in
+    docs/playback-device-checklist.md; PLY-707 and what follows build on the unit-tested
+    mapping, and a device finding is fixed in that one mapping.
+  - QR scanning of plugin links is deferred: no camera package or camera permission is added.
+    The Add plugin screen ships URL entry and the package file picker; the QR control stays
+    hidden behind `PluginQrScanner` (PLG-607) until the owner chooses a package.
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports
