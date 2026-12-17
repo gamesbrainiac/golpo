@@ -318,6 +318,7 @@ agents:
   plg-607: { model: sonnet, role: builder }
   ply-606: { model: opus, role: builder }
   txt-413: { model: sonnet, role: builder }
+  plg-608: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6540,17 +6541,24 @@ Log:
 - 2026-12-17T14:17:04Z plg-607: done
 
 ### PLG-608 Build the install consent sheet with plain-language capability lines, domains, secure storage note, and the unverified warning with risk acknowledgement
-status: backlog
+status: doing
+agent: plg-608
+lease: 2026-12-17T15:25:03Z
 depends: PLG-606, PLG-504
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-17T14:40:03Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/consent_sheet_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-17T14:27:14Z plg-608: claimed
+- 2026-12-17T14:40:03Z plg-608: heartbeat
 
 ### PLG-609 Build the update permission-diff sheet and the per-plugin log viewer with export
 status: backlog
@@ -11285,24 +11293,28 @@ Log:
 - 2026-12-10T22:20:20Z txt-412: done
 
 ### TXT-413 Run the texts conformance suite offline, add the plugin to `make bundle-plugins` and bundled seeding as enabled by default, and add the Restore built-in test
-status: doing
+status: done
 agent: txt-413
-lease: 2026-12-17T15:01:23Z
 depends: TXT-412, TXT-403, REF-209, PLG-505
 group: add-companion-texts
 priority: urgent
 tags: model:sonnet, m1, project gutenberg plugin
-updated: 2026-12-17T14:16:23Z
+updated: 2026-12-17T14:47:47Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.gutenberg && npm test -- conformance passes and a fresh-install test lists Project Gutenberg as enabled first-party
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.gutenberg && npm test -- conformance passes and a fresh-install test lists Project Gutenberg as enabled first-party
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.13.
 - 2026-12-17T14:16:23Z txt-413: claimed
+- 2026-12-17T14:29:08Z txt-413: heartbeat
+- 2026-12-17T14:47:46Z txt-413: checked acceptance item 1
+- 2026-12-17T14:47:46Z txt-413: checked acceptance item 2
+- 2026-12-17T14:47:46Z txt-413: Gutenberg bundled+seeded, conformance and size tests, 4 TXT-413 scenarios green
+- 2026-12-17T14:47:47Z txt-413: done
 
 ### TXT-414 Turn every @plugin-gutenberg step definition green except the journey scenario owned by group 5
 status: backlog
@@ -12772,17 +12784,20 @@ Log:
 - 2026-12-16T22:14:52Z ply-721: done
 
 ### PLY-606 Decide and fix which platform channels the headless (no activity) engine needs after PLY-604: SystemVolume, OutputSwitcher and NearbyDevices are registered only in MainActivity; a Dart call to them from the media service engine throws MissingPluginException (follow-up from PLY-604)
-status: doing
+status: done
 agent: ply-606
-lease: 2026-12-17T15:05:29Z
 depends: PLY-604
 group: add-playback
 priority: medium
-updated: 2026-12-17T14:20:29Z
+updated: 2026-12-17T14:59:52Z
 
 Log:
 - 2026-12-16T23:02:07Z lead: added by lead
 - 2026-12-16T23:02:08Z lead: Not yet in tasks.md (add as add-playback 6.6 when started). GolpoApplication.registerEngineChannels is where activity-free channels go; channels that need an activity must fail softly in the headless engine. Verify with a test at the Dart seam plus the emulator: play from the resume card after am kill with the Play on code paths reachable.
 - 2026-12-17T14:16:05Z ply-606: claimed
 - 2026-12-17T14:20:29Z ply-606: heartbeat
+- 2026-12-17T14:36:18Z ply-606: heartbeat
+- 2026-12-17T14:49:16Z ply-606: heartbeat
+- 2026-12-17T14:59:52Z ply-606: 76a1f08: system volume + output switcher on every engine; permission channels answer unavailable without an activity; headless first play no longer burns the notification-permission asked flag; emulator verified from the resume card
+- 2026-12-17T14:59:52Z ply-606: done
 
