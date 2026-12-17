@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/audio_output/output_presentation.dart';
@@ -9,6 +10,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Key of the row for the current output, for tests.
 const playOnCurrentKey = ValueKey('play-on-current');
+
+/// Key of the landscape side panel, for tests.
+const playOnPanelKey = ValueKey('play-on-panel');
+
+/// Key of the scrolling list of rows, for tests.
+const playOnListKey = ValueKey('play-on-list');
 
 /// Key of the volume slider, for tests.
 const playOnVolumeKey = ValueKey('play-on-volume');
@@ -46,15 +53,71 @@ ValueKey<String> playOnRowKey(String id) => ValueKey('play-on-row:$id');
 /// hint (every Output control uses these two).
 const outputControlHint = 'Opens the output list';
 
+/// Widest the picker's side panel is in landscape. It is also at most half
+/// the window, on the side of the cover, so the player's controls column
+/// stays uncovered beside it.
+const double playOnLandscapeMaxWidth = 440;
+
+/// The smallest touch target of a picker control: the spec's 44 points, and
+/// 48 dp on Android (Android's own minimum, the larger figure applies there).
+double playOnTargetSize(BuildContext context) =>
+    Theme.of(context).platform == TargetPlatform.android
+    ? math.max(GolpoSizes.minTapTarget, 48)
+    : GolpoSizes.minTapTarget;
+
 /// The single seam of the Output controls (full player, landscape player,
-/// mini player): they all call this to open the "Play on" picker.
+/// mini player): they all call this to open the "Play on" picker. In
+/// portrait it is a bottom sheet; in landscape a side panel over the cover
+/// half of the window (full height, the list scrolling, the volume control
+/// pinned), so the transport controls are not covered.
 Future<void> showPlayOnPicker(BuildContext context) {
-  return showModalBottomSheet<void>(
+  final size = MediaQuery.sizeOf(context);
+  if (size.width <= size.height) {
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => const PlayOnSheet(),
+    );
+  }
+  final width = math.min(playOnLandscapeMaxWidth, size.width / 2 - 16);
+  return showGeneralDialog<void>(
     context: context,
-    showDragHandle: true,
-    useSafeArea: true,
-    isScrollControlled: true,
-    builder: (_) => const PlayOnSheet(),
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (context, _, _) {
+      final theme = Theme.of(context);
+      return SafeArea(
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SizedBox(
+            key: playOnPanelKey,
+            width: width,
+            child: Material(
+              color: theme.colorScheme.surfaceContainerLow,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(GolpoRadii.lg)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: const Padding(
+                padding: EdgeInsets.only(top: GolpoSpacing.md),
+                child: PlayOnSheet(),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (context, animation, _, child) => SlideTransition(
+      position: Tween(
+        begin: const Offset(-1, 0),
+        end: Offset.zero,
+      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+      child: child,
+    ),
   );
 }
 
@@ -67,15 +130,17 @@ String playOnRowName(OutputChoice choice) {
   return name == null || name.isEmpty ? outputKindName(route.kind) : name;
 }
 
-/// What a screen reader says for a row: "AirPods, Bluetooth, current". The
-/// kind is not repeated when it is the name ("Bluetooth, current").
+/// What a screen reader says for a row: name, kind and state, as in
+/// "AirPods Pro, Bluetooth, selected". The kind is not repeated when it is
+/// the name ("Bluetooth, selected"). Built from the [OutputChoice] only, so
+/// every kind of output (Cast and AirPlay rows too) reads the same way.
 String playOnRowLabel(OutputChoice choice) {
   final name = playOnRowName(choice);
   final kind = outputKindName(choice.kind);
   return [
     name,
     if (name != kind) kind,
-    if (choice.isCurrent) 'current',
+    if (choice.isCurrent) 'selected',
   ].join(', ');
 }
 
@@ -170,7 +235,10 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
         ? NearbyPrompt.none
         : ref.watch(nearbyDevicesProvider).value ?? NearbyPrompt.none;
     final nearbyController = ref.read(nearbyDevicesProvider.notifier);
-    return SingleChildScrollView(
+    // The header and the volume control stay in place; only the list in
+    // between scrolls, so many outputs, large text or a short landscape
+    // window never push the volume control out of sight.
+    return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: GolpoSpacing.screenPadding,
       ),
@@ -190,6 +258,9 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
               if (ios)
                 OutlinedButton.icon(
                   key: playOnSystemPickerKey,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: Size.square(playOnTargetSize(context)),
+                  ),
                   onPressed: _openSystemPicker,
                   icon: const Icon(Icons.airplay),
                   label: const Text('AirPlay and Bluetooth'),
@@ -197,55 +268,68 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
             ],
           ),
           const SizedBox(height: GolpoSpacing.md),
-          if (nearby == NearbyPrompt.explain)
-            _NearbyExplanation(
-              palette: palette,
-              onAllow: () => unawaited(nearbyController.allow()),
-              onNotNow: () => unawaited(nearbyController.notNow()),
-            ),
-          for (final choice in choices.value ?? const <OutputChoice>[])
-            _OutputRow(
-              choice: choice,
-              palette: palette,
-              onTap: () => unawaited(_choose(choice)),
-            ),
-          if (choices.isLoading && choices.value == null)
-            const Padding(
-              padding: EdgeInsets.all(GolpoSpacing.lg),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-          if (_message != null)
-            Semantics(
-              liveRegion: true,
-              child: Padding(
-                key: playOnMessageKey,
-                padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.md),
-                child: Text(
-                  _message!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: palette.textSecondary,
-                  ),
-                ),
+          Flexible(
+            child: SingleChildScrollView(
+              key: playOnListKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (nearby == NearbyPrompt.explain)
+                    _NearbyExplanation(
+                      palette: palette,
+                      onAllow: () => unawaited(nearbyController.allow()),
+                      onNotNow: () => unawaited(nearbyController.notNow()),
+                    ),
+                  for (final choice in choices.value ?? const <OutputChoice>[])
+                    _OutputRow(
+                      choice: choice,
+                      palette: palette,
+                      onTap: () => unawaited(_choose(choice)),
+                    ),
+                  if (choices.isLoading && choices.value == null)
+                    const Padding(
+                      padding: EdgeInsets.all(GolpoSpacing.lg),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  if (_message != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        key: playOnMessageKey,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: GolpoSpacing.md,
+                        ),
+                        child: Text(
+                          _message!,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (nearby == NearbyPrompt.offerLater)
+                    _NearbyLine(
+                      key: playOnNearbyLaterKey,
+                      palette: palette,
+                      text: 'Switching opens the system list.',
+                      action: 'Allow Nearby devices',
+                      onPressed: () => unawaited(nearbyController.allow()),
+                    ),
+                  if (nearby == NearbyPrompt.openSettings)
+                    _NearbyLine(
+                      key: playOnNearbySettingsKey,
+                      palette: palette,
+                      text:
+                          'Nearby devices is off for Golpo. You can allow it in the '
+                          'system settings.',
+                      action: 'Open settings',
+                      onPressed: () =>
+                          unawaited(nearbyController.openSettings()),
+                    ),
+                ],
               ),
             ),
-          if (nearby == NearbyPrompt.offerLater)
-            _NearbyLine(
-              key: playOnNearbyLaterKey,
-              palette: palette,
-              text: 'Switching opens the system list.',
-              action: 'Allow Nearby devices',
-              onPressed: () => unawaited(nearbyController.allow()),
-            ),
-          if (nearby == NearbyPrompt.openSettings)
-            _NearbyLine(
-              key: playOnNearbySettingsKey,
-              palette: palette,
-              text:
-                  'Nearby devices is off for Golpo. You can allow it in the '
-                  'system settings.',
-              action: 'Open settings',
-              onPressed: () => unawaited(nearbyController.openSettings()),
-            ),
+          ),
           const SizedBox(height: GolpoSpacing.md),
           _VolumeRow(
             palette: palette,
@@ -297,10 +381,7 @@ class _NearbyExplanation extends StatelessWidget {
                 FilledButton(
                   key: playOnNearbyAllowKey,
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(
-                      GolpoSizes.minTapTarget,
-                      GolpoSizes.minTapTarget,
-                    ),
+                    minimumSize: Size.square(playOnTargetSize(context)),
                   ),
                   onPressed: onAllow,
                   child: const Text('Allow'),
@@ -308,10 +389,7 @@ class _NearbyExplanation extends StatelessWidget {
                 TextButton(
                   key: playOnNearbyNotNowKey,
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(
-                      GolpoSizes.minTapTarget,
-                      GolpoSizes.minTapTarget,
-                    ),
+                    minimumSize: Size.square(playOnTargetSize(context)),
                   ),
                   onPressed: onNotNow,
                   child: const Text('Not now'),
@@ -358,10 +436,7 @@ class _NearbyLine extends StatelessWidget {
           ),
           TextButton(
             style: TextButton.styleFrom(
-              minimumSize: const Size(
-                GolpoSizes.minTapTarget,
-                GolpoSizes.minTapTarget,
-              ),
+              minimumSize: Size.square(playOnTargetSize(context)),
             ),
             onPressed: onPressed,
             child: Text(action),
@@ -401,7 +476,7 @@ class _OutputRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(GolpoRadii.md),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: GolpoSizes.minTapTarget),
+          constraints: BoxConstraints(minHeight: playOnTargetSize(context)),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.sm),
             child: Row(
@@ -457,7 +532,7 @@ class _VolumeRow extends StatelessWidget {
     final theme = Theme.of(context);
     if (!available) {
       return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: GolpoSizes.minTapTarget),
+        constraints: BoxConstraints(minHeight: playOnTargetSize(context)),
         child: Row(
           children: [
             const Icon(Icons.volume_up),
@@ -476,7 +551,7 @@ class _VolumeRow extends StatelessWidget {
     }
     final value = volume ?? 0;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: GolpoSizes.minTapTarget),
+      constraints: BoxConstraints(minHeight: playOnTargetSize(context)),
       child: Row(
         children: [
           Icon(value == 0 ? Icons.volume_off : Icons.volume_up),

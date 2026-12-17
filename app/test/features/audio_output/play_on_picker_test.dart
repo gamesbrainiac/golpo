@@ -89,7 +89,7 @@ void main() {
     }
     expect(
       tester.getSemantics(find.byKey(playOnCurrentKey)).label,
-      'This phone, Phone, current',
+      'This phone, Phone, selected',
     );
     expect(
       tester.getSemantics(find.byKey(playOnRowKey('local:airpods'))).label,

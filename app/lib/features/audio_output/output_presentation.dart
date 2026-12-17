@@ -37,3 +37,17 @@ String outputLabel(OutputRoute route) {
   if (name == null || name.isEmpty || name == kind) return 'Output: $kind';
   return 'Output: $name, $kind';
 }
+
+/// What a screen reader is told when audio moves to [route]: "Playing on
+/// headphones", "Playing on this phone", "Playing on AirPods". A device name
+/// is spoken as the platform gave it; without one the kind is spoken.
+String outputAnnouncement(OutputRoute route) {
+  if (!route.available) return 'No audio output available';
+  final name = route.name?.trim();
+  if (name != null && name.isNotEmpty) return 'Playing on $name';
+  return switch (route.kind) {
+    OutputKind.phoneSpeaker => 'Playing on this phone',
+    OutputKind.wiredHeadphones => 'Playing on headphones',
+    _ => 'Playing on ${outputKindName(route.kind)}',
+  };
+}

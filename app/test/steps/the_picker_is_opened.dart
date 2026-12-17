@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/play_on_harness.dart';
+
 /// Usage: the picker is opened
 Future<void> thePickerIsOpened(WidgetTester tester) async {
-  throw UnimplementedError('Step not implemented: the picker is opened');
+  await openPlayOnPicker(tester);
 }

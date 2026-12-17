@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/audio_output/output_announcer.dart';
 import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/shell/golpo_navigation_bar.dart';
 import 'package:golpo/shell/golpo_navigation_rail.dart';
@@ -64,7 +65,7 @@ class AppShell extends StatelessWidget {
                 child: Column(
                   children: [
                     Expanded(child: navigationShell),
-                    const MiniPlayer(),
+                    const OutputChangeAnnouncer(child: MiniPlayer()),
                   ],
                 ),
               ),

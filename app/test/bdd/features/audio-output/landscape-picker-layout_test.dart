@@ -20,11 +20,11 @@ void main() {
       await thePickerOpensWithoutCoveringTheTransportControlsBeyondItsPanelAndPlaybackContinues(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Many outputs''', (tester) async {
       await eightOutputsAreAvailableInLandscape(tester);
       await thePickerIsOpen(tester);
       await theListScrollsAndTheVolumeControlStaysVisible(tester);
-    }, tags: ['wip']);
+    });
   });
 }

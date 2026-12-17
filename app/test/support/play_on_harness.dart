@@ -6,6 +6,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'device_fixtures.dart';
 import 'player_ui_harness.dart';
 
 /// The phone, as the platform reports it.
@@ -69,4 +70,28 @@ void expectRow(String name, OutputKind kind, {required bool current}) {
     current ? findsOneWidget : findsNothing,
     reason: 'current mark of $name',
   );
+}
+
+/// A Bluetooth output named [name], current or not.
+LocalOutput bluetoothOutput(String id, String name, {bool current = false}) =>
+    LocalOutput(
+      id: id,
+      route: OutputRoute(kind: OutputKind.bluetooth, name: name),
+      isCurrent: current,
+    );
+
+/// The phone (current) and [count] - 1 named Bluetooth speakers.
+List<LocalOutput> manyOutputs(int count) => [
+  phoneOutput(),
+  for (var i = 1; i < count; i++) bluetoothOutput('speaker$i', 'Speaker $i'),
+];
+
+/// What a Bluetooth output with a name too long for one line is called.
+const longOutputName =
+    'Living room stereo system with the extra long Bluetooth speaker name';
+
+/// Puts the device in landscape and applies it; the next pump shows it.
+void holdPhoneInLandscape(WidgetTester tester) {
+  device.landscape = true;
+  applyDevice(tester);
 }

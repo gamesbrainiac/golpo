@@ -21,16 +21,16 @@ void main() {
       await aScreenReaderIsOn(tester);
       await focusMovesToTheCurrentRow(tester);
       await itReads(tester, 'AirPods Pro, Bluetooth, selected');
-    }, tags: ['wip']);
+    });
     testWidgets('''Announcement''', (tester) async {
       await aScreenReaderIsOnAndAudioPlaysOnTheSpeaker(tester);
       await audioMovesToWiredHeadphones(tester);
       await itAnnounces(tester, 'Playing on headphones');
-    }, tags: ['wip']);
+    });
     testWidgets('''Targets and text size''', (tester) async {
       await textSizeIsPercent(tester, 200);
       await thePickerIsOpened(tester);
       await namesWrapWithoutClippingAndEachRowIsAtLeastPointsTall(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }
