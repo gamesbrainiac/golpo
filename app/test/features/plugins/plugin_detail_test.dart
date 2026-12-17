@@ -1162,7 +1162,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_text('Activity log'), findsWidgets);
       expect(find.byKey(detailListKey), findsNothing);
-      expect(_text('a'), findsOneWidget);
+      expect(_text('Nothing has been logged yet'), findsOneWidget);
     });
   });
 
