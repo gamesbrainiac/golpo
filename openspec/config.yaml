@@ -305,6 +305,9 @@ context: |
     starts that work; nobody adds a CI configuration before then. Release features that
     depend on GitHub itself (Releases, attestations, the owner-started signing run) are
     reviewed in that replan.
+    For now all testing is local (`make check` and the owner's device runs). A full-suite
+    run on CircleCI is expensive for a multi-platform app, so the replan must keep cost in
+    view: do not assume the whole suite runs on every push.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
