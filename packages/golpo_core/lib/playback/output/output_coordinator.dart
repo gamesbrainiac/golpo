@@ -156,6 +156,12 @@ abstract interface class OutputCoordinator {
   /// The current row, or null when nothing plays anywhere.
   OutputChoice? get current;
 
+  /// The current row each time it goes away without the listener choosing
+  /// another output: its device disconnected or its remote session was lost
+  /// (task 7.7). The row is as it was while current. A broadcast stream;
+  /// `OutputLossController` pauses the book on it.
+  Stream<OutputChoice> get lostOutputs;
+
   /// The last output of [kind] that was current, kept after it went away.
   OutputChoice? lastChoiceOfKind(OutputKind kind);
 
@@ -182,6 +188,23 @@ abstract interface class OutputCoordinator {
 /// Choosing a remote row is [OutputSwitchOutcome.failed] until the remote
 /// backend swap (the `RemoteAudioBackend` tasks) lands: this class only lists
 /// receivers.
+///
+/// **Lost outputs** ([lostOutputs], task 7.7). Nothing is reported while a
+/// [select] runs (a deliberate move is not a loss), and the phone itself is
+/// never lost.
+/// - A remote row is lost when it stops being current: the transport's
+///   `connected` becomes null or another receiver, announced by a
+///   `devicesChanges` event (the real `CastClient` must emit one when a
+///   session ends).
+/// - A local row is lost, on Android only, when its device leaves the
+///   [LocalOutputPort] list: Android lists every connected output, so a
+///   device that is still listed but no longer current was moved away from
+///   on purpose (the system output switcher, a newly connected headset) and
+///   playback goes on. The rule needs only the device id and the phone kind
+///   of `outputKindOf`, not the other kinds. On iOS the list is the current
+///   route alone, so a device leaving it may just be a system-picker switch;
+///   there the platform's becoming-noisy signal (`oldDeviceUnavailable`,
+///   handled by `AudioSessionController`) is the only disconnect signal.
 final class DefaultOutputCoordinator implements OutputCoordinator {
   /// Creates a coordinator; [remote] is null where Cast is not built.
   DefaultOutputCoordinator({
@@ -202,6 +225,8 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
 
   final LastOutputMemory _memory;
   final _changes = StreamController<List<OutputChoice>>.broadcast();
+  final _lost = StreamController<OutputChoice>.broadcast();
+  var _selecting = 0;
   final _subscriptions = <StreamSubscription<Object?>>[];
   List<LocalOutput> _localOutputs = const [];
   List<OutputChoice> _choices = const [];
@@ -221,6 +246,9 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
   }
 
   @override
+  Stream<OutputChoice> get lostOutputs => _lost.stream;
+
+  @override
   OutputChoice? lastChoiceOfKind(OutputKind kind) => _memory.lastOf(kind);
 
   @override
@@ -229,13 +257,24 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
     _rebuild(publish: false);
     _subscriptions.add(
       local.changes.listen((outputs) {
+        final before = current;
+        final gone = _localDeviceGone(outputs);
         _localOutputs = outputs;
         _rebuild();
+        if (gone && before != null) _reportLost(before);
       }),
     );
     final remote = this.remote;
     if (remote != null) {
-      _subscriptions.add(remote.devicesChanges.listen((_) => _rebuild()));
+      _subscriptions.add(
+        remote.devicesChanges.listen((_) {
+          final before = current;
+          _rebuild();
+          if (before != null && before.isRemote && current?.id != before.id) {
+            _reportLost(before);
+          }
+        }),
+      );
     }
   }
 
@@ -245,7 +284,14 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
     if (id.startsWith(OutputCoordinator.remotePrefix)) {
       return OutputSwitchOutcome.failed;
     }
-    return local.switchTo(id.substring(OutputCoordinator.localPrefix.length));
+    _selecting++;
+    try {
+      return await local.switchTo(
+        id.substring(OutputCoordinator.localPrefix.length),
+      );
+    } finally {
+      _selecting--;
+    }
   }
 
   @override
@@ -255,6 +301,23 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
     }
     _subscriptions.clear();
     await _changes.close();
+    await _lost.close();
+  }
+
+  /// Whether the local output that was current (and not the phone, and not
+  /// hidden behind a remote session) has left the device list: Android only,
+  /// see the class documentation.
+  bool _localDeviceGone(List<LocalOutput> next) {
+    if (platform != OutputPlatform.android) return false;
+    if (remote?.connected != null) return false;
+    final was = _localOutputs.where((o) => o.isCurrent).firstOrNull;
+    if (was == null || was.route.kind == OutputKind.phoneSpeaker) return false;
+    return !next.any((o) => o.id == was.id);
+  }
+
+  void _reportLost(OutputChoice row) {
+    if (_selecting > 0 || row.kind == OutputKind.phoneSpeaker) return;
+    if (!_lost.isClosed) _lost.add(row);
   }
 
   void _rebuild({bool publish = true}) {

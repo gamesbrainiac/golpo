@@ -231,25 +231,13 @@ void registerAudioOutputSteps(StepRegistry registry) {
       );
     });
 
+  registerSwitchingAndRouteChangeSteps(registry);
+
   for (final text in [
     // Output indicator in the system media controls.
     'iOS and audio plays on a Bluetooth device',
     'it shows no output icon and the player still shows it',
-    // Route selection on Android.
-    // Switching outputs during playback.
-    'a book plays at 1.5× at 12:00 on the speaker',
-    'the user switches to AirPods',
-    'playback continues from about 12:00 at 1.5× after a pause of at most one second',
-    'playback is paused',
-    'the user switches output',
-    'it stays paused at the same position',
-    // Automatic route changes.
-    'a book plays on the speaker',
-    'the user connects Bluetooth headphones that the platform routes to',
-    'audio moves to them and the indicator updates',
-    'a book plays on Bluetooth earbuds',
-    'they disconnect',
-    'playback pauses and nothing plays on the speaker',
+    // Automatic route changes: the lost Cast speaker (PLY-709).
     'a book plays on a Cast speaker',
     'the speaker is unplugged',
     'playback pauses on the phone at the last position and the picker shows the phone as current',
@@ -337,4 +325,207 @@ void registerAudioOutputSteps(StepRegistry registry) {
       throw UnimplementedError(text);
     });
   }
+}
+
+// Switching outputs during playback and automatic route changes (PLY-707): a
+// real engine (PlaybackWorld), the coordinator over a FakeLocalOutputPort
+// that stands in for the Android device list, and the OutputLossController.
+
+const _speakerId = 'speaker';
+
+LocalOutput _speaker({bool current = false}) => LocalOutput(
+  id: _speakerId,
+  route: OutputRoute.phoneSpeaker,
+  isCurrent: current,
+);
+
+LocalOutput _bluetooth(String id, String name, {bool current = false}) =>
+    LocalOutput(
+      id: id,
+      route: OutputRoute(kind: OutputKind.bluetooth, name: name),
+      isCurrent: current,
+    );
+
+final class _RouteWorld {
+  _RouteWorld(this.port, this.coordinator, this.loss);
+
+  static _RouteWorld of(ScenarioContext ctx) =>
+      ctx.state['routeWorld']! as _RouteWorld;
+
+  final FakeLocalOutputPort port;
+  final DefaultOutputCoordinator coordinator;
+  final OutputLossController loss;
+
+  /// Rows the coordinator published.
+  final List<List<OutputChoice>> published = [];
+
+  /// Engine states seen since [record].
+  final List<PlaybackState> states = [];
+
+  OutputSwitchOutcome? outcome;
+  PlaybackState? before;
+
+  void record(PlaybackWorld world) => world.engine.states.listen(states.add);
+
+  /// Lets the port's change reach the coordinator and any loss the engine.
+  Future<void> settle() async {
+    await pumpEventQueue();
+    await loss.idle;
+    await pumpEventQueue();
+  }
+}
+
+/// Starts the scenario's outputs [outputs] and plays the one-hour book.
+Future<_RouteWorld> _playOn(
+  ScenarioContext ctx,
+  List<LocalOutput> outputs,
+) async {
+  final world = PlaybackWorld.of(ctx)..defineBook([const Duration(hours: 1)]);
+  final port = FakeLocalOutputPort(outputs);
+  final coordinator = DefaultOutputCoordinator(
+    platform: OutputPlatform.android,
+    local: port,
+  );
+  final loss = OutputLossController(
+    engine: world.engine,
+    coordinator: coordinator,
+  );
+  final r = _RouteWorld(port, coordinator, loss);
+  ctx.state['routeWorld'] = r;
+  await coordinator.start();
+  coordinator.choicesChanges.listen(r.published.add);
+  loss.start();
+  await world.play();
+  expect(world.state.status, PlaybackStatus.playing);
+  return r;
+}
+
+/// Registers the PLY-707 steps.
+void registerSwitchingAndRouteChangeSteps(StepRegistry registry) {
+  registry
+    ..given('a book plays at 1.5× at 12:00 on the speaker', (ctx, args) async {
+      final r = await _playOn(ctx, [
+        _speaker(current: true),
+        _bluetooth('airpods', 'AirPods'),
+      ]);
+      final world = PlaybackWorld.of(ctx);
+      await world.engine.setSpeed(1.5);
+      await world.seek(const Duration(minutes: 12));
+      expect(world.state.speed, 1.5);
+      expect(r.coordinator.current?.kind, OutputKind.phoneSpeaker);
+      r.before = world.state;
+    })
+    ..when('the user switches to AirPods', (ctx, args) async {
+      final r = _RouteWorld.of(ctx)..record(PlaybackWorld.of(ctx));
+      r.outcome = await r.coordinator.select(
+        '${OutputCoordinator.localPrefix}airpods',
+      );
+      await r.settle();
+    })
+    ..then(
+      'playback continues from about 12:00 at 1.5× after a pause of at most one second',
+      (ctx, args) async {
+        final r = _RouteWorld.of(ctx);
+        final world = PlaybackWorld.of(ctx);
+        expect(r.outcome, OutputSwitchOutcome.moved);
+        expect(r.coordinator.current?.route.name, 'AirPods');
+        // The port moves audio only: no state during the switch left playing,
+        // so the pause (none) is well under a second.
+        expect(r.states.every((s) => s.isPlaying), isTrue);
+        expect(world.state.status, PlaybackStatus.playing);
+        expect(world.state.speed, 1.5);
+        final drift = world.state.position - const Duration(minutes: 12);
+        expect(drift.abs(), lessThanOrEqualTo(const Duration(seconds: 1)));
+      },
+    )
+    ..given('playback is paused', (ctx, args) async {
+      final r = await _playOn(ctx, [
+        _speaker(current: true),
+        _bluetooth('buds', 'Buds'),
+      ]);
+      final world = PlaybackWorld.of(ctx);
+      await world.seek(const Duration(minutes: 7));
+      await world.pause();
+      expect(world.state.status, PlaybackStatus.paused);
+      r.before = world.state;
+    })
+    ..when('the user switches output', (ctx, args) async {
+      final r = _RouteWorld.of(ctx)..record(PlaybackWorld.of(ctx));
+      final other = r.coordinator.choices.firstWhere((c) => !c.isCurrent);
+      r.outcome = await r.coordinator.select(other.id);
+      await r.settle();
+    })
+    ..then('it stays paused at the same position', (ctx, args) async {
+      final r = _RouteWorld.of(ctx);
+      final world = PlaybackWorld.of(ctx);
+      expect(r.outcome, OutputSwitchOutcome.moved);
+      expect(r.coordinator.current?.id, isNot('local:$_speakerId'));
+      expect(world.state.status, PlaybackStatus.paused);
+      expect(world.state.position, r.before!.position);
+      expect(r.states.any((s) => s.isPlaying), isFalse);
+    })
+    ..given('a book plays on the speaker', (ctx, args) async {
+      final r = await _playOn(ctx, [_speaker(current: true)]);
+      r.before = PlaybackWorld.of(ctx).state;
+    })
+    ..when(
+      'the user connects Bluetooth headphones that the platform routes to',
+      (ctx, args) async {
+        final r = _RouteWorld.of(ctx);
+        // The platform routes to the new device by itself: the list gains it
+        // as current and the speaker stays listed.
+        r.port.outputsNow = [
+          _speaker(),
+          _bluetooth('headphones', 'Headphones', current: true),
+        ];
+        await r.settle();
+      },
+    )
+    ..then('audio moves to them and the indicator updates', (ctx, args) async {
+      final r = _RouteWorld.of(ctx);
+      final world = PlaybackWorld.of(ctx);
+      final current = r.coordinator.current;
+      expect(current?.kind, OutputKind.bluetooth);
+      expect(current?.route.name, 'Headphones');
+      expect(current?.route.kind.displayName, 'Bluetooth');
+      // The indicator follows the published rows.
+      expect(r.published, isNotEmpty);
+      expect(r.published.last.firstWhere((c) => c.isCurrent).id, current?.id);
+      // Golpo neither switched nor paused: the platform moved the audio.
+      expect(r.port.switches, isEmpty);
+      expect(world.state.status, PlaybackStatus.playing);
+      expect(world.state.position, greaterThanOrEqualTo(r.before!.position));
+    })
+    ..given('a book plays on Bluetooth earbuds', (ctx, args) async {
+      final r = await _playOn(ctx, [
+        _speaker(),
+        _bluetooth('earbuds', 'Earbuds', current: true),
+      ]);
+      expect(r.coordinator.current?.route.name, 'Earbuds');
+    })
+    ..when('they disconnect', (ctx, args) async {
+      final r = _RouteWorld.of(ctx);
+      // Android drops the device from the list and falls back to the
+      // speaker. (It also reports becoming noisy, which the
+      // playback-background scenarios cover; here only the list changes, so
+      // the pause comes from the OutputLossController.)
+      r.port.outputsNow = [_speaker(current: true)];
+      await r.settle();
+    })
+    ..then('playback pauses and nothing plays on the speaker', (
+      ctx,
+      args,
+    ) async {
+      final r = _RouteWorld.of(ctx);
+      final world = PlaybackWorld.of(ctx);
+      expect(world.state.status, PlaybackStatus.paused);
+      expect(world.backend.status.playing, isFalse);
+      expect(r.coordinator.current?.kind, OutputKind.phoneSpeaker);
+      expect(r.port.switches, isEmpty);
+      // It stays paused: nothing resumes on the speaker later.
+      final at = world.state.position;
+      await world.advance(const Duration(minutes: 1));
+      expect(world.state.status, PlaybackStatus.paused);
+      expect(world.state.position, at);
+    });
 }

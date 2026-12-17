@@ -69,6 +69,7 @@ export 'playback/media_session_controller.dart';
 export 'playback/nearby_devices_permission.dart';
 export 'playback/notification_permission.dart';
 export 'playback/output/output_coordinator.dart';
+export 'playback/output/output_loss_controller.dart';
 export 'playback/output/output_route.dart';
 export 'playback/output/remote_transport.dart';
 export 'playback/playback_book_launcher.dart';
