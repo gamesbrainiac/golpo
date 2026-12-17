@@ -56,7 +56,7 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "enum": ["search", "source", "account", "metadata", "progress-sync", "texts"] },
-      "description": "What the plugin can do. Each capability needs the entry points that the host API lists for it. List each capability once."
+      "description": "What the plugin can do. Each capability needs the entry points that the host API lists for it. List each capability once. The `texts` capability needs `searchTexts` and `getTextDownload`: it finds ebooks and plain texts and describes one file to download, and the plugin never writes files."
     },
     "permissions": {
       "type": "object",

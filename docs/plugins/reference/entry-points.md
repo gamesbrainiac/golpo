@@ -304,7 +304,7 @@ Deadline: 30 seconds (`pluginCallDeadlineMs`).
 
 Required for the capability `texts`.
 
-One page of text results. At most 100 items are kept (`maxTextSearchItems`); `nextPage` is an opaque token of 1 to 512 characters. After a `rate-limited` answer the host does not call it again for `retryAfterSeconds` (60 seconds without a value), and it reports `network` reason `offline` itself when the device is offline. The plugin never writes files.
+One page of text results. At most 100 items are kept (`maxTextSearchItems`); `nextPage` is an opaque token of 1 to 512 characters. After a `rate-limited` answer the host does not call it again for `retryAfterSeconds` (60 seconds without a value), and it reports `network` reason `offline` itself when the device is offline. The plugin never writes files. A bad `query` or `page` never reaches the plugin: the host answers `invalid-argument`. The host keeps no paging state and does not stop a plugin that returns the same `nextPage` forever.
 
 ```ts illustrative
 searchTexts(query: TextSearchQuery, page: PageToken): Promise<TextSearchPage>
@@ -345,7 +345,7 @@ Arguments:
 | Name | Type | Description |
 | --- | --- | --- |
 | `id` | [`ItemId`](#itemid) | The id of the text. |
-| `format` | [`TextFormat`](#textformat) | The format to download. |
+| `format` | [`TextFormat`](#textformat) | The format to download. A descriptor the host refuses (wrong `format`, a `contentKey`, a URL off the allowlist) fails the call with `plugin-fault` reason `invalid-descriptor`; the back-off and offline rules of `searchTexts` apply here too, kept apart. |
 
 Result: [`TextDownloadDescriptor`](#textdownloaddescriptor).
 
@@ -643,33 +643,38 @@ Limits named above, from `policy/limits.json`:
 
 ### `TextFormat`
 
-The text formats.
+The text formats, always lower case: `epub` (an EPUB book), `mobi` (a Kindle file) and `txt` (plain text). Any other value is refused: in a `formats` entry the entry is removed, in a descriptor the whole descriptor is rejected.
 
 The values are `epub`, `mobi`, `txt`.
 
 ### `TextFormatOffer`
 
-One format a text is offered in. A repeated format is removed; at most 16 entries are read.
+One format a text is offered in. A repeated format is removed (the first entry stays); at most 16 entries (`maxTextFormatEntries`) are read, and an entry that is not valid is removed while the item is kept.
 
 | Field | Type | Required | Description | Limits |
 | --- | --- | --- | --- | --- |
 | `format` | [`TextFormat`](#textformat) | required | The format on offer. |  |
-| `sizeBytes` | `number` | optional | A non-negative integer. |  |
-| `label` | `string` | optional | Display text, at most 100 characters. |  |
+| `sizeBytes` | `number` | optional | The size of the file in bytes, a non-negative integer. A value that is not one is ignored (the size is unknown) and the entry is kept. |  |
+| `label` | `string` | optional | Display text, at most 100 characters (`textFormatLabelMaxLength`), such as "EPUB with images". An invalid label is dropped and the entry is kept. | `textFormatLabelMaxLength`: 100 |
+
+Limits named above, from `policy/limits.json`:
+
+- `maxTextFormatEntries`: 16
+- `textFormatLabelMaxLength`: 100
 
 ### `TextItem`
 
-One text of `searchTexts`. It has no price or credit cost: `availability` and `price` must not be given.
+One text of `searchTexts`. It has no price or credit cost: `availability` and `price` must not be given (any non-null value drops the item). An item without a valid `id`, `title`, `authors` or `formats` is dropped; unknown fields are ignored.
 
 | Field | Type | Required | Description | Limits |
 | --- | --- | --- | --- | --- |
-| `id` | `string` | required | Opaque, 1 to 256 characters. |  |
+| `id` | `string` | required | Opaque, 1 to 256 characters; it is passed back as the `id` of `getTextDownload`. The ids of one page are distinct. |  |
 | `title` | `string` | required | Display text, at most 300 code points (`titleMaxLength`). | `titleMaxLength`: 300 |
-| `authors` | `readonly string[]` | required | At most 20 names (`maxPeople`) of at most 200 code points (`personNameMaxLength`). | `maxPeople`: 20; `personNameMaxLength`: 200 |
-| `language` | `string` | optional | A canonical BCP 47 tag. |  |
-| `formats` | `readonly TextFormatOffer[]` ([`TextFormatOffer`](#textformatoffer)) | required | At least one valid entry. |  |
-| `availability` | `null \| undefined` | optional | Must not be given: a text has no availability. |  |
-| `price` | `null \| undefined` | optional | Must not be given: a text has no price. |  |
+| `authors` | `readonly string[]` | required | At most 20 names (`maxPeople`) of at most 200 code points (`personNameMaxLength`). The list may be empty. | `maxPeople`: 20; `personNameMaxLength`: 200 |
+| `language` | `string` | optional | A BCP 47 tag; the host keeps it in canonical case. A tag that is not valid is dropped and the item is kept. |  |
+| `formats` | `readonly TextFormatOffer[]` ([`TextFormatOffer`](#textformatoffer)) | required | The formats the text is offered in. At least one valid entry is needed, else the item is dropped. |  |
+| `availability` | `null \| undefined` | optional | Must not be given: a text has no availability. A non-null value drops the item (`unsupported-availability`). |  |
+| `price` | `null \| undefined` | optional | Must not be given: a text has no price. A non-null value drops the item (`unsupported-availability`). |  |
 
 Limits named above, from `policy/limits.json`:
 
@@ -679,12 +684,12 @@ Limits named above, from `policy/limits.json`:
 
 ### `TextSearchPage`
 
-What `searchTexts` resolves to. At most 100 items are kept.
+What `searchTexts` resolves to. At most 100 items are kept (`maxTextSearchItems`); the rest are cut and the result is not a fault.
 
 | Field | Type | Required | Description | Limits |
 | --- | --- | --- | --- | --- |
 | `items` | `readonly TextItem[]` ([`TextItem`](#textitem)) | required | The texts of this page, at most 100 (`maxTextSearchItems`). | `maxTextSearchItems`: 100 |
-| `nextPage` | `string` | optional | An opaque token of 1 to 512 characters (`pageTokenMaxLength`) for the next page; leave it out on the last page. | `pageTokenMaxLength`: 512 |
+| `nextPage` | `string` | optional | An opaque token of 1 to 512 characters (`pageTokenMaxLength`) for the next page; leave it out on the last page. The host keeps no paging state. | `pageTokenMaxLength`: 512 |
 
 Limits named above, from `policy/limits.json`:
 
@@ -697,18 +702,22 @@ The one file of a text download.
 
 | Field | Type | Required | Description | Limits |
 | --- | --- | --- | --- | --- |
-| `url` | `string` | required | HTTPS, on `permissions.network`. |  |
-| `sizeBytes` | `number` | optional | An integer from 1 to 104857600 (100 MiB). |  |
-| `sha256` | `string` | optional | Exactly 64 lower-case hex digits: the SHA-256 of the file as served. |  |
-| `headers` | [`DescriptorHeaders`](#descriptorheaders) | optional | Request headers the host sends for the file. |  |
+| `url` | `string` | required | HTTPS, on a host of `permissions.network`; the host refuses any other URL and rejects the descriptor. |  |
+| `sizeBytes` | `number` | optional | An integer from 1 to 104857600 (100 MiB, `maxTextDownloadBytes`) when given; another value rejects the descriptor. | `maxTextDownloadBytes`: 104857600 bytes |
+| `sha256` | `string` | optional | Exactly 64 hex digits, kept in lower case: the SHA-256 of the file as served. |  |
+| `headers` | [`DescriptorHeaders`](#descriptorheaders) | optional | Request headers the host sends for the file, under the same rules as the headers of `getDownload`; a forbidden header rejects the descriptor (`forbidden-header`). |  |
+
+Limits named above, from `policy/limits.json`:
+
+- `maxTextDownloadBytes`: 104857600 bytes
 
 ### `TextDownloadDescriptor`
 
-What `getTextDownload` resolves to. `format` must equal the requested format. A `contentKey` at any non-null value rejects the descriptor.
+What `getTextDownload` resolves to. `format` must equal the requested format. A `contentKey` at any non-null value rejects the descriptor. Every problem rejects the whole descriptor: the call fails with `plugin-fault` reason `invalid-descriptor`, and the plugin never sees that code.
 
 | Field | Type | Required | Description | Limits |
 | --- | --- | --- | --- | --- |
-| `file` | [`TextDownloadFile`](#textdownloadfile) | required | The file to download. |  |
-| `format` | [`TextFormat`](#textformat) | required | The format of the file; it must equal the requested one. |  |
-| `expiresAt` | `string` | optional | RFC 3339; a past date is accepted. |  |
-| `contentKey` | `null \| undefined` | optional | Must not be given: a text download is never encrypted. |  |
+| `file` | [`TextDownloadFile`](#textdownloadfile) | required | The file to download: exactly one. A `files` list is refused. |  |
+| `format` | [`TextFormat`](#textformat) | required | The format of the file; it must equal the requested one (else the descriptor is rejected as `format-mismatch`). |  |
+| `expiresAt` | `string` | optional | RFC 3339; a past date is accepted. Within 60 seconds of a transfer start the host calls `getTextDownload` again first. |  |
+| `contentKey` | `null \| undefined` | optional | Must not be given: a text download is never encrypted. Any non-null value rejects the descriptor (`content-key-not-allowed`); null counts as absent. |  |

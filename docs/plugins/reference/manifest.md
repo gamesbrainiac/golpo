@@ -23,7 +23,7 @@ The members of `manifest.json` itself.
 | `author` | object | yes | none | Who wrote the plugin. |
 | `description` | string | yes | at most 300 characters; matches `^[^\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]*$` | A short text that tells the user what the plugin does. It may be empty. Line breaks are allowed, other control characters are not. |
 | `apiVersion` | string | yes | matches `^(0\|[1-9]\d*)\.(0\|[1-9]\d*)$` | The host API version the plugin targets, as `major.minor`, such as `1.0`. The host runs a plugin only when it has the same major version and at least the same minor version. |
-| `capabilities` | array of string | yes | at least 1 item; items are unique; each item is one of `search`, `source`, `account`, `metadata`, `progress-sync`, `texts` | What the plugin can do. Each capability needs the entry points that the host API lists for it. List each capability once. |
+| `capabilities` | array of string | yes | at least 1 item; items are unique; each item is one of `search`, `source`, `account`, `metadata`, `progress-sync`, `texts` | What the plugin can do. Each capability needs the entry points that the host API lists for it. List each capability once. The `texts` capability needs `searchTexts` and `getTextDownload`: it finds ebooks and plain texts and describes one file to download, and the plugin never writes files. |
 | `permissions` | object | yes | none | What the plugin asks the user to allow. |
 | `settings` | array of object | no | at most 30 items; `null` counts as absent | The settings the user can change for this plugin. Keys must be unique. A missing list means no settings. |
 | `bundle` | object | yes | none | The plugin code, a single JavaScript file in the package. |

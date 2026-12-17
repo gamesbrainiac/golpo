@@ -220,7 +220,8 @@ export interface EntryPoints {
    * `searchTexts` (capability `texts`): one page of text results. At most 100 items are kept
    * (`maxTextSearchItems`); `nextPage` is an opaque token of 1 to 512 characters. After a `rate-limited` answer the host does not call it
    * again for `retryAfterSeconds` (60 seconds without a value), and it reports `network` reason `offline` itself
-   * when the device is offline. The plugin never writes files.
+   * when the device is offline. The plugin never writes files. A bad `query` or `page` never reaches the plugin: the host
+   * answers `invalid-argument`. The host keeps no paging state and does not stop a plugin that returns the same `nextPage` forever.
    * @param query What to look for.
    * @param page `null` for the first page, else the `nextPage` of the previous page.
    * @throws `auth-required`, `not-entitled`, `rate-limited` or `network`.
@@ -234,6 +235,8 @@ export interface EntryPoints {
    * (`maxTextDescriptorRefreshAttempts`), when the descriptor is about to expire.
    * @param id The id of the text.
    * @param format The format to download.
+   * A descriptor the host refuses (wrong `format`, a `contentKey`, a URL off the allowlist) fails the call with `plugin-fault`
+   * reason `invalid-descriptor`; the back-off and offline rules of `searchTexts` apply here too, kept apart.
    * @throws `host.PluginError('not-entitled', message, { reason: 'not-found' })` when the text does not offer that format (the format-not-offered error).
    */
   getTextDownload(id: ItemId, format: TextFormat): Promise<TextDownloadDescriptor>;

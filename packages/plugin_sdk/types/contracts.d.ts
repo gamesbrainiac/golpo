@@ -217,68 +217,78 @@ export interface DownloadDescriptor {
 // ---------------------------------------------------------------------------
 // Texts (4.9, 4.10).
 
-/** The text formats. */
+/**
+ * The text formats, always lower case: `epub` (an EPUB book), `mobi` (a Kindle file) and `txt` (plain text). Any
+ * other value is refused: in a `formats` entry the entry is removed, in a descriptor the whole descriptor is rejected.
+ */
 export type TextFormat = 'epub' | 'mobi' | 'txt';
 
-/** One format a text is offered in. A repeated format is removed; at most 16 entries are read. */
+/**
+ * One format a text is offered in. A repeated format is removed (the first entry stays); at most 16 entries
+ * (`maxTextFormatEntries`) are read, and an entry that is not valid is removed while the item is kept.
+ */
 export interface TextFormatOffer {
   /** The format on offer. */
   format: TextFormat;
-  /** A non-negative integer. */
+  /** The size of the file in bytes, a non-negative integer. A value that is not one is ignored (the size is unknown) and the entry is kept. */
   sizeBytes?: Optional<number>;
-  /** Display text, at most 100 characters. */
+  /** Display text, at most 100 characters (`textFormatLabelMaxLength`), such as "EPUB with images". An invalid label is dropped and the entry is kept. */
   label?: Optional<string>;
 }
 
-/** One text of `searchTexts`. It has no price or credit cost: `availability` and `price` must not be given. */
+/**
+ * One text of `searchTexts`. It has no price or credit cost: `availability` and `price` must not be given (any
+ * non-null value drops the item). An item without a valid `id`, `title`, `authors` or `formats` is dropped; unknown fields are ignored.
+ */
 export interface TextItem {
-  /** Opaque, 1 to 256 characters. */
+  /** Opaque, 1 to 256 characters; it is passed back as the `id` of `getTextDownload`. The ids of one page are distinct. */
   id: string;
   /** Display text, at most 300 code points (`titleMaxLength`). */
   title: string;
-  /** At most 20 names (`maxPeople`) of at most 200 code points (`personNameMaxLength`). */
+  /** At most 20 names (`maxPeople`) of at most 200 code points (`personNameMaxLength`). The list may be empty. */
   authors: readonly string[];
-  /** A canonical BCP 47 tag. */
+  /** A BCP 47 tag; the host keeps it in canonical case. A tag that is not valid is dropped and the item is kept. */
   language?: Optional<string>;
-  /** At least one valid entry. */
+  /** The formats the text is offered in. At least one valid entry is needed, else the item is dropped. */
   formats: readonly TextFormatOffer[];
-  /** Must not be given: a text has no availability. */
+  /** Must not be given: a text has no availability. A non-null value drops the item (`unsupported-availability`). */
   availability?: null | undefined;
-  /** Must not be given: a text has no price. */
+  /** Must not be given: a text has no price. A non-null value drops the item (`unsupported-availability`). */
   price?: null | undefined;
 }
 
-/** What `searchTexts` resolves to. At most 100 items are kept. */
+/** What `searchTexts` resolves to. At most 100 items are kept (`maxTextSearchItems`); the rest are cut and the result is not a fault. */
 export interface TextSearchPage {
   /** The texts of this page, at most 100 (`maxTextSearchItems`). */
   items: readonly TextItem[];
-  /** An opaque token of 1 to 512 characters (`pageTokenMaxLength`) for the next page; leave it out on the last page. */
+  /** An opaque token of 1 to 512 characters (`pageTokenMaxLength`) for the next page; leave it out on the last page. The host keeps no paging state. */
   nextPage?: Optional<string>;
 }
 
 /** The one file of a text download. */
 export interface TextDownloadFile {
-  /** HTTPS, on `permissions.network`. */
+  /** HTTPS, on a host of `permissions.network`; the host refuses any other URL and rejects the descriptor. */
   url: string;
-  /** An integer from 1 to 104857600 (100 MiB). */
+  /** An integer from 1 to 104857600 (100 MiB, `maxTextDownloadBytes`) when given; another value rejects the descriptor. */
   sizeBytes?: Optional<number>;
-  /** Exactly 64 lower-case hex digits: the SHA-256 of the file as served. */
+  /** Exactly 64 hex digits, kept in lower case: the SHA-256 of the file as served. */
   sha256?: Optional<string>;
-  /** Request headers the host sends for the file. */
+  /** Request headers the host sends for the file, under the same rules as the headers of `getDownload`; a forbidden header rejects the descriptor (`forbidden-header`). */
   headers?: Optional<DescriptorHeaders>;
 }
 
 /**
  * What `getTextDownload` resolves to. `format` must equal the requested format. A `contentKey` at any
- * non-null value rejects the descriptor.
+ * non-null value rejects the descriptor. Every problem rejects the whole descriptor: the call fails with
+ * `plugin-fault` reason `invalid-descriptor`, and the plugin never sees that code.
  */
 export interface TextDownloadDescriptor {
-  /** The file to download. */
+  /** The file to download: exactly one. A `files` list is refused. */
   file: TextDownloadFile;
-  /** The format of the file; it must equal the requested one. */
+  /** The format of the file; it must equal the requested one (else the descriptor is rejected as `format-mismatch`). */
   format: TextFormat;
-  /** RFC 3339; a past date is accepted. */
+  /** RFC 3339; a past date is accepted. Within 60 seconds of a transfer start the host calls `getTextDownload` again first. */
   expiresAt?: Optional<string>;
-  /** Must not be given: a text download is never encrypted. */
+  /** Must not be given: a text download is never encrypted. Any non-null value rejects the descriptor (`content-key-not-allowed`); null counts as absent. */
   contentKey?: null | undefined;
 }

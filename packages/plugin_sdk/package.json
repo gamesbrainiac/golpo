@@ -78,7 +78,8 @@
     "test:walkthrough": "tsc -p tsconfig.build.json && node scripts/walkthrough.mjs",
     "test:tutorial": "tsc -p tsconfig.build.json && node scripts/walkthrough.mjs --tutorial",
     "check:docs-match-types": "tsc -p tsconfig.build.json && node scripts/docs-check-match-types.mjs",
-    "check:docs": "npm run test:docs && npm run docs:gen:host -- --check && npm run docs:gen:entry-points -- --check && npm run docs:gen:limits -- --check && npm run docs:gen:manifest -- --check && npm run docs:gen:errors -- --check && npm run check:docs-troubleshooting && npm run check:docs-checklist && npm run check:docs-prohibitions && npm run check:docs-match-types && npm run check:docs-coverage && npm run check:docs-sync && npm run check:docs-guide-structure && npm run lint:docs-style"
+    "check:texts-docs": "node scripts/check-texts-docs.mjs",
+    "check:docs": "npm run check:texts-docs && npm run test:docs && npm run docs:gen:host -- --check && npm run docs:gen:entry-points -- --check && npm run docs:gen:limits -- --check && npm run docs:gen:manifest -- --check && npm run docs:gen:errors -- --check && npm run check:docs-troubleshooting && npm run check:docs-checklist && npm run check:docs-prohibitions && npm run check:docs-match-types && npm run check:docs-coverage && npm run check:docs-sync && npm run check:docs-guide-structure && npm run lint:docs-style"
   },
   "dependencies": {
     "esbuild": "0.28.2",
