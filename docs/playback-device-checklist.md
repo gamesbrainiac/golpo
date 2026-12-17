@@ -95,3 +95,21 @@ a book that is still playing asks again for its mixing ("may duck") focus, so
 Golpo stays a focus holder with its session active and its notification in
 the foreground. On the stock emulator (API 37) the card already stayed
 without the fix, so only the tablet can confirm that One UI keeps it now.
+
+## Audio output: route kinds on a real device (PLY-705)
+
+Moved here from task 7.5 by the owner's decision of 2026-12-17: the route
+mapping is covered by unit tests only, and automatic switching (PLY-707) is
+built on it. Run on the Samsung Galaxy Tab S8 with a book playing.
+
+1. Nothing connected. Expect: the Output control shows the tablet speaker.
+2. Plug in wired headphones (USB-C or an adapter). Expect: the Output control
+   changes to the wired kind within a second or two, and Play on lists them.
+3. Unplug them, then connect Bluetooth headphones. Expect: the Output control
+   changes to the Bluetooth kind, and Play on shows the headphones by name
+   (with Nearby devices allowed) or as "Bluetooth" (without).
+4. Disconnect the Bluetooth headphones. Expect: back to the tablet speaker.
+
+Record what the Output control showed at each step. If a kind is wrong, save
+`adb logcat` from that moment: lines starting with `Output route` or `Local
+outputs` report read failures.
