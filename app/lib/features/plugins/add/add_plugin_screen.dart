@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/plugins/add/install_source_controls.dart';
 import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
@@ -180,7 +181,7 @@ class _LoadedState extends ConsumerState<_Loaded> {
         ),
         if (!storeSafe) ...[
           const SizedBox(height: GolpoSpacing.xxl),
-          const AddPluginLinkArea(),
+          const AddPluginLinkArea(children: [InstallSourceControls()]),
         ],
         const SizedBox(height: GolpoSpacing.xxl),
       ],
@@ -241,13 +242,12 @@ class _BuiltInRow extends StatelessWidget {
 /// The area for installing a plugin from a link, shown only outside App
 /// Store-safe mode.
 ///
-/// The URL, QR and file entry points that fill it are task 6.7
-/// (`install_sources_test.dart`); this area holds the heading and the trust
-/// warning they sit under, so 6.7 only adds its controls to [children].
+/// The URL, QR and file entry points (task 6.7, `InstallSourceControls`) are
+/// passed as [children] under the heading and the trust warning.
 class AddPluginLinkArea extends StatelessWidget {
   const AddPluginLinkArea({super.key, this.children = const []});
 
-  /// The entry points (task 6.7).
+  /// The entry points.
   final List<Widget> children;
 
   @override
