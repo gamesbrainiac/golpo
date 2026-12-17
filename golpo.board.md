@@ -310,6 +310,7 @@ agents:
   txt-408: { model: sonnet, role: builder }
   ply-605: { model: opus, role: builder }
   txt-404: { model: sonnet, role: builder }
+  ref-723: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4164,23 +4165,26 @@ Log:
 - 2026-12-16T21:30:48Z ply-718: done
 
 ### PLY-719 Write `features/audio-output/*.feature` for the requirements from "Remote playback" to "Landscape picker layout" including Cast on iOS being foreground-only (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: doing
+status: done
 agent: ply-719
-lease: 2026-12-17T13:06:07Z
 depends: PLY-701
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-17T12:21:07Z
+updated: 2026-12-17T12:47:32Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.19. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
-- [ ] `make check` passes
+- [x] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
+- [x] `make check` passes
 
 Log:
 - 2026-12-17T12:21:07Z ply-719: claimed
+- 2026-12-17T12:47:29Z ply-719: checked acceptance item 1
+- 2026-12-17T12:47:30Z ply-719: checked acceptance item 2
+- 2026-12-17T12:47:31Z ply-719: features for remote playback to landscape picker written, trace registered
+- 2026-12-17T12:47:32Z ply-719: done
 
 ### PLY-720 Handle Cast on iOS being foreground-only: the explanation note at session start, suspension detection and the return-to-phone message
 status: backlog
@@ -9873,17 +9877,23 @@ Log:
 - 2026-12-15T21:12:18Z ref-722: done
 
 ### REF-723 Add accessibility checks on the built HTML (axe-core via headless browser, alt text, heading order, skip link, contrast in both themes, 200% zoom and phone viewport)
-status: backlog
+status: doing
+agent: ref-723
+lease: 2026-12-17T13:33:54Z
 depends: REF-702, REF-719
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-17T12:48:54Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.23. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run test:docs-a11y reports no violations on every built page
 - [ ] `make check` passes
+
+Log:
+- 2026-12-17T12:48:54Z ref-723: claimed
 
 ### REF-724 Ship the built docs and Markdown sources inside the SDK package, add `golpo-plugin docs`, and add the CI job that builds docs, runs every docs check and the offline package check
 status: backlog
@@ -11119,25 +11129,28 @@ Log:
 - 2026-12-16T23:15:22Z txt-407: done
 
 ### TXT-408 Implement format mapping (EPUB with or without images, MOBI, TXT), author name conversion, language code and size extraction
-status: doing
+status: done
 agent: txt-408
-lease: 2026-12-17T13:09:28Z
 depends: TXT-407
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-17T12:24:28Z
+updated: 2026-12-17T12:55:03Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.gutenberg && npm test -- mapping passes
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.gutenberg && npm test -- mapping passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.8.
 - 2026-12-17T12:21:17Z txt-408: claimed
 - 2026-12-17T12:24:28Z txt-408: heartbeat
+- 2026-12-17T12:55:03Z txt-408: checked acceptance item 1
+- 2026-12-17T12:55:03Z txt-408: checked acceptance item 2
+- 2026-12-17T12:55:03Z txt-408: searchTexts over frozen index, 9 scenarios green, make check 0 (6e639b4)
+- 2026-12-17T12:55:03Z txt-408: done
 
 ### TXT-409 Implement `getTextDownload` returning one file descriptor with no content key and `not-found` mapping for missing formats and ebooks
 status: backlog
