@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "texts": {
+    "query": { "text": "the" },
+    "pages": 2,
+    "downloads": [
+      { "id": "345", "format": "epub" },
+      { "id": "345", "format": "mobi" },
+      { "id": "345", "format": "txt" }
+    ]
+  },
+  "errors": [
+    { "entry": "getTextDownload", "args": ["999999999", "epub"], "expect": { "code": "not-entitled", "reason": "not-found" } }
+  ]
+}

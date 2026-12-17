@@ -4,7 +4,6 @@ Feature: Gutenberg package and permissions
   Gutenberg hosts, needs no secure storage and ships signed with the
   first-party key.
 
-  @wip @TXT-413
   Scenario: Manifest validates
     Given the Gutenberg plugin is loaded on the harness
     When the Gutenberg package is validated by the app and by the SDK

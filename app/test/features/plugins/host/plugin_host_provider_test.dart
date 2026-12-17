@@ -28,7 +28,11 @@ import '../../../support/device_fixtures.dart';
 import '../../../support/library_harness.dart';
 import '../../../support/shell_harness.dart';
 
-const _bundledIds = ['org.golpo.librivox', 'org.golpo.openlibrary'];
+const _bundledIds = [
+  'org.golpo.gutenberg',
+  'org.golpo.librivox',
+  'org.golpo.openlibrary',
+];
 
 /// A presenter that never shows anything (no plugin signs in here).
 final class _NoSheets implements SignInPresenter {

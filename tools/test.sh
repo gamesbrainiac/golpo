@@ -121,6 +121,12 @@ else
   echo "plugin org.golpo.gutenberg (vitest): FAIL"
   status=1
 fi
+if (cd "$GUTENBERG_DIR" && npx golpo-plugin test --conformance); then
+  echo "plugin org.golpo.gutenberg (conformance): PASS"
+else
+  echo "plugin org.golpo.gutenberg (conformance): FAIL"
+  status=1
+fi
 
 MOCK_STORE_PLUGIN_DIR="$REPO_ROOT/plugins/org.golpo.mockstore"
 if [[ ! -f "$MOCK_STORE_PLUGIN_DIR/node_modules/.package-lock.json" || "$MOCK_STORE_PLUGIN_DIR/package-lock.json" -nt "$MOCK_STORE_PLUGIN_DIR/node_modules/.package-lock.json" ]]; then

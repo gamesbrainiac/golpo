@@ -30,7 +30,11 @@ void main() {
     expect(index.entries, isNotEmpty);
     expect(
       index.entries.map((e) => e.id),
-      containsAll(['org.golpo.librivox', 'org.golpo.openlibrary']),
+      containsAll([
+        'org.golpo.librivox',
+        'org.golpo.openlibrary',
+        'org.golpo.gutenberg',
+      ]),
     );
     // Signed with the TEST ONLY placeholder key (see the index).
     expect(index.entries.every((e) => e.placeholder), isTrue);

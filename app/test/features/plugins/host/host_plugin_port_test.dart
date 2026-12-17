@@ -73,6 +73,7 @@ void main() {
     test('lists the installed plugins with their access fields', () async {
       final infos = await port.installedPlugins();
       expect([for (final i in infos) i.pluginId]..sort(), [
+        'org.golpo.gutenberg',
         _librivox,
         'org.golpo.openlibrary',
       ]);
@@ -87,6 +88,7 @@ void main() {
 
     test('lists the built-in packages and the seeded ids', () async {
       expect([for (final b in await port.bundledPackages()) b.id]..sort(), [
+        'org.golpo.gutenberg',
         _librivox,
         'org.golpo.openlibrary',
       ]);

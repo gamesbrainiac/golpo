@@ -33,7 +33,7 @@ repo=$(cd "$here/.." && pwd)
 out_dir="$repo/app/assets/plugins"
 keys_json="$repo/packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json"
 key_label="golpo TEST ONLY first-party key"
-all_plugins="org.golpo.librivox org.golpo.openlibrary"
+all_plugins="org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg"
 
 check=0
 ids=""

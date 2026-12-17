@@ -562,7 +562,12 @@ When(/^the Gutenberg plugin tests run on a machine without network$/, function (
 });
 
 Then(/^all Gutenberg tests pass and none of them attempts a request$/, function () {
-  pending('TXT-413', 'assert the offline test run exits 0, reports no unmatched request, and that the plugin has no fetch fixtures and its tests never pass --download to the generator');
+  const s = gb(this);
+  assert.equal(s.tests.status, 0, `golpo-plugin test --conformance:\n${text(s.tests)}`);
+  assert.match(text(s.tests), /0 request\(s\), all answered by fixtures/);
+  assert.doesNotMatch(text(s.tests), /unmatched|no fixture/i);
+  assert.ok(!existsSync(join(PLUGIN_DIR, 'fixtures')), 'the plugin has no fetch fixtures');
+  assert.deepEqual(fetchCalls(s), [], 'no request');
 });
 
 When(/^the end-to-end job searches "dracula", links the EPUB to the Dracula audiobook and opens the Text tab$/, function () {
