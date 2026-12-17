@@ -105,14 +105,12 @@ export const CASES = {
 };
 
 /**
- * The documented file endpoints (spec: text download descriptors; design D13). PROVISIONAL: the
- * manual file-host check of TXT-411 records the real patterns; adjust them here.
+ * The documented file endpoints (spec: text download descriptors; design D13), as observed by hand in
+ * plugins/org.golpo.gutenberg/FILE-HOSTS.md: every file is on www.gutenberg.org and the plugin hands out the
+ * `/ebooks/<id>.<format>` form only (it redirects to /cache/epub/ on the same host).
  */
 export const ENDPOINTS = {
-  files: [
-    /^https:\/\/www\.gutenberg\.org\/cache\/epub\/\d+\/[^?#]+$/,
-    /^https:\/\/www\.gutenberg\.org\/ebooks\/\d+\.(epub3?\.(images|noimages)|kindle\.(images|noimages)|txt\.utf-8)$/,
-  ],
+  files: [/^https:\/\/www\.gutenberg\.org\/ebooks\/[1-9]\d*\.(epub3\.images|epub\.noimages|kindle\.images|txt\.utf-8)$/],
 };
 
 export { hostAllowed, loadSdk, tickingClock };

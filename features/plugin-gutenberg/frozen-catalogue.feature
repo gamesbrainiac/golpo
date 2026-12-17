@@ -19,7 +19,6 @@ Feature: Gutenberg frozen catalogue
     When the generator reads ten text rows of which one lacks a title
     Then the index holds the nine others and the provenance counts one row dropped for a missing title
 
-  @wip @TXT-409
   Scenario: Catalogue is never refreshed
     Given the Gutenberg plugin is loaded on the harness
     When the host calls searchTexts and getTextDownload repeatedly over 30 days of clock time

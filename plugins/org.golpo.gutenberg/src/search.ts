@@ -56,6 +56,14 @@ function load(): Row[] {
   return built;
 }
 
+let known: Set<string> | undefined;
+
+/** Whether the frozen index lists this ebook id. */
+export function hasEbook(id: string): boolean {
+  known ??= new Set(load().map((r) => r.id));
+  return known.has(id);
+}
+
 function formatsOf(withoutImages: boolean): TextFormatOffer[] {
   return [
     { format: 'epub', label: withoutImages ? 'EPUB without images' : 'EPUB with images' },

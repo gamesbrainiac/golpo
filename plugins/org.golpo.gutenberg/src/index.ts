@@ -1,10 +1,12 @@
 // Project Gutenberg, a demonstration `texts` plugin (design D13). `searchTexts` searches the frozen index (4.8);
-// `getTextDownload` rejects with `not-entitled` reason `not-found` until the descriptors (4.9) are in place.
+// `getTextDownload` builds one file descriptor from the same index (4.9): no request, no storage.
 // Keep manifest.json, src/golpo-grants.d.ts and this declaration in step.
 import { definePlugin } from '@golpo/plugin-sdk';
-import type { TextSearchPage } from '@golpo/plugin-sdk/contracts';
-import type { PageToken, TextSearchQuery } from '@golpo/plugin-sdk/entry-points';
-import { searchIndex } from './search';
+import type { TextDownloadDescriptor, TextFormat, TextSearchPage } from '@golpo/plugin-sdk/contracts';
+import type { ItemId, PageToken, TextSearchQuery } from '@golpo/plugin-sdk/entry-points';
+import { CONTACT } from './contact';
+import { downloadFile } from './download';
+import { hasEbook, searchIndex } from './search';
 
 export default definePlugin(
   {
@@ -29,8 +31,14 @@ export default definePlugin(
       });
     },
 
-    async getTextDownload() {
-      throw host.PluginError('not-entitled', 'the Gutenberg download is not available yet', { reason: 'not-found' });
+    // One file descriptor, built from the index and the setting; the host's download manager fetches the file.
+    async getTextDownload(id: ItemId, format: TextFormat): Promise<TextDownloadDescriptor> {
+      const settings = await host.settings.all();
+      const file = hasEbook(id) ? downloadFile(id, format, settings.epubImages === true, CONTACT) : undefined;
+      if (file === undefined) {
+        throw host.PluginError('not-entitled', 'this ebook or format is not in the frozen Gutenberg catalogue', { reason: 'not-found' });
+      }
+      return { file, format };
     },
   },
 );

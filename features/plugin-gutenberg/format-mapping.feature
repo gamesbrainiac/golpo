@@ -8,7 +8,6 @@ Feature: Gutenberg format mapping
     When an ebook offers EPUB with images, Kindle and plain text
     Then its item lists epub labelled "EPUB with images", mobi labelled "Kindle (MOBI)" and txt labelled "Plain text"
 
-  @wip @TXT-409
   Scenario: Images turned off
     Given the Gutenberg plugin is loaded on the harness
     And the Gutenberg setting "EPUB without images" is on

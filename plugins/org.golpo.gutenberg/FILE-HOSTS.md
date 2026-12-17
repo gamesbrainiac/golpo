@@ -46,13 +46,33 @@ Requests 1 to 8 are the 8 initial requests; none was repeated.
   - EPUB with images: `https://www.gutenberg.org/ebooks/<id>.epub3.images`, which redirects to
     `/cache/epub/<id>/pg<id>-images-3.epub`. The `-3` revision suffix is not stable across books
     (345 and 75000 both have it, but this is a single observation).
-  - EPUB without images: NOT VERIFIED. `/ebooks/<id>.epub3.noimages` returned 404 for both books.
-    The no-images pattern must be chosen again before 4.9 relies on it (for example
-    `/ebooks/<id>.epub.noimages`). That needs a new owner decision, since the request budget is spent.
+  - EPUB without images: `https://www.gutenberg.org/ebooks/<id>.epub.noimages` (verified for 345 in
+    task 4.9). `/ebooks/<id>.epub3.noimages` returned 404 for both books and is not used.
   - Kindle: `https://www.gutenberg.org/ebooks/<id>.kindle.images`, which redirects to
     `/cache/epub/<id>/pg<id>-images.mobi`.
   - Plain text UTF-8: `https://www.gutenberg.org/ebooks/<id>.txt.utf-8`, which redirects to
     `/cache/epub/<id>/pg<id>.txt`.
+- EPUB without images, verified by one further request in task 4.9 (see "Task 4.9 follow-up request"):
+  `https://www.gutenberg.org/ebooks/<id>.epub.noimages`, which redirects to `/cache/epub/<id>/pg<id>.epub`.
 - Failed: the no-images EPUB pattern (two 404s). Nothing else failed.
 - Redirects were same-host only. The `User-Agent` was not checked against the download manager;
   that is task 4.9's job.
+
+## Task 4.9 follow-up request
+
+One further header-only request, decided by the lead, to verify the EPUB-without-images pattern.
+Sent 2026-12-17 12:56 UTC by task agent `txt-409` with the plugin's User-Agent, following redirects
+(`curl -I -L`).
+
+| URL (requested) | Method | Status | Redirect chain | Final host | Content type | Content length |
+|---|---|---|---|---|---|---|
+| https://www.gutenberg.org/ebooks/345.epub.noimages | HEAD | 200 | 302 to `https://www.gutenberg.org/cache/epub/345/pg345.epub` | www.gutenberg.org | application/epub+zip | 433676 |
+
+The manifest therefore still lists only `www.gutenberg.org`. `getTextDownload` offers exactly these
+URL forms: `epub3.images`, `epub.noimages` (setting `epubImages` on), `kindle.images`, `txt.utf-8`.
+
+The download manager (add-search-and-downloads task group 3) is not built yet: the app has only a
+downloads screen. The contract allows a descriptor `User-Agent` (`forbiddenDownloadHeaders` in
+`packages/golpo_core/lib/src/plugins/contracts/download_descriptor.dart` does not list it) and the
+downloads spec sends descriptor headers to the file's own host, so it must reach the file request;
+that cannot be confirmed in code until the transfer engine exists (tasks 3.6, 3.7).

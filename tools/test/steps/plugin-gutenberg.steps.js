@@ -9,6 +9,9 @@ import {
   ALLOWED_HOSTS,
   BUNDLED_PACKAGE,
   CASES,
+  CONTACT_FILE,
+  DAY_MS,
+  ENDPOINTS,
   ENTRY_POINTS,
   GENERATOR,
   INDEX_BUDGET_BYTES,
@@ -234,12 +237,22 @@ Then(/^the index holds the nine others and the provenance counts one row dropped
   assert.equal(provenance.rows.dropped['missing title'], 1);
 });
 
-When(/^the host calls searchTexts and getTextDownload repeatedly over 30 days of clock time$/, function () {
-  pending('TXT-409', 'call searchTexts and getTextDownload several times, advancing the harness clock by DAY_MS between calls up to 30 days');
+When(/^the host calls searchTexts and getTextDownload repeatedly over 30 days of clock time$/, async function () {
+  const s = gb(this);
+  for (let day = 0; day <= 30; day += 6) {
+    await searchTexts(this, { text: CASES.titleQuery });
+    assertResolved(this);
+    await getTextDownload(this, CASES.threeFormats, 'epub');
+    assertResolved(this);
+    s.clock.advance(6 * DAY_MS);
+  }
 });
 
 Then(/^the Gutenberg plugin sends no request and writes nothing to its storage$/, function () {
-  pending('TXT-409', 'assert fetchCalls is empty and the mock host storage is empty (no storage.set call)');
+  const s = gb(this);
+  assert.deepEqual(fetchCalls(s), [], 'no request in 30 days');
+  const stored = s.mock.calls.filter((c) => /^(storage|secureStorage)\./.test(c.member));
+  assert.deepEqual(stored, [], 'no storage use');
 });
 
 When(/^the Gutenberg description is shown in plugin settings$/, function () {
@@ -411,8 +424,18 @@ When(/^the host requests getTextDownload\("([^"]*)", "([^"]*)"\)$/, async functi
   await getTextDownload(this, id, format);
 });
 
-Then(/^it receives one HTTPS file URL on www\.gutenberg\.org, format "([^"]+)", no size, no checksum and no content key, and no request is made$/, function () {
-  pending('TXT-409', 'assert format, an https URL on www.gutenberg.org matching ENDPOINTS.files, no file.sizeBytes, no file.sha256, no contentKey, no files array, and fetchCalls empty');
+Then(/^it receives one HTTPS file URL on www\.gutenberg\.org, format "([^"]+)", no size, no checksum and no content key, and no request is made$/, function (format) {
+  const d = assertResolved(this);
+  assert.equal(d.format, format);
+  assert.ok(d.files === undefined, 'one file, no files array');
+  const url = new URL(d.file.url);
+  assert.equal(url.protocol, 'https:');
+  assert.equal(url.hostname, 'www.gutenberg.org');
+  assert.ok(ENDPOINTS.files.some((re) => re.test(d.file.url)), `${d.file.url} matches the documented file endpoints`);
+  assert.ok(d.file.sizeBytes == null, 'no size');
+  assert.ok(d.file.sha256 == null, 'no checksum');
+  assert.ok(d.contentKey == null, 'no content key');
+  assert.deepEqual(fetchCalls(gb(this)), [], 'no request is made');
 });
 
 When(/^the id no longer exists in the Gutenberg catalogue$/, async function () {
@@ -424,20 +447,40 @@ Then(/^the Gutenberg plugin rejects with "([^"]+)" reason "([^"]+)"$/, function 
   assert.equal(gb(this).result, undefined, 'no partial result');
 });
 
-When(/^the host requests a Gutenberg download descriptor$/, function () {
-  pending('TXT-409', 'call getTextDownload(CASES.threeFormats, "epub")');
+When(/^the host requests a Gutenberg download descriptor$/, async function () {
+  await getTextDownload(this, CASES.threeFormats, 'epub');
 });
 
 Then(/^the descriptor's headers carry a User-Agent of the form "Golpo\/<plugin version> \(plugin org\.golpo\.gutenberg; \+<contact>\)"$/, function () {
-  pending('TXT-409', 'assert file.headers["User-Agent"] matches Golpo/<manifest version> (plugin org.golpo.gutenberg; +<CONTACT of src/contact.ts>) and is at most 256 printable ASCII characters');
+  const s = gb(this);
+  const contact = /CONTACT\s*=\s*'([^']+)'/.exec(readFileSync(CONTACT_FILE, 'utf8'))?.[1];
+  assert.ok(contact, 'src/contact.ts holds CONTACT');
+  const ua = assertResolved(this).file.headers?.['User-Agent'];
+  assert.equal(ua, `Golpo/${s.manifest.version} (plugin ${PLUGIN_ID}; +${contact})`);
+  assert.match(ua, /^[\x20-\x7e]{1,256}$/, 'at most 256 printable ASCII characters');
 });
 
-When(/^the Gutenberg entry points are exercised for search and for every format$/, function () {
-  pending('TXT-409', 'search by title and by author, then call getTextDownload for epub (both image settings), mobi and txt, keeping every descriptor URL');
+When(/^the Gutenberg entry points are exercised for search and for every format$/, async function () {
+  const s = gb(this);
+  s.urls = [];
+  await searchTexts(this, { text: CASES.titleQuery });
+  assertResolved(this);
+  await searchTexts(this, { text: '', author: CASES.author });
+  assertResolved(this);
+  for (const withoutImages of [false, true]) {
+    s.mock.settings.setValue('epubImages', withoutImages);
+    for (const format of ['epub', 'mobi', 'txt']) {
+      await getTextDownload(this, CASES.threeFormats, format);
+      s.urls.push(assertResolved(this).file.url);
+    }
+  }
 });
 
 Then(/^the Gutenberg plugin itself sends no request and every descriptor URL matches the documented file endpoints and nothing else$/, function () {
-  pending('TXT-409', 'assert fetchCalls is empty and every kept URL matches ENDPOINTS.files');
+  const s = gb(this);
+  assert.deepEqual(fetchCalls(s), [], 'no request');
+  assert.equal(s.urls.length, 6);
+  for (const url of s.urls) assert.ok(ENDPOINTS.files.some((re) => re.test(url)), `${url} matches the documented file endpoints`);
 });
 
 // ---------------------------------------------------------------- settings

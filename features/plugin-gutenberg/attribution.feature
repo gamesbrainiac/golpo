@@ -8,7 +8,6 @@ Feature: Gutenberg attribution and unmodified files
     When a Gutenberg result is displayed in the Link a text screen
     Then it shows the source "Project Gutenberg" and the public-domain note
 
-  @wip @TXT-409
   Scenario: File unchanged
     Given the Gutenberg plugin is loaded on the harness
     When a downloaded Gutenberg file is linked
