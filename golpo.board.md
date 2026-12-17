@@ -321,6 +321,7 @@ agents:
   plg-608: { model: sonnet, role: builder }
   ply-715: { model: sonnet, role: builder }
   txt-410: { model: sonnet, role: builder }
+  txt-414: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -11335,12 +11336,14 @@ Log:
 - 2026-12-17T14:47:47Z txt-413: done
 
 ### TXT-414 Turn every @plugin-gutenberg step definition green except the journey scenario owned by group 5
-status: backlog
+status: doing
+agent: txt-414
+lease: 2026-12-17T16:03:14Z
 depends: TXT-413
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T21:40:01Z
+updated: 2026-12-17T15:18:14Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.14. Model tier: sonnet.
 
@@ -11350,6 +11353,7 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.14.
+- 2026-12-17T15:18:14Z txt-414: claimed
 
 ### TXT-501 Write `features/companion-texts/journey.feature` covering search for a text, choosing the audiobook, download, link, chapter matching, reading, following the audio and Listen from this chapter, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
