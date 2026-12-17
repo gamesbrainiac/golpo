@@ -24,13 +24,23 @@
 # never lists it (AssetBundledPluginCatalog) and FirstPartyKeys refuses the key there. Release
 # packages are signed by the owner-started workflow (task 2.11), not by this script.
 #
+# THE CONTACT (TXT-410, design D13). The Gutenberg entry is ALSO marked "placeholder": true while
+# its contact (plugins/org.golpo.gutenberg/src/contact.ts) is the placeholder, whatever key signed
+# the package; a real contact without a matching "Contact:" line in POLICY.md refuses the plugin
+# (tools/guardrails/gutenberg-contact.sh). Test hooks (tests only; the committed files stay put):
+#   GOLPO_BUNDLE_KEY_IS_PRODUCTION=1  treat the signing key as a production key, so only the
+#                                     contact rule marks an entry as placeholder
+#   GOLPO_BUNDLE_OUT_DIR=<dir>        write (or compare with) <dir> instead of app/assets/plugins
+#   GOLPO_GUTENBERG_CONTACT_FILE / GOLPO_GUTENBERG_POLICY_FILE   fixture copies of contact.ts and
+#                                     POLICY.md for the two Gutenberg guards
+#
 # COMMITTED. The packed .golpo and index.json are committed, so the seeding test and
 # `make build-android-host` need no Node build. Drift is caught by `--check`.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
-out_dir="$repo/app/assets/plugins"
+out_dir=${GOLPO_BUNDLE_OUT_DIR:-"$repo/app/assets/plugins"}
 keys_json="$repo/packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json"
 key_label="golpo TEST ONLY first-party key"
 all_plugins="org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg"
@@ -49,10 +59,15 @@ done
 # Per-plugin release gates. Only the Gutenberg plugin is gated on the owner's policy sign-off.
 gate() {
   case $1 in
-    org.golpo.gutenberg) "$repo/tools/guardrails/gutenberg-policy-signoff.sh" ;;
+    org.golpo.gutenberg)
+      "$repo/tools/guardrails/gutenberg-policy-signoff.sh" ${GOLPO_GUTENBERG_POLICY_FILE:+"$GOLPO_GUTENBERG_POLICY_FILE"} || return 1
+      gutenberg_contact=$("$repo/tools/guardrails/gutenberg-contact.sh" \
+        ${GOLPO_GUTENBERG_CONTACT_FILE:+"$GOLPO_GUTENBERG_CONTACT_FILE" ${GOLPO_GUTENBERG_POLICY_FILE:+"$GOLPO_GUTENBERG_POLICY_FILE"}}) || return 1
+      ;;
     *) return 0 ;;
   esac
 }
+gutenberg_contact=
 
 # Gate every requested plugin first, so a refusal builds and writes nothing.
 for id in $ids; do
@@ -79,6 +94,10 @@ GOLPO_PLUGIN_KEY=$(node -e '
 ' "$keys_json" "$key_label") || { echo "bundle-plugins: TEST ONLY key not found in $keys_json" >&2; exit 1; }
 export GOLPO_PLUGIN_KEY
 
+# The signing key is the TEST ONLY key unless a test says otherwise (see THE CONTACT above).
+key_placeholder=true
+[ "${GOLPO_BUNDLE_KEY_IS_PRODUCTION:-0}" = 1 ] && key_placeholder=false
+
 index_entries=""
 for id in $ids; do
   plugin_dir="$repo/plugins/$id"
@@ -97,14 +116,15 @@ for id in $ids; do
   "$cli" pack "$w" --out "$stage/$id.golpo"
   "$cli" verify "$stage/$id.golpo"
   version=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version)' "$w/manifest.json")
-  index_entries="$index_entries $id:$version"
+  placeholder=$key_placeholder
+  [ "$id" = org.golpo.gutenberg ] && [ "$gutenberg_contact" = placeholder ] && placeholder=true
+  index_entries="$index_entries $id:$version:$placeholder"
 done
 
 node -e '
   const entries = process.argv.slice(1).map((s) => {
-    const i = s.lastIndexOf(":");
-    const id = s.slice(0, i);
-    return { id, version: s.slice(i + 1), file: id + ".golpo", placeholder: true };
+    const [id, version, placeholder] = s.split(":");
+    return { id, version, file: id + ".golpo", placeholder: placeholder === "true" };
   });
   process.stdout.write(JSON.stringify({ format: "golpo-bundled-plugins", version: 1, plugins: entries }, null, 2) + "\n");
 ' $index_entries > "$stage/index.json"

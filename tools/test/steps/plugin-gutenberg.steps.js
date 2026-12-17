@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +9,9 @@ import {
   ALLOWED_HOSTS,
   BUNDLED_PACKAGE,
   CASES,
+  BUNDLED_INDEX,
   CONTACT_FILE,
+  CONTACT_GUARD,
   DAY_MS,
   ENDPOINTS,
   ENTRY_POINTS,
@@ -168,28 +170,70 @@ Then(/^Project Gutenberg is reinstalled from the app bundle and enabled$/, funct
   assert.equal(fetchCalls(s).length, 0, 'restoring needs no network request');
 });
 
+const BUNDLER = join(PLUGIN_DIR, '../..', 'tools/bundle-plugins.sh');
+const POLICY_FILE = join(PLUGIN_DIR, 'POLICY.md');
+const sh = (file, args, env = {}) => spawnSync('sh', [file, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+
 Given(/^the Gutenberg contact is the placeholder$/, function () {
-  pending('TXT-410', 'run tools/guardrails/gutenberg-contact.sh (support: CONTACT_GUARD) on the committed src/contact.ts and assert it reports the placeholder (an address under .invalid)');
+  const s = gb(this);
+  const r = sh(CONTACT_GUARD, [CONTACT_FILE, POLICY_FILE]);
+  assert.equal(r.status, 0, `the contact guard:\n${text(r)}`);
+  assert.equal(r.stdout.trim(), 'placeholder', 'the committed contact is the placeholder');
+  s.scratch = mkdtempSync(join(tmpdir(), 'golpo-contact-'));
 });
 
 When(/^the bundling step packs the first-party plugins$/, function () {
-  pending('TXT-410', 'run tools/bundle-plugins.sh --check (or into a scratch copy of the repository) so the Gutenberg entry of app/assets/plugins/index.json is produced');
+  const s = gb(this);
+  // Into a scratch folder, with the signing key treated as a production key so that only the
+  // contact rule can mark the Gutenberg entry (nothing under app/assets/plugins is written).
+  s.out = join(s.scratch, 'out');
+  s.bundled = spawnSync(BUNDLER, [PLUGIN_ID], {
+    encoding: 'utf8',
+    env: { ...process.env, GOLPO_BUNDLE_OUT_DIR: s.out, GOLPO_BUNDLE_KEY_IS_PRODUCTION: '1' },
+  });
 });
 
 Then(/^the bundled index marks Project Gutenberg as a placeholder entry, a release build does not list it and a development build still seeds it$/, function () {
-  pending('TXT-410', 'assert the org.golpo.gutenberg entry of the bundled index (support: BUNDLED_INDEX) has "placeholder": true, which AssetBundledPluginCatalog drops in a product build and keeps in a debug build');
+  const s = gb(this);
+  assert.equal(s.bundled.status, 0, `the bundling step:\n${text(s.bundled)}`);
+  const entry = JSON.parse(readFileSync(join(s.out, 'index.json'), 'utf8')).plugins.find((p) => p.id === PLUGIN_ID);
+  assert.equal(entry?.placeholder, true, 'a placeholder contact marks the entry whatever key signed it');
+  // The committed index, which the app bundles, says the same; AssetBundledPluginCatalog drops
+  // placeholder entries in a product build and keeps them in a debug build (its own Dart tests).
+  const committed = JSON.parse(readFileSync(BUNDLED_INDEX, 'utf8')).plugins.find((p) => p.id === PLUGIN_ID);
+  assert.equal(committed?.placeholder, true);
 });
 
 Given(/^the Gutenberg contact is changed to a real address$/, function () {
-  pending('TXT-410', 'in a scratch copy of the repository, set CONTACT in plugins/org.golpo.gutenberg/src/contact.ts to a real-looking https address that is not under .invalid or example.*');
+  const s = gb(this);
+  s.scratch = mkdtempSync(join(tmpdir(), 'golpo-contact-'));
+  s.contactFile = join(s.scratch, 'contact.ts');
+  s.policyFile = join(s.scratch, 'POLICY.md');
+  writeFileSync(s.contactFile, "export const CONTACT = 'https://golpo.dev/contact';\n");
+  // A fixture copy of the signed policy without any Contact: line (the real file is never written).
+  writeFileSync(s.policyFile, readFileSync(POLICY_FILE, 'utf8').replace(/^Contact:.*\n/gm, ''));
 });
 
 When(/^the Gutenberg policy sign-off does not name that same contact$/, function () {
-  pending('TXT-410', 'leave the scratch POLICY.md "## Owner sign-off" section without a Contact: line equal to the new address, then run the scratch tools/bundle-plugins.sh org.golpo.gutenberg');
+  const s = gb(this);
+  s.out = join(s.scratch, 'out');
+  s.bundled = spawnSync(BUNDLER, [PLUGIN_ID], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      GOLPO_TODAY: '2026-12-17',
+      GOLPO_BUNDLE_OUT_DIR: s.out,
+      GOLPO_GUTENBERG_CONTACT_FILE: s.contactFile,
+      GOLPO_GUTENBERG_POLICY_FILE: s.policyFile,
+    },
+  });
 });
 
 Then(/^the bundling step refuses the Gutenberg plugin and bundles nothing$/, function () {
-  pending('TXT-410', 'assert the bundling step exits non-zero naming the missing fresh review and writes nothing to the scratch app/assets/plugins/');
+  const s = gb(this);
+  assert.notEqual(s.bundled.status, 0, 'the bundling step must fail');
+  assert.match(text(s.bundled), /gutenberg contact gate: REFUSED.*fresh owner review/s);
+  assert.equal(existsSync(s.out), false, 'nothing is written');
 });
 
 // ---------------------------------------------------------------- frozen catalogue

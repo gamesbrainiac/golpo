@@ -14,14 +14,12 @@ Feature: Gutenberg is bundled in development builds and enabled by default
     When the user removes Project Gutenberg and taps "Restore built-in plugins" while offline
     Then Project Gutenberg is reinstalled from the app bundle and enabled
 
-  @wip @TXT-410
   Scenario: Placeholder contact keeps Gutenberg out of release builds
     Given the Gutenberg plugin is loaded on the harness
     And the Gutenberg contact is the placeholder
     When the bundling step packs the first-party plugins
     Then the bundled index marks Project Gutenberg as a placeholder entry, a release build does not list it and a development build still seeds it
 
-  @wip @TXT-410
   Scenario: Real contact needs a fresh review
     Given the Gutenberg plugin is loaded on the harness
     And the Gutenberg contact is changed to a real address

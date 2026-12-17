@@ -154,4 +154,12 @@ else
   status=1
 fi
 
+if sh "$REPO_ROOT/tools/guardrails/gutenberg-contact.sh" >/dev/null \
+  && sh "$REPO_ROOT/tools/guardrails/test/gutenberg-contact_test.sh" >/dev/null; then
+  echo "gutenberg contact gate: PASS"
+else
+  echo "gutenberg contact gate: FAIL"
+  status=1
+fi
+
 exit "$status"
