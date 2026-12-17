@@ -3,7 +3,7 @@ import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Route targets of the Plugins list that later tasks build: the plugin log
-// screen (6.9) and the Add plugin screen (6.6). Each replaces its placeholder
+// screen (6.9). It replaces its placeholder
 // at the same route, so the list's navigation does not change.
 
 /// Placeholder of the log screen of [pluginId] until task 6.9.
@@ -15,14 +15,6 @@ class PluginLogPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       _Placeholder(title: 'Activity log', detail: pluginId);
-}
-
-/// Placeholder of the Add plugin screen until task 6.6.
-class AddPluginPlaceholder extends StatelessWidget {
-  const AddPluginPlaceholder({super.key});
-
-  @override
-  Widget build(BuildContext context) => const _Placeholder(title: 'Add plugin');
 }
 
 class _Placeholder extends StatelessWidget {

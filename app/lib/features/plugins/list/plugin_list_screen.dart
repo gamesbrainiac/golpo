@@ -357,15 +357,7 @@ class _EmptyPluginsState extends ConsumerState<_EmptyPlugins> {
         .read(pluginActionsProvider.notifier)
         .restoreBuiltIns();
     if (mounted) setState(() => _restoring = false);
-    _showMessage(messenger, switch (outcome) {
-      BuiltInsRestored(:final problems) when problems.isNotEmpty =>
-        "Some built-in plugins couldn't be restored",
-      BuiltInsRestored(:final restored) when restored.isEmpty =>
-        'There are no built-in plugins to restore',
-      BuiltInsRestored() => 'Built-in plugins restored',
-      BuiltInsRestoreFailed() =>
-        "Couldn't restore the built-in plugins. Try again.",
-    });
+    _showMessage(messenger, restoreOutcomeMessage(outcome));
   }
 
   @override

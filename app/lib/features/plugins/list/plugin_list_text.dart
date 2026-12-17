@@ -154,3 +154,15 @@ const pluginsCouldNotStartTitle = 'Plugins could not start';
 /// Under the reason: the rest of the app is not affected.
 const pluginsCouldNotStartHint =
     'The library, the player and the rest of Settings still work.';
+
+/// The message after "Restore built-in plugins".
+String restoreOutcomeMessage(RestoreBuiltInsOutcome outcome) =>
+    switch (outcome) {
+      BuiltInsRestored(:final problems) when problems.isNotEmpty =>
+        "Some built-in plugins couldn't be restored",
+      BuiltInsRestored(:final restored) when restored.isEmpty =>
+        'There are no built-in plugins to restore',
+      BuiltInsRestored() => 'Built-in plugins restored',
+      BuiltInsRestoreFailed() =>
+        "Couldn't restore the built-in plugins. Try again.",
+    };
