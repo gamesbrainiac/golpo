@@ -6579,25 +6579,28 @@ Log:
 - 2026-12-17T15:05:08Z plg-608: done
 
 ### PLG-609 Build the update permission-diff sheet and the per-plugin log viewer with export
-status: doing
+status: done
 agent: plg-609
-lease: 2026-12-17T16:21:50Z
 depends: PLG-604, PLG-506, PLG-211
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-17T15:36:50Z
+updated: 2026-12-17T16:04:11Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/permission_diff_test.dart test/features/plugins/log_viewer_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/permission_diff_test.dart test/features/plugins/log_viewer_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring)
 - 2026-12-17T15:30:56Z plg-609: claimed
 - 2026-12-17T15:36:50Z plg-609: heartbeat
+- 2026-12-17T16:04:11Z plg-609: checked acceptance item 1
+- 2026-12-17T16:04:11Z plg-609: checked acceptance item 2
+- 2026-12-17T16:04:11Z plg-609: diff sheet + log viewer with export; make check PASS
+- 2026-12-17T16:04:11Z plg-609: done
 
 ### PLG-610 Accessibility pass for all plugin screens and sheets: semantics labels, 44 pt targets, 200% text-scale goldens in dark and light themes
 status: backlog
