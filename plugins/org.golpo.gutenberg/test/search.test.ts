@@ -135,14 +135,16 @@ describe('searchTexts on the frozen index', () => {
 });
 
 describe('performance on the shipped index', () => {
-  // Wall-clock times on a loaded machine (several gates at once) are noise upwards only, so each
-  // target is judged on the best of three attempts: a fresh engine for the first search, three
+  // Measured as CPU time of this process (the engine runs in-process), because wall-clock time on
+  // a loaded machine (several gates at once, load above 40) missed the targets while the code was
+  // unchanged. Each target is judged on the best of three attempts: a fresh engine for the first search, three
   // repeats for each later one. The targets themselves are those of task 4.8.
   it('loads within the CPU budget, first search under 500 ms, later under 50 ms', async () => {
     const timed = async (engine: HarnessEngine, text: string) => {
-      const t0 = performance.now();
+      const t0 = process.cpuUsage();
       await engine.call('searchTexts', [{ text }, null]);
-      return performance.now() - t0;
+      const used = process.cpuUsage(t0);
+      return (used.user + used.system) / 1000;
     };
     const firsts: number[] = [];
     let engine: HarnessEngine | undefined;
