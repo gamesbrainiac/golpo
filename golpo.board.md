@@ -306,6 +306,10 @@ agents:
   txt-405: { model: haiku, role: builder }
   txt-406: { model: sonnet, role: builder }
   txt-407: { model: sonnet, role: builder }
+  ply-719: { model: sonnet, role: builder }
+  txt-408: { model: sonnet, role: builder }
+  ply-605: { model: opus, role: builder }
+  txt-404: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4160,17 +4164,23 @@ Log:
 - 2026-12-16T21:30:48Z ply-718: done
 
 ### PLY-719 Write `features/audio-output/*.feature` for the requirements from "Remote playback" to "Landscape picker layout" including Cast on iOS being foreground-only (tag @audio-output, each scenario also `@wip <id of the implementing task>`) with failing step definitions
-status: backlog
+status: doing
+agent: ply-719
+lease: 2026-12-17T13:06:07Z
 depends: PLY-701
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-17T12:21:07Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.19. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` exits 0 with the new scenarios tagged @wip and `make trace` lists none missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-17T12:21:07Z ply-719: claimed
 
 ### PLY-720 Handle Cast on iOS being foreground-only: the explanation note at session start, suspension detection and the return-to-phone message
 status: backlog
@@ -11011,17 +11021,26 @@ Log:
 - 2026-12-10T23:19:27Z txt-403: done
 
 ### TXT-404 Add TSDoc comments and manifest-schema descriptions for every `texts` type, field and error in `packages/plugin_sdk/` so the generated plugin references cover them; the in-depth texts guide itself is owned by add-reference-plugins task 7.10
-status: backlog
+status: done
+agent: txt-404
 depends: TXT-403, REF-115
 group: add-companion-texts
 priority: low
 tags: model:haiku, project gutenberg plugin
+updated: 2026-12-17T12:42:48Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.4. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run typecheck passes and a lint rule reports zero undocumented exported `texts` symbols
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run typecheck passes and a lint rule reports zero undocumented exported `texts` symbols
+- [x] `make check` passes
+
+Log:
+- 2026-12-17T12:21:30Z txt-404: claimed
+- 2026-12-17T12:42:48Z txt-404: checked acceptance item 1
+- 2026-12-17T12:42:48Z txt-404: checked acceptance item 2
+- 2026-12-17T12:42:48Z txt-404: TSDoc and schema descriptions for texts; check:texts-docs added
+- 2026-12-17T12:42:48Z txt-404: done
 
 ### TXT-405 Scaffold `plugins/org.golpo.gutenberg/` with the manifest (id, `texts`, domains, no secure storage, settings `epubImages` and `language`) and the project template
 status: done
@@ -11100,12 +11119,14 @@ Log:
 - 2026-12-16T23:15:22Z txt-407: done
 
 ### TXT-408 Implement format mapping (EPUB with or without images, MOBI, TXT), author name conversion, language code and size extraction
-status: backlog
+status: doing
+agent: txt-408
+lease: 2026-12-17T13:09:28Z
 depends: TXT-407
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T21:40:00Z
+updated: 2026-12-17T12:24:28Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.8. Model tier: sonnet.
 
@@ -11115,6 +11136,8 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.8.
+- 2026-12-17T12:21:17Z txt-408: claimed
+- 2026-12-17T12:24:28Z txt-408: heartbeat
 
 ### TXT-409 Implement `getTextDownload` returning one file descriptor with no content key and `not-found` mapping for missing formats and ebooks
 status: backlog
@@ -12614,16 +12637,19 @@ Log:
 - 2026-12-16T23:02:08Z lead: Merged into main by lead 2026-12-17 (merge of branch ply-604, commits 9686346 + fc8e8ce). All five checks verified on the stock API 37 emulator only. OWNER TABLET RE-RUN OUTSTANDING: 14.6 to 14.13 with a LINKED book, 11.12, reboot, cold-start bench (new Application class). 14.13 behaviour changed: a stale resume card stays and play on it shows 'Nothing to resume'.
 
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
-status: backlog
+status: doing
+agent: ply-605
+lease: 2026-12-17T13:06:25Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-16T23:02:08Z
+updated: 2026-12-17T12:21:25Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
 - 2026-12-16T18:36:52Z lead: OpenSpec add-playback tasks.md 6.5; model: opus; verify: cd app && fvm flutter test test/platform/audio (mixing test: session active, notification posted), owner re-runs step 13.17; also make check passes. Owner 2026-12-16: Golpo kept playing, its card was missing from the shade and did not return when the other audio paused.
 - 2026-12-16T23:02:08Z lead: Notes from PLY-604: notification is posted only on a play transition and detaches when paused; Golpo is now resumable so system UI may start the app headless; no mixing evidence captured. Emulator recipe and helper scripts: see memory note golpo-emulator-recipe.
+- 2026-12-17T12:21:25Z ply-605: claimed
 
 ### LIB-232 Show import progress from the moment the picker closes, not only a greyed-out + button; same for Find the file (device test section 15 note; tasks.md 2.32)
 status: done
