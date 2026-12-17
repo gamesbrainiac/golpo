@@ -311,6 +311,9 @@ agents:
   ply-605: { model: opus, role: builder }
   txt-404: { model: sonnet, role: builder }
   ref-723: { model: sonnet, role: builder }
+  txt-409: { model: sonnet, role: builder }
+  plg-606: { model: sonnet, role: builder }
+  ref-601: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6476,12 +6479,14 @@ Log:
 - 2026-12-10T17:36:34Z plg-605: done
 
 ### PLG-606 Build the Add plugin screen: the built-in plugins with install state and "Restore built-in plugins" in both flavours, and the link entry area only outside safe mode (no registry in v1)
-status: backlog
+status: doing
+agent: plg-606
+lease: 2026-12-17T13:47:47Z
 depends: PLG-602, PLG-505
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-16T15:17:56Z
+updated: 2026-12-17T13:02:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.6. Model tier: sonnet.
 
@@ -6491,6 +6496,7 @@ Acceptance:
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring; tasks.md updated 2026-12-16)
+- 2026-12-17T13:02:47Z plg-606: claimed
 
 ### PLG-607 Add URL entry, QR scanning and share-to-app file install entry points, hidden in safe mode
 status: backlog
@@ -9284,17 +9290,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-601 Write `features/plugin-mock-store/journey.feature` and `features/plugin-librivox/journey.feature` (tagged @e2e) mirroring the journey and fault scenarios of the specs with failing step definitions
-status: backlog
+status: done
+agent: ref-601
 depends: FND-208
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, end-to-end journeys in ci
+updated: 2026-12-17T13:37:00Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every @e2e scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every @e2e scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-17T13:12:17Z ref-601: claimed
+- 2026-12-17T13:36:59Z ref-601: checked acceptance item 1
+- 2026-12-17T13:37:00Z ref-601: checked acceptance item 2
+- 2026-12-17T13:37:00Z ref-601: journey features for mock-store (4 scenarios) and LibriVox (1) tagged @e2e, stubs in tools/test/steps/e2e-journeys.steps.js; trace and bdd green
+- 2026-12-17T13:37:00Z ref-601: done
 
 ### REF-602 Add `.github/workflows/reference-plugins.yml` jobs for the SDK, plugins and mock-store stages with podman build, run, health wait and log upload on failure
 status: backlog
@@ -9877,23 +9892,26 @@ Log:
 - 2026-12-15T21:12:18Z ref-722: done
 
 ### REF-723 Add accessibility checks on the built HTML (axe-core via headless browser, alt text, heading order, skip link, contrast in both themes, 200% zoom and phone viewport)
-status: doing
+status: done
 agent: ref-723
-lease: 2026-12-17T13:33:54Z
 depends: REF-702, REF-719
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-17T12:48:54Z
+updated: 2026-12-17T13:10:57Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.23. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:docs-a11y reports no violations on every built page
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:docs-a11y reports no violations on every built page
+- [x] `make check` passes
 
 Log:
 - 2026-12-17T12:48:54Z ref-723: claimed
+- 2026-12-17T13:10:56Z ref-723: checked acceptance item 1
+- 2026-12-17T13:10:56Z ref-723: checked acceptance item 2
+- 2026-12-17T13:10:57Z ref-723: axe-core docs a11y check wired into check:docs; make check green
+- 2026-12-17T13:10:57Z ref-723: done
 
 ### REF-724 Ship the built docs and Markdown sources inside the SDK package, add `golpo-plugin docs`, and add the CI job that builds docs, runs every docs check and the offline package check
 status: backlog
@@ -11153,12 +11171,14 @@ Log:
 - 2026-12-17T12:55:03Z txt-408: done
 
 ### TXT-409 Implement `getTextDownload` returning one file descriptor with no content key and `not-found` mapping for missing formats and ebooks
-status: backlog
+status: doing
+agent: txt-409
+lease: 2026-12-17T13:40:58Z
 depends: TXT-408
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T21:43:17Z
+updated: 2026-12-17T12:55:58Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.9. Model tier: sonnet.
 
@@ -11169,6 +11189,7 @@ Acceptance:
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.9.
 - 2026-12-16T21:43:17Z lead: From TXT-411 (FILE-HOSTS.md): only www.gutenberg.org serves files. Verified patterns: /ebooks/<id>.epub3.images, /ebooks/<id>.kindle.images, /ebooks/<id>.txt.utf-8 (each a 302 to /cache/epub/<id>/...). EPUB WITHOUT images: /ebooks/<id>.epub3.noimages returned 404 for both books, so that pattern is wrong and unverified. Lead decision: do not guess with more requests; 4.9 offers EPUB without images only if the frozen catalogue or ONE further header-only request (e.g. /ebooks/<id>.epub.noimages) proves a pattern, otherwise the epubImages setting falls back to the images file and says so.
+- 2026-12-17T12:55:58Z txt-409: claimed
 
 ### TXT-410 Implement politeness: identifying User-Agent, 2 second request spacing, 2 requests per call cap, one hour cache within the storage quota, block-response handling
 status: backlog
@@ -12652,17 +12673,19 @@ Log:
 ### PLY-605 Keep Golpo's media card while mixing with another app's audio (Mix with other audio on; device test section 13 note; tasks.md 6.5)
 status: doing
 agent: ply-605
-lease: 2026-12-17T13:06:25Z
+lease: 2026-12-17T14:01:21Z
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-17T12:21:25Z
+updated: 2026-12-17T13:16:21Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
 - 2026-12-16T18:36:52Z lead: OpenSpec add-playback tasks.md 6.5; model: opus; verify: cd app && fvm flutter test test/platform/audio (mixing test: session active, notification posted), owner re-runs step 13.17; also make check passes. Owner 2026-12-16: Golpo kept playing, its card was missing from the shade and did not return when the other audio paused.
 - 2026-12-16T23:02:08Z lead: Notes from PLY-604: notification is posted only on a play transition and detaches when paused; Golpo is now resumable so system UI may start the app headless; no mixing evidence captured. Emulator recipe and helper scripts: see memory note golpo-emulator-recipe.
 - 2026-12-17T12:21:25Z ply-605: claimed
+- 2026-12-17T12:59:27Z ply-605: heartbeat
+- 2026-12-17T13:16:21Z ply-605: heartbeat
 
 ### LIB-232 Show import progress from the moment the picker closes, not only a greyed-out + button; same for Find the file (device test section 15 note; tasks.md 2.32)
 status: done
