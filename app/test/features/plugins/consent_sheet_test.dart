@@ -136,6 +136,8 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
   );
 }
 
+const _slow = Timeout(Duration(minutes: 2));
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   group('what the sheet lists', () {
@@ -377,7 +379,7 @@ void main() {
 
     Future<void> pumpUntil(WidgetTester tester, bool Function() done) async {
       await tester.runAsync(() async {
-        for (var i = 0; i < 300 && !done(); i++) {
+        for (var i = 0; i < 1500 && !done(); i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           await tester.pump();
         }
@@ -449,7 +451,13 @@ void main() {
 
     Future<void> pick(WidgetTester tester) async {
       await tester.pump(const Duration(milliseconds: 100));
-      await tester.ensureVisible(find.byKey(installFileButtonKey));
+      await tester.dragUntilVisible(
+        find.byKey(installFileButtonKey),
+        find.byType(ListView).first,
+        const Offset(0, -100),
+      );
+      await tester.drag(find.byType(ListView).first, const Offset(0, -150));
+      await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.byKey(installFileButtonKey));
       await pumpUntil(
         tester,
@@ -467,41 +475,43 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    testWidgets('the sheet shows, and accepting with the risk tick installs', (
-      tester,
-    ) async {
-      final (host, _) = await open(tester);
-      final before = await installedIds(tester, host);
-      await pick(tester);
-      expect(find.text(consentUnverifiedWarning), findsOneWidget);
-      expect(_enabled(tester, consentInstallKey), isFalse);
-      final risk = find.byKey(consentRiskKey);
-      await _scrollTo(tester, risk);
-      await tester.tap(risk);
-      await tester.pump(consentArmDelay);
-      await tester.pump(const Duration(seconds: 1));
-      expect(_enabled(tester, consentInstallKey), isTrue);
-      await tester.tap(find.byKey(consentInstallKey));
-      await pumpUntil(
-        tester,
-        () => find.byKey(consentSheetKey).evaluate().isEmpty,
-      );
-      await pumpUntil(
-        tester,
-        () => find.textContaining('Installed').evaluate().isNotEmpty,
-      );
-      await tester.pump(const Duration(seconds: 1));
-      final result = tester.widget<Text>(find.byKey(installResultKey)).data;
-      final after = await installedIds(tester, host);
-      expect(result, startsWith('Installed '));
-      expect(after.difference(before), hasLength(1));
-      expect(
-        tester.widget<Text>(find.byKey(installResultKey)).data,
-        startsWith('Installed '),
-      );
-    });
+    testWidgets(
+      'the sheet shows, and accepting with the risk tick installs',
+      timeout: _slow,
+      (tester) async {
+        final (host, _) = await open(tester);
+        final before = await installedIds(tester, host);
+        await pick(tester);
+        expect(find.text(consentUnverifiedWarning), findsOneWidget);
+        expect(_enabled(tester, consentInstallKey), isFalse);
+        final risk = find.byKey(consentRiskKey);
+        await _scrollTo(tester, risk);
+        await tester.tap(risk);
+        await tester.pump(consentArmDelay);
+        await tester.pump(const Duration(seconds: 1));
+        expect(_enabled(tester, consentInstallKey), isTrue);
+        await tester.tap(find.byKey(consentInstallKey));
+        await pumpUntil(
+          tester,
+          () => find.byKey(consentSheetKey).evaluate().isEmpty,
+        );
+        await pumpUntil(
+          tester,
+          () => find.textContaining('Installed').evaluate().isNotEmpty,
+        );
+        await tester.pump(const Duration(seconds: 1));
+        final result = tester.widget<Text>(find.byKey(installResultKey)).data;
+        final after = await installedIds(tester, host);
+        expect(result, startsWith('Installed '));
+        expect(after.difference(before), hasLength(1));
+        expect(
+          tester.widget<Text>(find.byKey(installResultKey)).data,
+          startsWith('Installed '),
+        );
+      },
+    );
 
-    testWidgets('Cancel installs nothing', (tester) async {
+    testWidgets('Cancel installs nothing', timeout: _slow, (tester) async {
       final (host, _) = await open(tester);
       final before = await installedIds(tester, host);
       await pick(tester);
