@@ -12760,7 +12760,7 @@ agent: ply-605
 depends: PLY-603
 group: add-playback
 priority: urgent
-updated: 2026-12-17T13:48:21Z
+updated: 2026-12-17T16:31:24Z
 
 Log:
 - 2026-12-16T18:36:52Z lead: added by lead
@@ -12771,6 +12771,7 @@ Log:
 - 2026-12-17T13:16:21Z ply-605: heartbeat
 - 2026-12-17T13:48:20Z ply-605: 6262969: re-request mixing focus after permanent loss while playing; stock API 37 emulator did not reproduce (card stayed); owner tablet re-run of 13.17 owed
 - 2026-12-17T13:48:21Z ply-605: done
+- 2026-12-17T16:31:24Z lead: Owner 2026-12-17: consider PLY-605 done; the tablet re-run of step 13.17 is no longer awaited as a condition.
 
 ### LIB-232 Show import progress from the moment the picker closes, not only a greyed-out + button; same for Find the file (device test section 15 note; tasks.md 2.32)
 status: done
