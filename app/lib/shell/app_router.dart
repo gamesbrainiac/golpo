@@ -9,7 +9,7 @@ import 'package:golpo/features/player/player_transition.dart';
 import 'package:golpo/features/plugins/add/add_plugin_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
-import 'package:golpo/features/plugins/list/plugin_route_placeholders.dart';
+import 'package:golpo/features/plugins/log/plugin_log_screen.dart';
 import 'package:golpo/features/search/search_screen.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/shell/app_shell.dart';
@@ -91,7 +91,7 @@ GoRouter buildRouter({
                       GoRoute(
                         path: pluginLogRoutePath,
                         name: pluginLogRouteName,
-                        builder: (context, state) => PluginLogPlaceholder(
+                        builder: (context, state) => PluginLogScreen(
                           pluginId: state.pathParameters['id'] ?? '',
                         ),
                       ),

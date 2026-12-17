@@ -135,6 +135,27 @@ void main() {
       },
     );
 
+    test('the log comes from the host store, redacted, and exports', () async {
+      final host = port.host;
+      host.logs.add(
+        PluginLogEntry(
+          pluginId: _librivox,
+          time: DateTime.utc(2026, 12, 17),
+          level: PluginLogLevel.info,
+          message: 'sent Authorization: Bearer abcdef123456',
+          callId: 3,
+          entryPoint: 'search',
+        ),
+      );
+      final live = await port.watchLog(_librivox).first;
+      expect(live, hasLength(1));
+      expect(live.single.message, isNot(contains('abcdef123456')));
+      final exported = await port.exportLog(_librivox);
+      expect(exported.single.message, live.single.message);
+      expect(exported.single.entryPoint, 'search');
+      expect(await port.exportLog('org.golpo.gutenberg'), isEmpty);
+    });
+
     test('acknowledging an unknown credit alert reports it', () async {
       expect(await port.acknowledgeCreditAlert(999), isFalse);
       expect(await port.creditAlerts(), isEmpty);

@@ -1,8 +1,8 @@
 /// The Plugins screens' ports over the app's plugin host (task 8.6 of
 /// add-plugin-runtime; design W9).
 ///
-/// [HostPluginPort] implements both [PluginHostPort] and
-/// [PluginSettingsPort] over a started `PluginHost`. The screens never wait
+/// [HostPluginPort] implements [PluginHostPort], [PluginSettingsPort] and
+/// [PluginLogPort] over a started `PluginHost`. The screens never wait
 /// for the host themselves: [DeferredPluginHostPort] and
 /// [DeferredPluginSettingsPort] wrap the handle future of
 /// `pluginHostProvider`, so
@@ -20,6 +20,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
+import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:path/path.dart' as p;
@@ -47,7 +48,8 @@ String? pluginHostUnavailableReason(Object error) {
 }
 
 /// The ports over a started [host].
-final class HostPluginPort implements PluginHostPort, PluginSettingsPort {
+final class HostPluginPort
+    implements PluginHostPort, PluginSettingsPort, PluginLogPort {
   HostPluginPort(this.host, {bool? storeSafe})
     : storeSafe = storeSafe ?? golpoStoreSafe;
 
@@ -57,6 +59,17 @@ final class HostPluginPort implements PluginHostPort, PluginSettingsPort {
   final bool storeSafe;
 
   final _alerts = StreamController<void>.broadcast();
+
+  // -------------------------------------------------------------------------
+  // Logs. The host store redacts every read; nothing is redacted again here.
+
+  @override
+  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
+      host.logs.watch(pluginId, limit: maxLogEntriesPerPlugin);
+
+  @override
+  Future<List<StoredPluginLog>> exportLog(String pluginId) =>
+      host.logs.export(pluginId);
 
   // -------------------------------------------------------------------------
   // Plugins.
@@ -352,4 +365,22 @@ final class DeferredPluginSettingsPort implements PluginSettingsPort {
   @override
   Future<SettingWriteStatus> resetSetting(String pluginId, String key) async =>
       (await _port).resetSetting(pluginId, key);
+}
+
+/// [PluginLogPort] over the host handle of `pluginHostProvider`.
+final class DeferredPluginLogPort implements PluginLogPort {
+  DeferredPluginLogPort(Future<PluginHostHandle> handle)
+    : _port = _ready(handle) {
+    unawaited(_port.then<void>((_) {}, onError: (Object _) {}));
+  }
+
+  final Future<HostPluginPort> _port;
+
+  @override
+  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
+      _afterReady(_port, (port) => port.watchLog(pluginId));
+
+  @override
+  Future<List<StoredPluginLog>> exportLog(String pluginId) async =>
+      (await _port).exportLog(pluginId);
 }

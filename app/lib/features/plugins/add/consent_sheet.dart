@@ -13,9 +13,11 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/plugins/add/consent_parts.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
+import 'package:golpo/features/plugins/update/permission_diff_sheet.dart';
 import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -64,7 +66,9 @@ const double _minTarget = 48;
 /// slid in cannot install.
 const Duration consentArmDelay = Duration(milliseconds: 600);
 
-/// The consent hook the app gives the host: shows [ConsentSheet] on the root
+/// The consent hook the app gives the host: shows [ConsentSheet] (or, for an
+/// update that needs only the permission changes approved, the
+/// [PermissionDiffSheet]) on the root
 /// navigator and answers [ConsentDecision.accept] only after a tap on
 /// Install. Without a mounted navigator, or while a sheet is already open,
 /// it declines.
@@ -96,12 +100,19 @@ class ConsentSheetController {
         isScrollControlled: true,
         showDragHandle: true,
         useSafeArea: true,
-        builder: (_) => ConsentSheet(
-          request: request,
-          armDelay: armDelay,
-          closeAfter: timeout,
-          onAccept: () => accepted = true,
-        ),
+        builder: (_) => request.update?.fullConsent == false
+            ? PermissionDiffSheet(
+                request: request,
+                armDelay: armDelay,
+                closeAfter: timeout,
+                onAccept: () => accepted = true,
+              )
+            : ConsentSheet(
+                request: request,
+                armDelay: armDelay,
+                closeAfter: timeout,
+                onAccept: () => accepted = true,
+              ),
       );
     } finally {
       _showing = false;
@@ -140,65 +151,37 @@ class ConsentSheet extends StatefulWidget {
 }
 
 class _ConsentSheetState extends State<ConsentSheet>
-    with WidgetsBindingObserver {
-  Timer? _arm;
-  Timer? _expire;
-  bool _armed = false;
-  bool _closing = false;
+    with WidgetsBindingObserver, ConsentGuard<ConsentSheet> {
   bool _riskAccepted = false;
 
   ConsentRequest get _request => widget.request;
 
   @override
+  Duration get guardArmDelay => widget.armDelay;
+
+  @override
+  Duration? get guardCloseAfter => widget.closeAfter;
+
+  @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    if (widget.armDelay <= Duration.zero) {
-      _armed = true;
-    } else {
-      _arm = Timer(widget.armDelay, () {
-        if (mounted) setState(() => _armed = true);
-      });
-    }
-    final expire = widget.closeAfter;
-    if (expire != null) _expire = Timer(expire, _close);
+    startConsentGuard();
   }
 
   @override
   void dispose() {
-    _arm?.cancel();
-    _expire?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
+    stopConsentGuard();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    switch (state) {
-      case AppLifecycleState.hidden:
-      case AppLifecycleState.paused:
-      case AppLifecycleState.detached:
-        _close();
-      case AppLifecycleState.resumed:
-      case AppLifecycleState.inactive:
-        break;
-    }
-  }
-
   bool get _canInstall =>
-      _armed &&
-      !_closing &&
+      armed &&
+      !closing &&
       (!_request.requiresRiskAcknowledgement || _riskAccepted);
-
-  void _close() {
-    if (_closing || !mounted) return;
-    _closing = true;
-    Navigator.of(context).pop();
-  }
 
   void _install() {
     if (!_canInstall) return;
-    _closing = true;
+    closing = true;
     widget.onAccept();
     Navigator.of(context).pop();
   }
@@ -215,71 +198,12 @@ class _ConsentSheetState extends State<ConsentSheet>
     };
     final sameAuthor = request.update?.fullConsent ?? false;
 
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(
-        top: GolpoSpacing.xl,
-        bottom: GolpoSpacing.xs,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text(text, style: theme.textTheme.titleMedium),
-      ),
-    );
+    Widget heading(String text) => ConsentHeading(text);
 
     Widget line(String text, {IconData icon = Icons.check, Key? key}) =>
-        Padding(
-          padding: const EdgeInsets.only(top: GolpoSpacing.sm),
-          child: MergeSemantics(
-            key: key,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ExcludeSemantics(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(icon, size: 18, color: palette.muted),
-                  ),
-                ),
-                const SizedBox(width: GolpoSpacing.md),
-                Expanded(child: Text(text)),
-              ],
-            ),
-          ),
-        );
+        ConsentLine(text, icon: icon, key: key);
 
-    Widget warning(String text, {Key? key}) => Padding(
-      padding: const EdgeInsets.only(top: GolpoSpacing.md),
-      child: MergeSemantics(
-        key: key,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(color: palette.danger, width: 2),
-            borderRadius: BorderRadius.circular(GolpoSpacing.lg),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(GolpoSpacing.lg),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ExcludeSemantics(
-                  child: Icon(Icons.warning_amber, color: palette.danger),
-                ),
-                const SizedBox(width: GolpoSpacing.md),
-                Expanded(
-                  child: Text(
-                    text,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: palette.danger,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    Widget warning(String text, {Key? key}) => ConsentWarning(text, key: key);
 
     final domains = request.networkDomains;
     return Column(
@@ -371,7 +295,7 @@ class _ConsentSheetState extends State<ConsentSheet>
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
                       title: const Text(consentRiskLabel),
-                      onChanged: _closing
+                      onChanged: closing
                           ? null
                           : (v) => setState(() => _riskAccepted = v ?? false),
                     ),
@@ -397,7 +321,7 @@ class _ConsentSheetState extends State<ConsentSheet>
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(_minTarget, _minTarget),
                   ),
-                  onPressed: _close,
+                  onPressed: closeSheet,
                   child: const Text(
                     consentCancelLabel,
                     textAlign: TextAlign.center,
