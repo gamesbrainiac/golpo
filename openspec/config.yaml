@@ -299,6 +299,12 @@ context: |
     hidden behind `PluginQrScanner` (PLG-607) until the owner chooses a package.
   - PLY-605 (media card while mixing with other audio) is done as built (mixing focus is
     requested again while playing); the re-run of step 13.17 on the tablet is not a condition.
+  - CI will run on CircleCI, added later by the owner; this replaces "CI: GitHub Actions"
+    above. Until then no CI exists and the tasks held for CI stay held. Tasks and designs
+    that name GitHub Actions or `.github/workflows` are replanned for CircleCI when the owner
+    starts that work; nobody adds a CI configuration before then. Release features that
+    depend on GitHub itself (Releases, attestations, the owner-started signing run) are
+    reviewed in that replan.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
