@@ -182,6 +182,43 @@ void main() {
       await rig.begin(InterruptionKind.unknown);
       expect(rig.status, PlaybackStatus.playing);
     });
+
+    test(
+      'while mixing, a playing book takes the session back (PLY-605)',
+      () async {
+        await rig.settings.setMixWithOthers(on: true);
+        await rig.play();
+        final before = rig.port.activations;
+        rig.port.otherAppTakesFocus();
+        await rig.settle();
+        expect(rig.status, PlaybackStatus.playing);
+        expect(rig.port.activations, before + 1);
+        expect(rig.port.otherAudioPlaying, isTrue);
+      },
+    );
+
+    test(
+      'while mixing, a paused book does not take the session back',
+      () async {
+        await rig.settings.setMixWithOthers(on: true);
+        await rig.play();
+        await rig.engine.pause();
+        final before = rig.port.activations;
+        rig.port.otherAppTakesFocus();
+        await rig.settle();
+        expect(rig.status, PlaybackStatus.paused);
+        expect(rig.port.activations, before);
+      },
+    );
+
+    test('without mixing, the loss never takes the session back', () async {
+      await rig.play();
+      final before = rig.port.activations;
+      rig.port.otherAppTakesFocus();
+      await rig.settle();
+      expect(rig.status, PlaybackStatus.paused);
+      expect(rig.port.activations, before);
+    });
   });
 
   group('ducking', () {

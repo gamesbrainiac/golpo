@@ -20,7 +20,7 @@ import 'playback_state.dart';
 /// | Event | Mixing off | Mixing on |
 /// |---|---|---|
 /// | [InterruptionBegan] `pause` (call, alarm, assistant) | pause if playing; remember to resume | same |
-/// | [InterruptionBegan] `unknown` (another app took focus for good) | pause if playing; never resume | ignored: the book keeps playing |
+/// | [InterruptionBegan] `unknown` (another app took focus for good) | pause if playing; never resume | the book keeps playing and, if it plays, the session is activated again (see "Mixing") |
 /// | [InterruptionBegan] `duck` (notification sound) | lower the volume ([PlaybackEngine.setDucked]) | same |
 /// | [InterruptionEnded] `pause` (resuming allowed) | play, if this controller paused the book and the user did not play, pause or switch books since; smart rewind applies as after any pause | same |
 /// | [InterruptionEnded] `unknown` (no resume) | forget the resume | same |
@@ -33,6 +33,18 @@ import 'playback_state.dart';
 /// **Mixing**: the setting is read from the [settings] store by [start] and
 /// changed with [setMixWithOthers], which saves it and reconfigures the
 /// session at once.
+///
+/// **Taking the focus back while mixing** (PLY-605). On Android another
+/// media app that starts (or restarts) its audio takes the focus for good;
+/// the platform layer then gives up Golpo's request, so a book that keeps
+/// playing would play with no audio focus at all. On the owner's Samsung
+/// tablet (One UI 8, Android 16) Golpo's media card left the notification
+/// shade at that moment and did not come back when the other audio paused;
+/// on the stock emulator the card stayed, so the system UI's rule is not
+/// known. Activating the session again (the mixing request: "may duck",
+/// which never stops the other app) puts the playing book back in the state
+/// it had when it started mixing, the state in which the card showed. Only
+/// while the book plays: a paused book has nothing to keep.
 ///
 /// Events are handled one at a time, in order.
 final class AudioSessionController {
@@ -147,7 +159,11 @@ final class AudioSessionController {
         await _pauseFor(resume: true);
       case InterruptionBegan(kind: InterruptionKind.unknown):
         await _setDucked(false);
-        if (!_mix) await _pauseFor(resume: false);
+        if (!_mix) {
+          await _pauseFor(resume: false);
+        } else if (engine.state.isPlaying) {
+          await _reactivate();
+        }
       case InterruptionEnded(kind: InterruptionKind.duck):
         await _setDucked(false);
       case InterruptionEnded(:final shouldResume):
@@ -181,6 +197,17 @@ final class AudioSessionController {
     // not a change to playing, so they do not cancel the resume.
     _lastPlaying = true;
     await engine.pause();
+  }
+
+  /// Activates the session again for a book that keeps playing while
+  /// mixing (see "Taking the focus back while mixing"); a refusal leaves the
+  /// book playing as before.
+  Future<void> _reactivate() async {
+    try {
+      await port.activate();
+    } on Object {
+      // Never fatal: the book plays on without the focus.
+    }
   }
 
   Future<void> _setDucked(bool on) async {

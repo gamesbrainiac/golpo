@@ -61,3 +61,37 @@ Record the Android version and, for each step, whether the sound moved
 directly, through the system switcher, or not at all. Logcat lines start with
 `Output switch:` and name the way it went (`mediaRouter2.transferTo` or
 `mediaRouter2.selected` for a direct move).
+
+## Background: Golpo's media card while mixing with other audio (PLY-605)
+
+Re-run of first device test step 13.17 on the Samsung Galaxy Tab S8 (One UI
+8, Android 16). Use a music app that shows its own media card (Samsung Music,
+YouTube Music or Spotify). Before you start: Settings > Playback settings,
+turn "Mix with other audio" on. Keep logcat running if you can
+(`adb logcat | grep -i -E "audio session|focus"`).
+
+1. Start music in the other app, then play a book in Golpo. Expect: both
+   play (the music may get quieter), and Golpo's media card is in the
+   notification shade and on the lock screen.
+2. Pause the music in its own app, then start it again. Expect: the book
+   keeps playing and Golpo's card stays in the shade and on the lock screen
+   (the music's card may show too, or be the one in front: swipe the media
+   carousel to check).
+3. Pause the music again. Expect: Golpo's card is still there, shows Pause,
+   and its buttons work (pause and play the book from the card).
+4. Repeat steps 2 and 3 once more, then pause the book from Golpo's card.
+   Expect: the paused card stays.
+5. A call still pauses the book (as in 13.17). Turn the switch off
+   afterwards.
+
+Record for each step whether Golpo's card was in the shade, on the lock
+screen, and which card was in front. If Golpo's card is gone at step 2 or 3,
+also note whether the book was still audible and run
+`adb shell dumpsys media_session` and `adb shell dumpsys audio` (the "Audio
+Focus stack entries" part) at that moment and attach the output.
+
+What the fix does: when another app takes the audio focus while Golpo mixes,
+a book that is still playing asks again for its mixing ("may duck") focus, so
+Golpo stays a focus holder with its session active and its notification in
+the foreground. On the stock emulator (API 37) the card already stayed
+without the fix, so only the tablet can confirm that One UI keeps it now.
