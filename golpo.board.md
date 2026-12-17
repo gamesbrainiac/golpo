@@ -315,6 +315,7 @@ agents:
   plg-606: { model: sonnet, role: builder }
   ref-601: { model: sonnet, role: builder }
   ply-707: { model: opus, role: builder }
+  plg-607: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4008,23 +4009,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-707 Implement automatic switch on connect, pause on disconnect for wired, Bluetooth and lost Cast speaker, and position and speed retention on switch
-status: doing
+status: done
 agent: ply-707
-lease: 2026-12-17T14:34:13Z
 depends: PLY-705, PLY-204, PLY-719
 group: add-playback
 priority: low
 tags: model:opus, audio output
-updated: 2026-12-17T13:49:13Z
+updated: 2026-12-17T14:13:41Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.7. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (automatic route and switching scenarios green with the fake source)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags audio-output` passes (automatic route and switching scenarios green with the fake source)
+- [x] `make check` passes
 
 Log:
 - 2026-12-17T13:49:13Z ply-707: claimed
+- 2026-12-17T13:56:40Z ply-707: heartbeat
+- 2026-12-17T14:13:40Z ply-707: checked acceptance item 1
+- 2026-12-17T14:13:40Z ply-707: checked acceptance item 2
+- 2026-12-17T14:13:41Z ply-707: OutputCoordinator.lostOutputs + OutputLossController: pause on lost current output (Android device list, remote session), 4 scenarios green; Cast-lost stays PLY-709
+- 2026-12-17T14:13:41Z ply-707: done
 
 ### PLY-708 Implement Cast discovery on Android with `play-services-cast-framework` through the Dart `CastClient` platform channel and list devices in the picker
 status: backlog
@@ -6511,17 +6516,23 @@ Log:
 - 2026-12-17T13:41:35Z plg-606: done
 
 ### PLG-607 Add URL entry, QR scanning and share-to-app file install entry points, hidden in safe mode
-status: backlog
+status: doing
+agent: plg-607
+lease: 2026-12-17T14:35:54Z
 depends: PLG-606, PLG-510
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-17T13:50:54Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/install_sources_test.dart with and without -DGOLPO_STORE_SAFE=true
 - [ ] `make check` passes
+
+Log:
+- 2026-12-17T13:50:54Z plg-607: claimed
 
 ### PLG-608 Build the install consent sheet with plain-language capability lines, domains, secure storage note, and the unverified warning with risk acknowledgement
 status: backlog
@@ -11183,25 +11194,29 @@ Log:
 - 2026-12-17T12:55:03Z txt-408: done
 
 ### TXT-409 Implement `getTextDownload` returning one file descriptor with no content key and `not-found` mapping for missing formats and ebooks
-status: doing
+status: done
 agent: txt-409
-lease: 2026-12-17T13:40:58Z
 depends: TXT-408
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-17T12:55:58Z
+updated: 2026-12-17T14:14:13Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.gutenberg && npm test -- download passes
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.gutenberg && npm test -- download passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T21:40:00Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.9.
 - 2026-12-16T21:43:17Z lead: From TXT-411 (FILE-HOSTS.md): only www.gutenberg.org serves files. Verified patterns: /ebooks/<id>.epub3.images, /ebooks/<id>.kindle.images, /ebooks/<id>.txt.utf-8 (each a 302 to /cache/epub/<id>/...). EPUB WITHOUT images: /ebooks/<id>.epub3.noimages returned 404 for both books, so that pattern is wrong and unverified. Lead decision: do not guess with more requests; 4.9 offers EPUB without images only if the frozen catalogue or ONE further header-only request (e.g. /ebooks/<id>.epub.noimages) proves a pattern, otherwise the epubImages setting falls back to the images file and says so.
 - 2026-12-17T12:55:58Z txt-409: claimed
+- 2026-12-17T13:49:51Z txt-409: heartbeat
+- 2026-12-17T14:14:13Z txt-409: checked acceptance item 1
+- 2026-12-17T14:14:13Z txt-409: checked acceptance item 2
+- 2026-12-17T14:14:13Z txt-409: getTextDownload done: epub3.images, epub.noimages (verified by 1 HEAD), kindle.images, txt.utf-8; User-Agent header; 7 scenarios green; commit a562e0f merge ca83242
+- 2026-12-17T14:14:13Z txt-409: done
 
 ### TXT-410 Implement politeness: identifying User-Agent, 2 second request spacing, 2 requests per call cap, one hour cache within the storage quota, block-response handling
 status: backlog
