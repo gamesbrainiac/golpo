@@ -15,7 +15,11 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
 /// The bundled plugins the app ships.
-const bundledPluginIds = ['org.golpo.librivox', 'org.golpo.openlibrary'];
+const bundledPluginIds = [
+  'org.golpo.librivox',
+  'org.golpo.openlibrary',
+  'org.golpo.gutenberg',
+];
 
 final class _Ctx implements MigrationContext {
   _Ctx(this.db);
