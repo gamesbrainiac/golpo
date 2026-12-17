@@ -322,6 +322,7 @@ agents:
   ply-715: { model: sonnet, role: builder }
   txt-410: { model: sonnet, role: builder }
   txt-414: { model: haiku, role: builder }
+  plg-609: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6574,12 +6575,14 @@ Log:
 - 2026-12-17T15:05:08Z plg-608: done
 
 ### PLG-609 Build the update permission-diff sheet and the per-plugin log viewer with export
-status: backlog
+status: doing
+agent: plg-609
+lease: 2026-12-17T16:21:50Z
 depends: PLG-604, PLG-506, PLG-211
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-16T15:17:56Z
+updated: 2026-12-17T15:36:50Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.9. Model tier: sonnet.
 
@@ -6589,6 +6592,8 @@ Acceptance:
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring)
+- 2026-12-17T15:30:56Z plg-609: claimed
+- 2026-12-17T15:36:50Z plg-609: heartbeat
 
 ### PLG-610 Accessibility pass for all plugin screens and sheets: semantics labels, 44 pt targets, 200% text-scale goldens in dark and light themes
 status: backlog
@@ -11336,24 +11341,27 @@ Log:
 - 2026-12-17T14:47:47Z txt-413: done
 
 ### TXT-414 Turn every @plugin-gutenberg step definition green except the journey scenario owned by group 5
-status: doing
+status: done
 agent: txt-414
-lease: 2026-12-17T16:03:14Z
 depends: TXT-413
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-17T15:18:14Z
+updated: 2026-12-17T15:52:20Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @plugin-gutenberg scenario green except the journey
-- [ ] `make check` passes
+- [x] make bdd shows every @plugin-gutenberg scenario green except the journey
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.14.
 - 2026-12-17T15:18:14Z txt-414: claimed
+- 2026-12-17T15:52:15Z txt-414: checked acceptance item 1
+- 2026-12-17T15:52:15Z txt-414: checked acceptance item 2
+- 2026-12-17T15:52:20Z txt-414: 4.14 done: README written, @wip check clean (only journey), make check green
+- 2026-12-17T15:52:20Z txt-414: done
 
 ### TXT-501 Write `features/companion-texts/journey.feature` covering search for a text, choosing the audiobook, download, link, chapter matching, reading, following the audio and Listen from this chapter, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
