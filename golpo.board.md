@@ -319,6 +319,8 @@ agents:
   ply-606: { model: opus, role: builder }
   txt-413: { model: sonnet, role: builder }
   plg-608: { model: sonnet, role: builder }
+  ply-715: { model: sonnet, role: builder }
+  txt-410: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4126,17 +4128,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-715 Add picker accessibility (row labels, 44 pt targets, 200 percent text, screen reader announcements on output change) and the landscape picker layout
-status: backlog
+status: doing
+agent: ply-715
+lease: 2026-12-17T15:53:33Z
 depends: PLY-704, PLY-308, PLY-719, PLY-313
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-17T15:08:33Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags audio-output` passes (accessibility and landscape scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-17T15:01:52Z ply-715: claimed
+- 2026-12-17T15:08:33Z ply-715: heartbeat
 
 ### PLY-716 Extend `docs/playback-device-checklist.md` with output checks for wired, Bluetooth, AirPods, AirPlay, with Cast marked as simulated-receiver only, and update store privacy notes
 status: backlog
@@ -6541,24 +6550,27 @@ Log:
 - 2026-12-17T14:17:04Z plg-607: done
 
 ### PLG-608 Build the install consent sheet with plain-language capability lines, domains, secure storage note, and the unverified warning with risk acknowledgement
-status: doing
+status: done
 agent: plg-608
-lease: 2026-12-17T15:25:03Z
 depends: PLG-606, PLG-504
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-17T14:40:03Z
+updated: 2026-12-17T15:05:08Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/consent_sheet_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/consent_sheet_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-17T14:27:14Z plg-608: claimed
 - 2026-12-17T14:40:03Z plg-608: heartbeat
+- 2026-12-17T15:05:07Z plg-608: checked acceptance item 1
+- 2026-12-17T15:05:08Z plg-608: checked acceptance item 2
+- 2026-12-17T15:05:08Z plg-608: consent sheet replaces declining default hook
+- 2026-12-17T15:05:08Z plg-608: done
 
 ### PLG-609 Build the update permission-diff sheet and the per-plugin log viewer with export
 status: backlog
@@ -11232,21 +11244,27 @@ Log:
 - 2026-12-17T14:14:13Z txt-409: done
 
 ### TXT-410 Implement politeness: identifying User-Agent, 2 second request spacing, 2 requests per call cap, one hour cache within the storage quota, block-response handling
-status: backlog
+status: done
+agent: txt-410
 depends: TXT-407, PLG-304
 group: add-companion-texts
 priority: low
 tags: model:sonnet, project gutenberg plugin
-updated: 2026-12-16T21:40:01Z
+updated: 2026-12-17T15:16:20Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 4.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd plugins/org.golpo.gutenberg && npm test -- polite passes using a fake clock
-- [ ] `make check` passes
+- [x] cd plugins/org.golpo.gutenberg && npm test -- polite passes using a fake clock
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T21:40:01Z lead: REPLANNED 2026-12-16 (owner decision: frozen-catalogue demo plugin). The title above is out of date: the binding text, verify and dependencies are add-companion-texts tasks.md task 4.10.
+- 2026-12-17T15:04:21Z txt-410: claimed
+- 2026-12-17T15:16:19Z txt-410: checked acceptance item 1
+- 2026-12-17T15:16:19Z txt-410: checked acceptance item 2
+- 2026-12-17T15:16:20Z txt-410: contact guard + bundler placeholder rule + 2 scenarios green
+- 2026-12-17T15:16:20Z txt-410: done
 
 ### TXT-411 Implement error mapping (429, 503, 403, 5xx, 404, offline) and the offline cache path
 status: done
