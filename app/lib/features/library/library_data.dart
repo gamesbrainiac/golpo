@@ -48,7 +48,12 @@ final libraryLevelProvider = StreamProvider.autoDispose
     .family<LibraryLevel, String?>((ref, parentId) async* {
       final repo = await ref.watch(libraryRepositoryProvider.future);
       final sort = await ref.watch(librarySortProvider.future);
-      await for (final items in repo.watchChildrenSorted(parentId, sort)) {
+      final filter = await ref.watch(libraryFilterProvider.future);
+      await for (final items in repo.watchChildrenSorted(
+        parentId,
+        sort,
+        filter: filter,
+      )) {
         if (parentId == null) {
           yield LibraryLevel(items: items);
           continue;

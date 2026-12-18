@@ -2,6 +2,7 @@
 /// playback.
 library;
 
+import 'library_filter.dart';
 import 'library_sort.dart';
 import 'models.dart';
 
@@ -103,10 +104,13 @@ abstract interface class LibraryRepository {
   /// Children of [parentId] in the order of [sort], skipping the first
   /// [offset] and returning at most [limit] (all when null). The order is
   /// total (see [LibrarySort]), so consecutive pages never skip or repeat an
-  /// item while the library does not change in between.
+  /// item while the library does not change in between. [filter] keeps only
+  /// the books of that listening status (folders always stay), in the same
+  /// query, so paging counts the filtered rows.
   Future<List<LibraryItem>> listChildrenSorted(
     String? parentId,
     LibrarySort sort, {
+    LibraryStatusFilter filter = LibraryStatusFilter.all,
     int offset = 0,
     int? limit,
   });
@@ -117,6 +121,7 @@ abstract interface class LibraryRepository {
   Stream<List<LibraryItem>> watchChildrenSorted(
     String? parentId,
     LibrarySort sort, {
+    LibraryStatusFilter filter = LibraryStatusFilter.all,
     int offset = 0,
     int? limit,
   });

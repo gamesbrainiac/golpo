@@ -4,6 +4,7 @@ import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_search.dart';
+import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_search_results.dart';
 import 'package:golpo/features/library/widgets/library_sort_button.dart';
@@ -97,6 +98,9 @@ class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
                           actionLabel: 'Back to library',
                           onAction: () => context.go(AppRoutes.library),
                         );
+                      }
+                      if (data.items.isEmpty && libraryFilterActive(ref)) {
+                        return const LibraryFilterNoMatches();
                       }
                       if (data.items.isEmpty) {
                         return EmptyState(

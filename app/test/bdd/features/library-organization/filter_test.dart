@@ -26,7 +26,7 @@ void main() {
       );
       await theUserSelectsTheFilter(tester, 'In progress');
       await onlyTheBookIsListed(tester, 'Started');
-    }, tags: ['wip']);
+    });
     testWidgets('''Not started filter''', (tester) async {
       await theLibraryHasTheBookAtProgressTheBookAtProgressAndTheBookAtProgress(
         tester,
@@ -39,12 +39,12 @@ void main() {
       );
       await theUserSelectsTheFilter(tester, 'Not started');
       await onlyTheBookIsListed(tester, 'Fresh');
-    }, tags: ['wip']);
+    });
     testWidgets('''Filter with no matches''', (tester) async {
       await theLibraryHasTheBookAtProgress(tester, 'Fresh', 0);
       await theUserSelectsTheFilter(tester, 'Finished');
       await aMessageSaysNoBooksMatch(tester);
       await theMessageOffersToClearTheFilter(tester);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,8 +20,12 @@ String librarySortLabel(LibrarySort sort) => switch (sort) {
   LibrarySort.manual => 'Manual order',
 };
 
-/// The Library header's sort control: a menu of the five sorts with the
-/// current one checked. A screen reader hears "Sort: Title" (the current sort).
+/// The Library header's sort and filter control: one menu holding the five
+/// sorts, then the four listening-status filters, each group with the current
+/// choice checked. One button keeps the header narrow enough for large text
+/// on small phones. A screen reader hears "Sort: Title" (the current sort);
+/// the icon is tinted while a filter is active and the filter group's
+/// checked entry announces the filter.
 class LibrarySortButton extends ConsumerStatefulWidget {
   const LibrarySortButton({super.key});
 
@@ -47,19 +52,43 @@ class _LibrarySortButtonState extends ConsumerState<LibrarySortButton> {
         (_drawn ? ref.watch(librarySortProvider).value : null) ??
         defaultLibrarySort;
     final label = 'Sort: ${librarySortLabel(current)}';
-    return PopupMenuButton<LibrarySort>(
+    final filter =
+        (_drawn ? ref.watch(libraryFilterProvider).value : null) ??
+        defaultLibraryFilter;
+    final filtered = filter != LibraryStatusFilter.all;
+    return PopupMenuButton<Object>(
       key: librarySortButtonKey,
-      tooltip: label,
+      tooltip: filtered
+          ? '$label, filter ${libraryFilterLabel(filter)}'
+          : label,
       constraints: const BoxConstraints(minWidth: _target, minHeight: _target),
-      icon: Icon(Icons.sort, semanticLabel: label),
-      onSelected: (sort) => ref.read(librarySortProvider.notifier).choose(sort),
+      icon: Icon(
+        Icons.sort,
+        semanticLabel: label,
+        color: filtered ? Theme.of(context).colorScheme.primary : null,
+      ),
+      onSelected: (choice) {
+        if (choice is LibrarySort) {
+          ref.read(librarySortProvider.notifier).choose(choice);
+        } else if (choice is LibraryStatusFilter) {
+          ref.read(libraryFilterProvider.notifier).choose(choice);
+        }
+      },
       itemBuilder: (_) => [
         for (final sort in LibrarySort.values)
-          CheckedPopupMenuItem<LibrarySort>(
+          CheckedPopupMenuItem<Object>(
             value: sort,
             checked: sort == current,
             height: _target,
             child: Text(librarySortLabel(sort)),
+          ),
+        const PopupMenuDivider(),
+        for (final option in LibraryStatusFilter.values)
+          CheckedPopupMenuItem<Object>(
+            value: option,
+            checked: option == filter,
+            height: _target,
+            child: Text(libraryFilterLabel(option)),
           ),
       ],
     );

@@ -178,3 +178,26 @@ class LibrarySortChoice extends AsyncNotifier<LibrarySort> {
   LibrarySortPreference _preference(LibraryDatabase db) =>
       LibrarySortPreference(DriftSettingsStore(db));
 }
+
+/// The library's status filter, kept in the settings store like the sort and
+/// shared by every level. [choose] updates it at once and stores it.
+final libraryFilterProvider =
+    AsyncNotifierProvider<LibraryFilterChoice, LibraryStatusFilter>(
+      LibraryFilterChoice.new,
+    );
+
+class LibraryFilterChoice extends AsyncNotifier<LibraryStatusFilter> {
+  @override
+  Future<LibraryStatusFilter> build() async =>
+      _preference(await ref.watch(libraryDatabaseProvider.future)).read();
+
+  /// Applies [filter] now and stores it.
+  Future<void> choose(LibraryStatusFilter filter) async {
+    final db = await ref.read(libraryDatabaseProvider.future);
+    state = AsyncData(filter);
+    await _preference(db).write(filter);
+  }
+
+  LibraryFilterPreference _preference(LibraryDatabase db) =>
+      LibraryFilterPreference(DriftSettingsStore(db));
+}

@@ -8,6 +8,7 @@ import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_search.dart';
+import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_search_results.dart';
 import 'package:golpo/features/library/widgets/library_sort_button.dart';
@@ -84,7 +85,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     skipLoadingOnReload: true,
                     loading: () => const LibraryLoading(),
                     error: (_, _) => const LibraryError(),
-                    data: (data) => data.items.isEmpty
+                    data: (data) =>
+                        data.items.isEmpty && libraryFilterActive(ref)
+                        ? const LibraryFilterNoMatches()
+                        : data.items.isEmpty
                         ? EmptyState(
                             key: libraryEmptyStateKey,
                             icon: Icons.library_books,

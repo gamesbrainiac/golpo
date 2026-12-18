@@ -9,6 +9,7 @@ import 'package:drift/drift.dart';
 import 'db/library_database.dart';
 import 'db/library_feature.dart';
 import 'db/tables.dart';
+import 'library_filter.dart';
 import 'library_repository.dart';
 import 'library_sort.dart';
 import 'models.dart';
@@ -442,10 +443,17 @@ class DriftLibraryRepository implements LibraryRepository {
   Future<List<LibraryItem>> listChildrenSorted(
     String? parentId,
     LibrarySort sort, {
+    LibraryStatusFilter filter = LibraryStatusFilter.all,
     int offset = 0,
     int? limit,
   }) async => _sortedItems(
-    await _sortedQuery(parentId, sort, offset: offset, limit: limit).get(),
+    await _sortedQuery(
+      parentId,
+      sort,
+      filter: filter,
+      offset: offset,
+      limit: limit,
+    ).get(),
     sort,
     offset: offset,
     limit: limit,
@@ -455,11 +463,17 @@ class DriftLibraryRepository implements LibraryRepository {
   Stream<List<LibraryItem>> watchChildrenSorted(
     String? parentId,
     LibrarySort sort, {
+    LibraryStatusFilter filter = LibraryStatusFilter.all,
     int offset = 0,
     int? limit,
-  }) => _sortedQuery(parentId, sort, offset: offset, limit: limit)
-      .watch()
-      .asyncMap(
+  }) =>
+      _sortedQuery(
+        parentId,
+        sort,
+        filter: filter,
+        offset: offset,
+        limit: limit,
+      ).watch().asyncMap(
         (rows) => _sortedItems(rows, sort, offset: offset, limit: limit),
       );
 
@@ -474,6 +488,7 @@ class DriftLibraryRepository implements LibraryRepository {
   Selectable<QueryRow> _sortedQuery(
     String? parentId,
     LibrarySort sort, {
+    required LibraryStatusFilter filter,
     required int offset,
     required int? limit,
   }) {
@@ -492,7 +507,7 @@ class DriftLibraryRepository implements LibraryRepository {
     return _db.customSelect(
       'SELECT i.* FROM items i '
       'LEFT JOIN progress p ON p.book_id = i.id '
-      'WHERE i.parent_id IS ?1 '
+      'WHERE i.parent_id IS ?1 ${_statusClause(filter)}'
       'ORDER BY $order'
       '${paged ? ' LIMIT ?2 OFFSET ?3' : ''}',
       variables: [
@@ -503,6 +518,20 @@ class DriftLibraryRepository implements LibraryRepository {
       readsFrom: {_db.items, _db.progress, _db.bookParts},
     );
   }
+
+  /// The SQL condition keeping the books of [filter]'s status (and every
+  /// folder), starting with `AND`; empty for all.
+  static String _statusClause(LibraryStatusFilter filter) => switch (filter) {
+    LibraryStatusFilter.all => '',
+    LibraryStatusFilter.finished =>
+      "AND (i.kind = 'folder' OR p.finished = 1) ",
+    LibraryStatusFilter.inProgress =>
+      "AND (i.kind = 'folder' OR "
+          '(COALESCE(p.finished, 0) = 0 AND COALESCE(p.position_ms, 0) > 0)) ',
+    LibraryStatusFilter.notStarted =>
+      "AND (i.kind = 'folder' OR "
+          '(COALESCE(p.finished, 0) = 0 AND COALESCE(p.position_ms, 0) = 0)) ',
+  };
 
   Future<List<LibraryItem>> _sortedItems(
     List<QueryRow> rows,

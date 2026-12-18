@@ -287,12 +287,17 @@ void registerLibraryProgressSteps(StepRegistry registry) {
     ) async {
       final w = LibraryWorld.of(ctx);
       try {
-        // The Finished filter lists the books whose stored flag is set.
+        // The real Finished filter, applied by the paged query.
         expect(args[1], 'Finished');
-        final progress = await w.store.getProgress(
-          w.memo['book:${args[0]}']! as String,
+        final listed = await w.repo.listChildrenSorted(
+          null,
+          LibrarySort.title,
+          filter: LibraryStatusFilter.finished,
         );
-        expect(progress!.finished, isTrue);
+        expect(
+          [for (final i in listed) i.id],
+          [w.memo['book:${args[0]}']! as String],
+        );
       } finally {
         await w.dispose();
       }
