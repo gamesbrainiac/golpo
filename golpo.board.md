@@ -6449,26 +6449,29 @@ Log:
 - 2026-12-18T19:56:03Z plg-523: done
 
 ### PLG-524 Extend the repository resolver with the asset precedence (`.golpo` first, then `manifest.json` plus its bundle) and store the manifest-link or repository update source in `plugin_installs` for the existing update checks
-status: doing
+status: done
 agent: plg-524
-lease: 2026-12-18T21:29:14Z
 depends: PLG-523, PLG-516, PLG-517
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T20:44:14Z
+updated: 2026-12-18T20:56:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.24. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/repo_resolver_manifest_test.dart passes against recorded API fixtures for both forms, one form and missing bundle
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/repo_resolver_manifest_test.dart passes against recorded API fixtures for both forms, one form and missing bundle
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T20:34:15Z lead: From PLG-519: updates of plugins installed from a manifest link fail safe today (the checker fetches the manifest URL as an archive and refuses); this task must make the update check and applyUpdate use the manifest-link source
 - 2026-12-18T20:36:39Z plg-524: claimed
 - 2026-12-18T20:39:07Z plg-524: heartbeat
 - 2026-12-18T20:44:14Z plg-524: heartbeat
+- 2026-12-18T20:56:57Z plg-524: checked acceptance item 1
+- 2026-12-18T20:56:58Z plg-524: checked acceptance item 2
+- 2026-12-18T20:56:58Z plg-524: done: commit 96c8fd2; source_unpacked column (feature v16), UpdateSource.unpacked, RepositoryRelease.unpacked
+- 2026-12-18T20:56:58Z plg-524: done
 
 ### PLG-525 Implement the local install source for a shared `manifest.json` plus a user-picked bundle file, rejecting a mismatching file like a bad download
 status: backlog
