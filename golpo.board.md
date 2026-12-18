@@ -2443,25 +2443,28 @@ Log:
 - 2026-12-10T03:28:26Z lib-307: done
 
 ### LIB-308 Implement status filters and no-match state
-status: doing
+status: done
 agent: lib-308
-lease: 2026-12-18T23:21:37Z
 depends: LIB-303
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-18T22:36:37Z
+updated: 2026-12-18T22:47:24Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (filter widget tests pass)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (filter widget tests pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T21:44:27Z lib-308: claimed
 - 2026-12-18T22:10:31Z lib-308: heartbeat
 - 2026-12-18T22:36:37Z lib-308: heartbeat
+- 2026-12-18T22:47:24Z lib-308: checked acceptance item 1
+- 2026-12-18T22:47:24Z lib-308: checked acceptance item 2
+- 2026-12-18T22:47:24Z lib-308: status filters in paged SQL, in sort menu, no-match state; commit 9b2ffd3
+- 2026-12-18T22:47:24Z lib-308: done
 
 ### LIB-309 Implement library search, diacritic-insensitive, across folders with path display
 status: done
