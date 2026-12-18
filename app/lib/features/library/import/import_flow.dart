@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/file_picker_gateway.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/platform/documents/document_access_provider.dart';
+import 'package:golpo/platform/incoming_files/incoming_files.dart';
+import 'package:golpo/platform/incoming_files/incoming_files_resolver.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:path/path.dart' as path;
 
@@ -155,6 +158,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
   ImportCancelToken? _cancel;
   Completer<DuplicateDecision>? _pendingAnswer;
   int _questions = 0;
+  final List<IncomingFile> _incomingQueue = [];
 
   @override
   ImportFlowState build() => const ImportFlowState();
@@ -209,6 +213,92 @@ class ImportFlowController extends Notifier<ImportFlowState> {
         // Leftover cache files are swept by the next pick.
       }
     }
+    await _drainIncoming();
+  }
+
+  /// The text shown when everything another app shared is not audio.
+  static const unsupportedMessage = 'This format is not supported';
+
+  /// Imports [files] that other apps shared or opened with Golpo (task 2.13,
+  /// design L9): each supported audio file becomes its own book, copied once
+  /// straight from the sender's temporary permission into Golpo's storage
+  /// (never linked); anything else is reported as not supported. Files that
+  /// arrive while another flow runs wait and are imported right after it.
+  /// The current screen and tab are left alone.
+  Future<void> startIncoming(
+    List<IncomingFile> files, {
+    String? parentId,
+  }) async {
+    if (files.isEmpty) return;
+    if (state.busy) {
+      _incomingQueue.addAll(files);
+      return;
+    }
+    _gettingReady();
+    try {
+      final batch = await resolveIncoming(
+        files,
+        ref.read(documentAccessProvider),
+      );
+      if (batch.sources.isEmpty && batch.paths.isEmpty) {
+        _finish(
+          ImportReport(
+            id: ++_reports,
+            announcement: unsupportedMessage,
+            problems: const [],
+          ),
+        );
+      } else if (batch.sources.isNotEmpty) {
+        // Android: copied once from the shared document. Files that came as
+        // plain paths (not on the same platform in practice) follow.
+        _incomingQueue.addAll([
+          for (final p in batch.paths)
+            IncomingFile(uri: Uri.file(p).toString()),
+        ]);
+        await _run(
+          files: PickedFiles.linked(batch.sources),
+          parentId: parentId,
+          unsupported: batch.unsupported,
+        );
+      } else {
+        // iOS: the system's copy in the Inbox; deleted once imported.
+        final copies = PickedFiles(
+          batch.paths,
+          onRelease: () async {
+            for (final path in batch.paths) {
+              final f = File(path);
+              if (f.existsSync()) await f.delete();
+            }
+          },
+        );
+        try {
+          await _run(
+            files: copies,
+            parentId: parentId,
+            unsupported: batch.unsupported,
+          );
+        } finally {
+          await copies.release();
+        }
+      }
+    } on Object catch (error) {
+      _finish(
+        ImportReport(
+          id: ++_reports,
+          announcement: 'Could not import the shared files',
+          problems: [_describe(error)],
+          isError: true,
+        ),
+      );
+    }
+    await _drainIncoming();
+  }
+
+  Future<void> _drainIncoming() async {
+    if (_incomingQueue.isEmpty || state.busy || !ref.mounted) return;
+    final next = List<IncomingFile>.of(_incomingQueue);
+    _incomingQueue.clear();
+    await startIncoming(next);
   }
 
   /// The picker closed with a choice: show progress now.
@@ -252,6 +342,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     PickedFiles? files,
     String? folder,
     String? parentId,
+    List<String> unsupported = const [],
   }) async {
     // The token exists from the start, so a cancel while the importer is
     // still being prepared is not lost.
@@ -259,7 +350,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     state = ImportFlowState(
       phase: ImportPhase.importing,
       total: files == null ? null : files.paths.length + files.linked.length,
-      linked: files != null && files.linked.isNotEmpty,
+      linked: files != null && files.linked.any((s) => !s.copyOnce),
       gettingReady: true,
       cancelling: state.cancelling,
       report: state.report,
@@ -307,7 +398,18 @@ class ImportFlowController extends Notifier<ImportFlowState> {
           );
     _cancel = null;
     if (files != null && files.lostAccess.isNotEmpty) {
-      summary = _withLostAccess(summary, files.lostAccess);
+      summary = _withRejected(
+        summary,
+        files.lostAccess,
+        RejectionReason.accessLost,
+      );
+    }
+    if (unsupported.isNotEmpty) {
+      summary = _withRejected(
+        summary,
+        unsupported,
+        RejectionReason.unsupportedFormat,
+      );
     }
     _finish(
       ImportReport(
@@ -319,9 +421,14 @@ class ImportFlowController extends Notifier<ImportFlowState> {
     );
   }
 
-  /// [summary] plus the picked files whose read permission could not be kept
-  /// (they never reached the importer).
-  ImportSummary _withLostAccess(ImportSummary summary, List<String> names) {
+  /// [summary] plus files that never reached the importer, each named in
+  /// [names] and rejected for [reason] (a read permission that could not be
+  /// kept, a shared file that is not audio).
+  ImportSummary _withRejected(
+    ImportSummary summary,
+    List<String> names,
+    RejectionReason reason,
+  ) {
     final first = summary.imported.length + summary.rejected.length;
     return ImportSummary(
       imported: summary.imported,
@@ -329,11 +436,7 @@ class ImportFlowController extends Notifier<ImportFlowState> {
       rejected: [
         ...summary.rejected,
         for (final (i, name) in names.indexed)
-          RejectedFile(
-            fileName: name,
-            reason: RejectionReason.accessLost,
-            requestIndex: first + i,
-          ),
+          RejectedFile(fileName: name, reason: reason, requestIndex: first + i),
       ],
       skipped: summary.skipped,
       notAttempted: summary.notAttempted,
