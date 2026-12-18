@@ -39,10 +39,7 @@ import '../support/fake_release_server.dart';
 import '../support/package_signer.dart';
 
 const _releaseServerSteps = <String>[
-  'a package reached from the repository address {string}',
   'an unsigned plugin installed from the repository {string} at version {string}',
-  'it states that Golpo will contact {string} to look for updates',
-  'the consent request is built for the install',
   'the full consent request is shown again with the warning {string}',
   'the risk tick is required',
 ];
@@ -313,6 +310,7 @@ Future<void> _serveRelease(
 ) async {
   final server = await releaseServer(ctx);
   final address = _address(text);
+  ctx['repositoryAddress'] = text;
   server.serveLatestRelease(
     address.owner,
     address.repo,
@@ -459,6 +457,30 @@ void _registerRepositorySteps(StepRegistry registry) {
       final outcome = _outcome(ctx);
       if (outcome is! RepositoryLookupRefused || !outcome.canRetry) {
         throw StateError('No Retry for $outcome');
+      }
+    })
+    ..define(
+      'a package reached from the repository address {string}',
+      (ctx, args) =>
+          _serveRelease(ctx, args[0]! as String, 'v1.0.0', ['store.golpo']),
+    )
+    ..define('the consent request is built for the install', (ctx, args) async {
+      final address = _address(ctx['repositoryAddress']! as String);
+      await _installFromRepository(ctx, address.url);
+    })
+    ..define('it states that Golpo will contact {string} to look for updates', (
+      ctx,
+      args,
+    ) {
+      final asked = ctx['consentRequests'];
+      if (asked is! List<ConsentRequest> || asked.length != 1) {
+        throw StateError('No consent was asked: ${_outcome(ctx)}');
+      }
+      final request = asked.single;
+      if (!request.disclosesUpdateChecks ||
+          request.sourceKind != InstallSourceKind.repo ||
+          request.sourceOrigin != args[0]) {
+        throw StateError('No update check disclosed: $request');
       }
     })
     ..define('the host explains which kinds of link it accepts', (ctx, args) {

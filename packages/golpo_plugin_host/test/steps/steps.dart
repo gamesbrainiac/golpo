@@ -14,6 +14,7 @@ import 'crypto_steps.dart';
 import 'enrichment_steps.dart';
 import 'host_object_steps.dart';
 import 'link_update_steps.dart';
+import 'manifest_link_steps.dart';
 import 'open_library_steps.dart';
 import 'plugin_host_api_entry_points_steps.dart';
 import 'plugin_host_api_steps.dart';
@@ -39,6 +40,7 @@ StepRegistry buildHostDomainRegistry() {
   registerEnrichmentSteps(registry);
   registerHostObjectSteps(registry);
   registerLinkUpdateSteps(registry);
+  registerManifestLinkSteps(registry);
   registerOpenLibrarySteps(registry);
   registerPluginHostApiEntryPointSteps(registry);
   registerPluginHostApiSteps(registry);

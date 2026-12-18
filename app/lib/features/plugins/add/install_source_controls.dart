@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/plugins/add/install_sources.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
+import 'package:golpo_plugin_host/golpo_plugin_host.dart'
+    show ReleaseAsset, RepositoryRelease, golpoStoreSafe;
 import 'package:material_ui/material_ui.dart';
 
 /// Keys of the controls, for tests.
@@ -13,6 +14,12 @@ const installUrlButtonKey = ValueKey('install-url-button');
 const installQrButtonKey = ValueKey('install-qr-button');
 const installFileButtonKey = ValueKey('install-file-button');
 const installResultKey = ValueKey('install-result');
+const installRetryKey = ValueKey('install-retry');
+const installChooserKey = ValueKey('install-chooser');
+
+/// Key of the chooser button of the package called [name].
+ValueKey<String> installChoiceKey(String name) =>
+    ValueKey('install-choice-$name');
 
 const double _minTarget = 48;
 
@@ -31,7 +38,8 @@ class InstallSourceControls extends ConsumerStatefulWidget {
 class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
   final _url = TextEditingController();
   var _busy = false;
-  String? _message;
+  PluginInstallResult? _result;
+  String? _lastLink;
 
   @override
   void dispose() {
@@ -42,7 +50,7 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
   Future<void> _run(Future<PluginInstallResult?> Function() body) async {
     setState(() {
       _busy = true;
-      _message = null;
+      _result = null;
     });
     PluginInstallResult? result;
     try {
@@ -55,13 +63,24 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _message = result?.message;
+      _result = result;
       if (result?.installed ?? false) _url.clear();
     });
   }
 
-  Future<void> _installUrl(String text) =>
-      _run(() => ref.read(pluginInstallEntryProvider).installFromUrl(text));
+  Future<void> _installUrl(String text) {
+    _lastLink = text;
+    return _run(
+      () => ref.read(pluginInstallEntryProvider).installFromUrl(text),
+    );
+  }
+
+  Future<void> _installAsset(RepositoryRelease release, ReleaseAsset asset) =>
+      _run(
+        () => ref
+            .read(pluginInstallEntryProvider)
+            .installFromRelease(release, asset),
+      );
 
   Future<void> _scan() => _run(() async {
     final text = await ref.read(pluginQrScannerProvider)!.scan();
@@ -86,7 +105,7 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final hasScanner = ref.watch(pluginQrScannerProvider) != null;
-    final message = _message;
+    final result = _result;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -99,8 +118,8 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
           textInputAction: TextInputAction.go,
           autocorrect: false,
           decoration: const InputDecoration(
-            labelText: 'Plugin package link',
-            hintText: 'https://',
+            labelText: 'Plugin package or repository link',
+            hintText: 'https://github.com/owner/repository',
           ),
           onSubmitted: (v) => unawaited(_installUrl(v)),
         ),
@@ -141,21 +160,72 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
               child: const LinearProgressIndicator(),
             ),
           ),
-        if (message != null)
-          Padding(
-            padding: const EdgeInsets.only(top: GolpoSpacing.md),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                message,
-                key: installResultKey,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: palette.muted,
-                ),
-              ),
-            ),
-          ),
+        if (result != null) ..._resultViews(result, theme, palette),
       ],
     );
+  }
+
+  List<Widget> _resultViews(
+    PluginInstallResult result,
+    ThemeData theme,
+    GolpoPalette palette,
+  ) {
+    final release = result.release;
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: GolpoSpacing.md),
+        child: Semantics(
+          liveRegion: true,
+          container: true,
+          label: result.semanticsLabel,
+          excludeSemantics: result.semanticsLabel != null,
+          child: Text(
+            result.message,
+            key: installResultKey,
+            style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+          ),
+        ),
+      ),
+      if (result.canRetry)
+        Padding(
+          padding: const EdgeInsets.only(top: GolpoSpacing.md),
+          child: FilledButton(
+            key: installRetryKey,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(_minTarget),
+            ),
+            onPressed: _busy || _lastLink == null
+                ? null
+                : () => unawaited(_installUrl(_lastLink!)),
+            child: const Text('Try again'),
+          ),
+        ),
+      if (release != null)
+        Column(
+          key: installChooserKey,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final asset in release.assets)
+              Padding(
+                padding: const EdgeInsets.only(top: GolpoSpacing.md),
+                child: OutlinedButton(
+                  key: installChoiceKey(asset.name),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(_minTarget),
+                  ),
+                  onPressed: _busy
+                      ? null
+                      : () => unawaited(_installAsset(release, asset)),
+                  child: Semantics(
+                    label:
+                        'Install ${asset.name} from release ${release.version}',
+                    excludeSemantics: true,
+                    child: Text(asset.name),
+                  ),
+                ),
+              ),
+          ],
+        ),
+    ];
   }
 }

@@ -41,14 +41,64 @@ const String installHostUnavailableMessage =
 
 /// What an entry point tells the user when it finishes.
 final class PluginInstallResult {
-  const PluginInstallResult(this.message, {this.installed = false});
+  const PluginInstallResult(
+    this.message, {
+    this.installed = false,
+    this.semanticsLabel,
+    this.canRetry = false,
+    this.release,
+  });
 
   /// Plain words for the user.
   final String message;
 
   /// Whether a plugin was installed or updated.
   final bool installed;
+
+  /// What a screen reader says for [message], when it needs more than the
+  /// words (the repository states below).
+  final String? semanticsLabel;
+
+  /// Whether the user is offered "Try again" (a repository lookup that could
+  /// not be made right now).
+  final bool canRetry;
+
+  /// The release whose packages the user chooses from, when it has several.
+  final RepositoryRelease? release;
 }
+
+/// Looks up the latest release of a repository (task 6.13; the host's
+/// [RepositoryResolver]) and builds the source of one of its packages.
+abstract interface class PluginRepositoryLookup {
+  Future<RepositoryRelease> latestRelease(RepositoryAddress address);
+
+  InstallSource source(RepositoryRelease release, ReleaseAsset asset);
+}
+
+/// The host's resolver and package fetcher.
+final class HostRepositoryLookup implements PluginRepositoryLookup {
+  HostRepositoryLookup();
+
+  final _resolver = RepositoryResolver();
+  final _fetcher = PackageFetcher();
+
+  @override
+  Future<RepositoryRelease> latestRelease(RepositoryAddress address) =>
+      _resolver.latestRelease(address);
+
+  @override
+  InstallSource source(RepositoryRelease release, ReleaseAsset asset) =>
+      release.source(asset, _fetcher);
+}
+
+/// Shown when no repository lookup is wired (a test without one).
+const String repositoryInstallNotReadyMessage =
+    'Installing from a repository is not ready in this version yet';
+
+/// Screen reader labels of the repository states.
+const String repositoryNotFoundLabel = 'No plugin found in this repository';
+const String repositoryUnavailableLabel = 'Repository could not be checked';
+const String notARepositoryLabel = 'This link is not a plugin or repository';
 
 /// Builds the install source for an HTTPS package URL (the fetcher of task
 /// 5.15).
@@ -113,6 +163,13 @@ final pluginUrlSourceFactoryProvider = Provider<PluginUrlSourceFactory?>(
   (ref) => golpoStoreSafe ? null : _fetchedUrlSource,
 );
 
+/// The repository lookup, or null in a store build (repository installs are
+/// refused before this is used, and the constant condition lets the compiler
+/// drop the resolver there).
+final pluginRepositoryLookupProvider = Provider<PluginRepositoryLookup?>(
+  (ref) => golpoStoreSafe ? null : HostRepositoryLookup(),
+);
+
 InstallSource _fetchedUrlSource(Uri url) =>
     UrlPackageSource(url.toString(), fetcher: PackageFetcher());
 
@@ -129,6 +186,7 @@ final class PluginInstallEntry {
     required this.storeSafe,
     required this.consent,
     this.urlSource,
+    this.repository,
   });
 
   /// `PluginHost.install` of the started host (null result: the host could
@@ -146,8 +204,14 @@ final class PluginInstallEntry {
 
   final PluginUrlSourceFactory? urlSource;
 
-  /// Installs the package at [text], an HTTPS URL (typed or scanned).
+  /// The repository lookup (task 6.13); null where it is not available.
+  final PluginRepositoryLookup? repository;
+
+  /// Installs from [text], an HTTPS package link or a GitHub repository
+  /// address (typed or scanned).
   Future<PluginInstallResult> installFromUrl(String text) async {
+    final address = RepositoryAddress.tryParse(text);
+    if (address != null) return _installFromRepository(address);
     if (!_allowed(InstallSourceKind.url)) {
       return const PluginInstallResult(linkInstallUnavailableMessage);
     }
@@ -163,6 +227,61 @@ final class PluginInstallEntry {
     }
     return _install(() => factory(uri));
   }
+
+  Future<PluginInstallResult> _installFromRepository(
+    RepositoryAddress address,
+  ) async {
+    if (!_allowed(InstallSourceKind.repo)) {
+      return const PluginInstallResult(linkInstallUnavailableMessage);
+    }
+    final lookup = repository;
+    if (lookup == null) {
+      return const PluginInstallResult(repositoryInstallNotReadyMessage);
+    }
+    final RepositoryRelease release;
+    try {
+      release = await lookup.latestRelease(address);
+    } on RepositoryLookupException catch (e) {
+      return _lookupFailure(e.failure);
+    } on Object {
+      return _lookupFailure(RepositoryLookupFailure.unavailable);
+    }
+    final only = release.onlyAsset;
+    if (only == null) {
+      return PluginInstallResult(
+        'Release ${release.version} of ${address.name} has more than one '
+        'package. Choose one to install.',
+        release: release,
+      );
+    }
+    return installFromRelease(release, only);
+  }
+
+  /// Installs [asset], one of the packages of [release] (chosen by the user
+  /// when the release has several).
+  Future<PluginInstallResult> installFromRelease(
+    RepositoryRelease release,
+    ReleaseAsset asset,
+  ) async {
+    final lookup = repository;
+    if (!_allowed(InstallSourceKind.repo) || lookup == null) {
+      return const PluginInstallResult(linkInstallUnavailableMessage);
+    }
+    return _install(() => lookup.source(release, asset));
+  }
+
+  PluginInstallResult _lookupFailure(RepositoryLookupFailure failure) =>
+      switch (failure) {
+        RepositoryLookupFailure.noPackage => PluginInstallResult(
+          failure.userMessage,
+          semanticsLabel: '$repositoryNotFoundLabel. ${failure.userMessage}',
+        ),
+        RepositoryLookupFailure.unavailable => PluginInstallResult(
+          failure.userMessage,
+          semanticsLabel: '$repositoryUnavailableLabel. ${failure.userMessage}',
+          canRetry: true,
+        ),
+      };
 
   /// Installs the package [file] (picked, or shared to the app).
   Future<PluginInstallResult> installFromFile(File file) async {
@@ -181,7 +300,15 @@ final class PluginInstallEntry {
       if (outcome == null) {
         return const PluginInstallResult(installHostUnavailableMessage);
       }
+      final kinds = linkKindsExplanation(outcome);
+      if (kinds != null) {
+        return PluginInstallResult(
+          kinds,
+          semanticsLabel: '$notARepositoryLabel. $kinds',
+        );
+      }
       return switch (outcome) {
+        RepositoryLookupRefused(:final failure) => _lookupFailure(failure),
         Installed(:final plugin) => PluginInstallResult(
           'Installed ${plugin.manifest.name}',
           installed: true,
@@ -217,5 +344,6 @@ final pluginInstallEntryProvider = Provider<PluginInstallEntry>((ref) {
     storeSafe: ref.watch(pluginStoreSafeProvider),
     consent: ref.watch(pluginConsentHookProvider),
     urlSource: ref.watch(pluginUrlSourceFactoryProvider),
+    repository: ref.watch(pluginRepositoryLookupProvider),
   );
 });

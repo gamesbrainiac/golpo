@@ -44,7 +44,6 @@ Feature: Updates for plugins installed from a link
     Then the plugin has no update source
     And the plugin states that updates must be installed by hand
 
-  @wip @PLG-613
   Scenario: Update source disclosed
     Given a package reached from the repository address "https://github.com/acme/store-plugin"
     When the consent request is built for the install

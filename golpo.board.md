@@ -334,6 +334,7 @@ agents:
   plg-613: { model: sonnet, role: builder }
   plg-529: { model: sonnet, role: builder }
   plg-522: { model: sonnet, role: builder }
+  plg-518: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6295,17 +6296,26 @@ Log:
 - 2026-12-18T19:15:29Z plg-517: done
 
 ### PLG-518 Implement update checks for repository and URL sources: daily throttle, Wi-Fi rule, conditional requests, version comparison, never auto-install, and reuse of key pinning, downgrade refusal and permission diff
-status: backlog
+status: doing
+agent: plg-518
+lease: 2026-12-18T20:15:37Z
 depends: PLG-516, PLG-517, PLG-506
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T19:30:37Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.18. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/link_updates_test.dart passes with a fake clock and fake release server
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T19:16:34Z plg-518: claimed
+- 2026-12-18T19:19:32Z plg-518: heartbeat
+- 2026-12-18T19:26:09Z plg-518: heartbeat
+- 2026-12-18T19:30:37Z plg-518: heartbeat
 
 ### PLG-519 Implement the unsigned-plugin update path as a fresh unverified install with the same-author warning, and add security tests for a hijacked repository release (different key, unsigned replacing signed, downgrade)
 status: backlog
@@ -6347,23 +6357,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-522 Add the "Install from a manifest link or manifest file", "Repository releases with manifest and bundle assets" and "Manifest-link installs keep trust, consent and updates unchanged" scenarios to `features/plugin-management/manifest_link.feature` with failing steps against the local fake release server
-status: doing
+status: done
 agent: plg-522
-lease: 2026-12-18T19:58:10Z
 depends: FND-208, PLG-514, PLG-113
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T19:13:10Z
+updated: 2026-12-18T19:34:20Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.22. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every manifest-link scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every manifest-link scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T19:13:10Z plg-522: claimed
+- 2026-12-18T19:18:27Z plg-522: heartbeat
+- 2026-12-18T19:34:20Z plg-522: checked acceptance item 1
+- 2026-12-18T19:34:20Z plg-522: checked acceptance item 2
+- 2026-12-18T19:34:20Z plg-522: Manifest-link, release-asset and trust scenarios written (12), plugin-management registered in trace; make check green
+- 2026-12-18T19:34:20Z plg-522: done
 
 ### PLG-523 Implement manifest-link fetching: fetch `manifest.json` through the package fetcher, resolve the bundle beside it, enforce the shared budget, and feed the unpacked-source adapter
 status: backlog
@@ -6738,24 +6752,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-613 Accept a repository address in the Add plugin link field, show the multiple-package chooser, the not-found, not-a-repository and try-again states, and name the repository and release on the consent sheet with the update-check disclosure
-status: doing
+status: done
 agent: plg-613
-lease: 2026-12-18T19:47:32Z
 depends: PLG-607, PLG-608, PLG-516
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T19:02:32Z
+updated: 2026-12-18T19:25:27Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/repo_install_test.dart passes with goldens and semantics
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/repo_install_test.dart passes with goldens and semantics
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T18:55:14Z plg-613: claimed
 - 2026-12-18T19:02:32Z plg-613: heartbeat
+- 2026-12-18T19:17:10Z plg-613: heartbeat
+- 2026-12-18T19:25:26Z plg-613: checked acceptance item 1
+- 2026-12-18T19:25:26Z plg-613: checked acceptance item 2
+- 2026-12-18T19:25:26Z plg-613: repository address in Add plugin: chooser, not-found, not-a-repository, try-again, consent names repo and release; Update source disclosed green
+- 2026-12-18T19:25:27Z plg-613: done
 
 ### PLG-614 Show "Update available" on the plugin list and detail screens for link-installed plugins, add "Check for updates" and the per-plugin update-check switch, the installed-from-file note, and the unsigned same-author warning on update
 status: backlog
