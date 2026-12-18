@@ -162,6 +162,7 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
     'plugin_suspensions',
     'plugin_account_cache',
     'plugin_book_metadata',
+    'plugin_update_checks',
   ],
   bookTables: const {'plugin_book_metadata': 'book_id'},
   steps: [
