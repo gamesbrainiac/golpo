@@ -6585,25 +6585,28 @@ Log:
 - 2026-12-18T19:12:11Z plg-529: done
 
 ### PLG-530 Route every install source (file, URL, repository, manifest link, manifest file, bundled update) through the update path when the id is already installed, so data is never inherited by a fresh install, with security tests for id takeover
-status: doing
+status: done
 agent: plg-530
-lease: 2026-12-18T22:34:01Z
 depends: PLG-529, PLG-506, PLG-515, PLG-523, PLG-525
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-18T21:49:01Z
+updated: 2026-12-18T21:59:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.30. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/same_id_install_test.dart covers unsigned-over-signed, different key, same key and downgrade for each source
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/same_id_install_test.dart covers unsigned-over-signed, different key, same key and downgrade for each source
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T21:28:04Z plg-530: claimed
 - 2026-12-18T21:39:46Z plg-530: heartbeat
 - 2026-12-18T21:49:01Z plg-530: heartbeat
+- 2026-12-18T21:59:58Z plg-530: checked acceptance item 1
+- 2026-12-18T21:59:58Z plg-530: checked acceptance item 2
+- 2026-12-18T21:59:58Z plg-530: Same-id installs from every source go through update rules; pending removal refused (RemovalPending); bundled updates via catalog id; 68-case security matrix; 4 scenarios green; commit 687d51b
+- 2026-12-18T21:59:58Z plg-530: done
 
 ### PLG-531 Remove `@wip` from the 5.29 scenarios and turn them green
 status: backlog
