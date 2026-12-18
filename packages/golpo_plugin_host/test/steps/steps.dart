@@ -19,6 +19,7 @@ import 'plugin_host_api_steps.dart';
 import 'plugin_management_steps.dart';
 import 'plugin_package_steps.dart';
 import 'plugin_sandbox_steps.dart';
+import 'release_server_steps.dart';
 import 'secure_fetch_steps.dart';
 import 'secure_storage_steps.dart';
 import 'settings_log_steps.dart';
@@ -40,6 +41,7 @@ StepRegistry buildHostDomainRegistry() {
   registerPluginManagementSteps(registry);
   registerPluginPackageSteps(registry);
   registerPluginSandboxSteps(registry);
+  registerReleaseServerSteps(registry);
   registerSecureFetchSteps(registry);
   registerSecureStorageSteps(registry);
   registerSettingsLogSteps(registry);

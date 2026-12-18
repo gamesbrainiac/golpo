@@ -1,0 +1,110 @@
+/// A local fake release server for the package fetcher, repository resolver
+/// and link-update tasks (PLG-515, PLG-516, PLG-518): an [HttpsHarness]
+/// (loopback TLS, TEST ONLY certificates, fake DNS, recorded requests) with
+/// helpers that serve `.golpo` packages from the committed fixture set,
+/// redirect chains, an oversized body and a GitHub-style "latest release"
+/// JSON document. Nothing touches the real network.
+///
+/// Hosts must be among `exampleHosts` (the test certificate's names), so a
+/// repository is served by `api.example.org` and its assets by
+/// `cdn.example.org`; the resolver under test is pointed at those bases.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'fixture_set.dart';
+import 'https_harness.dart';
+
+/// Where release API documents live in tests.
+const fakeApiHost = 'api.example.org';
+
+/// Where release assets live in tests.
+const fakeAssetHost = 'cdn.example.org';
+
+/// The fake server; close it with [close].
+final class FakeReleaseServer {
+  FakeReleaseServer._(this.harness, this._fixtures);
+
+  static Future<FakeReleaseServer> start() async =>
+      FakeReleaseServer._(await HttpsHarness.start(), FixtureSet.read());
+
+  final HttpsHarness harness;
+  final FixtureSet _fixtures;
+
+  /// Every request received, in order.
+  List<ReceivedRequest> get requests => harness.requests;
+
+  /// Bytes of the committed good package `good/<name>.golpo`.
+  List<int> package(String name) =>
+      File('${_fixtures.root.path}/good/$name.golpo').readAsBytesSync();
+
+  /// Serves [bytes] at [url].
+  void serve(String url, List<int> bytes) => harness.on(url, (r) {
+    r.response.add(bytes);
+    return r.response.close();
+  });
+
+  /// Serves the good fixture package [name] at [url].
+  void servePackage(String url, String name) => serve(url, package(name));
+
+  /// Redirects [from] to [to] with [status].
+  void redirect(String from, String to, {int status = 302}) =>
+      harness.redirect(from, to, status: status);
+
+  /// Redirects `<base>/hop1`, `<base>/hop2`, ... through [hops] redirects to
+  /// [target] and returns the first URL.
+  String redirectChain(String base, int hops, String target) {
+    for (var i = 1; i <= hops; i++) {
+      redirect('$base/hop$i', i == hops ? target : '$base/hop${i + 1}');
+    }
+    return '$base/hop1';
+  }
+
+  /// Serves a body of [bytes] zero bytes at [url], so a size limit trips.
+  void serveOversized(String url, int bytes) => harness.on(url, (r) {
+    r.response.add(List<int>.filled(bytes, 0));
+    return r.response.close();
+  });
+
+  /// Serves the "latest release" document of `<owner>/<repo>` at
+  /// `https://api.example.org/repos/<owner>/<repo>/releases/latest` with
+  /// one asset per name in [assets], each downloadable from
+  /// `https://cdn.example.org/<owner>/<repo>/<tag>/<name>`.
+  void serveLatestRelease(
+    String owner,
+    String repo, {
+    required String tag,
+    required List<String> assets,
+    bool prerelease = false,
+  }) {
+    final document = jsonEncode({
+      'tag_name': tag,
+      'prerelease': prerelease,
+      'assets': [
+        for (final name in assets)
+          {
+            'name': name,
+            'browser_download_url':
+                'https://$fakeAssetHost/$owner/$repo/$tag/$name',
+          },
+      ],
+    });
+    harness.on('https://$fakeApiHost/repos/$owner/$repo/releases/latest', (r) {
+      r.response.headers.contentType = ContentType.json;
+      r.response.write(document);
+      return r.response.close();
+    });
+  }
+
+  /// Makes the repository API answer [status] (for example 403 or 404).
+  void failApi(String owner, String repo, int status) => harness.on(
+    'https://$fakeApiHost/repos/$owner/$repo/releases/latest',
+    (r) {
+      r.response.statusCode = status;
+      return r.response.close();
+    },
+  );
+
+  Future<void> close() => harness.close();
+}
