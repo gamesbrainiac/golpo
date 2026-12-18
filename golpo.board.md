@@ -4728,25 +4728,28 @@ Log:
 - 2026-12-10T07:17:02Z plg-118: done
 
 ### PLG-119 Make the unpacked-source adapter request `signature` and the icon beside the manifest and treat only 404, 410 or an absent release asset as unsigned, failing every other outcome with `package.signature-unavailable` before anything is staged
-status: doing
+status: done
 agent: plg-119
-lease: 2026-12-19T00:12:13Z
 depends: PLG-117, PLG-115, PLG-523
 group: add-plugin-runtime
 priority: low
 tags: model:opus, plugin package format and verification
-updated: 2026-12-18T23:27:13Z
+updated: 2026-12-18T23:39:16Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.19. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/signature_fetch_test.dart covers 404, 410, timeout, 503, offline, redirect refusal and oversize
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/signature_fetch_test.dart covers 404, 410, timeout, 503, offline, redirect refusal and oversize
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T23:04:30Z plg-119: claimed
 - 2026-12-18T23:10:59Z plg-119: heartbeat
 - 2026-12-18T23:27:13Z plg-119: heartbeat
+- 2026-12-18T23:39:16Z plg-119: checked acceptance item 1
+- 2026-12-18T23:39:16Z plg-119: checked acceptance item 2
+- 2026-12-18T23:39:16Z plg-119: signature fetch fails closed (only 404/410/unlisted release asset = unsigned); signature_fetch_test 54 cases; 3 @PLG-119 scenarios green; commit c283d73
+- 2026-12-18T23:39:16Z plg-119: done
 
 ### PLG-120 Write the language-neutral vectors `tools/plugin-fixtures/vectors/manifest.json`, `allowlist.json` and `package.json` (input and expected error code) and load them from the golpo_core and golpo_plugin_host tests
 status: done
@@ -6925,20 +6928,19 @@ Log:
 - 2026-12-17T16:04:11Z plg-609: done
 
 ### PLG-610 Accessibility pass for all plugin screens and sheets: semantics labels, 44 pt targets, 200% text-scale goldens in dark and light themes
-status: doing
+status: done
 agent: plg-610
-lease: 2026-12-19T00:19:58Z
 depends: PLG-605, PLG-607, PLG-608, PLG-609, PLG-406, PLG-408
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T23:34:58Z
+updated: 2026-12-18T23:42:30Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/a11y_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/a11y_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T23:04:40Z plg-610: claimed
@@ -6946,6 +6948,10 @@ Log:
 - 2026-12-18T23:12:53Z plg-610: heartbeat
 - 2026-12-18T23:27:22Z plg-610: heartbeat
 - 2026-12-18T23:34:58Z plg-610: heartbeat
+- 2026-12-18T23:42:29Z plg-610: checked acceptance item 1
+- 2026-12-18T23:42:29Z plg-610: checked acceptance item 2
+- 2026-12-18T23:42:30Z plg-610: a11y_test.dart: 52 tests, goldens at 200% dark+light, no app fixes needed; 2 @PLG-610 scenarios green; gate 5 PASS
+- 2026-12-18T23:42:30Z plg-610: done
 
 ### PLG-611 Turn the UI @plugin-management steps green
 status: backlog
