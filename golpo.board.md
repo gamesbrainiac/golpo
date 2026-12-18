@@ -333,6 +333,7 @@ agents:
   plg-517: { model: sonnet, role: builder }
   plg-613: { model: sonnet, role: builder }
   plg-529: { model: sonnet, role: builder }
+  plg-522: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6271,24 +6272,27 @@ Log:
 - 2026-12-18T18:49:09Z plg-516: done
 
 ### PLG-517 Store the update source and per-plugin update-check flag in `plugin_installs` with a migration, and record it for bundled, repository, URL and file installs
-status: doing
+status: done
 agent: plg-517
-lease: 2026-12-18T19:31:53Z
 depends: PLG-504
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T18:46:53Z
+updated: 2026-12-18T19:15:29Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/update_source_test.dart passes including the migration fixture
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/update_source_test.dart passes including the migration fixture
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T18:44:05Z plg-517: claimed
 - 2026-12-18T18:46:53Z plg-517: heartbeat
+- 2026-12-18T19:15:28Z plg-517: checked acceptance item 1
+- 2026-12-18T19:15:28Z plg-517: checked acceptance item 2
+- 2026-12-18T19:15:29Z plg-517: update_checks column (migration v14), UpdateSource lookup, file scenario green
+- 2026-12-18T19:15:29Z plg-517: done
 
 ### PLG-518 Implement update checks for repository and URL sources: daily throttle, Wi-Fi rule, conditional requests, version comparison, never auto-install, and reuse of key pinning, downgrade refusal and permission diff
 status: backlog
@@ -6343,17 +6347,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-522 Add the "Install from a manifest link or manifest file", "Repository releases with manifest and bundle assets" and "Manifest-link installs keep trust, consent and updates unchanged" scenarios to `features/plugin-management/manifest_link.feature` with failing steps against the local fake release server
-status: backlog
+status: doing
+agent: plg-522
+lease: 2026-12-18T19:58:10Z
 depends: FND-208, PLG-514, PLG-113
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T19:13:10Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.22. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports every manifest-link scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T19:13:10Z plg-522: claimed
 
 ### PLG-523 Implement manifest-link fetching: fetch `manifest.json` through the package fetcher, resolve the bundle beside it, enforce the shared budget, and feed the unpacked-source adapter
 status: backlog
