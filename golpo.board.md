@@ -328,6 +328,7 @@ agents:
   plg-618: { model: sonnet, role: builder }
   plg-515: { model: opus, role: builder }
   lib-213: { model: sonnet, role: builder }
+  ply-708: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2160,12 +2161,12 @@ Log:
 ### LIB-213 Add iOS document types and Android intent filters with `app/lib/platform/incoming_files/` share and open-in handling
 status: doing
 agent: lib-213
-lease: 2026-12-18T18:47:21Z
+lease: 2026-12-18T18:58:50Z
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-18T18:02:21Z
+updated: 2026-12-18T18:13:50Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -2176,6 +2177,7 @@ Acceptance:
 Log:
 - 2026-12-15T22:40:51Z lib-plan: Changed by owner decision 2026-12-15 (design L9): shared and open-in files are still copied, once, straight from the shared URI's descriptor into Books/; new scenario 'Shared file is copied' tagged @wip @LIB-213
 - 2026-12-18T18:02:21Z lib-213: claimed
+- 2026-12-18T18:13:50Z lib-213: heartbeat
 
 ### LIB-214 Implement the watcher for the iOS Documents folder and the Android user-chosen folder with launch scan, foreground polling and size-stability check
 status: backlog
@@ -4047,17 +4049,23 @@ Log:
 - 2026-12-17T14:13:41Z ply-707: done
 
 ### PLY-708 Implement Cast discovery on Android with `play-services-cast-framework` through the Dart `CastClient` platform channel and list devices in the picker
-status: backlog
+status: doing
+agent: ply-708
+lease: 2026-12-18T19:05:38Z
 depends: PLY-704, PLY-702
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-18T18:20:38Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (discovery scenarios with the fake client and the simulated receiver; not verified on Cast hardware)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T18:20:38Z ply-708: claimed
 
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
 status: backlog
@@ -6205,25 +6213,28 @@ Log:
 - 2026-12-18T17:53:45Z plg-514: done
 
 ### PLG-515 Implement the package fetcher with manual redirect following (max 5), per-hop HTTPS and private-address checks and the streamed size budget
-status: doing
+status: done
 agent: plg-515
-lease: 2026-12-18T18:51:30Z
 depends: PLG-514, PLG-504, PLG-303
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-18T18:06:30Z
+updated: 2026-12-18T18:21:53Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.15. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/package_fetch_test.dart passes for redirect chains, http downgrade, loops, private targets and oversize bodies
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/package_fetch_test.dart passes for redirect chains, http downgrade, loops, private targets and oversize bodies
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T17:54:49Z plg-515: claimed
 - 2026-12-18T18:04:07Z plg-515: heartbeat
 - 2026-12-18T18:06:30Z plg-515: heartbeat
+- 2026-12-18T18:21:52Z plg-515: checked acceptance item 1
+- 2026-12-18T18:21:53Z plg-515: checked acceptance item 2
+- 2026-12-18T18:21:53Z plg-515: Package fetcher (manual redirects max 5, per-hop SecureHttpClient checks, streamed maxArchiveBytes budget), UrlPackageSource, PackageDownloadRefused; 4 download scenarios green; app link install wired; commit b7e3745
+- 2026-12-18T18:21:53Z plg-515: done
 
 ### PLG-516 Implement the GitHub repository resolver: address recognition, latest-release lookup, `.golpo` asset filtering, multiple-asset choice data, and offline and rate-limit mapping
 status: backlog
