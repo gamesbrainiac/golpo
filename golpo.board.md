@@ -339,6 +339,8 @@ agents:
   plg-523: { model: opus, role: builder }
   plg-519: { model: opus, role: builder }
   plg-520: { model: sonnet, role: builder }
+  plg-614: { model: sonnet, role: builder }
+  plg-524: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6447,12 +6449,14 @@ Log:
 - 2026-12-18T19:56:03Z plg-523: done
 
 ### PLG-524 Extend the repository resolver with the asset precedence (`.golpo` first, then `manifest.json` plus its bundle) and store the manifest-link or repository update source in `plugin_installs` for the existing update checks
-status: backlog
+status: doing
+agent: plg-524
+lease: 2026-12-18T21:29:14Z
 depends: PLG-523, PLG-516, PLG-517
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T20:34:15Z
+updated: 2026-12-18T20:44:14Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.24. Model tier: sonnet.
 
@@ -6462,6 +6466,9 @@ Acceptance:
 
 Log:
 - 2026-12-18T20:34:15Z lead: From PLG-519: updates of plugins installed from a manifest link fail safe today (the checker fetches the manifest URL as an archive and refuses); this task must make the update check and applyUpdate use the manifest-link source
+- 2026-12-18T20:36:39Z plg-524: claimed
+- 2026-12-18T20:39:07Z plg-524: heartbeat
+- 2026-12-18T20:44:14Z plg-524: heartbeat
 
 ### PLG-525 Implement the local install source for a shared `manifest.json` plus a user-picked bundle file, rejecting a mismatching file like a bad download
 status: backlog
@@ -6834,12 +6841,14 @@ Log:
 - 2026-12-18T19:25:27Z plg-613: done
 
 ### PLG-614 Show "Update available" on the plugin list and detail screens for link-installed plugins, add "Check for updates" and the per-plugin update-check switch, the installed-from-file note, and the unsigned same-author warning on update
-status: backlog
+status: doing
+agent: plg-614
+lease: 2026-12-18T21:30:00Z
 depends: PLG-609, PLG-518, PLG-519
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T20:06:38Z
+updated: 2026-12-18T20:45:00Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.14. Model tier: sonnet.
 
@@ -6849,6 +6858,8 @@ Acceptance:
 
 Log:
 - 2026-12-18T20:06:38Z lead: PLG-518 left the app wiring here: supply the real UpdateNetwork (Wi-Fi rule), run LinkUpdateChecker.checkAll at a sensible moment, expose updateSource/updateChecks/updatesByHandNotice through the app port, and offer a package choice when a release has several packages (the checker reports CheckFailed for that today)
+- 2026-12-18T20:36:39Z plg-614: claimed
+- 2026-12-18T20:45:00Z plg-614: heartbeat
 
 ### PLG-615 Accept a manifest link in the Add plugin link field and show its source and update-check disclosure on the consent sheet, with the unverified warning for unsigned manifests, hidden in safe mode
 status: backlog
