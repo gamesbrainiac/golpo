@@ -18,10 +18,9 @@
 /// a [RepositoryLookupRefused] outcome; several assets are recorded as
 /// `repoRelease` and nothing is downloaded.
 ///
-/// The link-update steps are real (task PLG-518, `link_update_steps.dart`).
+/// The link-update steps are real (tasks PLG-518 and PLG-519,
+/// `link_update_steps.dart`).
 ///
-/// Every other phrase throws [UnimplementedError] until the task named on
-/// its scenario (PLG-516, PLG-517, PLG-518, PLG-519, PLG-613) makes it real.
 /// Existing steps ("nothing is staged", ...) are reused, not redefined.
 library;
 
@@ -38,20 +37,9 @@ import 'package:test/test.dart';
 import '../support/fake_release_server.dart';
 import '../support/package_signer.dart';
 
-const _releaseServerSteps = <String>[
-  'an unsigned plugin installed from the repository {string} at version {string}',
-  'the full consent request is shown again with the warning {string}',
-  'the risk tick is required',
-];
-
-/// Registers the release-server steps: the package download steps (real)
-/// and the stubs of the later tasks.
+/// Registers the release-server steps (the package download and repository
+/// steps).
 void registerReleaseServerSteps(StepRegistry registry) {
-  for (final step in _releaseServerSteps) {
-    registry.define(step, (ctx, args) {
-      throw UnimplementedError(step);
-    });
-  }
   _registerPackageDownloadSteps(registry);
   _registerRepositorySteps(registry);
 }

@@ -18,7 +18,6 @@ Feature: Updates for plugins installed from a link
     Then the permission change lists "New: can contact analytics.example.com"
     And the old version keeps running until the update is approved
 
-  @wip @PLG-519
   Scenario: Unsigned plugin update
     Given an unsigned plugin installed from the repository "https://github.com/acme/store-plugin" at version "1.2.0"
     When the user taps Update

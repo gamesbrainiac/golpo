@@ -1,13 +1,13 @@
 /// Steps of the link-update scenarios of
-/// `features/plugin-management/link-updates.feature` (task PLG-518): the real
+/// `features/plugin-management/link-updates.feature` and
+/// `unsigned-release.feature` (tasks PLG-518, PLG-519): the real
 /// update path and update checker ([LinkUpdateRig]) against the fake release
 /// server, a fake clock and a fake connectivity.
 ///
 /// The "taps Update" and result steps are generic: they read what the
 /// scenario's Given and When steps stored (`linkRig`, `linkAddress`,
 /// `linkSigner`, `linkOutcome`, `linkConsents`), so the still-deferred
-/// scenarios that share their phrases (PLG-519, `updates.feature`) can reuse
-/// them.
+/// scenarios that share their phrases (`updates.feature`) can reuse them.
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
@@ -100,6 +100,47 @@ void registerLinkUpdateSteps(StepRegistry registry) {
         signedBy: _rig(ctx).other,
       ),
     )
+    ..define(
+      'an unsigned plugin installed from the repository {string} at version '
+      '{string}',
+      (ctx, args) async {
+        // "taps Update" follows directly: Update is only offered when the
+        // repository has a newer release, so the repository publishes the
+        // next minor version, unsigned like the installed one.
+        await _installed(
+          ctx,
+          args[0]! as String,
+          args[1]! as String,
+          signed: false,
+        );
+        await _serve(ctx, _nextMinor(args[1]! as String));
+      },
+    )
+    ..define("the fake release server's latest release is unsigned", (
+      ctx,
+      args,
+    ) async {
+      final installed = ctx['linkInstalledVersion']! as String;
+      await _serve(ctx, _nextMinor(installed), useInstalledSigner: false);
+    })
+    ..define('the full consent request is shown again with the warning '
+        '{string}', (ctx, args) {
+      final request = _lastConsent(ctx);
+      final update = request.update;
+      if (update == null) throw StateError('A fresh install was shown');
+      expect(update.fullConsent, isTrue);
+      expect(UpdateConsentDetails.sameAuthorWarning, args[0]);
+      // Nothing changes until the user accepts.
+      expect(ctx['linkOutcome'], isA<InstallCancelled>());
+    })
+    ..define('the risk tick is required', (ctx, args) {
+      expect(_lastConsent(ctx).requiresRiskAcknowledgement, isTrue);
+    })
+    ..define('the installed version keeps running', (ctx, args) async {
+      expect(ctx['linkOutcome'], isNot(isA<Updated>()));
+      await _expectUnchanged(ctx);
+      expect((await _rig(ctx).current()).enabled, isTrue);
+    })
     ..define('the host checks that plugin for updates', (ctx, args) async {
       ctx['linkCheck'] = await _rig(ctx).checker.check(linkPluginId);
     })
@@ -169,6 +210,21 @@ void registerLinkUpdateSteps(StepRegistry registry) {
       final results = ctx['linkChecks']! as List<UpdateCheckResult>;
       expect(results.single, isA<CheckSkipped>());
     });
+}
+
+/// What the last consent request showed.
+ConsentRequest _lastConsent(ScenarioContext ctx) {
+  final consents = ctx['linkConsents'];
+  if (consents is! RecordedConsent || consents.requests.isEmpty) {
+    throw StateError('No consent request was shown');
+  }
+  return consents.requests.last;
+}
+
+/// [version] (`major.minor.patch`) with the minor part raised by one.
+String _nextMinor(String version) {
+  final parts = version.split('.');
+  return '${parts[0]}.${int.parse(parts[1]) + 1}.0';
 }
 
 /// The installed version is the one the scenario installed, its files are

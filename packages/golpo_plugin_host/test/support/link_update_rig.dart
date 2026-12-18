@@ -174,12 +174,13 @@ final class LinkUpdateRig {
     if (scratch.existsSync()) scratch.deleteSync(recursive: true);
   }
 
-  /// A package of [linkPluginId] at [version] signed by [signer] (unsigned
-  /// when null).
+  /// A package of [id] (default [linkPluginId]) at [version] signed by
+  /// [signer] (unsigned when null).
   Future<Uint8List> package(
     TestSigningKey? signer, {
     String version = '1.2.0',
     List<String> network = const ['librivox.org'],
+    String id = linkPluginId,
   }) async => buildZip(
     await signedPackageEntries(
       signer,
@@ -188,7 +189,7 @@ final class LinkUpdateRig {
         'function getDetails() { return null; }\n',
       ),
       overrides: {
-        'id': linkPluginId,
+        'id': id,
         'version': version,
         'capabilities': ['search'],
         'permissions': {'network': network, 'secureStorage': true},
