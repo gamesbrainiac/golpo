@@ -158,7 +158,16 @@ final class RepositoryRelease {
     required this.tag,
     required List<ReleaseAsset> assets,
     this.unpacked = false,
-  }) : assets = List.unmodifiable(assets);
+    Set<String>? assetNames,
+  }) : assets = List.unmodifiable(assets),
+       assetNames = assetNames == null ? null : Set.unmodifiable(assetNames);
+
+  /// For an [unpacked] release read from the release document, the names of
+  /// every asset it lists (task 1.19): when `signature` is not among them
+  /// the release has no signature, it is not requested, and the package is
+  /// unsigned. Null when unknown (a release built by hand), in which case
+  /// the signature is requested and only 404 or 410 means absent.
+  final Set<String>? assetNames;
 
   /// Whether the release has no `.golpo` asset and is installed from its
   /// `manifest.json` and the bundle beside it; [assets] is then that one
@@ -368,6 +377,7 @@ RepositoryRelease _readRelease(RepositoryAddress address, String text) {
   }
   final listed = document['assets'];
   final assets = <ReleaseAsset>[];
+  final names = <String>{};
   ReleaseAsset? manifest;
   if (listed is List<Object?>) {
     for (final entry in listed) {
@@ -375,6 +385,7 @@ RepositoryRelease _readRelease(RepositoryAddress address, String text) {
       final name = entry['name'];
       final url = entry['browser_download_url'];
       if (name is! String || url is! String) continue;
+      names.add(name);
       final isPackage = name.toLowerCase().endsWith(_packageSuffix);
       if (!isPackage && name != _manifestAssetName) continue;
       if (Uri.tryParse(url)?.scheme.toLowerCase() != 'https') continue;
@@ -396,6 +407,7 @@ RepositoryRelease _readRelease(RepositoryAddress address, String text) {
       tag: boundedDisplayText(tag.trim(), maxInstallOriginChars),
       assets: [manifest],
       unpacked: true,
+      assetNames: names,
     );
   }
   if (assets.isEmpty) {
@@ -441,7 +453,11 @@ final class RepositoryPackageSource implements InstallSource {
 final class RepositoryManifestSource implements StagingInstallSource {
   RepositoryManifestSource._(this.release, this.asset, PackageFetcher fetcher)
     : origin = boundedOrigin(release.address.url),
-      _link = ManifestLinkSource(asset.url, fetcher: fetcher);
+      _link = ManifestLinkSource(
+        asset.url,
+        fetcher: fetcher,
+        releaseAssetNames: release.assetNames,
+      );
 
   final RepositoryRelease release;
   final ReleaseAsset asset;

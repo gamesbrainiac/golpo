@@ -13,7 +13,6 @@ Feature: Unpacked package form
     Then the files are staged as an archive would be
     And the package proceeds to manifest validation
 
-  @wip @PLG-119
   Scenario: Unpacked package without a signature
     Given an unpacked package directory with files:
       | manifest.json |
@@ -23,7 +22,6 @@ Feature: Unpacked package form
     Then the package is treated as unsigned
     And it can only be installed as unverified
 
-  @wip @PLG-119
   Scenario: Signature request times out
     Given an unpacked package whose manifest and bundle download
     And the request for "signature" times out
@@ -31,7 +29,6 @@ Feature: Unpacked package form
     Then the install fails with error "package.signature-unavailable"
     And nothing is staged
 
-  @wip @PLG-119
   Scenario: Signature server error
     Given an unpacked package whose manifest and bundle download
     And the request for "signature" answers HTTP 503

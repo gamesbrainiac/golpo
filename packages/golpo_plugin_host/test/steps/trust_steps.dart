@@ -63,17 +63,25 @@ void registerTrustSteps(StepRegistry registry) {
     })
     ..define(
       'it can only be installed as unverified, outside App Store-safe mode',
-      (ctx, args) {
-        final level = ctx[_trustLevelKey];
-        if (level != TrustLevel.unverified) {
-          throw StateError('Expected trust unverified, got $level');
-        }
-        if (isTrustAllowed(TrustLevel.unverified, storeSafe: true)) {
-          throw StateError('App Store-safe mode allows unverified packages');
-        }
-        if (!isTrustAllowed(TrustLevel.unverified, storeSafe: false)) {
-          throw StateError('Unverified packages are refused outside safe mode');
-        }
-      },
+      (ctx, args) => _expectOnlyUnverified(ctx),
+    )
+    // The unpacked form (task 1.19) exists only outside App Store-safe mode,
+    // so the same check applies.
+    ..define(
+      'it can only be installed as unverified',
+      (ctx, args) => _expectOnlyUnverified(ctx),
     );
+}
+
+void _expectOnlyUnverified(ScenarioContext ctx) {
+  final level = ctx[_trustLevelKey];
+  if (level != TrustLevel.unverified) {
+    throw StateError('Expected trust unverified, got $level');
+  }
+  if (isTrustAllowed(TrustLevel.unverified, storeSafe: true)) {
+    throw StateError('App Store-safe mode allows unverified packages');
+  }
+  if (!isTrustAllowed(TrustLevel.unverified, storeSafe: false)) {
+    throw StateError('Unverified packages are refused outside safe mode');
+  }
 }

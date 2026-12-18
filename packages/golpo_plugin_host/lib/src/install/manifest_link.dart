@@ -29,6 +29,11 @@
 ///   [PackageDownloadRefused], or `package.too-large` past the budget).
 ///   Error details name at most a host and a status, never a path or query
 ///   string.
+/// * The `signature` (and the icon) are requested beside the manifest under
+///   the same rules (task 1.19). Only 404, 410 or, for a repository release,
+///   a name the release does not list means there is none; for the
+///   signature every other outcome is `package.signature-unavailable`
+///   before anything is kept (see [UnpackedSource]).
 ///
 /// The update source is the link itself: kind [InstallSourceKind.url] with
 /// the link without userinfo, query string or fragment (design D15:
@@ -39,6 +44,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../policy.dart';
+import '../services/secure_http_client.dart' show SecureHttpFailure;
 import 'archive_reader.dart';
 import 'install_source.dart';
 import 'installer.dart' show InstallCancellation;
@@ -62,13 +68,21 @@ abstract interface class StagingInstallSource implements InstallSource {
 
 /// An HTTPS link to a `manifest.json` (kind [InstallSourceKind.url]).
 final class ManifestLinkSource implements StagingInstallSource {
-  ManifestLinkSource(this.url, {required this._fetcher})
-    : origin = boundedOrigin(displayPackageUrl(url));
+  ManifestLinkSource(
+    this.url, {
+    required this._fetcher,
+    this._releaseAssetNames,
+  }) : origin = boundedOrigin(displayPackageUrl(url));
 
   /// The link as given; never logged or shown whole (see [origin]).
   final String url;
 
   final PackageFetcher _fetcher;
+
+  /// For a repository release, the names of all of its assets: a release
+  /// that does not list `signature` has none, and it is not requested (see
+  /// [PackageLinkFileFetcher.releaseAssetNames]). Null for a plain link.
+  final Set<String>? _releaseAssetNames;
 
   @override
   InstallSourceKind get kind => InstallSourceKind.url;
@@ -91,7 +105,10 @@ final class ManifestLinkSource implements StagingInstallSource {
     // Task 5.27: a store build makes no manifest request (compiled out).
     if (golpoStoreSafe) throw unpackedDisabledException();
     final link = manifestLinkUri(url);
-    final files = PackageLinkFileFetcher(_fetcher);
+    final files = PackageLinkFileFetcher(
+      _fetcher,
+      releaseAssetNames: _releaseAssetNames,
+    );
     try {
       return await UnpackedSource(
         stagingBase: stagingBase,
@@ -133,9 +150,21 @@ Uri manifestLinkUri(String url) {
 /// one shared budget of [maxPackageBytes] (see the library comment). One
 /// instance serves one staging.
 final class PackageLinkFileFetcher implements UnpackedFileFetcher {
-  PackageLinkFileFetcher(this._fetcher);
+  PackageLinkFileFetcher(this._fetcher, {Set<String>? releaseAssetNames})
+    : releaseAssetNames = releaseAssetNames == null
+          ? null
+          : Set.unmodifiable(releaseAssetNames);
 
   final PackageFetcher _fetcher;
+
+  /// For a repository release, the names of every asset it lists, or null
+  /// for a plain link. A release that does not list `signature` has none:
+  /// that request is answered [FileNotFound] without being made, which means
+  /// unsigned (an absent release asset, design D9, task 1.19). Every other
+  /// file, and a listed signature, is requested beside the manifest (never
+  /// at the URL the release document gives for it), where only 404 or 410
+  /// means absent.
+  final Set<String>? releaseAssetNames;
   var _received = 0;
   var _requests = 0;
 
@@ -161,6 +190,13 @@ final class PackageLinkFileFetcher implements UnpackedFileFetcher {
     final limit = _requests++ == 0 && remaining > maxManifestBytes
         ? maxManifestBytes
         : remaining;
+    final assets = releaseAssetNames;
+    if (assets != null &&
+        !assets.contains(signatureEntryName) &&
+        url.pathSegments.isNotEmpty &&
+        url.pathSegments.last == signatureEntryName) {
+      return const FileNotFound(detail: 'the release has no signature asset');
+    }
     final PackageDownload download;
     try {
       download = await _fetcher.download(url.toString(), maxBytes: limit);
@@ -169,7 +205,7 @@ final class PackageLinkFileFetcher implements UnpackedFileFetcher {
         return FileNotFound(detail: e.detail ?? '');
       }
       _lastRefusal = e;
-      return FetchFailed(_unpackedFailure(e.failure), detail: e.detail ?? '');
+      return FetchFailed(_unpackedFailure(e), detail: e.detail ?? '');
     }
     return FetchedFile(
       finalUrl: download.finalUrl,
@@ -190,16 +226,30 @@ final class PackageLinkFileFetcher implements UnpackedFileFetcher {
   }
 }
 
-UnpackedFetchFailure _unpackedFailure(PackageFetchFailure failure) =>
-    switch (failure) {
+/// The adapter's reason for a refused request. An unavailable host keeps
+/// whether it was a timeout or no network (the client's reason token), so the
+/// log of a `package.signature-unavailable` says which.
+UnpackedFetchFailure _unpackedFailure(PackageFetchException e) =>
+    switch (e.failure) {
       PackageFetchFailure.tooLarge => UnpackedFetchFailure.tooLarge,
       PackageFetchFailure.insecure ||
       PackageFetchFailure.redirectNotFollowed ||
       PackageFetchFailure.privateAddress ||
       PackageFetchFailure.invalidLink => UnpackedFetchFailure.redirectRefused,
       PackageFetchFailure.notFound ||
-      PackageFetchFailure.unavailable => UnpackedFetchFailure.httpStatus,
+      PackageFetchFailure.unavailable => _unavailableReason(e.detail),
     };
+
+UnpackedFetchFailure _unavailableReason(String? detail) {
+  if (detail == SecureHttpFailure.timeout.reason) {
+    return UnpackedFetchFailure.timeout;
+  }
+  if (detail == SecureHttpFailure.dnsFailed.reason ||
+      detail == SecureHttpFailure.connectFailed.reason) {
+    return UnpackedFetchFailure.offline;
+  }
+  return UnpackedFetchFailure.httpStatus;
+}
 
 PackageFetchFailure _asDownloadFailure(UnpackedFetchFailure failure) =>
     switch (failure) {

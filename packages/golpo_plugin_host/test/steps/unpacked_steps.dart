@@ -34,6 +34,7 @@ const unpackedStepPhrases = <String>[
   'an unpacked package directory with files:',
   'an unpacked package signed by a publisher key the host knows',
   'an unpacked package whose bundle response grows past the 5 MB budget',
+  'an unpacked package whose manifest and bundle download',
   'an unpacked package whose downloaded bundle differs from the manifest\'s {string}',
   'an unpacked package whose manifest declares apiVersion {string}',
   'an unpacked package whose manifest has no {string}',
@@ -47,6 +48,11 @@ const unpackedStepPhrases = <String>[
   'the host fetches {string}',
   'the host resolves the bundle',
   'the host stages the unpacked package',
+  'the install fails with error {string}',
+  'the package is not shown as unverified',
+  'the request for {string} answers HTTP 503',
+  'the request for {string} answers not found',
+  'the request for {string} times out',
 ];
 
 /// [phrase], which must be listed in [unpackedStepPhrases].
@@ -148,8 +154,94 @@ void _registerValidationSteps(StepRegistry registry) {
     });
 }
 
+/// The signature-fetch steps (task 1.19): the fake host answers one file
+/// the way the package fetcher reports an HTTP outcome to the adapter (the
+/// HTTP-level mapping itself is proven by
+/// `test/install/signature_fetch_test.dart` against the loopback server).
+void _registerSignatureFetchSteps(StepRegistry registry) {
+  void answer(ScenarioContext ctx, String name, FakeAnswer answer) {
+    final url = ctx['manifestUrl'];
+    final host = _host(ctx);
+    host.answers[host.beside(name, manifestUrl: url is Uri ? url : null)] =
+        answer;
+  }
+
+  registry
+    ..define(_p('an unpacked package whose manifest and bundle download'), (
+      ctx,
+      args,
+    ) async {
+      // A signed package, so the signature request is the only thing that
+      // can make it look unsigned.
+      final signer = await TestSigningKey.fromLabel('bdd signature fetch key');
+      final files = {
+        for (final e in await signedPackageEntries(signer, withIcon: false))
+          e.name: e.data,
+      };
+      ctx
+        ..['unpackedFiles'] = files
+        ..['unpackedHost'] = FakeUnpackedHost.beside(files);
+    })
+    ..define(_p('the request for {string} answers not found'), (ctx, args) {
+      answer(
+        ctx,
+        args[0]! as String,
+        (url) async => const FileNotFound(detail: 'HTTP 404'),
+      );
+    })
+    ..define(_p('the request for {string} times out'), (ctx, args) {
+      answer(
+        ctx,
+        args[0]! as String,
+        serveFailure(UnpackedFetchFailure.timeout),
+      );
+    })
+    ..define(_p('the request for {string} answers HTTP 503'), (ctx, args) {
+      answer(
+        ctx,
+        args[0]! as String,
+        (url) async => const FetchFailed(
+          UnpackedFetchFailure.httpStatus,
+          detail: 'example.org answered 503',
+        ),
+      );
+    })
+    ..define(_p('the install fails with error {string}'), (ctx, args) {
+      final code = args[0]! as String;
+      if (PackageErrorCode.fromCode(code) == null) {
+        throw StateError('Unknown package error code $code');
+      }
+      final errors = ctx['errors'];
+      if (errors is! List<PackageError> || errors.isEmpty) {
+        throw StateError('The install did not fail');
+      }
+      if (errors.first.codeName != code ||
+          ctx['staged'] != null ||
+          ctx[_verifiedKey] != null) {
+        throw StateError('Expected $code, got $errors');
+      }
+    })
+    ..define(_p('the package is not shown as unverified'), (ctx, args) {
+      // Nothing reached trust classification: no staged or verified package
+      // and no trust level, only the refusal.
+      final errors = ctx['errors'];
+      if (errors is! List<PackageError> || errors.isEmpty) {
+        throw StateError('The package was not refused');
+      }
+      if (ctx['staged'] != null ||
+          ctx[_verifiedKey] != null ||
+          ctx['trustLevel'] != null) {
+        throw StateError('The package went on to trust: ${ctx['trustLevel']}');
+      }
+      if (errors.any((e) => e.code == PackageErrorCode.packageBadSignature)) {
+        throw StateError('Refused as badly signed, not unavailable: $errors');
+      }
+    });
+}
+
 void registerUnpackedSteps(StepRegistry registry) {
   _registerValidationSteps(registry);
+  _registerSignatureFetchSteps(registry);
   registry
     ..define(_p('a manifest at {string} that names the bundle {string}'), (
       ctx,

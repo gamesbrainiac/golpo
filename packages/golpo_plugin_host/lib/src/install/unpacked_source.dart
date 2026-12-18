@@ -45,9 +45,14 @@
 ///    length is only used to refuse early, never trusted to accept. Not
 ///    found is `package.bundle-missing` for the bundle and
 ///    `manifest.invalid-field` (`icon.file`) for the icon, as in an archive.
-///    For the signature only not found means unsigned (design D9); every
-///    other failure, including an oversized body, is
-///    `package.signature-unavailable`.
+///    For the signature only not found (HTTP 404 or 410, or a release
+///    without a `signature` asset) means unsigned (design D9, task 1.19);
+///    every other outcome (a timeout, no network, any other status, a
+///    refused redirect, a body past the signature limit, a broken body) is
+///    `package.signature-unavailable` (a signature that the adapter itself
+///    cuts off at the shared budget is `package.too-large`, as for any
+///    file), and the staging is removed before the error is raised, so
+///    nothing is kept and the package is never shown as unverified.
 /// 5. Redirects are followed by the fetcher under the package-fetch rules of
 ///    design D14 (HTTPS and private-address checks at every hop), which allow
 ///    another host because release assets redirect to a download host. The
@@ -586,7 +591,9 @@ final class _Run {
     } on _OverLimit catch (e) {
       // A signature over its own limit is an oversized response (spec,
       // "Signature fetch errors fail the install"); one that only overflows
-      // the shared budget fails like any file of a package over 5 MB.
+      // the shared budget fails like any file of a package over 5 MB
+      // ("Unpacked form size limits"). Either way the install fails and
+      // nothing is downgraded to unsigned.
       if (signature && limit == maxSignatureBytes) {
         throw _signatureUnavailable(
           'the signature is larger than $limit bytes',

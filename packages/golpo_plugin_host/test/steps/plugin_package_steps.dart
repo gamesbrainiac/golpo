@@ -4,12 +4,11 @@
 /// Manifest, API-version and error-message steps are real; the archive layout
 /// steps live in `archive_steps.dart`, the integrity and signature steps in
 /// `signature_steps.dart`, the unpacked staging steps (1.14) in
-/// `unpacked_steps.dart`. Every other phrase is a stub that
-/// throws [UnimplementedError], so a scenario that loses its `@wip` tag before
-/// its task lands fails loudly instead of reporting "undefined". The stubs
-/// that remain belong to the unpacked-source (1.19) and
-/// store-safe (527) tasks; the sign-in domain steps (1.18) are
-/// real. The trust steps (PLG-502) live in `trust_steps.dart`. The
+/// `unpacked_steps.dart` (with the signature-fetch steps of 1.19). Any
+/// phrase listed in `_pluginPackageSteps` is a stub that throws
+/// [UnimplementedError], so a scenario that loses its `@wip` tag before its
+/// task lands fails loudly instead of reporting "undefined"; none remain.
+/// The sign-in domain steps (1.18) are real. The trust steps (PLG-502) live in `trust_steps.dart`. The
 /// reload-integrity steps (PLG-205) are real and live in
 /// `reload_integrity_steps.dart`.
 library;
@@ -29,15 +28,7 @@ import 'unpacked_steps.dart';
 
 /// Every step phrase used by `features/plugin-package/`, `{string}` marking
 /// each quoted parameter. Keywords (Given/When/Then) are not part of a match.
-const _pluginPackageSteps = <String>[
-  'an unpacked package whose manifest and bundle download',
-  'it can only be installed as unverified',
-  'the install fails with error {string}',
-  'the package is not shown as unverified',
-  'the request for {string} answers HTTP 503',
-  'the request for {string} answers not found',
-  'the request for {string} times out',
-];
+const _pluginPackageSteps = <String>[];
 
 /// Registers the plugin-package steps: real ones first, then the failing
 /// stubs of scenarios still tagged `@wip`.
