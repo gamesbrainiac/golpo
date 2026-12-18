@@ -4730,12 +4730,12 @@ Log:
 ### PLG-119 Make the unpacked-source adapter request `signature` and the icon beside the manifest and treat only 404, 410 or an absent release asset as unsigned, failing every other outcome with `package.signature-unavailable` before anything is staged
 status: doing
 agent: plg-119
-lease: 2026-12-18T23:55:59Z
+lease: 2026-12-19T00:12:13Z
 depends: PLG-117, PLG-115, PLG-523
 group: add-plugin-runtime
 priority: low
 tags: model:opus, plugin package format and verification
-updated: 2026-12-18T23:10:59Z
+updated: 2026-12-18T23:27:13Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.19. Model tier: opus.
 
@@ -4746,6 +4746,7 @@ Acceptance:
 Log:
 - 2026-12-18T23:04:30Z plg-119: claimed
 - 2026-12-18T23:10:59Z plg-119: heartbeat
+- 2026-12-18T23:27:13Z plg-119: heartbeat
 
 ### PLG-120 Write the language-neutral vectors `tools/plugin-fixtures/vectors/manifest.json`, `allowlist.json` and `package.json` (input and expected error code) and load them from the golpo_core and golpo_plugin_host tests
 status: done
@@ -6223,23 +6224,75 @@ Log:
 - 2026-12-10T08:59:41Z plg-510: done
 
 ### PLG-511 Trust security tests: tampered and rolled-back revocation list, unsigned package over a signed plugin's id, update signed by a different key, forged rotation statement, silent permission escalation, removal wipe completeness, safe-mode bypass via shared file and deep link
-status: doing
+status: done
 agent: plg-511
-lease: 2026-12-18T23:49:37Z
 depends: PLG-506, PLG-507, PLG-509, PLG-510
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-18T23:04:37Z
+updated: 2026-12-18T23:35:09Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.11. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/trust_pipeline_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/trust_pipeline_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T23:04:37Z plg-511: claimed
+- 2026-12-18T23:18:00Z plg-511: heartbeat
+- 2026-12-18T23:23:45Z plg-511: heartbeat
+- 2026-12-18T23:24:16Z plg-511: heartbeat
+- 2026-12-18T23:25:08Z plg-511: heartbeat
+- 2026-12-18T23:25:26Z plg-511: heartbeat
+- 2026-12-18T23:25:40Z plg-511: heartbeat
+- 2026-12-18T23:25:55Z plg-511: heartbeat
+- 2026-12-18T23:26:10Z plg-511: heartbeat
+- 2026-12-18T23:26:24Z plg-511: heartbeat
+- 2026-12-18T23:26:45Z plg-511: heartbeat
+- 2026-12-18T23:27:00Z plg-511: heartbeat
+- 2026-12-18T23:27:21Z plg-511: heartbeat
+- 2026-12-18T23:27:32Z plg-511: heartbeat
+- 2026-12-18T23:27:42Z plg-511: heartbeat
+- 2026-12-18T23:27:53Z plg-511: heartbeat
+- 2026-12-18T23:28:08Z plg-511: heartbeat
+- 2026-12-18T23:28:20Z plg-511: heartbeat
+- 2026-12-18T23:28:31Z plg-511: heartbeat
+- 2026-12-18T23:28:42Z plg-511: heartbeat
+- 2026-12-18T23:28:54Z plg-511: heartbeat
+- 2026-12-18T23:29:08Z plg-511: heartbeat
+- 2026-12-18T23:29:18Z plg-511: heartbeat
+- 2026-12-18T23:29:30Z plg-511: heartbeat
+- 2026-12-18T23:29:42Z plg-511: heartbeat
+- 2026-12-18T23:29:54Z plg-511: heartbeat
+- 2026-12-18T23:30:05Z plg-511: heartbeat
+- 2026-12-18T23:30:17Z plg-511: heartbeat
+- 2026-12-18T23:30:30Z plg-511: heartbeat
+- 2026-12-18T23:30:45Z plg-511: heartbeat
+- 2026-12-18T23:30:57Z plg-511: heartbeat
+- 2026-12-18T23:31:07Z plg-511: heartbeat
+- 2026-12-18T23:31:19Z plg-511: heartbeat
+- 2026-12-18T23:31:31Z plg-511: heartbeat
+- 2026-12-18T23:31:43Z plg-511: heartbeat
+- 2026-12-18T23:31:54Z plg-511: heartbeat
+- 2026-12-18T23:32:06Z plg-511: heartbeat
+- 2026-12-18T23:32:18Z plg-511: heartbeat
+- 2026-12-18T23:32:35Z plg-511: heartbeat
+- 2026-12-18T23:32:57Z plg-511: heartbeat
+- 2026-12-18T23:33:08Z plg-511: heartbeat
+- 2026-12-18T23:33:20Z plg-511: heartbeat
+- 2026-12-18T23:33:31Z plg-511: heartbeat
+- 2026-12-18T23:33:42Z plg-511: heartbeat
+- 2026-12-18T23:33:54Z plg-511: heartbeat
+- 2026-12-18T23:34:05Z plg-511: heartbeat
+- 2026-12-18T23:34:19Z plg-511: heartbeat
+- 2026-12-18T23:34:31Z plg-511: heartbeat
+- 2026-12-18T23:34:42Z plg-511: heartbeat
+- 2026-12-18T23:34:54Z plg-511: heartbeat
+- 2026-12-18T23:35:08Z plg-511: checked acceptance item 1
+- 2026-12-18T23:35:09Z plg-511: checked acceptance item 2
+- 2026-12-18T23:35:09Z plg-511: trust_pipeline_test.dart (61 hostile tests via PluginHost); closed hole: installer ignored plugin-id/version revocation; commits ae0e225 + 7cc6afe
+- 2026-12-18T23:35:09Z plg-511: done
 
 ### PLG-512 Document first-party key custody by the owner, the manual owner-started signing workflow, key rotation, revocation-list releases and the App Store / Play pre-submission checklist in `packages/golpo_plugin_host/doc/trust-and-policy.md`, with a check script
 status: backlog
@@ -6874,12 +6927,12 @@ Log:
 ### PLG-610 Accessibility pass for all plugin screens and sheets: semantics labels, 44 pt targets, 200% text-scale goldens in dark and light themes
 status: doing
 agent: plg-610
-lease: 2026-12-18T23:57:53Z
+lease: 2026-12-19T00:19:58Z
 depends: PLG-605, PLG-607, PLG-608, PLG-609, PLG-406, PLG-408
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T23:12:53Z
+updated: 2026-12-18T23:34:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.10. Model tier: sonnet.
 
@@ -6891,6 +6944,8 @@ Log:
 - 2026-12-18T23:04:40Z plg-610: claimed
 - 2026-12-18T23:07:31Z plg-610: heartbeat
 - 2026-12-18T23:12:53Z plg-610: heartbeat
+- 2026-12-18T23:27:22Z plg-610: heartbeat
+- 2026-12-18T23:34:58Z plg-610: heartbeat
 
 ### PLG-611 Turn the UI @plugin-management steps green
 status: backlog
