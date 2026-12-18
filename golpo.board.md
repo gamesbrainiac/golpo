@@ -337,6 +337,8 @@ agents:
   plg-518: { model: sonnet, role: builder }
   lib-309: { model: sonnet, role: builder }
   plg-523: { model: opus, role: builder }
+  plg-519: { model: opus, role: builder }
+  plg-520: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2447,12 +2449,12 @@ Acceptance:
 ### LIB-309 Implement library search, diacritic-insensitive, across folders with path display
 status: doing
 agent: lib-309
-lease: 2026-12-18T20:33:00Z
+lease: 2026-12-18T20:52:12Z
 depends: LIB-303, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-18T19:48:00Z
+updated: 2026-12-18T20:07:12Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.9. Model tier: sonnet.
 
@@ -2463,6 +2465,7 @@ Acceptance:
 Log:
 - 2026-12-18T19:37:09Z lib-309: claimed
 - 2026-12-18T19:48:00Z lib-309: heartbeat
+- 2026-12-18T20:07:12Z lib-309: heartbeat
 
 ### LIB-310 Implement mark finished or unfinished and reset progress with confirmations
 status: backlog
@@ -6333,11 +6336,14 @@ Log:
 - 2026-12-18T20:02:27Z plg-518: done
 
 ### PLG-519 Implement the unsigned-plugin update path as a fresh unverified install with the same-author warning, and add security tests for a hijacked repository release (different key, unsigned replacing signed, downgrade)
-status: backlog
+status: doing
+agent: plg-519
+lease: 2026-12-18T21:08:13Z
 depends: PLG-518
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
+updated: 2026-12-18T20:23:13Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.19. Model tier: opus.
 
@@ -6345,18 +6351,30 @@ Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/link_update_security_test.dart passes
 - [ ] `make check` passes
 
+Log:
+- 2026-12-18T20:07:38Z plg-519: claimed
+- 2026-12-18T20:11:26Z plg-519: heartbeat
+- 2026-12-18T20:23:13Z plg-519: heartbeat
+
 ### PLG-520 Compile repository install and link update checks out under `GOLPO_STORE_SAFE` and extend the store-safe guard test
-status: backlog
+status: doing
+agent: plg-520
+lease: 2026-12-18T21:07:41Z
 depends: PLG-518, PLG-510
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T20:22:41Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.20. Model tier: sonnet.
 
 Acceptance:
 - [ ] the store-safe build test asserts the resolver and link update checker are absent and no request is made to any update source
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T20:07:53Z plg-520: claimed
+- 2026-12-18T20:22:41Z plg-520: heartbeat
 
 ### PLG-521 Turn the new non-UI @plugin-management steps green
 status: backlog
@@ -6808,12 +6826,16 @@ depends: PLG-609, PLG-518, PLG-519
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-18T20:06:38Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/link_update_ui_test.dart passes with goldens, semantics and 200% text scale
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T20:06:38Z lead: PLG-518 left the app wiring here: supply the real UpdateNetwork (Wi-Fi rule), run LinkUpdateChecker.checkAll at a sensible moment, expose updateSource/updateChecks/updatesByHandNotice through the app port, and offer a package choice when a release has several packages (the checker reports CheckFailed for that today)
 
 ### PLG-615 Accept a manifest link in the Add plugin link field and show its source and update-check disclosure on the consent sheet, with the unverified warning for unsigned manifests, hidden in safe mode
 status: backlog
