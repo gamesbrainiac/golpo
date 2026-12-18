@@ -1,14 +1,34 @@
-/// Failing step stubs for the manifest-link, manifest-file and
-/// manifest-release scenarios of `features/plugin-management/
-/// manifest_link.feature` (task PLG-522). PLG-523, PLG-524, PLG-525, PLG-526
-/// and PLG-527 replace them; each throws [UnimplementedError] until then.
-/// The existing steps they share ("nothing is staged", "the install is
-/// refused with the message {string}", "no request is made to {string}",
-/// "the risk tick is required", "the user installs from the repository
-/// address {string}", ...) are reused, not redefined.
+/// Steps for the manifest-link, manifest-file and manifest-release
+/// scenarios of `features/plugin-management/manifest_link.feature`
+/// (task PLG-522).
+///
+/// The manifest-link steps are real (task PLG-523): the fake release server
+/// serves an unsigned `manifest.json` and the bundle beside it, and "the
+/// user installs from the manifest link {string}" runs the real
+/// [PluginInstaller] with a [ManifestLinkSource] over the real
+/// [PackageFetcher] on a scratch root and an in-memory database. Its consent
+/// hook records the request and declines, so nothing is committed. It
+/// records `installOutcome`, `installStages`, `consentRequests` and
+/// `leftovers` like the package-URL steps, so the shared steps ("the
+/// install is refused with the message {string}", "nothing is staged", "no
+/// request is made to {string}") read them.
+///
+/// Every other phrase throws [UnimplementedError] until PLG-524, PLG-525,
+/// PLG-526 or PLG-527 makes it real.
 library;
 
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:plugin_fixtures/generator.dart' show firstPartyLabel;
+import 'package:test/test.dart';
+
+import '../support/package_signer.dart';
+import 'release_server_steps.dart' show releaseServer;
 
 const _manifestLinkSteps = <String>[
   'a manifest.json shared to the app that names the bundle {string}',
@@ -21,25 +41,140 @@ const _manifestLinkSteps = <String>[
   'the fake release server has the repository {string} whose latest release {string} has {string} and {string} but no ".golpo" asset',
   'the fake release server has the repository {string} whose latest release {string} has {string} but not the bundle it names',
   'the fake release server has the repository {string} whose latest release {string} has a ".golpo" asset and also {string} and {string}',
-  'the fake release server serves the manifest {string} that names a bundle on the host {string}',
-  'the fake release server serves the manifest {string} whose bundle {string} is not found beside it',
-  'the fake release server serves the manifest {string} with the bundle {string} beside it matching its hash',
   'the host uses the ".golpo" asset',
   'the host validates the manifest and bundle assets as an unpacked package',
   'the host validates the manifest and bundle pair',
-  'the host validates the unpacked package',
-  'the install consent screen is shown for the unpacked package',
   'the manifest link has no signature',
   "the user picks a bundle file that does not match the manifest's hash",
   "the user picks the bundle file {string} that matches the manifest's hash",
-  'the user installs from the manifest link {string}',
 ];
 
-/// Registers the manifest-link stubs.
+/// Registers the manifest-link steps: the real manifest-link ones and the
+/// stubs of the later tasks.
 void registerManifestLinkSteps(StepRegistry registry) {
   for (final step in _manifestLinkSteps) {
     registry.define(step, (ctx, args) {
       throw UnimplementedError(step);
     });
   }
+  registry
+    ..define(
+      'the fake release server serves the manifest {string} with the bundle '
+      '{string} beside it matching its hash',
+      (ctx, args) async => (await releaseServer(ctx))
+          .serveManifest(args[0]! as String, bundleName: args[1]! as String),
+    )
+    ..define(
+      'the fake release server serves the manifest {string} whose bundle '
+      '{string} is not found beside it',
+      (ctx, args) async => (await releaseServer(ctx)).serveManifest(
+        args[0]! as String,
+        bundleName: args[1]! as String,
+        serveBundle: false,
+      ),
+    )
+    ..define(
+      'the fake release server serves the manifest {string} that names a '
+      'bundle on the host {string}',
+      (ctx, args) async => (await releaseServer(ctx)).serveManifest(
+        args[0]! as String,
+        // Served too, so only the host's rule keeps it from being fetched.
+        bundleName: 'https://${args[1]}/plugin.js',
+      ),
+    )
+    ..define('the user installs from the manifest link {string}', (
+      ctx,
+      args,
+    ) async {
+      final server = await releaseServer(ctx);
+      await _install(
+        ctx,
+        ManifestLinkSource(args[0]! as String, fetcher: server.fetcher()),
+      );
+    })
+    ..define('the host validates the unpacked package', (ctx, args) {
+      final outcome = ctx['installOutcome'];
+      final stages = ctx['installStages'];
+      if (outcome is InstallRefused ||
+          stages is! List<InstallStage> ||
+          !stages.contains(InstallStage.validating) ||
+          !stages.contains(InstallStage.trust)) {
+        throw StateError('The unpacked package was not validated: $outcome');
+      }
+    })
+    ..define('the install consent screen is shown for the unpacked package', (
+      ctx,
+      args,
+    ) {
+      final asked = ctx['consentRequests'];
+      if (asked is! List<ConsentRequest> || asked.length != 1) {
+        throw StateError('No consent was asked: ${ctx['installOutcome']}');
+      }
+      final request = asked.single;
+      if (request.pluginId.isEmpty || request.sourceOrigin.isEmpty) {
+        throw StateError('Unexpected consent request: $request');
+      }
+    });
+}
+
+/// Installs [source] through the real installer (see the library comment),
+/// recording the outcome.
+Future<void> _install(ScenarioContext ctx, InstallSource source) async {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final scratch = Directory.systemTemp.createTempSync('golpo_bdd_manifest_');
+  addTearDown(() => scratch.deleteSync(recursive: true));
+  final db = LibraryDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  for (final step in pluginLibraryFeature().steps) {
+    await step.apply(_Migration(db));
+  }
+  final firstParty = await TestSigningKey.fromLabel(firstPartyLabel);
+  final stages = <InstallStage>[];
+  final consents = <ConsentRequest>[];
+  final installer = PluginInstaller(
+    db: db,
+    trustStore: TrustStore(
+      db,
+      firstParty: FirstPartyKeys.of([firstParty.key], productBuild: false),
+    ),
+    root: scratch,
+    storeSafe: false,
+    onStage: (stage) async => stages.add(stage),
+  );
+  final outcome = await installer.install(
+    source,
+    consent: (request) async {
+      consents.add(request);
+      return ConsentDecision.decline;
+    },
+  );
+  ctx
+    ..['installOutcome'] = outcome
+    ..['installStages'] = stages
+    ..['consentRequests'] = consents
+    ..['staged'] = null
+    ..['leftovers'] = [
+      for (final dir in [
+        installer.layout.stagingDir,
+        installer.layout.pluginsDir,
+      ])
+        if (dir.existsSync())
+          for (final e in dir.listSync(recursive: true))
+            e.path.substring(scratch.path.length),
+    ];
+}
+
+final class _Migration implements MigrationContext {
+  _Migration(this.db);
+  final LibraryDatabase db;
+
+  @override
+  Future<void> execute(String sql, [List<Object?> parameters = const []]) =>
+      db.customStatement(sql, parameters);
+
+  @override
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?> parameters = const [],
+  ]) async => [for (final r in await db.customSelect(sql).get()) r.data];
 }

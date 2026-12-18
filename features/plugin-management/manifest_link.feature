@@ -7,7 +7,6 @@ Feature: Install from a manifest link, a manifest file or a release's assets
   screen and update rules of a package. The local fake release server stands
   in for the file host and the repository service.
 
-  @wip @PLG-523
   Scenario: Install from a manifest link
     Given the fake release server serves the manifest "https://cdn.example.org/acme/store-plugin/manifest.json" with the bundle "plugin.js" beside it matching its hash
     When the user installs from the manifest link "https://cdn.example.org/acme/store-plugin/manifest.json"
@@ -29,14 +28,12 @@ Feature: Install from a manifest link, a manifest file or a release's assets
     And no way to install it is offered
     And nothing is staged
 
-  @wip @PLG-523
   Scenario: Bundle missing
     Given the fake release server serves the manifest "https://cdn.example.org/acme/store-plugin/manifest.json" whose bundle "plugin.js" is not found beside it
     When the user installs from the manifest link "https://cdn.example.org/acme/store-plugin/manifest.json"
     Then the install is refused with the message "The plugin file named in this manifest was not found next to it"
     And nothing is staged
 
-  @wip @PLG-523
   Scenario: Bundle on another host
     Given the fake release server serves the manifest "https://cdn.example.org/acme/store-plugin/manifest.json" that names a bundle on the host "files.example.com"
     When the user installs from the manifest link "https://cdn.example.org/acme/store-plugin/manifest.json"

@@ -11,7 +11,7 @@ This page lists what the host limits, what a manifest can ask for, and how Golpo
 
 ## Limits
 
-The host enforces 207 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
+The host enforces 209 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
 
 A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as `idMaxLength`, carries its group in the heading.
 
@@ -25,7 +25,7 @@ A limit name is also an anchor: every limit has a heading with that name in lowe
 | [Secure storage](#secure-storage) | 4 | The private store in the platform keychain, `host.secureStorage`. |
 | [Crypto](#crypto) | 2 | Secure random bytes and SHA-256, `host.crypto`. |
 | [Logs, redaction and plugin errors](#logs-redaction-and-plugin-errors) | 30 | The per-plugin structured log, the redaction of secrets from it, and the errors a plugin reports. |
-| [Package and archive](#package-and-archive) | 11 | The plugin archive (`.golpo`) and its unpacked form. |
+| [Package and archive](#package-and-archive) | 13 | The plugin archive (`.golpo`) and its unpacked form. |
 | [Manifest](#manifest) | 16 | The size and shape of `manifest.json`, and the lengths of its fields. |
 | [Results and descriptors](#results-and-descriptors) | 39 | The bounds the host applies to everything a plugin returns: search pages, details, progress, download descriptors and text descriptors. |
 | [Icon](#icon) | 1 | The optional plugin icon. |
@@ -494,6 +494,14 @@ Value: 5. Most redirects a package download follows. Every hop must be HTTPS and
 #### `releaseDocumentMaxBytes`
 
 Value: 256 KiB (262144 bytes). Largest release document the host reads when it looks up the latest release of a repository. A larger answer is not read.
+
+#### `updateCheckIntervalSeconds`
+
+Value: 1 day (86400 seconds). Time between two scheduled update checks of one plugin installed from a link. A check the user starts by hand ignores it.
+
+#### `updateValidatorMaxChars`
+
+Value: 256. Longest `ETag` or `Last-Modified` value kept to make the next update check conditional. A longer value is dropped.
 
 #### `maxArchiveEntries`
 

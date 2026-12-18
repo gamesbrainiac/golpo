@@ -14,6 +14,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:plugin_fixtures/package_archive.dart'
+    show bundleSource, manifestBytes;
 
 import 'fixture_set.dart';
 import 'https_harness.dart';
@@ -43,6 +45,28 @@ final class FakeReleaseServer {
 
   /// Serves [bytes] at [url].
   void serve(String url, List<int> bytes) => harness.on(url, (r) {
+    r.response.add(bytes);
+    return r.response.close();
+  });
+
+  /// Serves [bytes] at [url] with the validators [etag] and [lastModified]
+  /// (either may be null). A request that sends the same value in
+  /// `If-None-Match` or `If-Modified-Since` gets `304 Not Modified` and no
+  /// body.
+  void serveConditional(
+    String url,
+    List<int> bytes, {
+    String? etag,
+    String? lastModified,
+  }) => harness.on(url, (r) {
+    if (_notModified(r, etag, lastModified)) {
+      r.response.statusCode = HttpStatus.notModified;
+      return r.response.close();
+    }
+    if (etag != null) r.response.headers.set('etag', etag);
+    if (lastModified != null) {
+      r.response.headers.set('last-modified', lastModified);
+    }
     r.response.add(bytes);
     return r.response.close();
   });
@@ -92,7 +116,8 @@ final class FakeReleaseServer {
 
   /// Serves the "latest release" document of `<owner>/<repo>` at
   /// `https://api.example.org/repos/<owner>/<repo>/releases/latest` with
-  /// one asset per name in [assets], each downloadable from
+  /// one asset per name in [assets] (with [etag] as the document's `ETag`,
+  /// and `304` for a request that sends it back), each downloadable from
   /// `https://cdn.example.org/<owner>/<repo>/<tag>/<name>`.
   void serveLatestRelease(
     String owner,
@@ -100,6 +125,7 @@ final class FakeReleaseServer {
     required String tag,
     required List<String> assets,
     bool prerelease = false,
+    String? etag,
   }) {
     final document = jsonEncode({
       'tag_name': tag,
@@ -114,6 +140,11 @@ final class FakeReleaseServer {
       ],
     });
     harness.on('https://$fakeApiHost/repos/$owner/$repo/releases/latest', (r) {
+      if (_notModified(r, etag, null)) {
+        r.response.statusCode = HttpStatus.notModified;
+        return r.response.close();
+      }
+      if (etag != null) r.response.headers.set('etag', etag);
       r.response.headers.contentType = ContentType.json;
       r.response.write(document);
       return r.response.close();
@@ -145,5 +176,34 @@ final class FakeReleaseServer {
     trustedRootsForTesting: testCaContext(),
   );
 
+  /// Serves an unsigned unpacked package (task 5.23): a `manifest.json` at
+  /// [manifestUrl] naming [bundleName] with the hash of [bundle] (default:
+  /// a tiny valid bundle), and, unless [serveBundle] is false, the bundle
+  /// beside it. [bundleBody] replaces the bytes served as the bundle (a
+  /// different body, so the hash no longer matches). Nothing is served for
+  /// `signature` or an icon, so they are not found. Returns the bundle URL
+  /// as the manifest's directory names it.
+  String serveManifest(
+    String manifestUrl, {
+    String bundleName = 'plugin.js',
+    List<int>? bundle,
+    List<int>? bundleBody,
+    bool serveBundle = true,
+  }) {
+    final bytes = bundle ?? utf8.encode(bundleSource);
+    serve(manifestUrl, manifestBytes(bundleName: bundleName, bundle: bytes));
+    final bundleUrl = Uri.parse(manifestUrl).resolve(bundleName).toString();
+    if (serveBundle) serve(bundleUrl, bundleBody ?? bytes);
+    return bundleUrl;
+  }
+
   Future<void> close() => harness.close();
+}
+
+/// Whether [r] carries the validators the server currently has.
+bool _notModified(HttpRequest r, String? etag, String? lastModified) {
+  final none = r.headers.value('if-none-match');
+  final since = r.headers.value('if-modified-since');
+  return (etag != null && none == etag) ||
+      (lastModified != null && since == lastModified);
 }

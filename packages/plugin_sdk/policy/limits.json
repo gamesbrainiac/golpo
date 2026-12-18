@@ -128,6 +128,8 @@
       "maxArchiveBytes": 5308416,
       "packageMaxRedirects": 5,
       "releaseDocumentMaxBytes": 262144,
+      "updateCheckIntervalSeconds": 86400,
+      "updateValidatorMaxChars": 256,
       "maxArchiveEntries": 16,
       "maxEntryNameBytes": 255,
       "maxPackageFileNameLength": 100,

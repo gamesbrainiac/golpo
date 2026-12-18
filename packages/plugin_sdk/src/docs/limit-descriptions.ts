@@ -183,6 +183,8 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       maxArchiveBytes: 'Largest archive file, compressed: the package size plus 64 KiB for zip headers. A larger file is refused before it is parsed, and a package download stops as soon as it passes this size.',
       packageMaxRedirects: ['count', 'Most redirects a package download follows. Every hop must be HTTPS and reach a public address; the next redirect refuses the download.'],
       releaseDocumentMaxBytes: 'Largest release document the host reads when it looks up the latest release of a repository. A larger answer is not read.',
+      updateCheckIntervalSeconds: 'Time between two scheduled update checks of one plugin installed from a link. A check the user starts by hand ignores it.',
+      updateValidatorMaxChars: ['count', 'Longest `ETag` or `Last-Modified` value kept to make the next update check conditional. A longer value is dropped.'],
       maxArchiveEntries: ['count', 'Most entries an archive may list. A valid package has at most 4: manifest, bundle, icon and signature.'],
       maxEntryNameBytes: 'Longest archive entry name.',
       maxPackageFileNameLength: 'Longest bundle or icon file name a manifest may give for an archive.',

@@ -121,6 +121,7 @@ void main() {
       'plugin_suspensions',
       'plugin_account_cache',
       'plugin_book_metadata',
+      'plugin_update_checks',
     ]);
     expect(registry.features.single.backupSections, isEmpty);
   });

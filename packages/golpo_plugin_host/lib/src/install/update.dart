@@ -168,6 +168,42 @@ enum UpdateStage {
 /// exception aborts the update like any other failure.
 typedef UpdateStageObserver = Future<void> Function(UpdateStage stage);
 
+/// What an update would do ([PluginUpdater.preview]).
+final class UpdatePreview {
+  const UpdatePreview({
+    required this.installedVersion,
+    required this.offeredVersion,
+    required this.diff,
+    required this.fullConsent,
+  });
+
+  /// The version installed now.
+  final String installedVersion;
+
+  /// The offered package's manifest version, newer than [installedVersion].
+  final String offeredVersion;
+
+  /// What the update adds and removes.
+  final PermissionDiff diff;
+
+  /// Whether Update opens the full consent screen with the same-author
+  /// warning (the installed plugin or the update is unsigned).
+  final bool fullConsent;
+}
+
+/// The result of [PluginUpdater.preview].
+final class UpdatePreviewReport {
+  const UpdatePreviewReport(this.preview, this.outcome);
+
+  /// What the update would do, or null when the package would not be offered
+  /// as an update.
+  final UpdatePreview? preview;
+
+  /// The update path's outcome: a refusal or failure when [preview] is null,
+  /// otherwise the cancellation that stopped the run before consent.
+  final InstallOutcome outcome;
+}
+
 /// An applied update, as the after-commit hooks see it.
 final class PluginUpdateEvent {
   const PluginUpdateEvent({
@@ -282,6 +318,44 @@ final class PluginUpdater {
     required ConsentHook consent,
     required UpdateTrigger trigger,
     InstallCancellation? cancellation,
+  }) async => (await _run(
+    pluginId,
+    source,
+    consent: consent,
+    trigger: trigger,
+    cancellation: cancellation,
+    previewOnly: false,
+  )).$1;
+
+  /// What an update of [pluginId] to the package from [source] would do,
+  /// without doing it (an update check, task 5.18): the package is
+  /// downloaded and fully verified, the update rules run (right plugin,
+  /// version, publisher key pin, permission diff), and the run stops before
+  /// consent and commit. [UpdatePreviewReport.preview] is set when the
+  /// package would be offered as an update; otherwise
+  /// [UpdatePreviewReport.outcome] says why not ([UpdateRefused], an invalid
+  /// package, a failed download, ...). Nothing is installed, asked or kept.
+  Future<UpdatePreviewReport> preview(
+    String pluginId,
+    InstallSource source,
+  ) async {
+    final (outcome, context) = await _run(
+      pluginId,
+      source,
+      consent: (_) async => ConsentDecision.decline,
+      trigger: UpdateTrigger.updateCheck,
+      previewOnly: true,
+    );
+    return UpdatePreviewReport(context?.preview, outcome);
+  }
+
+  Future<(InstallOutcome, _UpdateContext?)> _run(
+    String pluginId,
+    InstallSource source, {
+    required ConsentHook consent,
+    required UpdateTrigger trigger,
+    required bool previewOnly,
+    InstallCancellation? cancellation,
   }) async {
     if (trigger == UpdateTrigger.sameIdInstall) {
       throw ArgumentError.value(
@@ -291,14 +365,18 @@ final class PluginUpdater {
       );
     }
     if (!await installer.installed.contains(pluginId)) {
-      return UpdateRefused(UpdateRefusal.notInstalled, pluginId: pluginId);
+      return (
+        UpdateRefused(UpdateRefusal.notInstalled, pluginId: pluginId),
+        null,
+      );
     }
     final inner = InstallCancellation();
     if (cancellation != null) {
       if (cancellation.isCancelled) inner.cancel();
       unawaited(cancellation.whenCancelled.then((_) => inner.cancel()));
     }
-    final context = _UpdateContext(pluginId, trigger);
+    final context = _UpdateContext(pluginId, trigger)
+      ..previewOnly = previewOnly;
     _contexts[inner] = context;
     final outcome = await installer.install(
       source,
@@ -315,28 +393,34 @@ final class PluginUpdater {
     );
     final blocked = context.blockedFreshInstallOf;
     if (outcome is InstallCancelled && blocked != null) {
-      return UpdateRefused(
-        blocked == pluginId
-            ? UpdateRefusal.notInstalled
-            : UpdateRefusal.otherPlugin,
-        pluginId: pluginId,
+      return (
+        UpdateRefused(
+          blocked == pluginId
+              ? UpdateRefusal.notInstalled
+              : UpdateRefusal.otherPlugin,
+          pluginId: pluginId,
+        ),
+        context,
       );
     }
     if (outcome is PublisherRefused) {
       final pin = outcome.decision;
-      return UpdateRefused(
-        pin.pluginId != pluginId
-            ? UpdateRefusal.otherPlugin
-            : switch (pin) {
-                UnsignedReplacingSigned() => UpdateRefusal.unsignedRelease,
-                DifferentPublisher() => UpdateRefusal.differentPublisher,
-                RevokedPublisher() => UpdateRefusal.revokedPublisher,
-              },
-        pluginId: pluginId,
-        pin: pin,
+      return (
+        UpdateRefused(
+          pin.pluginId != pluginId
+              ? UpdateRefusal.otherPlugin
+              : switch (pin) {
+                  UnsignedReplacingSigned() => UpdateRefusal.unsignedRelease,
+                  DifferentPublisher() => UpdateRefusal.differentPublisher,
+                  RevokedPublisher() => UpdateRefusal.revokedPublisher,
+                },
+          pluginId: pluginId,
+          pin: pin,
+        ),
+        context,
       );
     }
-    return outcome;
+    return (outcome, context);
   }
 
   /// The installer's `onUpdate`: applies the update rules to a verified
@@ -405,6 +489,17 @@ final class PluginUpdater {
       signerBefore: installed.signerKeyId,
       signerAfter: signer?.keyId,
     );
+    if (context != null && context.previewOnly) {
+      // An update check: everything is verified, nothing is asked or
+      // committed, and the staged package is discarded by the installer.
+      context.preview = UpdatePreview(
+        installedVersion: installed.version,
+        offeredVersion: newVersion,
+        diff: diff,
+        fullConsent: fullConsent,
+      );
+      return const InstallCancelled(_cancelled, InstallStage.consent);
+    }
     final ask =
         fullConsent ||
         diff.requiresConsent ||
@@ -658,6 +753,12 @@ final class _UpdateContext {
   /// Set when the installer offered a fresh-install consent (the id of the
   /// package), which the update declined.
   String? blockedFreshInstallOf;
+
+  /// Whether the update stops after its rules ([PluginUpdater.preview]).
+  bool previewOnly = false;
+
+  /// What the rules found, when [previewOnly].
+  UpdatePreview? preview;
 }
 
 final class _Committed {
