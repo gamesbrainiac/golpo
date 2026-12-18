@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
 import 'package:golpo/platform/audio/nearby_devices_permission_adapter.dart';
 import 'package:golpo/platform/audio/system_volume_port.dart';
+import 'package:golpo/platform/cast/channel_cast_client.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 // What the "Play on" picker (add-playback task 7.4) reads: the outputs from
@@ -21,9 +23,21 @@ final outputPlatformProvider = Provider<OutputPlatform>(
       : OutputPlatform.android,
 );
 
-/// The Cast transport, null until the real `CastClient` arrives (task 7.8,
-/// which overrides this with it); tests override it with a fake transport.
-final remoteTransportProvider = Provider<RemoteTransport?>((ref) => null);
+/// The Cast client: the Google Cast framework behind a platform channel on
+/// Android (task 7.8), null elsewhere (iOS arrives with task 7.17). Tests
+/// override it with a `FakeCastClient`.
+final castClientProvider = Provider<CastClient?>((ref) {
+  if (kIsWeb || !Platform.isAndroid) return null;
+  final client = ChannelCastClient();
+  ref.onDispose(() => unawaited(client.dispose()));
+  return client;
+});
+
+/// The Cast transport the picker lists receivers from: the Cast client, or
+/// null where there is none; tests override it with a fake transport.
+final remoteTransportProvider = Provider<RemoteTransport?>(
+  (ref) => ref.watch(castClientProvider),
+);
 
 /// The system media volume: the platform channel on Android and iOS (only
 /// Android answers it yet), none elsewhere. Tests override it with a fake.
@@ -50,6 +64,18 @@ final outputCoordinatorProvider = FutureProvider.autoDispose<OutputCoordinator>(
     );
     ref.onDispose(() => unawaited(coordinator.dispose()));
     await coordinator.start();
+    // Cast discovery lives exactly as long as the picker's model: it starts
+    // only when the Nearby devices permission has been answered with yes
+    // (after the explanation) and stops when the picker closes.
+    final cast = ref.watch(castClientProvider);
+    if (cast != null) {
+      final discovery = CastDiscoveryController(
+        client: cast,
+        permission: ref.watch(nearbyDevicesPermissionPortProvider),
+      );
+      ref.onDispose(() => unawaited(discovery.close()));
+      await discovery.open();
+    }
     return coordinator;
   },
 );

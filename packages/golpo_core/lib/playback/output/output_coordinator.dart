@@ -9,6 +9,7 @@ library;
 
 import 'dart:async';
 
+import 'cast_client.dart';
 import 'output_route.dart';
 import 'remote_transport.dart';
 
@@ -326,7 +327,7 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
     final rows = <OutputChoice>[
       ..._localRows(remoteActive: remoteCurrent != null),
       if (remote != null)
-        for (final device in remote.devices)
+        for (final device in _castOrder(labelCastDevices(remote.devices)))
           OutputChoice(
             id: '${OutputCoordinator.remotePrefix}${device.id}',
             route: OutputRoute(kind: OutputKind.cast, name: device.name),
@@ -339,6 +340,20 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
     if (_sameRows(rows, _choices)) return;
     _choices = List.unmodifiable(rows);
     if (publish && !_changes.isClosed) _changes.add(_choices);
+  }
+
+  /// The receivers with the last one used first (spec "Remember the last
+  /// output"), the others in the order found.
+  List<RemoteDevice> _castOrder(List<RemoteDevice> devices) {
+    final lastId = _memory
+        .lastOf(OutputKind.cast)
+        ?.id
+        .substring(OutputCoordinator.remotePrefix.length);
+    if (lastId == null) return devices;
+    return [
+      ...devices.where((d) => d.id == lastId),
+      ...devices.where((d) => d.id != lastId),
+    ];
   }
 
   Iterable<OutputChoice> _localRows({required bool remoteActive}) sync* {

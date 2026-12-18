@@ -69,6 +69,7 @@ export 'playback/media_session_controller.dart';
 export 'playback/nearby_devices_permission.dart';
 export 'playback/notification_permission.dart';
 export 'playback/output/byte_range.dart';
+export 'playback/output/cast_client.dart';
 export 'playback/output/cast_media.dart';
 export 'playback/output/cast_serving_limits.dart';
 export 'playback/output/local_network_monitor.dart';
