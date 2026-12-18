@@ -180,6 +180,44 @@ void main() {
     expect(await env.grants(), isEmpty);
   });
 
+  test('a shared document is copied once from its stream, never linked, and '
+      'neither a grant nor a note is made', () async {
+    final picked = env.pick('chapter.m4a', fixture: 'untagged.m4a');
+    env.fake
+      ..revoke(picked.grantUri)
+      ..grantTemporarily(picked.documentUri);
+    final source = LinkedSource(
+      documentUri: picked.documentUri,
+      displayName: picked.displayName,
+      grantUri: picked.grantUri,
+      copyOnce: true,
+    );
+    final outcome = await env
+        .pipeline(
+          metadataReader: FakeMetadataReader({
+            'chapter.m4a': AudioMetadata(
+              format: AudioFormat.m4a,
+              duration: const Duration(seconds: 30),
+            ),
+          }, true),
+        )
+        .import(ImportRequest(linkedSources: [source]));
+    final ok = outcome as ImportSucceeded;
+    expect(ok.copiedFromDocuments, isEmpty);
+    final details = (await env.repo.getBook(ok.bookId))!;
+    expect(details.book.isLinked, isFalse);
+    expect(details.files.single.link, isNull);
+    expect(env.storageFiles().map((p) => p.split('/').last), ['chapter.m4a']);
+    expect(
+      File(env.storageFiles().single).readAsBytesSync(),
+      _fixture('untagged.m4a'),
+    );
+    expect(env.fake.streamed, [source.documentUri]);
+    expect(env.fakeReader.bytesRead, isEmpty);
+    // The sender's permission is temporary: Golpo persisted none.
+    expect(await env.grants(), isEmpty);
+  });
+
   test('the budget refuses the last picks and releases their grants', () async {
     final sources = [for (var i = 1; i <= 5; i++) env.pick('b$i.mp3')];
     // Limit 8, headroom 2: a budget of 6, one tree grant already held.

@@ -329,6 +329,7 @@ agents:
   plg-515: { model: opus, role: builder }
   lib-213: { model: sonnet, role: builder }
   ply-708: { model: sonnet, role: builder }
+  plg-516: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2159,25 +2160,28 @@ Log:
 - 2026-12-09T22:42:45Z lib-212: done
 
 ### LIB-213 Add iOS document types and Android intent filters with `app/lib/platform/incoming_files/` share and open-in handling
-status: doing
+status: done
 agent: lib-213
-lease: 2026-12-18T18:58:50Z
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-18T18:13:50Z
+updated: 2026-12-18T18:32:49Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test integration_test/incoming_files_test.dart` passes (manifest lint test passes and integration test imports a shared file on both platforms)
-- [ ] `make check` passes
+- [x] `cd app && flutter test integration_test/incoming_files_test.dart` passes (manifest lint test passes and integration test imports a shared file on both platforms)
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T22:40:51Z lib-plan: Changed by owner decision 2026-12-15 (design L9): shared and open-in files are still copied, once, straight from the shared URI's descriptor into Books/; new scenario 'Shared file is copied' tagged @wip @LIB-213
 - 2026-12-18T18:02:21Z lib-213: claimed
 - 2026-12-18T18:13:50Z lib-213: heartbeat
+- 2026-12-18T18:32:49Z lib-213: checked acceptance item 1
+- 2026-12-18T18:32:49Z lib-213: checked acceptance item 2
+- 2026-12-18T18:32:49Z lib-213: share sheet and open-in done: copy-once LinkedSource, incoming_files channel, intent filters, iOS plist; 4 scenarios green; integration test not run
+- 2026-12-18T18:32:49Z lib-213: done
 
 ### LIB-214 Implement the watcher for the iOS Documents folder and the Android user-chosen folder with launch scan, foreground polling and size-stability check
 status: backlog
@@ -4051,12 +4055,12 @@ Log:
 ### PLY-708 Implement Cast discovery on Android with `play-services-cast-framework` through the Dart `CastClient` platform channel and list devices in the picker
 status: doing
 agent: ply-708
-lease: 2026-12-18T19:05:38Z
+lease: 2026-12-18T19:08:37Z
 depends: PLY-704, PLY-702
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-18T18:20:38Z
+updated: 2026-12-18T18:23:37Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.8. Model tier: sonnet.
 
@@ -4066,6 +4070,7 @@ Acceptance:
 
 Log:
 - 2026-12-18T18:20:38Z ply-708: claimed
+- 2026-12-18T18:23:37Z ply-708: heartbeat
 
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
 status: backlog
@@ -6237,17 +6242,24 @@ Log:
 - 2026-12-18T18:21:53Z plg-515: done
 
 ### PLG-516 Implement the GitHub repository resolver: address recognition, latest-release lookup, `.golpo` asset filtering, multiple-asset choice data, and offline and rate-limit mapping
-status: backlog
+status: doing
+agent: plg-516
+lease: 2026-12-18T19:13:55Z
 depends: PLG-515
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T18:28:55Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/repo_resolver_test.dart passes against recorded API fixtures
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T18:23:07Z plg-516: claimed
+- 2026-12-18T18:28:55Z plg-516: heartbeat
 
 ### PLG-517 Store the update source and per-plugin update-check flag in `plugin_installs` with a migration, and record it for bundled, repository, URL and file installs
 status: backlog

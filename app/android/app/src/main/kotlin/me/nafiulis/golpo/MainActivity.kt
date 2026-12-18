@@ -1,6 +1,7 @@
 package me.nafiulis.golpo
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -13,7 +14,8 @@ import io.flutter.plugin.common.MethodChannel
  * needs of its own: the Android 13 notification permission (task 2.7).
  * Channel `me.nafiulis.golpo/notification_permission`, methods `status` and
  * `request`, answering `granted`, `denied` or `notRequired` (before API 33).
- * It also answers the Nearby devices permission ([NearbyDevicesChannel]).
+ * It also answers the Nearby devices permission ([NearbyDevicesChannel]) and
+ * passes the files other apps share or open with Golpo on ([IncomingFilesChannel]).
  * Both need this activity, so they are registered while it is attached to
  * the engine and handed back to [GolpoApplication]'s `unavailable` answer
  * when it leaves (PLY-606). The channels that need no activity are
@@ -22,12 +24,23 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
     private var nearbyDevices: NearbyDevicesChannel? = null
+    private var incomingFiles: IncomingFilesChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler(::onCall)
         nearbyDevices = NearbyDevicesChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
+        // Files shared or opened with Golpo (task 2.13): the intent this
+        // activity was started with, then every later one.
+        incomingFiles = IncomingFilesChannel.register(flutterEngine.dartExecutor.binaryMessenger).also {
+            it.accept(intent)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        incomingFiles?.accept(intent)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -36,6 +49,8 @@ class MainActivity : AudioServiceActivity() {
         GolpoApplication.registerActivityChannelsUnavailable(flutterEngine.dartExecutor.binaryMessenger)
         nearbyDevices?.detach()
         nearbyDevices = null
+        incomingFiles?.detach()
+        incomingFiles = null
         pending?.success("unavailable")
         pending = null
         super.cleanUpFlutterEngine(flutterEngine)

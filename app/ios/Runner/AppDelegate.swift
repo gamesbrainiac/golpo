@@ -16,6 +16,9 @@ import WebKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoSignInStore") {
       SignInStore.register(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoIncomingFiles") {
+      IncomingFiles.register(messenger: registrar.messenger())
+    }
   }
 }
 
@@ -93,6 +96,47 @@ enum SignInStore {
         ])
       }
       DispatchQueue.main.async { result(out) }
+    }
+  }
+}
+
+/// Files opened with Golpo from another app (add-library task 2.13, design
+/// L9). `LSSupportsOpeningDocumentsInPlace` is off in Info.plist, so the
+/// system copies the file into the app's `Inbox` and Golpo imports that copy
+/// once (copied, never linked), then deletes it. Channel
+/// `me.nafiulis.golpo/incoming_files`, the same one Android answers:
+/// `takeInitial()` returns what arrived before Dart listened as a list of
+/// `{uri}` (a `file://` URL), later files are pushed with `incoming(list)`.
+/// Only file URLs are passed on. Written without a device or Xcode to hand:
+/// not yet run on iOS.
+enum IncomingFiles {
+  private static var channel: FlutterMethodChannel?
+  private static var pending: [[String: Any]] = []
+  private static var listening = false
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "me.nafiulis.golpo/incoming_files", binaryMessenger: messenger)
+    self.channel = channel
+    channel.setMethodCallHandler { call, result in
+      if call.method == "takeInitial" {
+        listening = true
+        let files = pending
+        pending = []
+        result(files)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  static func accept(_ urls: [URL]) {
+    let files: [[String: Any]] = urls.filter { $0.isFileURL }.map { ["uri": $0.absoluteString] }
+    if files.isEmpty { return }
+    if listening, let channel = channel {
+      channel.invokeMethod("incoming", arguments: files)
+    } else {
+      pending.append(contentsOf: files)
     }
   }
 }

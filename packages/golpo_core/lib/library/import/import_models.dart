@@ -16,7 +16,14 @@ final class LinkedSource {
     this.sizeBytes,
     this.modifiedAtMs,
     this.displayPath,
+    this.copyOnce = false,
   });
+
+  /// True for a document that is copied once into Golpo's storage, straight
+  /// from its descriptor, and never linked: a file another app shared or
+  /// opened with Golpo (design L9). Its read permission is temporary, so no
+  /// grant is taken, counted against the budget or released.
+  final bool copyOnce;
 
   /// The document reference (Android document URI).
   final String documentUri;
