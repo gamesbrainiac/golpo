@@ -323,6 +323,9 @@ agents:
   txt-410: { model: sonnet, role: builder }
   txt-414: { model: haiku, role: builder }
   plg-609: { model: sonnet, role: builder }
+  ply-710: { model: opus, role: builder }
+  plg-514: { model: sonnet, role: builder }
+  plg-618: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4065,17 +4068,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
-status: backlog
+status: doing
+agent: ply-710
+lease: 2026-12-18T18:36:23Z
 depends: PLY-702, PLY-719
 group: add-playback
 priority: low
 tags: model:opus, audio output
+updated: 2026-12-18T17:51:23Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.10. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/playback/output/local_file_server_test.dart` covers range, bad token, wrong client, expiry and Wi-Fi loss
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T17:37:31Z ply-710: claimed
+- 2026-12-18T17:45:27Z ply-710: heartbeat
+- 2026-12-18T17:51:23Z ply-710: heartbeat
 
 ### PLY-711 Connect the file server to Cast loading and handle the phone leaving Wi-Fi and unsupported formats
 status: backlog
@@ -6162,17 +6173,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-514 Add the "Package downloads follow secure redirects", "Install from a repository address" and "Updates for plugins installed from a link" scenarios to `features/plugin-management/` with failing steps against a local fake release server
-status: backlog
+status: done
+agent: plg-514
 depends: PLG-501
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T17:53:45Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every redirect, repository and link-update scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every redirect, repository and link-update scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
+
+Log:
+- 2026-12-18T17:37:33Z plg-514: claimed
+- 2026-12-18T17:41:53Z plg-514: heartbeat
+- 2026-12-18T17:53:44Z plg-514: checked acceptance item 1
+- 2026-12-18T17:53:44Z plg-514: checked acceptance item 2
+- 2026-12-18T17:53:45Z plg-514: 20 redirect, repository and link-update scenarios (@wip), fake release server fixture; plugin-management not registered (PLG-522/529 pending)
+- 2026-12-18T17:53:45Z plg-514: done
 
 ### PLG-515 Implement the package fetcher with manual redirect following (max 5), per-hop HTTPS and private-address checks and the streamed size budget
 status: backlog
@@ -6707,12 +6728,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-618 Show the credit-balance alert and the suspended status with its reason on the plugin list and detail screens
-status: backlog
+status: doing
+agent: plg-618
+lease: 2026-12-18T18:27:08Z
 depends: PLG-604, PLG-422
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-16T15:17:56Z
+updated: 2026-12-18T17:42:08Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.18. Model tier: sonnet.
 
@@ -6722,6 +6745,7 @@ Acceptance:
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-802 and PLG-806 (app wiring)
+- 2026-12-18T17:42:08Z plg-618: claimed
 
 ### PLG-619 Remove `@wip` from the UI parts of the 4.19 and 5.29 scenarios and turn them green
 status: backlog
