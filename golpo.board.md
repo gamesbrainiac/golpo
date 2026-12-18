@@ -6570,12 +6570,16 @@ depends: PLG-526, PLG-527
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T22:38:26Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.28. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, the manifest-link, manifest-release and unchanged-trust scenarios green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T22:38:26Z lead: From PLG-526: a manifest-release consent request has no release version (ConsentRequest.sourceRelease is set only for .golpo sources); a body that stalls below its size limit is not tested (needs real time)
 
 ### PLG-529 Write the new non-UI @plugin-management scenarios (installing an already installed id, newer bundled version, unsigned release of a signed plugin, two trust levels, revocation list, bundled-only safe mode) tagged `@wip <task-id>`
 status: done
@@ -6955,25 +6959,28 @@ Log:
 - 2026-12-18T21:53:24Z plg-615: done
 
 ### PLG-616 Add the shared-`manifest.json` entry point with a bundle file picker, and the clear error states (bundle missing, hash mismatch, bundle on another host, offline) with Retry, accessible at 200% text scale
-status: doing
+status: done
 agent: plg-616
-lease: 2026-12-18T23:13:47Z
 depends: PLG-615, PLG-525
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T22:28:47Z
+updated: 2026-12-18T22:41:42Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/manifest_file_install_test.dart passes with goldens, semantics and 44 pt targets
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/manifest_file_install_test.dart passes with goldens, semantics and 44 pt targets
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T22:06:27Z plg-616: claimed
 - 2026-12-18T22:14:15Z plg-616: heartbeat
 - 2026-12-18T22:28:47Z plg-616: heartbeat
+- 2026-12-18T22:41:41Z plg-616: checked acceptance item 1
+- 2026-12-18T22:41:42Z plg-616: checked acceptance item 2
+- 2026-12-18T22:41:42Z plg-616: manifest file entry, bundle picker, error states with Retry; commit 5d0b574
+- 2026-12-18T22:41:42Z plg-616: done
 
 ### PLG-617 Add the sign-in domain line and the strong unverified-account warning to the consent sheet, and build the accessible warning sheet shown before each unverified sign-in
 status: backlog
