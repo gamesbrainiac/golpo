@@ -46,6 +46,21 @@ String consentUpdateCheckLine(String origin) =>
     "device's internet address to that site. You can turn it off for this "
     'plugin later.';
 
+/// Names the repository and the release a package was downloaded from
+/// (spec, "Repository with one package"); null for other sources.
+String? consentRepositoryLine(ConsentRequest request) {
+  if (request.sourceKind != InstallSourceKind.repo) return null;
+  const prefix = 'https://github.com/';
+  final origin = request.sourceOrigin;
+  final name = origin.startsWith(prefix)
+      ? origin.substring(prefix.length)
+      : origin;
+  final release = request.sourceRelease;
+  return release == null
+      ? 'From the repository $name'
+      : 'From the repository $name, release $release';
+}
+
 String consentSettingsLine(int count) =>
     count == 1 ? 'Has 1 setting' : 'Has $count settings';
 
@@ -56,6 +71,7 @@ const consentAccountWarningKey = ValueKey('consent-account-warning');
 const consentRiskKey = ValueKey('consent-risk');
 const consentInstallKey = ValueKey('consent-install');
 const consentCancelKey = ValueKey('consent-cancel');
+const consentRepositoryKey = ValueKey('consent-repository');
 
 /// Smallest touch target (spec: 44 pt; the app's Android minimum is 48 dp, so
 /// 48 covers both).
@@ -241,6 +257,8 @@ class _ConsentSheetState extends State<ConsentSheet>
                       ),
                       Text('By ${request.authorName}', style: muted),
                       Text(trustBadgeLabel(trust), style: muted),
+                      if (consentRepositoryLine(request) case final line?)
+                        Text(line, key: consentRepositoryKey, style: muted),
                     ],
                   ),
                 ),

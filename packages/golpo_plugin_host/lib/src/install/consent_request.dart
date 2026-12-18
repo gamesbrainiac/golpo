@@ -16,6 +16,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'install_source.dart';
 import 'permission_diff.dart';
 import 'publisher_keys.dart';
+import 'repo_resolver.dart';
 
 /// The consent hook's answer. Only [accept] lets an install continue.
 enum ConsentDecision { accept, decline }
@@ -44,6 +45,7 @@ final class ConsentRequest {
     required this.settingsCount,
     required this.sourceKind,
     required this.sourceOrigin,
+    this.sourceRelease,
     this.update,
   }) : capabilities = List.unmodifiable(capabilities),
        networkDomains = List.unmodifiable(networkDomains),
@@ -81,6 +83,9 @@ final class ConsentRequest {
     settingsCount: manifest.settings.length,
     sourceKind: source.kind,
     sourceOrigin: source.origin,
+    sourceRelease: source is RepositoryPackageSource
+        ? source.release.version
+        : null,
   );
 
   /// The request for an update of an installed plugin to the verified
@@ -116,6 +121,7 @@ final class ConsentRequest {
       settingsCount: base.settingsCount,
       sourceKind: base.sourceKind,
       sourceOrigin: base.sourceOrigin,
+      sourceRelease: base.sourceRelease,
       update: update,
     );
   }
@@ -173,6 +179,10 @@ final class ConsentRequest {
 
   /// The source's address (file name, URL, repository), bounded.
   final String sourceOrigin;
+
+  /// The release version (tag without a leading `v`) when the package comes
+  /// from a repository release, shown with the repository; else null.
+  final String? sourceRelease;
 
   /// Whether the plugin is unverified (unsigned or not first-party).
   bool get isUnverified => trust == TrustLevel.unverified;
