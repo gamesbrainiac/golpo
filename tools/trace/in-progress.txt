@@ -18,3 +18,4 @@ add-reference-plugins:plugin-sdk
 add-reference-plugins:plugin-open-library
 add-companion-texts:plugin-gutenberg
 add-playback:audio-output
+add-plugin-runtime:plugin-management
