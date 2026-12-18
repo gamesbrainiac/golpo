@@ -69,7 +69,7 @@
 - [ ] 3.5 Add move and reorder UI with drag and non-drag accessible actions (verify: `cd app && flutter test test/features/library` passes (widget and semantics tests pass); model: sonnet; depends: 3.3, 3.4)
 - [ ] 3.6 Implement bind and unbind of books in core (verify: `cd packages/golpo_core && dart test test/library` passes (unit tests for ordering, title default and unbind pass); model: sonnet; depends: 3.4)
 - [ ] 3.7 Implement sort queries (title, author, recently played, recently added, manual) with persisted choice (verify: `cd packages/golpo_core && dart test test/library` passes (sort tests and restart test pass); model: sonnet; depends: 1.6, 3.3, 1.5)
-- [ ] 3.8 Implement status filters and no-match state (verify: `cd app && flutter test test/features/library` passes (filter widget tests pass); model: sonnet; depends: 3.3)
+- [x] 3.8 Implement status filters and no-match state (verify: `cd app && flutter test test/features/library` passes (filter widget tests pass); model: sonnet; depends: 3.3)
 - [x] 3.9 Implement library search, diacritic-insensitive, across folders with path display (verify: `cd packages/golpo_core && dart test test/library` passes (search tests incl. diacritics and clear pass); model: sonnet; depends: 3.3, 3.17)
 - [x] 3.10 Implement mark finished or unfinished and reset progress with confirmations (verify: `cd app && flutter test test/features/library` passes (unit and widget tests pass); model: sonnet; depends: 1.5, 3.3, 3.17)
 - [ ] 3.11 Implement rename and edit metadata and cover with validation and cover removal (verify: `cd packages/golpo_core && dart test test/library` passes (edit tests pass incl. empty title rejection); model: sonnet; depends: 3.3, 2.3, 3.17)
