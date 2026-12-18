@@ -2447,25 +2447,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-309 Implement library search, diacritic-insensitive, across folders with path display
-status: doing
+status: done
 agent: lib-309
-lease: 2026-12-18T20:52:12Z
 depends: LIB-303, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-18T20:07:12Z
+updated: 2026-12-18T20:32:07Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (search tests incl. diacritics and clear pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (search tests incl. diacritics and clear pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T19:37:09Z lib-309: claimed
 - 2026-12-18T19:48:00Z lib-309: heartbeat
 - 2026-12-18T20:07:12Z lib-309: heartbeat
+- 2026-12-18T20:32:06Z lib-309: checked acceptance item 1
+- 2026-12-18T20:32:06Z lib-309: checked acceptance item 2
+- 2026-12-18T20:32:06Z lib-309: search: schema v3 m0003, searchLibrary/watchSearch, search field+results UI; make check green
+- 2026-12-18T20:32:07Z lib-309: done
 
 ### LIB-310 Implement mark finished or unfinished and reset progress with confirmations
 status: backlog
@@ -6336,25 +6339,28 @@ Log:
 - 2026-12-18T20:02:27Z plg-518: done
 
 ### PLG-519 Implement the unsigned-plugin update path as a fresh unverified install with the same-author warning, and add security tests for a hijacked repository release (different key, unsigned replacing signed, downgrade)
-status: doing
+status: done
 agent: plg-519
-lease: 2026-12-18T21:08:13Z
 depends: PLG-518
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-18T20:23:13Z
+updated: 2026-12-18T20:34:02Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.19. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/link_update_security_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/link_update_security_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T20:07:38Z plg-519: claimed
 - 2026-12-18T20:11:26Z plg-519: heartbeat
 - 2026-12-18T20:23:13Z plg-519: heartbeat
+- 2026-12-18T20:34:01Z plg-519: checked acceptance item 1
+- 2026-12-18T20:34:01Z plg-519: checked acceptance item 2
+- 2026-12-18T20:34:02Z plg-519: Hijacked-release security tests (repo, URL, manifest link) + PLG-519 scenarios green; unsigned path already in PluginUpdater; commit 03ccc99
+- 2026-12-18T20:34:02Z plg-519: done
 
 ### PLG-520 Compile repository install and link update checks out under `GOLPO_STORE_SAFE` and extend the store-safe guard test
 status: doing
@@ -6443,12 +6449,16 @@ depends: PLG-523, PLG-516, PLG-517
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T20:34:15Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.24. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/repo_resolver_manifest_test.dart passes against recorded API fixtures for both forms, one form and missing bundle
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T20:34:15Z lead: From PLG-519: updates of plugins installed from a manifest link fail safe today (the checker fetches the manifest URL as an archive and refuses); this task must make the update check and applyUpdate use the manifest-link source
 
 ### PLG-525 Implement the local install source for a shared `manifest.json` plus a user-picked bundle file, rejecting a mismatching file like a bad download
 status: backlog
