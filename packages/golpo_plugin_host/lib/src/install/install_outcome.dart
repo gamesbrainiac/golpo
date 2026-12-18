@@ -17,6 +17,16 @@ import 'repo_resolver.dart';
 const String damagedPackageMessage =
     'This plugin is damaged or has been tampered with';
 
+/// Spec text for a manifest link whose bundle is not beside the manifest
+/// (plugin-management spec, "Bundle missing").
+const String bundleMissingMessage =
+    'The plugin file named in this manifest was not found next to it';
+
+/// Spec text for a manifest that names a bundle on another host
+/// (plugin-management spec, "Bundle on another host").
+const String bundleOtherHostMessage =
+    'The plugin file must be hosted next to its manifest';
+
 /// Spec text for a same-id install refused by the pin (spec, "Unsigned
 /// package with the id of a signed plugin").
 const String differentPublisherInstalledMessage =
@@ -140,8 +150,12 @@ final class RepositoryLookupRefused extends InstallRefused {
 
 /// The package failed layout, manifest, hash or signature validation.
 final class PackageInvalid extends InstallRefused {
-  PackageInvalid(List<PackageError> errors)
+  PackageInvalid(List<PackageError> errors, {this.unpacked = false})
     : errors = List.unmodifiable(errors);
+
+  /// Whether the package came in its unpacked form (a manifest link), whose
+  /// bundle problems have their own wording.
+  final bool unpacked;
 
   /// Every reason, the first being the one that stopped validation.
   final List<PackageError> errors;
@@ -155,6 +169,9 @@ final class PackageInvalid extends InstallRefused {
     // message ("could not be verified", spec "Error message is
     // user-presentable").
     PackageErrorCode.packageHashMismatch => damagedPackageMessage,
+    PackageErrorCode.packageBundleMissing when unpacked => bundleMissingMessage,
+    PackageErrorCode.packageBundleOtherHost when unpacked =>
+      bundleOtherHostMessage,
     _ => error.code.userMessage,
   };
 

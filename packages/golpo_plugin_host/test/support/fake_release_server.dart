@@ -14,6 +14,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:plugin_fixtures/package_archive.dart'
+    show bundleSource, manifestBytes;
 
 import 'fixture_set.dart';
 import 'https_harness.dart';
@@ -144,6 +146,27 @@ final class FakeReleaseServer {
     apiHostForTesting: fakeApiHost,
     trustedRootsForTesting: testCaContext(),
   );
+
+  /// Serves an unsigned unpacked package (task 5.23): a `manifest.json` at
+  /// [manifestUrl] naming [bundleName] with the hash of [bundle] (default:
+  /// a tiny valid bundle), and, unless [serveBundle] is false, the bundle
+  /// beside it. [bundleBody] replaces the bytes served as the bundle (a
+  /// different body, so the hash no longer matches). Nothing is served for
+  /// `signature` or an icon, so they are not found. Returns the bundle URL
+  /// as the manifest's directory names it.
+  String serveManifest(
+    String manifestUrl, {
+    String bundleName = 'plugin.js',
+    List<int>? bundle,
+    List<int>? bundleBody,
+    bool serveBundle = true,
+  }) {
+    final bytes = bundle ?? utf8.encode(bundleSource);
+    serve(manifestUrl, manifestBytes(bundleName: bundleName, bundle: bytes));
+    final bundleUrl = Uri.parse(manifestUrl).resolve(bundleName).toString();
+    if (serveBundle) serve(bundleUrl, bundleBody ?? bytes);
+    return bundleUrl;
+  }
 
   Future<void> close() => harness.close();
 }

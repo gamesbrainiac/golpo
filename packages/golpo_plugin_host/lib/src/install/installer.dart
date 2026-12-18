@@ -19,6 +19,9 @@
 ///    the package is written anywhere else before commit. A link source
 ///    (`UrlPackageSource`) that fails to download is
 ///    [PackageDownloadRefused], or `package.too-large` past the budget.
+///    A [StagingInstallSource] (a manifest link, task 5.23) stages its own
+///    files into the same directory instead, with the same refusals; from
+///    here on its package takes the archive's path unchanged (design D15).
 /// 2. **Validate.** Archive layout, manifest, hashes and signature
 ///    (`ArchiveReader`, `PackageVerifier`, unchanged), then API
 ///    compatibility against the host ([ApiIncompatibleRefused]), then the id
@@ -94,12 +97,15 @@ import 'install_layout.dart';
 import 'install_outcome.dart';
 import 'install_source.dart';
 import 'installed_plugins.dart';
+import 'manifest_link.dart';
 import 'package_fetch.dart';
 import 'package_integrity.dart';
 import 'package_verifier.dart';
 import 'publisher_keys.dart';
 import 'rotation_source.dart';
 import 'store_policy.dart';
+import 'unpacked_source.dart' show UnpackedStagingCancelled;
+import 'unpacked_validation.dart';
 
 /// Whether a package whose bundle hashes to [bundleSha256] is revoked (the
 /// shipped revocation list of task 5.3 lists package hashes as well as
@@ -275,10 +281,15 @@ final class PluginInstaller {
 
       final StagedPackage staged;
       try {
-        staged = await ArchiveReader(stagingBase: root)
-            .readStream(_guarded(source.open(), cancel));
+        staged = source is StagingInstallSource
+            ? await source.stage(root, cancel)
+            : await ArchiveReader(stagingBase: root)
+                  .readStream(_guarded(source.open(), cancel));
       } on PackageException catch (e) {
-        return PackageInvalid(e.errors);
+        return PackageInvalid(
+          e.errors,
+          unpacked: source is StagingInstallSource,
+        );
       } on PackageFetchException catch (e) {
         if (e.failure == PackageFetchFailure.tooLarge) {
           return PackageInvalid(const [
@@ -290,6 +301,8 @@ final class PluginInstaller {
         }
         return PackageDownloadRefused(e.failure);
       } on _Cancelled {
+        return InstallCancelled(_cancelled, stage);
+      } on UnpackedStagingCancelled {
         return InstallCancelled(_cancelled, stage);
       } on _SourceUnreadable {
         return PackageInvalid(const [
@@ -305,10 +318,26 @@ final class PluginInstaller {
       if (cancel.isCancelled) return InstallCancelled(_cancelled, stage);
       final VerifiedPackage verified;
       try {
-        verified = await PackageVerifier(keyring: trustStore.firstParty.keyring)
-            .verify(staged);
+        verified = source is StagingInstallSource
+            // An unpacked staging only gets through its validator (the same
+            // verifier, plus its own safe-mode and API checks; design D15).
+            ? (await UnpackedPackageValidator(
+                keyring: trustStore.firstParty.keyring,
+                hostApi: hostApi,
+                storeSafe: storeSafe,
+              ).validate(staged)).package
+            : await PackageVerifier(keyring: trustStore.firstParty.keyring)
+                  .verify(staged);
       } on PackageException catch (e) {
-        return PackageInvalid(e.errors);
+        if (e.errors.first.code
+            case PackageErrorCode.packageApiTooNew ||
+                PackageErrorCode.packageApiUnsupported) {
+          return ApiIncompatibleRefused(e.errors.first);
+        }
+        return PackageInvalid(
+          e.errors,
+          unpacked: source is StagingInstallSource,
+        );
       }
       final manifest = verified.manifest;
       if (checkApiCompatibility(manifest.apiVersion, host: hostApi)

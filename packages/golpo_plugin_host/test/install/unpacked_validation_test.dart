@@ -565,10 +565,12 @@ void main() {
         if (text.contains('UnpackedSource')) readers.add(rel);
       }
       expect(makers, ['src/install/unpacked_validation.dart']);
-      // A new consumer of the adapter (the manifest-link wiring, task 5.23)
-      // must hand its StagedPackage to UnpackedPackageValidator and give the
-      // installer only a ValidatedUnpackedPackage; add it here once it does.
+      // A new consumer of the adapter must hand its StagedPackage to
+      // UnpackedPackageValidator; add it here once it does. The manifest
+      // link (task 5.23) stages for the installer, which validates every
+      // staging source with UnpackedPackageValidator.
       expect(readers.toSet(), {
+        'src/install/manifest_link.dart',
         'src/install/unpacked_source.dart',
         'src/install/unpacked_validation.dart',
       });

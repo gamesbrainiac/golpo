@@ -134,7 +134,7 @@ final class PackageFetcher {
     late final StreamController<List<int>> out;
     Future<void> run() async {
       try {
-        final response = await _finalResponse(url, cancelled.future);
+        final (response, _) = await _finalResponse(url, cancelled.future);
         await out.addStream(
           response.body.transform(
             StreamTransformer.fromHandlers(
@@ -170,10 +170,47 @@ final class PackageFetcher {
     return builder.takeBytes();
   }
 
-  Future<SecureHttpResponse> _finalResponse(
+  /// One download of [url] with where it ended (the manifest-link fetcher
+  /// of task 5.23 resolves files beside the link and re-checks the final
+  /// URL). The rules are those of [open]; [maxBytes] is the body budget,
+  /// at most [maxArchiveBytes]. The returned body must be read or
+  /// cancelled. Fails with a [PackageFetchException] only, before or while
+  /// the body is read.
+  Future<PackageDownload> download(
+    String url, {
+    int maxBytes = maxArchiveBytes,
+  }) async {
+    final budget = maxBytes.clamp(0, maxArchiveBytes);
+    // Never completed: cancelling the body's subscription aborts instead.
+    final cancelled = Completer<void>();
+    final SecureHttpResponse response;
+    final int redirects;
+    try {
+      (response, redirects) = await _finalResponse(
+        url,
+        cancelled.future,
+        maxBytes: budget,
+      );
+    } on Object catch (e) {
+      throw _asFetchFailure(e, redirected: false);
+    }
+    return PackageDownload._(
+      finalUrl: response.url,
+      redirects: redirects,
+      body: response.body.transform(
+        StreamTransformer.fromHandlers(
+          handleError: (error, stack, sink) =>
+              sink.addError(_asFetchFailure(error, redirected: true)),
+        ),
+      ),
+    );
+  }
+
+  Future<(SecureHttpResponse, int)> _finalResponse(
     String url,
-    Future<void> cancelled,
-  ) async {
+    Future<void> cancelled, {
+    int maxBytes = maxArchiveBytes,
+  }) async {
     var current = _firstUrl(url);
     final visited = <String>{};
     var redirects = 0;
@@ -189,7 +226,7 @@ final class PackageFetcher {
         response = await _client(current).send(
           SecureHttpRequest(
             current.toString(),
-            maxResponseBytes: maxArchiveBytes,
+            maxResponseBytes: maxBytes,
             cancelled: cancelled,
             followRedirects: false,
           ),
@@ -228,7 +265,7 @@ final class PackageFetcher {
           '${current.host} answered $status',
         );
       }
-      return response;
+      return (response, redirects);
     }
   }
 
@@ -239,6 +276,26 @@ final class PackageFetcher {
     timeouts: _timeouts,
     trustedRootsForTesting: _roots,
   );
+}
+
+/// One download started by [PackageFetcher.download].
+final class PackageDownload {
+  PackageDownload._({
+    required this.finalUrl,
+    required this.redirects,
+    required this.body,
+  });
+
+  /// The URL the body comes from, after [redirects] redirects.
+  final Uri finalUrl;
+
+  /// How many redirects were followed (at most [packageMaxRedirects]).
+  final int redirects;
+
+  /// The body, single subscription, within the download's budget.
+  /// Cancelling the subscription aborts the download. Fails with a
+  /// [PackageFetchException].
+  final Stream<List<int>> body;
 }
 
 /// An HTTPS package link, read through a [PackageFetcher] (kind
