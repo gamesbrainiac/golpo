@@ -14,6 +14,8 @@ import '../gateway/library_account_cache.dart'
 import '../install/bundled_plugins.dart' show createBundledSeededTableSql;
 import '../install/installed_plugins.dart'
     show addUpdateChecksColumnSql, createPluginInstallsTableSql;
+import '../install/update_check_store.dart'
+    show createPluginUpdateChecksTableSql;
 import '../runtime/library_suspension_store.dart'
     show createPluginSuspensionsTableSql, pluginSuspensionsVersion;
 import '../services/library_plugin_settings_store.dart'
@@ -101,6 +103,14 @@ const String pluginUpdateChecksStepName = 'plugin_m0014_update_checks';
 /// The feature version whose step adds the update-check flag.
 const int pluginUpdateChecksVersion = 14;
 
+/// Name of the step that creates `plugin_update_checks` (feature version
+/// 15), the last update check and validators of each link-installed plugin
+/// (task 5.18, `UpdateCheckStore`).
+const String pluginUpdateCheckLogStepName = 'plugin_m0015_update_check_log';
+
+/// The feature version of that step.
+const int pluginUpdateCheckLogVersion = 15;
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -122,7 +132,9 @@ const int pluginUpdateChecksVersion = 14;
 /// `plugin_installs` (`PluginLockStore`); version 9 creates
 /// `plugin_credit_ledger` and `plugin_credit_alerts` for the credit ledger
 /// (`LibraryCreditLedgerStore`); version 14 adds `plugin_installs.update_checks`
-/// (`InstalledPluginStore.setUpdateChecks`). Later plugin
+/// (`InstalledPluginStore.setUpdateChecks`); version 15 creates
+/// `plugin_update_checks` for the update-check throttle and validators
+/// (`UpdateCheckStore`). Later plugin
 /// tables
 /// (`plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
@@ -277,6 +289,11 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
       toVersion: pluginUpdateChecksVersion,
       name: pluginUpdateChecksStepName,
       apply: (db) => db.execute(addUpdateChecksColumnSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginUpdateCheckLogVersion,
+      name: pluginUpdateCheckLogStepName,
+      apply: (db) => db.execute(createPluginUpdateChecksTableSql),
     ),
   ],
 );

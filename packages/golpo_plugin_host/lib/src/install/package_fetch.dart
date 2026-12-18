@@ -47,6 +47,7 @@ import '../policy.dart';
 import '../services/address_policy.dart';
 import '../services/secure_http_client.dart';
 import 'install_source.dart';
+import 'update_check_store.dart' show usableValidator;
 
 /// Why a package download was refused.
 enum PackageFetchFailure {
@@ -170,10 +171,55 @@ final class PackageFetcher {
     return builder.takeBytes();
   }
 
+  /// The package at [url] unless it is unchanged: [etag] and
+  /// [lastModified] (validators recorded from an earlier answer) are sent as
+  /// `If-None-Match` and `If-Modified-Since` on every hop, and a `304 Not
+  /// Modified` gives a [ConditionalPackage] without bytes. Same rules,
+  /// limits and errors as [fetchBytes].
+  Future<ConditionalPackage> fetchIfChanged(
+    String url, {
+    String? etag,
+    String? lastModified,
+  }) async {
+    final validators = {
+      'if-none-match': ?usableValidator(etag),
+      'if-modified-since': ?usableValidator(lastModified),
+    };
+    final cancelled = Completer<void>();
+    try {
+      final response = await _finalResponse(
+        url,
+        cancelled.future,
+        headers: validators,
+        acceptNotModified: validators.isNotEmpty,
+      );
+      // not-a-limit: HTTP status Not Modified
+      if (response.statusCode == 304) {
+        response.abort();
+        return const ConditionalPackage();
+      }
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in response.body) {
+        builder.add(chunk);
+      }
+      return ConditionalPackage(
+        bytes: builder.takeBytes(),
+        etag: usableValidator(response.headers['etag']?.firstOrNull),
+        lastModified: usableValidator(
+          response.headers['last-modified']?.firstOrNull,
+        ),
+      );
+    } on Object catch (e) {
+      throw _asFetchFailure(e, redirected: false);
+    }
+  }
+
   Future<SecureHttpResponse> _finalResponse(
     String url,
-    Future<void> cancelled,
-  ) async {
+    Future<void> cancelled, {
+    Map<String, String> headers = const {},
+    bool acceptNotModified = false,
+  }) async {
     var current = _firstUrl(url);
     final visited = <String>{};
     var redirects = 0;
@@ -189,6 +235,7 @@ final class PackageFetcher {
         response = await _client(current).send(
           SecureHttpRequest(
             current.toString(),
+            headers: headers,
             maxResponseBytes: maxArchiveBytes,
             cancelled: cancelled,
             followRedirects: false,
@@ -217,6 +264,8 @@ final class PackageFetcher {
         current = _redirectTarget(current, locations.single);
         continue;
       }
+      // not-a-limit: HTTP status Not Modified
+      if (status == 304 && acceptNotModified) return response;
       // not-a-limit: HTTP status OK
       if (status != 200) {
         response.abort();
@@ -239,6 +288,23 @@ final class PackageFetcher {
     timeouts: _timeouts,
     trustedRootsForTesting: _roots,
   );
+}
+
+/// The answer of a conditional download ([PackageFetcher.fetchIfChanged]).
+final class ConditionalPackage {
+  const ConditionalPackage({this.bytes, this.etag, this.lastModified});
+
+  /// The package, or null when the server answered `304 Not Modified`.
+  final Uint8List? bytes;
+
+  /// The `ETag` of the answer, when it had a usable one.
+  final String? etag;
+
+  /// The `Last-Modified` of the answer, when it had a usable one.
+  final String? lastModified;
+
+  /// Whether nothing changed since the validators that were sent.
+  bool get notModified => bytes == null;
 }
 
 /// An HTTPS package link, read through a [PackageFetcher] (kind

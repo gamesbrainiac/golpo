@@ -18,6 +18,8 @@
 /// a [RepositoryLookupRefused] outcome; several assets are recorded as
 /// `repoRelease` and nothing is downloaded.
 ///
+/// The link-update steps are real (task PLG-518, `link_update_steps.dart`).
+///
 /// Every other phrase throws [UnimplementedError] until the task named on
 /// its scenario (PLG-516, PLG-517, PLG-518, PLG-519, PLG-613) makes it real.
 /// Existing steps ("nothing is staged", ...) are reused, not redefined.
@@ -38,23 +40,11 @@ import '../support/package_signer.dart';
 
 const _releaseServerSteps = <String>[
   'a package reached from the repository address {string}',
-  'a plugin installed from the repository {string} at version {string}',
-  'a signed plugin installed from the repository {string} at version {string}',
   'an unsigned plugin installed from the repository {string} at version {string}',
   'it states that Golpo will contact {string} to look for updates',
-  "no request is made to the plugin's update source",
   'the consent request is built for the install',
-  "the fake release server's latest release is signed by a different publisher key without a valid rotation statement",
-  "the fake release server's latest release of that repository adds the network domain {string}",
-  "the fake release server's latest release of that repository contains version {string}",
   'the full consent request is shown again with the warning {string}',
-  'the host checks that plugin for updates',
-  'the host runs its update checks',
-  'the installed version is still {string}',
-  'the plugin is reported as having an update available',
   'the risk tick is required',
-  'the user taps Update',
-  'the user turns off {string} for that plugin',
 ];
 
 /// Registers the release-server steps: the package download steps (real)

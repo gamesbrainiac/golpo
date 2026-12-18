@@ -4,7 +4,6 @@ Feature: Updates for plugins installed from a link
   checks it for a newer version; nothing installs without the user's tap and
   every update obeys the publisher key, downgrade and re-consent rules.
 
-  @wip @PLG-518
   Scenario: New release in the repository
     Given a plugin installed from the repository "https://github.com/acme/store-plugin" at version "1.2.0"
     When the fake release server's latest release of that repository contains version "1.3.0"
@@ -12,7 +11,6 @@ Feature: Updates for plugins installed from a link
     Then the plugin is reported as having an update available
     And the installed version is still "1.2.0"
 
-  @wip @PLG-518
   Scenario: Update from a link applies re-consent
     Given a plugin installed from the repository "https://github.com/acme/store-plugin" at version "1.2.0"
     And the fake release server's latest release of that repository adds the network domain "analytics.example.com"
@@ -27,7 +25,6 @@ Feature: Updates for plugins installed from a link
     Then the full consent request is shown again with the warning "Golpo cannot confirm this update is from the same author"
     And the risk tick is required
 
-  @wip @PLG-518
   Scenario: Signed plugin update with a different key
     Given a signed plugin installed from the repository "https://github.com/acme/store-plugin" at version "1.2.0"
     When the fake release server's latest release is signed by a different publisher key without a valid rotation statement
@@ -35,7 +32,6 @@ Feature: Updates for plugins installed from a link
     Then the update is refused with the message "This update is from a different publisher"
     And the installed version is unchanged
 
-  @wip @PLG-518
   Scenario: Update checks can be turned off
     Given a plugin installed from the repository "https://github.com/acme/store-plugin" at version "1.2.0"
     When the user turns off "Check for updates" for that plugin

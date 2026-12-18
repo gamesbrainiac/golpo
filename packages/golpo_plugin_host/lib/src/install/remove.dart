@@ -83,6 +83,7 @@ import '../trust/trust_store.dart';
 import 'install_layout.dart';
 import 'installed_plugins.dart';
 import 'installer.dart';
+import 'update_check_store.dart' show pluginUpdateChecksTable;
 
 /// Directory (under the install root) of pending-removal tombstones.
 const String removalsDirectoryName = 'removals';
@@ -479,6 +480,12 @@ final class PluginRemover {
       await _db.transaction(() async {
         await _db.customUpdate(
           'DELETE FROM $pluginInstallsTable WHERE plugin_id = ?',
+          variables: [Variable<String>(id)],
+          updates: const {},
+          updateKind: UpdateKind.delete,
+        );
+        await _db.customUpdate(
+          'DELETE FROM $pluginUpdateChecksTable WHERE plugin_id = ?',
           variables: [Variable<String>(id)],
           updates: const {},
           updateKind: UpdateKind.delete,

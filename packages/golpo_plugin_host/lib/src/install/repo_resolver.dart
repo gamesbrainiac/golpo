@@ -33,6 +33,7 @@ import '../services/secure_http_client.dart';
 import 'install_outcome.dart';
 import 'install_source.dart';
 import 'package_fetch.dart';
+import 'update_check_store.dart' show usableValidator;
 
 /// Shown when the repository has no release or no package in it (spec text).
 const String noPackageInRepositoryMessage =
@@ -199,6 +200,22 @@ final class RepositoryLookupException implements Exception {
       '${detail == null ? '' : ': $detail'})';
 }
 
+/// The answer of a conditional lookup ([RepositoryResolver.latestReleaseIfChanged]).
+final class ReleaseLookup {
+  const ReleaseLookup({this.release, this.etag});
+
+  /// The latest release, or null when the service answered `304 Not
+  /// Modified` (the release is the one the request's `ETag` named).
+  final RepositoryRelease? release;
+
+  /// The `ETag` of the answer, or null when it had none (or an unusable
+  /// one).
+  final String? etag;
+
+  /// Whether nothing changed since the request's `ETag`.
+  bool get notModified => release == null;
+}
+
 /// Looks up the latest release of a repository. Holds no state.
 final class RepositoryResolver {
   /// [apiHostForTesting] and [trustedRootsForTesting] exist for tests with a
@@ -220,7 +237,17 @@ final class RepositoryResolver {
 
   /// The latest published release of [address] with its `.golpo` assets.
   /// Fails with a [RepositoryLookupException] only.
-  Future<RepositoryRelease> latestRelease(RepositoryAddress address) async {
+  Future<RepositoryRelease> latestRelease(RepositoryAddress address) async =>
+      (await latestReleaseIfChanged(address)).release!;
+
+  /// Like [latestRelease], but sends [etag] (the `ETag` of an earlier
+  /// answer) as `If-None-Match`; a `304` gives a lookup with no release
+  /// ([ReleaseLookup.notModified]). Without [etag] the answer always has a
+  /// release. Fails with a [RepositoryLookupException] only.
+  Future<ReleaseLookup> latestReleaseIfChanged(
+    RepositoryAddress address, {
+    String? etag,
+  }) async {
     final client = SecureHttpClient(
       allowlist: DomainAllowlist.parse([_apiHost]),
       resolver: _resolver,
@@ -229,20 +256,27 @@ final class RepositoryResolver {
       trustedRootsForTesting: _roots,
     );
     final String text;
+    String? answerEtag;
     try {
       final response = await client.send(
         SecureHttpRequest(
           'https://$_apiHost/repos/${address.owner}/${address.repo}'
           '/releases/latest',
-          headers: const {
+          headers: {
             'accept': 'application/vnd.github+json',
             'user-agent': 'Golpo',
+            'if-none-match': ?usableValidator(etag),
           },
           maxResponseBytes: releaseDocumentMaxBytes,
           followRedirects: false,
         ),
       );
       final status = response.statusCode;
+      // not-a-limit: HTTP status Not Modified
+      if (status == 304 && etag != null) {
+        response.abort();
+        return const ReleaseLookup();
+      }
       // not-a-limit: HTTP status OK
       if (status != 200) {
         response.abort();
@@ -254,6 +288,7 @@ final class RepositoryResolver {
           'the API answered $status',
         );
       }
+      answerEtag = usableValidator(response.headers['etag']?.firstOrNull);
       text = utf8.decode(await response.readBytes());
     } on SecureHttpException catch (e) {
       throw RepositoryLookupException(
@@ -266,7 +301,10 @@ final class RepositoryResolver {
         'unreadable answer',
       );
     }
-    return _readRelease(address, text);
+    return ReleaseLookup(
+      release: _readRelease(address, text),
+      etag: answerEtag,
+    );
   }
 }
 

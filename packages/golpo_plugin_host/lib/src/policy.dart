@@ -601,6 +601,16 @@ const int packageMaxRedirects = 5;
 /// answer is not read and the lookup counts as unavailable.
 const int releaseDocumentMaxBytes = 256 * 1024;
 
+/// Seconds between two scheduled update checks of one plugin: one day
+/// (plugin-management spec, "Updates for plugins installed from a link"; design
+/// D14). A check the user starts by hand ignores it.
+const int updateCheckIntervalSeconds = 24 * 60 * 60;
+
+/// Longest `ETag` or `Last-Modified` value kept to make the next update
+/// check conditional. A longer value is dropped and the next check is
+/// unconditional.
+const int updateValidatorMaxChars = 256;
+
 /// Most entries a package archive may list. A valid package has at most 4
 /// (manifest, bundle, icon, signature); a few more are parsed so the error
 /// can name the unexpected entry, and anything beyond this is refused before
