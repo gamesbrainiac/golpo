@@ -107,6 +107,13 @@ abstract interface class ProgressStore {
   /// Clears the finished flag and restores the position before finish.
   Future<void> markUnfinished(String bookId);
 
+  /// Resets [bookId] to "not started" in one transaction: position 0, not
+  /// finished, no position before finish, no last-played or last-pause time
+  /// (so the book leaves the continue card and reads as never played). The
+  /// per-book speed and the book's bookmarks are kept. Pending positions are
+  /// flushed first, then overwritten.
+  Future<void> resetProgress(String bookId);
+
   /// Records that playback paused now (also flushes the position).
   Future<void> recordPause(String bookId);
 

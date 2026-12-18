@@ -13,6 +13,15 @@ const rowReviewKey = ValueKey('row-action-review');
 /// Key of the "Find details online" entry (an enabled metadata plugin exists).
 const rowFindKey = ValueKey('row-action-find');
 
+/// Key of the "Mark finished" entry of a book that is not finished.
+const rowMarkFinishedKey = ValueKey('row-action-mark-finished');
+
+/// Key of the "Mark unfinished" entry of a finished book.
+const rowMarkUnfinishedKey = ValueKey('row-action-mark-unfinished');
+
+/// Key of the "Reset progress" entry of a book.
+const rowResetKey = ValueKey('row-action-reset');
+
 /// Key of the Delete entry of the actions menu.
 const rowDeleteKey = ValueKey('row-action-delete');
 
@@ -40,6 +49,9 @@ class RowWithActions extends StatelessWidget {
     this.onLocate,
     this.onReview,
     this.onFind,
+    this.onMarkFinished,
+    this.onMarkUnfinished,
+    this.onReset,
     required this.child,
   });
 
@@ -62,6 +74,16 @@ class RowWithActions extends StatelessWidget {
 
   /// Called when "Find details online" is chosen; hidden when null.
   final VoidCallback? onFind;
+
+  /// Called when "Mark finished" is chosen; hidden when null.
+  final VoidCallback? onMarkFinished;
+
+  /// Called when "Mark unfinished" is chosen; hidden when null.
+  final VoidCallback? onMarkUnfinished;
+
+  /// Called when "Reset progress" is chosen (it confirms first); hidden when
+  /// null.
+  final VoidCallback? onReset;
 
   /// The row.
   final Widget child;
@@ -99,6 +121,27 @@ class RowWithActions extends StatelessWidget {
                 onTap: onFind!,
                 label: 'Find details online for $title',
                 text: 'Find details online',
+              ),
+            if (onMarkFinished != null)
+              _item(
+                key: rowMarkFinishedKey,
+                onTap: onMarkFinished!,
+                label: 'Mark $title finished',
+                text: 'Mark finished',
+              ),
+            if (onMarkUnfinished != null)
+              _item(
+                key: rowMarkUnfinishedKey,
+                onTap: onMarkUnfinished!,
+                label: 'Mark $title unfinished',
+                text: 'Mark unfinished',
+              ),
+            if (onReset != null)
+              _item(
+                key: rowResetKey,
+                onTap: onReset!,
+                label: 'Reset progress of $title',
+                text: 'Reset progress',
               ),
             if (onLocate != null) ...[
               _item(

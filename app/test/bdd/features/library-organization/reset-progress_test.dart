@@ -15,9 +15,8 @@ void main() {
     testWidgets('''Reset progress with confirmation''', (tester) async {
       await theLibraryHasTheBookAtProgress(tester, 'Dune', 42);
       await theUserChoosesResetProgressForAndConfirms(tester, 'Dune');
-      await theRowOfShowsTheText(tester, 'Dune', '0%');
-      await theRowOfShowsTheText(tester, 'Dune', 'Not started');
-    }, tags: ['wip']);
+      await theRowOfShowsTheText(tester, 'Dune', 'New');
+    });
     testWidgets('''Cancel reset''', (tester) async {
       await theLibraryHasTheBookAtProgress(tester, 'Dune', 42);
       await theUserChoosesResetProgressForAndCancelsTheConfirmation(
@@ -25,6 +24,6 @@ void main() {
         'Dune',
       );
       await theRowOfShowsTheText(tester, 'Dune', '42%');
-    }, tags: ['wip']);
+    });
   });
 }

@@ -232,6 +232,46 @@ void main() {
     );
   });
 
+  group('resetProgress', () {
+    test(
+      'clears position, finished flag and play times, keeps speed',
+      () async {
+        final id = await book('A');
+        await store.setPosition(id, 600000);
+        await store.setSpeed(id, 1.5);
+        await store.recordPlayed(id);
+        await store.recordPause(id);
+        await store.markFinished(id);
+
+        await store.resetProgress(id);
+
+        final p = (await store.getProgress(id))!;
+        expect(p.positionMs, 0);
+        expect(p.finished, isFalse);
+        expect(p.positionBeforeFinishMs, isNull);
+        expect(p.lastPlayedAt, isNull);
+        expect(p.lastPauseAt, isNull);
+        expect(p.speed, 1.5);
+        expect(await store.lastPlayedBook(), isNull);
+      },
+    );
+
+    test('discards a pending position write', () async {
+      final id = await book('A');
+      await store.setPosition(id, 5000);
+      await store.resetProgress(id);
+      await store.flush();
+      expect((await store.getProgress(id))!.positionMs, 0);
+    });
+
+    test('an unknown book is not found', () async {
+      await expectLater(
+        store.resetProgress('nope'),
+        throwsA(isA<LibraryException>()),
+      );
+    });
+  });
+
   group('finished', () {
     test('finish remembers the position and unfinish restores it', () async {
       final id = await book('A');

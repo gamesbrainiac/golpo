@@ -253,4 +253,48 @@ void registerLibraryProgressSteps(StepRegistry registry) {
       await w.dispose();
     }
   });
+
+  // LIB-310: mark finished from the library.
+  registry
+    ..define('the library holds the book {string} at {int}% progress', (
+      ctx,
+      args,
+    ) async {
+      final w = LibraryWorld.of(ctx);
+      final id = await _createBook(w, args[0]! as String, 2 * _hourMs);
+      w.memo['book:${args[0]}'] = id;
+      w.memo['duration'] = 2 * _hourMs;
+      await w.store.setPosition(id, 2 * _hourMs * (args[1]! as int) ~/ 100);
+      await w.store.flush();
+    })
+    ..define('the user marks the book {string} finished', (ctx, args) async {
+      final w = LibraryWorld.of(ctx);
+      await w.store.markFinished(w.memo['book:${args[0]}']! as String);
+    })
+    ..define('the book {string} shows {int}% progress', (ctx, args) async {
+      final w = LibraryWorld.of(ctx);
+      final progress = await w.store.getProgress(
+        w.memo['book:${args[0]}']! as String,
+      );
+      expect(
+        (progress!.fraction(w.memo['duration']! as int) * 100).round(),
+        args[1],
+      );
+    })
+    ..define('the book {string} is listed under the {string} filter', (
+      ctx,
+      args,
+    ) async {
+      final w = LibraryWorld.of(ctx);
+      try {
+        // The Finished filter lists the books whose stored flag is set.
+        expect(args[1], 'Finished');
+        final progress = await w.store.getProgress(
+          w.memo['book:${args[0]}']! as String,
+        );
+        expect(progress!.finished, isTrue);
+      } finally {
+        await w.dispose();
+      }
+    });
 }

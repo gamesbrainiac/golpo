@@ -8,6 +8,7 @@ import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/open_book.dart';
+import 'package:golpo/features/library/progress_actions.dart';
 import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
@@ -190,8 +191,31 @@ class LibraryRow extends ConsumerWidget {
         final details =
             ref.watch(detailsActionsProvider(book.id)).value ??
             DetailsActions.none;
+        final isFinished =
+            ref.watch(bookRowProvider(book)).value is BookFinished;
         return RowWithActions(
           title: book.title,
+          onMarkFinished: isFinished
+              ? null
+              : () => unawaited(
+                  changeProgress(
+                    context,
+                    ref,
+                    book,
+                    ProgressChange.markFinished,
+                  ),
+                ),
+          onMarkUnfinished: isFinished
+              ? () => unawaited(
+                  changeProgress(
+                    context,
+                    ref,
+                    book,
+                    ProgressChange.markUnfinished,
+                  ),
+                )
+              : null,
+          onReset: () => unawaited(confirmAndResetProgress(context, ref, book)),
           onEdit: () => unawaited(showEditItemScreen(context, book)),
           onReview: details.review
               ? () => unawaited(

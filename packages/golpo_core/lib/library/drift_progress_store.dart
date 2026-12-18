@@ -162,6 +162,25 @@ class DriftProgressStore implements ProgressStore {
   }
 
   @override
+  Future<void> resetProgress(String bookId) async {
+    await flush();
+    await _db.transaction(() async {
+      await _requireBook(bookId);
+      await _ensureRow(bookId);
+      await _update(
+        bookId,
+        const ProgressCompanion(
+          positionMs: Value(0),
+          finished: Value(false),
+          positionBeforeFinishMs: Value(null),
+          lastPauseAt: Value(null),
+          lastPlayedAt: Value(null),
+        ),
+      );
+    });
+  }
+
+  @override
   Future<void> recordPause(String bookId) async {
     await flush();
     await _setField(
