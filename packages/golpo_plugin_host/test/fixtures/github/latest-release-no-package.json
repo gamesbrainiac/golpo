@@ -1,0 +1,14 @@
+{
+  "id": 1002,
+  "tag_name": "v2.0.0",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+    {
+      "id": 5010,
+      "name": "app.zip",
+      "state": "uploaded",
+      "browser_download_url": "https://cdn.example.org/acme/store-plugin/v2.0.0/app.zip"
+    }
+  ]
+}

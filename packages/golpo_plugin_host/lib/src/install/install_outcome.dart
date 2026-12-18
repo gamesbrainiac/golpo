@@ -10,6 +10,7 @@ import 'installed_plugins.dart';
 import 'package_fetch.dart';
 import 'permission_diff.dart';
 import 'publisher_keys.dart';
+import 'repo_resolver.dart';
 
 /// Spec text for a package that fails integrity or signature checks
 /// (plugin-management spec, "Invalid package file").
@@ -117,6 +118,24 @@ final class PackageDownloadRefused extends InstallRefused {
 
   @override
   String toString() => 'PackageDownloadRefused(${failure.name})';
+}
+
+/// The repository lookup of a repository address gave no package (task
+/// 5.16): the latest release has none, or the lookup is unavailable (the
+/// user is offered Retry then). Nothing was staged.
+final class RepositoryLookupRefused extends InstallRefused {
+  const RepositoryLookupRefused(this.failure);
+
+  final RepositoryLookupFailure failure;
+
+  /// Whether Retry is offered.
+  bool get canRetry => failure.canRetry;
+
+  @override
+  String get userMessage => failure.userMessage;
+
+  @override
+  String toString() => 'RepositoryLookupRefused(${failure.name})';
 }
 
 /// The package failed layout, manifest, hash or signature validation.

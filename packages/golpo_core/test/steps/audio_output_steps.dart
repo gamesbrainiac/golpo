@@ -235,6 +235,52 @@ void registerAudioOutputSteps(StepRegistry registry) {
 
   registerSwitchingAndRouteChangeSteps(registry);
 
+  // Remember the last output: the last Cast speaker (PLY-708).
+  registry
+    ..given('the user last cast to {string}', (ctx, args) async {
+      final name = args[0]! as String;
+      ctx['lastCast'] = LastOutputMemory()
+        ..remember(
+          OutputChoice(
+            id: '${OutputCoordinator.remotePrefix}${name.toLowerCase()}',
+            route: OutputRoute(kind: OutputKind.cast, name: name),
+            isCurrent: true,
+          ),
+        );
+    })
+    ..when('the picker opens and {string} is available', (ctx, args) async {
+      final name = args[0]! as String;
+      final network = SimulatedCastNetwork()
+        ..bringOnline(const RemoteDevice(id: 'den', name: 'Den'))
+        ..bringOnline(RemoteDevice(id: name.toLowerCase(), name: name));
+      final client = FakeCastClient(network: network);
+      final coordinator = DefaultOutputCoordinator(
+        platform: OutputPlatform.android,
+        local: FakeLocalOutputPort(const [
+          LocalOutput(
+            id: 'speaker',
+            route: OutputRoute.phoneSpeaker,
+            isCurrent: true,
+          ),
+        ]),
+        remote: client,
+        memory: ctx['lastCast'] as LastOutputMemory?,
+      );
+      ctx['coordinator'] = coordinator;
+      await coordinator.start();
+      await CastDiscoveryController(
+        client: client,
+        permission: FakeNearbyDevicesPermissionPort(),
+      ).open();
+      await Future<void>.delayed(Duration.zero);
+    })
+    ..then('it is listed first among Cast devices', (ctx, args) {
+      final casts = (ctx['coordinator']! as OutputCoordinator).choices.where(
+        (c) => c.kind == OutputKind.cast,
+      );
+      expect(casts.map((c) => c.route.name), ['Kitchen', 'Den']);
+    });
+
   for (final text in [
     // Output indicator in the system media controls.
     'iOS and audio plays on a Bluetooth device',
@@ -302,9 +348,6 @@ void registerAudioOutputSteps(StepRegistry registry) {
     'no boost is applied, the setting stays on and the picker notes "Boost unavailable on this output"',
     'volume boost is on and an AirPlay speaker is current',
     'boost is applied',
-    'the user last cast to "Kitchen"',
-    'the picker opens and "Kitchen" is available',
-    'it is listed first among Cast devices',
     'the last session was on "Kitchen"',
     'the app is launched',
     'playback starts on the phone route',

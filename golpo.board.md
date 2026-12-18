@@ -330,6 +330,7 @@ agents:
   lib-213: { model: sonnet, role: builder }
   ply-708: { model: sonnet, role: builder }
   plg-516: { model: sonnet, role: builder }
+  plg-517: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4053,24 +4054,27 @@ Log:
 - 2026-12-17T14:13:41Z ply-707: done
 
 ### PLY-708 Implement Cast discovery on Android with `play-services-cast-framework` through the Dart `CastClient` platform channel and list devices in the picker
-status: doing
+status: done
 agent: ply-708
-lease: 2026-12-18T19:08:37Z
 depends: PLY-704, PLY-702
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-18T18:23:37Z
+updated: 2026-12-18T18:49:29Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (discovery scenarios with the fake client and the simulated receiver; not verified on Cast hardware)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags audio-output` passes (discovery scenarios with the fake client and the simulated receiver; not verified on Cast hardware)
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T18:20:38Z ply-708: claimed
 - 2026-12-18T18:23:37Z ply-708: heartbeat
+- 2026-12-18T18:49:29Z ply-708: checked acceptance item 1
+- 2026-12-18T18:49:29Z ply-708: checked acceptance item 2
+- 2026-12-18T18:49:29Z ply-708: Cast discovery on Android (CastClient channel, play-services-cast-framework 22.3.1), picker rows, last-cast-first; make check green
+- 2026-12-18T18:49:29Z ply-708: done
 
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
 status: backlog
@@ -6242,37 +6246,47 @@ Log:
 - 2026-12-18T18:21:53Z plg-515: done
 
 ### PLG-516 Implement the GitHub repository resolver: address recognition, latest-release lookup, `.golpo` asset filtering, multiple-asset choice data, and offline and rate-limit mapping
-status: doing
+status: done
 agent: plg-516
-lease: 2026-12-18T19:13:55Z
 depends: PLG-515
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T18:28:55Z
+updated: 2026-12-18T18:49:09Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/repo_resolver_test.dart passes against recorded API fixtures
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/repo_resolver_test.dart passes against recorded API fixtures
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T18:23:07Z plg-516: claimed
 - 2026-12-18T18:28:55Z plg-516: heartbeat
+- 2026-12-18T18:49:08Z plg-516: checked acceptance item 1
+- 2026-12-18T18:49:08Z plg-516: checked acceptance item 2
+- 2026-12-18T18:49:08Z plg-516: repository resolver done in fe45c46; 5 scenarios green; app wiring left to 6.13
+- 2026-12-18T18:49:09Z plg-516: done
 
 ### PLG-517 Store the update source and per-plugin update-check flag in `plugin_installs` with a migration, and record it for bundled, repository, URL and file installs
-status: backlog
+status: doing
+agent: plg-517
+lease: 2026-12-18T19:31:53Z
 depends: PLG-504
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T18:46:53Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.17. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/update_source_test.dart passes including the migration fixture
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T18:44:05Z plg-517: claimed
+- 2026-12-18T18:46:53Z plg-517: heartbeat
 
 ### PLG-518 Implement update checks for repository and URL sources: daily throttle, Wi-Fi rule, conditional requests, version comparison, never auto-install, and reuse of key pinning, downgrade refusal and permission diff
 status: backlog

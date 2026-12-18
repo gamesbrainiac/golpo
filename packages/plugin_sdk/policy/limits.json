@@ -127,6 +127,7 @@
       "maxSignatureBytes": 16384,
       "maxArchiveBytes": 5308416,
       "packageMaxRedirects": 5,
+      "releaseDocumentMaxBytes": 262144,
       "maxArchiveEntries": 16,
       "maxEntryNameBytes": 255,
       "maxPackageFileNameLength": 100,

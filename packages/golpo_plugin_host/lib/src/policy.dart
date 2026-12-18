@@ -596,6 +596,11 @@ const int maxArchiveBytes = maxPackageBytes + 64 * 1024;
 /// every other source.
 const int packageMaxRedirects = 5;
 
+/// Largest repository release document the resolver reads: 256 KB (design
+/// D14). A release lists its assets with a few hundred bytes each; a larger
+/// answer is not read and the lookup counts as unavailable.
+const int releaseDocumentMaxBytes = 256 * 1024;
+
 /// Most entries a package archive may list. A valid package has at most 4
 /// (manifest, bundle, icon, signature); a few more are parsed so the error
 /// can name the unexpected entry, and anything beyond this is refused before
