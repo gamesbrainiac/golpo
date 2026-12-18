@@ -44,6 +44,24 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Open with Golpo and the share sheet (LIB-213, add-library design
+                 L9). Audio only, a filter with a type and no scheme matches `content:` and `file:` URIs, and the
+                 activity passes on only `content:` ones: the sender grants a
+                 temporary read permission, Golpo copies the file once through
+                 the documents channel and asks for no storage permission.
+                 `.golpo` plugin packages are a separate filter (plugin install). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:mimeType="audio/*"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="audio/*"/>
+            </intent-filter>
         </activity>
         <!-- Plugin sign-in callback (add-plugin-runtime design D7, PLG-408):
              a Custom Tab returns to this activity on the flavour's own scheme

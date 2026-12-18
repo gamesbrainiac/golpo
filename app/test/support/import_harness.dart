@@ -14,6 +14,9 @@ import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/platform/documents/document_access_provider.dart';
+import 'package:golpo/platform/incoming_files/fake_incoming_files.dart';
+import 'package:golpo/platform/incoming_files/incoming_files.dart';
+import 'package:golpo/platform/incoming_files/incoming_files_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library/testing.dart' show FakeDocumentAccess;
 import 'package:path/path.dart' as p;
@@ -201,11 +204,39 @@ class ImportTestRig {
   /// The platform documents under the app: linked picks are granted here.
   final documents = FakeDocumentAccess();
 
+  /// What other apps share with the app (the launching intent and shares
+  /// into the running app).
+  final incoming = FakeIncomingFiles();
+
+  /// Makes the file [name] available as a document another app can share:
+  /// the sender's temporary permission is not a persisted grant. Audio gets
+  /// the fixture of its format, anything else some text. Returns the share.
+  IncomingFile shareable(String name) {
+    final uri = 'content://shared/$name';
+    final extension = p.extension(name).replaceFirst('.', '');
+    final format = AudioFormat.fromExtension(name);
+    final bytes = format == null
+        ? Uint8List.fromList('not audio'.codeUnits)
+        : File(fixturePath('untagged.$extension')).readAsBytesSync();
+    final mime = format == null ? 'application/pdf' : 'audio/$extension';
+    documents
+      ..addDocument(
+        uri,
+        displayName: name,
+        sizeBytes: bytes.length,
+        mimeType: mime,
+        bytes: bytes,
+      )
+      ..grantTemporarily(uri);
+    return IncomingFile(uri: uri, mimeType: mime);
+  }
+
   /// Overrides to pass to `pumpGolpoApp`: the fake picker, the fake documents
   /// and a real storage directory under the importer.
   List<Override> get overrides => [
     filePickerGatewayProvider.overrideWithValue(picker),
     documentAccessProvider.overrideWithValue(documents),
+    incomingFilesProvider.overrideWithValue(incoming),
   ];
 
   /// [overrides] plus an importer that hands imports to [scripted] when it is
@@ -219,6 +250,7 @@ class ImportTestRig {
         repository: await ref.watch(libraryRepositoryProvider.future),
         storageRoot: await ref.watch(storageRootProvider.future),
         duplicateResolver: ref.read(duplicateResolverProvider),
+        documentAccess: documents,
       );
       final resolver = ref.read(duplicateResolverProvider);
       return SwitchableImporter(real, () => scripted?..bind(resolver));

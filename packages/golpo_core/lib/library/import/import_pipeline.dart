@@ -361,7 +361,7 @@ class ImportPipeline {
     // its folder too, so the folder importer decides about it (design L8).
     final grants = {
       for (final l in request.linkedSources)
-        if (l.grantUri == l.documentUri) l.grantUri,
+        if (!l.copyOnce && l.grantUri == l.documentUri) l.grantUri,
     };
     for (final grant in grants.difference(referenced)) {
       try {
@@ -390,7 +390,7 @@ class ImportPipeline {
       for (final r in requests)
         if (r.isLinked)
           for (final l in r.linkedSources)
-            if (l.grantUri == l.documentUri) l.grantUri,
+            if (!l.copyOnce && l.grantUri == l.documentUri) l.grantUri,
     ];
     if (candidates.isEmpty) return const {};
     try {
@@ -826,6 +826,23 @@ final class _ImportRun {
       final error = stat.error;
       if (error != null) {
         failures.add(_fromDocument(error, uri, name));
+        continue;
+      }
+      if (source.copyOnce) {
+        // Shared or opened with Golpo: never linked. Copied once from the
+        // provider's stream; the header is checked on the copy.
+        valid.add(
+          ImportSourceFile(
+            index: i,
+            path: uri,
+            fileName: name,
+            format: format,
+            sizeBytes: stat.sizeBytes ?? 0,
+            link: source,
+            modifiedAtMs: stat.lastModifiedMs ?? source.modifiedAtMs,
+            copyFromDocument: true,
+          ),
+        );
         continue;
       }
       final (ImportFailure?, int) checked;
@@ -1305,7 +1322,9 @@ final class _ImportRun {
           sizeBytes: total,
         ),
       );
-      if (file.copyFromDocument) names.add(file.fileName);
+      if (file.copyFromDocument && file.link?.copyOnce != true) {
+        names.add(file.fileName);
+      }
     }
     files = copiedFiles;
     copiedFromDocuments = names;

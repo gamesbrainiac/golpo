@@ -23,24 +23,24 @@ void main() {
       await anotherAppSharesTheFileToGolpo(tester, 'chapter.m4a');
       await theAppOpens(tester);
       await aBookTitledAppearsInTheLibrary(tester, 'chapter');
-    }, tags: ['wip']);
+    });
     testWidgets('''Share while the app is already running''', (tester) async {
       await theAppIsRunning(tester);
       await theBookListIsOnScreen(tester);
       await anotherAppSharesTheFileToGolpo(tester, 'chapter.m4a');
       await aBookTitledAppearsInTheLibrary(tester, 'chapter');
       await theCurrentTabIsUnchanged(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Shared file is copied''', (tester) async {
       await theAppIsRunning(tester);
       await anotherAppSharesTheFileToGolpo(tester, 'chapter.m4a');
       await theAudioOfTheBookIsACopyInGolposStorage(tester, 'chapter');
-    }, tags: ['wip']);
+    });
     testWidgets('''Shared file of unsupported type''', (tester) async {
       await theAppIsRunning(tester);
       await anotherAppSharesTheFileToGolpo(tester, 'notes.pdf');
       await theLibraryIsUnchanged(tester);
       await iSeeTheMessage(tester, 'This format is not supported');
-    }, tags: ['wip']);
+    });
   });
 }

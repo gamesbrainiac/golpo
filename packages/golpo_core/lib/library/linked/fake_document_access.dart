@@ -98,9 +98,17 @@ class FakeDocumentAccess implements DocumentAccess, GrantLimitSource {
   /// Seeds a grant without existence checks (as a picker would have).
   void seedGrant(String uri) => _grant(uri);
 
+  final Set<String> _temporary = {};
+
+  /// A sender's temporary read permission (a share or open-in): [uri] can be
+  /// read but is never in [persistedGrants], so no sweep or release touches
+  /// it.
+  void grantTemporarily(String uri) => _temporary.add(uri);
+
   bool _covered(String uri) {
     final doc = _docs[uri];
-    return _grants.any((g) => g.uri == uri || g.uri == doc?.parentTree);
+    return _temporary.contains(uri) ||
+        _grants.any((g) => g.uri == uri || g.uri == doc?.parentTree);
   }
 
   void _grant(String uri) {

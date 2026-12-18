@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -151,28 +152,31 @@ class DocumentsChannel private constructor(context: Context) :
         }
     }
 
-    private val columns = arrayOf(
-        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-        DocumentsContract.Document.COLUMN_SIZE,
-        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
-        DocumentsContract.Document.COLUMN_FLAGS,
-        DocumentsContract.Document.COLUMN_MIME_TYPE,
-    )
-
     private fun stat(raw: String): Map<String, Any?> {
         return try {
             val uri = queryable(Uri.parse(raw))
-            val cursor = resolver.query(uri, columns, null, null, null)
+            // Every column: a provider that knows fewer answers fewer.
+            val cursor = resolver.query(uri, null, null, null, null)
                 ?: return failed(raw, "notFound", "No provider answer")
             cursor.use {
                 if (!it.moveToFirst()) return failed(raw, "notFound", "Document is gone")
+                // A document of a documents provider answers every column; a
+                // file another app shared (a FileProvider or the media store)
+                // answers the name and size only, so each column is optional.
+                fun text(name: String): String? =
+                    it.getColumnIndex(name).let { i -> if (i < 0 || it.isNull(i)) null else it.getString(i) }
+                fun number(name: String): Long? =
+                    it.getColumnIndex(name).let { i -> if (i < 0 || it.isNull(i)) null else it.getLong(i) }
                 mapOf(
                     "uri" to raw,
-                    "displayName" to it.getString(0),
-                    "size" to if (it.isNull(1)) null else it.getLong(1),
-                    "lastModified" to if (it.isNull(2)) null else it.getLong(2),
-                    "flags" to it.getInt(3),
-                    "mimeType" to it.getString(4),
+                    "displayName" to (text(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                        ?: text(OpenableColumns.DISPLAY_NAME)),
+                    "size" to (number(DocumentsContract.Document.COLUMN_SIZE)
+                        ?: number(OpenableColumns.SIZE)),
+                    "lastModified" to number(DocumentsContract.Document.COLUMN_LAST_MODIFIED),
+                    "flags" to (number(DocumentsContract.Document.COLUMN_FLAGS)?.toInt() ?: 0),
+                    "mimeType" to (text(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                        ?: resolver.getType(uri)),
                 )
             }
         } catch (e: Exception) {
