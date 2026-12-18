@@ -80,3 +80,6 @@ venv/
 ._*
 .claude/worktrees/
 golpo.board.md.lock
+
+# Golden-test failure output (never commit)
+**/test/**/failures/
