@@ -327,6 +327,7 @@ agents:
   plg-514: { model: sonnet, role: builder }
   plg-618: { model: sonnet, role: builder }
   plg-515: { model: opus, role: builder }
+  lib-213: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2157,12 +2158,14 @@ Log:
 - 2026-12-09T22:42:45Z lib-212: done
 
 ### LIB-213 Add iOS document types and Android intent filters with `app/lib/platform/incoming_files/` share and open-in handling
-status: backlog
+status: doing
+agent: lib-213
+lease: 2026-12-18T18:47:21Z
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-15T22:40:51Z
+updated: 2026-12-18T18:02:21Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -2172,6 +2175,7 @@ Acceptance:
 
 Log:
 - 2026-12-15T22:40:51Z lib-plan: Changed by owner decision 2026-12-15 (design L9): shared and open-in files are still copied, once, straight from the shared URI's descriptor into Books/; new scenario 'Shared file is copied' tagged @wip @LIB-213
+- 2026-12-18T18:02:21Z lib-213: claimed
 
 ### LIB-214 Implement the watcher for the iOS Documents folder and the Android user-chosen folder with launch scan, foreground polling and size-stability check
 status: backlog
@@ -4069,26 +4073,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
-status: doing
+status: done
 agent: ply-710
-lease: 2026-12-18T18:46:08Z
 depends: PLY-702, PLY-719
 group: add-playback
 priority: low
 tags: model:opus, audio output
-updated: 2026-12-18T18:01:08Z
+updated: 2026-12-18T18:09:44Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.10. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/playback/output/local_file_server_test.dart` covers range, bad token, wrong client, expiry and Wi-Fi loss
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/playback/output/local_file_server_test.dart` covers range, bad token, wrong client, expiry and Wi-Fi loss
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T17:37:31Z ply-710: claimed
 - 2026-12-18T17:45:27Z ply-710: heartbeat
 - 2026-12-18T17:51:23Z ply-710: heartbeat
 - 2026-12-18T18:01:08Z ply-710: heartbeat
+- 2026-12-18T18:09:43Z ply-710: checked acceptance item 1
+- 2026-12-18T18:09:43Z ply-710: checked acceptance item 2
+- 2026-12-18T18:09:43Z ply-710: LocalFileServer + DecryptingSource + format check, 49 unit tests, 2 BDD scenarios green; commit bd5d6fe
+- 2026-12-18T18:09:44Z ply-710: done
 
 ### PLY-711 Connect the file server to Cast loading and handle the phone leaving Wi-Fi and unsupported formats
 status: backlog
@@ -6200,12 +6207,12 @@ Log:
 ### PLG-515 Implement the package fetcher with manual redirect following (max 5), per-hop HTTPS and private-address checks and the streamed size budget
 status: doing
 agent: plg-515
-lease: 2026-12-18T18:39:49Z
+lease: 2026-12-18T18:51:30Z
 depends: PLG-514, PLG-504, PLG-303
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-18T17:54:49Z
+updated: 2026-12-18T18:06:30Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.15. Model tier: opus.
 
@@ -6215,6 +6222,8 @@ Acceptance:
 
 Log:
 - 2026-12-18T17:54:49Z plg-515: claimed
+- 2026-12-18T18:04:07Z plg-515: heartbeat
+- 2026-12-18T18:06:30Z plg-515: heartbeat
 
 ### PLG-516 Implement the GitHub repository resolver: address recognition, latest-release lookup, `.golpo` asset filtering, multiple-asset choice data, and offline and rate-limit mapping
 status: backlog
