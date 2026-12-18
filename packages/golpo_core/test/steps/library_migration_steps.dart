@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library/db/migrations/m0002_linked_files.dart';
+import 'package:golpo_core/library/db/migrations/m0003_author_search.dart';
 import 'package:test/test.dart';
 
 import '../fixtures/db/v0_fixture.dart';
@@ -47,8 +48,8 @@ void registerLibraryMigrationSteps(StepRegistry registry) {
     // The new version knows the step from the previous schema.
     w.outcome = await testRunner(
       migrations: LibraryMigrations(
-        targetVersion: 2,
-        steps: [v0ToV1Step, m0002LinkedFiles],
+        targetVersion: 3,
+        steps: [v0ToV1Step, m0002LinkedFiles, m0003AuthorSearch],
       ),
     ).prepare(w.path);
   });
