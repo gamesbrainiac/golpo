@@ -38,7 +38,6 @@ import '../support/package_signer.dart';
 
 const _releaseServerSteps = <String>[
   'a package reached from the repository address {string}',
-  'a plugin installed from a package file',
   'a plugin installed from the repository {string} at version {string}',
   'a signed plugin installed from the repository {string} at version {string}',
   'an unsigned plugin installed from the repository {string} at version {string}',
@@ -50,12 +49,9 @@ const _releaseServerSteps = <String>[
   "the fake release server's latest release of that repository contains version {string}",
   'the full consent request is shown again with the warning {string}',
   'the host checks that plugin for updates',
-  'the host looks up the update source of that plugin',
   'the host runs its update checks',
   'the installed version is still {string}',
-  'the plugin has no update source',
   'the plugin is reported as having an update available',
-  'the plugin states that updates must be installed by hand',
   'the risk tick is required',
   'the user taps Update',
   'the user turns off {string} for that plugin',

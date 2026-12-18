@@ -187,7 +187,7 @@ void main() {
     final steps = pluginLibraryFeature().steps;
     expect(pluginBookMetadataVersion, 13);
     expect(pluginBookMetadataStepName, 'plugin_m0013_book_metadata');
-    expect(steps, hasLength(13));
+    expect(steps, hasLength(14));
     expect(steps[12].toVersion, 13);
     expect(steps[12].name, pluginBookMetadataStepName);
     expect(pluginLibraryFeature().bookTables, {

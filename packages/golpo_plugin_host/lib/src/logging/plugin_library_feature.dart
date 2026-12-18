@@ -12,7 +12,8 @@ import '../gateway/credit_ledger.dart'
 import '../gateway/library_account_cache.dart'
     show createPluginAccountCacheTableSql, pluginAccountCacheVersion;
 import '../install/bundled_plugins.dart' show createBundledSeededTableSql;
-import '../install/installed_plugins.dart' show createPluginInstallsTableSql;
+import '../install/installed_plugins.dart'
+    show addUpdateChecksColumnSql, createPluginInstallsTableSql;
 import '../runtime/library_suspension_store.dart'
     show createPluginSuspensionsTableSql, pluginSuspensionsVersion;
 import '../services/library_plugin_settings_store.dart'
@@ -93,6 +94,13 @@ const String pluginAccountCacheStepName = 'plugin_m0012_account_cache';
 /// what import-time enrichment found for each book (`BookEnrichmentService`).
 const String pluginBookMetadataStepName = 'plugin_m0013_book_metadata';
 
+/// Name of the step that adds `update_checks` to `plugin_installs` (feature
+/// version 14), the per-plugin "Check for updates" flag (task 5.17).
+const String pluginUpdateChecksStepName = 'plugin_m0014_update_checks';
+
+/// The feature version whose step adds the update-check flag.
+const int pluginUpdateChecksVersion = 14;
+
 /// The plugin host's library feature. Register it before opening the library
 /// database:
 ///
@@ -113,7 +121,8 @@ const String pluginBookMetadataStepName = 'plugin_m0013_book_metadata';
 /// (`BundledSeedStore`); version 8 adds the `revoked_*` lock columns to
 /// `plugin_installs` (`PluginLockStore`); version 9 creates
 /// `plugin_credit_ledger` and `plugin_credit_alerts` for the credit ledger
-/// (`LibraryCreditLedgerStore`). Later plugin
+/// (`LibraryCreditLedgerStore`); version 14 adds `plugin_installs.update_checks`
+/// (`InstalledPluginStore.setUpdateChecks`). Later plugin
 /// tables
 /// (`plugin_settings`,
 /// ...) join this feature as further versions, never as a second feature,
@@ -263,6 +272,11 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
       toVersion: pluginBookMetadataVersion,
       name: pluginBookMetadataStepName,
       apply: (db) => db.execute(createPluginBookMetadataTableSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginUpdateChecksVersion,
+      name: pluginUpdateChecksStepName,
+      apply: (db) => db.execute(addUpdateChecksColumnSql),
     ),
   ],
 );

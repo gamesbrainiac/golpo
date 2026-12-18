@@ -26,6 +26,7 @@ import 'secure_storage_steps.dart';
 import 'settings_log_steps.dart';
 import 'storage_steps.dart';
 import 'texts_steps.dart';
+import 'update_source_steps.dart';
 
 /// Builds the registry used to run this package's `@domain` features.
 StepRegistry buildHostDomainRegistry() {
@@ -49,5 +50,6 @@ StepRegistry buildHostDomainRegistry() {
   registerSettingsLogSteps(registry);
   registerStorageSteps(registry);
   registerTextsSteps(registry);
+  registerUpdateSourceSteps(registry);
   return registry;
 }
