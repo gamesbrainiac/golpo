@@ -11,6 +11,13 @@
 /// (what is left under the installer's `staging/` and `plugins/`, read by
 /// "nothing is staged").
 ///
+/// The repository steps are real (task PLG-516): the fake server serves a
+/// GitHub-style latest release, the real [RepositoryResolver] looks it up,
+/// and one asset goes through the real installer with a
+/// [RepositoryPackageSource]. A lookup that gives no package is recorded as
+/// a [RepositoryLookupRefused] outcome; several assets are recorded as
+/// `repoRelease` and nothing is downloaded.
+///
 /// Every other phrase throws [UnimplementedError] until the task named on
 /// its scenario (PLG-516, PLG-517, PLG-518, PLG-519, PLG-613) makes it real.
 /// Existing steps ("nothing is staged", ...) are reused, not redefined.
@@ -30,7 +37,6 @@ import '../support/fake_release_server.dart';
 import '../support/package_signer.dart';
 
 const _releaseServerSteps = <String>[
-  'Retry is offered',
   'a package reached from the repository address {string}',
   'a plugin installed from a package file',
   'a plugin installed from the repository {string} at version {string}',
@@ -38,32 +44,19 @@ const _releaseServerSteps = <String>[
   'an unsigned plugin installed from the repository {string} at version {string}',
   'it states that Golpo will contact {string} to look for updates',
   "no request is made to the plugin's update source",
-  'nothing is downloaded until the user chooses one',
   'the consent request is built for the install',
-  'the consent screen names the repository {string} and the release version {string}',
-  'the fake release server answers {string} with a web page',
-  'the fake release server has the repository {string} whose latest release {string} has one {string} asset',
-  'the fake release server has the repository {string} whose latest release {string} has the {string} assets {string} and {string}',
-  'the fake release server has the repository {string} with no release',
-  'the fake release server limits requests to the repository {string}',
   "the fake release server's latest release is signed by a different publisher key without a valid rotation statement",
   "the fake release server's latest release of that repository adds the network domain {string}",
   "the fake release server's latest release of that repository contains version {string}",
   'the full consent request is shown again with the warning {string}',
   'the host checks that plugin for updates',
-  'the host downloads and validates that asset',
-  'the host explains which kinds of link it accepts',
-  'the host lists the packages {string} and {string} by file name',
   'the host looks up the update source of that plugin',
   'the host runs its update checks',
-  'the host says the repository could not be checked right now',
   'the installed version is still {string}',
   'the plugin has no update source',
   'the plugin is reported as having an update available',
   'the plugin states that updates must be installed by hand',
   'the risk tick is required',
-  'the user installs from the link {string}',
-  'the user installs from the repository address {string}',
   'the user taps Update',
   'the user turns off {string} for that plugin',
 ];
@@ -77,6 +70,7 @@ void registerReleaseServerSteps(StepRegistry registry) {
     });
   }
   _registerPackageDownloadSteps(registry);
+  _registerRepositorySteps(registry);
 }
 
 /// The fixture package the download scenarios serve (unsigned, so the
@@ -253,7 +247,10 @@ Future<void> _installFromUrl(
   ScenarioContext ctx,
   FakeReleaseServer server,
   String url,
-) async {
+) => _installFrom(ctx, UrlPackageSource(url, fetcher: server.fetcher()));
+
+/// Installs [source] through the real installer, recording the outcome.
+Future<void> _installFrom(ScenarioContext ctx, InstallSource source) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final scratch = Directory.systemTemp.createTempSync('golpo_bdd_url_');
   addTearDown(() => scratch.deleteSync(recursive: true));
@@ -276,7 +273,7 @@ Future<void> _installFromUrl(
     onStage: (stage) async => stages.add(stage),
   );
   final outcome = await installer.install(
-    UrlPackageSource(url, fetcher: server.fetcher()),
+    source,
     consent: (request) async {
       consents.add(request);
       return ConsentDecision.decline;
@@ -311,4 +308,177 @@ final class _Migration implements MigrationContext {
     String sql, [
     List<Object?> parameters = const [],
   ]) async => [for (final r in await db.customSelect(sql).get()) r.data];
+}
+
+/// The owner and repository of a `https://github.com/<owner>/<repo>` text.
+RepositoryAddress _address(String text) {
+  final address = RepositoryAddress.tryParse(text);
+  if (address == null) throw StateError('Not a repository address: $text');
+  return address;
+}
+
+/// Serves the latest release [tag] of [text] with one asset per name, and
+/// the fixture package at each asset link.
+Future<void> _serveRelease(
+  ScenarioContext ctx,
+  String text,
+  String tag,
+  List<String> names,
+) async {
+  final server = await releaseServer(ctx);
+  final address = _address(text);
+  server.serveLatestRelease(
+    address.owner,
+    address.repo,
+    tag: tag,
+    assets: names,
+  );
+  for (final name in names) {
+    server.servePackage(
+      'https://$fakeAssetHost/${address.owner}/${address.repo}/$tag/$name',
+      _packageFixture,
+    );
+  }
+}
+
+/// Looks up the repository and installs its only asset; several assets are
+/// recorded for the user to choose from; no package is a refusal.
+Future<void> _installFromRepository(ScenarioContext ctx, String text) async {
+  final server = await releaseServer(ctx);
+  ctx
+    ..['leftovers'] = <String>[]
+    ..['staged'] = null;
+  try {
+    final release = await server.resolver().latestRelease(_address(text));
+    ctx['repoRelease'] = release;
+    final asset = release.onlyAsset;
+    if (asset == null) return;
+    await _installFrom(ctx, release.source(asset, server.fetcher()));
+  } on RepositoryLookupException catch (e) {
+    ctx['installOutcome'] = RepositoryLookupRefused(e.failure);
+  }
+}
+
+RepositoryRelease _release(ScenarioContext ctx) {
+  final release = ctx['repoRelease'];
+  if (release is! RepositoryRelease) {
+    throw StateError('No release was found: ${_outcome(ctx)}');
+  }
+  return release;
+}
+
+void _registerRepositorySteps(StepRegistry registry) {
+  registry
+    ..define(
+      'the fake release server has the repository {string} whose latest '
+      'release {string} has one {string} asset',
+      (ctx, args) => _serveRelease(
+        ctx,
+        args[0]! as String,
+        args[1]! as String,
+        ['store${args[2]}'],
+      ),
+    )
+    ..define(
+      'the fake release server has the repository {string} whose latest '
+      'release {string} has the {string} assets {string} and {string}',
+      (ctx, args) => _serveRelease(
+        ctx,
+        args[0]! as String,
+        args[1]! as String,
+        [args[3]! as String, args[4]! as String],
+      ),
+    )
+    ..define('the fake release server has the repository {string} with no '
+        'release', (ctx, args) async {
+      final address = _address(args[0]! as String);
+      (await releaseServer(ctx)).failApi(address.owner, address.repo, 404);
+    })
+    ..define('the fake release server limits requests to the repository '
+        '{string}', (ctx, args) async {
+      final address = _address(args[0]! as String);
+      (await releaseServer(ctx)).failApi(address.owner, address.repo, 429);
+    })
+    ..define(
+      'the fake release server answers {string} with a web page',
+      (ctx, args) async =>
+          (await releaseServer(ctx)).serveWebPage(args[0]! as String),
+    )
+    ..define(
+      'the user installs from the repository address {string}',
+      (ctx, args) => _installFromRepository(ctx, args[0]! as String),
+    )
+    ..define('the user installs from the link {string}', (ctx, args) async {
+      final text = args[0]! as String;
+      if (RepositoryAddress.tryParse(text) != null) {
+        return _installFromRepository(ctx, text);
+      }
+      final server = await releaseServer(ctx);
+      await _installFromUrl(ctx, server, text);
+    })
+    ..define('the host downloads and validates that asset', (ctx, args) {
+      final release = _release(ctx);
+      final outcome = _outcome(ctx);
+      final asked = ctx['consentRequests'];
+      if (release.assets.length != 1 ||
+          !_stages(ctx).contains(InstallStage.validating) ||
+          outcome is InstallRefused ||
+          asked is! List<ConsentRequest> ||
+          asked.length != 1) {
+        throw StateError('The asset was not installed: $outcome');
+      }
+    })
+    ..define('the consent screen names the repository {string} and the '
+        'release version {string}', (ctx, args) {
+      final request = (ctx['consentRequests']! as List<ConsentRequest>).single;
+      final release = _release(ctx);
+      if (request.sourceKind != InstallSourceKind.repo ||
+          !request.sourceOrigin.endsWith('/${args[0]}') ||
+          release.address.name != args[0] ||
+          release.version != args[1]) {
+        throw StateError(
+          'Consent names ${request.sourceOrigin} ${release.version}',
+        );
+      }
+    })
+    ..define('the host lists the packages {string} and {string} by file '
+        'name', (ctx, args) {
+      final names = [for (final a in _release(ctx).assets) a.name];
+      if (names.join(',') != '${args[0]},${args[1]}') {
+        throw StateError('Listed $names');
+      }
+    })
+    ..define('nothing is downloaded until the user chooses one', (
+      ctx,
+      args,
+    ) async {
+      final server = await releaseServer(ctx);
+      final hosts = {for (final r in server.requests) r.host};
+      if (hosts.contains(fakeAssetHost) || ctx['installOutcome'] != null) {
+        throw StateError('A package was downloaded: $hosts');
+      }
+    })
+    ..define('the host says the repository could not be checked right now', (
+      ctx,
+      args,
+    ) {
+      final outcome = _outcome(ctx);
+      if (outcome is! RepositoryLookupRefused ||
+          outcome.failure != RepositoryLookupFailure.unavailable ||
+          !outcome.userMessage.contains('could not be checked right now')) {
+        throw StateError('Expected an unavailable lookup, got $outcome');
+      }
+    })
+    ..define('Retry is offered', (ctx, args) {
+      final outcome = _outcome(ctx);
+      if (outcome is! RepositoryLookupRefused || !outcome.canRetry) {
+        throw StateError('No Retry for $outcome');
+      }
+    })
+    ..define('the host explains which kinds of link it accepts', (ctx, args) {
+      final message = linkKindsExplanation(_outcome(ctx));
+      if (message == null || !message.contains('GitHub repository')) {
+        throw StateError('No explanation for ${_outcome(ctx)}');
+      }
+    });
 }

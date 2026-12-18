@@ -129,5 +129,21 @@ final class FakeReleaseServer {
     },
   );
 
+  /// Serves a small HTML page at [url] (a link that is not a package).
+  void serveWebPage(String url) => harness.on(url, (r) {
+    r.response.headers.contentType = ContentType.html;
+    r.response.write('<html><body>About us</body></html>');
+    return r.response.close();
+  });
+
+  /// A repository resolver wired to this server: the API host is
+  /// [fakeApiHost] (fake DNS, the recording connector, the TEST ONLY CA).
+  RepositoryResolver resolver() => RepositoryResolver(
+    resolver: harness.resolver,
+    connector: harness.connector,
+    apiHostForTesting: fakeApiHost,
+    trustedRootsForTesting: testCaContext(),
+  );
+
   Future<void> close() => harness.close();
 }
