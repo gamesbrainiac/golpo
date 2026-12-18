@@ -42,7 +42,6 @@ Feature: Updates for plugins installed from a link
     And the host runs its update checks
     Then no request is made to the plugin's update source
 
-  @wip @PLG-517
   Scenario: Installed from a file
     Given a plugin installed from a package file
     When the host looks up the update source of that plugin

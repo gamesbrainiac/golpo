@@ -368,6 +368,8 @@ void main() {
         'revoked_reason': null,
         'revoked_version': null,
         'revoked_at_us': null,
+        // The update-check flag (feature version 14): on by default.
+        'update_checks': 1,
       });
       final read = await installed(db).byId(_id);
       expect(read!.manifest, plugin.manifest);
@@ -1453,6 +1455,10 @@ void main() {
       );
 
       await steps[4].apply(_Ctx(old));
+      // The install below reads the current row shape (later columns).
+      for (final step in steps.skip(5)) {
+        await step.apply(_Ctx(old));
+      }
 
       expect(
         (await old.customSelect('SELECT message FROM plugin_logs').get()).single

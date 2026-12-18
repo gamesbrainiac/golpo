@@ -27,13 +27,19 @@ enum InstallSourceKind {
   /// A first-party package shipped inside the app binary.
   bundled('bundled'),
 
-  /// The latest release of a GitHub repository.
+  /// The latest release of a GitHub repository. The stored value is the
+  /// repository address the user gave, without userinfo, query string and
+  /// fragment (the resolver of task 5.16 supplies it as the source's
+  /// `origin`); it is the update source.
   repo('repo'),
 
-  /// An HTTPS package or manifest link.
+  /// An HTTPS package or manifest link. The stored value is the link
+  /// without userinfo, query string and fragment (`displayPackageUrl`); it
+  /// is the update source.
   url('url'),
 
-  /// A package file opened on the device.
+  /// A package file opened on the device. The stored value is the file name
+  /// only. A file has no update source.
   file('file');
 
   const InstallSourceKind(this.wireName);

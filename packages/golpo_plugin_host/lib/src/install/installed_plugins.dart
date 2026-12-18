@@ -1,5 +1,5 @@
 /// Installed-plugin records: the `plugin_installs` table (library feature
-/// `plugin`, version 5) and the load-time file check (task 5.4 of
+/// `plugin`, version 5, update flag from 14) and the load-time file check (task 5.4 of
 /// add-plugin-runtime; design D6, D9, D14; plugin-package spec, "Bundle
 /// integrity hash").
 ///
@@ -43,8 +43,9 @@ const String pluginInstallsTable = 'plugin_installs';
 /// One row per installed plugin id. `version` is also the directory name
 /// under `plugins/<id>/`. `manifest_json` is the canonical (RFC 8785)
 /// manifest that was verified. Hashes are 64 lowercase hex digits.
-/// `source_kind`/`source_value` are the update source of design D14 (task
-/// 5.17 adds the per-plugin update-check flag).
+/// `source_kind`/`source_value` are the update source of design D14; the
+/// per-plugin update-check flag `update_checks` is added by
+/// [addUpdateChecksColumnSql] (feature version 14).
 const String createPluginInstallsTableSql =
     'CREATE TABLE plugin_installs ('
     'plugin_id TEXT NOT NULL PRIMARY KEY, '
@@ -66,6 +67,36 @@ const String createPluginInstallsTableSql =
     'CHECK ((icon_file IS NULL) = (icon_sha256 IS NULL))'
     ') WITHOUT ROWID';
 
+/// SQL of feature version 14: the per-plugin update-check flag (task 5.17,
+/// design D14). 1 = the host may contact the update source (the default,
+/// also for every row that existed before); 0 = the user turned
+/// "Check for updates" off. The flag only matters for sources that have an
+/// update source ([InstallSourceKind.checksForUpdates]).
+const String addUpdateChecksColumnSql =
+    'ALTER TABLE plugin_installs ADD COLUMN update_checks INTEGER NOT NULL '
+    'DEFAULT 1 CHECK (update_checks IN (0, 1))';
+
+/// What the detail screen states for a plugin without an update source
+/// (spec, "Installed from a file").
+const String updatesByHandNotice =
+    'Updates for this plugin must be installed by hand.';
+
+/// Where a plugin is checked for newer versions (design D14: `{ kind, value }`).
+final class UpdateSource {
+  const UpdateSource(this.kind, this.value);
+
+  /// [InstallSourceKind.repo] (value: the repository address, as stored by
+  /// the repository install) or [InstallSourceKind.url] (value: the package
+  /// or manifest URL without userinfo, query string and fragment).
+  final InstallSourceKind kind;
+
+  /// The address, bounded by [maxInstallOriginChars].
+  final String value;
+
+  @override
+  String toString() => 'UpdateSource(${kind.name}, $value)';
+}
+
 /// One installed plugin, as recorded.
 final class InstalledPlugin {
   InstalledPlugin({
@@ -82,6 +113,7 @@ final class InstalledPlugin {
     required this.manifestSha256,
     required this.bundleSha256,
     required this.iconSha256,
+    this.updateChecks = true,
   });
 
   final String pluginId;
@@ -120,6 +152,19 @@ final class InstalledPlugin {
 
   /// SHA-256 of the installed icon, null without one.
   final String? iconSha256;
+
+  /// The user's per-plugin "Check for updates" choice (default on).
+  final bool updateChecks;
+
+  /// The address updates are looked up at, or null for a plugin installed
+  /// from a file or bundled with the app (they have no update source).
+  UpdateSource? get updateSource => sourceKind.checksForUpdates
+      ? UpdateSource(sourceKind, sourceValue)
+      : null;
+
+  /// Whether the host may contact [updateSource] now: it has one and the
+  /// user has not turned checks off.
+  bool get mayCheckForUpdates => updateSource != null && updateChecks;
 
   /// Whether the installed package was signed.
   bool get isSigned => signerKeyId != null;
@@ -237,6 +282,17 @@ final class InstalledPluginStore {
   Future<bool> setEnabled(String pluginId, {required bool enabled}) async {
     final changed = await _db.customUpdate(
       'UPDATE plugin_installs SET enabled = ? WHERE plugin_id = ?',
+      variables: [Variable<int>(enabled ? 1 : 0), Variable<String>(pluginId)],
+      updates: const {},
+    );
+    return changed > 0;
+  }
+
+  /// Records the user's "Check for updates" choice for [pluginId].
+  /// Returns whether a row exists.
+  Future<bool> setUpdateChecks(String pluginId, {required bool enabled}) async {
+    final changed = await _db.customUpdate(
+      'UPDATE plugin_installs SET update_checks = ? WHERE plugin_id = ?',
       variables: [Variable<int>(enabled ? 1 : 0), Variable<String>(pluginId)],
       updates: const {},
     );
@@ -386,6 +442,7 @@ InstalledPlugin _recordOf(Map<String, Object?> row) {
   final sourceValue = row['source_value'];
   final installedAt = row['installed_at_us'];
   final enabled = row['enabled'];
+  final updateChecks = row['update_checks'];
   final manifestText = row['manifest_json'];
   final manifestSha = row['manifest_sha256'];
   final bundleFile = row['bundle_file'];
@@ -416,6 +473,7 @@ InstalledPlugin _recordOf(Map<String, Object?> row) {
     corrupt('fields');
   }
   if (enabled != 0 && enabled != 1) corrupt('enabled');
+  if (updateChecks != 0 && updateChecks != 1) corrupt('update checks');
   if (manifestText is! String ||
       manifestSha is! String ||
       !isSha256Hex(manifestSha) ||
@@ -455,6 +513,7 @@ InstalledPlugin _recordOf(Map<String, Object?> row) {
     sourceValue: sourceValue,
     installedAt: DateTime.fromMicrosecondsSinceEpoch(installedAt, isUtc: true),
     enabled: enabled == 1,
+    updateChecks: updateChecks == 1,
     manifest: manifest,
     canonicalManifest: manifestText,
     manifestSha256: manifestSha,
