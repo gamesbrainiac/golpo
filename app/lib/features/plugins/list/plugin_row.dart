@@ -57,9 +57,13 @@ class PluginRow extends StatelessWidget {
     required this.busy,
     required this.onOpen,
     required this.onToggle,
+    this.alert,
   });
 
   final InstalledPluginView plugin;
+
+  /// The newest unacknowledged credit alert of this plugin, if any.
+  final CreditAlertView? alert;
 
   /// An enable or disable is running: the switch shows progress.
   final bool busy;
@@ -93,7 +97,7 @@ class PluginRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Info(plugin: p, onOpen: onOpen),
+                _Info(plugin: p, alert: alert, onOpen: onOpen),
                 if (p.capabilities.isNotEmpty) ...[
                   const SizedBox(height: GolpoSpacing.md),
                   Wrap(
@@ -120,9 +124,10 @@ class PluginRow extends StatelessWidget {
 }
 
 class _Info extends StatelessWidget {
-  const _Info({required this.plugin, required this.onOpen});
+  const _Info({required this.plugin, required this.onOpen, this.alert});
 
   final InstalledPluginView plugin;
+  final CreditAlertView? alert;
   final VoidCallback onOpen;
 
   @override
@@ -130,7 +135,7 @@ class _Info extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final p = plugin;
-    final status = statusOf(p);
+    final status = statusOf(p, alert: alert);
     final meta = metaLine(p);
     final statusColor = switch (status.tone) {
       PluginStatusTone.good => palette.positive,
@@ -141,7 +146,7 @@ class _Info extends StatelessWidget {
     return Semantics(
       button: true,
       container: true,
-      label: rowSpoken(p),
+      label: rowSpoken(p, alert: alert),
       excludeSemantics: true,
       onTap: onOpen,
       child: InkWell(

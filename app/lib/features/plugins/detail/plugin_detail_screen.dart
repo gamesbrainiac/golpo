@@ -378,6 +378,7 @@ class _Loaded extends ConsumerWidget {
       children: [
         _Header(
           plugin: p,
+          alert: alerts.firstOrNull,
           busy: busy,
           onToggle: (on) => unawaited(state._toggle(p, on)),
         ),
@@ -435,9 +436,11 @@ class _Header extends StatelessWidget {
     required this.plugin,
     required this.busy,
     required this.onToggle,
+    this.alert,
   });
 
   final InstalledPluginView plugin;
+  final CreditAlertView? alert;
   final bool busy;
   final ValueChanged<bool> onToggle;
 
@@ -446,7 +449,7 @@ class _Header extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final p = plugin;
-    final status = statusOf(p);
+    final status = statusOf(p, alert: alert);
     final statusColor = switch (status.tone) {
       PluginStatusTone.good => palette.positive,
       PluginStatusTone.neutral => palette.muted,

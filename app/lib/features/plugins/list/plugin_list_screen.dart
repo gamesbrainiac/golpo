@@ -263,6 +263,12 @@ class _Loaded extends ConsumerWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final busy = ref.watch(pluginActionsProvider);
+    // Newest first, so the first alert of a plugin is the one to show.
+    final alerts = <String, CreditAlertView>{};
+    for (final a
+        in ref.watch(creditAlertsProvider).value ?? const <CreditAlertView>[]) {
+      alerts.putIfAbsent(a.pluginId, () => a);
+    }
     return ListView(
       key: pluginListKey,
       children: [
@@ -293,6 +299,7 @@ class _Loaded extends ConsumerWidget {
                 if (i > 0) Divider(height: 1, color: palette.divider),
                 PluginRow(
                   plugin: p,
+                  alert: alerts[p.pluginId],
                   busy: busy.contains(p.pluginId),
                   onOpen: () =>
                       unawaited(context.push(pluginDetailLocation(p.pluginId))),

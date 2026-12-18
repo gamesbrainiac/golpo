@@ -59,14 +59,27 @@ final class PluginStatusText {
 
 /// The status of [p]: a suspension shows only while the plugin would
 /// otherwise be running.
-PluginStatusText statusOf(InstalledPluginView p) {
+///
+/// A suspension says why: a credit-drop pause gives the host's sentence of
+/// [alert] (naming the plugin and the credits lost) while that alert is
+/// unacknowledged, and a plain reason after that.
+PluginStatusText statusOf(InstalledPluginView p, {CreditAlertView? alert}) {
   final suspension = p.suspension;
   if (p.state is PluginUiEnabled && suspension != null) {
-    return PluginStatusText(switch (suspension.kind) {
-      PluginSuspensionKind.repeatedFaults => 'Paused after repeated errors',
-      PluginSuspensionKind.unexplainedCreditDrop =>
+    return switch (suspension.kind) {
+      PluginSuspensionKind.repeatedFaults => const PluginStatusText(
+        'Paused after repeated errors',
+        PluginStatusTone.attention,
+        detail: 'It failed several times in a few minutes',
+      ),
+      PluginSuspensionKind.unexplainedCreditDrop => PluginStatusText(
         'Paused after an unexpected credit drop',
-    }, PluginStatusTone.attention);
+        PluginStatusTone.attention,
+        detail:
+            alert?.message ??
+            'Its credit balance dropped without your confirmation',
+      ),
+    };
   }
   return switch (p.state) {
     PluginUiEnabled() => const PluginStatusText(
@@ -121,8 +134,8 @@ String metaLine(InstalledPluginView p) {
 }
 
 /// What the row announces as one node: name, trust level and state.
-String rowSpoken(InstalledPluginView p) =>
-    '${p.name}, ${trustSpoken(p.trust)}, ${statusOf(p).spoken}';
+String rowSpoken(InstalledPluginView p, {CreditAlertView? alert}) =>
+    '${p.name}, ${trustSpoken(p.trust)}, ${statusOf(p, alert: alert).spoken}';
 
 /// The message after a switch was refused, failed or found no plugin; empty
 /// when there is nothing to say.

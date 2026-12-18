@@ -780,7 +780,8 @@ void main() {
       );
       expect(
         tester.getSemantics(find.byKey(pluginInfoKey('c'))).label,
-        'Flaky Search, first-party plugin, Paused after repeated errors',
+        'Flaky Search, first-party plugin, Paused after repeated errors. '
+        'It failed several times in a few minutes',
       );
       handle.dispose();
     });
