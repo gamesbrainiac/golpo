@@ -32,6 +32,6 @@ void main() {
         tester,
         44,
       );
-    }, tags: ['wip']);
+    });
   });
 }

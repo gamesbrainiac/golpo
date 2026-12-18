@@ -40,6 +40,6 @@ void main() {
       await theSheetAnnounces(tester, 'Sign in to Mock Store');
       await theSheetShowsTheCurrentDomainAsReadableText(tester);
       await itsCloseButtonHasAPtTargetAndTheLabel(tester, 44, 'Cancel sign-in');
-    }, tags: ['wip']);
+    });
   });
 }

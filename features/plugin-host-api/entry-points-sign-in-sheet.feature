@@ -9,7 +9,6 @@ Feature: Sign-in sheet
     Then the sheet shows the domain "elsewhere.example" in its address bar
     And no cookies for that domain are returned to the plugin
 
-  @wip @PLG-610
   Scenario: Sign-in sheet is accessible
     Given an account plugin "Mock Store" with the sign-in domain "accounts.example.org"
     And a screen reader is on

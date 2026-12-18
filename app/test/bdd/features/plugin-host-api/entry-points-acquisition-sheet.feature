@@ -3,7 +3,6 @@
 Feature: Acquisition confirmation sheet accessibility
   The host-owned confirmation sheet can be used with a screen reader.
 
-  @wip
   Scenario: Confirmation sheet is accessible
     Given a confirmation sheet for "Dracula" from "Mock Store" costing 1 credit
     And a screen reader is on
