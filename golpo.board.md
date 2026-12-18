@@ -344,6 +344,7 @@ agents:
   plg-525: { model: sonnet, role: builder }
   lib-310: { model: sonnet, role: builder }
   plg-615: { model: sonnet, role: builder }
+  plg-530: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2476,26 +2477,31 @@ Log:
 - 2026-12-18T20:32:07Z lib-309: done
 
 ### LIB-310 Implement mark finished or unfinished and reset progress with confirmations
-status: doing
+status: done
 agent: lib-310
-lease: 2026-12-18T22:06:19Z
 depends: LIB-105, LIB-303, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-18T21:21:19Z
+updated: 2026-12-18T21:43:21Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (unit and widget tests pass)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (unit and widget tests pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T21:11:53Z lib-310: claimed
 - 2026-12-18T21:13:04Z lib-310: heartbeat
 - 2026-12-18T21:16:45Z lib-310: heartbeat
 - 2026-12-18T21:21:19Z lib-310: heartbeat
+- 2026-12-18T21:29:25Z lib-310: heartbeat
+- 2026-12-18T21:36:26Z lib-310: heartbeat
+- 2026-12-18T21:43:20Z lib-310: checked acceptance item 1
+- 2026-12-18T21:43:20Z lib-310: checked acceptance item 2
+- 2026-12-18T21:43:20Z lib-310: mark finished/unfinished and reset progress: core resetProgress, row menu actions, reset confirmation; commit 3317caf; make check green
+- 2026-12-18T21:43:21Z lib-310: done
 
 ### LIB-311 Implement rename and edit metadata and cover with validation and cover removal
 status: done
@@ -6572,17 +6578,24 @@ Log:
 - 2026-12-18T19:12:11Z plg-529: done
 
 ### PLG-530 Route every install source (file, URL, repository, manifest link, manifest file, bundled update) through the update path when the id is already installed, so data is never inherited by a fresh install, with security tests for id takeover
-status: backlog
+status: doing
+agent: plg-530
+lease: 2026-12-18T22:24:46Z
 depends: PLG-529, PLG-506, PLG-515, PLG-523, PLG-525
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
+updated: 2026-12-18T21:39:46Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.30. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/same_id_install_test.dart covers unsigned-over-signed, different key, same key and downgrade for each source
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T21:28:04Z plg-530: claimed
+- 2026-12-18T21:39:46Z plg-530: heartbeat
 
 ### PLG-531 Remove `@wip` from the 5.29 scenarios and turn them green
 status: backlog
@@ -6894,12 +6907,12 @@ Log:
 ### PLG-615 Accept a manifest link in the Add plugin link field and show its source and update-check disclosure on the consent sheet, with the unverified warning for unsigned manifests, hidden in safe mode
 status: doing
 agent: plg-615
-lease: 2026-12-18T21:56:53Z
+lease: 2026-12-18T22:27:08Z
 depends: PLG-613, PLG-524
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T21:11:53Z
+updated: 2026-12-18T21:42:08Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.15. Model tier: sonnet.
 
@@ -6909,6 +6922,8 @@ Acceptance:
 
 Log:
 - 2026-12-18T21:11:53Z plg-615: claimed
+- 2026-12-18T21:29:53Z plg-615: heartbeat
+- 2026-12-18T21:42:08Z plg-615: heartbeat
 
 ### PLG-616 Add the shared-`manifest.json` entry point with a bundle file picker, and the clear error states (bundle missing, hash mismatch, bundle on another host, offline) with Retry, accessible at 200% text scale
 status: backlog
