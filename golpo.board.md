@@ -6363,24 +6363,27 @@ Log:
 - 2026-12-18T20:34:02Z plg-519: done
 
 ### PLG-520 Compile repository install and link update checks out under `GOLPO_STORE_SAFE` and extend the store-safe guard test
-status: doing
+status: done
 agent: plg-520
-lease: 2026-12-18T21:07:41Z
 depends: PLG-518, PLG-510
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T20:22:41Z
+updated: 2026-12-18T20:35:01Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.20. Model tier: sonnet.
 
 Acceptance:
-- [ ] the store-safe build test asserts the resolver and link update checker are absent and no request is made to any update source
-- [ ] `make check` passes
+- [x] the store-safe build test asserts the resolver and link update checker are absent and no request is made to any update source
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T20:07:53Z plg-520: claimed
 - 2026-12-18T20:22:41Z plg-520: heartbeat
+- 2026-12-18T20:35:00Z plg-520: checked acceptance item 1
+- 2026-12-18T20:35:01Z plg-520: checked acceptance item 2
+- 2026-12-18T20:35:01Z plg-520: repo install and link update checks compiled out under GOLPO_STORE_SAFE; guard test extended (efaaf36)
+- 2026-12-18T20:35:01Z plg-520: done
 
 ### PLG-521 Turn the new non-UI @plugin-management steps green
 status: backlog
