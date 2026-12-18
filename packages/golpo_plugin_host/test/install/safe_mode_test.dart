@@ -16,7 +16,9 @@ import 'package:plugin_fixtures/generator.dart'
     show firstPartyLabel, pinnedLabel;
 import 'package:test/test.dart';
 
+import '../support/fake_release_server.dart';
 import '../support/install_residue.dart';
+import '../support/link_update_rig.dart' show FakeNetwork;
 import '../support/package_signer.dart';
 import '../support/zip_builder.dart';
 
@@ -313,6 +315,94 @@ void main() {
     test('trust: only first-party passes in safe mode', () {
       expect(isTrustAllowed(TrustLevel.firstParty, storeSafe: true), isTrue);
       expect(isTrustAllowed(TrustLevel.unverified, storeSafe: true), isFalse);
+    });
+  });
+
+  group('repository install and link update checks (task 5.20)', () {
+    test('the entry points start with the constant guard that compiles them '
+        'out', () {
+      final repo = _repoRoot();
+      expect(repo, isNotNull, reason: 'repository root not found');
+      final install =
+          '${repo!.path}/packages/golpo_plugin_host/lib/src/install';
+      String code(String name) =>
+          File('$install/$name')
+              .readAsLinesSync()
+              .where((l) => !l.trimLeft().startsWith('///'))
+              .join('\n');
+      final guard = RegExp(r'if \(golpoStoreSafe\)');
+      // checkAll, check and applyUpdate; latestReleaseIfChanged (the one
+      // place the resolver makes a request).
+      expect(
+        guard.allMatches(code('link_updates.dart')).length,
+        greaterThanOrEqualTo(3),
+      );
+      expect(
+        guard.allMatches(code('repo_resolver.dart')).length,
+        greaterThanOrEqualTo(1),
+      );
+    });
+
+    test('a store build asks no update source and makes no request', () async {
+      if (!golpoStoreSafe) {
+        markTestSkipped('open build: update checks run');
+        return;
+      }
+      final server = await FakeReleaseServer.start();
+      addTearDown(server.close);
+      // A plugin that carries a stored repository source, as an open-build
+      // install would have left it.
+      final installer0 = installer(storeSafe: true);
+      final outcome = await installer0.install(
+        _KindSource(InstallSourceKind.bundled, firstPartyPackage),
+        consent: _accept,
+      );
+      final id = (outcome as Installed).plugin.pluginId;
+      await db.customStatement(
+        "UPDATE plugin_installs SET source_kind = 'repo', "
+        "source_value = 'https://github.com/acme/store-plugin' "
+        'WHERE plugin_id = ?',
+        [id],
+      );
+      expect(
+        (await installer0.installed.byId(id))!.updateSource,
+        isNotNull,
+        reason: 'the plugin has a stored update source',
+      );
+      final network = FakeNetwork();
+      final checker = LinkUpdateChecker(
+        updater: PluginUpdater(
+          db: db,
+          trustStore: TrustStore(db, firstParty: firstParty),
+          root: root,
+        ),
+        db: db,
+        fetcher: server.fetcher(),
+        resolver: server.resolver(),
+        network: network,
+      );
+
+      for (final trigger in UpdateCheckTrigger.values) {
+        expect(await checker.checkAll(trigger: trigger), isEmpty);
+        final one = await checker.check(id, trigger: trigger);
+        expect(one, isA<CheckSkipped>());
+        expect((one as CheckSkipped).reason, UpdateCheckSkip.notInThisBuild);
+      }
+      final apply = await checker.applyUpdate(id, consent: _mustNotAsk);
+      expect(apply, isA<SourceNotAllowed>());
+      await expectLater(
+        server.resolver().latestRelease(
+          RepositoryAddress.tryParse('https://github.com/acme/store-plugin')!,
+        ),
+        throwsA(isA<RepositoryLookupException>()),
+      );
+
+      expect(server.requests, isEmpty, reason: 'no request to any source');
+      expect(network.asked, 0);
+      final rows = await db
+          .customSelect('SELECT COUNT(*) AS n FROM plugin_update_checks')
+          .getSingle();
+      expect(rows.data['n'], 0, reason: 'no check was recorded');
     });
   });
 }

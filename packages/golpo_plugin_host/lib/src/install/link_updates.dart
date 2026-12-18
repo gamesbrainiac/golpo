@@ -98,6 +98,9 @@ enum UpdateCheckSkip {
 
   /// A scheduled check, and the device is not on Wi-Fi.
   notOnWifi,
+
+  /// App Store-safe build: update sources are never contacted (task 5.20).
+  notInThisBuild,
 }
 
 /// Why a check gave no answer.
@@ -251,6 +254,8 @@ final class LinkUpdateChecker {
   Future<List<UpdateCheckResult>> checkAll({
     UpdateCheckTrigger trigger = UpdateCheckTrigger.scheduled,
   }) async {
+    // Task 5.20: a store build asks no update source (compiled out).
+    if (golpoStoreSafe) return const [];
     final List<InstalledPlugin> plugins;
     try {
       plugins = await _updater.installer.installed.all();
@@ -268,6 +273,10 @@ final class LinkUpdateChecker {
     String pluginId, {
     UpdateCheckTrigger trigger = UpdateCheckTrigger.scheduled,
   }) async {
+    // Task 5.20: a store build asks no update source (compiled out).
+    if (golpoStoreSafe) {
+      return CheckSkipped(pluginId, UpdateCheckSkip.notInThisBuild);
+    }
     final InstalledPlugin? plugin;
     try {
       plugin = await _updater.installer.installed.byId(pluginId);
@@ -363,6 +372,10 @@ final class LinkUpdateChecker {
     String pluginId, {
     required ConsentHook consent,
   }) async {
+    // Task 5.20: a store build reads no update source (compiled out).
+    if (golpoStoreSafe) {
+      return const SourceNotAllowed(InstallSourceKind.url);
+    }
     final plugin = await _updater.installer.installed.byId(pluginId);
     final source = plugin?.updateSource;
     if (plugin == null || source == null) {

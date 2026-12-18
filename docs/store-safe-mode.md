@@ -44,6 +44,11 @@ define.
 - A caller can only tighten: `PluginInstaller(storeSafe: false)` and
   `isTrustAllowed(storeSafe: false)` stay in safe mode in a store build.
 
+- `LinkUpdateChecker` (`checkAll`, `check`, `applyUpdate`) and
+  `RepositoryResolver.latestReleaseIfChanged` start with
+  `if (golpoStoreSafe)`: a store build contacts no update source, and the
+  rest compiles out (task 5.20; guarded in `safe_mode_test.dart`).
+
 Later tasks (update checks, fetchers, unpacked adapter, share-to-app and
 screens) are listed in `lib/src/install/store_policy.dart`.
 

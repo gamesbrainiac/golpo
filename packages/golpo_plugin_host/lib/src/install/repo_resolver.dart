@@ -248,6 +248,13 @@ final class RepositoryResolver {
     RepositoryAddress address, {
     String? etag,
   }) async {
+    // Task 5.20: a store build makes no repository request (compiled out).
+    if (golpoStoreSafe) {
+      throw RepositoryLookupException(
+        RepositoryLookupFailure.unavailable,
+        'repository lookups are not available in App Store-safe mode',
+      );
+    }
     final client = SecureHttpClient(
       allowlist: DomainAllowlist.parse([_apiHost]),
       resolver: _resolver,
