@@ -45,7 +45,8 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
             <!-- Open with Golpo and the share sheet (LIB-213, add-library design
-                 L9). Audio only, `content:` URIs only: the sender grants a
+                 L9). Audio only, a filter with a type and no scheme matches `content:` and `file:` URIs, and the
+                 activity passes on only `content:` ones: the sender grants a
                  temporary read permission, Golpo copies the file once through
                  the documents channel and asks for no storage permission.
                  `.golpo` plugin packages are a separate filter (plugin install). -->
@@ -53,7 +54,6 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="content"/>
                 <data android:mimeType="audio/*"/>
             </intent-filter>
             <intent-filter>

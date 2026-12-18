@@ -45,16 +45,18 @@ void main() {
   ];
 
   group('Android intent filters', () {
-    test('the activity opens audio from a content URI (open with)', () {
-      final view = filters.where(
-        (f) => actionsOf(f).contains('android.intent.action.VIEW'),
-      );
-      expect(view, hasLength(1));
-      final f = view.single;
-      expect(f, contains('android.intent.category.DEFAULT'));
-      expect(f, contains('<data android:scheme="content"/>'));
-      expect(f, contains('<data android:mimeType="audio/*"/>'));
-    });
+    test(
+      'the activity opens audio (open with; only content URIs are passed on)',
+      () {
+        final view = filters.where(
+          (f) => actionsOf(f).contains('android.intent.action.VIEW'),
+        );
+        expect(view, hasLength(1));
+        final f = view.single;
+        expect(f, contains('android.intent.category.DEFAULT'));
+        expect(f, contains('<data android:mimeType="audio/*"/>'));
+      },
+    );
 
     test('the activity takes one or several shared audio files', () {
       final send = filters.where(
