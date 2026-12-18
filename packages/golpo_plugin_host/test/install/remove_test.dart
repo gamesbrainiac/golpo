@@ -948,6 +948,7 @@ void main() {
         'plugin_suspensions',
         'plugin_account_cache',
         'plugin_book_metadata',
+        'plugin_update_checks',
       };
       // The one documented exception: the bundled-seeding marker records
       // that a bundled plugin was seeded once, so a REMOVED bundled plugin
@@ -956,6 +957,8 @@ void main() {
       await world.db.customStatement(
         "INSERT INTO plugin_bundled_seeded VALUES ('$id', 1)",
       );
+      await UpdateCheckStore(world.db)
+          .save(id, checkedAt: DateTime.utc(2026), etag: '"x"');
       expect(
         await pluginIdTables(world.db),
         [...seeded, ...retained]..sort(),

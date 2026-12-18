@@ -54,12 +54,12 @@ void main() {
     final steps = pluginLibraryFeature().steps;
     expect(pluginUpdateChecksVersion, 14);
     expect(pluginUpdateChecksStepName, 'plugin_m0014_update_checks');
-    expect(steps.last.toVersion, 14);
-    expect(steps.last.name, pluginUpdateChecksStepName);
-    expect(steps[steps.length - 2].toVersion, 13);
+    final step14 = steps.indexWhere((s) => s.toVersion == 14);
+    expect(steps[step14].name, pluginUpdateChecksStepName);
+    expect(steps[step14 - 1].toVersion, 13);
 
     // The version-13 fixture: every earlier step, with an install row.
-    for (final step in steps.take(steps.length - 1)) {
+    for (final step in steps.take(step14)) {
       await step.apply(_Ctx(db));
     }
     Future<void> insert(String id, String kind, String value) =>
@@ -81,7 +81,7 @@ void main() {
       isNot(contains('update_checks')),
     );
 
-    await steps.last.apply(_Ctx(db));
+    await steps[step14].apply(_Ctx(db));
 
     final rows = await db
         .customSelect(

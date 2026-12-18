@@ -49,6 +49,28 @@ final class FakeReleaseServer {
     return r.response.close();
   });
 
+  /// Serves [bytes] at [url] with the validators [etag] and [lastModified]
+  /// (either may be null). A request that sends the same value in
+  /// `If-None-Match` or `If-Modified-Since` gets `304 Not Modified` and no
+  /// body.
+  void serveConditional(
+    String url,
+    List<int> bytes, {
+    String? etag,
+    String? lastModified,
+  }) => harness.on(url, (r) {
+    if (_notModified(r, etag, lastModified)) {
+      r.response.statusCode = HttpStatus.notModified;
+      return r.response.close();
+    }
+    if (etag != null) r.response.headers.set('etag', etag);
+    if (lastModified != null) {
+      r.response.headers.set('last-modified', lastModified);
+    }
+    r.response.add(bytes);
+    return r.response.close();
+  });
+
   /// Serves the good fixture package [name] at [url].
   void servePackage(String url, String name) => serve(url, package(name));
 
@@ -94,7 +116,8 @@ final class FakeReleaseServer {
 
   /// Serves the "latest release" document of `<owner>/<repo>` at
   /// `https://api.example.org/repos/<owner>/<repo>/releases/latest` with
-  /// one asset per name in [assets], each downloadable from
+  /// one asset per name in [assets] (with [etag] as the document's `ETag`,
+  /// and `304` for a request that sends it back), each downloadable from
   /// `https://cdn.example.org/<owner>/<repo>/<tag>/<name>`.
   void serveLatestRelease(
     String owner,
@@ -102,6 +125,7 @@ final class FakeReleaseServer {
     required String tag,
     required List<String> assets,
     bool prerelease = false,
+    String? etag,
   }) {
     final document = jsonEncode({
       'tag_name': tag,
@@ -116,6 +140,11 @@ final class FakeReleaseServer {
       ],
     });
     harness.on('https://$fakeApiHost/repos/$owner/$repo/releases/latest', (r) {
+      if (_notModified(r, etag, null)) {
+        r.response.statusCode = HttpStatus.notModified;
+        return r.response.close();
+      }
+      if (etag != null) r.response.headers.set('etag', etag);
       r.response.headers.contentType = ContentType.json;
       r.response.write(document);
       return r.response.close();
@@ -169,4 +198,12 @@ final class FakeReleaseServer {
   }
 
   Future<void> close() => harness.close();
+}
+
+/// Whether [r] carries the validators the server currently has.
+bool _notModified(HttpRequest r, String? etag, String? lastModified) {
+  final none = r.headers.value('if-none-match');
+  final since = r.headers.value('if-modified-since');
+  return (etag != null && none == etag) ||
+      (lastModified != null && since == lastModified);
 }
