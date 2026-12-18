@@ -342,6 +342,8 @@ agents:
   plg-614: { model: sonnet, role: builder }
   plg-524: { model: sonnet, role: builder }
   plg-525: { model: sonnet, role: builder }
+  lib-310: { model: sonnet, role: builder }
+  plg-615: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2474,17 +2476,26 @@ Log:
 - 2026-12-18T20:32:07Z lib-309: done
 
 ### LIB-310 Implement mark finished or unfinished and reset progress with confirmations
-status: backlog
+status: doing
+agent: lib-310
+lease: 2026-12-18T22:06:19Z
 depends: LIB-105, LIB-303, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-18T21:21:19Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (unit and widget tests pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T21:11:53Z lib-310: claimed
+- 2026-12-18T21:13:04Z lib-310: heartbeat
+- 2026-12-18T21:16:45Z lib-310: heartbeat
+- 2026-12-18T21:21:19Z lib-310: heartbeat
 
 ### LIB-311 Implement rename and edit metadata and cover with validation and cover removal
 status: done
@@ -6477,12 +6488,12 @@ Log:
 ### PLG-525 Implement the local install source for a shared `manifest.json` plus a user-picked bundle file, rejecting a mismatching file like a bad download
 status: doing
 agent: plg-525
-lease: 2026-12-18T21:50:11Z
+lease: 2026-12-18T22:02:35Z
 depends: PLG-523
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T21:05:11Z
+updated: 2026-12-18T21:17:35Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.25. Model tier: sonnet.
 
@@ -6494,6 +6505,7 @@ Log:
 - 2026-12-18T21:02:29Z plg-525: claimed
 - 2026-12-18T21:04:27Z plg-525: heartbeat
 - 2026-12-18T21:05:11Z plg-525: heartbeat
+- 2026-12-18T21:17:35Z plg-525: heartbeat
 
 ### PLG-526 Security tests for the unpacked form: absolute and scheme-relative bundle URLs, traversal names, bundle swapped after manifest review, hash stripped from manifest, unsigned manifest classified unverified, redirect to private or http hosts, and warning never skippable
 status: backlog
@@ -6877,17 +6889,23 @@ Log:
 - 2026-12-18T21:03:51Z plg-614: done
 
 ### PLG-615 Accept a manifest link in the Add plugin link field and show its source and update-check disclosure on the consent sheet, with the unverified warning for unsigned manifests, hidden in safe mode
-status: backlog
+status: doing
+agent: plg-615
+lease: 2026-12-18T21:56:53Z
 depends: PLG-613, PLG-524
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-18T21:11:53Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/manifest_link_install_test.dart with and without -DGOLPO_STORE_SAFE=true, with goldens and semantics
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T21:11:53Z plg-615: claimed
 
 ### PLG-616 Add the shared-`manifest.json` entry point with a bundle file picker, and the clear error states (bundle missing, hash mismatch, bundle on another host, offline) with Retry, accessible at 200% text scale
 status: backlog
