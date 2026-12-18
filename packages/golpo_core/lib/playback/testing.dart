@@ -9,6 +9,8 @@ export 'testing/fake_book_source.dart';
 export 'testing/fake_bookmark_store.dart';
 export 'testing/fake_cast_client.dart';
 export 'testing/fake_clock.dart';
+export 'testing/fake_decrypting_source.dart';
+export 'testing/fake_local_network_monitor.dart';
 export 'testing/fake_local_output_port.dart';
 export 'testing/fake_media_session_port.dart';
 export 'testing/fake_nearby_devices_permission_port.dart';

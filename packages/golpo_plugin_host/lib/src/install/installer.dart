@@ -16,7 +16,9 @@
 ///    read by the archive reader, which refuses it as soon as more than
 ///    `maxArchiveBytes` arrive (declared sizes are never trusted), and
 ///    extracts into its own `golpo-staging-<random>/` inside. Nothing from
-///    the package is written anywhere else before commit.
+///    the package is written anywhere else before commit. A link source
+///    (`UrlPackageSource`) that fails to download is
+///    [PackageDownloadRefused], or `package.too-large` past the budget.
 /// 2. **Validate.** Archive layout, manifest, hashes and signature
 ///    (`ArchiveReader`, `PackageVerifier`, unchanged), then API
 ///    compatibility against the host ([ApiIncompatibleRefused]), then the id
@@ -92,6 +94,7 @@ import 'install_layout.dart';
 import 'install_outcome.dart';
 import 'install_source.dart';
 import 'installed_plugins.dart';
+import 'package_fetch.dart';
 import 'package_integrity.dart';
 import 'package_verifier.dart';
 import 'publisher_keys.dart';
@@ -276,6 +279,16 @@ final class PluginInstaller {
             .readStream(_guarded(source.open(), cancel));
       } on PackageException catch (e) {
         return PackageInvalid(e.errors);
+      } on PackageFetchException catch (e) {
+        if (e.failure == PackageFetchFailure.tooLarge) {
+          return PackageInvalid(const [
+            PackageError(
+              PackageErrorCode.packageTooLarge,
+              detail: 'the download exceeded the package size limit',
+            ),
+          ]);
+        }
+        return PackageDownloadRefused(e.failure);
       } on _Cancelled {
         return InstallCancelled(_cancelled, stage);
       } on _SourceUnreadable {

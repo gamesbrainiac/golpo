@@ -353,6 +353,7 @@ final class SecureHttpRequest {
     this.maxResponseBytes = fetchMaxResponseBytes,
     this.cancelled,
     this.hooks,
+    this.followRedirects = true,
   });
 
   /// The URL text as the plugin gave it.
@@ -375,6 +376,12 @@ final class SecureHttpRequest {
 
   /// Per-hop hooks, or null.
   final HopHooks? hooks;
+
+  /// Whether redirects are followed (the default). When false, a redirect
+  /// response is returned as it is, so a caller with its own redirect rules
+  /// (the package fetcher, design D14) can apply them and send each hop as
+  /// a new request; every hop still gets all of the checks above.
+  final bool followRedirects;
 }
 
 /// A response whose head has arrived. Its [body] must be read, or the
@@ -570,7 +577,9 @@ final class SecureHttpClient {
       hooks?.onResponse(uri, hop.response.statusCode, hop.headers);
       final status = hop.response.statusCode;
       final locations = hop.headers['location'];
-      if (!_redirectStatuses.contains(status) || locations == null) {
+      if (!_redirectStatuses.contains(status) ||
+          locations == null ||
+          !request.followRedirects) {
         return _finish(
           attempt,
           hop,

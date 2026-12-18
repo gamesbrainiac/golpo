@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/add/add_plugin_screen.dart';
 import 'package:golpo/features/plugins/add/install_source_controls.dart';
@@ -162,6 +163,18 @@ void main() {
       rec.outcome = const SourceNotAllowed(InstallSourceKind.url);
       await _enterAndInstall(tester, 'https://plugins.example.org/a.golpo');
       expect(_result(tester), linkInstallUnavailableMessage);
+    });
+
+    test('the default URL source downloads through the package fetcher', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final factory = container.read(pluginUrlSourceFactoryProvider);
+      final source = factory!(
+        Uri.parse('https://plugins.example.org/a.golpo?token=s3cr3t'),
+      );
+      expect(source, isA<UrlPackageSource>());
+      expect(source.kind, InstallSourceKind.url);
+      expect(source.origin, 'https://plugins.example.org/a.golpo');
     });
 
     testWidgets('without a package fetcher the link says it is not ready', (

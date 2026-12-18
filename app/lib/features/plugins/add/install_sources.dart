@@ -7,8 +7,9 @@
 /// or fetches on its own.
 ///
 /// Seams still open, each a provider that tests and later tasks override:
-/// * [pluginUrlSourceFactoryProvider]: the HTTPS package fetcher (5.15) is not
-///   built yet, so there is no source for a URL and the screen says so;
+/// * [pluginUrlSourceFactoryProvider]: the HTTPS package fetcher (5.15),
+///   which follows redirects under the host's HTTPS, address and size rules;
+///   null in store builds, where link installs are compiled out;
 /// * [pluginConsentHookProvider]: the consent sheet (task 6.8); nothing is
 ///   installed without the user seeing what the plugin can access and tapping
 ///   Install;
@@ -30,7 +31,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 const String insecureLinkMessage =
     'Plugins can only be downloaded over a secure connection';
 
-/// Shown while no package fetcher is wired (task 5.15).
+/// Shown when no package fetcher is wired (a test without one).
 const String linkInstallNotReadyMessage =
     'Installing from a link is not ready in this version yet';
 
@@ -50,7 +51,7 @@ final class PluginInstallResult {
 }
 
 /// Builds the install source for an HTTPS package URL (the fetcher of task
-/// 5.15). Null in [pluginUrlSourceFactoryProvider] until that task lands.
+/// 5.15).
 typedef PluginUrlSourceFactory = InstallSource Function(Uri url);
 
 /// Scans a QR code that holds a package URL. Null when the user backed out.
@@ -105,10 +106,15 @@ final pluginPackagePickerProvider = Provider<PluginPackagePicker>(
 /// control. Overridden in tests with a fake.
 final pluginQrScannerProvider = Provider<PluginQrScanner?>((ref) => null);
 
-/// The URL source factory; null until the package fetcher (5.15) exists.
+/// The URL source factory: the host's package fetcher (task 5.15), or null in
+/// a store build (link installs are refused before this is used, and the
+/// constant condition lets the compiler drop the fetcher there).
 final pluginUrlSourceFactoryProvider = Provider<PluginUrlSourceFactory?>(
-  (ref) => null,
+  (ref) => golpoStoreSafe ? null : _fetchedUrlSource,
 );
+
+InstallSource _fetchedUrlSource(Uri url) =>
+    UrlPackageSource(url.toString(), fetcher: PackageFetcher());
 
 /// Shows the consent sheet (task 6.8) on the root navigator; nothing installs
 /// unless the user taps Install on it.
