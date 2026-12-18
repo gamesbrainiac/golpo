@@ -39,9 +39,12 @@
 /// 4. *Consent*: asked when the pin needs full consent, when
 ///    [PermissionDiff.requiresConsent], and always for a same-id install
 ///    (spec, "Same key for an installed id": shown as an update of the
-///    installed plugin). A bundled update or an update the user started
-///    with "Update" (an update check) with nothing to approve commits
-///    without asking. Decline, timeout, a throwing hook and cancellation are
+///    installed plugin). A first-party bundled update or an update the user
+///    started with "Update" (an update check) with nothing to approve
+///    commits without asking; a bundled package that is not first-party
+///    always asks. A [BundledPluginSource] given to `installer.install` (the
+///    bundled seeder) is a bundled update of the id its catalog entry names:
+///    a package of another id is [UpdateRefusal.otherPlugin]. Decline, timeout, a throwing hook and cancellation are
 ///    `InstallCancelled` with nothing changed: the old version stays
 ///    installed, enabled and running, untouched. Nothing is remembered: the
 ///    design keeps no pending updates; the next update check or app launch
@@ -53,7 +56,8 @@
 ///
 /// 1. the row is re-read and must be the one the update was decided
 ///    against (same version and hashes), or `InstallConflict` (another
-///    update or a removal won);
+///    update or a removal won); a pending removal of the id (its
+///    tombstone) is `RemovalPending`;
 /// 2. every entry of `plugins/<id>/` other than the recorded version is
 ///    removed (residue of an interrupted update; `recover()` would remove
 ///    it too);
@@ -116,6 +120,7 @@ import '../policy.dart';
 import '../runtime/plugin_runtime.dart';
 import '../runtime/plugin_scheduler.dart';
 import '../trust/trust_store.dart';
+import 'bundled_plugins.dart' show BundledPluginSource;
 import 'consent_request.dart';
 import 'install_layout.dart';
 import 'install_outcome.dart';
@@ -124,6 +129,7 @@ import 'installed_plugins.dart';
 import 'installer.dart';
 import 'manifest_link.dart' show StagingInstallSource;
 import 'permission_diff.dart';
+import 'publisher_keys.dart' show TrustLevel;
 
 /// What started an update (it decides whether a no-change update asks and
 /// which refusal texts apply).
@@ -428,19 +434,32 @@ final class PluginUpdater {
   /// package of an installed id (see the library comment).
   Future<InstallOutcome> handle(UpdateCandidate c) async {
     final context = _contexts[c.cancellation];
-    final trigger = context?.trigger ?? UpdateTrigger.sameIdInstall;
+    // A bundled package handed to installer.install (the bundled seeder) is
+    // a bundled update of the id its catalog entry names (task 5.30).
+    final bundledId = switch (c.source) {
+      final BundledPluginSource b => b.package.id,
+      _ => null,
+    };
+    final trigger =
+        context?.trigger ??
+        (bundledId != null
+            ? UpdateTrigger.bundled
+            : UpdateTrigger.sameIdInstall);
+    final expectedId = context?.pluginId ?? bundledId;
     final manifest = c.package.manifest;
     final installed = c.installed;
     final id = manifest.id;
     final newVersion = manifest.version.toString();
     UpdateRefused refuse(UpdateRefusal reason) => UpdateRefused(
       reason,
-      pluginId: context?.pluginId ?? id,
+      pluginId: expectedId ?? id,
       installedVersion: installed.version,
       packageVersion: newVersion,
     );
 
-    if (context != null && id != context.pluginId) {
+    if (expectedId != null && id != expectedId) {
+      // An update of A (an update check, or a bundled entry listed as A)
+      // never replaces another installed plugin B.
       return refuse(UpdateRefusal.otherPlugin);
     }
     if (id != installed.pluginId) {
@@ -504,7 +523,10 @@ final class PluginUpdater {
     final ask =
         fullConsent ||
         diff.requiresConsent ||
-        trigger == UpdateTrigger.sameIdInstall;
+        trigger == UpdateTrigger.sameIdInstall ||
+        // Only a first-party bundled version is applied without asking
+        // (spec, "Newer bundled version after an app update").
+        (trigger == UpdateTrigger.bundled && c.trust != TrustLevel.firstParty);
     if (ask) {
       await _enter(UpdateStage.consent);
       if (c.cancellation.isCancelled) {
@@ -595,6 +617,8 @@ final class PluginUpdater {
     if (current == null || !_sameRecord(current, installed)) {
       return InstallConflict(id);
     }
+    // A removal that wrote its tombstone (under this lock) owns the id now.
+    if (await _layout.isRemovalPending(id)) return RemovalPending(id);
     // Re-checked at the file-system boundary.
     if (installPathSegmentProblem(newVersion) case final problem?) {
       return UnsafeInstallPath('version', problem);

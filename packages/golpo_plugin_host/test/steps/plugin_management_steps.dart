@@ -9,7 +9,9 @@
 /// {string}", and "nothing is staged", real in `unpacked_steps.dart`; "the
 /// user installs from the package URL {string}", "the install is refused
 /// with the message {string}" and "no request is made to {string}", real in
-/// `release_server_steps.dart`) are reused, not redefined.
+/// `release_server_steps.dart`; "an installed signed plugin" and "a bundled
+/// plugin that has stored data", real in `same_id_install_steps.dart`) are
+/// reused, not redefined.
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
@@ -17,7 +19,6 @@ import 'package:golpo_bdd/golpo_bdd.dart';
 /// Every new step phrase used by the plugin-management features, with
 /// `{string}` marking parameters. Keywords are not part of a match.
 const _pluginManagementSteps = <String>[
-  'a bundled plugin that has stored data',
   'a fresh app install with no stored plugins',
   'a last verified revocation list that revokes a plugin',
   'a package file whose bundle hash does not match its manifest',
@@ -35,7 +36,6 @@ const _pluginManagementSteps = <String>[
   'an installed account plugin with apiVersion {string} that has stored sign-in data',
   'an installed plugin that a revocation list has disabled',
   'an installed plugin that is enabled',
-  'an installed signed plugin',
   'an installed signed plugin at version {string}',
   'an installed signed plugin that is running',
   'an update adds the network domain {string}',

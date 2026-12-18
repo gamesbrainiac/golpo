@@ -820,8 +820,8 @@ void main() {
       },
     );
 
-    test('a tombstone for an id installed afresh since is dropped, not '
-        'acted on', () async {
+    test('a reinstall while the removal is pending is refused, and the '
+        'removal finishes at the next start (task 5.30)', () async {
       const id = 'org.example.reborn';
       proc = _Process(
         world,
@@ -832,22 +832,57 @@ void main() {
       );
       extra.add(proc);
       await proc.install(id, fp);
+      await proc.seed(id);
       await expectLater(proc.remover.remove(id), throwsA(isA<_Crash>()));
       // Time passes; the user installs it again before the next start.
       final restarted = _Process(world, firstParty);
       extra.add(restarted);
       await restarted.installer.recover();
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      await restarted.install(id, fp);
-      await restarted.seed(id);
       expect(await restarted.remover.isPending(id), isTrue);
+      final bytes = buildZip(
+        await signedPackageEntries(
+          fp,
+          bundle: utf8.encode(_js()),
+          overrides: _overrides(id),
+        ),
+      );
+      var asked = false;
+      final again = await restarted.installer.install(
+        PackageBytesSource(bytes, name: '$id.golpo'),
+        consent: (_) async {
+          asked = true;
+          return ConsentDecision.accept;
+        },
+      );
+      expect(again, isA<RemovalPending>());
+      expect(asked, isFalse);
+      expect(await restarted.installed.contains(id), isFalse);
+      expect(await restarted.trust.pinFor(id), isNull);
 
       final finished = await restarted.remover.finishPendingRemovals();
+      expect(finished.single, isA<Removed>());
+      expect(await _leftovers(restarted, id), isEmpty);
+      expect(await restarted.remover.isPending(id), isFalse);
+      await restarted.install(id, fp);
+    });
+
+    test('a tombstone for an id installed afresh since (by a build without '
+        'the pending check) is dropped, not acted on', () async {
+      const id = 'org.example.reborn';
+      await proc.install(id, fp);
+      await proc.seed(id);
+      // What an older build left: a tombstone with another install time.
+      final tombstone = proc.installer.layout.removalTombstone(id);
+      await tombstone.parent.create(recursive: true);
+      await tombstone.writeAsString('v1 1\n', flush: true);
+      expect(await proc.remover.isPending(id), isTrue);
+
+      final finished = await proc.remover.finishPendingRemovals();
 
       expect(finished.single, isA<RemoveSuperseded>());
-      expect(await restarted.installed.contains(id), isTrue);
-      expect(await _leftovers(restarted, id), isNot(isEmpty));
-      expect(await restarted.remover.isPending(id), isFalse);
+      expect(await proc.installed.contains(id), isTrue);
+      expect(await _leftovers(proc, id), isNot(isEmpty));
+      expect(await proc.remover.isPending(id), isFalse);
     });
   });
 

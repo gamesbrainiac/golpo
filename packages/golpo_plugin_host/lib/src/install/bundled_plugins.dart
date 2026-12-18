@@ -40,10 +40,15 @@
 /// version than the bundled one, the seeder runs the package through the
 /// installer, which hands it to the installer's `onUpdate` handler (the
 /// shared update path, task 5.6). Without a handler the result is
-/// [BundledSeedStatus.updateAvailable] and nothing changes. An update is
-/// never auto-consented: the seeder's `updateConsent` hook (default:
-/// decline) is what the update path may ask. The same or an older bundled
-/// version is a no-op.
+/// [BundledSeedStatus.updateAvailable] and nothing changes. The shared update
+/// path (`PluginUpdater`) treats the package as a bundled update of the id
+/// the catalog lists (task 5.30): the pin, the downgrade rule and the
+/// permission diff apply, a package of another installed id is refused, and
+/// a first-party version with nothing to approve is applied without asking
+/// (spec, "Newer bundled version after an app update"), keeping the
+/// plugin's data. Whatever needs approval is never auto-consented: the
+/// seeder's `updateConsent` hook (default: decline) is what the update path
+/// asks. The same or an older bundled version is a no-op.
 library;
 
 import 'dart:async';

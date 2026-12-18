@@ -317,6 +317,27 @@ final class InstallConflict extends InstallRefused {
   String toString() => 'InstallConflict($pluginId)';
 }
 
+/// A removal of the id began and did not finish (its tombstone exists, task
+/// 5.9): what the removed plugin stored may not all be wiped yet, so the id
+/// is neither installed afresh (it would inherit that data, design D9) nor
+/// updated (task 5.30). The pending removal is completed at the next start
+/// (`PluginRemover.finishPendingRemovals`). Nothing was changed.
+final class RemovalPending extends InstallRefused {
+  const RemovalPending(this.pluginId);
+
+  final String pluginId;
+
+  @override
+  String get userMessage => removalPendingMessage;
+
+  @override
+  String toString() => 'RemovalPending($pluginId)';
+}
+
+/// Text of [RemovalPending].
+const String removalPendingMessage =
+    'This plugin is still being removed. Restart Golpo and try again.';
+
 /// Why an install was cancelled.
 enum InstallCancelReason {
   /// The consent hook answered decline.

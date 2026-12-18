@@ -47,8 +47,8 @@
 ///
 /// **Stale tombstones.** The tombstone stores the row's `installed_at_us`.
 /// If a row with another install time exists when it is read, the id was
-/// installed afresh after the removal (the installer should have called
-/// [PluginRemover.isPending] first); the tombstone is dropped as
+/// installed afresh after the removal (the installer refuses that while the
+/// tombstone exists, task 5.30, so only an older build could have done it); the tombstone is dropped as
 /// [RemoveSuperseded] and the new install is never wiped.
 ///
 /// **Kept.** Downloaded books are library data: removal never touches the
@@ -84,9 +84,6 @@ import 'install_layout.dart';
 import 'installed_plugins.dart';
 import 'installer.dart';
 import 'update_check_store.dart' show pluginUpdateChecksTable;
-
-/// Directory (under the install root) of pending-removal tombstones.
-const String removalsDirectoryName = 'removals';
 
 /// One store [PluginRemover] wipes for a removed plugin. [name] is host-made
 /// and shown in the report; [wipe] must be idempotent and may throw.
@@ -340,9 +337,7 @@ final class PluginRemover {
   /// Whether a removal of [pluginId] began and did not finish (a tombstone
   /// exists). An installer must not install the id while this is true:
   /// call [finishPendingRemovals] first.
-  Future<bool> isPending(String pluginId) async =>
-      installPathSegmentProblem(pluginId) == null &&
-      await _tombstone(pluginId).exists();
+  Future<bool> isPending(String pluginId) => layout.isRemovalPending(pluginId);
 
   /// Ids with a pending removal, sorted.
   Future<List<String>> pendingIds() async {
@@ -393,12 +388,9 @@ final class PluginRemover {
 
   // -------------------------------------------------------------------------
 
-  Directory get _removalsDir => Directory(
-    '${layout.root.path}${Platform.pathSeparator}$removalsDirectoryName',
-  );
+  Directory get _removalsDir => layout.removalsDir;
 
-  File _tombstone(String id) =>
-      File('${_removalsDir.path}${Platform.pathSeparator}$id');
+  File _tombstone(String id) => layout.removalTombstone(id);
 
   Future<RemoveOutcome> _remove(String id) async {
     if (installPathSegmentProblem(id) != null) {

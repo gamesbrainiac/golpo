@@ -30,11 +30,25 @@
 ///    allowed ([TrustNotAllowed]) and the bundle must not be revoked
 ///    ([PackageRevoked]).
 /// 3. **Trust.** The trust store compares the signer with the id's pin;
-///    refusals become [PublisherRefused]. If the id is already installed the
-///    package belongs to the update path (task 5.6): the injected
-///    [UpdateHandler] gets it with the staging still in place, or, without
-///    one, [AlreadyInstalled] is returned. A fresh install never inherits an
+///    refusals become [PublisherRefused]. While a removal of the id is
+///    pending (its tombstone exists) the package is [RemovalPending], fresh
+///    install or update alike. If the id is already installed the package
+///    belongs to the update path (task 5.6): the injected [UpdateHandler]
+///    gets it with the staging still in place, or, without one,
+///    [AlreadyInstalled] is returned. A fresh install never inherits an
 ///    installed plugin's data.
+///
+///    **The one choke point (task 5.30).** This is the only place an
+///    installed id is detected, and every source reaches it: a file, a
+///    package link (`UrlPackageSource`), a repository release (`.golpo` or
+///    manifest and bundle), a manifest link, a manifest file and a bundled
+///    package all run through [install]; update checks
+///    (`PluginUpdater.update`, `LinkUpdateChecker.applyUpdate`) and bundled
+///    updates (`BundledPluginSeeder`) call [install] too. So a package of an
+///    installed id always meets the pin (key, rotation statement, unsigned
+///    never over signed) before this point and the update rules (downgrade,
+///    permission diff, consent) after it, and never the fresh-install
+///    commit below, which refuses an id that has a row.
 /// 4. **Consent.** The [ConsentHook] gets an immutable [ConsentRequest].
 ///    Only [ConsentDecision.accept] continues; a decline, an exception, no
 ///    answer within the timeout, or cancellation is [InstallCancelled].
@@ -50,7 +64,8 @@
 ///
 /// **Commit order and crash recovery.** Under the root lock:
 ///
-/// 1. no `plugin_installs` row for the id, or [InstallConflict];
+/// 1. no `plugin_installs` row for the id, or [InstallConflict]; no pending
+///    removal of it, or [RemovalPending];
 /// 2. id and version re-checked as path segments; no other entry of
 ///    `plugins/` equal to the id ignoring case, or [InstallPathCollision];
 /// 3. `plugins/<id>/` removed if present (residue) and created fresh (0700);
@@ -377,6 +392,11 @@ final class PluginInstaller {
       } on InstalledPluginCorruptionException {
         return InstallFailed(InstallFailure.corruptRecord, stage);
       }
+      // A pending removal still owns the id's leftovers: neither a fresh
+      // install (it would inherit them) nor an update (task 5.30).
+      if (await layout.isRemovalPending(manifest.id)) {
+        return RemovalPending(manifest.id);
+      }
       if (existing != null) {
         final handler = onUpdate;
         if (handler == null) {
@@ -537,6 +557,8 @@ final class PluginInstaller {
     if (await installed.contains(id)) return InstallConflict(id);
     // Re-checked at the file-system boundary, whatever validated them before.
     if (_pathProblem(id, version) case final refused?) return refused;
+    // Re-checked under the lock a removal takes to write its tombstone.
+    if (await layout.isRemovalPending(id)) return RemovalPending(id);
 
     await layout.ensure();
     final lowerId = id.toLowerCase();

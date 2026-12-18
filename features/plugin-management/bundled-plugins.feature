@@ -19,7 +19,6 @@ Feature: Bundled first-party plugins
     Then the bundled version is installed again
     And the restored plugin has fresh, empty data
 
-  @wip @PLG-530
   Scenario: Newer bundled version after an app update
     Given a bundled plugin that has stored data
     When an app update ships a newer first-party-signed version of that plugin with the same permissions

@@ -41,6 +41,9 @@ const String stagingDirectoryName = 'staging';
 /// Name of the installed-plugins directory under the root.
 const String pluginsDirectoryName = 'plugins';
 
+/// Directory (under the install root) of pending-removal tombstones.
+const String removalsDirectoryName = 'removals';
+
 final _segment = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._+-]*$');
 
 /// Why [segment] cannot be one directory name under `plugins/`, or null when
@@ -92,6 +95,29 @@ final class InstallLayout {
   /// `/` separators (for reports).
   static String relativeVersionPath(String pluginId, String version) =>
       '$pluginsDirectoryName/$pluginId/$version';
+
+  /// `<root>/removals`: pending-removal tombstones (task 5.9).
+  Directory get removalsDir =>
+      Directory('${root.path}$_sep$removalsDirectoryName');
+
+  /// `<root>/removals/<id>`, the tombstone of a removal of [pluginId] that
+  /// began and did not finish. Throws [ArgumentError] for an unsafe id.
+  File removalTombstone(String pluginId) {
+    _check('pluginId', pluginId);
+    return File('${removalsDir.path}$_sep$pluginId');
+  }
+
+  /// Whether a removal of [pluginId] is pending: any entry (a link
+  /// included, never followed) at its tombstone path. While it is, the id
+  /// must not be installed or updated (design D9: data is never inherited
+  /// by a fresh install; the removal's leftovers are still to be wiped).
+  Future<bool> isRemovalPending(String pluginId) async =>
+      installPathSegmentProblem(pluginId) == null &&
+      await FileSystemEntity.type(
+            removalTombstone(pluginId).path,
+            followLinks: false,
+          ) !=
+          FileSystemEntityType.notFound;
 
   /// Creates `staging/` and `plugins/` (mode 0700) when absent, and checks
   /// that both are real directories, not links. Throws
