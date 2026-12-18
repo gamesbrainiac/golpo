@@ -6,11 +6,11 @@
 ///
 /// Every package whose id is installed reaches [PluginUpdater.handle] (the
 /// installer's `onUpdate`) after the installer has verified it (archive,
-/// manifest, hashes, signature, API version, policy, revoked bundle) and the
-/// trust store has compared its signer with the pin. Pin refusals never get
-/// here: the installer returns them as `PublisherRefused` (same-id install
-/// texts) and [PluginUpdater.update] turns them into [UpdateRefused] (update
-/// texts).
+/// manifest, hashes, signature, API version, policy, revoked bundle or plugin
+/// version) and the trust store has compared its signer with the pin. Pin
+/// refusals never get here: the installer returns them as `PublisherRefused`
+/// (same-id install texts) and [PluginUpdater.update] turns them into
+/// [UpdateRefused] (update texts).
 ///
 /// **Rules, in order** (each refusal is a typed outcome, never an
 /// exception, and leaves the installed plugin untouched and running):
@@ -273,6 +273,7 @@ final class PluginUpdater {
     HostApiSupport hostApi = hostSupportedApi,
     Duration consentTimeout = installConsentTimeout,
     PackageRevocationCheck? isPackageRevoked,
+    PluginRevocationCheck? isPluginRevoked,
     InstallStageObserver? onInstallStage,
     List<PluginUpdateHook> hooks = const [],
     this.onStage,
@@ -288,6 +289,7 @@ final class PluginUpdater {
       hostApi: hostApi,
       consentTimeout: consentTimeout,
       isPackageRevoked: isPackageRevoked,
+      isPluginRevoked: isPluginRevoked,
       onUpdate: handle,
       onStage: onInstallStage,
     );

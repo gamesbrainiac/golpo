@@ -241,6 +241,12 @@ final class RevocationService {
   bool isPackageRevoked(String bundleSha256) =>
       _current.checkBundle(bundleSha256).blocks;
 
+  /// Whether [pluginId] at [version] must not be installed: an id entry
+  /// revokes it, or no verified list (fail closed). A
+  /// `PluginRevocationCheck` for `PluginInstaller(isPluginRevoked:)`.
+  bool isPluginRevoked(String pluginId, SemanticVersion version) =>
+      _current.checkPlugin(pluginId, version: version).blocks;
+
   /// See [RevocationSnapshot.checkKey].
   RevocationVerdict checkKey(String keyId) => _current.checkKey(keyId);
 

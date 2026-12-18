@@ -208,7 +208,8 @@ final class TrustNotAllowed extends InstallRefused {
   String toString() => 'TrustNotAllowed(${trust.name})';
 }
 
-/// The package's bundle is on the revocation list.
+/// The package's bundle, or its plugin id and version, is on the revocation
+/// list ([bundleSha256] is the offered bundle's hash either way).
 final class PackageRevoked extends InstallRefused {
   const PackageRevoked(this.bundleSha256);
 

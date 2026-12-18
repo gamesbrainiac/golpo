@@ -587,6 +587,7 @@ final class PluginHost implements EnrichmentPlugins {
       root: _root,
       storeSafe: _storeSafe,
       isPackageRevoked: revocation.isPackageRevoked,
+      isPluginRevoked: revocation.isPluginRevoked,
       hooks: [
         PluginUpdateHook('state', (event) async {
           await state.refresh(event.pluginId);

@@ -27,8 +27,8 @@
 ///    compatibility against the host ([ApiIncompatibleRefused]), then the id
 ///    and version as directory names ([UnsafeInstallPath]), then policy: the
 ///    trust level re-derived from the shipped first-party keys must be
-///    allowed ([TrustNotAllowed]) and the bundle must not be revoked
-///    ([PackageRevoked]).
+///    allowed ([TrustNotAllowed]), and neither the bundle nor the plugin id
+///    and version may be revoked ([PackageRevoked]).
 /// 3. **Trust.** The trust store compares the signer with the id's pin;
 ///    refusals become [PublisherRefused]. While a removal of the id is
 ///    pending (its tombstone exists) the package is [RemovalPending], fresh
@@ -126,6 +126,16 @@ import 'unpacked_validation.dart';
 /// shipped revocation list of task 5.3 lists package hashes as well as
 /// keys; revoked keys are the trust store's `isRevoked`).
 typedef PackageRevocationCheck = bool Function(String bundleSha256);
+
+/// Whether plugin [pluginId] at [version] is revoked by an id entry of the
+/// revocation list (every version, or that one), task 5.11: a revoked
+/// plugin is neither updated to a revoked version nor reinstalled with a
+/// rebuilt bundle. Ids of unsigned packages are not authenticated, so this
+/// over-blocks rather than under-blocks, as the list format says.
+typedef PluginRevocationCheck = bool Function(
+  String pluginId,
+  SemanticVersion version,
+);
 
 /// Observes each stage before it runs (audit logging and tests). The
 /// install waits for the returned future; an exception aborts the install
@@ -227,6 +237,7 @@ final class PluginInstaller {
     this.hostApi = hostSupportedApi,
     this.consentTimeout = installConsentTimeout,
     this.isPackageRevoked,
+    this.isPluginRevoked,
     this.onUpdate,
     this.onStage,
   }) : storeSafe = resolveStoreSafe(storeSafe),
@@ -261,6 +272,9 @@ final class PluginInstaller {
 
   /// Revoked package hashes (task 5.3); null: none.
   final PackageRevocationCheck? isPackageRevoked;
+
+  /// Revoked plugin ids and versions (task 5.11); null: none.
+  final PluginRevocationCheck? isPluginRevoked;
 
   /// The update path for an installed id (task 5.6); null: the install
   /// returns [AlreadyInstalled].
@@ -367,7 +381,8 @@ final class PluginInstaller {
       if (!isTrustAllowed(trust, storeSafe: storeSafe)) {
         return TrustNotAllowed(trust);
       }
-      if (isPackageRevoked?.call(verified.hashes.bundle) ?? false) {
+      if ((isPackageRevoked?.call(verified.hashes.bundle) ?? false) ||
+          (isPluginRevoked?.call(manifest.id, manifest.version) ?? false)) {
         return PackageRevoked(verified.hashes.bundle);
       }
 
