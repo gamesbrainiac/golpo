@@ -28,6 +28,7 @@ export 'src/install/install_outcome.dart';
 export 'src/install/install_source.dart';
 export 'src/install/installed_plugins.dart';
 export 'src/install/installer.dart';
+export 'src/install/package_fetch.dart';
 export 'src/install/package_integrity.dart';
 export 'src/install/package_verifier.dart';
 export 'src/install/permission_diff.dart';

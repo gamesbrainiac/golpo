@@ -13,6 +13,8 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+
 import 'fixture_set.dart';
 import 'https_harness.dart';
 
@@ -66,6 +68,27 @@ final class FakeReleaseServer {
     r.response.add(List<int>.filled(bytes, 0));
     return r.response.close();
   });
+
+  /// Serves an endless body of zero bytes in 64 KB chunks at [url], with
+  /// no declared length, until the client goes away (or [maxBytes] were
+  /// written, so a broken client cannot hang a test forever).
+  void serveEndless(String url, {int maxBytes = 64 * 1024 * 1024}) =>
+      harness.on(url, (r) async {
+        final chunk = List<int>.filled(64 * 1024, 0);
+        for (var sent = 0; sent < maxBytes; sent += chunk.length) {
+          r.response.add(chunk);
+          await r.response.flush();
+        }
+        await r.response.close();
+      });
+
+  /// A package fetcher wired to this server (fake DNS, the recording
+  /// connector, the TEST ONLY CA).
+  PackageFetcher fetcher() => PackageFetcher(
+    resolver: harness.resolver,
+    connector: harness.connector,
+    trustedRootsForTesting: testCaContext(),
+  );
 
   /// Serves the "latest release" document of `<owner>/<repo>` at
   /// `https://api.example.org/repos/<owner>/<repo>/releases/latest` with

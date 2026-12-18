@@ -178,9 +178,10 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
     title: 'Package and archive',
     intro: 'The plugin archive (`.golpo`) and its unpacked form. `golpo-plugin pack` and `golpo-plugin validate` apply the same limits.',
     limits: {
-      maxPackageBytes: 'Largest total uncompressed size of a package. It is also the budget of a streamed package download and of an unpacked package.',
+      maxPackageBytes: 'Largest total uncompressed size of a package. It is also the budget of an unpacked package.',
       maxSignatureBytes: 'Largest detached `signature` file.',
-      maxArchiveBytes: 'Largest archive file, compressed: the package size plus 64 KiB for zip headers. A larger file is refused before it is parsed.',
+      maxArchiveBytes: 'Largest archive file, compressed: the package size plus 64 KiB for zip headers. A larger file is refused before it is parsed, and a package download stops as soon as it passes this size.',
+      packageMaxRedirects: ['count', 'Most redirects a package download follows. Every hop must be HTTPS and reach a public address; the next redirect refuses the download.'],
       maxArchiveEntries: ['count', 'Most entries an archive may list. A valid package has at most 4: manifest, bundle, icon and signature.'],
       maxEntryNameBytes: 'Longest archive entry name.',
       maxPackageFileNameLength: 'Longest bundle or icon file name a manifest may give for an archive.',

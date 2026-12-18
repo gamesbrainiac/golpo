@@ -137,6 +137,7 @@ const Map<String, Map<String, Object>> policyTable = {
     'maxPackageBytes': maxPackageBytes,
     'maxSignatureBytes': maxSignatureBytes,
     'maxArchiveBytes': maxArchiveBytes,
+    'packageMaxRedirects': packageMaxRedirects,
     'maxArchiveEntries': maxArchiveEntries,
     'maxEntryNameBytes': maxEntryNameBytes,
     'maxPackageFileNameLength': maxPackageFileNameLength,

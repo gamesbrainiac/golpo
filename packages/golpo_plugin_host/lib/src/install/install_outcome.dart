@@ -7,6 +7,7 @@ import 'package:golpo_core/golpo_core.dart';
 import '../trust/trust_store.dart';
 import 'install_source.dart';
 import 'installed_plugins.dart';
+import 'package_fetch.dart';
 import 'permission_diff.dart';
 import 'publisher_keys.dart';
 
@@ -99,6 +100,23 @@ final class SourceNotAllowed extends InstallRefused {
 
   @override
   String toString() => 'SourceNotAllowed(${kind.wireName})';
+}
+
+/// The package could not be downloaded from its link (task 5.15): an
+/// insecure or private address, a redirect that could not be followed, no
+/// package at the link or the host unreachable. Nothing was staged. A body
+/// past the size limit is [PackageInvalid] with `package.too-large`
+/// instead, like an oversized file.
+final class PackageDownloadRefused extends InstallRefused {
+  const PackageDownloadRefused(this.failure);
+
+  final PackageFetchFailure failure;
+
+  @override
+  String get userMessage => failure.userMessage;
+
+  @override
+  String toString() => 'PackageDownloadRefused(${failure.name})';
 }
 
 /// The package failed layout, manifest, hash or signature validation.
