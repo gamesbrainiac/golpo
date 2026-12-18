@@ -345,6 +345,7 @@ agents:
   lib-310: { model: sonnet, role: builder }
   plg-615: { model: sonnet, role: builder }
   plg-530: { model: opus, role: builder }
+  lib-308: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2440,17 +2441,23 @@ Log:
 - 2026-12-10T03:28:26Z lib-307: done
 
 ### LIB-308 Implement status filters and no-match state
-status: backlog
+status: doing
+agent: lib-308
+lease: 2026-12-18T22:29:27Z
 depends: LIB-303
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-18T21:44:27Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (filter widget tests pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T21:44:27Z lib-308: claimed
 
 ### LIB-309 Implement library search, diacritic-insensitive, across folders with path display
 status: done
@@ -6580,12 +6587,12 @@ Log:
 ### PLG-530 Route every install source (file, URL, repository, manifest link, manifest file, bundled update) through the update path when the id is already installed, so data is never inherited by a fresh install, with security tests for id takeover
 status: doing
 agent: plg-530
-lease: 2026-12-18T22:24:46Z
+lease: 2026-12-18T22:34:01Z
 depends: PLG-529, PLG-506, PLG-515, PLG-523, PLG-525
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-18T21:39:46Z
+updated: 2026-12-18T21:49:01Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.30. Model tier: opus.
 
@@ -6596,6 +6603,7 @@ Acceptance:
 Log:
 - 2026-12-18T21:28:04Z plg-530: claimed
 - 2026-12-18T21:39:46Z plg-530: heartbeat
+- 2026-12-18T21:49:01Z plg-530: heartbeat
 
 ### PLG-531 Remove `@wip` from the 5.29 scenarios and turn them green
 status: backlog
@@ -6905,25 +6913,28 @@ Log:
 - 2026-12-18T21:03:51Z plg-614: done
 
 ### PLG-615 Accept a manifest link in the Add plugin link field and show its source and update-check disclosure on the consent sheet, with the unverified warning for unsigned manifests, hidden in safe mode
-status: doing
+status: done
 agent: plg-615
-lease: 2026-12-18T22:27:08Z
 depends: PLG-613, PLG-524
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T21:42:08Z
+updated: 2026-12-18T21:53:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/manifest_link_install_test.dart with and without -DGOLPO_STORE_SAFE=true, with goldens and semantics
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/manifest_link_install_test.dart with and without -DGOLPO_STORE_SAFE=true, with goldens and semantics
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T21:11:53Z plg-615: claimed
 - 2026-12-18T21:29:53Z plg-615: heartbeat
 - 2026-12-18T21:42:08Z plg-615: heartbeat
+- 2026-12-18T21:53:23Z plg-615: checked acceptance item 1
+- 2026-12-18T21:53:23Z plg-615: checked acceptance item 2
+- 2026-12-18T21:53:23Z plg-615: manifest link in link field, consent line, manifest messages with semantics; tests and goldens
+- 2026-12-18T21:53:24Z plg-615: done
 
 ### PLG-616 Add the shared-`manifest.json` entry point with a bundle file picker, and the clear error states (bundle missing, hash mismatch, bundle on another host, offline) with Retry, accessible at 200% text scale
 status: backlog
