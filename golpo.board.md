@@ -6486,26 +6486,29 @@ Log:
 - 2026-12-18T20:56:58Z plg-524: done
 
 ### PLG-525 Implement the local install source for a shared `manifest.json` plus a user-picked bundle file, rejecting a mismatching file like a bad download
-status: doing
+status: done
 agent: plg-525
-lease: 2026-12-18T22:02:35Z
 depends: PLG-523
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T21:17:35Z
+updated: 2026-12-18T21:27:06Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.25. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/manifest_file_source_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/manifest_file_source_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T21:02:29Z plg-525: claimed
 - 2026-12-18T21:04:27Z plg-525: heartbeat
 - 2026-12-18T21:05:11Z plg-525: heartbeat
 - 2026-12-18T21:17:35Z plg-525: heartbeat
+- 2026-12-18T21:27:05Z plg-525: checked acceptance item 1
+- 2026-12-18T21:27:06Z plg-525: checked acceptance item 2
+- 2026-12-18T21:27:06Z plg-525: ManifestFileSource (kind file) stages shared manifest + picked bundle via UnpackedSource; 2 scenarios green; commit f7f667f
+- 2026-12-18T21:27:06Z plg-525: done
 
 ### PLG-526 Security tests for the unpacked form: absolute and scheme-relative bundle URLs, traversal names, bundle swapped after manifest review, hash stripped from manifest, unsigned manifest classified unverified, redirect to private or http hosts, and warning never skippable
 status: backlog
