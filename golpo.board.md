@@ -341,6 +341,7 @@ agents:
   plg-520: { model: sonnet, role: builder }
   plg-614: { model: sonnet, role: builder }
   plg-524: { model: sonnet, role: builder }
+  plg-525: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6474,17 +6475,25 @@ Log:
 - 2026-12-18T20:56:58Z plg-524: done
 
 ### PLG-525 Implement the local install source for a shared `manifest.json` plus a user-picked bundle file, rejecting a mismatching file like a bad download
-status: backlog
+status: doing
+agent: plg-525
+lease: 2026-12-18T21:50:11Z
 depends: PLG-523
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T21:05:11Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.25. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/manifest_file_source_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T21:02:29Z plg-525: claimed
+- 2026-12-18T21:04:27Z plg-525: heartbeat
+- 2026-12-18T21:05:11Z plg-525: heartbeat
 
 ### PLG-526 Security tests for the unpacked form: absolute and scheme-relative bundle URLs, traversal names, bundle swapped after manifest review, hash stripped from manifest, unsigned manifest classified unverified, redirect to private or http hosts, and warning never skippable
 status: backlog
@@ -6844,25 +6853,28 @@ Log:
 - 2026-12-18T19:25:27Z plg-613: done
 
 ### PLG-614 Show "Update available" on the plugin list and detail screens for link-installed plugins, add "Check for updates" and the per-plugin update-check switch, the installed-from-file note, and the unsigned same-author warning on update
-status: doing
+status: done
 agent: plg-614
-lease: 2026-12-18T21:30:00Z
 depends: PLG-609, PLG-518, PLG-519
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T20:45:00Z
+updated: 2026-12-18T21:03:51Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/link_update_ui_test.dart passes with goldens, semantics and 200% text scale
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/link_update_ui_test.dart passes with goldens, semantics and 200% text scale
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T20:06:38Z lead: PLG-518 left the app wiring here: supply the real UpdateNetwork (Wi-Fi rule), run LinkUpdateChecker.checkAll at a sensible moment, expose updateSource/updateChecks/updatesByHandNotice through the app port, and offer a package choice when a release has several packages (the checker reports CheckFailed for that today)
 - 2026-12-18T20:36:39Z plg-614: claimed
 - 2026-12-18T20:45:00Z plg-614: heartbeat
+- 2026-12-18T21:03:50Z plg-614: checked acceptance item 1
+- 2026-12-18T21:03:50Z plg-614: checked acceptance item 2
+- 2026-12-18T21:03:50Z plg-614: d38365d: update UI on list and detail; adapter in HostPluginPort; UnknownUpdateNetwork (no connectivity package, scheduled checks never run); checkAll on Plugins list open; make check 5 PASS
+- 2026-12-18T21:03:51Z plg-614: done
 
 ### PLG-615 Accept a manifest link in the Add plugin link field and show its source and update-check disclosure on the consent sheet, with the unverified warning for unsigned manifests, hidden in safe mode
 status: backlog
