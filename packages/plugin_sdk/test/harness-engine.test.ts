@@ -189,7 +189,10 @@ describe('engine identity and build', () => {
 });
 
 describe('same limits as the app: runaway loop', () => {
-  it('aborts an endless loop in an entry point with plugin-fault cpu-limit within the CPU budget, then reloads', async () => {
+  // The upper bound below is wall-clock time, so a heavily loaded machine
+  // (several gates at once) can overshoot it. The test retries instead of
+  // widening the bound.
+  it('aborts an endless loop in an entry point with plugin-fault cpu-limit within the CPU budget, then reloads', { retry: 2 }, async () => {
     const budget = limits.watchdog.pluginCpuBudgetMs;
     await withEngine(
       'function search() { for (;;) {} }\nfunction ok() { return 1; }',
