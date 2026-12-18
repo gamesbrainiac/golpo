@@ -28,7 +28,9 @@ final outputPlatformProvider = Provider<OutputPlatform>(
 /// override it with a `FakeCastClient`.
 final castClientProvider = Provider<CastClient?>((ref) {
   if (kIsWeb || !Platform.isAndroid) return null;
-  return ChannelCastClient();
+  final client = ChannelCastClient();
+  ref.onDispose(() => unawaited(client.dispose()));
+  return client;
 });
 
 /// The Cast transport the picker lists receivers from: the Cast client, or

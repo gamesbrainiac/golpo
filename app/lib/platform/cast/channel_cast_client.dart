@@ -123,6 +123,14 @@ final class ChannelCastClient implements CastClient {
     }
   }
 
+  /// Stops listening to the platform and closes the streams.
+  Future<void> dispose() async {
+    _channel.setMethodCallHandler(null);
+    await _devicesChanges.close();
+    await _discoveryChanges.close();
+    await _statuses.close();
+  }
+
   @override
   Future<void> connect(String id) => _session('connect', {'id': id});
 
