@@ -6305,20 +6305,19 @@ Log:
 - 2026-12-18T19:15:29Z plg-517: done
 
 ### PLG-518 Implement update checks for repository and URL sources: daily throttle, Wi-Fi rule, conditional requests, version comparison, never auto-install, and reuse of key pinning, downgrade refusal and permission diff
-status: doing
+status: done
 agent: plg-518
-lease: 2026-12-18T20:41:12Z
 depends: PLG-516, PLG-517, PLG-506
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T19:56:12Z
+updated: 2026-12-18T20:02:27Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/link_updates_test.dart passes with a fake clock and fake release server
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/link_updates_test.dart passes with a fake clock and fake release server
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T19:16:34Z plg-518: claimed
@@ -6328,6 +6327,10 @@ Log:
 - 2026-12-18T19:40:01Z plg-518: heartbeat
 - 2026-12-18T19:49:06Z plg-518: heartbeat
 - 2026-12-18T19:56:12Z plg-518: heartbeat
+- 2026-12-18T20:02:26Z plg-518: checked acceptance item 1
+- 2026-12-18T20:02:26Z plg-518: checked acceptance item 2
+- 2026-12-18T20:02:26Z plg-518: Update checker (daily throttle, Wi-Fi rule, conditional requests, preview-only), migration v15; make check green
+- 2026-12-18T20:02:27Z plg-518: done
 
 ### PLG-519 Implement the unsigned-plugin update path as a fresh unverified install with the same-author warning, and add security tests for a hijacked repository release (different key, unsigned replacing signed, downgrade)
 status: backlog
