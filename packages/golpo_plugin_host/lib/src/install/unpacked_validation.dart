@@ -66,7 +66,6 @@ import '../policy.dart';
 import 'archive_reader.dart';
 import 'package_verifier.dart';
 import 'publisher_keys.dart';
-import 'unpacked_source.dart' show unpackedDisabledException;
 
 /// An unpacked package that passed every check of
 /// [UnpackedPackageValidator.validate]. Still staged: whoever takes it

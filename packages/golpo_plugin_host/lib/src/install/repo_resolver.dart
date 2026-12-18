@@ -39,13 +39,12 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../policy.dart';
 import '../services/secure_http_client.dart';
-import 'archive_reader.dart' show StagedPackage;
+import 'archive_reader.dart' show StagedPackage, unpackedDisabledException;
 import 'install_outcome.dart';
 import 'install_source.dart';
 import 'installer.dart' show InstallCancellation;
 import 'manifest_link.dart';
 import 'package_fetch.dart';
-import 'unpacked_source.dart' show unpackedDisabledException;
 import 'update_check_store.dart' show usableValidator;
 
 /// Shown when the repository has no release or no package in it (spec text).

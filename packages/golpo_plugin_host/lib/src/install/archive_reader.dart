@@ -998,3 +998,12 @@ class _EntryInflater {
     }
   }
 }
+
+/// The refusal every unpacked-form entry point throws in a store build
+/// (task 5.27): `package.unpacked-disabled`, before any request or staging.
+PackageException unpackedDisabledException() => PackageException.single(
+  const PackageError(
+    PackageErrorCode.packageUnpackedDisabled,
+    detail: 'unpacked installs are not available in App Store-safe mode',
+  ),
+);
