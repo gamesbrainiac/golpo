@@ -1203,10 +1203,16 @@ void main() {
       d.shipped = () async => next;
       await d.launch();
       expectLocked(_victim);
+      // Everything below was really written, so its absence later means it
+      // was wiped.
       expect(
         d.keychain.items.keys.where((k) => k.contains(_victim)),
         isNotEmpty,
       );
+      expect(await PluginStorageService(d.db).keys(_victim), ['history']);
+      expect((await d.host.logs.stats(_victim)).entries, greaterThan(0));
+      expect(await UpdateCheckStore(d.db).read(_victim), isNotNull);
+      expect(await d.host.updater.trustStore.pinFor(_victim), isNotNull);
       final bystander = (await _capture(d)).$1;
 
       expect(await d.host.remove(_victim), isA<Removed>());
