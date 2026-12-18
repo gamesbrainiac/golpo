@@ -335,6 +335,8 @@ agents:
   plg-529: { model: sonnet, role: builder }
   plg-522: { model: sonnet, role: builder }
   plg-518: { model: sonnet, role: builder }
+  lib-309: { model: sonnet, role: builder }
+  plg-523: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2443,17 +2445,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-309 Implement library search, diacritic-insensitive, across folders with path display
-status: backlog
+status: doing
+agent: lib-309
+lease: 2026-12-18T20:33:00Z
 depends: LIB-303, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-18T19:48:00Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (search tests incl. diacritics and clear pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T19:37:09Z lib-309: claimed
+- 2026-12-18T19:48:00Z lib-309: heartbeat
 
 ### LIB-310 Implement mark finished or unfinished and reset progress with confirmations
 status: backlog
@@ -6298,12 +6307,12 @@ Log:
 ### PLG-518 Implement update checks for repository and URL sources: daily throttle, Wi-Fi rule, conditional requests, version comparison, never auto-install, and reuse of key pinning, downgrade refusal and permission diff
 status: doing
 agent: plg-518
-lease: 2026-12-18T20:15:37Z
+lease: 2026-12-18T20:41:12Z
 depends: PLG-516, PLG-517, PLG-506
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T19:30:37Z
+updated: 2026-12-18T19:56:12Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.18. Model tier: sonnet.
 
@@ -6316,6 +6325,9 @@ Log:
 - 2026-12-18T19:19:32Z plg-518: heartbeat
 - 2026-12-18T19:26:09Z plg-518: heartbeat
 - 2026-12-18T19:30:37Z plg-518: heartbeat
+- 2026-12-18T19:40:01Z plg-518: heartbeat
+- 2026-12-18T19:49:06Z plg-518: heartbeat
+- 2026-12-18T19:56:12Z plg-518: heartbeat
 
 ### PLG-519 Implement the unsigned-plugin update path as a fresh unverified install with the same-author warning, and add security tests for a hijacked repository release (different key, unsigned replacing signed, downgrade)
 status: backlog
@@ -6380,17 +6392,29 @@ Log:
 - 2026-12-18T19:34:20Z plg-522: done
 
 ### PLG-523 Implement manifest-link fetching: fetch `manifest.json` through the package fetcher, resolve the bundle beside it, enforce the shared budget, and feed the unpacked-source adapter
-status: backlog
+status: done
+agent: plg-523
 depends: PLG-522, PLG-515, PLG-114
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
+updated: 2026-12-18T19:56:03Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.23. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/install/manifest_link_fetch_test.dart passes for redirects, missing bundle, other-host bundle and oversize bodies
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/install/manifest_link_fetch_test.dart passes for redirects, missing bundle, other-host bundle and oversize bodies
+- [x] `make check` passes
+
+Log:
+- 2026-12-18T19:37:12Z plg-523: claimed
+- 2026-12-18T19:44:58Z plg-523: heartbeat
+- 2026-12-18T19:48:36Z plg-523: heartbeat
+- 2026-12-18T19:49:02Z plg-523: heartbeat
+- 2026-12-18T19:56:02Z plg-523: checked acceptance item 1
+- 2026-12-18T19:56:02Z plg-523: checked acceptance item 2
+- 2026-12-18T19:56:03Z plg-523: ManifestLinkSource + PackageFetcher.download; shared 5 MB budget; installer stages/validates StagingInstallSource; 3 scenarios green; commit 0172616
+- 2026-12-18T19:56:03Z plg-523: done
 
 ### PLG-524 Extend the repository resolver with the asset precedence (`.golpo` first, then `manifest.json` plus its bundle) and store the manifest-link or repository update source in `plugin_installs` for the existing update checks
 status: backlog
