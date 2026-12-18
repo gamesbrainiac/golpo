@@ -46,6 +46,7 @@ final class PluginInstallResult {
     this.installed = false,
     this.semanticsLabel,
     this.canRetry = false,
+    this.retryLabel = 'Try again',
     this.release,
   });
 
@@ -62,6 +63,9 @@ final class PluginInstallResult {
   /// Whether the user is offered "Try again" (a repository lookup that could
   /// not be made right now).
   final bool canRetry;
+
+  /// The words on the retry button.
+  final String retryLabel;
 
   /// The release whose packages the user chooses from, when it has several.
   final RepositoryRelease? release;
@@ -109,6 +113,28 @@ typedef PluginUrlSourceFactory = InstallSource Function(Uri url);
 /// manifest-link source of task 5.23): the bundle is fetched from beside it.
 typedef PluginManifestSourceFactory = InstallSource Function(Uri url);
 
+/// Builds the install source for a shared `manifest.json` file and the bundle
+/// file picked for it (the manifest-file source of task 5.25).
+typedef PluginManifestFileSourceFactory = InstallSource Function(
+  File manifest,
+  File bundle,
+);
+
+/// Shown on the retry button of a manifest install.
+const String manifestRetryLabel = 'Retry';
+
+/// Shown when a manifest file is handed over but no source is wired.
+const String manifestFileNotReadyMessage =
+    'Installing from a manifest file is not ready in this version yet';
+
+/// Whether [file] is a plugin manifest (a `.json` file) rather than a
+/// `.golpo` package. Only the name is looked at; the installer checks the
+/// content.
+bool isManifestFile(File file) {
+  final name = file.uri.pathSegments.isEmpty ? '' : file.uri.pathSegments.last;
+  return name.toLowerCase().endsWith('.json');
+}
+
 /// Scans a QR code that holds a package URL. Null when the user backed out.
 abstract interface class PluginQrScanner {
   Future<String?> scan();
@@ -128,13 +154,16 @@ abstract interface class PluginPackagePicker {
 /// filter would hide packages on devices whose type tables do not know it;
 /// the installer checks the content.
 final class SystemPluginPackagePicker implements PluginPackagePicker {
-  const SystemPluginPackagePicker();
+  const SystemPluginPackagePicker({
+    this.dialogTitle = 'Choose a plugin package',
+  });
+
+  /// The title of the system picker.
+  final String dialogTitle;
 
   @override
   Future<File?> pick() async {
-    final picked = await FilePicker.pickFiles(
-      dialogTitle: 'Choose a plugin package',
-    );
+    final picked = await FilePicker.pickFiles(dialogTitle: dialogTitle);
     for (final file in picked) {
       final path = file.path;
       if (path != null) return File(path);
@@ -155,6 +184,14 @@ final class SystemPluginPackagePicker implements PluginPackagePicker {
 /// The package picker; overridden in tests.
 final pluginPackagePickerProvider = Provider<PluginPackagePicker>(
   (ref) => const SystemPluginPackagePicker(),
+);
+
+/// The picker for the bundle file named by a shared `manifest.json`; the
+/// same system picker with its own title. Overridden in tests.
+final pluginBundlePickerProvider = Provider<PluginPackagePicker>(
+  (ref) => const SystemPluginPackagePicker(
+    dialogTitle: 'Choose the plugin file named in the manifest',
+  ),
 );
 
 /// The QR scanner; null while no camera package is chosen, which hides the QR
@@ -183,6 +220,16 @@ final pluginManifestSourceFactoryProvider =
       (ref) => golpoStoreSafe ? null : _manifestLinkSource,
     );
 
+/// The manifest-file source factory, or null in a store build (the constant
+/// condition lets the compiler drop the source there).
+final pluginManifestFileSourceFactoryProvider =
+    Provider<PluginManifestFileSourceFactory?>(
+      (ref) => golpoStoreSafe ? null : _manifestFileSource,
+    );
+
+InstallSource _manifestFileSource(File manifest, File bundle) =>
+    ManifestFileSource.files(manifest: manifest, bundle: bundle);
+
 InstallSource _manifestLinkSource(Uri url) =>
     ManifestLinkSource(url.toString(), fetcher: PackageFetcher());
 
@@ -204,6 +251,7 @@ final class PluginInstallEntry {
     this.urlSource,
     this.repository,
     this.manifestSource,
+    this.manifestFileSource,
   });
 
   /// `PluginHost.install` of the started host (null result: the host could
@@ -223,6 +271,9 @@ final class PluginInstallEntry {
 
   /// The manifest-link source (task 6.15); null where it is not available.
   final PluginManifestSourceFactory? manifestSource;
+
+  /// The manifest-file source (task 6.16); null where it is not available.
+  final PluginManifestFileSourceFactory? manifestFileSource;
 
   /// The repository lookup (task 6.13); null where it is not available.
   final PluginRepositoryLookup? repository;
@@ -246,7 +297,7 @@ final class PluginInstallEntry {
       if (manifest == null) {
         return const PluginInstallResult(linkInstallNotReadyMessage);
       }
-      return _install(() => manifest(uri));
+      return _install(() => manifest(uri), manifest: true);
     }
     final factory = urlSource;
     if (factory == null) {
@@ -318,10 +369,30 @@ final class PluginInstallEntry {
     return _install(() => PackageFileSource(file));
   }
 
+  /// Installs the shared `manifest.json` [manifest] with the [bundle] file
+  /// the user picked for it.
+  Future<PluginInstallResult> installFromManifestFile(
+    File manifest,
+    File bundle,
+  ) async {
+    if (!_allowed(InstallSourceKind.file)) {
+      return const PluginInstallResult(fileInstallUnavailableMessage);
+    }
+    final factory = manifestFileSource;
+    if (factory == null) {
+      return const PluginInstallResult(manifestFileNotReadyMessage);
+    }
+    if (!bundle.existsSync()) return _manifestFailure(bundleMissingMessage);
+    return _install(() => factory(manifest, bundle), manifest: true);
+  }
+
   bool _allowed(InstallSourceKind kind) =>
       !golpoStoreSafe && isInstallSourceAllowed(kind, storeSafe: storeSafe);
 
-  Future<PluginInstallResult> _install(InstallSource Function() source) async {
+  Future<PluginInstallResult> _install(
+    InstallSource Function() source, {
+    bool manifest = false,
+  }) async {
     try {
       final outcome = await install(source(), consent);
       if (outcome == null) {
@@ -344,6 +415,13 @@ final class PluginInstallEntry {
           'Updated ${plugin.manifest.name}',
           installed: true,
         ),
+        PackageDownloadRefused(:final failure)
+            when manifest && failure == PackageFetchFailure.unavailable =>
+          _manifestFailure(failure.userMessage, canRetry: true),
+        final InstallRefused r when manifest => _manifestFailure(
+          r.userMessage,
+          canRetry: r.userMessage == bundleMissingMessage,
+        ),
         final InstallRefused r => PluginInstallResult(
           r.userMessage,
           semanticsLabel: _manifestLabel(r.userMessage),
@@ -362,6 +440,18 @@ final class PluginInstallEntry {
     }
   }
 }
+
+/// A failed manifest install: the plain [message], a screen reader label that
+/// says what failed first, and Retry where trying again can help (the bundle
+/// was not found, or the network was down). A bundle that does not match the
+/// manifest and a bundle on another host offer no way to install it.
+PluginInstallResult _manifestFailure(String message, {bool canRetry = true}) =>
+    PluginInstallResult(
+      message,
+      semanticsLabel: '$manifestInstallFailedLabel. $message',
+      canRetry: canRetry,
+      retryLabel: manifestRetryLabel,
+    );
 
 /// Screen reader label of the two manifest messages (plugin-management spec,
 /// "Bundle missing", "Bundle on another host"); null for any other message.
@@ -383,5 +473,6 @@ final pluginInstallEntryProvider = Provider<PluginInstallEntry>((ref) {
     urlSource: ref.watch(pluginUrlSourceFactoryProvider),
     repository: ref.watch(pluginRepositoryLookupProvider),
     manifestSource: ref.watch(pluginManifestSourceFactoryProvider),
+    manifestFileSource: ref.watch(pluginManifestFileSourceFactoryProvider),
   );
 });

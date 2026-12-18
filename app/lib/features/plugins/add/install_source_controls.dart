@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/plugins/add/install_sources.dart';
@@ -39,12 +40,28 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
   final _url = TextEditingController();
   var _busy = false;
   PluginInstallResult? _result;
-  String? _lastLink;
+  Future<void> Function()? _retry;
+  final _resultFocus = FocusNode(debugLabel: 'install result');
+
+  /// The shared `manifest.json` kept while its bundle can be picked again
+  /// (Retry); deleted when the install ends otherwise.
+  File? _heldManifest;
+  PluginPackagePicker? _heldPicker;
 
   @override
   void dispose() {
     _url.dispose();
+    _resultFocus.dispose();
+    unawaited(_dropManifest());
     super.dispose();
+  }
+
+  Future<void> _dropManifest() async {
+    final file = _heldManifest;
+    final picker = _heldPicker;
+    _heldManifest = null;
+    _heldPicker = null;
+    if (file != null && picker != null) await picker.discard(file);
   }
 
   Future<void> _run(Future<PluginInstallResult?> Function() body) async {
@@ -60,44 +77,79 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
         'Something went wrong. Nothing was installed.',
       );
     }
+    if (!(result?.canRetry ?? false)) await _dropManifest();
     if (!mounted) return;
     setState(() {
       _busy = false;
       _result = result;
       if (result?.installed ?? false) _url.clear();
     });
+    // A failed install is announced and, for a screen reader, focused.
+    if (result != null && !result.installed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _resultFocus.requestFocus();
+      });
+    }
   }
 
   Future<void> _installUrl(String text) {
-    _lastLink = text;
+    unawaited(_dropManifest());
+    _retry = () => _installUrl(text);
     return _run(
       () => ref.read(pluginInstallEntryProvider).installFromUrl(text),
     );
   }
 
-  Future<void> _installAsset(RepositoryRelease release, ReleaseAsset asset) =>
-      _run(
-        () => ref
-            .read(pluginInstallEntryProvider)
-            .installFromRelease(release, asset),
-      );
+  Future<void> _installAsset(RepositoryRelease release, ReleaseAsset asset) {
+    unawaited(_dropManifest());
+    return _run(
+      () => ref
+          .read(pluginInstallEntryProvider)
+          .installFromRelease(release, asset),
+    );
+  }
 
   Future<void> _scan() => _run(() async {
+    await _dropManifest();
     final text = await ref.read(pluginQrScannerProvider)!.scan();
     if (text == null) return null;
     return ref.read(pluginInstallEntryProvider).installFromUrl(text);
   });
 
   Future<void> _pickFile() => _run(() async {
+    await _dropManifest();
     final picker = ref.read(pluginPackagePickerProvider);
     final file = await picker.pick();
     if (file == null) return null;
+    if (isManifestFile(file)) {
+      // A shared manifest.json: its bundle is the next file to pick, and
+      // Retry asks for the bundle again.
+      _heldManifest = file;
+      _heldPicker = picker;
+      _retry = () => _run(() => _pickBundle(file));
+      return _pickBundle(file);
+    }
     try {
       return await ref.read(pluginInstallEntryProvider).installFromFile(file);
     } finally {
       await picker.discard(file);
     }
   });
+
+  /// Asks for the bundle file of the manifest [manifest] and installs the
+  /// pair. Null when the user backed out of the picker.
+  Future<PluginInstallResult?> _pickBundle(File manifest) async {
+    final bundlePicker = ref.read(pluginBundlePickerProvider);
+    final bundle = await bundlePicker.pick();
+    if (bundle == null) return null;
+    try {
+      return await ref
+          .read(pluginInstallEntryProvider)
+          .installFromManifestFile(manifest, bundle);
+    } finally {
+      await bundlePicker.discard(bundle);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -174,32 +226,44 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
     return [
       Padding(
         padding: const EdgeInsets.only(top: GolpoSpacing.md),
-        child: Semantics(
-          liveRegion: true,
-          container: true,
-          label: result.semanticsLabel,
-          excludeSemantics: result.semanticsLabel != null,
-          child: Text(
-            result.message,
-            key: installResultKey,
-            style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+        child: Focus(
+          focusNode: _resultFocus,
+          child: Semantics(
+            liveRegion: true,
+            container: true,
+            label: result.semanticsLabel,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ExcludeSemantics(
+                  excluding: result.semanticsLabel != null,
+                  child: Text(
+                    result.message,
+                    key: installResultKey,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: palette.muted,
+                    ),
+                  ),
+                ),
+                if (result.canRetry)
+                  Padding(
+                    padding: const EdgeInsets.only(top: GolpoSpacing.md),
+                    child: FilledButton(
+                      key: installRetryKey,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(_minTarget),
+                      ),
+                      onPressed: _busy || _retry == null
+                          ? null
+                          : () => unawaited(_retry!()),
+                      child: Text(result.retryLabel),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
-      if (result.canRetry)
-        Padding(
-          padding: const EdgeInsets.only(top: GolpoSpacing.md),
-          child: FilledButton(
-            key: installRetryKey,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(_minTarget),
-            ),
-            onPressed: _busy || _lastLink == null
-                ? null
-                : () => unawaited(_installUrl(_lastLink!)),
-            child: const Text('Try again'),
-          ),
-        ),
       if (release != null)
         Column(
           key: installChooserKey,

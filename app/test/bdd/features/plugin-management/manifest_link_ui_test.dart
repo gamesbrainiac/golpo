@@ -18,6 +18,6 @@ void main() {
       );
       await aScreenReaderFocusesTheManifestErrorMessage(tester);
       await itAnnouncesTheMessageTextAndTheRetryAction(tester);
-    }, tags: ['wip']);
+    });
   });
 }
