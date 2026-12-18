@@ -22,6 +22,8 @@ import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
+import 'package:golpo/features/plugins/update/link_update_port.dart';
+import 'package:golpo/features/plugins/update/link_update_text.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:path/path.dart' as p;
 
@@ -49,11 +51,18 @@ String? pluginHostUnavailableReason(Object error) {
 
 /// The ports over a started [host].
 final class HostPluginPort
-    implements PluginHostPort, PluginSettingsPort, PluginLogPort {
-  HostPluginPort(this.host, {bool? storeSafe})
+    implements
+        PluginHostPort,
+        PluginSettingsPort,
+        PluginLogPort,
+        PluginUpdatePort {
+  /// [checker] is the link update checker (task 6.14); null in a store build
+  /// and in tests that do not exercise updates.
+  HostPluginPort(this.host, {bool? storeSafe, this.checker})
     : storeSafe = storeSafe ?? golpoStoreSafe;
 
   final PluginHost host;
+  final LinkUpdateChecker? checker;
 
   @override
   final bool storeSafe;
@@ -160,6 +169,136 @@ final class HostPluginPort
   }
 
   // -------------------------------------------------------------------------
+  // Updates of plugins installed from a link (task 6.14). What the last check
+  // found is kept in memory for this run: only "update available" is
+  // remembered, and the host's own record keeps the daily limit.
+
+  final _found = <String, UpdateAvailable>{};
+  final _updateEvents = StreamController<void>.broadcast();
+
+  void _noteResult(UpdateCheckResult result) {
+    switch (result) {
+      case final UpdateAvailable found:
+        _found[result.pluginId] = found;
+        _updateEvents.add(null);
+      case UpToDate():
+        if (_found.remove(result.pluginId) != null) _updateEvents.add(null);
+      case CheckFailed() || CheckSkipped():
+        break;
+    }
+  }
+
+  @override
+  Stream<void> get updateChanges =>
+      _merge([host.state.changes, _updateEvents.stream]);
+
+  @override
+  Future<Map<String, PluginUpdateInfo>> updateInfo() async {
+    if (storeSafe || checker == null) return const {};
+    final all = await host.installed.all();
+    return {
+      for (final plugin in all)
+        if (plugin.updateSource != null ||
+            plugin.sourceKind == InstallSourceKind.file)
+          plugin.pluginId: PluginUpdateInfo(
+            pluginId: plugin.pluginId,
+            kind: plugin.updateSource != null
+                ? PluginUpdateKind.link
+                : PluginUpdateKind.byHand,
+            checksOn: plugin.updateChecks,
+            availableVersion: switch (_found[plugin.pluginId]) {
+              final f? when f.installedVersion == plugin.version =>
+                f.availableVersion,
+              _ => null,
+            },
+            fullConsent: _found[plugin.pluginId]?.fullConsent ?? false,
+          ),
+    };
+  }
+
+  @override
+  Future<PluginUpdateCheckResult> checkForUpdates(String pluginId) async {
+    final checker = this.checker;
+    if (checker == null) {
+      return const PluginUpdateCheckResult(updateCouldNotCheckMessage);
+    }
+    final result = await checker.check(
+      pluginId,
+      trigger: UpdateCheckTrigger.byHand,
+    );
+    _noteResult(result);
+    return switch (result) {
+      UpdateAvailable(:final availableVersion) => PluginUpdateCheckResult(
+        updateAvailableVersionLine(availableVersion),
+        updateAvailable: true,
+      ),
+      UpToDate() => const PluginUpdateCheckResult(updateUpToDateMessage),
+      CheckFailed(:final userMessage) => PluginUpdateCheckResult(userMessage),
+      CheckSkipped(reason: UpdateCheckSkip.checksTurnedOff) =>
+        const PluginUpdateCheckResult(updateChecksTurnedOffMessage),
+      CheckSkipped() => const PluginUpdateCheckResult(
+        updateCouldNotCheckMessage,
+      ),
+    };
+  }
+
+  @override
+  Future<void> checkScheduled() async {
+    final checker = this.checker;
+    if (checker == null) return;
+    for (final result in await checker.checkAll()) {
+      _noteResult(result);
+    }
+  }
+
+  @override
+  Future<bool> setUpdateChecks(String pluginId, {required bool enabled}) async {
+    final done = await host.installed.setUpdateChecks(
+      pluginId,
+      enabled: enabled,
+    );
+    if (done) _updateEvents.add(null);
+    return done;
+  }
+
+  @override
+  Future<PluginUpdateApplyResult> applyUpdate(
+    String pluginId,
+    ConsentHook consent,
+  ) async {
+    final checker = this.checker;
+    if (checker == null) {
+      return const PluginUpdateApplyResult(updateCouldNotCheckMessage);
+    }
+    try {
+      final outcome = await checker.applyUpdate(pluginId, consent: consent);
+      switch (outcome) {
+        case Updated(:final plugin):
+          _found.remove(pluginId);
+          _updateEvents.add(null);
+          return PluginUpdateApplyResult(
+            'Updated ${plugin.manifest.name} to ${plugin.version}',
+            updated: true,
+          );
+        case final InstallRefused refused:
+          return PluginUpdateApplyResult(refused.userMessage);
+        case InstallCancelled():
+          return const PluginUpdateApplyResult(
+            'The update was cancelled and nothing was changed',
+          );
+        default:
+          return const PluginUpdateApplyResult(
+            'The plugin could not be updated. Nothing was changed.',
+          );
+      }
+    } on Object {
+      return const PluginUpdateApplyResult(
+        'The plugin could not be updated. Nothing was changed.',
+      );
+    }
+  }
+
+  // -------------------------------------------------------------------------
   // Built-in plugins.
 
   @override
@@ -231,9 +370,15 @@ Stream<void> _merge(List<Stream<Object?>> sources) {
 
 /// Waits for the host handle and delegates to a [HostPluginPort], or fails
 /// every read with [PluginHostUnavailableError].
-Future<HostPluginPort> _ready(Future<PluginHostHandle> handle) async {
+Future<HostPluginPort> _ready(
+  Future<PluginHostHandle> handle, {
+  Future<LinkUpdateChecker?> Function(PluginHost host)? checkerFor,
+}) async {
   return switch (await handle) {
-    PluginHostReady(:final host) => HostPluginPort(host),
+    PluginHostReady(:final host) => HostPluginPort(
+      host,
+      checker: await checkerFor?.call(host),
+    ),
     PluginHostUnavailable(:final reason) => throw PluginHostUnavailableError(
       reason,
     ),
@@ -254,10 +399,15 @@ Stream<T> _afterReady<T>(
 }
 
 /// [PluginHostPort] over the host handle of `pluginHostProvider`.
-final class DeferredPluginHostPort implements PluginHostPort {
-  DeferredPluginHostPort(Future<PluginHostHandle> handle, {bool? storeSafe})
-    : _port = _ready(handle),
-      storeSafe = storeSafe ?? golpoStoreSafe {
+final class DeferredPluginHostPort implements PluginHostPort, PluginUpdatePort {
+  /// [checkerFor] builds the link update checker of the started host (task
+  /// 6.14); without it no update is ever checked.
+  DeferredPluginHostPort(
+    Future<PluginHostHandle> handle, {
+    bool? storeSafe,
+    Future<LinkUpdateChecker?> Function(PluginHost host)? checkerFor,
+  }) : _port = _ready(handle, checkerFor: checkerFor),
+       storeSafe = storeSafe ?? golpoStoreSafe {
     // A failed start is reported to each reader; the future itself must not
     // end as an unhandled error when nobody reads it.
     unawaited(_port.then<void>((_) {}, onError: (Object _) {}));
@@ -324,6 +474,31 @@ final class DeferredPluginHostPort implements PluginHostPort {
   @override
   Future<BundledSeedReport> restoreBuiltIns() =>
       _use((p) => p.restoreBuiltIns());
+
+  @override
+  Stream<void> get updateChanges =>
+      _afterReady(_port, (port) => port.updateChanges);
+
+  @override
+  Future<Map<String, PluginUpdateInfo>> updateInfo() =>
+      _use((p) => p.updateInfo());
+
+  @override
+  Future<PluginUpdateCheckResult> checkForUpdates(String pluginId) =>
+      _use((p) => p.checkForUpdates(pluginId));
+
+  @override
+  Future<void> checkScheduled() => _use((p) => p.checkScheduled());
+
+  @override
+  Future<bool> setUpdateChecks(String pluginId, {required bool enabled}) =>
+      _use((p) => p.setUpdateChecks(pluginId, enabled: enabled));
+
+  @override
+  Future<PluginUpdateApplyResult> applyUpdate(
+    String pluginId,
+    ConsentHook consent,
+  ) => _use((p) => p.applyUpdate(pluginId, consent));
 
   @override
   Future<EnableOutcome> enable(String pluginId) =>

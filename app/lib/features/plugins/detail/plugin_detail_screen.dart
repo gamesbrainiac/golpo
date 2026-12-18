@@ -14,6 +14,9 @@ import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/features/plugins/update/link_update_providers.dart';
+import 'package:golpo/features/plugins/update/link_update_text.dart';
+import 'package:golpo/features/plugins/update/plugin_update_section.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -407,6 +410,10 @@ class _Loaded extends ConsumerWidget {
           ),
         heading(aboutHeading),
         _About(plugin: p),
+        if (ref.watch(pluginUpdateProvider(p.pluginId)) != null) ...[
+          heading(updatesHeading),
+          PluginUpdateSection(pluginId: p.pluginId, pluginName: p.name),
+        ],
         heading(activityHeading),
         _LogLink(plugin: p),
         const SizedBox(height: GolpoSpacing.xxl),

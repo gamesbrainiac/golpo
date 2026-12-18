@@ -7,6 +7,8 @@ import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/features/plugins/update/link_update_port.dart';
+import 'package:golpo/features/plugins/update/link_update_providers.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -105,6 +107,8 @@ class PluginListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plugins = ref.watch(installedPluginsProvider);
+    // The host's scheduled update check, once, when this screen opens.
+    ref.watch(pluginUpdateCheckOnOpenProvider);
     return PlaceholderScreen(
       title: 'Plugins',
       leading: IconButton(
@@ -263,6 +267,9 @@ class _Loaded extends ConsumerWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final busy = ref.watch(pluginActionsProvider);
+    final updates =
+        ref.watch(pluginUpdatesProvider).value ??
+        const <String, PluginUpdateInfo>{};
     // Newest first, so the first alert of a plugin is the one to show.
     final alerts = <String, CreditAlertView>{};
     for (final a
@@ -300,6 +307,8 @@ class _Loaded extends ConsumerWidget {
                 PluginRow(
                   plugin: p,
                   alert: alerts[p.pluginId],
+                  updateAvailable:
+                      updates[p.pluginId]?.updateAvailable ?? false,
                   busy: busy.contains(p.pluginId),
                   onOpen: () =>
                       unawaited(context.push(pluginDetailLocation(p.pluginId))),

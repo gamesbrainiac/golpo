@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/platform/plugin_update/unknown_update_network.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
@@ -114,5 +116,18 @@ abstract interface class PluginHostPort {
 /// `PluginHostUnavailableError`, which the screens show as "Plugins could not
 /// start" with the reason.
 final pluginHostPortProvider = Provider<PluginHostPort>(
-  (ref) => DeferredPluginHostPort(ref.watch(pluginHostProvider.future)),
+  (ref) => DeferredPluginHostPort(
+    ref.watch(pluginHostProvider.future),
+    // Store builds get no checker (the constant condition lets the compiler
+    // drop it there).
+    checkerFor: golpoStoreSafe
+        ? null
+        : (host) async => LinkUpdateChecker(
+            updater: host.updater,
+            db: await ref.read(libraryDatabaseProvider.future),
+            fetcher: PackageFetcher(),
+            resolver: RepositoryResolver(),
+            network: const UnknownUpdateNetwork(),
+          ),
+  ),
 );

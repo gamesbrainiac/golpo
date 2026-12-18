@@ -13,7 +13,10 @@ import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
+import 'package:golpo/features/plugins/update/link_update_text.dart';
+import 'package:golpo/platform/plugin_update/unknown_update_network.dart';
 import 'package:golpo/platform/storage_root.dart';
+import 'package:golpo_core/golpo_core.dart' show LibraryDatabase;
 import 'package:golpo_core/library_db_io.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:path/path.dart' as p;
@@ -34,6 +37,8 @@ final class _NoSheets implements SignInPresenter {
   }) async => const SignInSheetUnavailable('test');
 }
 
+late LibraryDatabase _startedDb;
+
 Future<PluginHostReady> _startedHost() async {
   final dir = Directory.systemTemp.createTempSync('golpo-host-port-');
   final container = ProviderContainer();
@@ -43,6 +48,7 @@ Future<PluginHostReady> _startedHost() async {
     executor: NativeDatabase.new,
   );
   container.dispose();
+  _startedDb = db;
   final host = buildAppPluginHost(
     database: db,
     root: Directory(p.join(dir.path, pluginInstallDirectoryName)),
@@ -159,6 +165,60 @@ void main() {
     test('acknowledging an unknown credit alert reports it', () async {
       expect(await port.acknowledgeCreditAlert(999), isFalse);
       expect(await port.creditAlerts(), isEmpty);
+    });
+  });
+
+  group('link updates over a started host', () {
+    late HostPluginPort port;
+
+    setUp(() async {
+      final host = (await _startedHost()).host;
+      port = HostPluginPort(
+        host,
+        storeSafe: false,
+        checker: LinkUpdateChecker(
+          updater: host.updater,
+          db: _startedDb,
+          fetcher: PackageFetcher(),
+          resolver: RepositoryResolver(),
+          network: const UnknownUpdateNetwork(),
+        ),
+      );
+    });
+
+    test('bundled plugins have no update controls', () async {
+      expect(await port.updateInfo(), isEmpty);
+    });
+
+    test('a store build reports nothing', () async {
+      final store = HostPluginPort(port.host, storeSafe: true);
+      expect(await store.updateInfo(), isEmpty);
+    });
+
+    test('the switch is stored and announced', () async {
+      var events = 0;
+      final sub = port.updateChanges.listen((_) => events++);
+      addTearDown(sub.cancel);
+      expect(await port.setUpdateChecks(_librivox, enabled: false), isTrue);
+      await pumpEventQueue();
+      expect(events, greaterThan(0));
+      expect(
+        (await port.host.installed.byId(_librivox))!.updateChecks,
+        isFalse,
+      );
+      expect(
+        await port.setUpdateChecks('org.example.none', enabled: true),
+        isFalse,
+      );
+    });
+
+    test('a plugin without an update source is not asked', () async {
+      final result = await port.checkForUpdates(_librivox);
+      expect(result.updateAvailable, isFalse);
+      expect(result.message, updateCouldNotCheckMessage);
+      // An unknown network is not Wi-Fi, so nothing scheduled runs either.
+      await port.checkScheduled();
+      expect(await port.updateInfo(), isEmpty);
     });
   });
 

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
+import 'package:golpo/features/plugins/update/link_update_text.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +37,10 @@ ValueKey<String> pluginTrustKey(String pluginId) =>
 ValueKey<String> pluginStatusKey(String pluginId) =>
     ValueKey('plugin-status-$pluginId');
 
+/// Key of the "Update available" label of [pluginId] (list row).
+ValueKey<String> pluginUpdateAvailableKey(String pluginId) =>
+    ValueKey('plugin-update-available-$pluginId');
+
 /// Key of the capability chip [capability] of [pluginId].
 ValueKey<String> pluginChipKey(String pluginId, PluginCapability capability) =>
     ValueKey('plugin-chip-$pluginId-${capability.wireName}');
@@ -58,9 +63,13 @@ class PluginRow extends StatelessWidget {
     required this.onOpen,
     required this.onToggle,
     this.alert,
+    this.updateAvailable = false,
   });
 
   final InstalledPluginView plugin;
+
+  /// A newer version was found for this link-installed plugin (task 6.14).
+  final bool updateAvailable;
 
   /// The newest unacknowledged credit alert of this plugin, if any.
   final CreditAlertView? alert;
@@ -97,7 +106,12 @@ class PluginRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Info(plugin: p, alert: alert, onOpen: onOpen),
+                _Info(
+                  plugin: p,
+                  alert: alert,
+                  onOpen: onOpen,
+                  updateAvailable: updateAvailable,
+                ),
                 if (p.capabilities.isNotEmpty) ...[
                   const SizedBox(height: GolpoSpacing.md),
                   Wrap(
@@ -124,8 +138,14 @@ class PluginRow extends StatelessWidget {
 }
 
 class _Info extends StatelessWidget {
-  const _Info({required this.plugin, required this.onOpen, this.alert});
+  const _Info({
+    required this.plugin,
+    required this.onOpen,
+    this.alert,
+    this.updateAvailable = false,
+  });
 
+  final bool updateAvailable;
   final InstalledPluginView plugin;
   final CreditAlertView? alert;
   final VoidCallback onOpen;
@@ -146,7 +166,9 @@ class _Info extends StatelessWidget {
     return Semantics(
       button: true,
       container: true,
-      label: rowSpoken(p, alert: alert),
+      label: updateAvailable
+          ? '${rowSpoken(p, alert: alert)}. $updateAvailableLabel'
+          : rowSpoken(p, alert: alert),
       excludeSemantics: true,
       onTap: onOpen,
       child: InkWell(
@@ -196,6 +218,31 @@ class _Info extends StatelessWidget {
                     ),
                 ],
               ),
+              if (updateAvailable)
+                Padding(
+                  padding: const EdgeInsets.only(top: GolpoSpacing.xs),
+                  child: Row(
+                    key: pluginUpdateAvailableKey(p.pluginId),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.system_update_alt,
+                        size: 16,
+                        color: palette.accent,
+                      ),
+                      const SizedBox(width: GolpoSpacing.xs),
+                      Flexible(
+                        child: Text(
+                          updateAvailableLabel,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: palette.accent,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
