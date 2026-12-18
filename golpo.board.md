@@ -326,6 +326,7 @@ agents:
   ply-710: { model: opus, role: builder }
   plg-514: { model: sonnet, role: builder }
   plg-618: { model: sonnet, role: builder }
+  plg-515: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -4070,12 +4071,12 @@ Acceptance:
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
 status: doing
 agent: ply-710
-lease: 2026-12-18T18:36:23Z
+lease: 2026-12-18T18:46:08Z
 depends: PLY-702, PLY-719
 group: add-playback
 priority: low
 tags: model:opus, audio output
-updated: 2026-12-18T17:51:23Z
+updated: 2026-12-18T18:01:08Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.10. Model tier: opus.
 
@@ -4087,6 +4088,7 @@ Log:
 - 2026-12-18T17:37:31Z ply-710: claimed
 - 2026-12-18T17:45:27Z ply-710: heartbeat
 - 2026-12-18T17:51:23Z ply-710: heartbeat
+- 2026-12-18T18:01:08Z ply-710: heartbeat
 
 ### PLY-711 Connect the file server to Cast loading and handle the phone leaving Wi-Fi and unsupported formats
 status: backlog
@@ -6196,17 +6198,23 @@ Log:
 - 2026-12-18T17:53:45Z plg-514: done
 
 ### PLG-515 Implement the package fetcher with manual redirect following (max 5), per-hop HTTPS and private-address checks and the streamed size budget
-status: backlog
+status: doing
+agent: plg-515
+lease: 2026-12-18T18:39:49Z
 depends: PLG-514, PLG-504, PLG-303
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
+updated: 2026-12-18T17:54:49Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.15. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/package_fetch_test.dart passes for redirect chains, http downgrade, loops, private targets and oversize bodies
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T17:54:49Z plg-515: claimed
 
 ### PLG-516 Implement the GitHub repository resolver: address recognition, latest-release lookup, `.golpo` asset filtering, multiple-asset choice data, and offline and rate-limit mapping
 status: backlog
@@ -6728,24 +6736,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-618 Show the credit-balance alert and the suspended status with its reason on the plugin list and detail screens
-status: doing
+status: done
 agent: plg-618
-lease: 2026-12-18T18:27:08Z
 depends: PLG-604, PLG-422
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T17:42:08Z
+updated: 2026-12-18T18:01:25Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/credit_alert_test.dart passes with goldens and semantics
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/credit_alert_test.dart passes with goldens and semantics
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-802 and PLG-806 (app wiring)
 - 2026-12-18T17:42:08Z plg-618: claimed
+- 2026-12-18T18:01:24Z plg-618: checked acceptance item 1
+- 2026-12-18T18:01:24Z plg-618: checked acceptance item 2
+- 2026-12-18T18:01:25Z plg-618: credit alert and suspension reason on list and detail; goldens; commit 09e8f45
+- 2026-12-18T18:01:25Z plg-618: done
 
 ### PLG-619 Remove `@wip` from the UI parts of the 4.19 and 5.29 scenarios and turn them green
 status: backlog
