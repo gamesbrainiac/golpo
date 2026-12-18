@@ -13,14 +13,12 @@ Feature: Install from a manifest link, a manifest file or a release's assets
     Then the host validates the unpacked package
     And the install consent screen is shown for the unpacked package
 
-  @wip @PLG-525
   Scenario: Manifest file with a picked bundle
     Given a manifest.json shared to the app that names the bundle "plugin.js"
     When the user picks the bundle file "plugin.js" that matches the manifest's hash
     Then the host validates the manifest and bundle pair
     And the install consent screen is shown for the unpacked package
 
-  @wip @PLG-525
   Scenario: Wrong bundle picked
     Given a manifest.json shared to the app that names the bundle "plugin.js"
     When the user picks a bundle file that does not match the manifest's hash

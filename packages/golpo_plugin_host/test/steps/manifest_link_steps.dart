@@ -2,6 +2,9 @@
 /// scenarios of `features/plugin-management/manifest_link.feature`
 /// (task PLG-522).
 ///
+/// The manifest-file steps are real (task PLG-525): the shared manifest and
+/// the picked bundle bytes go through a [ManifestFileSource].
+///
 /// The manifest-link steps are real (task PLG-523): the fake release server
 /// serves an unsigned `manifest.json` and the bundle beside it, and "the
 /// user installs from the manifest link {string}" runs the real
@@ -18,9 +21,10 @@
 /// assets are `manifest.json` and the bundle (with or without a `.golpo`
 /// asset), and the repository install runs through the steps of
 /// `release_server_steps.dart`. Every other phrase throws
-/// [UnimplementedError] until PLG-525, PLG-526 or PLG-527 makes it real.
+/// [UnimplementedError] until PLG-526 or PLG-527 makes it real.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -33,18 +37,14 @@ import 'package:test/test.dart';
 
 import '../support/fake_release_server.dart';
 import '../support/link_update_rig.dart';
+import '../support/package_archive.dart' show bundleSource, manifestBytes;
 import '../support/package_signer.dart';
 import 'release_server_steps.dart' show releaseServer;
 
 const _manifestLinkSteps = <String>[
-  'a manifest.json shared to the app that names the bundle {string}',
   'no manifest link, manifest file or manifest-release entry point is offered',
-  'no way to install it is offered',
   'the consent request carries the warning {string}',
-  'the host validates the manifest and bundle pair',
   'the manifest link has no signature',
-  "the user picks a bundle file that does not match the manifest's hash",
-  "the user picks the bundle file {string} that matches the manifest's hash",
 ];
 
 /// Registers the manifest-link steps: the real manifest-link ones and the
@@ -57,6 +57,40 @@ void registerManifestLinkSteps(StepRegistry registry) {
   }
   _registerManifestReleaseSteps(registry);
   registry
+    ..define(
+      'a manifest.json shared to the app that names the bundle {string}',
+      (ctx, args) {
+        // The manifest hashes the fixture bundle; the pick steps choose bytes.
+        ctx['sharedManifest'] = manifestBytes(bundleName: args[0]! as String);
+      },
+    )
+    ..define(
+      "the user picks the bundle file {string} that matches the manifest's "
+      'hash',
+      (ctx, args) => _pickBundle(ctx, utf8.encode(bundleSource)),
+    )
+    ..define(
+      "the user picks a bundle file that does not match the manifest's hash",
+      (ctx, args) => _pickBundle(ctx, utf8.encode('// swapped\n')),
+    )
+    ..define('the host validates the manifest and bundle pair', (ctx, args) {
+      final outcome = ctx['installOutcome'];
+      final stages = ctx['installStages'];
+      if (outcome is InstallRefused ||
+          stages is! List<InstallStage> ||
+          !stages.contains(InstallStage.validating) ||
+          !stages.contains(InstallStage.trust)) {
+        throw StateError('The pair was not validated: $outcome');
+      }
+    })
+    ..define('no way to install it is offered', (ctx, args) {
+      // A refused install asks no consent, so there is nothing to accept.
+      final outcome = ctx['installOutcome'];
+      final asked = ctx['consentRequests'];
+      if (outcome is! InstallRefused || asked is! List || asked.isNotEmpty) {
+        throw StateError('A way to install was offered: $outcome');
+      }
+    })
     ..define(
       'the fake release server serves the manifest {string} with the bundle '
       '{string} beside it matching its hash',
@@ -166,6 +200,17 @@ void registerManifestLinkSteps(StepRegistry registry) {
       }
     });
 }
+
+/// Installs the shared manifest with the picked [bundle] bytes, as a local
+/// manifest-file source.
+Future<void> _pickBundle(ScenarioContext ctx, List<int> bundle) => _install(
+  ctx,
+  ManifestFileSource.bytes(
+    manifest: ctx['sharedManifest']! as List<int>,
+    bundle: bundle,
+    manifestName: 'manifest.json',
+  ),
+);
 
 /// Installs [source] through the real installer (see the library comment),
 /// recording the outcome.

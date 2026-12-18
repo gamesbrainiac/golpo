@@ -568,8 +568,10 @@ void main() {
       // A new consumer of the adapter must hand its StagedPackage to
       // UnpackedPackageValidator; add it here once it does. The manifest
       // link (task 5.23) stages for the installer, which validates every
-      // staging source with UnpackedPackageValidator.
+      // staging source with UnpackedPackageValidator; the manifest file
+      // (task 5.25) stages the same way from picked bytes.
       expect(readers.toSet(), {
+        'src/install/manifest_file.dart',
         'src/install/manifest_link.dart',
         'src/install/unpacked_source.dart',
         'src/install/unpacked_validation.dart',

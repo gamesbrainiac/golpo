@@ -29,6 +29,7 @@ export 'src/install/install_source.dart';
 export 'src/install/installed_plugins.dart';
 export 'src/install/installer.dart';
 export 'src/install/link_updates.dart';
+export 'src/install/manifest_file.dart';
 export 'src/install/manifest_link.dart';
 export 'src/install/package_fetch.dart';
 export 'src/install/package_integrity.dart';
