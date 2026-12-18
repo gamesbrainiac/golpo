@@ -26,7 +26,8 @@ import me.nafiulis.golpo.engine_hook.EngineHookPlugin
  * Only channels that need no activity are answered here: documents,
  * sign-in, notices, the system volume ([SystemVolumeChannel]) and the output
  * switcher ([OutputSwitcherChannel], which starts settings screens as a new
- * task and reports `failed` when the system switcher needs a foreground app).
+ * task and reports `failed` when the system switcher needs a foreground app)
+ * and Cast discovery ([CastChannel], `unavailable` without Play services).
  * The notification permission and the Nearby devices permission need an
  * activity to prompt through (PLY-606): on every engine they first answer
  * [registerActivityChannelsUnavailable]'s `unavailable`, [MainActivity]
@@ -78,6 +79,7 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
         MethodChannel(messenger, NOTICES_CHANNEL).setMethodCallHandler(::onNotice)
         SystemVolumeChannel.register(messenger, this)
         OutputSwitcherChannel.register(messenger, this)
+        CastChannel.register(messenger, this)
         registerActivityChannelsUnavailable(messenger)
     }
 

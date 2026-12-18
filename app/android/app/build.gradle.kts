@@ -70,6 +70,14 @@ kotlin {
     }
 }
 
+dependencies {
+    // Cast discovery (PLY-708). Pinned exactly; 23.0.0 was published
+    // 2026-10-19. Only CastChannel.kt and CastOptionsProvider (same file) use
+    // it, so the open flavour can scope this line to `storeImplementation`
+    // and ship a stub CastChannel (add-open-distribution task 2.11).
+    implementation("com.google.android.gms:play-services-cast-framework:23.0.0")
+}
+
 flutter {
     source = "../.."
 }
