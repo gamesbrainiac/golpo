@@ -6,8 +6,10 @@
 /// that loses its `@wip` tag early fails loudly instead of reporting
 /// "undefined". Steps that already exist elsewhere ("the device is offline",
 /// "the app restarts", "App Store-safe mode is on", "the host supports API
-/// {string}", and "nothing is staged", real in `unpacked_steps.dart`) are
-/// reused, not redefined.
+/// {string}", and "nothing is staged", real in `unpacked_steps.dart`; "the
+/// user installs from the package URL {string}", "the install is refused
+/// with the message {string}" and "no request is made to {string}", real in
+/// `release_server_steps.dart`) are reused, not redefined.
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
@@ -46,7 +48,6 @@ const _pluginManagementSteps = <String>[
   'no new sign-in is required',
   'no plugin files, storage or settings remain for that plugin id',
   'no plugin that the last verified list revokes is loaded',
-  'no request is made to {string}',
   'no request is made to any plugin directory or package host',
   'the add-plugin sources are resolved',
   'the app launches for the first time',
@@ -57,7 +58,6 @@ const _pluginManagementSteps = <String>[
   'the host keeps the last verified list',
   'the in-flight call is cancelled',
   'the install is declined with the message {string}',
-  'the install is refused with the message {string}',
   'the install offers no way to continue',
   'the installed plugin list is unchanged',
   'the installed version is unchanged',
@@ -86,7 +86,6 @@ const _pluginManagementSteps = <String>[
   'the user confirms removal of the plugin',
   'the user installs a plugin with apiVersion {string}',
   'the user installs from that package file',
-  'the user installs from the package URL {string}',
   'the user is told that the store session could not be signed out remotely',
   'the user removes that bundled plugin',
   'the user restores the built-in plugins',

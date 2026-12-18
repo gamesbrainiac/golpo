@@ -573,9 +573,9 @@ const int redactionJsonSecretFactor = 16;
 // in `golpo_core` and is re-exported at the top of this file.
 
 /// Largest total uncompressed size of a plugin package: 5 MB (plugin-package
-/// spec, "Package layout"). Also the budget of the streamed package download
-/// (design D14) and of an unpacked package (spec, "Unpacked form size
-/// limits").
+/// spec, "Package layout"). Also the budget of an unpacked package (spec,
+/// "Unpacked form size limits"). A streamed package download (design D14)
+/// carries an archive, so it is bounded by [maxArchiveBytes].
 const int maxPackageBytes = 5 * 1024 * 1024;
 
 /// Largest detached `signature` file. The spec sets no number; the file is a
@@ -588,6 +588,13 @@ const int maxSignatureBytes = 16 * 1024;
 /// (stored entries are never smaller than their content) and is refused
 /// before it is parsed.
 const int maxArchiveBytes = maxPackageBytes + 64 * 1024;
+
+/// Most redirects the package fetcher follows for one download: 5
+/// (plugin-management spec, "Package downloads follow secure redirects").
+/// A sixth redirect response refuses the download. The streamed body's
+/// budget is [maxArchiveBytes], the limit the archive reader applies to
+/// every other source.
+const int packageMaxRedirects = 5;
 
 /// Most entries a package archive may list. A valid package has at most 4
 /// (manifest, bundle, icon, signature); a few more are parsed so the error
