@@ -49,7 +49,6 @@ const _pluginManagementSteps = <String>[
   'no plugin files, storage or settings remain for that plugin id',
   'no plugin that the last verified list revokes is loaded',
   'no request is made to any plugin directory or package host',
-  'the add-plugin sources are resolved',
   'the app launches for the first time',
   'the bundled version is installed again',
   'the device is online',

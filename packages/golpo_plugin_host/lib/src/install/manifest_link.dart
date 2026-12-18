@@ -88,6 +88,8 @@ final class ManifestLinkSource implements StagingInstallSource {
     Directory stagingBase,
     InstallCancellation cancellation,
   ) async {
+    // Task 5.27: a store build makes no manifest request (compiled out).
+    if (golpoStoreSafe) throw unpackedDisabledException();
     final link = manifestLinkUri(url);
     final files = PackageLinkFileFetcher(_fetcher);
     try {
@@ -147,6 +149,13 @@ final class PackageLinkFileFetcher implements UnpackedFileFetcher {
 
   @override
   Future<UnpackedFetchResult> fetch(Uri url) async {
+    // Task 5.27: a store build requests no file (compiled out).
+    if (golpoStoreSafe) {
+      return const FetchFailed(
+        UnpackedFetchFailure.other,
+        detail: 'not available in App Store-safe mode',
+      );
+    }
     final remaining = maxPackageBytes - _received;
     // The first request is the manifest, which has its own smaller limit.
     final limit = _requests++ == 0 && remaining > maxManifestBytes

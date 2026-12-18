@@ -45,6 +45,7 @@ import 'install_source.dart';
 import 'installer.dart' show InstallCancellation;
 import 'manifest_link.dart';
 import 'package_fetch.dart';
+import 'unpacked_source.dart' show unpackedDisabledException;
 import 'update_check_store.dart' show usableValidator;
 
 /// Shown when the repository has no release or no package in it (spec text).
@@ -460,5 +461,9 @@ final class RepositoryManifestSource implements StagingInstallSource {
   Future<StagedPackage> stage(
     Directory stagingBase,
     InstallCancellation cancellation,
-  ) => _link.stage(stagingBase, cancellation);
+  ) async {
+    // Task 5.27: a store build resolves no manifest release (compiled out).
+    if (golpoStoreSafe) throw unpackedDisabledException();
+    return _link.stage(stagingBase, cancellation);
+  }
 }

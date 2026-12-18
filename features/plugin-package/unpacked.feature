@@ -39,7 +39,6 @@ Feature: Unpacked package form
     Then the install fails with error "package.signature-unavailable"
     And the package is not shown as unverified
 
-  @wip @PLG-527
   Scenario: Unpacked form in App Store-safe mode
     Given App Store-safe mode is on
     And an unpacked package is offered

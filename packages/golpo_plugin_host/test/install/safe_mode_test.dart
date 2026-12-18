@@ -405,4 +405,141 @@ void main() {
       expect(rows.data['n'], 0, reason: 'no check was recorded');
     });
   });
+  group('the unpacked form and manifest sources (task 5.27)', () {
+    test('every entry point starts with the constant guard', () {
+      final repo = _repoRoot();
+      expect(repo, isNotNull, reason: 'repository root not found');
+      final install =
+          '${repo!.path}/packages/golpo_plugin_host/lib/src/install';
+      String code(String name) =>
+          File('$install/$name')
+              .readAsLinesSync()
+              .where((l) => !l.trimLeft().startsWith('///'))
+              .join('\n');
+      final guard = RegExp(r'if \(golpoStoreSafe\)');
+      // unpacked adapter stage; validator; manifest link stage and file
+      // fetch; manifest file stage; manifest release stage.
+      for (final entry in {
+        'unpacked_source.dart': 1,
+        'unpacked_validation.dart': 1,
+        'manifest_link.dart': 2,
+        'manifest_file.dart': 1,
+        'repo_resolver.dart': 2,
+      }.entries) {
+        expect(
+          guard.allMatches(code(entry.key)).length,
+          greaterThanOrEqualTo(entry.value),
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('a store build refuses a manifest link, a manifest file and a '
+        'manifest release with no request and nothing staged', () async {
+      if (!golpoStoreSafe) {
+        markTestSkipped('open build: manifest sources run');
+        return;
+      }
+      final server = await FakeReleaseServer.start();
+      addTearDown(server.close);
+      final fetcher = server.fetcher();
+      final release = RepositoryRelease(
+        address: RepositoryAddress.tryParse(
+          'https://github.com/acme/store-plugin',
+        )!,
+        tag: 'v1.0.0',
+        assets: const [
+          ReleaseAsset(
+            name: 'manifest.json',
+            url: 'https://cdn.example.org/r/manifest.json',
+          ),
+        ],
+        unpacked: true,
+      );
+      final sources = <InstallSource>[
+        ManifestLinkSource(
+          'https://cdn.example.org/p/manifest.json',
+          fetcher: fetcher,
+        ),
+        ManifestFileSource.bytes(manifest: [123, 125], bundle: [1]),
+        release.source(release.assets.single, fetcher),
+      ];
+      final before = await InstallState.capture(root, db);
+      for (final source in sources) {
+        final outcome = await installer(storeSafe: false)
+            .install(source, consent: _mustNotAsk);
+        expect(outcome, isA<SourceNotAllowed>(), reason: source.origin);
+      }
+      // The entry points also refuse when reached directly.
+      final base = Directory('${tmp.path}/direct')..createSync();
+      final cancel = InstallCancellation();
+      for (final source in sources.whereType<StagingInstallSource>()) {
+        await expectLater(
+          source.stage(base, cancel),
+          throwsA(isA<PackageException>()),
+          reason: source.origin,
+        );
+      }
+      await expectLater(
+        PackageLinkFileFetcher(fetcher)
+            .fetch(Uri.parse('https://cdn.example.org/p/manifest.json')),
+        completion(isA<FetchFailed>()),
+      );
+      expect(base.listSync(), isEmpty, reason: 'nothing is staged');
+      expect(root.listSync(), isEmpty, reason: 'nothing is staged');
+      expect(server.requests, isEmpty, reason: 'no manifest request is made');
+      await expectNoResidue(root, db, before);
+      expect(
+        (await db
+                .customSelect('SELECT COUNT(*) AS n FROM plugin_installs')
+                .getSingle())
+            .data['n'],
+        0,
+      );
+    });
+
+    test('a store build refuses an update of a plugin installed from a '
+        'manifest link', () async {
+      if (!golpoStoreSafe) {
+        markTestSkipped('open build: update checks run');
+        return;
+      }
+      final server = await FakeReleaseServer.start();
+      addTearDown(server.close);
+      final installer0 = installer(storeSafe: true);
+      final outcome = await installer0.install(
+        _KindSource(InstallSourceKind.bundled, firstPartyPackage),
+        consent: _accept,
+      );
+      final id = (outcome as Installed).plugin.pluginId;
+      await db.customStatement(
+        "UPDATE plugin_installs SET source_kind = 'url', "
+        "source_value = 'https://cdn.example.org/p/manifest.json' "
+        'WHERE plugin_id = ?',
+        [id],
+      );
+      final network = FakeNetwork();
+      final checker = LinkUpdateChecker(
+        updater: PluginUpdater(
+          db: db,
+          trustStore: TrustStore(db, firstParty: firstParty),
+          root: root,
+        ),
+        db: db,
+        fetcher: server.fetcher(),
+        resolver: server.resolver(),
+        network: network,
+      );
+      final check = await checker.check(id);
+      expect(check, isA<CheckSkipped>());
+      final apply = await checker.applyUpdate(id, consent: _mustNotAsk);
+      expect(apply, isA<SourceNotAllowed>());
+      expect(server.requests, isEmpty);
+      expect(network.asked, 0);
+      expect(
+        root.listSync().whereType<Directory>().map((d) => d.path),
+        isNot(contains(predicate<String>((p) => p.contains('install-')))),
+      );
+    });
+  });
 }

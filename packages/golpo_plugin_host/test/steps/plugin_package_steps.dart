@@ -23,17 +23,15 @@ import 'package:golpo_core/golpo_core.dart';
 import 'archive_steps.dart';
 import 'reload_integrity_steps.dart';
 import 'signature_steps.dart';
+import 'store_safe_steps.dart';
 import 'trust_steps.dart';
 import 'unpacked_steps.dart';
 
 /// Every step phrase used by `features/plugin-package/`, `{string}` marking
 /// each quoted parameter. Keywords (Given/When/Then) are not part of a match.
 const _pluginPackageSteps = <String>[
-  'App Store-safe mode is on',
-  'an unpacked package is offered',
   'an unpacked package whose manifest and bundle download',
   'it can only be installed as unverified',
-  'the host refuses it with {string}',
   'the install fails with error {string}',
   'the package is not shown as unverified',
   'the request for {string} answers HTTP 503',
@@ -46,6 +44,7 @@ const _pluginPackageSteps = <String>[
 void registerPluginPackageSteps(StepRegistry registry) {
   registerArchiveSteps(registry);
   registerSignatureSteps(registry);
+  registerStoreSafeSteps(registry);
   registerReloadIntegritySteps(registry);
   registerTrustSteps(registry);
   registerUnpackedSteps(registry);

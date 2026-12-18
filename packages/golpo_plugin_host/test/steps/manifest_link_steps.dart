@@ -26,8 +26,8 @@
 /// has no signature" makes the server answer 404 for the `signature` beside
 /// the served manifest, and "the consent request carries the warning
 /// {string}" checks the recorded request is unverified, unsigned and shows
-/// [ConsentRequest.unverifiedWarning]. Every other phrase throws
-/// [UnimplementedError] until PLG-527 makes it real.
+/// [ConsentRequest.unverifiedWarning]. The safe-mode steps (PLG-527) are in
+/// `store_safe_steps.dart`.
 library;
 
 import 'dart:convert';
@@ -47,18 +47,9 @@ import '../support/package_archive.dart' show bundleSource, manifestBytes;
 import '../support/package_signer.dart';
 import 'release_server_steps.dart' show releaseServer;
 
-const _manifestLinkSteps = <String>[
-  'no manifest link, manifest file or manifest-release entry point is offered',
-];
-
 /// Registers the manifest-link steps: the real manifest-link ones and the
 /// stubs of the later tasks.
 void registerManifestLinkSteps(StepRegistry registry) {
-  for (final step in _manifestLinkSteps) {
-    registry.define(step, (ctx, args) {
-      throw UnimplementedError(step);
-    });
-  }
   _registerManifestReleaseSteps(registry);
   registry
     ..define(

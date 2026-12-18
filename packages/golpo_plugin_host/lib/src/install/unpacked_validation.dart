@@ -66,6 +66,7 @@ import '../policy.dart';
 import 'archive_reader.dart';
 import 'package_verifier.dart';
 import 'publisher_keys.dart';
+import 'unpacked_source.dart' show unpackedDisabledException;
 
 /// An unpacked package that passed every check of
 /// [UnpackedPackageValidator.validate]. Still staged: whoever takes it
@@ -107,6 +108,11 @@ final class UnpackedPackageValidator {
   /// Validates [staged]. On failure its staging directory is removed and a
   /// [PackageException] is thrown; no partial result is ever returned.
   Future<ValidatedUnpackedPackage> validate(StagedPackage staged) async {
+    // Task 5.27: a store build compiles the rest out.
+    if (golpoStoreSafe) {
+      await _discardQuietly(staged);
+      throw unpackedDisabledException();
+    }
     if (storeSafe) {
       await _discardQuietly(staged);
       throw PackageException.single(

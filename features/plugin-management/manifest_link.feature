@@ -70,7 +70,6 @@ Feature: Install from a manifest link, a manifest file or a release's assets
     Then the consent request states that Golpo will contact "cdn.example.org" to look for updates
     And a later update check compares the manifest's version and applies the link update rules
 
-  @wip @PLG-527
   Scenario: Manifest link hidden in safe mode
     Given App Store-safe mode is on
     When the add-plugin sources are resolved

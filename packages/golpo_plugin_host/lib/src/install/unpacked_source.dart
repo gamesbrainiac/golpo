@@ -183,6 +183,15 @@ final class UnpackedStagingCancelled implements Exception {
   String toString() => 'UnpackedStagingCancelled()';
 }
 
+/// The refusal every unpacked-form entry point throws in a store build
+/// (task 5.27): `package.unpacked-disabled`, before any request or staging.
+PackageException unpackedDisabledException() => PackageException.single(
+  const PackageError(
+    PackageErrorCode.packageUnpackedDisabled,
+    detail: 'unpacked installs are not available in App Store-safe mode',
+  ),
+);
+
 /// Stages unpacked packages into fresh directories under [stagingBase].
 final class UnpackedSource {
   UnpackedSource({
@@ -216,14 +225,7 @@ final class UnpackedSource {
     Uri manifestUrl, {
     InstallCancellation? cancellation,
   }) async {
-    if (golpoStoreSafe) {
-      throw PackageException.single(
-        const PackageError(
-          PackageErrorCode.packageUnpackedDisabled,
-          detail: 'unpacked installs are not available in App Store-safe mode',
-        ),
-      );
-    }
+    if (golpoStoreSafe) throw unpackedDisabledException();
     final base = _checkedManifestUrl(manifestUrl);
     final cancel = cancellation ?? InstallCancellation();
     final run = _Run(this, base, cancel);

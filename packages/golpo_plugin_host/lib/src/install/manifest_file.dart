@@ -104,10 +104,14 @@ final class ManifestFileSource implements StagingInstallSource {
   Future<StagedPackage> stage(
     Directory stagingBase,
     InstallCancellation cancellation,
-  ) => UnpackedSource(
-    stagingBase: stagingBase,
-    fetcher: _PickedFiles(this),
-  ).stage(_manifestUri, cancellation: cancellation);
+  ) async {
+    // Task 5.27: the unpacked form is hidden in a store build.
+    if (golpoStoreSafe) throw unpackedDisabledException();
+    return UnpackedSource(
+      stagingBase: stagingBase,
+      fetcher: _PickedFiles(this),
+    ).stage(_manifestUri, cancellation: cancellation);
+  }
 }
 
 /// A made-up address for the manifest: nothing is ever requested from it,
