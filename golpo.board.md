@@ -2445,12 +2445,12 @@ Log:
 ### LIB-308 Implement status filters and no-match state
 status: doing
 agent: lib-308
-lease: 2026-12-18T22:55:31Z
+lease: 2026-12-18T23:21:37Z
 depends: LIB-303
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-18T22:10:31Z
+updated: 2026-12-18T22:36:37Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.8. Model tier: sonnet.
 
@@ -2461,6 +2461,7 @@ Acceptance:
 Log:
 - 2026-12-18T21:44:27Z lib-308: claimed
 - 2026-12-18T22:10:31Z lib-308: heartbeat
+- 2026-12-18T22:36:37Z lib-308: heartbeat
 
 ### LIB-309 Implement library search, diacritic-insensitive, across folders with path display
 status: done
@@ -6527,23 +6528,28 @@ Log:
 - 2026-12-18T21:27:06Z plg-525: done
 
 ### PLG-526 Security tests for the unpacked form: absolute and scheme-relative bundle URLs, traversal names, bundle swapped after manifest review, hash stripped from manifest, unsigned manifest classified unverified, redirect to private or http hosts, and warning never skippable
-status: doing
+status: done
 agent: plg-526
-lease: 2026-12-18T22:51:25Z
 depends: PLG-524, PLG-525, PLG-115
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
-updated: 2026-12-18T22:06:25Z
+updated: 2026-12-18T22:38:11Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.26. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/unpacked_form_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/unpacked_form_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T22:06:25Z plg-526: claimed
+- 2026-12-18T22:20:31Z plg-526: heartbeat
+- 2026-12-18T22:27:30Z plg-526: heartbeat
+- 2026-12-18T22:38:11Z plg-526: checked acceptance item 1
+- 2026-12-18T22:38:11Z plg-526: checked acceptance item 2
+- 2026-12-18T22:38:11Z plg-526: unpacked_form_test.dart: 348 hostile tests over link/file/release; no library hole; scenario green; commit 34e5f2b
+- 2026-12-18T22:38:11Z plg-526: done
 
 ### PLG-527 Compile the unpacked adapter, manifest-link fetcher and manifest-release resolution out under `GOLPO_STORE_SAFE` and extend the store-safe guard test
 status: backlog
@@ -6951,12 +6957,12 @@ Log:
 ### PLG-616 Add the shared-`manifest.json` entry point with a bundle file picker, and the clear error states (bundle missing, hash mismatch, bundle on another host, offline) with Retry, accessible at 200% text scale
 status: doing
 agent: plg-616
-lease: 2026-12-18T22:59:15Z
+lease: 2026-12-18T23:13:47Z
 depends: PLG-615, PLG-525
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-18T22:14:15Z
+updated: 2026-12-18T22:28:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.16. Model tier: sonnet.
 
@@ -6967,6 +6973,7 @@ Acceptance:
 Log:
 - 2026-12-18T22:06:27Z plg-616: claimed
 - 2026-12-18T22:14:15Z plg-616: heartbeat
+- 2026-12-18T22:28:47Z plg-616: heartbeat
 
 ### PLG-617 Add the sign-in domain line and the strong unverified-account warning to the consent sheet, and build the accessible warning sheet shown before each unverified sign-in
 status: backlog
