@@ -6298,12 +6298,12 @@ Log:
 ### PLG-518 Implement update checks for repository and URL sources: daily throttle, Wi-Fi rule, conditional requests, version comparison, never auto-install, and reuse of key pinning, downgrade refusal and permission diff
 status: doing
 agent: plg-518
-lease: 2026-12-18T20:11:09Z
+lease: 2026-12-18T20:15:37Z
 depends: PLG-516, PLG-517, PLG-506
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T19:26:09Z
+updated: 2026-12-18T19:30:37Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.18. Model tier: sonnet.
 
@@ -6315,6 +6315,7 @@ Log:
 - 2026-12-18T19:16:34Z plg-518: claimed
 - 2026-12-18T19:19:32Z plg-518: heartbeat
 - 2026-12-18T19:26:09Z plg-518: heartbeat
+- 2026-12-18T19:30:37Z plg-518: heartbeat
 
 ### PLG-519 Implement the unsigned-plugin update path as a fresh unverified install with the same-author warning, and add security tests for a hijacked repository release (different key, unsigned replacing signed, downgrade)
 status: backlog
@@ -6356,24 +6357,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-522 Add the "Install from a manifest link or manifest file", "Repository releases with manifest and bundle assets" and "Manifest-link installs keep trust, consent and updates unchanged" scenarios to `features/plugin-management/manifest_link.feature` with failing steps against the local fake release server
-status: doing
+status: done
 agent: plg-522
-lease: 2026-12-18T20:03:27Z
 depends: FND-208, PLG-514, PLG-113
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T19:18:27Z
+updated: 2026-12-18T19:34:20Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.22. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports every manifest-link scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
-- [ ] `make check` passes
+- [x] `make trace` reports every manifest-link scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T19:13:10Z plg-522: claimed
 - 2026-12-18T19:18:27Z plg-522: heartbeat
+- 2026-12-18T19:34:20Z plg-522: checked acceptance item 1
+- 2026-12-18T19:34:20Z plg-522: checked acceptance item 2
+- 2026-12-18T19:34:20Z plg-522: Manifest-link, release-asset and trust scenarios written (12), plugin-management registered in trace; make check green
+- 2026-12-18T19:34:20Z plg-522: done
 
 ### PLG-523 Implement manifest-link fetching: fetch `manifest.json` through the package fetcher, resolve the bundle beside it, enforce the shared budget, and feed the unpacked-source adapter
 status: backlog
