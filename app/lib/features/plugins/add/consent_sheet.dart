@@ -61,6 +61,23 @@ String? consentRepositoryLine(ConsentRequest request) {
       : 'From the repository $name, release $release';
 }
 
+/// Whether [uri] is a link to a `manifest.json` (its last path segment, the
+/// query string and fragment ignored; the file name is matched without regard
+/// to case).
+bool isManifestLink(Uri uri) =>
+    uri.pathSegments.isNotEmpty &&
+    uri.pathSegments.last.toLowerCase() == 'manifest.json';
+
+/// Names the manifest link a plugin was downloaded from (spec, "Update source
+/// is the manifest link"); null for other sources. The host's source origin is
+/// the link without its query string, so a manifest link ends in `manifest.json`.
+String? consentManifestLine(ConsentRequest request) {
+  if (request.sourceKind != InstallSourceKind.url) return null;
+  final uri = Uri.tryParse(request.sourceOrigin);
+  if (uri == null || !isManifestLink(uri)) return null;
+  return 'From the manifest link ${request.sourceOrigin}';
+}
+
 String consentSettingsLine(int count) =>
     count == 1 ? 'Has 1 setting' : 'Has $count settings';
 
@@ -72,6 +89,7 @@ const consentRiskKey = ValueKey('consent-risk');
 const consentInstallKey = ValueKey('consent-install');
 const consentCancelKey = ValueKey('consent-cancel');
 const consentRepositoryKey = ValueKey('consent-repository');
+const consentManifestKey = ValueKey('consent-manifest');
 
 /// Smallest touch target (spec: 44 pt; the app's Android minimum is 48 dp, so
 /// 48 covers both).
@@ -259,6 +277,8 @@ class _ConsentSheetState extends State<ConsentSheet>
                       Text(trustBadgeLabel(trust), style: muted),
                       if (consentRepositoryLine(request) case final line?)
                         Text(line, key: consentRepositoryKey, style: muted),
+                      if (consentManifestLine(request) case final line?)
+                        Text(line, key: consentManifestKey, style: muted),
                     ],
                   ),
                 ),

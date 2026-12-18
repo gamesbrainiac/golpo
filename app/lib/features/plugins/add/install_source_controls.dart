@@ -118,7 +118,7 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
           textInputAction: TextInputAction.go,
           autocorrect: false,
           decoration: const InputDecoration(
-            labelText: 'Plugin package or repository link',
+            labelText: 'Plugin package, manifest or repository link',
             hintText: 'https://github.com/owner/repository',
           ),
           onSubmitted: (v) => unawaited(_installUrl(v)),

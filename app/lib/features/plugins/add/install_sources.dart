@@ -98,11 +98,16 @@ const String repositoryInstallNotReadyMessage =
 /// Screen reader labels of the repository states.
 const String repositoryNotFoundLabel = 'No plugin found in this repository';
 const String repositoryUnavailableLabel = 'Repository could not be checked';
+const String manifestInstallFailedLabel = 'Manifest install failed';
 const String notARepositoryLabel = 'This link is not a plugin or repository';
 
 /// Builds the install source for an HTTPS package URL (the fetcher of task
 /// 5.15).
 typedef PluginUrlSourceFactory = InstallSource Function(Uri url);
+
+/// Builds the install source for an HTTPS link to a `manifest.json` (the
+/// manifest-link source of task 5.23): the bundle is fetched from beside it.
+typedef PluginManifestSourceFactory = InstallSource Function(Uri url);
 
 /// Scans a QR code that holds a package URL. Null when the user backed out.
 abstract interface class PluginQrScanner {
@@ -170,6 +175,17 @@ final pluginRepositoryLookupProvider = Provider<PluginRepositoryLookup?>(
   (ref) => golpoStoreSafe ? null : HostRepositoryLookup(),
 );
 
+/// The manifest-link source factory, or null in a store build (manifest
+/// installs are refused before this is used, and the constant condition lets
+/// the compiler drop the source there).
+final pluginManifestSourceFactoryProvider =
+    Provider<PluginManifestSourceFactory?>(
+      (ref) => golpoStoreSafe ? null : _manifestLinkSource,
+    );
+
+InstallSource _manifestLinkSource(Uri url) =>
+    ManifestLinkSource(url.toString(), fetcher: PackageFetcher());
+
 InstallSource _fetchedUrlSource(Uri url) =>
     UrlPackageSource(url.toString(), fetcher: PackageFetcher());
 
@@ -187,6 +203,7 @@ final class PluginInstallEntry {
     required this.consent,
     this.urlSource,
     this.repository,
+    this.manifestSource,
   });
 
   /// `PluginHost.install` of the started host (null result: the host could
@@ -204,6 +221,9 @@ final class PluginInstallEntry {
 
   final PluginUrlSourceFactory? urlSource;
 
+  /// The manifest-link source (task 6.15); null where it is not available.
+  final PluginManifestSourceFactory? manifestSource;
+
   /// The repository lookup (task 6.13); null where it is not available.
   final PluginRepositoryLookup? repository;
 
@@ -220,6 +240,13 @@ final class PluginInstallEntry {
         uri.scheme.toLowerCase() != 'https' ||
         !uri.hasAuthority) {
       return const PluginInstallResult(insecureLinkMessage);
+    }
+    if (isManifestLink(uri)) {
+      final manifest = manifestSource;
+      if (manifest == null) {
+        return const PluginInstallResult(linkInstallNotReadyMessage);
+      }
+      return _install(() => manifest(uri));
     }
     final factory = urlSource;
     if (factory == null) {
@@ -317,7 +344,10 @@ final class PluginInstallEntry {
           'Updated ${plugin.manifest.name}',
           installed: true,
         ),
-        final InstallRefused r => PluginInstallResult(r.userMessage),
+        final InstallRefused r => PluginInstallResult(
+          r.userMessage,
+          semanticsLabel: _manifestLabel(r.userMessage),
+        ),
         InstallCancelled() => const PluginInstallResult(
           'The install was cancelled and nothing was changed',
         ),
@@ -333,6 +363,13 @@ final class PluginInstallEntry {
   }
 }
 
+/// Screen reader label of the two manifest messages (plugin-management spec,
+/// "Bundle missing", "Bundle on another host"); null for any other message.
+String? _manifestLabel(String message) =>
+    message == bundleMissingMessage || message == bundleOtherHostMessage
+    ? '$manifestInstallFailedLabel. $message'
+    : null;
+
 /// The entry points over the app's plugin host. Overridden in tests.
 final pluginInstallEntryProvider = Provider<PluginInstallEntry>((ref) {
   return PluginInstallEntry(
@@ -345,5 +382,6 @@ final pluginInstallEntryProvider = Provider<PluginInstallEntry>((ref) {
     consent: ref.watch(pluginConsentHookProvider),
     urlSource: ref.watch(pluginUrlSourceFactoryProvider),
     repository: ref.watch(pluginRepositoryLookupProvider),
+    manifestSource: ref.watch(pluginManifestSourceFactoryProvider),
   );
 });
