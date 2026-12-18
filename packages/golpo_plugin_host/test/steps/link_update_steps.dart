@@ -215,10 +215,16 @@ void registerLinkUpdateSteps(StepRegistry registry) {
 /// What the last consent request showed.
 ConsentRequest _lastConsent(ScenarioContext ctx) {
   final consents = ctx['linkConsents'];
-  if (consents is! RecordedConsent || consents.requests.isEmpty) {
-    throw StateError('No consent request was shown');
+  if (consents is RecordedConsent && consents.requests.isNotEmpty) {
+    return consents.requests.last;
   }
-  return consents.requests.last;
+  // A fresh install through the shared install steps (manifest link,
+  // task PLG-526) records its requests as a list.
+  final asked = ctx['consentRequests'];
+  if (consents == null && asked is List<ConsentRequest> && asked.isNotEmpty) {
+    return asked.last;
+  }
+  throw StateError('No consent request was shown');
 }
 
 /// [version] (`major.minor.patch`) with the minor part raised by one.

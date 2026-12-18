@@ -20,8 +20,14 @@
 /// PLG-524): the fake server serves a GitHub-style latest release whose
 /// assets are `manifest.json` and the bundle (with or without a `.golpo`
 /// asset), and the repository install runs through the steps of
-/// `release_server_steps.dart`. Every other phrase throws
-/// [UnimplementedError] until PLG-526 or PLG-527 makes it real.
+/// `release_server_steps.dart`.
+///
+/// The unverified-warning steps are real (task PLG-526): "the manifest link
+/// has no signature" makes the server answer 404 for the `signature` beside
+/// the served manifest, and "the consent request carries the warning
+/// {string}" checks the recorded request is unverified, unsigned and shows
+/// [ConsentRequest.unverifiedWarning]. Every other phrase throws
+/// [UnimplementedError] until PLG-527 makes it real.
 library;
 
 import 'dart:convert';
@@ -43,8 +49,6 @@ import 'release_server_steps.dart' show releaseServer;
 
 const _manifestLinkSteps = <String>[
   'no manifest link, manifest file or manifest-release entry point is offered',
-  'the consent request carries the warning {string}',
-  'the manifest link has no signature',
 ];
 
 /// Registers the manifest-link steps: the real manifest-link ones and the
@@ -94,9 +98,33 @@ void registerManifestLinkSteps(StepRegistry registry) {
     ..define(
       'the fake release server serves the manifest {string} with the bundle '
       '{string} beside it matching its hash',
-      (ctx, args) async => (await releaseServer(ctx))
-          .serveManifest(args[0]! as String, bundleName: args[1]! as String),
+      (ctx, args) async {
+        ctx['servedManifest'] = args[0]! as String;
+        (await releaseServer(ctx))
+            .serveManifest(args[0]! as String, bundleName: args[1]! as String);
+      },
     )
+    ..define('the manifest link has no signature', (ctx, args) async {
+      final manifest = ctx['servedManifest'];
+      if (manifest is! String) throw StateError('No manifest is served');
+      final signature = Uri.parse(manifest).resolve('signature').toString();
+      (await releaseServer(ctx)).harness.on(signature, (r) {
+        r.response.statusCode = HttpStatus.notFound;
+        return r.response.close();
+      });
+    })
+    ..define('the consent request carries the warning {string}', (ctx, args) {
+      final asked = ctx['consentRequests'];
+      if (asked is! List<ConsentRequest> || asked.length != 1) {
+        throw StateError('No consent was asked: ${ctx['installOutcome']}');
+      }
+      final request = asked.single;
+      if (!request.isUnverified ||
+          request.signerKeyId != null ||
+          ConsentRequest.unverifiedWarning != args[0]) {
+        throw StateError('The unverified warning is not shown: $request');
+      }
+    })
     ..define(
       'the fake release server serves the manifest {string} whose bundle '
       '{string} is not found beside it',

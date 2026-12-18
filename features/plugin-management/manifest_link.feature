@@ -57,7 +57,6 @@ Feature: Install from a manifest link, a manifest file or a release's assets
     Then the install is refused with the message "The plugin file named in this manifest was not found next to it"
     And nothing is staged
 
-  @wip @PLG-526
   Scenario: Unsigned manifest link shows the warning
     Given the fake release server serves the manifest "https://cdn.example.org/acme/store-plugin/manifest.json" with the bundle "plugin.js" beside it matching its hash
     And the manifest link has no signature

@@ -184,6 +184,12 @@ final class ConsentRequest {
   /// from a repository release, shown with the repository; else null.
   final String? sourceRelease;
 
+  /// Spec text of the danger-coloured warning an unverified plugin's
+  /// consent screen shows (spec, "Unverified warning"); it goes with
+  /// [requiresRiskAcknowledgement] and no build flavour can turn it off.
+  static const unverifiedWarning =
+      'Unverified plugin — Golpo cannot confirm who made this';
+
   /// Whether the plugin is unverified (unsigned or not first-party).
   bool get isUnverified => trust == TrustLevel.unverified;
 
