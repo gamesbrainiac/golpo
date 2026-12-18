@@ -104,6 +104,7 @@ class DriftLibraryRepository implements LibraryRepository {
             sortOrder: Value(position),
             titleNormalized: Value(normalizeTitle(title)),
             author: Value(book.author),
+            authorNormalized: Value(normalizeTitle(book.author ?? '')),
             coverPath: Value(coverPath),
             sourceId: Value(book.sourceId),
             sourceUrl: Value(book.sourceUrl),
@@ -355,6 +356,87 @@ class DriftLibraryRepository implements LibraryRepository {
   @override
   Stream<List<LibraryItem>> watchChildren(String? parentId) =>
       _childrenQuery(parentId).watch().asyncMap(_toItems);
+
+  @override
+  Future<List<LibrarySearchHit>> searchLibrary(
+    String query, {
+    int offset = 0,
+    int? limit,
+  }) async => _searchHits(await _searchQuery(query, offset, limit).get());
+
+  @override
+  Stream<List<LibrarySearchHit>> watchSearch(
+    String query, {
+    int offset = 0,
+    int? limit,
+  }) => _searchQuery(query, offset, limit).watch().asyncMap(_searchHits);
+
+  /// Items whose normalised title or author contains the normalised
+  /// [query], everywhere in the tree, folders first, in one indexed-order
+  /// SQL query with `LIMIT`/`OFFSET` (never the whole table in memory).
+  /// `instr` is an exact substring test, so `%` and `_` need no escaping and
+  /// non-Latin text matches itself exactly.
+  Selectable<QueryRow> _searchQuery(String query, int offset, int? limit) {
+    final needle = normalizeTitle(query);
+    if (needle.isEmpty) {
+      return _db.customSelect(
+        'SELECT i.* FROM items i WHERE 0',
+        readsFrom: {_db.items},
+      );
+    }
+    return _db.customSelect(
+      'SELECT i.* FROM items i '
+      'WHERE instr(i.title_normalized, ?1) > 0 '
+      "OR (i.kind = 'book' AND instr(i.author_normalized, ?1) > 0) "
+      "ORDER BY i.kind = 'book', i.title_normalized, i.title, i.id "
+      'LIMIT ?2 OFFSET ?3',
+      variables: [
+        Variable<String>(needle),
+        Variable<int>(limit ?? -1),
+        Variable<int>(offset),
+      ],
+      readsFrom: {_db.items},
+    );
+  }
+
+  Future<List<LibrarySearchHit>> _searchHits(List<QueryRow> rows) async {
+    final items = [for (final r in rows) _db.items.map(r.data)];
+    final linked = await _linkedAmong([
+      for (final i in items)
+        if (i.kind == ItemKind.book) i.id,
+    ]);
+    final names = <String, ({String name, String? parent})>{};
+    Future<List<String>> pathOf(String? parentId) async {
+      final path = <String>[];
+      var id = parentId;
+      while (id != null && path.length <= 1000) {
+        var folder = names[id];
+        if (folder == null) {
+          final row = await _db
+              .customSelect(
+                'SELECT title, parent_id FROM items WHERE id = ?',
+                variables: [Variable.withString(id)],
+                readsFrom: {_db.items},
+              )
+              .getSingleOrNull();
+          if (row == null) break;
+          folder = (
+            name: row.read<String>('title'),
+            parent: row.read<String?>('parent_id'),
+          );
+          names[id] = folder;
+        }
+        path.insert(0, folder.name);
+        id = folder.parent;
+      }
+      return path;
+    }
+
+    return [
+      for (final i in items)
+        LibrarySearchHit(_toItem(i, linked), await pathOf(i.parentId)),
+    ];
+  }
 
   @override
   Future<List<LibraryItem>> listChildrenSorted(
@@ -1020,6 +1102,9 @@ class DriftLibraryRepository implements LibraryRepository {
             ? const Value.absent()
             : Value(normalizeTitle(newTitle)),
         author: author == null ? const Value.absent() : Value(newAuthor),
+        authorNormalized: author == null
+            ? const Value.absent()
+            : Value(normalizeTitle(newAuthor ?? '')),
         coverPath: coverPath == null ? const Value.absent() : Value(cover),
       ),
     );
@@ -1050,9 +1135,13 @@ class DriftLibraryRepository implements LibraryRepository {
     final name = edited.contains(MissingDetail.author) ? null : author?.trim();
     if (name != null && name.isNotEmpty) {
       final n = await _db.customUpdate(
-        "UPDATE items SET author = ? WHERE id = ? AND kind = 'book' "
-        "AND (author IS NULL OR TRIM(author) = '')",
-        variables: [Variable.withString(name), Variable.withString(bookId)],
+        'UPDATE items SET author = ?, author_normalized = ? WHERE id = ? '
+        "AND kind = 'book' AND (author IS NULL OR TRIM(author) = '')",
+        variables: [
+          Variable.withString(name),
+          Variable.withString(normalizeTitle(name)),
+          Variable.withString(bookId),
+        ],
         updates: {_db.items},
       );
       if (n > 0) filled.add(MissingDetail.author);

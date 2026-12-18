@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
+import 'package:golpo/features/library/library_search.dart';
+import 'package:golpo/features/library/widgets/library_search_field.dart';
+import 'package:golpo/features/library/widgets/library_search_results.dart';
 import 'package:golpo/features/library/widgets/library_sort_button.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
@@ -49,9 +52,14 @@ class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
     final folderId = widget.folderId;
     final level = ref.watch(libraryLevelProvider(folderId));
     final data = level.value;
+    final searchOpen = ref.watch(librarySearchOpenProvider(folderId));
+    final searching =
+        searchOpen &&
+        ref.watch(librarySearchQueryProvider(folderId)).isNotEmpty;
     final missing = data?.missing ?? false;
     return ImportFeedbackListener(
       child: PlaceholderScreen(
+        titleMaxLines: 2,
         title: missing ? 'Folder' : (data?.pathTitle ?? 'Folder'),
         leading: IconButton(
           key: libraryBackKey,
@@ -64,46 +72,53 @@ class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  LibrarySearchButton(parentId: folderId),
                   const LibrarySortButton(),
                   ImportAddButton(parentId: folderId, focusNode: _addFocus),
                 ],
               ),
         children: [
           const ImportProgressStrip(),
+          if (!missing && searchOpen) LibrarySearchField(parentId: folderId),
           Expanded(
-            child: level.when(
-              skipLoadingOnReload: true,
-              loading: () => const LibraryLoading(),
-              error: (_, _) => LibraryError(parentId: folderId),
-              data: (data) {
-                if (data.missing) {
-                  return EmptyState(
-                    key: folderNotFoundKey,
-                    icon: Icons.folder_off_outlined,
-                    title: 'Folder not found',
-                    message: 'This folder no longer exists.',
-                    actionLabel: 'Back to library',
-                    onAction: () => context.go(AppRoutes.library),
-                  );
-                }
-                if (data.items.isEmpty) {
-                  return EmptyState(
-                    key: folderEmptyStateKey,
-                    icon: Icons.folder_open,
-                    title: 'This folder is empty',
-                    message: 'Import books here or move them into this folder.',
-                    actionLabel: 'Import audiobooks',
-                    onAction: () => startImport(
-                      context,
-                      ref,
-                      parentId: folderId,
-                      returnFocusTo: _addFocus,
-                    ),
-                  );
-                }
-                return LibraryItemsList(parentId: folderId, items: data.items);
-              },
-            ),
+            child: searching && !missing
+                ? LibrarySearchResults(parentId: folderId)
+                : level.when(
+                    skipLoadingOnReload: true,
+                    loading: () => const LibraryLoading(),
+                    error: (_, _) => LibraryError(parentId: folderId),
+                    data: (data) {
+                      if (data.missing) {
+                        return EmptyState(
+                          key: folderNotFoundKey,
+                          icon: Icons.folder_off_outlined,
+                          title: 'Folder not found',
+                          message: 'This folder no longer exists.',
+                          actionLabel: 'Back to library',
+                          onAction: () => context.go(AppRoutes.library),
+                        );
+                      }
+                      if (data.items.isEmpty) {
+                        return EmptyState(
+                          key: folderEmptyStateKey,
+                          icon: Icons.folder_open,
+                          title: 'This folder is empty',
+                          message: 'Import books here or move them into this folder.',
+                          actionLabel: 'Import audiobooks',
+                          onAction: () => startImport(
+                            context,
+                            ref,
+                            parentId: folderId,
+                            returnFocusTo: _addFocus,
+                          ),
+                        );
+                      }
+                      return LibraryItemsList(
+                        parentId: folderId,
+                        items: data.items,
+                      );
+                    },
+                  ),
           ),
         ],
       ),

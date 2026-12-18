@@ -6,6 +6,7 @@ library;
 import 'library_delete_steps.dart';
 import 'library_edit_steps.dart';
 import 'library_folder_steps.dart';
+import 'library_search_steps.dart';
 import 'library_sort_steps.dart';
 import 'registry.dart';
 
@@ -20,6 +21,7 @@ void registerLibraryOrganizationSteps(StepRegistry registry) {
   registerLibraryFolderSteps(registry);
   registerLibraryDeleteSteps(registry);
   registerLibraryEditSteps(registry);
+  registerLibrarySearchSteps(registry);
   registerLibrarySortSteps(registry);
   for (final text in [
     'the user binds the books {string}, {string} and {string}',
@@ -33,13 +35,6 @@ void registerLibraryOrganizationSteps(StepRegistry registry) {
     'the user unbinds the book {string}',
     'the current level lists the separate books {string} and {string}',
     'each part keeps its own metadata',
-    'the library has the book {string} in the folder path {string} and the book {string} in the root',
-    'the user types {string} into the search',
-    'the search lists the book {string} with the folder path {string}',
-    'the search does not list the book {string}',
-    'searching {string} also lists the book {string}',
-    'the library has the book {string} by {string} and the book {string} by {string}',
-    'the search lists the book {string}',
     'the library holds the book {string} at {int}% progress',
     'the user marks the book {string} finished',
     'the book {string} shows {int}% progress',

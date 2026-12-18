@@ -121,6 +121,25 @@ abstract interface class LibraryRepository {
     int? limit,
   });
 
+  /// Books and folders whose title or (for books) author contains [query],
+  /// ignoring case and Latin diacritics (see `normalizeTitle`; other scripts
+  /// match themselves exactly), anywhere in the library. Folders come first,
+  /// then by normalised title; the order is total, so pages never skip or
+  /// repeat. Skips [offset] and returns at most [limit] (all when null). A
+  /// blank query matches nothing. Each hit carries its folder path.
+  Future<List<LibrarySearchHit>> searchLibrary(
+    String query, {
+    int offset = 0,
+    int? limit,
+  });
+
+  /// Like [searchLibrary], emitting again after every change to the items.
+  Stream<List<LibrarySearchHit>> watchSearch(
+    String query, {
+    int offset = 0,
+    int? limit,
+  });
+
   /// Renames a book or folder; the id does not change. A folder name must not
   /// collide with a sibling folder (`nameConflict`) and must not be longer
   /// than [maxFolderNameLength] (`nameTooLong`).
@@ -225,6 +244,19 @@ abstract interface class LibraryRepository {
   /// The details of [bookId] the user has edited or removed, which
   /// enrichment must not fill again. Empty for an unknown id.
   Future<Set<MissingDetail>> editedByUser(String bookId);
+}
+
+/// One search result: the item and the names of the folders above it.
+final class LibrarySearchHit {
+  const LibrarySearchHit(this.item, this.folderPath);
+
+  final LibraryItem item;
+
+  /// Folder names from the top down to the item's parent; empty at the root.
+  final List<String> folderPath;
+
+  /// The folder path as shown ("Sci-fi / Classics"); empty at the root.
+  String get pathLabel => folderPath.join(' / ');
 }
 
 /// The longest book title the edit path accepts, in characters.
