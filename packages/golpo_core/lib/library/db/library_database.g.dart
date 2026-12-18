@@ -137,6 +137,18 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _authorNormalizedMeta = const VerificationMeta(
+    'authorNormalized',
+  );
+  @override
+  late final GeneratedColumn<String> authorNormalized = GeneratedColumn<String>(
+    'author_normalized',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -151,6 +163,7 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
     sourceUrl,
     contentHash,
     addedAt,
+    authorNormalized,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -239,6 +252,15 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
     } else if (isInserting) {
       context.missing(_addedAtMeta);
     }
+    if (data.containsKey('author_normalized')) {
+      context.handle(
+        _authorNormalizedMeta,
+        authorNormalized.isAcceptableOrUnknown(
+          data['author_normalized']!,
+          _authorNormalizedMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -298,6 +320,10 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}added_at'],
       )!,
+      authorNormalized: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author_normalized'],
+      )!,
     );
   }
 
@@ -347,6 +373,10 @@ class Item extends DataClass implements Insertable<Item> {
 
   /// When the item entered the library.
   final DateTime addedAt;
+
+  /// Lower-cased, diacritic-free author used for search (schema v3); empty
+  /// for folders and books without an author.
+  final String authorNormalized;
   const Item({
     required this.id,
     required this.kind,
@@ -360,6 +390,7 @@ class Item extends DataClass implements Insertable<Item> {
     this.sourceUrl,
     this.contentHash,
     required this.addedAt,
+    required this.authorNormalized,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -390,6 +421,7 @@ class Item extends DataClass implements Insertable<Item> {
       map['content_hash'] = Variable<String>(contentHash);
     }
     map['added_at'] = Variable<DateTime>(addedAt);
+    map['author_normalized'] = Variable<String>(authorNormalized);
     return map;
   }
 
@@ -419,6 +451,7 @@ class Item extends DataClass implements Insertable<Item> {
           ? const Value.absent()
           : Value(contentHash),
       addedAt: Value(addedAt),
+      authorNormalized: Value(authorNormalized),
     );
   }
 
@@ -442,6 +475,7 @@ class Item extends DataClass implements Insertable<Item> {
       sourceUrl: serializer.fromJson<String?>(json['sourceUrl']),
       contentHash: serializer.fromJson<String?>(json['contentHash']),
       addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+      authorNormalized: serializer.fromJson<String>(json['authorNormalized']),
     );
   }
   @override
@@ -462,6 +496,7 @@ class Item extends DataClass implements Insertable<Item> {
       'sourceUrl': serializer.toJson<String?>(sourceUrl),
       'contentHash': serializer.toJson<String?>(contentHash),
       'addedAt': serializer.toJson<DateTime>(addedAt),
+      'authorNormalized': serializer.toJson<String>(authorNormalized),
     };
   }
 
@@ -478,6 +513,7 @@ class Item extends DataClass implements Insertable<Item> {
     Value<String?> sourceUrl = const Value.absent(),
     Value<String?> contentHash = const Value.absent(),
     DateTime? addedAt,
+    String? authorNormalized,
   }) => Item(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -491,6 +527,7 @@ class Item extends DataClass implements Insertable<Item> {
     sourceUrl: sourceUrl.present ? sourceUrl.value : this.sourceUrl,
     contentHash: contentHash.present ? contentHash.value : this.contentHash,
     addedAt: addedAt ?? this.addedAt,
+    authorNormalized: authorNormalized ?? this.authorNormalized,
   );
   Item copyWithCompanion(ItemsCompanion data) {
     return Item(
@@ -510,6 +547,9 @@ class Item extends DataClass implements Insertable<Item> {
           ? data.contentHash.value
           : this.contentHash,
       addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      authorNormalized: data.authorNormalized.present
+          ? data.authorNormalized.value
+          : this.authorNormalized,
     );
   }
 
@@ -527,7 +567,8 @@ class Item extends DataClass implements Insertable<Item> {
           ..write('sourceId: $sourceId, ')
           ..write('sourceUrl: $sourceUrl, ')
           ..write('contentHash: $contentHash, ')
-          ..write('addedAt: $addedAt')
+          ..write('addedAt: $addedAt, ')
+          ..write('authorNormalized: $authorNormalized')
           ..write(')'))
         .toString();
   }
@@ -546,6 +587,7 @@ class Item extends DataClass implements Insertable<Item> {
     sourceUrl,
     contentHash,
     addedAt,
+    authorNormalized,
   );
   @override
   bool operator ==(Object other) =>
@@ -562,7 +604,8 @@ class Item extends DataClass implements Insertable<Item> {
           other.sourceId == this.sourceId &&
           other.sourceUrl == this.sourceUrl &&
           other.contentHash == this.contentHash &&
-          other.addedAt == this.addedAt);
+          other.addedAt == this.addedAt &&
+          other.authorNormalized == this.authorNormalized);
 }
 
 class ItemsCompanion extends UpdateCompanion<Item> {
@@ -578,6 +621,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
   final Value<String?> sourceUrl;
   final Value<String?> contentHash;
   final Value<DateTime> addedAt;
+  final Value<String> authorNormalized;
   final Value<int> rowid;
   const ItemsCompanion({
     this.id = const Value.absent(),
@@ -592,6 +636,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     this.sourceUrl = const Value.absent(),
     this.contentHash = const Value.absent(),
     this.addedAt = const Value.absent(),
+    this.authorNormalized = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ItemsCompanion.insert({
@@ -607,6 +652,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     this.sourceUrl = const Value.absent(),
     this.contentHash = const Value.absent(),
     required DateTime addedAt,
+    this.authorNormalized = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        kind = Value(kind),
@@ -625,6 +671,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     Expression<String>? sourceUrl,
     Expression<String>? contentHash,
     Expression<DateTime>? addedAt,
+    Expression<String>? authorNormalized,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -640,6 +687,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
       if (sourceUrl != null) 'source_url': sourceUrl,
       if (contentHash != null) 'content_hash': contentHash,
       if (addedAt != null) 'added_at': addedAt,
+      if (authorNormalized != null) 'author_normalized': authorNormalized,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -657,6 +705,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     Value<String?>? sourceUrl,
     Value<String?>? contentHash,
     Value<DateTime>? addedAt,
+    Value<String>? authorNormalized,
     Value<int>? rowid,
   }) {
     return ItemsCompanion(
@@ -672,6 +721,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
       sourceUrl: sourceUrl ?? this.sourceUrl,
       contentHash: contentHash ?? this.contentHash,
       addedAt: addedAt ?? this.addedAt,
+      authorNormalized: authorNormalized ?? this.authorNormalized,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -717,6 +767,9 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     if (addedAt.present) {
       map['added_at'] = Variable<DateTime>(addedAt.value);
     }
+    if (authorNormalized.present) {
+      map['author_normalized'] = Variable<String>(authorNormalized.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -738,6 +791,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
           ..write('sourceUrl: $sourceUrl, ')
           ..write('contentHash: $contentHash, ')
           ..write('addedAt: $addedAt, ')
+          ..write('authorNormalized: $authorNormalized, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2914,6 +2968,7 @@ typedef $$ItemsTableCreateCompanionBuilder = ItemsCompanion Function({
   Value<String?> sourceUrl,
   Value<String?> contentHash,
   required DateTime addedAt,
+  Value<String> authorNormalized,
   Value<int> rowid,
 });
 typedef $$ItemsTableUpdateCompanionBuilder = ItemsCompanion Function({
@@ -2929,6 +2984,7 @@ typedef $$ItemsTableUpdateCompanionBuilder = ItemsCompanion Function({
   Value<String?> sourceUrl,
   Value<String?> contentHash,
   Value<DateTime> addedAt,
+  Value<String> authorNormalized,
   Value<int> rowid,
 });
 
@@ -3071,6 +3127,11 @@ class $$ItemsTableFilterComposer
 
   ColumnFilters<DateTime> get addedAt => $composableBuilder(
     column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authorNormalized => $composableBuilder(
+    column: $table.authorNormalized,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3237,6 +3298,11 @@ class $$ItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get authorNormalized => $composableBuilder(
+    column: $table.authorNormalized,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ItemsTableOrderingComposer get parentId {
     final $$ItemsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3306,6 +3372,11 @@ class $$ItemsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get addedAt =>
       $composableBuilder(column: $table.addedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get authorNormalized => $composableBuilder(
+    column: $table.authorNormalized,
+    builder: (column) => column,
+  );
 
   $$ItemsTableAnnotationComposer get parentId {
     final $$ItemsTableAnnotationComposer composer = $composerBuilder(
@@ -3451,6 +3522,7 @@ class $$ItemsTableTableManager
                 Value<String?> sourceUrl = const Value.absent(),
                 Value<String?> contentHash = const Value.absent(),
                 Value<DateTime> addedAt = const Value.absent(),
+                Value<String> authorNormalized = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItemsCompanion(
                 id: id,
@@ -3465,6 +3537,7 @@ class $$ItemsTableTableManager
                 sourceUrl: sourceUrl,
                 contentHash: contentHash,
                 addedAt: addedAt,
+                authorNormalized: authorNormalized,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3481,6 +3554,7 @@ class $$ItemsTableTableManager
                 Value<String?> sourceUrl = const Value.absent(),
                 Value<String?> contentHash = const Value.absent(),
                 required DateTime addedAt,
+                Value<String> authorNormalized = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItemsCompanion.insert(
                 id: id,
@@ -3495,6 +3569,7 @@ class $$ItemsTableTableManager
                 sourceUrl: sourceUrl,
                 contentHash: contentHash,
                 addedAt: addedAt,
+                authorNormalized: authorNormalized,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

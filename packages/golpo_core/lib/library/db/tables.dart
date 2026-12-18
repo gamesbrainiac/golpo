@@ -53,6 +53,10 @@ class Items extends Table {
   /// When the item entered the library.
   DateTimeColumn get addedAt => dateTime()();
 
+  /// Lower-cased, diacritic-free author used for search (schema v3); empty
+  /// for folders and books without an author.
+  TextColumn get authorNormalized => text().withDefault(const Constant(''))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

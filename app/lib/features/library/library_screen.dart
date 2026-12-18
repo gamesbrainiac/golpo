@@ -7,6 +7,9 @@ import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
+import 'package:golpo/features/library/library_search.dart';
+import 'package:golpo/features/library/widgets/library_search_field.dart';
+import 'package:golpo/features/library/widgets/library_search_results.dart';
 import 'package:golpo/features/library/widgets/library_sort_button.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/widgets/empty_state.dart';
@@ -56,12 +59,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final level = ref.watch(libraryLevelProvider(null));
+    final searchOpen = ref.watch(librarySearchOpenProvider(null));
+    final searching =
+        searchOpen && ref.watch(librarySearchQueryProvider(null)).isNotEmpty;
     return ImportFeedbackListener(
       child: PlaceholderScreen(
         title: 'Library',
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const LibrarySearchButton(),
             const LibrarySortButton(),
             ImportAddButton(focusNode: _addFocus),
           ],
@@ -69,24 +76,29 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         children: [
           const ImportProgressStrip(),
           const ContinueListening(),
+          if (searchOpen) const LibrarySearchField(),
           Expanded(
-            child: level.when(
-              skipLoadingOnReload: true,
-              loading: () => const LibraryLoading(),
-              error: (_, _) => const LibraryError(),
-              data: (data) => data.items.isEmpty
-                  ? EmptyState(
-                      key: libraryEmptyStateKey,
-                      icon: Icons.library_books,
-                      title: 'Your library is empty',
-                      message:
-                          'Add audiobooks from your device to start listening.',
-                      actionLabel: 'Import audiobooks',
-                      onAction: () =>
-                          startImport(context, ref, returnFocusTo: _addFocus),
-                    )
-                  : LibraryItemsList(parentId: null, items: data.items),
-            ),
+            child: searching
+                ? const LibrarySearchResults(parentId: null)
+                : level.when(
+                    skipLoadingOnReload: true,
+                    loading: () => const LibraryLoading(),
+                    error: (_, _) => const LibraryError(),
+                    data: (data) => data.items.isEmpty
+                        ? EmptyState(
+                            key: libraryEmptyStateKey,
+                            icon: Icons.library_books,
+                            title: 'Your library is empty',
+                            message: 'Add audiobooks from your device to start listening.',
+                            actionLabel: 'Import audiobooks',
+                            onAction: () => startImport(
+                              context,
+                              ref,
+                              returnFocusTo: _addFocus,
+                            ),
+                          )
+                        : LibraryItemsList(parentId: null, items: data.items),
+                  ),
           ),
         ],
       ),

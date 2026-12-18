@@ -19,12 +19,12 @@ void main() {
       await theLibraryHasTheBook(tester, 'Dune');
       await theUserTypesIntoTheSearchField(tester, 'zzz');
       await aNoresultsMessageIsShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Clear search''', (tester) async {
       await theLibraryIsBrowsingTheFolderSortedBy(tester, 'Sci-fi', 'author');
       await theUserHasTypedIntoTheSearchField(tester, 'dun');
       await theUserClearsTheSearchField(tester);
       await theFolderIsShownAgainSortedBy(tester, 'Sci-fi', 'author');
-    }, tags: ['wip']);
+    });
   });
 }

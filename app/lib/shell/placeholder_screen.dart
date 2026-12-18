@@ -9,6 +9,7 @@ class PlaceholderScreen extends StatelessWidget {
     this.children = const [],
     this.leading,
     this.trailing,
+    this.titleMaxLines,
   });
 
   final String title;
@@ -18,6 +19,10 @@ class PlaceholderScreen extends StatelessWidget {
 
   /// A control after the title, such as an add button.
   final Widget? trailing;
+
+  /// Lines the title may take before it is cut with an ellipsis; any number
+  /// of lines when null.
+  final int? titleMaxLines;
   final List<Widget> children;
 
   @override
@@ -36,6 +41,10 @@ class PlaceholderScreen extends StatelessWidget {
                     header: true,
                     child: Text(
                       title,
+                      maxLines: titleMaxLines,
+                      overflow: titleMaxLines == null
+                          ? null
+                          : TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                   ),

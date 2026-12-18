@@ -21,7 +21,7 @@ void main() {
   });
 
   test(
-    'v1 fixture migrates to v2 keeping data and matching a new v2',
+    'v1 fixture migrates to v3 keeping data and matching a new v3',
     () async {
       File(v1FixturePath).copySync(path);
       expect(userVersionOf(path), 1);
@@ -33,9 +33,9 @@ void main() {
       final opened = outcome as LibraryOpened;
       expect(
         (opened.fromVersion, opened.toVersion, opened.migrated),
-        (1, 2, true),
+        (1, 3, true),
       );
-      expect(userVersionOf(path), 2);
+      expect(userVersionOf(path), 3);
       expect(hashOf(LibraryDbFiles.backup(path)), before);
 
       final fresh = '${dir.path}/fresh.sqlite';
@@ -70,6 +70,13 @@ void main() {
           expect(part.modifiedAtMs, isNull);
         }
         expect(await db.select(db.linkedGrants).get(), isEmpty);
+        // v3: every stored author was normalised for search.
+        for (final item in await db.select(db.items).get()) {
+          expect(
+            item.authorNormalized,
+            item.kind == ItemKind.book ? normalizeTitle(item.author ?? '') : '',
+          );
+        }
       } finally {
         await db.close();
       }

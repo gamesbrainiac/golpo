@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library/db/migrations/m0002_linked_files.dart';
+import 'package:golpo_core/library/db/migrations/m0003_author_search.dart';
 import 'package:golpo_core/library_db_io.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
@@ -67,8 +68,8 @@ void main() {
       File(v0FixturePath).copySync(path);
       final before = hashOf(path);
       final migrations = LibraryMigrations(
-        targetVersion: 2,
-        steps: [v0ToV1Step, m0002LinkedFiles],
+        targetVersion: 3,
+        steps: [v0ToV1Step, m0002LinkedFiles, m0003AuthorSearch],
       );
 
       final outcome = await testRunner(migrations: migrations).prepare(path);
@@ -77,9 +78,9 @@ void main() {
       final opened = outcome as LibraryOpened;
       expect(
         (opened.fromVersion, opened.toVersion, opened.migrated),
-        (0, 2, true),
+        (0, 3, true),
       );
-      expect(userVersionOf(path), 2);
+      expect(userVersionOf(path), 3);
       // The pre-migration copy is the untouched fixture.
       expect(hashOf(LibraryDbFiles.backup(path)), before);
       expect(File(LibraryDbFiles.marker(path)).existsSync(), isFalse);
