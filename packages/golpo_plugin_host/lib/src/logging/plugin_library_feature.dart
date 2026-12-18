@@ -13,7 +13,10 @@ import '../gateway/library_account_cache.dart'
     show createPluginAccountCacheTableSql, pluginAccountCacheVersion;
 import '../install/bundled_plugins.dart' show createBundledSeededTableSql;
 import '../install/installed_plugins.dart'
-    show addUpdateChecksColumnSql, createPluginInstallsTableSql;
+    show
+        addSourceUnpackedColumnSql,
+        addUpdateChecksColumnSql,
+        createPluginInstallsTableSql;
 import '../install/update_check_store.dart'
     show createPluginUpdateChecksTableSql;
 import '../runtime/library_suspension_store.dart'
@@ -110,6 +113,14 @@ const String pluginUpdateCheckLogStepName = 'plugin_m0015_update_check_log';
 
 /// The feature version of that step.
 const int pluginUpdateCheckLogVersion = 15;
+
+/// Name of the step that adds `source_unpacked` to `plugin_installs`
+/// (feature version 16), whether the plugin came from the unpacked form
+/// (task 5.24).
+const String pluginSourceUnpackedStepName = 'plugin_m0016_source_unpacked';
+
+/// The feature version of that step.
+const int pluginSourceUnpackedVersion = 16;
 
 /// The plugin host's library feature. Register it before opening the library
 /// database:
@@ -295,6 +306,11 @@ LibraryFeature pluginLibraryFeature() => LibraryFeature(
       toVersion: pluginUpdateCheckLogVersion,
       name: pluginUpdateCheckLogStepName,
       apply: (db) => db.execute(createPluginUpdateChecksTableSql),
+    ),
+    LibraryMigrationStep(
+      toVersion: pluginSourceUnpackedVersion,
+      name: pluginSourceUnpackedStepName,
+      apply: (db) => db.execute(addSourceUnpackedColumnSql),
     ),
   ],
 );

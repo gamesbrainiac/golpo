@@ -41,21 +41,18 @@ Feature: Install from a manifest link, a manifest file or a release's assets
     And no request is made to "files.example.com"
     And nothing is staged
 
-  @wip @PLG-524
   Scenario: Release with manifest and bundle only
     Given the fake release server has the repository "https://github.com/acme/store-plugin" whose latest release "v1.3.0" has "manifest.json" and "plugin.js" but no ".golpo" asset
     When the user installs from the repository address "https://github.com/acme/store-plugin"
     Then the host validates the manifest and bundle assets as an unpacked package
     And the consent screen names the repository "acme/store-plugin" and the release version "1.3.0"
 
-  @wip @PLG-524
   Scenario: Both forms present
     Given the fake release server has the repository "https://github.com/acme/store-plugin" whose latest release "v1.3.0" has a ".golpo" asset and also "manifest.json" and "plugin.js"
     When the user installs from the repository address "https://github.com/acme/store-plugin"
     Then the host uses the ".golpo" asset
     And no request is made for the release's manifest.json
 
-  @wip @PLG-524
   Scenario: Manifest asset without its bundle
     Given the fake release server has the repository "https://github.com/acme/store-plugin" whose latest release "v1.3.0" has "manifest.json" but not the bundle it names
     When the user installs from the repository address "https://github.com/acme/store-plugin"
@@ -70,7 +67,6 @@ Feature: Install from a manifest link, a manifest file or a release's assets
     Then the consent request carries the warning "Unverified plugin — Golpo cannot confirm who made this"
     And the risk tick is required
 
-  @wip @PLG-524
   Scenario: Update source is the manifest link
     Given the fake release server serves the manifest "https://cdn.example.org/acme/store-plugin/manifest.json" with the bundle "plugin.js" beside it matching its hash
     When the user installs from the manifest link "https://cdn.example.org/acme/store-plugin/manifest.json"

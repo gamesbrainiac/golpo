@@ -598,6 +598,7 @@ final class PluginInstaller {
               bundleSha256: verified.hashes.bundle,
               iconFile: icon?.file,
               iconSha256: verified.hashes.icon,
+              sourceUnpacked: source is StagingInstallSource,
             ),
             updates: const {},
           );

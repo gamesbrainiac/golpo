@@ -13,8 +13,12 @@
 /// install is refused with the message {string}", "nothing is staged", "no
 /// request is made to {string}") read them.
 ///
-/// Every other phrase throws [UnimplementedError] until PLG-524, PLG-525,
-/// PLG-526 or PLG-527 makes it real.
+/// The manifest-release steps and the update-source steps are real (task
+/// PLG-524): the fake server serves a GitHub-style latest release whose
+/// assets are `manifest.json` and the bundle (with or without a `.golpo`
+/// asset), and the repository install runs through the steps of
+/// `release_server_steps.dart`. Every other phrase throws
+/// [UnimplementedError] until PLG-525, PLG-526 or PLG-527 makes it real.
 library;
 
 import 'dart:io';
@@ -27,22 +31,16 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:plugin_fixtures/generator.dart' show firstPartyLabel;
 import 'package:test/test.dart';
 
+import '../support/fake_release_server.dart';
+import '../support/link_update_rig.dart';
 import '../support/package_signer.dart';
 import 'release_server_steps.dart' show releaseServer;
 
 const _manifestLinkSteps = <String>[
   'a manifest.json shared to the app that names the bundle {string}',
-  'a later update check compares the manifest\'s version and applies the link update rules',
   'no manifest link, manifest file or manifest-release entry point is offered',
-  "no request is made for the release's manifest.json",
   'no way to install it is offered',
   'the consent request carries the warning {string}',
-  'the consent request states that Golpo will contact {string} to look for updates',
-  'the fake release server has the repository {string} whose latest release {string} has {string} and {string} but no ".golpo" asset',
-  'the fake release server has the repository {string} whose latest release {string} has {string} but not the bundle it names',
-  'the fake release server has the repository {string} whose latest release {string} has a ".golpo" asset and also {string} and {string}',
-  'the host uses the ".golpo" asset',
-  'the host validates the manifest and bundle assets as an unpacked package',
   'the host validates the manifest and bundle pair',
   'the manifest link has no signature',
   "the user picks a bundle file that does not match the manifest's hash",
@@ -57,6 +55,7 @@ void registerManifestLinkSteps(StepRegistry registry) {
       throw UnimplementedError(step);
     });
   }
+  _registerManifestReleaseSteps(registry);
   registry
     ..define(
       'the fake release server serves the manifest {string} with the bundle '
@@ -87,11 +86,62 @@ void registerManifestLinkSteps(StepRegistry registry) {
       args,
     ) async {
       final server = await releaseServer(ctx);
+      ctx['manifestLink'] = args[0]! as String;
       await _install(
         ctx,
         ManifestLinkSource(args[0]! as String, fetcher: server.fetcher()),
       );
     })
+    ..define(
+      'the consent request states that Golpo will contact {string} to look '
+      'for updates',
+      (ctx, args) {
+        final asked = ctx['consentRequests'];
+        if (asked is! List<ConsentRequest> || asked.length != 1) {
+          throw StateError('No consent was asked: ${ctx['installOutcome']}');
+        }
+        final request = asked.single;
+        if (!request.disclosesUpdateChecks ||
+            request.sourceKind != InstallSourceKind.url ||
+            Uri.parse(request.sourceOrigin).host != args[0]) {
+          throw StateError('No update check disclosed: $request');
+        }
+      },
+    )
+    ..define(
+      "a later update check compares the manifest's version and applies the "
+      'link update rules',
+      (ctx, args) async {
+        final link = ctx['manifestLink']! as String;
+        final rig = await LinkUpdateRig.start();
+        addTearDown(rig.close);
+        final plugin = await rig.installFromManifestLink(link);
+        if (!plugin.sourceUnpacked ||
+            plugin.updateSource?.kind != InstallSourceKind.url ||
+            plugin.updateSource?.value != link) {
+          throw StateError('The manifest link was not stored: $plugin');
+        }
+        await rig.serveManifestFiles(link, version: '1.3.0');
+        final found = await rig.checker.check(
+          linkPluginId,
+          trigger: UpdateCheckTrigger.byHand,
+        );
+        if (found is! UpdateAvailable || found.availableVersion != '1.3.0') {
+          throw StateError('The newer manifest was not seen: $found');
+        }
+        // An unsigned plugin's update asks the full unverified consent.
+        final consents = RecordedConsent();
+        final outcome = await rig.checker.applyUpdate(
+          linkPluginId,
+          consent: consents.accept,
+        );
+        if (outcome is! Updated ||
+            consents.requests.length != 1 ||
+            (await rig.current()).version != '1.3.0') {
+          throw StateError('The update was not applied: $outcome');
+        }
+      },
+    )
     ..define('the host validates the unpacked package', (ctx, args) {
       final outcome = ctx['installOutcome'];
       final stages = ctx['installStages'];
@@ -177,4 +227,131 @@ final class _Migration implements MigrationContext {
     String sql, [
     List<Object?> parameters = const [],
   ]) async => [for (final r in await db.customSelect(sql).get()) r.data];
+}
+
+/// The tag a release step serves, without its `v`.
+String _manifestRelease(ScenarioContext ctx) =>
+    ctx['manifestReleaseTag']! as String;
+
+RepositoryAddress _address(String text) {
+  final address = RepositoryAddress.tryParse(text);
+  if (address == null) throw StateError('Not a repository address: $text');
+  return address;
+}
+
+/// Serves the latest release [tag] of [text] with the asset names [names]
+/// and, for [manifestName] when [serveManifest], its manifest and bundle at
+/// the asset links; the `.golpo` asset (if any) holds the fixture package.
+Future<void> _serveRelease(
+  ScenarioContext ctx,
+  String text,
+  String tag, {
+  required List<String> names,
+  String bundleName = 'plugin.js',
+  bool serveBundle = true,
+}) async {
+  final server = await releaseServer(ctx);
+  final address = _address(text);
+  ctx['repositoryAddress'] = text;
+  ctx['manifestReleaseTag'] = tag;
+  server.serveLatestRelease(
+    address.owner,
+    address.repo,
+    tag: tag,
+    assets: names,
+  );
+  final base = 'https://$fakeAssetHost/${address.owner}/${address.repo}/$tag';
+  for (final name in names) {
+    if (name.endsWith('.golpo')) {
+      server.servePackage('$base/$name', 'unsigned-minimal');
+    }
+  }
+  if (names.contains('manifest.json')) {
+    // Served in every release that lists it, so only the resolver's
+    // precedence or the missing bundle decides what happens.
+    server.serveManifest(
+      '$base/manifest.json',
+      bundleName: bundleName,
+      serveBundle: serveBundle,
+    );
+  }
+}
+
+void _registerManifestReleaseSteps(StepRegistry registry) {
+  registry
+    ..define(
+      'the fake release server has the repository {string} whose latest '
+      'release {string} has {string} and {string} but no ".golpo" asset',
+      (ctx, args) => _serveRelease(
+        ctx,
+        args[0]! as String,
+        args[1]! as String,
+        names: [args[2]! as String, args[3]! as String],
+        bundleName: args[3]! as String,
+      ),
+    )
+    ..define(
+      'the fake release server has the repository {string} whose latest '
+      'release {string} has {string} but not the bundle it names',
+      (ctx, args) => _serveRelease(
+        ctx,
+        args[0]! as String,
+        args[1]! as String,
+        names: [args[2]! as String],
+        serveBundle: false,
+      ),
+    )
+    ..define(
+      'the fake release server has the repository {string} whose latest '
+      'release {string} has a ".golpo" asset and also {string} and {string}',
+      (ctx, args) => _serveRelease(
+        ctx,
+        args[0]! as String,
+        args[1]! as String,
+        names: ['store-plugin.golpo', args[2]! as String, args[3]! as String],
+        bundleName: args[3]! as String,
+      ),
+    )
+    ..define('the host validates the manifest and bundle assets as an unpacked '
+        'package', (ctx, args) {
+      final release = ctx['repoRelease'];
+      final outcome = ctx['installOutcome'];
+      final stages = ctx['installStages'];
+      if (release is! RepositoryRelease ||
+          !release.unpacked ||
+          outcome is InstallRefused ||
+          stages is! List<InstallStage> ||
+          !stages.contains(InstallStage.validating) ||
+          !stages.contains(InstallStage.trust)) {
+        throw StateError('The release was not validated: $outcome');
+      }
+    })
+    ..define('the host uses the ".golpo" asset', (ctx, args) {
+      final release = ctx['repoRelease'];
+      final outcome = ctx['installOutcome'];
+      final stages = ctx['installStages'];
+      if (release is! RepositoryRelease ||
+          release.unpacked ||
+          !release.assets.single.name.endsWith('.golpo') ||
+          outcome is InstallRefused ||
+          stages is! List<InstallStage> ||
+          !stages.contains(InstallStage.validating)) {
+        throw StateError('The .golpo asset was not used: $outcome');
+      }
+    })
+    ..define("no request is made for the release's manifest.json", (
+      ctx,
+      args,
+    ) async {
+      final server = await releaseServer(ctx);
+      final asked = [
+        for (final r in server.requests)
+          if (r.path.endsWith('/manifest.json') ||
+              r.path.endsWith('/${_manifestRelease(ctx)}/plugin.js'))
+            '${r.host}${r.path}',
+      ];
+      if (asked.isNotEmpty) {
+        throw StateError('The manifest form was requested: $asked');
+      }
+    });
 }

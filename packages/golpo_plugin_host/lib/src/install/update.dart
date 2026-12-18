@@ -122,6 +122,7 @@ import 'install_outcome.dart';
 import 'install_source.dart';
 import 'installed_plugins.dart';
 import 'installer.dart';
+import 'manifest_link.dart' show StagingInstallSource;
 import 'permission_diff.dart';
 
 /// What started an update (it decides whether a no-change update asks and
@@ -656,6 +657,7 @@ final class PluginUpdater {
               Variable<String>(verified.hashes.bundle),
               Variable<String>(icon?.file),
               Variable<String>(verified.hashes.icon),
+              Variable<int>(c.source is StagingInstallSource ? 1 : 0),
               Variable<String>(id),
               Variable<String>(installed.version),
               Variable<String>(installed.manifestSha256),
@@ -740,7 +742,8 @@ const _updateRowSql =
     'UPDATE plugin_installs SET version = ?, trust = ?, key_id = ?, '
     'source_kind = ?, source_value = ?, installed_at_us = ?, '
     'manifest_json = ?, manifest_sha256 = ?, bundle_file = ?, '
-    'bundle_sha256 = ?, icon_file = ?, icon_sha256 = ? '
+    'bundle_sha256 = ?, icon_file = ?, icon_sha256 = ?, '
+    'source_unpacked = ? '
     'WHERE plugin_id = ? AND version = ? AND manifest_sha256 = ? '
     'AND bundle_sha256 = ?';
 

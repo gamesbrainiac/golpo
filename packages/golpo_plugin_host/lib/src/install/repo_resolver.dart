@@ -16,6 +16,15 @@
 ///   pre-releases) through the [SecureHttpClient], with no token, no cookie
 ///   and a bounded response, and keeps the `.golpo` assets. One asset
 ///   installs directly; several are returned for the user to choose from.
+///   Asset precedence (task 5.24, design D15): a release with a `.golpo`
+///   asset is a package release and its `manifest.json` is ignored; a
+///   release with no `.golpo` asset but a `manifest.json` asset is an
+///   unpacked release ([RepositoryRelease.unpacked]): its only asset is the
+///   manifest, which installs through the manifest-link path
+///   ([RepositoryManifestSource]) with the bundle read from beside it, so a
+///   release that lacks the bundle is refused with the plain "plugin file
+///   not found" message. Either way the repository address is the update
+///   source.
 /// * Offline, the service limiting requests (403, 429), a server error or an
 ///   unreadable answer all map to [RepositoryLookupFailure.unavailable]
 ///   (Retry is offered); no release, or no `.golpo` asset in it, to
@@ -30,8 +39,11 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../policy.dart';
 import '../services/secure_http_client.dart';
+import 'archive_reader.dart' show StagedPackage;
 import 'install_outcome.dart';
 import 'install_source.dart';
+import 'installer.dart' show InstallCancellation;
+import 'manifest_link.dart';
 import 'package_fetch.dart';
 import 'update_check_store.dart' show usableValidator;
 
@@ -125,6 +137,7 @@ const String _githubApiHost = 'api.github.com';
 final RegExp _ownerPattern = RegExp(r'^[A-Za-z0-9](?:[A-Za-z0-9-]*)$');
 final RegExp _repoPattern = RegExp(r'^[A-Za-z0-9._-]+$');
 const String _packageSuffix = '.golpo';
+const String _manifestAssetName = 'manifest.json';
 
 /// One `.golpo` file of a release.
 final class ReleaseAsset {
@@ -138,13 +151,19 @@ final class ReleaseAsset {
 }
 
 /// The latest release of a repository and its `.golpo` assets (at least
-/// one).
+/// one), or, when it has none, its `manifest.json` asset ([unpacked]).
 final class RepositoryRelease {
   RepositoryRelease({
     required this.address,
     required this.tag,
     required List<ReleaseAsset> assets,
+    this.unpacked = false,
   }) : assets = List.unmodifiable(assets);
+
+  /// Whether the release has no `.golpo` asset and is installed from its
+  /// `manifest.json` and the bundle beside it; [assets] is then that one
+  /// manifest asset.
+  final bool unpacked;
 
   final RepositoryAddress address;
 
@@ -154,7 +173,8 @@ final class RepositoryRelease {
   /// The tag without a leading `v`, shown as the release version.
   String get version => tag.startsWith(RegExp('[vV]')) ? tag.substring(1) : tag;
 
-  /// The `.golpo` assets in release order.
+  /// The `.golpo` assets in release order (the manifest asset alone for an
+  /// [unpacked] release).
   final List<ReleaseAsset> assets;
 
   /// The asset to install without asking, or null when the user must
@@ -162,8 +182,9 @@ final class RepositoryRelease {
   ReleaseAsset? get onlyAsset => assets.length == 1 ? assets.single : null;
 
   /// The install source for [asset], one of [assets].
-  RepositoryPackageSource source(ReleaseAsset asset, PackageFetcher fetcher) =>
-      RepositoryPackageSource._(this, asset, fetcher);
+  InstallSource source(ReleaseAsset asset, PackageFetcher fetcher) => unpacked
+      ? RepositoryManifestSource._(this, asset, fetcher)
+      : RepositoryPackageSource._(this, asset, fetcher);
 }
 
 /// Why a repository lookup gave no package.
@@ -347,21 +368,35 @@ RepositoryRelease _readRelease(RepositoryAddress address, String text) {
   }
   final listed = document['assets'];
   final assets = <ReleaseAsset>[];
+  ReleaseAsset? manifest;
   if (listed is List<Object?>) {
     for (final entry in listed) {
       if (entry is! Map<String, Object?>) continue;
       final name = entry['name'];
       final url = entry['browser_download_url'];
       if (name is! String || url is! String) continue;
-      if (!name.toLowerCase().endsWith(_packageSuffix)) continue;
+      final isPackage = name.toLowerCase().endsWith(_packageSuffix);
+      if (!isPackage && name != _manifestAssetName) continue;
       if (Uri.tryParse(url)?.scheme.toLowerCase() != 'https') continue;
-      assets.add(
-        ReleaseAsset(
-          name: boundedDisplayText(name, maxInstallOriginChars),
-          url: url,
-        ),
+      final asset = ReleaseAsset(
+        name: boundedDisplayText(name, maxInstallOriginChars),
+        url: url,
       );
+      if (isPackage) {
+        assets.add(asset);
+      } else {
+        manifest ??= asset;
+      }
     }
+  }
+  // Precedence: a `.golpo` asset first, then the manifest and its bundle.
+  if (assets.isEmpty && manifest != null) {
+    return RepositoryRelease(
+      address: address,
+      tag: boundedDisplayText(tag.trim(), maxInstallOriginChars),
+      assets: [manifest],
+      unpacked: true,
+    );
   }
   if (assets.isEmpty) {
     throw RepositoryLookupException(
@@ -395,4 +430,35 @@ final class RepositoryPackageSource implements InstallSource {
 
   @override
   Stream<List<int>> open() => _fetcher.open(asset.url);
+}
+
+/// The manifest asset of a repository's latest release with no `.golpo`
+/// asset (kind [InstallSourceKind.repo], task 5.24). The installer stages
+/// the files through the manifest-link path: the manifest asset and the
+/// bundle (with the optional icon and `signature`) beside it, under the
+/// same redirect, address and size rules. The origin is the repository
+/// address, which is stored as the update source.
+final class RepositoryManifestSource implements StagingInstallSource {
+  RepositoryManifestSource._(this.release, this.asset, PackageFetcher fetcher)
+    : origin = boundedOrigin(release.address.url),
+      _link = ManifestLinkSource(asset.url, fetcher: fetcher);
+
+  final RepositoryRelease release;
+  final ReleaseAsset asset;
+  final ManifestLinkSource _link;
+
+  @override
+  InstallSourceKind get kind => InstallSourceKind.repo;
+
+  @override
+  final String origin;
+
+  @override
+  Stream<List<int>> open() => _link.open();
+
+  @override
+  Future<StagedPackage> stage(
+    Directory stagingBase,
+    InstallCancellation cancellation,
+  ) => _link.stage(stagingBase, cancellation);
 }

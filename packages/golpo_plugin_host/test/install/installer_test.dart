@@ -370,6 +370,7 @@ void main() {
         'revoked_at_us': null,
         // The update-check flag (feature version 14): on by default.
         'update_checks': 1,
+        'source_unpacked': 0,
       });
       final read = await installed(db).byId(_id);
       expect(read!.manifest, plugin.manifest);

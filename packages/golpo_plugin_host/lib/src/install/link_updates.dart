@@ -56,6 +56,7 @@ import 'consent_request.dart';
 import 'install_outcome.dart';
 import 'install_source.dart';
 import 'installed_plugins.dart';
+import 'manifest_link.dart';
 import 'package_fetch.dart';
 import 'permission_diff.dart';
 import 'repo_resolver.dart';
@@ -399,7 +400,10 @@ final class LinkUpdateChecker {
 
   Future<InstallSource> _installSource(UpdateSource source) async {
     if (source.kind == InstallSourceKind.url) {
-      return UrlPackageSource(source.value, fetcher: _fetcher);
+      // Task 5.24: a manifest link is read as a manifest and its bundle.
+      return source.unpacked
+          ? ManifestLinkSource(source.value, fetcher: _fetcher)
+          : UrlPackageSource(source.value, fetcher: _fetcher);
     }
     final address = RepositoryAddress.tryParse(source.value);
     if (address == null) {
@@ -450,6 +454,18 @@ final class LinkUpdateChecker {
     required String? etag,
     required String? lastModified,
   }) async {
+    if (source.unpacked) {
+      // A manifest link has no single body to validate: the manifest and its
+      // bundle are fetched afresh and the manifest's version is compared by
+      // the update path (same rules as a package link, no conditional
+      // request).
+      final result = await _preview(
+        plugin,
+        source,
+        ManifestLinkSource(source.value, fetcher: _fetcher),
+      );
+      return _Answer(result);
+    }
     final fetched = await _fetcher.fetchIfChanged(
       source.value,
       etag: etag,

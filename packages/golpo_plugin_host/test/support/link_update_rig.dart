@@ -269,6 +269,102 @@ final class LinkUpdateRig {
     return outcome.plugin;
   }
 
+  /// Serves the files of the plugin at [version] (manifest, bundle and,
+  /// when [signer] is given, `signature`) beside [manifestUrl]; without a
+  /// signer a `signature` left from an earlier call is removed (404 means
+  /// unsigned).
+  Future<void> serveManifestFiles(
+    String manifestUrl, {
+    String version = '1.2.0',
+    TestSigningKey? signer,
+    String id = linkPluginId,
+  }) async {
+    final directory = manifestUrl.substring(
+      0,
+      manifestUrl.lastIndexOf('/') + 1,
+    );
+    server.harness.routes.remove(
+      '$fakeAssetHost${Uri.parse('${directory}signature').path}',
+    );
+    final entries = await signedPackageEntries(
+      signer,
+      withIcon: false,
+      bundle: utf8.encode(
+        'function search() { return ["$version"]; }\n'
+        'function getDetails() { return null; }\n',
+      ),
+      overrides: {
+        'id': id,
+        'version': version,
+        'capabilities': ['search'],
+        'permissions': {
+          'network': ['librivox.org'],
+          'secureStorage': true,
+        },
+      },
+    );
+    for (final entry in entries) {
+      server.serve('$directory${entry.name}', entry.data);
+    }
+  }
+
+  /// Installs the plugin from a manifest link at [version].
+  Future<InstalledPlugin> installFromManifestLink(
+    String url, {
+    String version = '1.2.0',
+    TestSigningKey? signer,
+  }) async {
+    await serveManifestFiles(url, version: version, signer: signer);
+    final outcome = await updater.installer.install(
+      ManifestLinkSource(url, fetcher: server.fetcher()),
+      consent: (_) async => ConsentDecision.accept,
+    );
+    if (outcome is! Installed) throw StateError('Not installed: $outcome');
+    return outcome.plugin;
+  }
+
+  /// Makes the repository's latest release `v<version>` carry `manifest.json`
+  /// and the bundle (and `signature` when [signer] is given), no `.golpo`
+  /// asset.
+  Future<void> serveManifestRelease(
+    String address,
+    String version, {
+    TestSigningKey? signer,
+  }) async {
+    final parsed = RepositoryAddress.tryParse(address)!;
+    final tag = 'v$version';
+    server.serveLatestRelease(
+      parsed.owner,
+      parsed.repo,
+      tag: tag,
+      assets: ['manifest.json', 'plugin.js', if (signer != null) 'signature'],
+    );
+    await serveManifestFiles(
+      'https://$fakeAssetHost/${parsed.owner}/${parsed.repo}/$tag/manifest.json',
+      version: version,
+      signer: signer,
+    );
+  }
+
+  /// Installs the plugin from the repository's manifest release at
+  /// [version] the way the user does.
+  Future<InstalledPlugin> installFromManifestRelease(
+    String address, {
+    String version = '1.2.0',
+    TestSigningKey? signer,
+  }) async {
+    await serveManifestRelease(address, version, signer: signer);
+    final release = await server.resolver().latestRelease(
+      RepositoryAddress.tryParse(address)!,
+    );
+    final outcome = await updater.installer.install(
+      release.source(release.onlyAsset!, server.fetcher()),
+      consent: (_) async => ConsentDecision.accept,
+    );
+    if (outcome is! Installed) throw StateError('Not installed: $outcome');
+    return outcome.plugin;
+  }
+
   /// The stored record of [linkPluginId].
   Future<InstalledPlugin> current() async =>
       (await installed.byId(linkPluginId))!;

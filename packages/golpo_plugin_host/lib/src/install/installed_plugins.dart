@@ -76,6 +76,15 @@ const String addUpdateChecksColumnSql =
     'ALTER TABLE plugin_installs ADD COLUMN update_checks INTEGER NOT NULL '
     'DEFAULT 1 CHECK (update_checks IN (0, 1))';
 
+/// SQL of feature version 16 (task 5.24): whether the plugin was installed
+/// from the unpacked form (a manifest link, or a repository release with
+/// `manifest.json` and a bundle). 1 = the update source is read as a
+/// manifest and the bundle beside it; 0 = a package (`.golpo`) source, the
+/// default and the value of every row that existed before.
+const String addSourceUnpackedColumnSql =
+    'ALTER TABLE plugin_installs ADD COLUMN source_unpacked INTEGER NOT NULL '
+    'DEFAULT 0 CHECK (source_unpacked IN (0, 1))';
+
 /// What the detail screen states for a plugin without an update source
 /// (spec, "Installed from a file").
 const String updatesByHandNotice =
@@ -83,7 +92,7 @@ const String updatesByHandNotice =
 
 /// Where a plugin is checked for newer versions (design D14: `{ kind, value }`).
 final class UpdateSource {
-  const UpdateSource(this.kind, this.value);
+  const UpdateSource(this.kind, this.value, {this.unpacked = false});
 
   /// [InstallSourceKind.repo] (value: the repository address, as stored by
   /// the repository install) or [InstallSourceKind.url] (value: the package
@@ -92,6 +101,11 @@ final class UpdateSource {
 
   /// The address, bounded by [maxInstallOriginChars].
   final String value;
+
+  /// Whether [value] of kind [InstallSourceKind.url] is a manifest link
+  /// (the unpacked form) and not a package link. A repository source needs
+  /// no flag: each lookup applies the asset precedence afresh.
+  final bool unpacked;
 
   @override
   String toString() => 'UpdateSource(${kind.name}, $value)';
@@ -114,6 +128,7 @@ final class InstalledPlugin {
     required this.bundleSha256,
     required this.iconSha256,
     this.updateChecks = true,
+    this.sourceUnpacked = false,
   });
 
   final String pluginId;
@@ -156,10 +171,14 @@ final class InstalledPlugin {
   /// The user's per-plugin "Check for updates" choice (default on).
   final bool updateChecks;
 
+  /// Whether the plugin was installed from the unpacked form (see
+  /// [addSourceUnpackedColumnSql]).
+  final bool sourceUnpacked;
+
   /// The address updates are looked up at, or null for a plugin installed
   /// from a file or bundled with the app (they have no update source).
   UpdateSource? get updateSource => sourceKind.checksForUpdates
-      ? UpdateSource(sourceKind, sourceValue)
+      ? UpdateSource(sourceKind, sourceValue, unpacked: sourceUnpacked)
       : null;
 
   /// Whether the host may contact [updateSource] now: it has one and the
@@ -399,6 +418,7 @@ List<Variable<Object>> installRowValues({
   required String bundleSha256,
   required String? iconFile,
   required String? iconSha256,
+  bool sourceUnpacked = false,
 }) => [
   Variable<String>(pluginId),
   Variable<String>(version),
@@ -414,14 +434,16 @@ List<Variable<Object>> installRowValues({
   Variable<String>(bundleSha256),
   Variable<String>(iconFile),
   Variable<String>(iconSha256),
+  Variable<int>(sourceUnpacked ? 1 : 0),
 ];
 
 /// The INSERT matching [installRowValues].
 const String insertInstallRowSql =
     'INSERT INTO plugin_installs (plugin_id, version, trust, key_id, '
     'source_kind, source_value, installed_at_us, enabled, manifest_json, '
-    'manifest_sha256, bundle_file, bundle_sha256, icon_file, icon_sha256) '
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+    'manifest_sha256, bundle_file, bundle_sha256, icon_file, icon_sha256, '
+    'source_unpacked) '
+    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
 /// The stored name of [level].
 String trustWireName(TrustLevel level) => switch (level) {
@@ -443,6 +465,7 @@ InstalledPlugin _recordOf(Map<String, Object?> row) {
   final installedAt = row['installed_at_us'];
   final enabled = row['enabled'];
   final updateChecks = row['update_checks'];
+  final sourceUnpacked = row['source_unpacked'] ?? 0;
   final manifestText = row['manifest_json'];
   final manifestSha = row['manifest_sha256'];
   final bundleFile = row['bundle_file'];
@@ -474,6 +497,7 @@ InstalledPlugin _recordOf(Map<String, Object?> row) {
   }
   if (enabled != 0 && enabled != 1) corrupt('enabled');
   if (updateChecks != 0 && updateChecks != 1) corrupt('update checks');
+  if (sourceUnpacked != 0 && sourceUnpacked != 1) corrupt('source form');
   if (manifestText is! String ||
       manifestSha is! String ||
       !isSha256Hex(manifestSha) ||
@@ -514,6 +538,7 @@ InstalledPlugin _recordOf(Map<String, Object?> row) {
     installedAt: DateTime.fromMicrosecondsSinceEpoch(installedAt, isUtc: true),
     enabled: enabled == 1,
     updateChecks: updateChecks == 1,
+    sourceUnpacked: sourceUnpacked == 1,
     manifest: manifest,
     canonicalManifest: manifestText,
     manifestSha256: manifestSha,
