@@ -348,6 +348,9 @@ agents:
   lib-308: { model: sonnet, role: builder }
   plg-526: { model: opus, role: builder }
   plg-616: { model: sonnet, role: builder }
+  plg-119: { model: opus, role: builder }
+  plg-511: { model: opus, role: builder }
+  plg-610: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4725,17 +4728,24 @@ Log:
 - 2026-12-10T07:17:02Z plg-118: done
 
 ### PLG-119 Make the unpacked-source adapter request `signature` and the icon beside the manifest and treat only 404, 410 or an absent release asset as unsigned, failing every other outcome with `package.signature-unavailable` before anything is staged
-status: backlog
+status: doing
+agent: plg-119
+lease: 2026-12-18T23:55:59Z
 depends: PLG-117, PLG-115, PLG-523
 group: add-plugin-runtime
 priority: low
 tags: model:opus, plugin package format and verification
+updated: 2026-12-18T23:10:59Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.19. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/install/signature_fetch_test.dart covers 404, 410, timeout, 503, offline, redirect refusal and oversize
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T23:04:30Z plg-119: claimed
+- 2026-12-18T23:10:59Z plg-119: heartbeat
 
 ### PLG-120 Write the language-neutral vectors `tools/plugin-fixtures/vectors/manifest.json`, `allowlist.json` and `package.json` (input and expected error code) and load them from the golpo_core and golpo_plugin_host tests
 status: done
@@ -6213,17 +6223,23 @@ Log:
 - 2026-12-10T08:59:41Z plg-510: done
 
 ### PLG-511 Trust security tests: tampered and rolled-back revocation list, unsigned package over a signed plugin's id, update signed by a different key, forged rotation statement, silent permission escalation, removal wipe completeness, safe-mode bypass via shared file and deep link
-status: backlog
+status: doing
+agent: plg-511
+lease: 2026-12-18T23:49:37Z
 depends: PLG-506, PLG-507, PLG-509, PLG-510
 group: add-plugin-runtime
 priority: low
 tags: model:opus, trust revocation and install pipeline
+updated: 2026-12-18T23:04:37Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.11. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/trust_pipeline_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T23:04:37Z plg-511: claimed
 
 ### PLG-512 Document first-party key custody by the owner, the manual owner-started signing workflow, key rotation, revocation-list releases and the App Store / Play pre-submission checklist in `packages/golpo_plugin_host/doc/trust-and-policy.md`, with a check script
 status: backlog
@@ -6555,17 +6571,22 @@ Log:
 - 2026-12-18T22:38:11Z plg-526: done
 
 ### PLG-527 Compile the unpacked adapter, manifest-link fetcher and manifest-release resolution out under `GOLPO_STORE_SAFE` and extend the store-safe guard test
-status: backlog
+status: done
 depends: PLG-524, PLG-525, PLG-520
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-18T23:17:33Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.27. Model tier: sonnet.
 
 Acceptance:
 - [ ] the store-safe build test asserts these symbols are absent and no manifest request is made
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T23:17:33Z lead: Agent commit 067ec58 plus lead fix 8f1a1cd (refusal helper moved to archive_reader.dart so validation cannot reach the network client); lead gate green 2026-12-19
+- 2026-12-18T23:17:33Z lead: moved to done
 
 ### PLG-528 Turn the new non-UI manifest-link @plugin-management steps green
 status: backlog
@@ -6851,17 +6872,25 @@ Log:
 - 2026-12-17T16:04:11Z plg-609: done
 
 ### PLG-610 Accessibility pass for all plugin screens and sheets: semantics labels, 44 pt targets, 200% text-scale goldens in dark and light themes
-status: backlog
+status: doing
+agent: plg-610
+lease: 2026-12-18T23:57:53Z
 depends: PLG-605, PLG-607, PLG-608, PLG-609, PLG-406, PLG-408
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-18T23:12:53Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/a11y_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T23:04:40Z plg-610: claimed
+- 2026-12-18T23:07:31Z plg-610: heartbeat
+- 2026-12-18T23:12:53Z plg-610: heartbeat
 
 ### PLG-611 Turn the UI @plugin-management steps green
 status: backlog
