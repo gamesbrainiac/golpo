@@ -3,13 +3,11 @@ Feature: Serving local files to Cast
   Local files are served to a Cast receiver only over the local network, behind a
   per-session unguessable URL, and serving stops when the session ends.
 
-  @wip @PLY-710
   Scenario: Unguessable URL
     Given a local book is cast
     When a request uses a path without the session token
     Then the server returns a not-found response
 
-  @wip @PLY-710
   Scenario: Session ends
     Given a book was cast and the session ended
     When the old URL is requested

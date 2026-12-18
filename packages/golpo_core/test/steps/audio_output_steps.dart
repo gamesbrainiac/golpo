@@ -14,12 +14,14 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:test/test.dart';
 
+import 'audio_output_serving_steps.dart';
 import 'playback_media_session_steps.dart';
 import 'playback_world.dart';
 import 'registry.dart';
 
 /// Registers the steps of `features/audio-output` tagged `@domain`.
 void registerAudioOutputSteps(StepRegistry registry) {
+  registerAudioOutputServingSteps(registry);
   // Supported outputs: AirPlay on Android (PLY-702).
   registry.define('the app runs on Android', (ctx, args) async {
     // A platform that reports an AirPlay device must still not list it.
@@ -287,12 +289,6 @@ void registerAudioOutputSteps(StepRegistry registry) {
     'another app takes over "Kitchen"',
     'the session ends',
     'Golpo shows the phone as the output, paused at the last position',
-    'a local book is cast',
-    'a request uses a path without the session token',
-    'the server returns a not-found response',
-    'a book was cast and the session ended',
-    'the old URL is requested',
-    'the request is refused and no listener remains',
     'a local book plays on "Kitchen"',
     'the phone leaves the Wi-Fi network',
     'playback pauses with the message "Phone is no longer on the same network" and resumes on rejoining',
