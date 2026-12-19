@@ -376,6 +376,8 @@ agents:
   lib-218: { model: sonnet, role: builder }
   lib-306: { model: sonnet, role: builder }
   ply-402: { model: sonnet, role: builder }
+  ply-404: { model: sonnet, role: builder }
+  lib-315: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2337,25 +2339,29 @@ Log:
 - 2026-12-10T01:33:04Z lib-217: done
 
 ### LIB-218 Add the Android watched-folder chooser in Settings with persisted access, the revoked-access state and accessible labels
-status: doing
+status: done
 agent: lib-218
-lease: 2026-12-19T19:15:31Z
 depends: LIB-214
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-19T18:30:31Z
+updated: 2026-12-19T19:38:14Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library/watched_folder_settings_test.dart` passes (choose, none chosen, revoked)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library/watched_folder_settings_test.dart` passes (choose, none chosen, revoked)
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: use the documents channel of LIB-219 for the tree grant and the revoked-access check; the watched-folder tree grant counts against the grant budget of LIB-226
 - 2026-12-19T18:18:10Z lib-218: claimed
 - 2026-12-19T18:30:31Z lib-218: heartbeat
+- 2026-12-19T19:17:54Z lib-218: heartbeat
+- 2026-12-19T19:38:14Z lib-218: checked acceptance item 1
+- 2026-12-19T19:38:14Z lib-218: checked acceptance item 2
+- 2026-12-19T19:38:14Z lib-218: watched-folder Settings section, setSource wiring, ignoreDeeper listing fix, orphan-grant keep
+- 2026-12-19T19:38:14Z lib-218: done
 
 ### LIB-301 Write `features/library-organization/*.feature` for the requirements from "Library list of books and folders" to "Filter by listening status" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -2664,12 +2670,14 @@ Log:
 - 2026-12-10T04:16:48Z lib-314: done
 
 ### LIB-315 Implement per-book and total storage usage views, available offline
-status: backlog
+status: doing
+agent: lib-315
+lease: 2026-12-19T20:08:56Z
 depends: LIB-303, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-15T22:40:52Z
+updated: 2026-12-19T19:23:56Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.15. Model tier: sonnet.
 
@@ -2679,6 +2687,7 @@ Acceptance:
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: linked books are listed apart and not counted in Golpo's space; new scenario 'Linked books are counted apart' tagged @wip @LIB-315; tasks.md 3.15 updated
+- 2026-12-19T19:23:56Z lib-315: claimed
 
 ### LIB-316 Run an accessibility sweep over the Library tab (44pt targets, labels, 200% text scale, landscape) and fix findings
 status: backlog
@@ -3731,17 +3740,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-404 Add fade-out over the last 30 seconds and the settings toggle
-status: backlog
+status: doing
+agent: ply-404
+lease: 2026-12-19T20:08:56Z
 depends: PLY-402
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-19T19:23:56Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (fade scenarios green with the fake clock)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T19:23:56Z ply-404: claimed
 
 ### PLY-405 Add shake and tap extension with the post-expiry resume window (on iOS only while the app still runs)
 status: backlog
