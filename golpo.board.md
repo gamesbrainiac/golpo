@@ -10101,25 +10101,28 @@ Log:
 - 2026-12-15T20:15:22Z ref-709: done
 
 ### REF-710 Write the texts guide (`searchTexts(query, page)`, `getTextDownload(id, format)`, formats epub, mobi and txt, companion-only and no-DRM statements, errors, testing, common mistakes) including the Project Gutenberg plugin's source by path as the worked example; needs the Gutenberg plugin from change add-companion-texts to exist, schedule only after it is done
-status: doing
+status: done
 agent: ref-710
-lease: 2026-12-19T01:12:55Z
 depends: REF-704, REF-114, TXT-413
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-19T00:27:55Z
+updated: 2026-12-19T00:36:46Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/texts passes and the structure check finds the included plugins/org.golpo.gutenberg source
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:docs -- guides/texts passes and the structure check finds the included plugins/org.golpo.gutenberg source
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T23:54:53Z ref-710: claimed
 - 2026-12-18T23:56:39Z ref-710: heartbeat
 - 2026-12-19T00:27:55Z ref-710: heartbeat
+- 2026-12-19T00:36:46Z ref-710: checked acceptance item 1
+- 2026-12-19T00:36:46Z ref-710: checked acceptance item 2
+- 2026-12-19T00:36:46Z ref-710: texts guide written; test:docs, structure, style, a11y, SDK check pass; make check 5 PASS (b209b3f)
+- 2026-12-19T00:36:46Z ref-710: done
 
 ### REF-711 Write the combined-capabilities guide for a store-style plugin (search, account and source together) including the mock-store plugin's source by path, with a fixture-only walkthrough
 status: backlog
