@@ -1,0 +1,26 @@
+{
+  "id": "test.texts.search",
+  "name": "Texts And Search (TEST ONLY)",
+  "version": "1.0.0",
+  "author": {
+    "name": "Golpo test fixtures",
+    "url": "https://example.org"
+  },
+  "description": "TEST ONLY: a plugin that declares texts and search over a tiny synthetic catalogue.",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "texts",
+    "search"
+  ],
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "files.example.org"
+    ],
+    "secureStorage": false
+  },
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

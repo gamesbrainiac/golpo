@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:golpo_bdd/plugin_package_fixture.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
@@ -307,6 +310,67 @@ void main() {
           }),
         ),
         hasError(PackageErrorCode.manifestInvalidField, 'capabilities[0]'),
+      );
+    });
+  });
+
+  group('texts', () {
+    Map<String, Object?> fixture(String name) {
+      final file = File('test/fixtures/plugins/$name/manifest.json');
+      return jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    }
+
+    test('a texts-only manifest fixture is valid', () {
+      final json = fixture('texts-only');
+      final result = validateManifest(json);
+      expect(result.errors, isEmpty);
+      expect(result.manifest!.capabilities, [PluginCapability.texts]);
+    });
+
+    test('a texts-plus-search manifest fixture is valid', () {
+      final json = fixture('texts-plus-search');
+      final result = validateManifest(json);
+      expect(result.errors, isEmpty);
+      expect(result.manifest!.capabilities, [
+        PluginCapability.texts,
+        PluginCapability.search,
+      ]);
+    });
+
+    test('texts requires searchTexts and getTextDownload', () {
+      expect(requiredEntryPoints([PluginCapability.texts]), [
+        'searchTexts',
+        'getTextDownload',
+      ]);
+    });
+
+    test('an unknown capability next to texts is refused, naming it', () {
+      expect(
+        errorsOf(
+          with_({
+            'capabilities': ['texts', 'filesystem'],
+          }),
+        ),
+        hasError(
+          PackageErrorCode.manifestUnknownCapability,
+          'capabilities[1]',
+          value: 'filesystem',
+        ),
+      );
+    });
+
+    test('a duplicate texts entry is refused at the repeated entry', () {
+      expect(
+        errorsOf(
+          with_({
+            'capabilities': ['texts', 'texts'],
+          }),
+        ),
+        hasError(
+          PackageErrorCode.manifestInvalidField,
+          'capabilities[1]',
+          value: 'texts',
+        ),
       );
     });
   });
