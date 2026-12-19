@@ -21,7 +21,6 @@ Feature: Off-UI-thread execution and crash containment
     Then the app keeps rendering throughout
     And the app accepts taps throughout
 
-  @wip @PLG-216
   Scenario: Uncaught exception becomes a plugin fault
     Given a plugin that runs the hostile fixture "throws-error"
     And another plugin that runs the hostile fixture "well-behaved"
@@ -29,7 +28,6 @@ Feature: Off-UI-thread execution and crash containment
     Then the call fails with plugin-fault reason "exception"
     And the other plugin's calls still succeed
 
-  @wip @PLG-216
   Scenario: Repeatedly faulting plugin is suspended
     Given a plugin that runs the hostile fixture "throws-error"
     When the plugin faults on 5 calls within 10 minutes

@@ -229,6 +229,10 @@ void _expect(bool ok, String message) {
 void registerHostObjectSteps(StepRegistry registry) {
   registry
     ..define('the plugin is loaded', (ctx, args) async {
+      // A plugin-sandbox scenario with a hostile fixture (PLG-216) loads it
+      // through its own lab.
+      final sandboxLoad = ctx['sandbox.load'];
+      if (sandboxLoad is Future<void> Function()) return sandboxLoad();
       await _plugin(ctx);
     })
     ..define(
