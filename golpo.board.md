@@ -381,6 +381,9 @@ agents:
   srd-101: { model: sonnet, role: builder }
   ply-506: { model: haiku, role: builder }
   ply-403: { model: sonnet, role: builder }
+  srd-201: { model: sonnet, role: builder }
+  lib-112: { model: opus, role: builder }
+  ply-405: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1821,12 +1824,14 @@ Log:
 - 2026-12-09T21:40:26Z lib-111: done
 
 ### LIB-112 Implement backup import with merge or replace, reconnect by hash then path, skipping unknown optional sections with a notice, and invalid or newer-format-version refusal
-status: backlog
+status: doing
+agent: lib-112
+lease: 2026-12-19T22:26:03Z
 depends: LIB-111, LIB-109, LIB-116
 group: add-library
 priority: low
 tags: model:opus, library persistence
-updated: 2026-12-15T22:40:52Z
+updated: 2026-12-19T21:41:03Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.12. Model tier: opus.
 
@@ -1836,6 +1841,11 @@ Acceptance:
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15 (design L4): a linked part reconnects only while its grant is held and size plus partial hash match, else restored as missing; new scenarios 'Restore a linked book with access kept' and 'Restore a linked book without access' tagged @wip @LIB-112; tasks.md 1.12 updated; export side is LIB-122
+- 2026-12-19T21:05:02Z lib-112: claimed
+- 2026-12-19T21:19:53Z lib-112: heartbeat
+- 2026-12-19T21:27:21Z lib-112: heartbeat
+- 2026-12-19T21:28:38Z lib-112: heartbeat
+- 2026-12-19T21:41:03Z lib-112: heartbeat
 
 ### LIB-113 Add export and import controls in Settings with confirmation and share sheet
 status: backlog
@@ -3778,17 +3788,28 @@ Log:
 - 2026-12-19T19:44:30Z ply-404: done
 
 ### PLY-405 Add shake and tap extension with the post-expiry resume window (on iOS only while the app still runs)
-status: backlog
+status: done
+agent: ply-405
 depends: PLY-404
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-19T21:40:56Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (extension scenarios green with a fake shake source)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags sleep-timer` passes (extension scenarios green with a fake shake source)
+- [x] `make check` passes
+
+Log:
+- 2026-12-19T21:05:08Z ply-405: claimed
+- 2026-12-19T21:07:42Z ply-405: heartbeat
+- 2026-12-19T21:09:15Z ply-405: heartbeat
+- 2026-12-19T21:40:55Z ply-405: checked acceptance item 1
+- 2026-12-19T21:40:56Z ply-405: checked acceptance item 2
+- 2026-12-19T21:40:56Z ply-405: shake/tap extension and resume window done; 4 scenarios green
+- 2026-12-19T21:40:56Z ply-405: done
 
 ### PLY-406 Add the auto-activate time window setting
 status: backlog
@@ -7722,17 +7743,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-201 Write `features/book-acquisition/*.feature` for every book-acquisition spec scenario (tagged @book-acquisition) with failing step definitions using a fake account plugin, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: srd-201
+lease: 2026-12-19T21:49:57Z
 depends: FND-208, PLG-411
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-19T21:04:57Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` shows the new scenarios red and `make trace` reports book-acquisition covered
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T21:04:57Z srd-201: claimed
 
 ### SRD-202 Add the `acquisition_attempts` Drift table and migration and the audit store with outcomes, no-secret guarantee and survival of plugin removal
 status: backlog
