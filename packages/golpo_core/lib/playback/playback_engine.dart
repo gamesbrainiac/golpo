@@ -475,6 +475,20 @@ final class PlaybackEngine {
     return Future.wait([write, applied]).then((_) {});
   }
 
+  /// The share of the player's own gain kept by the sleep timer's fade, 0 to
+  /// 1; 1.0 outside a fade.
+  double get fadeGain => _fadeGain;
+  double _fadeGain = 1.0;
+
+  /// Sets the sleep timer's fade as a share (0 to 1, clamped) of the
+  /// player's own gain; the system volume is untouched. Not saved; 1.0
+  /// restores the gain. Queued like [setDucked]; works without a book.
+  Future<void> setFadeGain(double gain) {
+    if (_disposed) return Future.value();
+    _fadeGain = gain.clamp(0.0, 1.0);
+    return _command(_Kind.volume, (gen) => _applyVolume());
+  }
+
   /// Lowers the volume to [duckVolume] of its level while [ducked], and
   /// restores it afterwards. Not saved; position, speed and play state are
   /// untouched. Queued like the other commands; works without a book.
@@ -813,7 +827,7 @@ final class PlaybackEngine {
               ? volumeBoostGain
               : _backend.maxVolume)
         : 1.0;
-    final target = _ducked ? level * duckVolume : level;
+    final target = (_ducked ? level * duckVolume : level) * _fadeGain;
     if (target == _appliedVolume) return;
     await _backend.setVolume(target);
     _appliedVolume = target;

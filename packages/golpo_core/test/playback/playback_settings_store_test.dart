@@ -84,6 +84,7 @@ void main() {
       expect(await store.autoPlayNext(), isTrue);
       expect(await store.autoBookmarkOnPlay(), isTrue);
       expect(await store.autoBookmarkOnSkip(), isTrue);
+      expect(await store.sleepFadeOut(), isTrue);
       expect(await store.all(), isEmpty);
     });
 
@@ -106,6 +107,7 @@ void main() {
       await store.setAutoPlayNext(on: false);
       await store.setAutoBookmarkOnPlay(on: false);
       await store.setAutoBookmarkOnSkip(on: false);
+      await store.setSleepFadeOut(on: false);
       expect(await store.notificationPermissionAsked(), isFalse);
       await store.setNotificationPermissionAsked();
 
@@ -119,6 +121,7 @@ void main() {
       expect(await again.autoPlayNext(), isFalse);
       expect(await again.autoBookmarkOnPlay(), isFalse);
       expect(await again.autoBookmarkOnSkip(), isFalse);
+      expect(await again.sleepFadeOut(), isFalse);
       expect(await again.notificationPermissionAsked(), isTrue);
       expect(await again.all(), {
         'autoBookmarkOnPlay': '0',
@@ -128,6 +131,7 @@ void main() {
         'mixWithOthers': '1',
         'notificationPermissionAsked': '1',
         'skipBackSeconds': '20',
+        'sleepFadeOut': '0',
         'skipForwardSeconds': '45',
         'smartRewind': custom.encode(),
         'volumeBoost': '1',

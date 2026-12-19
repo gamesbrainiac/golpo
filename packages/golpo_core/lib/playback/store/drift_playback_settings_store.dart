@@ -38,6 +38,9 @@ abstract final class PlaybackSettingKeys {
   /// Automatic bookmark on long skips: `1` or `0`; absent means on.
   static const autoBookmarkOnSkip = 'autoBookmarkOnSkip';
 
+  /// The sleep timer fade-out: `1` or `0`; absent means on.
+  static const sleepFadeOut = 'sleepFadeOut';
+
   /// The notification permission prompt was shown: `1` or absent.
   static const notificationPermissionAsked = 'notificationPermissionAsked';
 
@@ -179,6 +182,14 @@ final class DriftPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setAutoBookmarkOnSkip({required bool on}) =>
       _write(PlaybackSettingKeys.autoBookmarkOnSkip, on ? '1' : '0');
+
+  @override
+  Future<bool> sleepFadeOut() async =>
+      await _read(PlaybackSettingKeys.sleepFadeOut) != '0';
+
+  @override
+  Future<void> setSleepFadeOut({required bool on}) =>
+      _write(PlaybackSettingKeys.sleepFadeOut, on ? '1' : '0');
 
   @override
   Future<bool> notificationPermissionAsked() async =>

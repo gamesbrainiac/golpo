@@ -73,6 +73,13 @@ abstract interface class PlaybackSettingsStore {
   /// Saves the on-skip switch.
   Future<void> setAutoBookmarkOnSkip({required bool on});
 
+  /// Whether the sleep timer fades the volume over its last 30 seconds; on
+  /// when never set.
+  Future<bool> sleepFadeOut();
+
+  /// Saves the fade-out switch.
+  Future<void> setSleepFadeOut({required bool on});
+
   /// Whether the notification permission was ever asked for; false when
   /// never set. Asked once, ever (see `NotificationPermissionPolicy`).
   Future<bool> notificationPermissionAsked();
@@ -105,6 +112,7 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   bool _autoPlay = true;
   bool _bookmarkOnPlay = true;
   bool _bookmarkOnSkip = true;
+  bool _sleepFade = true;
   bool _asked = false;
   bool _nearbyAnswered = false;
 
@@ -166,6 +174,12 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setAutoBookmarkOnSkip({required bool on}) async =>
       _bookmarkOnSkip = on;
+
+  @override
+  Future<bool> sleepFadeOut() async => _sleepFade;
+
+  @override
+  Future<void> setSleepFadeOut({required bool on}) async => _sleepFade = on;
 
   @override
   Future<bool> notificationPermissionAsked() async => _asked;

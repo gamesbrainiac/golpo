@@ -25,6 +25,7 @@ final class PlaybackSettingsValues {
     required this.bookmarkOnSkip,
     required this.mixWithOthers,
     required this.volumeBoost,
+    required this.sleepFadeOut,
   });
 
   /// The skip back interval.
@@ -51,6 +52,9 @@ final class PlaybackSettingsValues {
   /// Whether volume boost is on (Android only).
   final bool volumeBoost;
 
+  /// Whether the sleep timer fades the volume before it pauses.
+  final bool sleepFadeOut;
+
   /// A copy with the given values replaced.
   PlaybackSettingsValues copyWith({
     Duration? skipBack,
@@ -61,6 +65,7 @@ final class PlaybackSettingsValues {
     bool? bookmarkOnSkip,
     bool? mixWithOthers,
     bool? volumeBoost,
+    bool? sleepFadeOut,
   }) => PlaybackSettingsValues(
     skipBack: skipBack ?? this.skipBack,
     skipForward: skipForward ?? this.skipForward,
@@ -70,6 +75,7 @@ final class PlaybackSettingsValues {
     bookmarkOnSkip: bookmarkOnSkip ?? this.bookmarkOnSkip,
     mixWithOthers: mixWithOthers ?? this.mixWithOthers,
     volumeBoost: volumeBoost ?? this.volumeBoost,
+    sleepFadeOut: sleepFadeOut ?? this.sleepFadeOut,
   );
 }
 
@@ -93,6 +99,7 @@ class PlaybackSettingsController extends AsyncNotifier<PlaybackSettingsValues> {
       bookmarkOnSkip: await store.autoBookmarkOnSkip(),
       mixWithOthers: await store.mixWithOthers(),
       volumeBoost: await store.volumeBoost(),
+      sleepFadeOut: await store.sleepFadeOut(),
     );
   }
 
@@ -171,6 +178,14 @@ class PlaybackSettingsController extends AsyncNotifier<PlaybackSettingsValues> {
     if (session != null) return session.setMixWithOthers(on: on);
     return (await ref.read(playbackSettingsStoreProvider.future))
         .setMixWithOthers(on: on);
+  }
+
+  /// Turns the sleep timer's fade-out on or off (the timer's owner reads the
+  /// store when it starts a timer).
+  Future<void> setSleepFadeOut({required bool on}) async {
+    _show((v) => v.copyWith(sleepFadeOut: on));
+    return (await ref.read(playbackSettingsStoreProvider.future))
+        .setSleepFadeOut(on: on);
   }
 
   /// Turns volume boost on or off (Android; the engine ignores it elsewhere).

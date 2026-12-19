@@ -121,22 +121,53 @@ void registerSleepTimerSteps(StepRegistry registry) {
       expect(_timer(ctx).state.status, SleepTimerStatus.expired);
       expect(PlaybackWorld.of(ctx).state.status, PlaybackStatus.paused);
     })
-    ..define(
-      'a timer with {int} seconds left',
-      (ctx, args) => _pending('a timer with {int} seconds left'),
-    )
-    ..define('the timer ends', (ctx, args) => _pending('the timer ends'))
+    ..define('a timer with {int} seconds left', (ctx, args) async {
+      final left = args[0]! as int;
+      final world = _longBook(ctx);
+      await world.play();
+      final timer = _timer(ctx);
+      if (ctx.state['sleepFadeOff'] == true) timer.fadeOut = false;
+      timer.startCustom(1);
+      await world.advance(Duration(seconds: 60 - left));
+      expect(timer.remaining, Duration(seconds: left));
+    })
+    ..define('the timer ends', (ctx, args) async {
+      final world = PlaybackWorld.of(ctx);
+      final timer = _timer(ctx);
+      while (timer.state.status == SleepTimerStatus.running) {
+        await world.advance(const Duration(seconds: 1));
+      }
+    })
     ..define(
       'volume ramps to silence, playback pauses, and the next play uses normal volume',
-      (ctx, args) => _pending(
-        'volume ramps to silence, playback pauses, and the next play uses normal volume',
-      ),
+      (ctx, args) async {
+        final world = PlaybackWorld.of(ctx);
+        final volumes = [
+          for (final c in world.backend.callsNamed('setVolume'))
+            c.args.single! as double,
+        ];
+        expect(volumes.length, greaterThan(2));
+        expect(volumes.first, lessThan(1.0));
+        for (var i = 1; i < volumes.length - 1; i++) {
+          expect(volumes[i], lessThanOrEqualTo(volumes[i - 1]));
+          expect(volumes[i - 1] - volumes[i], lessThanOrEqualTo(1 / 30 + 1e-9));
+        }
+        expect(volumes[volumes.length - 2], 0.0);
+        expect(world.state.status, PlaybackStatus.paused);
+        expect(world.backend.volume, 1.0);
+        await world.play();
+        expect(world.backend.volume, 1.0);
+      },
     )
-    ..define('fade-out is off', (ctx, args) => _pending('fade-out is off'))
-    ..define(
-      'playback pauses at once',
-      (ctx, args) => _pending('playback pauses at once'),
-    )
+    ..define('fade-out is off', (ctx, args) {
+      ctx.state['sleepFadeOff'] = true;
+    })
+    ..define('playback pauses at once', (ctx, args) async {
+      final world = PlaybackWorld.of(ctx);
+      expect(world.state.status, PlaybackStatus.paused);
+      expect(world.backend.callsNamed('setVolume'), isEmpty);
+      expect(world.backend.volume, 1.0);
+    })
     ..define(
       'a {int} minute timer with {int} seconds left',
       (ctx, args) => _pending('a {int} minute timer with {int} seconds left'),

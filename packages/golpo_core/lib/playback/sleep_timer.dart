@@ -16,6 +16,13 @@ const int minCustomSleepMinutes = 1;
 /// Longest custom duration in minutes.
 const int maxCustomSleepMinutes = 720;
 
+/// The length of the fade-out before the timer ends (a shorter timer fades
+/// over its whole length).
+const Duration sleepFadeDuration = Duration(seconds: 30);
+
+/// How often the fade lowers the gain: linear steps of one second.
+const Duration sleepFadeStep = Duration(seconds: 1);
+
 /// What the timer counts towards. Later tasks add `endOfChapter` (4.3).
 enum SleepTimerMode {
   /// A fixed length of real time.
@@ -129,8 +136,8 @@ final class SleepTimerState {
       '${counting ? ', counting' : ''})';
 }
 
-/// What happens when the timer runs out. The default pauses the engine.
-/// Task 4.4 passes an action that fades the volume first, then pauses.
+/// What happens when the timer runs out, after the fade (if any) reached
+/// silence. The default pauses the engine; the gain is restored afterwards.
 typedef SleepTimerExpiry = Future<void> Function(PlaybackEngine engine);
 
 Future<void> _pauseNow(PlaybackEngine engine) => engine.pause();
@@ -154,6 +161,7 @@ final class SleepTimer {
     required this.clock,
     this.expiry = _pauseNow,
     this.tick = const Duration(seconds: 1),
+    this.fadeOut = true,
   }) : _engine = engine {
     _playing = engine.state.status == PlaybackStatus.playing;
     _subscription = engine.states.listen(_onEngineState);
@@ -168,7 +176,16 @@ final class SleepTimer {
   /// How often [states] reports while counting.
   final Duration tick;
 
+  /// Whether the last [sleepFadeDuration] fades the player's gain to silence
+  /// before the pause (the "fade out" setting, on by default). Read when a
+  /// fade step runs and when the timer ends; turning it off mid-fade
+  /// restores the gain.
+  bool fadeOut;
+
   final PlaybackEngine _engine;
+  Timer? _fadeStart;
+  Timer? _fadeTicker;
+  bool _fading = false;
   final _controller = StreamController<SleepTimerState>.broadcast();
   late final StreamSubscription<PlaybackState> _subscription;
 
@@ -227,6 +244,7 @@ final class SleepTimer {
   void cancel() {
     if (_disposed || _state.status == SleepTimerStatus.idle) return;
     _stopTimers();
+    _restoreGain();
     _countingSince = null;
     _state = SleepTimerState.idle;
     _emit();
@@ -236,6 +254,7 @@ final class SleepTimer {
   Future<void> dispose() async {
     if (_disposed) return;
     _stopTimers();
+    _restoreGain();
     _disposed = true;
     await _subscription.cancel();
     await _controller.close();
@@ -244,6 +263,7 @@ final class SleepTimer {
   void _start(Duration total) {
     if (_disposed) throw StateError('SleepTimer is disposed');
     _stopTimers();
+    _restoreGain();
     _checkpoint = total;
     _countingSince = null;
     _state = SleepTimerState(
@@ -274,6 +294,7 @@ final class SleepTimer {
       _countingSince = clock.now();
       _expiryTimer = clock.schedule(_checkpoint, _onDue);
       _ticker = clock.scheduleRepeating(tick, _onTick);
+      _scheduleFade();
     } else {
       _checkpoint = _remainingNow();
       _countingSince = null;
@@ -327,12 +348,72 @@ final class SleepTimer {
       total: _state.total,
     );
     _emit();
-    // Seam for the fade-out (task 4.4): the expiry action decides how
-    // playback stops; the default pauses at once.
-    unawaited(expiry(_engine));
+    unawaited(_finish());
+  }
+
+  /// Silences the fade (when one ran), stops playback through [expiry], then
+  /// restores the gain so the next play is at full volume.
+  Future<void> _finish() async {
+    if (_fading) await _engine.setFadeGain(0);
+    try {
+      await expiry(_engine);
+    } finally {
+      _restoreGain();
+    }
+  }
+
+  Duration get _fadeWindow =>
+      _state.total < sleepFadeDuration ? _state.total : sleepFadeDuration;
+
+  /// Arms the fade for the running countdown: at once when the time left is
+  /// within the window, else when it gets there.
+  void _scheduleFade() {
+    if (!fadeOut || _fadeWindow <= Duration.zero) return;
+    final untilFade = _remainingNow() - _fadeWindow;
+    if (untilFade <= Duration.zero) {
+      _startFade();
+    } else {
+      _fadeStart = clock.schedule(untilFade, _startFade);
+    }
+  }
+
+  void _startFade() {
+    if (!_state.isRunning || _countingSince == null) return;
+    _fadeStart?.cancel();
+    _fadeStart = null;
+    _fadeTicker?.cancel();
+    _fadeTicker = clock.scheduleRepeating(sleepFadeStep, _fadeStep);
+    _fadeStep();
+  }
+
+  void _fadeStep() {
+    if (!_state.isRunning || _countingSince == null) return;
+    if (!fadeOut) {
+      _restoreGain();
+      return;
+    }
+    _fading = true;
+    final window = _fadeWindow.inMicroseconds;
+    final share = (_remainingNow().inMicroseconds / window).clamp(0.0, 1.0);
+    unawaited(_engine.setFadeGain(share));
+  }
+
+  /// Ends any fade and gives the player its full gain back.
+  void _restoreGain() {
+    _fadeStart?.cancel();
+    _fadeTicker?.cancel();
+    _fadeStart = null;
+    _fadeTicker = null;
+    if (!_fading) return;
+    _fading = false;
+    unawaited(_engine.setFadeGain(1));
   }
 
   void _stopTimers() {
+    _fadeStart?.cancel();
+    _fadeTicker?.cancel();
+    _fadeStart = null;
+    _fadeTicker = null;
     _expiryTimer?.cancel();
     _ticker?.cancel();
     _expiryTimer = null;

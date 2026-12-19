@@ -31,6 +31,7 @@ const bookmarkOnPlaySwitchKey = ValueKey('playback-settings-bookmark-play');
 const bookmarkOnSkipSwitchKey = ValueKey('playback-settings-bookmark-skip');
 const mixWithOthersSwitchKey = ValueKey('playback-settings-mix');
 const volumeBoostSwitchKey = ValueKey('playback-settings-boost');
+const sleepFadeSwitchKey = ValueKey('playback-settings-sleep-fade');
 
 /// The key of the choice of [seconds] in a skip interval picker.
 ValueKey<String> skipOptionKey(int seconds) =>
@@ -189,6 +190,17 @@ class PlaybackSettingsScreen extends ConsumerWidget {
                           onChanged: (on) =>
                               unawaited(controller.setVolumeBoost(on: on)),
                         ),
+                      const _Heading('Sleep timer'),
+                      _SwitchRow(
+                        switchKey: sleepFadeSwitchKey,
+                        title: 'Fade out',
+                        subtitle:
+                            'Lowers the volume over the last 30 seconds '
+                            'before the timer pauses playback.',
+                        value: values.sleepFadeOut,
+                        onChanged: (on) =>
+                            unawaited(controller.setSleepFadeOut(on: on)),
+                      ),
                     ],
                   ),
                 ),
