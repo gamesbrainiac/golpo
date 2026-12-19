@@ -388,6 +388,7 @@ agents:
   ply-407: { model: sonnet, role: builder }
   ply-508: { model: sonnet, role: builder }
   srd-102: { model: sonnet, role: builder }
+  srd-202: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7566,12 +7567,12 @@ Log:
 ### SRD-102 Define `SearchSource`, `SourceState`, `SearchState`, `CancelToken` and `SearchResultVm` with badge mapping and spoken labels in `packages/golpo_core/lib/src/search/`
 status: doing
 agent: srd-102
-lease: 2026-12-19T23:58:25Z
+lease: 2026-12-20T00:00:44Z
 depends: SRD-101, PLG-402
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-19T23:13:25Z
+updated: 2026-12-19T23:15:44Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.2. Model tier: sonnet.
 
@@ -7581,6 +7582,8 @@ Acceptance:
 
 Log:
 - 2026-12-19T23:13:25Z srd-102: claimed
+- 2026-12-19T23:15:36Z srd-102: heartbeat
+- 2026-12-19T23:15:44Z srd-102: heartbeat
 
 ### SRD-103 Implement `QueryController` normalisation, 2-character floor, 200-character cap, 300 ms debounce on an injected clock and generation stamping
 status: backlog
@@ -7786,17 +7789,40 @@ Log:
 - 2026-12-19T22:56:35Z lead: moved to done
 
 ### SRD-202 Add the `acquisition_attempts` Drift table and migration and the audit store with outcomes, no-secret guarantee and survival of plugin removal
-status: backlog
+status: doing
+agent: srd-202
+lease: 2026-12-20T00:07:58Z
 depends: SRD-201, LIB-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-19T23:22:58Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/acquisition/audit_store_test.dart` passes including a test that no token column exists
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T23:15:48Z srd-202: claimed
+- 2026-12-19T23:15:56Z srd-202: heartbeat
+- 2026-12-19T23:19:03Z srd-202: heartbeat
+- 2026-12-19T23:19:49Z srd-202: heartbeat
+- 2026-12-19T23:20:06Z srd-202: heartbeat
+- 2026-12-19T23:20:26Z srd-202: heartbeat
+- 2026-12-19T23:20:43Z srd-202: heartbeat
+- 2026-12-19T23:20:58Z srd-202: heartbeat
+- 2026-12-19T23:21:12Z srd-202: heartbeat
+- 2026-12-19T23:21:26Z srd-202: heartbeat
+- 2026-12-19T23:21:38Z srd-202: heartbeat
+- 2026-12-19T23:21:49Z srd-202: heartbeat
+- 2026-12-19T23:22:00Z srd-202: heartbeat
+- 2026-12-19T23:22:11Z srd-202: heartbeat
+- 2026-12-19T23:22:22Z srd-202: heartbeat
+- 2026-12-19T23:22:32Z srd-202: heartbeat
+- 2026-12-19T23:22:44Z srd-202: heartbeat
+- 2026-12-19T23:22:58Z srd-202: heartbeat
 
 ### SRD-203 Implement the cost authority in `packages/golpo_core/lib/src/acquisition/`: action derivation from details, account and library state, rejection of non-positive costs, unknown or non-credit methods and any price
 status: backlog
