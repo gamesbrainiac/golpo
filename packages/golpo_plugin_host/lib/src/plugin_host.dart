@@ -64,6 +64,7 @@ import 'enrichment/book_enrichment_service.dart';
 import 'enrichment/book_metadata_store.dart';
 import 'enrichment/enrichment_cover_fetcher.dart';
 import 'gateway/account_service.dart';
+import 'gateway/content_key_store.dart';
 import 'gateway/credit_ledger.dart';
 import 'gateway/library_account_cache.dart';
 import 'gateway/plugin_gateway.dart';
@@ -262,6 +263,11 @@ final class PluginHost implements EnrichmentPlugins {
 
   /// The bundled seeding marker.
   BundledSeedStore get seeds => _p.seeds;
+
+  /// Host-owned content keys of downloaded books, stored under
+  /// `golpo.book.<bookId>.key`, for the downloader and the player; plugins
+  /// never reach them.
+  ContentKeyStore get contentKeys => _p.gateway.contentKeys!;
 
   /// Accounts of account plugins.
   PluginAccountService get accounts => _p.accounts;
@@ -570,6 +576,7 @@ final class PluginHost implements EnrichmentPlugins {
       logSink: logs,
       secrets: secrets,
       creditLedger: creditLedger,
+      contentKeys: ContentKeyStore(store: _secureStore, secrets: secrets),
     );
     final accounts = PluginAccountService(
       gateway: gateway,

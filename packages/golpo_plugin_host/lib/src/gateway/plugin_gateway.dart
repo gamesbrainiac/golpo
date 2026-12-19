@@ -33,10 +33,12 @@
 ///
 /// Seams left for later tasks:
 ///
-/// - 4.5 (content keys): [getDownload] returns the validated descriptor with
-///   its `ContentKey`; storing the key under `golpo.book.<bookId>.key` is the
-///   caller's next step, which 4.5 wires in here. The key bytes, every IV and
-///   the header values are already registered with the [SecretRegistry].
+/// - 4.5 (content keys): [getDownload] with a `bookId` stores an accepted
+///   descriptor's `ContentKey` in [PluginGateway.contentKeys] under
+///   `golpo.book.<bookId>.key` before it returns (see `content_key_store
+///   .dart`). The key bytes, every IV and the header values are registered
+///   with the [SecretRegistry] first, and no key is ever an argument of a
+///   plugin call.
 /// - 4.6 (`acquire`): not part of this class yet; it will use the same
 ///   private call path.
 /// - 4.7 / 4.8 (account and sign-in): [signIn] and [signOut] only invoke the
@@ -62,6 +64,8 @@ import '../runtime/host_bridge.dart';
 import '../runtime/plugin_scheduler.dart';
 import '../runtime/runtime_errors.dart';
 import '../services/plugin_errors.dart';
+import '../services/secure_key_value_store.dart';
+import 'content_key_store.dart';
 import 'credit_ledger.dart';
 import 'gateway_arguments.dart';
 import 'gateway_plugins.dart';
@@ -76,7 +80,8 @@ final class PluginGateway {
   /// [secrets], when given, learns every key and header of a download
   /// descriptor; [now] is the host clock (progress timestamps are checked
   /// against it); [creditLedger], when given, sees every balance and
-  /// brackets every `acquire` (task 4.22, see [acquire]).
+  /// brackets every `acquire` (task 4.22, see [acquire]); [contentKeys],
+  /// when given, keeps the content keys of [getDownload] (task 4.5).
   PluginGateway({
     required this.scheduler,
     required this.plugins,
@@ -85,6 +90,7 @@ final class PluginGateway {
     DateTime Function()? now,
     this.connectivity,
     this.creditLedger,
+    this.contentKeys,
   }) : _log = logSink,
        _now = now ?? DateTime.now;
 
@@ -102,6 +108,10 @@ final class PluginGateway {
   /// Credit balance monitoring (design D16). Null: no monitoring, and the
   /// account and acquire methods behave as before task 4.22.
   final CreditLedger? creditLedger;
+
+  /// Host-owned content keys (`golpo.book.<bookId>.key`). Null: a
+  /// [getDownload] that must store a key fails `unavailable`.
+  final ContentKeyStore? contentKeys;
 
   /// Text entry points shut after a plugin-reported `rate-limited`, by
   /// `<pluginId>/<entryPoint>`, until the stored time.
@@ -455,20 +465,75 @@ final class PluginGateway {
   /// value are registered with the [SecretRegistry] before the descriptor is
   /// returned, so no later log entry can show them. A user who does not own
   /// the title gets [GatewayErrorCode.notEntitled].
+  ///
+  /// [bookId] is the library book the download is for (the downloader
+  /// assigns it at enqueue). With it, an accepted descriptor's content key
+  /// is stored in [contentKeys] under `golpo.book.<bookId>.key`, replacing
+  /// the book's previous key, before the result is returned; an accepted
+  /// plain descriptor deletes a stale key of the book; a refused descriptor
+  /// changes nothing. When the key cannot be stored (keystore locked or
+  /// unavailable, or no [contentKeys]) the result is
+  /// [GatewayErrorCode.unavailable] with reason `secure-storage-locked` or
+  /// `secure-storage-unavailable`: a download without its key would be
+  /// useless, and retrying is safe. A [bookId] that is not a valid book id
+  /// (`isValidContentKeyBookId`) is [GatewayErrorCode.invalidArgument]
+  /// reason `bookId` and the plugin is not called. Without [bookId] (an
+  /// entitlement probe) nothing is stored. The result keeps its type: the
+  /// descriptor still carries the key for the host's own use; it is never
+  /// sent to a plugin.
   Future<GatewayResult<DownloadDescriptor>> getDownload(
     String pluginId,
     String id, {
+    String? bookId,
     CallCancellation? cancellation,
-  }) => _run(
-    pluginId,
-    'getDownload',
-    PluginCapability.source,
-    problem: checkBookId(id),
-    args: () => [id],
-    cancellation: cancellation,
-    validate: validateDownloadDescriptor,
-    onAccepted: _registerSecrets,
-  );
+  }) async {
+    final result = await _run(
+      pluginId,
+      'getDownload',
+      PluginCapability.source,
+      problem:
+          checkBookId(id) ??
+          (bookId == null || isValidContentKeyBookId(bookId)
+              ? null
+              : const ArgumentProblem('bookId')),
+      args: () => [id],
+      cancellation: cancellation,
+      validate: validateDownloadDescriptor,
+      onAccepted: _registerSecrets,
+    );
+    if (bookId == null || result is! GatewaySuccess<DownloadDescriptor>) {
+      return result;
+    }
+    final key = result.value.contentKey;
+    final store = contentKeys;
+    if (store == null) {
+      return key == null
+          ? result
+          : _fail(
+              pluginId,
+              'getDownload',
+              GatewayErrorCode.unavailable,
+              reason: 'secure-storage-unavailable',
+            );
+    }
+    try {
+      if (key == null) {
+        await store.delete(bookId);
+      } else {
+        await store.save(bookId, key, pluginId: pluginId);
+      }
+    } on SecureStoreException catch (e) {
+      return _fail(
+        pluginId,
+        'getDownload',
+        GatewayErrorCode.unavailable,
+        reason: e.failure == SecureStoreFailure.locked
+            ? 'secure-storage-locked'
+            : 'secure-storage-unavailable',
+      );
+    }
+    return result;
+  }
 
   // -------------------------------------------------------------------------
   // metadata capability.
