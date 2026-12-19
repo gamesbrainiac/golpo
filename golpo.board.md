@@ -4080,12 +4080,12 @@ Acceptance:
 ### PLY-508 Register bookmarks and playback settings as optional sections of the library backup and restore them with their books
 status: doing
 agent: ply-508
-lease: 2026-12-19T22:45:10Z
+lease: 2026-12-19T23:47:52Z
 depends: LIB-112, LIB-117, PLY-502, PLY-105
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
-updated: 2026-12-19T22:00:10Z
+updated: 2026-12-19T23:02:52Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.8. Model tier: sonnet.
 
@@ -4095,6 +4095,7 @@ Acceptance:
 
 Log:
 - 2026-12-19T22:00:10Z ply-508: claimed
+- 2026-12-19T23:02:52Z ply-508: heartbeat
 
 ### PLY-601 Run an end-to-end integration test that imports a fixture multi-chapter book, plays, sleeps, bookmarks and restores
 status: backlog
@@ -10858,24 +10859,27 @@ Log:
 ## add-companion-texts
 
 ### TXT-101 Write `features/companion-texts/*.feature` mirroring every companion-texts spec scenario (tagged `@companion-texts`) with failing step definitions and fixture stubs in `packages/golpo_core/test/fixtures/companion/`, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: txt-101
-lease: 2026-12-19T22:48:47Z
 depends: FND-208
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-19T22:03:47Z
+updated: 2026-12-19T23:12:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @companion-texts scenario red, none undefined, and the traceability check passes
-- [ ] `make check` passes
+- [x] make bdd shows every @companion-texts scenario red, none undefined, and the traceability check passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T22:00:01Z txt-101: claimed
 - 2026-12-19T22:03:47Z txt-101: heartbeat
+- 2026-12-19T23:12:00Z txt-101: checked acceptance item 1
+- 2026-12-19T23:12:01Z txt-101: checked acceptance item 2
+- 2026-12-19T23:12:01Z txt-101: companion-texts: 57 scenarios in 25 feature files, 74 widget and 91 domain stubs, fixtures, trace registered
+- 2026-12-19T23:12:01Z txt-101: done
 
 ### TXT-102 Add Drift tables `companion_texts` (with the per-book whole-book-estimate flag), `text_chapter_matches`, `text_reading_positions` and `text_correction_points` with the unique-per-book link constraint, their migration registered with the library list, and the core link types in `packages/golpo_core/lib/src/companion/link/`
 status: backlog
