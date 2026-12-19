@@ -1,0 +1,140 @@
+{
+  "id": "test.account.credit",
+  "name": "Credit Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search",
+    "account",
+    "details",
+    "acquire"
+  ],
+  "description": "TEST ONLY: account with 3 credits, one owned book, credit, free and large titles.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org",
+      "samples.example.org"
+    ],
+    "secureStorage": true
+  },
+  "fake": {
+    "account": {
+      "signedIn": true,
+      "displayName": "Ada",
+      "balance": 3,
+      "updatedAt": "2026-03-05T10:00:00Z",
+      "ownedIds": [
+        "o1"
+      ]
+    },
+    "details": [
+      {
+        "id": "d1",
+        "title": "Dracula",
+        "authors": [
+          "Bram Stoker"
+        ],
+        "narrators": [
+          "Alex Clarke"
+        ],
+        "durationSeconds": 43200,
+        "sizeBytes": 345000000,
+        "coverUrl": "https://covers.example.org/dracula.jpg",
+        "description": "A count, a castle and a long night.",
+        "chapterCount": 24,
+        "chapters": {
+          "generated": {
+            "count": 24,
+            "titleTemplate": "Chapter {n}"
+          }
+        },
+        "sampleUrl": "https://samples.example.org/dracula.mp3",
+        "acquireMethods": [
+          "credit"
+        ],
+        "credits": 1
+      },
+      {
+        "id": "c1",
+        "title": "Carmilla",
+        "authors": [
+          "Sheridan Le Fanu"
+        ],
+        "durationSeconds": 14400,
+        "acquireMethods": [
+          "free"
+        ]
+      },
+      {
+        "id": "y1",
+        "title": "The Yellow Wallpaper",
+        "authors": [
+          "Charlotte Perkins Gilman"
+        ],
+        "durationSeconds": 3600,
+        "acquireMethods": [
+          "free"
+        ]
+      },
+      {
+        "id": "b1",
+        "title": "Bare Tale",
+        "authors": [
+          "Anon"
+        ],
+        "durationSeconds": 7200,
+        "acquireMethods": [
+          "credit"
+        ],
+        "credits": 1
+      },
+      {
+        "id": "w1",
+        "title": "War and Peace",
+        "authors": [
+          "Leo Tolstoy"
+        ],
+        "durationSeconds": 130000,
+        "acquireMethods": [
+          "credit"
+        ],
+        "credits": 1,
+        "chapterCount": 400,
+        "chapters": {
+          "generated": {
+            "count": 400,
+            "titleTemplate": "Chapter {n}"
+          },
+          "overrides": {
+            "1": "<b>Book One</b>"
+          }
+        }
+      },
+      {
+        "id": "o1",
+        "title": "Frankenstein",
+        "authors": [
+          "Mary Shelley"
+        ],
+        "durationSeconds": 30000,
+        "acquireMethods": [
+          "credit"
+        ],
+        "credits": 1
+      }
+    ],
+    "acquire": {
+      "outcome": "owned",
+      "requiresConfirmationToken": true,
+      "debitsCredits": 1
+    },
+    "getDownload": {
+      "outcome": "descriptor",
+      "descriptor": {
+        "url": "https://catalogue.example.org/dl/{id}.m4b",
+        "sizeBytes": 345000000
+      }
+    }
+  }
+}

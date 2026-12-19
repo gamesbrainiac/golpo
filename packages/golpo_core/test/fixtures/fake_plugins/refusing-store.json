@@ -1,0 +1,82 @@
+{
+  "id": "test.account.refusing",
+  "name": "Refusing Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search",
+    "account",
+    "details",
+    "acquire"
+  ],
+  "description": "TEST ONLY: acquire always fails; the error is set per scenario, default not-entitled insufficient-credits.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org",
+      "samples.example.org"
+    ],
+    "secureStorage": true
+  },
+  "fake": {
+    "account": {
+      "signedIn": true,
+      "displayName": "Ada",
+      "balance": 1,
+      "updatedAt": "2026-03-05T10:00:00Z",
+      "ownedIds": []
+    },
+    "details": [
+      {
+        "id": "d1",
+        "title": "Dracula",
+        "authors": [
+          "Bram Stoker"
+        ],
+        "narrators": [
+          "Alex Clarke"
+        ],
+        "durationSeconds": 43200,
+        "sizeBytes": 345000000,
+        "coverUrl": "https://covers.example.org/dracula.jpg",
+        "description": "A count, a castle and a long night.",
+        "chapterCount": 24,
+        "chapters": {
+          "generated": {
+            "count": 24,
+            "titleTemplate": "Chapter {n}"
+          }
+        },
+        "sampleUrl": "https://samples.example.org/dracula.mp3",
+        "acquireMethods": [
+          "credit"
+        ],
+        "credits": 1
+      },
+      {
+        "id": "c1",
+        "title": "Carmilla",
+        "authors": [
+          "Sheridan Le Fanu"
+        ],
+        "durationSeconds": 14400,
+        "acquireMethods": [
+          "free"
+        ]
+      }
+    ],
+    "acquire": {
+      "outcome": "reject",
+      "error": {
+        "code": "not-entitled",
+        "reason": "insufficient-credits"
+      }
+    },
+    "getDownload": {
+      "outcome": "reject",
+      "error": {
+        "code": "not-entitled"
+      }
+    }
+  }
+}

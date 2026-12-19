@@ -8,6 +8,7 @@
 library;
 
 import 'audio_output_steps.dart';
+import 'book_acquisition_steps.dart';
 import 'bookmarks_steps.dart';
 import 'library_import_steps.dart';
 import 'library_link_folder_steps.dart';
@@ -36,5 +37,6 @@ StepRegistry buildDomainRegistry() {
   registerLibraryOrganizationSteps(registry);
   registerSleepTimerSteps(registry);
   registerUnifiedSearchSteps(registry);
+  registerBookAcquisitionSteps(registry);
   return registry;
 }

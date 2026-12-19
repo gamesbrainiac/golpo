@@ -1,0 +1,76 @@
+{
+  "id": "test.account.locked",
+  "name": "Locked Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search",
+    "account",
+    "details",
+    "acquire"
+  ],
+  "description": "TEST ONLY: signed out; account, details and acquire reject with auth-required until signIn succeeds.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org",
+      "samples.example.org"
+    ],
+    "secureStorage": true
+  },
+  "fake": {
+    "account": {
+      "signedIn": false,
+      "outcome": "reject",
+      "error": {
+        "code": "auth-required"
+      },
+      "afterSignIn": {
+        "displayName": "Ada",
+        "balance": 3,
+        "updatedAt": "2026-03-05T10:00:00Z"
+      }
+    },
+    "details": [
+      {
+        "id": "d1",
+        "title": "Dracula",
+        "authors": [
+          "Bram Stoker"
+        ],
+        "narrators": [
+          "Alex Clarke"
+        ],
+        "durationSeconds": 43200,
+        "sizeBytes": 345000000,
+        "coverUrl": "https://covers.example.org/dracula.jpg",
+        "description": "A count, a castle and a long night.",
+        "chapterCount": 24,
+        "chapters": {
+          "generated": {
+            "count": 24,
+            "titleTemplate": "Chapter {n}"
+          }
+        },
+        "sampleUrl": "https://samples.example.org/dracula.mp3",
+        "acquireMethods": [
+          "credit"
+        ],
+        "credits": 1
+      }
+    ],
+    "signInDomain": "members.example.org",
+    "acquire": {
+      "outcome": "reject",
+      "error": {
+        "code": "auth-required"
+      }
+    },
+    "getDownload": {
+      "outcome": "reject",
+      "error": {
+        "code": "auth-required"
+      }
+    }
+  }
+}
