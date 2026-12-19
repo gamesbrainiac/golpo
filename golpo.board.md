@@ -3740,23 +3740,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-404 Add fade-out over the last 30 seconds and the settings toggle
-status: doing
+status: done
 agent: ply-404
-lease: 2026-12-19T20:08:56Z
 depends: PLY-402
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-19T19:23:56Z
+updated: 2026-12-19T19:44:30Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (fade scenarios green with the fake clock)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags sleep-timer` passes (fade scenarios green with the fake clock)
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T19:23:56Z ply-404: claimed
+- 2026-12-19T19:44:30Z ply-404: checked acceptance item 1
+- 2026-12-19T19:44:30Z ply-404: checked acceptance item 2
+- 2026-12-19T19:44:30Z ply-404: fade-out, gain seam and settings switch done; make check 5 PASS
+- 2026-12-19T19:44:30Z ply-404: done
 
 ### PLY-405 Add shake and tap extension with the post-expiry resume window (on iOS only while the app still runs)
 status: backlog
