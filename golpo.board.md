@@ -4595,12 +4595,12 @@ Log:
 ### PLG-112 Accept the `texts` capability in manifest validation and add manifest and permission-summary fixtures for a texts-only and a texts-plus-search plugin
 status: doing
 agent: plg-112
-lease: 2026-12-19T15:37:52Z
+lease: 2026-12-19T15:50:23Z
 depends: PLG-103
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, plugin package format and verification
-updated: 2026-12-19T14:52:52Z
+updated: 2026-12-19T15:05:23Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.12. Model tier: haiku.
 
@@ -4610,6 +4610,7 @@ Acceptance:
 
 Log:
 - 2026-12-19T14:52:52Z plg-112: claimed
+- 2026-12-19T15:05:23Z plg-112: heartbeat
 
 ### PLG-113 Write the unpacked-form scenarios (layout, bundle reference, verification, size limits) into `features/plugin-package/unpacked.feature` tagged `@plugin-package` with failing steps and unpacked fixtures in the fixture builder stub
 status: done
@@ -5082,7 +5083,7 @@ depends: PLG-208, PLG-302
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-19T15:04:30Z
+updated: 2026-12-19T15:04:43Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.12. Model tier: opus.
 
@@ -5098,6 +5099,7 @@ Log:
 - 2026-12-19T15:04:29Z plg-212: checked acceptance item 2
 - 2026-12-19T15:04:30Z plg-212: sandbox_escape_test: 19 pass, 1 skipped finding (microtasks outlive a call); allowlist snapshot committed
 - 2026-12-19T15:04:30Z plg-212: done
+- 2026-12-19T15:04:43Z lead: Finding (test skipped): microtasks queued by a call that returns synchronously run inside the next call of the same plugin; fix would drop or drain the job queue in plugin_worker _end; owner to decide, needs a task
 
 ### PLG-213 Resource-abuse security tests with hostile fixtures: infinite loop (call and top level), allocation bomb, deep recursion, 3 MB output, deep nesting, looping getter, cyclic result, never-resolving promise
 status: done
@@ -7084,24 +7086,27 @@ Log:
 - 2026-12-19T14:32:14Z plg-611: done
 
 ### PLG-612 Show the "Texts" capability chip and its plain-language consent line and cover both with accessibility semantics and goldens
-status: doing
+status: done
 agent: plg-612
-lease: 2026-12-19T15:32:54Z
 depends: PLG-608, PLG-603
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, plugin management ui
-updated: 2026-12-19T14:47:54Z
+updated: 2026-12-19T15:06:09Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.12. Model tier: haiku.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/texts_capability_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/texts_capability_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T14:33:42Z plg-612: claimed
 - 2026-12-19T14:47:54Z plg-612: heartbeat
+- 2026-12-19T15:06:08Z plg-612: checked acceptance item 1
+- 2026-12-19T15:06:08Z plg-612: checked acceptance item 2
+- 2026-12-19T15:06:09Z plg-612: Texts chip, semantics and consent line covered; two @wip scenarios green; make check green
+- 2026-12-19T15:06:09Z plg-612: done
 
 ### PLG-613 Accept a repository address in the Add plugin link field, show the multiple-package chooser, the not-found, not-a-repository and try-again states, and name the repository and release on the consent sheet with the update-check disclosure
 status: done
