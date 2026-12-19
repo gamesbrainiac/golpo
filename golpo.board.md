@@ -3904,26 +3904,30 @@ Log:
 - 2026-12-19T17:08:22Z ply-503: done
 
 ### PLY-504 Build the bookmark sheet with grouped list, empty state, jump and accessible rows
-status: doing
+status: done
 agent: ply-504
-lease: 2026-12-19T18:30:21Z
 depends: PLY-502, PLY-302
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
-updated: 2026-12-19T17:45:21Z
+updated: 2026-12-19T18:08:17Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags bookmarks` passes (list and jump scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags bookmarks` passes (list and jump scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T17:19:05Z ply-504: claimed
 - 2026-12-19T17:22:44Z ply-504: heartbeat
 - 2026-12-19T17:29:53Z ply-504: heartbeat
 - 2026-12-19T17:45:21Z ply-504: heartbeat
+- 2026-12-19T17:56:57Z ply-504: heartbeat
+- 2026-12-19T18:08:16Z ply-504: checked acceptance item 1
+- 2026-12-19T18:08:16Z ply-504: checked acceptance item 2
+- 2026-12-19T18:08:17Z ply-504: bookmark sheet: grouped list, empty state, jump, accessible rows; 5 scenarios green
+- 2026-12-19T18:08:17Z ply-504: done
 
 ### PLY-505 Add note editing, delete with 5 second undo and cascade on book deletion
 status: backlog
