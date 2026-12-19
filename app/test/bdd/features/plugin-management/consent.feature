@@ -22,7 +22,6 @@ Feature: Install consent screen
     And it lists "Signs in at login.mockstore.test"
     And it lists "Stores sign-in tokens securely on this device"
 
-  @wip
   Scenario: Consent lists the texts capability
     Given a plugin declaring the capabilities "texts"
     And the plugin declares the network domains "www.gutenberg.org"

@@ -11,7 +11,6 @@ Feature: Plugin list screen
     Then the plugin row of "Mock Store" shows its toggle on
     And the plugin row of "Flaky Search" shows "Paused after repeated errors"
 
-  @wip
   Scenario: Texts capability chip
     Given a screen reader is on
     And the plugin "Gutenberg" declares the capability "texts"

@@ -63,7 +63,7 @@ void main() {
       );
       await itLists(tester, 'www.gutenberg.org');
       await itShowsNoSecurestorageLine(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Unverified account plugin gets a strong warning''', (
       tester,
     ) async {

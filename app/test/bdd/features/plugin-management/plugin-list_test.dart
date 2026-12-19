@@ -36,7 +36,7 @@ void main() {
       await thePluginsScreenIsOpened(tester);
       await thePluginRowOfShowsTheCapabilityChip(tester, 'Gutenberg', 'Texts');
       await aScreenReaderReadsThatChipAs(tester, 'Texts capability');
-    }, tags: ['wip']);
+    });
     testWidgets('''Empty list''', (tester) async {
       await theUserHasRemovedEveryPlugin(tester);
       await thePluginsScreenIsOpened(tester);
