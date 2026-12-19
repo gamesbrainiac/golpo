@@ -146,7 +146,7 @@
 
 ## 7. End-to-end integration
 
-- [ ] 7.1 Write `features/plugin-management/plugin_journey.feature` covering install from file, consent, enable, a gateway search, disable, update with permission diff, and removal (verify: `make trace` reports every journey scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green; model: sonnet; depends: bootstrap-foundation/2.8, 4.1, 5.1, 6.1)
+- [x] 7.1 Write `features/plugin-management/plugin_journey.feature` covering install from file, consent, enable, a gateway search, disable, update with permission diff, and removal (verify: `make trace` reports every journey scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green; model: sonnet; depends: bootstrap-foundation/2.8, 4.1, 5.1, 6.1)
 - [ ] 7.2 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin (verify: cd app && flutter test integration_test/plugin_journey_test.dart passes on both platforms in CI; model: opus; depends: 7.1, 6.11, 4.14, 8.6)
 - [ ] 7.3 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id (verify: the check passes and fails when a tag is removed; model: haiku; depends: 7.2, 2.12, 3.9, 4.12, 5.11)
 
