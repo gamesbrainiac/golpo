@@ -384,6 +384,9 @@ agents:
   srd-201: { model: sonnet, role: builder }
   lib-112: { model: opus, role: builder }
   ply-405: { model: sonnet, role: builder }
+  txt-101: { model: sonnet, role: builder }
+  ply-407: { model: sonnet, role: builder }
+  ply-508: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4075,17 +4078,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-508 Register bookmarks and playback settings as optional sections of the library backup and restore them with their books
-status: backlog
+status: doing
+agent: ply-508
+lease: 2026-12-19T22:45:10Z
 depends: LIB-112, LIB-117, PLY-502, PLY-105
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
+updated: 2026-12-19T22:00:10Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/playback/backup_section_test.dart` passes (export, restore, missing book, unknown section skipped)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T22:00:10Z ply-508: claimed
 
 ### PLY-601 Run an end-to-end integration test that imports a fixture multi-chapter book, plays, sleeps, bookmarks and restores
 status: backlog
@@ -7531,14 +7540,14 @@ Acceptance:
 ## add-search-and-downloads
 
 ### SRD-101 Write `features/unified-search/*.feature` for every unified-search spec scenario (tagged @unified-search) with failing step definitions and fake plugin fixtures in `packages/golpo_core/test/fixtures/fake_plugins/`, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: srd-101
 lease: 2026-12-19T20:53:13Z
 depends: FND-208, PLG-411
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-19T20:08:13Z
+updated: 2026-12-19T22:56:34Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.1. Model tier: sonnet.
 
@@ -7549,6 +7558,8 @@ Acceptance:
 Log:
 - 2026-12-19T20:04:36Z srd-101: claimed
 - 2026-12-19T20:08:13Z srd-101: heartbeat
+- 2026-12-19T22:56:34Z lead: Closed by lead on the owner's word 2026-12-19: the agent's check/log/done were denied by the permission classifier; work merged in cb527fb2 and passed the lead gate (793 of 1092).
+- 2026-12-19T22:56:34Z lead: moved to done
 
 ### SRD-102 Define `SearchSource`, `SourceState`, `SearchState`, `CancelToken` and `SearchResultVm` with badge mapping and spoken labels in `packages/golpo_core/lib/src/search/`
 status: backlog
@@ -7746,14 +7757,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-201 Write `features/book-acquisition/*.feature` for every book-acquisition spec scenario (tagged @book-acquisition) with failing step definitions using a fake account plugin, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: srd-201
 lease: 2026-12-19T21:49:57Z
 depends: FND-208, PLG-411
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-19T21:04:57Z
+updated: 2026-12-19T22:56:35Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.1. Model tier: sonnet.
 
@@ -7763,6 +7774,8 @@ Acceptance:
 
 Log:
 - 2026-12-19T21:04:57Z srd-201: claimed
+- 2026-12-19T22:56:35Z lead: Closed by lead on the owner's word 2026-12-19: the agent's check/log/done were denied by the permission classifier; work merged in f885b55b and passed the lead gate (793 of 1092).
+- 2026-12-19T22:56:35Z lead: moved to done
 
 ### SRD-202 Add the `acquisition_attempts` Drift table and migration and the audit store with outcomes, no-secret guarantee and survival of plugin removal
 status: backlog
@@ -10845,17 +10858,24 @@ Log:
 ## add-companion-texts
 
 ### TXT-101 Write `features/companion-texts/*.feature` mirroring every companion-texts spec scenario (tagged `@companion-texts`) with failing step definitions and fixture stubs in `packages/golpo_core/test/fixtures/companion/`, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: txt-101
+lease: 2026-12-19T22:48:47Z
 depends: FND-208
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-19T22:03:47Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows every @companion-texts scenario red, none undefined, and the traceability check passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T22:00:01Z txt-101: claimed
+- 2026-12-19T22:03:47Z txt-101: heartbeat
 
 ### TXT-102 Add Drift tables `companion_texts` (with the per-book whole-book-estimate flag), `text_chapter_matches`, `text_reading_positions` and `text_correction_points` with the unique-per-book link constraint, their migration registered with the library list, and the core link types in `packages/golpo_core/lib/src/companion/link/`
 status: backlog
