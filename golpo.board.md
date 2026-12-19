@@ -4095,14 +4095,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-508 Register bookmarks and playback settings as optional sections of the library backup and restore them with their books
-status: doing
+status: done
 agent: ply-508
 lease: 2026-12-19T23:47:52Z
 depends: LIB-112, LIB-117, PLY-502, PLY-105
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
-updated: 2026-12-19T23:35:16Z
+updated: 2026-12-19T23:48:13Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.8. Model tier: sonnet.
 
@@ -4114,6 +4114,7 @@ Log:
 - 2026-12-19T22:00:10Z ply-508: claimed
 - 2026-12-19T23:02:52Z ply-508: heartbeat
 - 2026-12-19T23:35:16Z lead: Closed by lead under the owner's standing yes (2026-12-19): the agent's check/log/done were denied by the permission classifier; work merged in e72e0acf and passed the lead gate at 746e6281 (800 of 1149).
+- 2026-12-19T23:48:13Z lead: moved to done
 
 ### PLY-601 Run an end-to-end integration test that imports a fixture multi-chapter book, plays, sleeps, bookmarks and restores
 status: backlog
