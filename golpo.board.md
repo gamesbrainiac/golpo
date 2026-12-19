@@ -372,6 +372,9 @@ agents:
   ply-504: { model: sonnet, role: builder }
   lib-214: { model: sonnet, role: builder }
   lib-209: { model: sonnet, role: builder }
+  ply-505: { model: sonnet, role: builder }
+  lib-218: { model: sonnet, role: builder }
+  lib-306: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2130,14 +2133,14 @@ Log:
 - 2026-12-19T17:05:56Z lib-208: done
 
 ### LIB-209 Implement `addCompletedDownload` taking the download manager's `bookId` and an idempotency key, recording source id and URL, with supplied metadata and a cover image file filling gaps only
-status: doing
+status: done
 agent: lib-209
 lease: 2026-12-19T18:04:11Z
 depends: LIB-205, LIB-206, LIB-216, LIB-203
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-19T17:19:11Z
+updated: 2026-12-19T18:19:51Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.9. Model tier: sonnet.
 
@@ -2147,6 +2150,8 @@ Acceptance:
 
 Log:
 - 2026-12-19T17:19:11Z lib-209: claimed
+- 2026-12-19T18:19:51Z lead: Closed by lead on the owner's word 2026-12-19: the agent's check/done/log were denied by the permission classifier; work merged in 4c05120b and lead-gated green (758 passing)
+- 2026-12-19T18:19:51Z lead: moved to done
 
 ### LIB-210 Add file picker flow and add button in `app/lib/features/library/` with cancel handling and accessibility labels
 status: done
@@ -2331,12 +2336,14 @@ Log:
 - 2026-12-10T01:33:04Z lib-217: done
 
 ### LIB-218 Add the Android watched-folder chooser in Settings with persisted access, the revoked-access state and accessible labels
-status: backlog
+status: doing
+agent: lib-218
+lease: 2026-12-19T19:03:10Z
 depends: LIB-214
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-15T22:40:52Z
+updated: 2026-12-19T18:18:10Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.18. Model tier: sonnet.
 
@@ -2346,6 +2353,7 @@ Acceptance:
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: use the documents channel of LIB-219 for the tree grant and the revoked-access check; the watched-folder tree grant counts against the grant budget of LIB-226
+- 2026-12-19T18:18:10Z lib-218: claimed
 
 ### LIB-301 Write `features/library-organization/*.feature` for the requirements from "Library list of books and folders" to "Filter by listening status" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -3658,14 +3666,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-401 Write `features/sleep-timer/*.feature` for every sleep-timer scenario (tag @sleep-timer) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: ply-401
 lease: 2026-12-19T17:36:10Z
 depends: PLY-101
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-19T16:51:10Z
+updated: 2026-12-19T18:19:50Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.1. Model tier: sonnet.
 
@@ -3676,6 +3684,8 @@ Acceptance:
 Log:
 - 2026-12-19T16:37:17Z ply-401: claimed
 - 2026-12-19T16:51:10Z ply-401: heartbeat
+- 2026-12-19T18:19:50Z lead: Closed by lead on the owner's word 2026-12-19: the agent's check/done were denied by the permission classifier; work merged in dad4644c and lead-gated green (961 scenarios)
+- 2026-12-19T18:19:50Z lead: moved to done
 
 ### PLY-402 Implement `SleepTimer` in core with presets, custom duration, validation and real-time counting while playing
 status: backlog
@@ -3930,17 +3940,23 @@ Log:
 - 2026-12-19T18:08:17Z ply-504: done
 
 ### PLY-505 Add note editing, delete with 5 second undo and cascade on book deletion
-status: backlog
+status: doing
+agent: ply-505
+lease: 2026-12-19T19:03:10Z
 depends: PLY-504, LIB-312
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
+updated: 2026-12-19T18:18:10Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags bookmarks` passes (edit and delete scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T18:18:10Z ply-505: claimed
 
 ### PLY-506 Add plain-text export through the share sheet
 status: backlog
