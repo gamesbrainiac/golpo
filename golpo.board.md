@@ -389,6 +389,8 @@ agents:
   ply-508: { model: sonnet, role: builder }
   srd-102: { model: sonnet, role: builder }
   srd-202: { model: sonnet, role: builder }
+  srd-103: { model: sonnet, role: builder }
+  ply-406: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3820,17 +3822,25 @@ Log:
 - 2026-12-19T21:40:56Z ply-405: done
 
 ### PLY-406 Add the auto-activate time window setting
-status: backlog
+status: doing
+agent: ply-406
+lease: 2026-12-20T00:22:33Z
 depends: PLY-402
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-19T23:37:33Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (window scenarios green incl. a midnight-spanning window)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T23:36:45Z ply-406: claimed
+- 2026-12-19T23:36:46Z ply-406: heartbeat
+- 2026-12-19T23:37:33Z ply-406: heartbeat
 
 ### PLY-407 Build the sleep timer sheet, countdown display, accessible label and cancel, and make it run inside the audio handler
 status: done
@@ -7596,17 +7606,26 @@ Log:
 - 2026-12-19T23:28:41Z srd-102: done
 
 ### SRD-103 Implement `QueryController` normalisation, 2-character floor, 200-character cap, 300 ms debounce on an injected clock and generation stamping
-status: backlog
+status: doing
+agent: srd-103
+lease: 2026-12-20T00:26:25Z
 depends: SRD-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-19T23:41:25Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/search/query_controller_test.dart` passes debounce, submit and stale cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T23:36:37Z srd-103: claimed
+- 2026-12-19T23:36:37Z srd-103: heartbeat
+- 2026-12-19T23:36:46Z srd-103: heartbeat
+- 2026-12-19T23:41:25Z srd-103: heartbeat
 
 ### SRD-104 Implement `SearchCoordinator` running sources concurrently with fixed section order, incremental emission, per-source 15 s deadline, stale-result discard and cancellation
 status: backlog
@@ -7799,20 +7818,19 @@ Log:
 - 2026-12-19T22:56:35Z lead: moved to done
 
 ### SRD-202 Add the `acquisition_attempts` Drift table and migration and the audit store with outcomes, no-secret guarantee and survival of plugin removal
-status: doing
+status: done
 agent: srd-202
-lease: 2026-12-20T00:20:02Z
 depends: SRD-201, LIB-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-19T23:35:02Z
+updated: 2026-12-19T23:47:52Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/acquisition/audit_store_test.dart` passes including a test that no token column exists
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/acquisition/audit_store_test.dart` passes including a test that no token column exists
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T23:15:48Z srd-202: claimed
@@ -7850,6 +7868,60 @@ Log:
 - 2026-12-19T23:32:15Z srd-202: heartbeat
 - 2026-12-19T23:34:56Z srd-202: heartbeat
 - 2026-12-19T23:35:02Z srd-202: heartbeat
+- 2026-12-19T23:35:28Z srd-202: heartbeat
+- 2026-12-19T23:35:49Z srd-202: heartbeat
+- 2026-12-19T23:36:03Z srd-202: heartbeat
+- 2026-12-19T23:36:18Z srd-202: heartbeat
+- 2026-12-19T23:36:30Z srd-202: heartbeat
+- 2026-12-19T23:36:44Z srd-202: heartbeat
+- 2026-12-19T23:36:55Z srd-202: heartbeat
+- 2026-12-19T23:37:03Z srd-202: heartbeat
+- 2026-12-19T23:37:15Z srd-202: heartbeat
+- 2026-12-19T23:37:25Z srd-202: heartbeat
+- 2026-12-19T23:37:33Z srd-202: heartbeat
+- 2026-12-19T23:37:42Z srd-202: heartbeat
+- 2026-12-19T23:37:52Z srd-202: heartbeat
+- 2026-12-19T23:38:01Z srd-202: heartbeat
+- 2026-12-19T23:38:11Z srd-202: heartbeat
+- 2026-12-19T23:38:20Z srd-202: heartbeat
+- 2026-12-19T23:38:28Z srd-202: heartbeat
+- 2026-12-19T23:38:38Z srd-202: heartbeat
+- 2026-12-19T23:38:49Z srd-202: heartbeat
+- 2026-12-19T23:39:00Z srd-202: heartbeat
+- 2026-12-19T23:39:09Z srd-202: heartbeat
+- 2026-12-19T23:39:18Z srd-202: heartbeat
+- 2026-12-19T23:39:28Z srd-202: heartbeat
+- 2026-12-19T23:39:38Z srd-202: heartbeat
+- 2026-12-19T23:39:55Z srd-202: heartbeat
+- 2026-12-19T23:40:03Z srd-202: heartbeat
+- 2026-12-19T23:40:17Z srd-202: heartbeat
+- 2026-12-19T23:40:31Z srd-202: heartbeat
+- 2026-12-19T23:40:47Z srd-202: heartbeat
+- 2026-12-19T23:40:59Z srd-202: heartbeat
+- 2026-12-19T23:41:13Z srd-202: heartbeat
+- 2026-12-19T23:41:29Z srd-202: heartbeat
+- 2026-12-19T23:41:46Z srd-202: heartbeat
+- 2026-12-19T23:42:01Z srd-202: heartbeat
+- 2026-12-19T23:42:19Z srd-202: heartbeat
+- 2026-12-19T23:42:34Z srd-202: heartbeat
+- 2026-12-19T23:42:49Z srd-202: heartbeat
+- 2026-12-19T23:43:02Z srd-202: heartbeat
+- 2026-12-19T23:43:17Z srd-202: heartbeat
+- 2026-12-19T23:43:31Z srd-202: heartbeat
+- 2026-12-19T23:43:46Z srd-202: heartbeat
+- 2026-12-19T23:44:01Z srd-202: heartbeat
+- 2026-12-19T23:44:15Z srd-202: heartbeat
+- 2026-12-19T23:44:47Z srd-202: heartbeat
+- 2026-12-19T23:45:03Z srd-202: heartbeat
+- 2026-12-19T23:45:16Z srd-202: heartbeat
+- 2026-12-19T23:45:33Z srd-202: heartbeat
+- 2026-12-19T23:45:47Z srd-202: heartbeat
+- 2026-12-19T23:46:06Z srd-202: heartbeat
+- 2026-12-19T23:46:21Z srd-202: heartbeat
+- 2026-12-19T23:47:51Z srd-202: checked acceptance item 1
+- 2026-12-19T23:47:52Z srd-202: checked acceptance item 2
+- 2026-12-19T23:47:52Z srd-202: acquisition_attempts schema v4 (m0004), AcquisitionAuditStore (Drift + in-memory), 4 audit scenarios green; make check green
+- 2026-12-19T23:47:52Z srd-202: done
 
 ### SRD-203 Implement the cost authority in `packages/golpo_core/lib/src/acquisition/`: action derivation from details, account and library state, rejection of non-positive costs, unknown or non-credit methods and any price
 status: backlog
