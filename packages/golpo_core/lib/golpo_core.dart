@@ -7,6 +7,7 @@ export 'library/availability/library_availability.dart';
 export 'library/backup/backup_exporter.dart';
 export 'library/backup/backup_section.dart';
 export 'library/backup/zip_stream_writer.dart';
+export 'library/bind/library_binder.dart';
 export 'library/book_launcher.dart';
 export 'library/chapters/chapter_reader.dart';
 export 'library/cover_reencoder.dart';

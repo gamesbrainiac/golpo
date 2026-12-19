@@ -2,6 +2,8 @@
 /// and the `playback_bookmarks` table (version 2).
 library;
 
+import 'package:drift/drift.dart' show TableUpdate, Variable;
+
 import '../../library/backup/backup_section.dart';
 import '../../library/db/library_database.dart';
 import '../../library/db/library_feature.dart';
@@ -62,6 +64,24 @@ LibraryFeature playbackLibraryFeature({LibraryDatabase Function()? database}) =>
       id: playbackFeatureId,
       tables: const ['playback_settings', bookmarksTable],
       bookTables: const {bookmarksTable: 'book_id'},
+      onTimelineMoved: (db, move) async {
+        await db.customUpdate(
+          'UPDATE $bookmarksTable SET book_id = ?1, '
+          'position_ms = position_ms + ?2 WHERE book_id = ?3 '
+          'AND position_ms >= ?4 AND (?5 IS NULL OR position_ms < ?5)',
+          variables: [
+            Variable.withString(move.toBookId),
+            Variable.withInt(move.offsetMs),
+            Variable.withString(move.fromBookId),
+            Variable.withInt(move.fromStartMs),
+            move.fromEndMs == null
+                ? const Variable<int>(null)
+                : Variable.withInt(move.fromEndMs!),
+          ],
+          updates: const {},
+        );
+        db.notifyUpdates({const TableUpdate(bookmarksTable)});
+      },
       steps: [
         LibraryMigrationStep(
           toVersion: 1,

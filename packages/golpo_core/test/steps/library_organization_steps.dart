@@ -3,6 +3,7 @@
 /// implements it.
 library;
 
+import 'library_bind_steps.dart';
 import 'library_delete_steps.dart';
 import 'library_edit_steps.dart';
 import 'library_folder_steps.dart';
@@ -18,23 +19,13 @@ void _pending(StepRegistry registry, String text) {
 
 /// Registers the steps of `features/library-organization` tagged `@domain`.
 void registerLibraryOrganizationSteps(StepRegistry registry) {
+  registerLibraryBindSteps(registry);
   registerLibraryFolderSteps(registry);
   registerLibraryDeleteSteps(registry);
   registerLibraryEditSteps(registry);
   registerLibrarySearchSteps(registry);
   registerLibrarySortSteps(registry);
   for (final text in [
-    'the user binds the books {string}, {string} and {string}',
-    'the current level lists {int} book',
-    'the bound book has the parts {string}, {string} and {string} in order',
-    'the current level has the books {string} and {string}',
-    'binding the books {string} and {string} starts',
-    'the user is asked for a title',
-    'the proposed title is {string}',
-    'a bound book {string} made of the books {string} and {string} with their own metadata',
-    'the user unbinds the book {string}',
-    'the current level lists the separate books {string} and {string}',
-    'each part keeps its own metadata',
     'the library holds the book {string} whose files take {int} bytes',
     'the user opens the details of {string}',
     'the size of {string} is shown as {string}',

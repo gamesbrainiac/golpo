@@ -26,7 +26,23 @@ LibrarySortPreference _preference(LibraryWorld w) =>
 
 Future<void> _addBook(LibraryWorld w, String title, [String? author]) async {
   w.memo['book:$title'] = (await w.repo.createBook(
-    NewBook(title: title, author: author),
+    NewBook(
+      title: title,
+      author: author,
+      // One linked file, so the book can also be bound (LIB-306).
+      files: [
+        NewBookFile(
+          relativePath: '$title.mp3',
+          durationMs: 1000,
+          link: LinkedLocation(
+            documentUri: 'content://docs/$title.mp3',
+            grantUri: 'content://docs/$title.mp3',
+            displayName: '$title.mp3',
+            modifiedAt: DateTime.fromMillisecondsSinceEpoch(1000),
+          ),
+        ),
+      ],
+    ),
   )).id;
 }
 

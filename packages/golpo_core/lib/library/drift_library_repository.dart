@@ -722,6 +722,11 @@ class DriftLibraryRepository implements LibraryRepository {
       "DELETE FROM settings WHERE key LIKE 'book.%.edited' AND "
       'substr(key, 6, length(key) - 12) NOT IN (SELECT id FROM items)',
     );
+    // The unbind memory of the bound books that went (see `LibraryBinder`).
+    await _db.customStatement(
+      "DELETE FROM settings WHERE key LIKE 'book.%.bound' AND "
+      'substr(key, 6, length(key) - 11) NOT IN (SELECT id FROM items)',
+    );
     await _step('item-deleted');
     await _closeUp(row.parentId);
   });

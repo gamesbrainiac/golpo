@@ -69,6 +69,34 @@ typedef BookDeletedHook = Future<void> Function(
   String bookId,
 );
 
+/// Part of a book's timeline that moves to another book (bind and unbind):
+/// rows of [fromBookId] whose position is in `[fromStartMs, fromEndMs)`
+/// (open-ended when [fromEndMs] is null) now belong to [toBookId] at their
+/// old position plus [offsetMs].
+final class TimelineMove {
+  const TimelineMove({
+    required this.fromBookId,
+    required this.toBookId,
+    required this.fromStartMs,
+    required this.fromEndMs,
+    required this.offsetMs,
+  });
+
+  final String fromBookId;
+  final String toBookId;
+  final int fromStartMs;
+  final int? fromEndMs;
+  final int offsetMs;
+}
+
+/// Runs inside the bind or unbind transaction, after the receiving book
+/// exists and before the giving book is removed. Throwing cancels the whole
+/// change.
+typedef TimelineMovedHook = Future<void> Function(
+  LibraryDatabase db,
+  TimelineMove move,
+);
+
 final _featureId = RegExp(r'^[a-z][a-z0-9]*(_[a-z0-9]+)*$');
 final _tableSuffix = RegExp(r'^[a-z0-9]+(_[a-z0-9]+)*$');
 
@@ -81,6 +109,7 @@ final class LibraryFeature {
     this.tables = const [],
     this.bookTables = const {},
     this.onBookDeleted,
+    this.onTimelineMoved,
     this.backupSections = const [],
   });
 
@@ -105,6 +134,10 @@ final class LibraryFeature {
 
   /// Optional explicit cleanup for data without a foreign key.
   final BookDeletedHook? onBookDeleted;
+
+  /// Optional: moves the feature's per-position rows (bookmarks) when books
+  /// are bound or unbound, so no row is lost with the removed book.
+  final TimelineMovedHook? onTimelineMoved;
 
   /// Optional sections added to the backup (ids are checked at registration).
   final List<BackupSection> backupSections;
@@ -258,6 +291,15 @@ final class LibraryFeatureRegistry {
       final hook = feature.onBookDeleted;
       if (hook == null || _disabled.contains(feature.id)) continue;
       await hook(db, bookId);
+    }
+  }
+
+  /// Runs the timeline hooks of the enabled features for [move].
+  Future<void> runTimelineMoved(LibraryDatabase db, TimelineMove move) async {
+    for (final feature in _features.values) {
+      final hook = feature.onTimelineMoved;
+      if (hook == null || _disabled.contains(feature.id)) continue;
+      await hook(db, move);
     }
   }
 
