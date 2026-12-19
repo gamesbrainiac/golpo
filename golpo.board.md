@@ -378,6 +378,9 @@ agents:
   ply-402: { model: sonnet, role: builder }
   ply-404: { model: sonnet, role: builder }
   lib-315: { model: sonnet, role: builder }
+  srd-101: { model: sonnet, role: builder }
+  ply-506: { model: haiku, role: builder }
+  ply-403: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3731,17 +3734,26 @@ Log:
 - 2026-12-19T19:13:46Z ply-402: done
 
 ### PLY-403 Add end-of-chapter mode that follows speed changes
-status: backlog
+status: done
+agent: ply-403
 depends: PLY-402, PLY-107
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-19T20:30:10Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (end-of-chapter scenarios green)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags sleep-timer` passes (end-of-chapter scenarios green)
+- [x] `make check` passes
+
+Log:
+- 2026-12-19T20:04:37Z ply-403: claimed
+- 2026-12-19T20:30:09Z ply-403: checked acceptance item 1
+- 2026-12-19T20:30:09Z ply-403: checked acceptance item 2
+- 2026-12-19T20:30:10Z ply-403: end-of-chapter mode done: startEndOfChapter, targetEnd in state/JSON, 2 scenarios green
+- 2026-12-19T20:30:10Z ply-403: done
 
 ### PLY-404 Add fade-out over the last 30 seconds and the settings toggle
 status: done
@@ -4003,17 +4015,23 @@ Log:
 - 2026-12-19T18:53:04Z ply-505: done
 
 ### PLY-506 Add plain-text export through the share sheet
-status: backlog
+status: doing
+agent: ply-506
+lease: 2026-12-19T20:49:36Z
 depends: PLY-504
 group: add-playback
 priority: low
 tags: model:haiku, bookmarks
+updated: 2026-12-19T20:04:36Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.6. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags bookmarks` passes (export scenarios green and exported text matches a fixture)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T20:04:36Z ply-506: claimed
 
 ### PLY-507 Build the automatic bookmark switches (on play, on long skip) in the playback settings
 status: backlog
@@ -7485,17 +7503,24 @@ Acceptance:
 ## add-search-and-downloads
 
 ### SRD-101 Write `features/unified-search/*.feature` for every unified-search spec scenario (tagged @unified-search) with failing step definitions and fake plugin fixtures in `packages/golpo_core/test/fixtures/fake_plugins/`, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: srd-101
+lease: 2026-12-19T20:53:13Z
 depends: FND-208, PLG-411
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-19T20:08:13Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` shows the new scenarios red and `make trace` reports unified-search covered
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T20:04:36Z srd-101: claimed
+- 2026-12-19T20:08:13Z srd-101: heartbeat
 
 ### SRD-102 Define `SearchSource`, `SourceState`, `SearchState`, `CancelToken` and `SearchResultVm` with badge mapping and spoken labels in `packages/golpo_core/lib/src/search/`
 status: backlog
