@@ -54,7 +54,7 @@
 ## 4. Sleep timer
 
 - [x] 4.1 Write `features/sleep-timer/*.feature` for every sleep-timer scenario (tag @sleep-timer) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green (verify: `make check` shows new scenarios red and traceability complete; model: sonnet; depends: 1.1)
-- [ ] 4.2 Implement `SleepTimer` in core with presets, custom duration, validation and real-time counting while playing (verify: `cd packages/golpo_core && dart test --tags sleep-timer` passes (preset, custom and pause scenarios green); model: sonnet; depends: 4.1, 1.4)
+- [x] 4.2 Implement `SleepTimer` in core with presets, custom duration, validation and real-time counting while playing (verify: `cd packages/golpo_core && dart test --tags sleep-timer` passes (preset, custom and pause scenarios green); model: sonnet; depends: 4.1, 1.4)
 - [ ] 4.3 Add end-of-chapter mode that follows speed changes (verify: `cd packages/golpo_core && dart test --tags sleep-timer` passes (end-of-chapter scenarios green); model: sonnet; depends: 4.2, 1.7)
 - [ ] 4.4 Add fade-out over the last 30 seconds and the settings toggle (verify: `cd packages/golpo_core && dart test --tags sleep-timer` passes (fade scenarios green with the fake clock); model: sonnet; depends: 4.2)
 - [ ] 4.5 Add shake and tap extension with the post-expiry resume window (on iOS only while the app still runs) (verify: `cd packages/golpo_core && dart test --tags sleep-timer` passes (extension scenarios green with a fake shake source); model: sonnet; depends: 4.4)
