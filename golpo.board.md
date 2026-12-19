@@ -7225,25 +7225,28 @@ Log:
 - 2026-12-18T22:41:42Z plg-616: done
 
 ### PLG-617 Add the sign-in domain line and the strong unverified-account warning to the consent sheet, and build the accessible warning sheet shown before each unverified sign-in
-status: doing
+status: done
 agent: plg-617
-lease: 2026-12-19T16:11:55Z
 depends: PLG-608, PLG-421
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-19T15:26:55Z
+updated: 2026-12-19T15:43:28Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/plugins/account_warning_test.dart passes with goldens, semantics, 44 pt targets and 200% text scale
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/plugins/account_warning_test.dart passes with goldens, semantics, 44 pt targets and 200% text scale
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T15:16:42Z plg-617: claimed
 - 2026-12-19T15:18:00Z plg-617: heartbeat
 - 2026-12-19T15:26:55Z plg-617: heartbeat
+- 2026-12-19T15:43:28Z plg-617: checked acceptance item 1
+- 2026-12-19T15:43:28Z plg-617: checked acceptance item 2
+- 2026-12-19T15:43:28Z plg-617: account warning test, step and tag removal; sheets pre-existed
+- 2026-12-19T15:43:28Z plg-617: done
 
 ### PLG-618 Show the credit-balance alert and the suspended status with its reason on the plugin list and detail screens
 status: done
