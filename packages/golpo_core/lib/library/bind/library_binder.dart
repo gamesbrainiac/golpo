@@ -556,7 +556,7 @@ class LibraryBinder {
     for (final s in siblings) {
       if (s == bookId) {
         order.addAll(created);
-      } else {
+      } else if (!created.contains(s)) {
         order.add(s);
       }
     }

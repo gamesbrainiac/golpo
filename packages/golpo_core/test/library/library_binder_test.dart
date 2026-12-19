@@ -260,9 +260,11 @@ void main() {
       );
       final bound = (await binder.bind([a.id, b.id], title: 'Saga')).book!;
       expect(await titles(), ['X', 'Saga']);
+      final y = await add('Y');
       final r = await binder.unbind(bound.id);
       expect(r.isDone, isTrue);
-      expect(await titles(), ['X', 'Part A', 'Part B']);
+      expect(y.sortOrder, 2);
+      expect(await titles(), ['X', 'Part A', 'Part B', 'Y']);
       expect([for (final bk in r.books) bk.id], [a.id, b.id]);
       expect(r.books[0].author, 'Ann');
       expect(r.books[0].coverPath, 'Covers/a.jpg');
