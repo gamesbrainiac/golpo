@@ -2338,12 +2338,12 @@ Log:
 ### LIB-218 Add the Android watched-folder chooser in Settings with persisted access, the revoked-access state and accessible labels
 status: doing
 agent: lib-218
-lease: 2026-12-19T19:03:10Z
+lease: 2026-12-19T19:15:31Z
 depends: LIB-214
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-19T18:18:10Z
+updated: 2026-12-19T18:30:31Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.18. Model tier: sonnet.
 
@@ -2354,6 +2354,7 @@ Acceptance:
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: use the documents channel of LIB-219 for the tree grant and the revoked-access check; the watched-folder tree grant counts against the grant budget of LIB-226
 - 2026-12-19T18:18:10Z lib-218: claimed
+- 2026-12-19T18:30:31Z lib-218: heartbeat
 
 ### LIB-301 Write `features/library-organization/*.feature` for the requirements from "Library list of books and folders" to "Filter by listening status" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -3940,23 +3941,28 @@ Log:
 - 2026-12-19T18:08:17Z ply-504: done
 
 ### PLY-505 Add note editing, delete with 5 second undo and cascade on book deletion
-status: doing
+status: done
 agent: ply-505
-lease: 2026-12-19T19:03:10Z
 depends: PLY-504, LIB-312
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
-updated: 2026-12-19T18:18:10Z
+updated: 2026-12-19T18:53:04Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags bookmarks` passes (edit and delete scenarios green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags bookmarks` passes (edit and delete scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T18:18:10Z ply-505: claimed
+- 2026-12-19T18:31:53Z ply-505: heartbeat
+- 2026-12-19T18:45:53Z ply-505: heartbeat
+- 2026-12-19T18:53:03Z ply-505: checked acceptance item 1
+- 2026-12-19T18:53:03Z ply-505: checked acceptance item 2
+- 2026-12-19T18:53:04Z ply-505: note edit, delete with 5s undo; cascade already covered by domain scenario
+- 2026-12-19T18:53:04Z ply-505: done
 
 ### PLY-506 Add plain-text export through the share sheet
 status: backlog
