@@ -96,6 +96,7 @@ export 'playback/playback_state.dart';
 export 'playback/playback_store.dart';
 export 'playback/position_saver.dart';
 export 'playback/skip_interval.dart';
+export 'playback/sleep_timer.dart';
 export 'playback/smart_rewind_policy.dart';
 export 'playback/store/drift_bookmark_store.dart';
 export 'playback/store/drift_playback_settings_store.dart';

@@ -3,7 +3,28 @@
 /// implements it.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
+import 'playback_world.dart';
 import 'registry.dart';
+
+/// The scenario's timer, on the playback world's engine and clock.
+SleepTimer _timer(ScenarioContext ctx) {
+  final world = PlaybackWorld.of(ctx)..ensureBook();
+  return (ctx.state['sleepTimer'] ??= SleepTimer(
+        engine: world.engine,
+        clock: world.clock,
+      ))
+      as SleepTimer;
+}
+
+/// A ten hour book, so the end of the book never races the timer.
+PlaybackWorld _longBook(ScenarioContext ctx) {
+  final world = PlaybackWorld.of(ctx);
+  if (world.maybeEngine == null) world.defineBook(const [Duration(hours: 10)]);
+  return world;
+}
 
 Never _pending(String step) => throw UnimplementedError(step);
 
@@ -12,21 +33,33 @@ void registerSleepTimerSteps(StepRegistry registry) {
   registry
     ..define(
       'the user picks {int} minutes',
-      (ctx, args) => _pending('the user picks {int} minutes'),
+      (ctx, args) => _timer(ctx).startPreset(args[0]! as int),
     )
-    ..define(
-      'a {int} minute countdown starts',
-      (ctx, args) => _pending('a {int} minute countdown starts'),
-    )
-    ..define(
-      'the user enters {int} minutes',
-      (ctx, args) => _pending('the user enters {int} minutes'),
-    )
-    ..define(
-      'the value is rejected with a message and no timer starts',
-      (ctx, args) =>
-          _pending('the value is rejected with a message and no timer starts'),
-    )
+    ..define('a {int} minute countdown starts', (ctx, args) {
+      final minutes = args[0]! as int;
+      final state = _timer(ctx).state;
+      expect(state.status, SleepTimerStatus.running);
+      expect(state.total, Duration(minutes: minutes));
+      expect(state.remaining, Duration(minutes: minutes));
+    })
+    ..define('the user enters {int} minutes', (ctx, args) {
+      final t = _timer(ctx);
+      try {
+        t.startCustom(args[0]! as int);
+        ctx.state['sleepError'] = null;
+      } on SleepTimerException catch (e) {
+        ctx.state['sleepError'] = e;
+      }
+    })
+    ..define('the value is rejected with a message and no timer starts', (
+      ctx,
+      args,
+    ) {
+      final error = ctx.state['sleepError'] as SleepTimerException?;
+      expect(error, isNotNull);
+      expect(error!.message, isNotEmpty);
+      expect(_timer(ctx).state.status, SleepTimerStatus.idle);
+    })
     ..define(
       'end of chapter is selected and {int} minutes remain in the chapter',
       (ctx, args) => _pending(
@@ -51,27 +84,43 @@ void registerSleepTimerSteps(StepRegistry registry) {
       'playback still stops at the chapter end',
       (ctx, args) => _pending('playback still stops at the chapter end'),
     )
-    ..define(
-      'a timer with {int} minutes left',
-      (ctx, args) => _pending('a timer with {int} minutes left'),
-    )
-    ..define(
-      'the user pauses for {int} minutes and resumes',
-      (ctx, args) => _pending('the user pauses for {int} minutes and resumes'),
-    )
-    ..define(
-      '{int} minutes remain',
-      (ctx, args) => _pending('{int} minutes remain'),
-    )
-    ..define(
-      'a {int} minute timer and speed {double}x',
-      (ctx, args) => _pending('a {int} minute timer and speed {double}x'),
-    )
-    ..define(
-      '{int} minutes of real time pass while playing',
-      (ctx, args) => _pending('{int} minutes of real time pass while playing'),
-    )
-    ..define('the timer fires', (ctx, args) => _pending('the timer fires'))
+    ..define('a timer with {int} minutes left', (ctx, args) async {
+      final world = _longBook(ctx);
+      await world.play();
+      _timer(ctx).startCustom(args[0]! as int);
+    })
+    ..define('the user pauses for {int} minutes and resumes', (
+      ctx,
+      args,
+    ) async {
+      final world = PlaybackWorld.of(ctx);
+      await world.pause();
+      await world.advance(Duration(minutes: args[0]! as int));
+      await world.play();
+    })
+    ..define('{int} minutes remain', (ctx, args) {
+      expect(_timer(ctx).remaining, Duration(minutes: args[0]! as int));
+    })
+    ..define('a {int} minute timer and speed {double}x', (ctx, args) async {
+      final world = _longBook(ctx);
+      await world.play();
+      await world.engine.setSpeed(args[1]! as double);
+      await world.advance(Duration.zero);
+      expect(world.state.speed, args[1]);
+      _timer(ctx).startCustom(args[0]! as int);
+    })
+    ..define('{int} minutes of real time pass while playing', (
+      ctx,
+      args,
+    ) async {
+      final world = PlaybackWorld.of(ctx);
+      expect(world.state.status, PlaybackStatus.playing);
+      await world.advance(Duration(minutes: args[0]! as int));
+    })
+    ..define('the timer fires', (ctx, args) {
+      expect(_timer(ctx).state.status, SleepTimerStatus.expired);
+      expect(PlaybackWorld.of(ctx).state.status, PlaybackStatus.paused);
+    })
     ..define(
       'a timer with {int} seconds left',
       (ctx, args) => _pending('a timer with {int} seconds left'),
