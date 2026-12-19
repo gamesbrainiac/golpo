@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/plugin_ui_harness.dart';
+
 /// Usage: the plugin does not use secure storage
 Future<void> thePluginDoesNotUseSecureStorage(WidgetTester tester) async {
-  throw UnimplementedError(
-    'Step not implemented: the plugin does not use secure storage',
-  );
+  pluginScenario.consent.secureStorage = false;
 }

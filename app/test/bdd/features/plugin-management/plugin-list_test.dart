@@ -29,7 +29,7 @@ void main() {
         'Flaky Search',
         'Paused after repeated errors',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Texts capability chip''', (tester) async {
       await aScreenReaderIsOn(tester);
       await thePluginDeclaresTheCapability(tester, 'Gutenberg', 'texts');
@@ -45,6 +45,6 @@ void main() {
         'Add plugin',
         'Restore built-in plugins',
       );
-    }, tags: ['wip']);
+    });
   });
 }

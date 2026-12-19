@@ -21,13 +21,13 @@ void main() {
       await thePluginIsFirstpartyAndEnabled(tester, 'Mock Store');
       await aScreenReaderFocusesThePluginRowOf(tester, 'Mock Store');
       await itAnnouncesThePluginNameTrustLevelAndEnabledStateTogether(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Toggle is accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await thePluginIsEnabled(tester, 'Mock Store');
       await aScreenReaderFocusesTheToggleOf(tester, 'Mock Store');
       await itReads(tester, 'Mock Store, on');
       await theToggleIsASwitchWithAPtTarget(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

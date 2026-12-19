@@ -38,7 +38,7 @@ void main() {
         '120',
         '7',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Account card offline''', (tester) async {
       await theAccountPluginHasLastKnownAccountValues(tester, 'Mock Store');
       await theDeviceIsOffline(tester);
@@ -46,19 +46,19 @@ void main() {
       await theAccountCardShowsTheLastKnownValuesLabelledWithWhenTheyWereUpdated(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Settings rows edit values''', (tester) async {
       await thePluginHasAnEnumSetting(tester, 'Mock Store', 'region');
       await theUserChangesTheSettingTo(tester, 'region', 'uk');
       await theSettingIsSavedAs(tester, 'region', 'uk');
       await theNextPluginCallReadsForTheSetting(tester, 'uk', 'region');
-    }, tags: ['wip']);
+    });
     testWidgets('''Detail screen is accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await aScreenReaderTraversesTheDetailScreenOf(tester, 'Mock Store');
       await eachSectionHasAHeading(tester);
       await eachSettingsRowAnnouncesItsLabelAndValue(tester);
       await isAnnouncedAsAButtonWithAPtTarget(tester, 'Remove Mock Store', 44);
-    }, tags: ['wip']);
+    });
   });
 }

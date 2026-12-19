@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo_core/golpo_core.dart';
+
+import '../support/plugin_ui_harness.dart';
 
 /// Usage: the plugin {'Gutenberg'} declares the capability {'texts'}
 Future<void> thePluginDeclaresTheCapability(
@@ -6,7 +9,8 @@ Future<void> thePluginDeclaresTheCapability(
   String param1,
   String param2,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the plugin "Gutenberg" declares the capability "texts"',
-  );
+  pluginScenario
+      .plugin(param1)
+      .capabilities
+      .add(PluginCapability.values.firstWhere((c) => c.wireName == param2));
 }

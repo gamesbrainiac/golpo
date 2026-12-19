@@ -32,7 +32,7 @@ void main() {
         'Unverified plugin — Golpo cannot confirm who made this',
       );
       await installIsDisabledUntilTheUserTicks(tester, 'I understand the risk');
-    }, tags: ['wip']);
+    });
     testWidgets('''Consent lists what the plugin can access''', (tester) async {
       await aPluginDeclaringTheCapabilitiesAnd(tester, 'search', 'account');
       await thePluginDeclaresTheNetworkDomainsAnd(
@@ -51,7 +51,7 @@ void main() {
       await itLists(tester, 'cdn.mockstore.test');
       await itLists(tester, 'Signs in at login.mockstore.test');
       await itLists(tester, 'Stores sign-in tokens securely on this device');
-    }, tags: ['wip']);
+    });
     testWidgets('''Consent lists the texts capability''', (tester) async {
       await aPluginDeclaringTheCapabilities(tester, 'texts');
       await thePluginDeclaresTheNetworkDomains(tester, 'www.gutenberg.org');
@@ -91,6 +91,6 @@ void main() {
       await itReflowsWithoutTruncatingDomainsOrCapabilityLines(tester);
       await theButtonTapTargetIsAtLeastPoints(tester, 'Install', 44);
       await theButtonTapTargetIsAtLeastPoints(tester, 'Cancel', 44);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -24,7 +24,7 @@ void main() {
       );
       await theHostDownloadsAndValidatesThePackage(tester);
       await theInstallConsentScreenIsShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Sideload entry points hidden''', (tester) async {
       await appStoresafeModeIsOn(tester);
       await theUserOpens(tester, 'Add plugin');
@@ -33,6 +33,6 @@ void main() {
         'Restore built-in plugins',
       );
       await noLinkQrOrFileOptionIsShown(tester);
-    }, tags: ['wip']);
+    });
   });
 }
