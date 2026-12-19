@@ -52,6 +52,8 @@ export interface Sample {
   readonly expectation: Expectation | undefined;
   /** Where the sample lies: the directory its relative paths are read from. */
   readonly dir: string;
+  /** The folder the sample's module sits in for the compiler: the folder of an included code file, so its relative imports resolve, else `dir`. */
+  readonly moduleDir: string;
 }
 
 export interface PageSamples {
@@ -264,6 +266,7 @@ export function extractPage(page: string, lines: readonly SourceLine[], layout: 
       fixtures,
       expectation,
       dir,
+      moduleDir: fence.codeDir ?? dir,
     });
   });
 

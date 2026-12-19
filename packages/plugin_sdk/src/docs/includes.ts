@@ -12,6 +12,8 @@ export interface SourceLine {
   readonly abs: string;
   /** 1-based line number in that file. */
   readonly line: number;
+  /** Only on the opening fence of an included code file: the folder of that file, where its relative imports resolve. */
+  readonly codeDir?: string;
 }
 
 /** A Markdown file being expanded: a page, or a Markdown file included by a page. */
@@ -112,5 +114,5 @@ function codeLines(content: string, target: string, label: string, from: SourceF
   const lang = /^[a-z0-9]+$/.test(ext) ? ext : 'text';
   const at = { label: from.label, abs: from.abs, line };
   const body = splitLines(content).map((text, index) => ({ text, label, abs: target, line: index + 1 }));
-  return [{ text: `${fence}${lang}${marks === undefined ? '' : ` ${marks}`}`, ...at }, ...body, { text: fence, ...at }];
+  return [{ text: `${fence}${lang}${marks === undefined ? '' : ` ${marks}`}`, ...at, codeDir: dirname(target) }, ...body, { text: fence, ...at }];
 }

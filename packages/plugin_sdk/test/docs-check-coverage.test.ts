@@ -21,6 +21,7 @@ afterEach(() => {
 function copyOfDocs(): string {
   cpSync(join(realRepo, 'docs/plugins'), join(scratch, 'docs/plugins'), { recursive: true });
   symlinkSync(join(realRepo, 'packages'), join(scratch, 'packages'));
+  symlinkSync(join(realRepo, 'plugins'), join(scratch, 'plugins')); // the texts guide includes the Gutenberg plugin's source
   return join(scratch, 'docs/plugins');
 }
 

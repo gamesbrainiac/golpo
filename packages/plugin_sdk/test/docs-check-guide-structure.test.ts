@@ -7,6 +7,7 @@ import {
   GUIDES,
   REQUIRED_SECTIONS,
   checkGuideStructure,
+  includesSourceOf,
   missingSections,
   runCheckGuideStructureCli,
   sectionTitles,
@@ -83,6 +84,16 @@ describe('the capability guide structure check', () => {
     expect(checkGuideStructure(layout).checked).toEqual(['guides/search.md', 'guides/source.md']);
     expect(checkGuideStructure(layout, ['guides/search']).problems).toEqual([]);
     expect(checkGuideStructure(layout, ['guides/source.md']).problems).toHaveLength(6);
+  });
+
+  it('requires the texts guide to include the Gutenberg plugin source by path (REF-710)', () => {
+    const include = '<!-- include: ../../../plugins/org.golpo.gutenberg/src/index.ts typecheck -->';
+    const withInclude = `${GOOD}\n${include}\n`;
+    expect(checkGuideStructure(layoutFor(docsWith({ texts: withInclude }))).problems).toEqual([]);
+    const copied = checkGuideStructure(layoutFor(docsWith({ texts: GOOD }))).problems;
+    expect(copied).toEqual(['guides/texts.md: the worked example does not include the source of plugins/org.golpo.gutenberg (an "<!-- include: ... plugins/org.golpo.gutenberg/src/... -->" line)']);
+    const fenced = `${GOOD}\n\`\`\`text\n${include}\n\`\`\`\n`;
+    expect(includesSourceOf(fenced, 'plugins/org.golpo.gutenberg/src/')).toBe(false);
   });
 
   it('has an entry that exits 0, 1 or 2', () => {

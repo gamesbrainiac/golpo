@@ -69,7 +69,7 @@ export function sampleText(sample: Sample): { text: string; offset: number } {
   return { text: `${pre}\n${sample.code}`, offset: pre.split('\n').length };
 }
 
-const virtualName = (sample: Sample, n: number): string => join(sample.dir, `.golpo-sample-${n}.${sample.lang}`);
+const virtualName = (sample: Sample, n: number): string => join(sample.moduleDir, `.golpo-sample-${n}.${sample.lang}`);
 
 /**
  * Compiles `samples` (each in its own file) and returns the compiler errors of each sample, in line order.

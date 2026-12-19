@@ -29,6 +29,29 @@ export const REQUIRED_SECTIONS: readonly RequiredSection[] = [
   { name: 'common mistakes', pattern: /^common mistakes/i },
 ];
 
+/**
+ * The guides whose worked example is a first-party plugin's source, included by path (spec: "Texts guide", scenario
+ * "Gutenberg is the example"). The guide must have an include directive for a file under that plugin's `src/`.
+ */
+export const INCLUDED_SOURCES: Readonly<Record<string, string>> = { texts: 'plugins/org.golpo.gutenberg/src/' };
+
+/** Whether `source` has an include directive (a line of its own, outside code fences) whose path holds `folder`. */
+export function includesSourceOf(source: string, folder: string): boolean {
+  let fence: string | undefined;
+  for (const raw of source.split('\n')) {
+    const mark = /^\s*(`{3,}|~{3,})/.exec(raw)?.[1];
+    if (mark !== undefined) {
+      if (fence === undefined) fence = mark;
+      else if (mark.startsWith(fence[0] ?? '') && mark.length >= fence.length) fence = undefined;
+      continue;
+    }
+    if (fence !== undefined) continue;
+    const path = /^<!--\s*include:\s*(\S+?)(?:\s.*)?-->$/.exec(raw.trim())?.[1];
+    if (path !== undefined && path.replace(/\\/g, '/').includes(folder)) return true;
+  }
+  return false;
+}
+
 export const guidePage = (name: string): string => `guides/${name}.md`;
 
 /** The text of the level-two headings of a page, outside code fences. */
@@ -73,8 +96,13 @@ export function checkGuideStructure(layout: Layout, only: readonly string[] = []
     const file = join(layout.docsDir, page);
     if (!existsSync(file)) continue;
     checked.push(page);
-    for (const section of missingSections(readFileSync(file, 'utf8'))) {
+    const source = readFileSync(file, 'utf8');
+    for (const section of missingSections(source)) {
       problems.push(`${page}: no "${section}" section (a "##" heading that starts with "${section}")`);
+    }
+    const folder = INCLUDED_SOURCES[name];
+    if (folder !== undefined && !includesSourceOf(source, folder)) {
+      problems.push(`${page}: the worked example does not include the source of ${folder.replace(/\/src\/$/, '')} (an "<!-- include: ... ${folder}... -->" line)`);
     }
   }
   return { checked, problems };

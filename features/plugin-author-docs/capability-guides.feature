@@ -46,13 +46,11 @@ Feature: Capability guides
     When the harness runs the guide's `contentKey` example
     Then the returned descriptor passes the source conformance checks
 
-  @wip @REF-710
   Scenario: Gutenberg is the example
     Given the texts guide
     When the structure check reads the texts guide
     Then its worked example is the source of `plugins/org.golpo.gutenberg`, included from the repository and not copied
 
-  @wip @REF-710
   Scenario: Unsupported format error
     Given the texts guide
     When a reader looks up what to do when a requested format is not offered
