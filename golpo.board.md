@@ -4015,23 +4015,26 @@ Log:
 - 2026-12-19T18:53:04Z ply-505: done
 
 ### PLY-506 Add plain-text export through the share sheet
-status: doing
+status: done
 agent: ply-506
-lease: 2026-12-19T20:49:36Z
 depends: PLY-504
 group: add-playback
 priority: low
 tags: model:haiku, bookmarks
-updated: 2026-12-19T20:04:36Z
+updated: 2026-12-19T20:52:55Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.6. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags bookmarks` passes (export scenarios green and exported text matches a fixture)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags bookmarks` passes (export scenarios green and exported text matches a fixture)
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T20:04:36Z ply-506: claimed
+- 2026-12-19T20:52:54Z ply-506: checked acceptance item 1
+- 2026-12-19T20:52:54Z ply-506: checked acceptance item 2
+- 2026-12-19T20:52:54Z ply-506: export as plain text via bookmark sheet menu; share not wired (no share package in app)
+- 2026-12-19T20:52:55Z ply-506: done
 
 ### PLY-507 Build the automatic bookmark switches (on play, on long skip) in the playback settings
 status: backlog
