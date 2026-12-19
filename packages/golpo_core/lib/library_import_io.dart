@@ -11,3 +11,4 @@ export 'library/import/io/isolate_copy_engine.dart';
 export 'library/linked/io/descriptor_file.dart';
 export 'library/linked/io/fd_linked_document_reader.dart';
 export 'library/linked/io/fd_reader.dart';
+export 'library/watch/io/directory_watched_folder.dart';

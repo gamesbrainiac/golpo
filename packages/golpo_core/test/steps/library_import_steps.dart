@@ -12,14 +12,9 @@ import '../bdd/runner.dart' show findRepoRoot;
 import 'library_import_download_steps.dart';
 import 'library_import_folder_steps.dart';
 import 'library_import_pipeline_steps.dart';
+import 'library_import_watch_steps.dart';
 import 'library_import_zip_steps.dart';
 import 'registry.dart';
-
-void _pending(StepRegistry registry, Pattern pattern, String text) {
-  registry.define(pattern, (ctx, args) {
-    throw UnimplementedError(text);
-  });
-}
 
 /// Copies the audio fixture [fixture] into the scenario's sources as [name],
 /// to be imported with the real tag reader.
@@ -125,67 +120,8 @@ LibraryBook _book(ScenarioContext ctx) {
 void registerLibraryImportSteps(StepRegistry registry) {
   registerLibraryImportPipelineSteps(registry);
 
-  // Watched folder.
-  for (final text in [
-    'the app is not running',
-    'the app launches',
-    'the app is running in the foreground',
-    'the watcher checks the folder',
-    'the app launches again',
-    'the platform is Android',
-    'no watched folder has been chosen',
-    'no folder is scanned',
-    'no error is reported',
-  ]) {
-    _pending(registry, text, text);
-  }
-  _pending(
-    registry,
-    'the file {string} is copied into the watched folder',
-    'the file {string} is copied into the watched folder',
-  );
-  _pending(
-    registry,
-    'a book titled {string} appears in the library',
-    'a book titled {string} appears in the library',
-  );
-  _pending(
-    registry,
-    'the file {string} appears in the watched folder',
-    'the file {string} appears in the watched folder',
-  );
-  _pending(
-    registry,
-    'a book titled {string} appears in the library within {int} seconds',
-    'a book titled {string} appears in the library within {int} seconds',
-  );
-  _pending(
-    registry,
-    'the file {string} in the watched folder is still growing',
-    'the file {string} in the watched folder is still growing',
-  );
-  _pending(
-    registry,
-    'the file {string} is not imported yet',
-    'the file {string} is not imported yet',
-  );
-  _pending(
-    registry,
-    'the file {string} stops growing',
-    'the file {string} stops growing',
-  );
-  _pending(
-    registry,
-    'the file {string} in the watched folder was imported',
-    'the file {string} in the watched folder was imported',
-  );
-  _pending(
-    registry,
-    'the file {string} is no longer in the watched folder or its content '
-        'hash is remembered',
-    'the file {string} is no longer in the watched folder or its content '
-        'hash is remembered',
-  );
+  // Watched folder (LIB-214): library_import_watch_steps.dart.
+  registerLibraryImportWatchSteps(registry);
 
   // Folder import (LIB-207): library_import_folder_steps.dart.
   registerLibraryImportFolderSteps(registry);

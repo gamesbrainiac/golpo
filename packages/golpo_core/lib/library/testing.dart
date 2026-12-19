@@ -6,3 +6,4 @@ library;
 export 'linked/fake_document_access.dart';
 export 'testing/fake_book_launcher.dart';
 export 'testing/fake_linked_document_reader.dart';
+export 'testing/fake_watched_folder.dart';
