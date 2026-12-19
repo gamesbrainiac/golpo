@@ -67,7 +67,7 @@
 - [ ] 3.3 Build Library tab list with paged provider, empty states and folder navigation (verify: `cd app && flutter test test/features/library` passes (widget tests for empty, nested and back navigation pass); model: sonnet; depends: 3.2)
 - [ ] 3.4 Implement folder create, name-conflict check, move, cycle prevention and manual reorder in core (verify: `cd packages/golpo_core && dart test test/library` passes (unit tests pass); model: sonnet; depends: 1.4, 3.1)
 - [ ] 3.5 Add move and reorder UI with drag and non-drag accessible actions (verify: `cd app && flutter test test/features/library` passes (widget and semantics tests pass); model: sonnet; depends: 3.3, 3.4)
-- [ ] 3.6 Implement bind and unbind of books in core (verify: `cd packages/golpo_core && dart test test/library` passes (unit tests for ordering, title default and unbind pass); model: sonnet; depends: 3.4)
+- [x] 3.6 Implement bind and unbind of books in core (verify: `cd packages/golpo_core && dart test test/library` passes (unit tests for ordering, title default and unbind pass); model: sonnet; depends: 3.4)
 - [ ] 3.7 Implement sort queries (title, author, recently played, recently added, manual) with persisted choice (verify: `cd packages/golpo_core && dart test test/library` passes (sort tests and restart test pass); model: sonnet; depends: 1.6, 3.3, 1.5)
 - [x] 3.8 Implement status filters and no-match state (verify: `cd app && flutter test test/features/library` passes (filter widget tests pass); model: sonnet; depends: 3.3)
 - [x] 3.9 Implement library search, diacritic-insensitive, across folders with path display (verify: `cd packages/golpo_core && dart test test/library` passes (search tests incl. diacritics and clear pass); model: sonnet; depends: 3.3, 3.17)

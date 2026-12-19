@@ -2463,17 +2463,22 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-306 Implement bind and unbind of books in core
-status: backlog
+status: done
 depends: LIB-304
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-19T18:58:43Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (unit tests for ordering, title default and unbind pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T18:58:43Z lead: Closed by lead: the agent's claim was refused by the WIP limit (stale PLY-401/LIB-209 were still in doing); merged as 3e39d94c, 62cd24e7, e505397d; agent gate 5 PASS. GAP: bind refuses copied and multi-part books (copiedPart, multiPart), so only linked single-file books bind; app must pass checkAvailability and playingBookIds; unbind memory (settings book.<id>.bound) is not in backups. Owner asked whether to add a follow-up task.
+- 2026-12-19T18:58:43Z lead: moved to done
 
 ### LIB-307 Implement sort queries (title, author, recently played, recently added, manual) with persisted choice
 status: done
