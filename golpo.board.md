@@ -4021,7 +4021,7 @@ depends: PLY-504
 group: add-playback
 priority: low
 tags: model:haiku, bookmarks
-updated: 2026-12-19T20:52:55Z
+updated: 2026-12-19T20:54:31Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.6. Model tier: haiku.
 
@@ -4035,6 +4035,7 @@ Log:
 - 2026-12-19T20:52:54Z ply-506: checked acceptance item 2
 - 2026-12-19T20:52:54Z ply-506: export as plain text via bookmark sheet menu; share not wired (no share package in app)
 - 2026-12-19T20:52:55Z ply-506: done
+- 2026-12-19T20:54:31Z lead: Lead fix after merge: no share package or channel exists in the app, so Export is disabled until BookmarkShare is wired (available=false). Owner to choose the share mechanism; needs a task.
 
 ### PLY-507 Build the automatic bookmark switches (on play, on long skip) in the playback settings
 status: backlog
