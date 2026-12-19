@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/bookmark_sheet.dart';
 import 'package:golpo/features/player/bookmark_text.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
-import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
