@@ -1,0 +1,22 @@
+{
+  "id": "test.search.hanging",
+  "name": "Hanging Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "description": "TEST ONLY: never answers; the host deadline is 15 seconds.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "outcome": "never"
+    }
+  }
+}

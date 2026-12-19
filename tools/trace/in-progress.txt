@@ -20,3 +20,4 @@ add-companion-texts:plugin-gutenberg
 add-playback:audio-output
 add-plugin-runtime:plugin-management
 add-playback:sleep-timer
+add-search-and-downloads:unified-search

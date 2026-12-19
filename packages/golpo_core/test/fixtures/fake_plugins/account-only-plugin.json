@@ -1,0 +1,22 @@
+{
+  "id": "test.account.only",
+  "name": "Ledger Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "account"
+  ],
+  "description": "TEST ONLY: declares only the account capability; must never be searched.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "outcome": "not-declared"
+    }
+  }
+}

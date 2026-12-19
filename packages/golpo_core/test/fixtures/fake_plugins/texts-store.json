@@ -1,0 +1,36 @@
+{
+  "id": "test.texts.gutenberg",
+  "name": "Project Gutenberg",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "texts"
+  ],
+  "description": "TEST ONLY: a texts source answering with one free text.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "latencyMs": 40,
+      "outcome": "results",
+      "textResults": [
+        {
+          "id": "g345",
+          "title": "Dracula",
+          "authors": [
+            "Bram Stoker"
+          ],
+          "formats": [
+            "EPUB",
+            "HTML"
+          ]
+        }
+      ]
+    }
+  }
+}

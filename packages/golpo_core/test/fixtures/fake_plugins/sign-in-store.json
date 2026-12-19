@@ -1,0 +1,28 @@
+{
+  "id": "test.search.signin",
+  "name": "Members Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search",
+    "account"
+  ],
+  "description": "TEST ONLY: rejects search with auth-required until signed in.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "latencyMs": 40,
+      "outcome": "reject",
+      "error": {
+        "code": "auth-required"
+      }
+    },
+    "signInDomain": "members.example.org"
+  }
+}

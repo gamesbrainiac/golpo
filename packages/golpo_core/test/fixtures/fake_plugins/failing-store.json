@@ -1,0 +1,27 @@
+{
+  "id": "test.search.failing",
+  "name": "Failing Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "description": "TEST ONLY: rejects every search with plugin-fault.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "latencyMs": 40,
+      "outcome": "reject",
+      "error": {
+        "code": "plugin-fault",
+        "reason": "internal"
+      }
+    }
+  }
+}

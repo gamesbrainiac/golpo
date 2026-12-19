@@ -1,0 +1,48 @@
+{
+  "id": "test.search.duplicate",
+  "name": "Echo Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "description": "TEST ONLY: returns the same books as fast-store under different item ids, for duplicate hints.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "latencyMs": 40,
+      "outcome": "results",
+      "echoOf": "fast-store",
+      "idPrefix": "echo-",
+      "pages": [
+        {
+          "items": [
+            {
+              "id": "echo-1",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "availability": {
+                "kind": "credits",
+                "amount": 1
+              },
+              "narrators": [
+                "Alex Clarke"
+              ],
+              "durationSeconds": 54000,
+              "coverUrl": "https://covers.example.org/dracula.jpg"
+            }
+          ],
+          "nextPage": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "test.search.paged",
+  "name": "Paged Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "description": "TEST ONLY: three pages of 20 items with nextPage tokens p2, p3 and null.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "latencyMs": 40,
+      "outcome": "results",
+      "pageSize": 20,
+      "pageCount": 3,
+      "tokens": [
+        null,
+        "p2",
+        "p3"
+      ],
+      "itemTemplate": {
+        "idPrefix": "paged-",
+        "title": "Paged book {n}",
+        "author": "Test Author",
+        "availability": {
+          "kind": "free"
+        }
+      }
+    }
+  }
+}

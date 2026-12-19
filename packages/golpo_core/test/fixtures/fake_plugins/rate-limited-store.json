@@ -1,0 +1,27 @@
+{
+  "id": "test.search.limited",
+  "name": "Limited Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "description": "TEST ONLY: rejects with rate-limited and retryAfterSeconds 60.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "latencyMs": 40,
+      "outcome": "reject",
+      "error": {
+        "code": "rate-limited",
+        "retryAfterSeconds": 60
+      }
+    }
+  }
+}

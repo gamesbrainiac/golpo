@@ -1,0 +1,36 @@
+{
+  "id": "test.search.oversized",
+  "name": "Oversized Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "description": "TEST ONLY: returns 500 items in one page.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "latencyMs": 40,
+      "outcome": "results",
+      "pageSize": 500,
+      "pageCount": 1,
+      "tokens": [
+        null
+      ],
+      "itemTemplate": {
+        "idPrefix": "big-",
+        "title": "Big book {n}",
+        "author": "Test Author",
+        "availability": {
+          "kind": "free"
+        }
+      }
+    }
+  }
+}

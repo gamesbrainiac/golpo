@@ -1,0 +1,66 @@
+{
+  "id": "test.search.fast",
+  "name": "Fast Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "description": "TEST ONLY: answers a search at once with three results.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "latencyMs": 40,
+      "outcome": "results",
+      "pages": [
+        {
+          "items": [
+            {
+              "id": "f1",
+              "title": "Dracula",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "availability": {
+                "kind": "owned"
+              },
+              "narrators": [
+                "Alex Clarke"
+              ],
+              "durationSeconds": 54000,
+              "coverUrl": "https://covers.example.org/dracula.jpg"
+            },
+            {
+              "id": "f2",
+              "title": "Carmilla",
+              "authors": [
+                "Sheridan Le Fanu"
+              ],
+              "availability": {
+                "kind": "free"
+              }
+            },
+            {
+              "id": "f3",
+              "title": "The Lair of the White Worm",
+              "authors": [
+                "Bram Stoker"
+              ],
+              "availability": {
+                "kind": "credits",
+                "amount": 1
+              }
+            }
+          ],
+          "nextPage": null
+        }
+      ]
+    }
+  }
+}

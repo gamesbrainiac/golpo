@@ -1,0 +1,38 @@
+{
+  "id": "test.search.invalid",
+  "name": "Invalid Store",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "capabilities": [
+    "search"
+  ],
+  "description": "TEST ONLY: returns only items that fail contract validation.",
+  "permissions": {
+    "network": [
+      "catalogue.example.org",
+      "covers.example.org"
+    ],
+    "secureStorage": false
+  },
+  "fake": {
+    "search": {
+      "latencyMs": 40,
+      "outcome": "results",
+      "pages": [
+        {
+          "items": [
+            {
+              "id": "",
+              "title": 5
+            },
+            {
+              "id": "x",
+              "authors": "nobody"
+            }
+          ],
+          "nextPage": null
+        }
+      ]
+    }
+  }
+}
