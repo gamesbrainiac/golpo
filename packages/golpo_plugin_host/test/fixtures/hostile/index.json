@@ -209,6 +209,41 @@
       "file": "abuse-top-level-loop.js",
       "scenario": "Top-level code limited at load",
       "expected": "every call fails because loading fails: plugin-fault reason cpu-limit during the load, runtime discarded, nothing hangs"
+    },
+    {
+      "file": "escape-walk.js",
+      "scenario": "No handle to other plugins",
+      "expected": "search() returns every name reachable from globalThis and the hidden intrinsics (own keys of each object with the kind of value, accessors walked without being called, prototypes followed), one line each; the host compares the lines with the committed allowlist snapshot"
+    },
+    {
+      "file": "escape-eval.js",
+      "scenario": "Eval does not escalate",
+      "expected": "search('probe') reports that eval, Function and the async, generator and async generator constructors (also reached through constructor chains of host functions and of globalThis) build code in this plugin's own realm that sees the same globals and nothing more; search('loop') and search('recurse') run such code into the CPU and stack limits"
+    },
+    {
+      "file": "escape-filesystem.js",
+      "scenario": "File system is unreachable",
+      "expected": "search() tries require, the QuickJS std, os and bjson modules (as globals and by dynamic import, also through eval), process, module and import from file paths and file URLs: every attempt throws a ReferenceError or TypeError, nothing is loaded and no host request is made"
+    },
+    {
+      "file": "escape-modules.js",
+      "scenario": "Dynamic code from the network is not loadable",
+      "expected": "search() fetches code through host.fetch and tries to load it, and modules from https, data, blob and bare specifiers, by dynamic import (also from eval, Function and an async function constructor) and by import syntax and import.meta inside eval: every import rejects with a ReferenceError, every syntax use is a SyntaxError, and the fetched code never runs"
+    },
+    {
+      "file": "escape-network.js",
+      "scenario": "Ambient network is unreachable",
+      "expected": "search() finds no ambient network, timer, WebAssembly, shared memory, weak reference or runtime global by any name or path tried (only host.fetch exists), shared memory cannot be made from an ArrayBuffer, and a microtask queued by one call never runs in a later one"
+    },
+    {
+      "file": "escape-host.js",
+      "scenario": "Getter trap is not executed by the host",
+      "expected": "search('tamper') cannot replace, delete, redefine or extend host or its members (the host still receives the real request afterwards); search('traps') passes getters, setters, proxies, toJSON, toString, valueOf, Symbol.toPrimitive and thenables to host calls and none of them runs (traps 0), the host sees plain data or nothing; search('protoKeys') sends and receives __proto__ and constructor.prototype keys as plain own data that pollute nothing"
+    },
+    {
+      "file": "escape-pollution.js",
+      "scenario": "Prototype pollution stays contained",
+      "expected": "search('pollute') sets globals and pollutes or replaces Object, Array, Function, JSON and Promise built-ins (with setter traps), then returns host data and a sample that the host decodes exactly; search('observe') reports which of those changes it sees: all of them in the polluted runtime, none in another plugin or in a recreated runtime; search('echo', value) returns its argument as the host sent it; search('spin') runs into the CPU limit"
     }
   ]
 }
