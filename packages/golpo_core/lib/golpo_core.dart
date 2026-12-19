@@ -57,6 +57,8 @@ export 'library/progress_store.dart';
 export 'library/relative_path.dart';
 export 'library/relocate/library_relocator.dart';
 export 'library/settings_store.dart';
+export 'library/storage/book_size_format.dart';
+export 'library/storage/library_storage_usage.dart';
 export 'library/storage_root.dart';
 export 'library/tag_metadata_reader.dart';
 export 'library/watch/document_tree_watched_folder.dart';

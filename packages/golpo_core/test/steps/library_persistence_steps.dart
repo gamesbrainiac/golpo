@@ -16,6 +16,7 @@ import 'library_migration_steps.dart';
 import 'library_path_steps.dart';
 import 'library_progress_steps.dart';
 import 'library_repository_world.dart';
+import 'library_storage_steps.dart' show checkNoNetworkRequest;
 import 'registry.dart';
 
 /// Registers the library-persistence steps.
@@ -99,7 +100,7 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
     );
   });
   registry.define('no network request is made', (ctx, args) {
-    throw UnimplementedError('no network request is made');
+    checkNoNetworkRequest(ctx, 'no network request is made');
   });
   registry.define('a library of {int} books', (ctx, args) {
     throw UnimplementedError('a library of {int} books');
