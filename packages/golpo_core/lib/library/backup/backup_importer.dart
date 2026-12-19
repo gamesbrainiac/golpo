@@ -297,6 +297,10 @@ final class BackupImporter {
     }
     try {
       return await _restore(archive, mode);
+    } on Object catch (e) {
+      // Reading the library or checking files failed before anything was
+      // written (a failure while writing is handled inside `_restore`).
+      return BackupImportFailed('Restoring the library failed: $e');
     } finally {
       await archive.close();
     }
