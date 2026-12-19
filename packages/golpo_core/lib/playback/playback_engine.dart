@@ -8,6 +8,7 @@ import 'audio_backend.dart';
 import 'book_source.dart';
 import 'book_timeline.dart';
 import 'clock.dart';
+import 'play_queue.dart';
 import 'playback_capabilities.dart';
 import 'playback_settings_store.dart';
 import 'playback_speed.dart';
@@ -120,11 +121,13 @@ final class PlaybackEngine {
     required this._source,
     required this._clock,
     PlaybackSettingsStore? settings,
+    PlayQueue? queue,
     this.capabilities = const PlaybackCapabilities(),
     double defaultSpeed = 1.0,
     this.saveInterval = const Duration(seconds: 5),
     this.activateSession,
-  }) : _defaultSpeed = PlaybackSpeed.of(defaultSpeed),
+  }) : queue = queue ?? PlayQueue(),
+       _defaultSpeed = PlaybackSpeed.of(defaultSpeed),
        _defaultKnown = settings == null,
        _boostKnown = settings == null,
        _rewindKnown = settings == null,
@@ -152,6 +155,10 @@ final class PlaybackEngine {
   /// The backend volume while boost is on (before the cap at the backend's
   /// `maxVolume`). The spec names no levels: boost is on or off.
   static const double volumeBoostGain = 2.0;
+
+  /// The explicit play queue; its head starts when a book ends with auto-play
+  /// on, before the folder's next book.
+  final PlayQueue queue;
 
   /// What the platform supports.
   final PlaybackCapabilities capabilities;
@@ -692,6 +699,7 @@ final class PlaybackEngine {
     _pendingDurations.clear();
     _active = _ActiveBook(bookId, book, timeline, gen)
       ..ownSpeed = ownSpeed
+      ..finished = saved.finished
       ..pausedAt = saved.lastPauseAt
       ..rewindPending = saved.lastPauseAt != null;
     _saver.begin(bookId, gen, Duration(milliseconds: saved.positionMs));
@@ -825,8 +833,13 @@ final class PlaybackEngine {
     final a = _activeFor(gen);
     if (a == null) return;
     final status = _state.status;
-    if (status == PlaybackStatus.error || status == PlaybackStatus.completed) {
-      return;
+    if (status == PlaybackStatus.error) return;
+    if (a.finished || status == PlaybackStatus.completed) {
+      // Replay: a finished book starts again from 0:00 and is no longer
+      // finished (the seek clears the flag).
+      await _moveTo(a, Duration.zero, gen);
+      if (_activeFor(gen) == null) return;
+      a.rewindPending = false;
     }
     if (!_backend.status.playing) {
       final active = await _activate();
@@ -1033,6 +1046,12 @@ final class PlaybackEngine {
     SaveTrigger trigger = SaveTrigger.seek,
   }) async {
     if (!rewind && !_backend.status.playing) a.rewindPending = false;
+    if (a.finished) {
+      // Seeking or restarting a finished book un-finishes it (the store
+      // restores the position it had before; the seek then saves the new one).
+      a.finished = false;
+      unawaited(_saver.write((s) => s.markUnfinished(a.bookId)));
+    }
     final target = a.timeline.clampPosition(requested);
     final at = a.timeline.toFilePosition(target);
     _showSeekTarget(a, target);
@@ -1251,7 +1270,40 @@ final class PlaybackEngine {
         _ => SaveTrigger.error,
       };
       unawaited(_saver.stop(a.bookId, a.generation, trigger));
+      if (next.status == PlaybackStatus.completed) {
+        unawaited(_onBookEnded(a));
+      }
     }
+  }
+
+  /// The end of the last file was reached while playing: mark the book
+  /// finished through the store (the library's mark-finished entry point),
+  /// then, with auto-play on, start the queue head, else the book after it in
+  /// the folder's display order. With auto-play off, or no next book, the
+  /// engine stays in `completed`. Judgement call: a queue entry is taken off
+  /// the queue when it starts, and a failed start leaves its error state.
+  Future<void> _onBookEnded(_ActiveBook a) async {
+    final gen = a.generation;
+    a.finished = true;
+    await _saver.write((s) => s.markFinished(a.bookId));
+    if (_disposed || gen != _generation) return;
+    var autoPlay = true;
+    try {
+      autoPlay = await _settings.autoPlayNext();
+    } on Object {
+      // Keep the default (on).
+    }
+    if (!autoPlay || _disposed || gen != _generation) return;
+    String? next;
+    while ((next = queue.takeNext()) == a.bookId) {}
+    try {
+      next ??= await _source.nextBookId(a.bookId);
+    } on Object {
+      return;
+    }
+    if (next == null || _disposed || gen != _generation) return;
+    await load(next);
+    await play();
   }
 
   // Backend events.
@@ -1341,4 +1393,8 @@ final class _ActiveBook {
   /// Whether the next resume rewinds: set by a pause and at load, cleared by
   /// that resume or by a seek while paused.
   bool rewindPending = false;
+
+  /// Whether the book is marked finished (from the store or by reaching the
+  /// end); cleared by a replay or seek.
+  bool finished = false;
 }

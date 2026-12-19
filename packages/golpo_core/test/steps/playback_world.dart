@@ -31,6 +31,14 @@ final class PlaybackWorld {
   /// The scenario's book source.
   final source = FakeBookSource();
 
+  /// The scenario's play queue (given to the engine, so a step can queue a
+  /// book before the engine exists).
+  final queue = PlayQueue();
+
+  /// The book the queue and end-of-book steps play; [bookId] unless a step
+  /// names another.
+  String currentId = bookId;
+
   /// The scenario's persisted playback settings.
   final settings = InMemoryPlaybackSettingsStore();
 
@@ -138,6 +146,7 @@ final class PlaybackWorld {
       source: source,
       clock: clock,
       settings: settings,
+      queue: queue,
       capabilities: PlaybackCapabilities(supportsVolumeBoost: supportsBoost),
       activateSession: session.activate,
     );
@@ -305,7 +314,15 @@ void registerPlaybackTransportSteps(StepRegistry registry) {
       await world.advance(const Duration(seconds: 1));
       expect(world.state.position, at + const Duration(seconds: 1));
     })
-    ..then('playback stops', (ctx, args) => _expectPaused(_w(ctx)))
+    ..then('playback stops', (ctx, args) {
+      // Paused by the user, or stopped at the end of the book.
+      final world = _w(ctx);
+      if (world.state.status == PlaybackStatus.completed) {
+        expect(world.backend.status.playing, isFalse);
+      } else {
+        _expectPaused(world);
+      }
+    })
     ..then('playback stays paused', (ctx, args) async {
       final world = _w(ctx);
       _expectPaused(world);

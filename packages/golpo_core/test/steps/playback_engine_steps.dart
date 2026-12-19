@@ -4,6 +4,7 @@
 library;
 
 import 'playback_error_steps.dart';
+import 'playback_queue_steps.dart';
 import 'playback_skip_steps.dart';
 import 'playback_world.dart';
 import 'registry.dart';
@@ -25,30 +26,8 @@ void registerPlaybackEngineSteps(StepRegistry registry) {
   registerPlaybackPersistenceSteps(registry);
   registerPlaybackErrorSteps(registry);
   registerPlaybackSkipSteps(registry);
+  registerPlaybackQueueSteps(registry);
   for (final text in [
-    // Queue and auto-play next.
-    'a folder with books {int} to {int}',
-    'auto-play is on',
-    'auto-play is off',
-    'book {int} is reaching its end',
-    'book {int} finishes',
-    'book {int} starts from its saved position',
-    'book {string} is queued',
-    'a next book exists in the folder',
-    'the current book finishes',
-    'book {string} starts',
-    'a folder displayed in manual order as books {string}, {string}, {string}',
-    'book {string} finishes',
-    'a book finishes',
-    'no other book starts',
-    'the finished book is the last in its folder',
-    'the queue is empty',
-    // End of book.
-    'playback is within the last chapter',
-    'the end is reached with no next book',
-    'the book is marked finished',
-    'a finished book',
-    'the book is no longer marked finished',
     // Play while downloading.
     'a downloading book whose first file is complete',
     'a downloading book with no complete file',

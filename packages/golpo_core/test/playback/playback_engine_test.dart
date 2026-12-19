@@ -341,6 +341,7 @@ void main() {
 
     test('playback runs to the end, completes and saves the end', () async {
       final rig = Rig();
+      await rig.settings.setAutoPlayNext(on: false);
       await rig.engine.load(_three);
       await rig.engine.seek(_m(30) - _s(2));
       await rig.engine.play();
@@ -348,12 +349,50 @@ void main() {
       expect(rig.state.status, PlaybackStatus.completed);
       expect(rig.state.position, _m(30));
       expect(await rig.storedMs(_three), _m(30).inMilliseconds);
-      await rig.engine.play();
-      expect(rig.state.status, PlaybackStatus.completed);
-      expect(rig.backend.callsNamed('play'), hasLength(1));
+      expect((await rig.store.load(_three))!.finished, isTrue);
       await rig.engine.seek(_m(1));
       expect(rig.state.status, PlaybackStatus.paused);
       expect(rig.state.position, _m(1));
+      expect((await rig.store.load(_three))!.finished, isFalse);
+    });
+
+    test('play after the end replays from 0:00 and clears finished', () async {
+      final rig = Rig();
+      await rig.settings.setAutoPlayNext(on: false);
+      await rig.engine.load(_three);
+      await rig.engine.seek(_m(30) - _s(2));
+      await rig.engine.play();
+      await rig.advance(_s(3));
+      expect(rig.state.status, PlaybackStatus.completed);
+      await rig.engine.play();
+      await pumpEventQueue();
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.state.position, Duration.zero);
+      expect((await rig.store.load(_three))!.finished, isFalse);
+    });
+
+    test('the queue head starts before the next book of the folder', () async {
+      final rig = Rig();
+      rig.engine.queue.add(_two);
+      await rig.engine.load(_three);
+      await rig.engine.seek(_m(30) - _s(2));
+      await rig.engine.play();
+      await rig.advance(_s(3));
+      await pumpEventQueue();
+      expect(rig.state.bookId, _two);
+      expect(rig.state.status, PlaybackStatus.playing);
+      expect(rig.engine.queue.isEmpty, isTrue);
+    });
+
+    test('auto-play follows the folder when the queue is empty', () async {
+      final rig = Rig();
+      await rig.engine.load(_one);
+      await rig.engine.seek(_m(60) - _s(2));
+      await rig.engine.play();
+      await rig.advance(_s(3));
+      await pumpEventQueue();
+      expect(rig.state.bookId, _three);
+      expect((await rig.store.load(_one))!.finished, isTrue);
     });
   });
 

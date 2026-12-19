@@ -78,6 +78,7 @@ export 'playback/output/output_coordinator.dart';
 export 'playback/output/output_loss_controller.dart';
 export 'playback/output/output_route.dart';
 export 'playback/output/remote_transport.dart';
+export 'playback/play_queue.dart';
 export 'playback/playback_book_launcher.dart';
 export 'playback/playback_capabilities.dart';
 export 'playback/playback_engine.dart';
