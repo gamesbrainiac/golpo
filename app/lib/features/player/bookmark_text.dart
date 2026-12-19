@@ -80,3 +80,10 @@ String bookmarkEditLabel(Bookmark bookmark) =>
 /// Tooltip and spoken label of the delete action of a row.
 String bookmarkDeleteLabel(Bookmark bookmark) =>
     'Delete ${bookmarkTitle(bookmark)}';
+
+/// Tooltip and spoken label of the options menu in the sheet header.
+const String bookmarkMenuLabel = 'Bookmark options';
+
+/// The export entry of the options menu: shares the bookmarks as text. It is
+/// disabled when the book has no bookmarks.
+const String bookmarkExportLabel = 'Export bookmarks';

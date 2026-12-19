@@ -70,6 +70,7 @@ export 'playback/audio_session_controller.dart';
 export 'playback/book_source.dart';
 export 'playback/book_timeline.dart';
 export 'playback/bookmark.dart';
+export 'playback/bookmark_export.dart';
 export 'playback/bookmark_service.dart';
 export 'playback/bookmark_store.dart';
 export 'playback/clock.dart';

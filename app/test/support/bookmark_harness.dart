@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/bookmark_note_dialog.dart';
 import 'package:golpo/features/player/bookmark_sheet.dart';
+import 'package:golpo/features/player/bookmark_share.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import 'player_ui_harness.dart';
+import 'shell_harness.dart';
 
 Bookmark? _toTap;
 
@@ -104,5 +106,44 @@ Future<void> editNoteInSheet(
 /// Taps the delete action of [bookmark] in the open sheet.
 Future<void> deleteInSheet(WidgetTester tester, Bookmark bookmark) async {
   await tester.tap(find.byKey(bookmarkDeleteKey(bookmark.id)));
+  await tester.pumpAndSettle();
+}
+
+/// A share that records what a scenario offered, instead of opening the
+/// system share sheet.
+class RecordingBookmarkShare implements BookmarkShare {
+  /// The texts offered, with their subjects, in order.
+  final List<(String text, String? subject)> shared = [];
+
+  @override
+  Future<void> shareText(String text, {String? subject}) async {
+    shared.add((text, subject));
+  }
+}
+
+RecordingBookmarkShare? _share;
+
+/// The share of the running scenario. Reset when the test ends.
+RecordingBookmarkShare get bookmarkShare {
+  if (_share == null) {
+    _share = RecordingBookmarkShare();
+    addTearDown(() => _share = null);
+  }
+  return _share!;
+}
+
+/// Pumps the app with [bookmarkShare] in place of the unwired share, unless
+/// the app is up already.
+Future<void> ensureBookmarkApp(WidgetTester tester) async {
+  if (golpoAppPumped) return;
+  await pumpGolpoApp(
+    tester,
+    overrides: [bookmarkShareProvider.overrideWithValue(bookmarkShare)],
+  );
+}
+
+/// Opens the options menu in the header of the open bookmark sheet.
+Future<void> openBookmarkMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(bookmarkMenuKey));
   await tester.pumpAndSettle();
 }

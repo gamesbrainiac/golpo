@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/player/bookmark_note_dialog.dart';
+import 'package:golpo/features/player/bookmark_share.dart';
 import 'package:golpo/features/player/bookmark_text.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
@@ -9,6 +10,18 @@ import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Key of the options menu in the sheet header, for tests.
+const bookmarkMenuKey = ValueKey('bookmark-menu');
+
+/// Key of the export entry of the options menu, for tests.
+const bookmarkExportKey = ValueKey('bookmark-export');
+
+/// What the options menu of the sheet does when chosen.
+enum BookmarkMenuChoice {
+  /// Shares the bookmarks of the book as a plain text file.
+  export,
+}
 
 /// Key of the bookmark list, for tests.
 const bookmarkListKey = ValueKey('bookmark-list');
@@ -134,6 +147,20 @@ class _BookmarkSheetState extends ConsumerState<BookmarkSheet> {
     announce(bookmarkRestoredNotice);
   }
 
+  /// Shares the bookmarks of the book as text (see [bookmarkExportText]).
+  Future<void> _export(
+    String title,
+    List<Bookmark> bookmarks,
+    BookTimeline? timeline,
+  ) {
+    final text = bookmarkExportText(
+      bookTitle: title,
+      bookmarks: bookmarks,
+      timeline: timeline,
+    );
+    return ref.read(bookmarkShareProvider).shareText(text, subject: title);
+  }
+
   Future<void> _jump(
     BuildContext context,
     PlaybackEngine engine,
@@ -173,6 +200,9 @@ class _BookmarkSheetState extends ConsumerState<BookmarkSheet> {
     final list = bookmarks.value;
     final timeline = state?.timeline;
     final maxHeight = MediaQuery.sizeOf(context).height * 0.7;
+    final title = state?.book?.title;
+    // Export needs a book with a title and at least one bookmark.
+    final exportable = title != null && (list?.isNotEmpty ?? false);
 
     final manual = [
       for (final b in list ?? const <Bookmark>[])
@@ -195,15 +225,38 @@ class _BookmarkSheetState extends ConsumerState<BookmarkSheet> {
               GolpoSpacing.screenPadding,
               GolpoSpacing.md,
             ),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Semantics(
-                header: true,
-                child: Text(
-                  bookmarkSheetTitle,
-                  style: theme.textTheme.titleLarge,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      bookmarkSheetTitle,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                  ),
                 ),
-              ),
+                PopupMenuButton<BookmarkMenuChoice>(
+                  key: bookmarkMenuKey,
+                  tooltip: bookmarkMenuLabel,
+                  icon: Icon(Icons.more_vert, color: palette.textSecondary),
+                  // 24 points of icon plus 10 each side: a 44 point target.
+                  padding: const EdgeInsets.all(10),
+                  onSelected: (choice) {
+                    if (choice == BookmarkMenuChoice.export && title != null) {
+                      unawaited(_export(title, list ?? const [], timeline));
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem<BookmarkMenuChoice>(
+                      key: bookmarkExportKey,
+                      value: BookmarkMenuChoice.export,
+                      enabled: exportable,
+                      child: const Text(bookmarkExportLabel),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
           if (list != null && list.isEmpty)

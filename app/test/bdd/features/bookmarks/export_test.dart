@@ -18,11 +18,11 @@ void main() {
       await aBookWithThreeBookmarks(tester);
       await theUserTapsExport(tester);
       await theShareSheetOffersATextFileWithThreeEntries(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Nothing to export''', (tester) async {
       await aBookWithoutBookmarks(tester);
       await theUserOpensTheMenu(tester);
       await exportIsDisabled(tester);
-    }, tags: ['wip']);
+    });
   });
 }
