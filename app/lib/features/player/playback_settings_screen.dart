@@ -33,6 +33,9 @@ const mixWithOthersSwitchKey = ValueKey('playback-settings-mix');
 const volumeBoostSwitchKey = ValueKey('playback-settings-boost');
 const sleepFadeSwitchKey = ValueKey('playback-settings-sleep-fade');
 const shakeToExtendSwitchKey = ValueKey('playback-settings-shake-extend');
+const sleepAutoSwitchKey = ValueKey('playback-settings-sleep-auto');
+const sleepAutoStartRowKey = ValueKey('playback-settings-sleep-auto-start');
+const sleepAutoEndRowKey = ValueKey('playback-settings-sleep-auto-end');
 
 /// The key of the choice of [seconds] in a skip interval picker.
 ValueKey<String> skipOptionKey(int seconds) =>
@@ -213,6 +216,38 @@ class PlaybackSettingsScreen extends ConsumerWidget {
                         onChanged: (on) =>
                             unawaited(controller.setShakeToExtend(on: on)),
                       ),
+                      _SwitchRow(
+                        switchKey: sleepAutoSwitchKey,
+                        title: 'Start timer automatically',
+                        subtitle:
+                            'Starts a ${values.sleepAutoWindow.duration.inMinutes} '
+                            'minute timer when playback starts within the '
+                            'times below.',
+                        value: values.sleepAutoWindow.enabled,
+                        onChanged: (on) => unawaited(
+                          controller.setSleepAutoWindow(
+                            values.sleepAutoWindow.copyWith(enabled: on),
+                          ),
+                        ),
+                      ),
+                      _TimeRow(
+                        rowKey: sleepAutoStartRowKey,
+                        title: 'From',
+                        minute: values.sleepAutoWindow.startMinute,
+                        enabled: values.sleepAutoWindow.enabled,
+                        onChosen: (m) => controller.setSleepAutoWindow(
+                          values.sleepAutoWindow.copyWith(startMinute: m),
+                        ),
+                      ),
+                      _TimeRow(
+                        rowKey: sleepAutoEndRowKey,
+                        title: 'Until',
+                        minute: values.sleepAutoWindow.endMinute,
+                        enabled: values.sleepAutoWindow.enabled,
+                        onChosen: (m) => controller.setSleepAutoWindow(
+                          values.sleepAutoWindow.copyWith(endMinute: m),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -312,6 +347,65 @@ class _ChoiceRow extends StatelessWidget {
               Flexible(child: Text(shown, textAlign: TextAlign.end)),
               const Icon(Icons.arrow_drop_down),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A row that shows a time of day and opens the platform time picker;
+/// dimmed and inert while [enabled] is false.
+class _TimeRow extends StatelessWidget {
+  const _TimeRow({
+    required this.rowKey,
+    required this.title,
+    required this.minute,
+    required this.enabled,
+    required this.onChosen,
+  });
+
+  final Key rowKey;
+  final String title;
+  final int minute;
+  final bool enabled;
+  final Future<void> Function(int minute) onChosen;
+
+  Future<void> _open(BuildContext context) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
+    );
+    if (picked != null) await onChosen(picked.hour * 60 + picked.minute);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = MaterialLocalizations.of(context)
+        .formatTimeOfDay(TimeOfDay(hour: minute ~/ 60, minute: minute % 60));
+    final open = enabled ? () => unawaited(_open(context)) : null;
+    return Semantics(
+      key: rowKey,
+      button: true,
+      enabled: enabled,
+      label: '$title, $shown',
+      container: true,
+      excludeSemantics: true,
+      onTap: open,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: InkWell(
+          onTap: open,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _minTarget),
+            child: Row(
+              children: [
+                Expanded(child: Text(title)),
+                const SizedBox(width: 8),
+                Flexible(child: Text(shown, textAlign: TextAlign.end)),
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
           ),
         ),
       ),

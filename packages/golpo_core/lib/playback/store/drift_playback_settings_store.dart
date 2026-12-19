@@ -7,6 +7,7 @@ import '../../library/db/library_database.dart';
 import '../playback_settings_store.dart';
 import '../playback_speed.dart';
 import '../skip_interval.dart';
+import '../sleep_timer_window.dart';
 import '../smart_rewind_policy.dart';
 
 /// Keys of the `playback_settings` table. Never rename one once shipped.
@@ -43,6 +44,10 @@ abstract final class PlaybackSettingKeys {
 
   /// The sleep timer shake-to-extend: `1` or `0`; absent means on.
   static const shakeToExtend = 'shakeToExtend';
+
+  /// The sleep timer auto-activate window: `enabled,start,end,minutes`
+  /// (see `SleepTimerWindow.encode`); absent means off.
+  static const sleepAutoWindow = 'sleepAutoWindow';
 
   /// The notification permission prompt was shown: `1` or absent.
   static const notificationPermissionAsked = 'notificationPermissionAsked';
@@ -201,6 +206,14 @@ final class DriftPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setShakeToExtend({required bool on}) =>
       _write(PlaybackSettingKeys.shakeToExtend, on ? '1' : '0');
+
+  @override
+  Future<SleepTimerWindow> sleepAutoWindow() async =>
+      SleepTimerWindow.decode(await _read(PlaybackSettingKeys.sleepAutoWindow));
+
+  @override
+  Future<void> setSleepAutoWindow(SleepTimerWindow window) =>
+      _write(PlaybackSettingKeys.sleepAutoWindow, window.encode());
 
   @override
   Future<bool> notificationPermissionAsked() async =>

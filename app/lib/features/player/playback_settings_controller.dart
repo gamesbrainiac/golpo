@@ -27,6 +27,7 @@ final class PlaybackSettingsValues {
     required this.volumeBoost,
     required this.sleepFadeOut,
     required this.shakeToExtend,
+    this.sleepAutoWindow = const SleepTimerWindow(),
   });
 
   /// The skip back interval.
@@ -59,6 +60,9 @@ final class PlaybackSettingsValues {
   /// Whether a shake extends the sleep timer or resumes after it fired.
   final bool shakeToExtend;
 
+  /// The sleep timer's auto-activate window.
+  final SleepTimerWindow sleepAutoWindow;
+
   /// A copy with the given values replaced.
   PlaybackSettingsValues copyWith({
     Duration? skipBack,
@@ -71,6 +75,7 @@ final class PlaybackSettingsValues {
     bool? volumeBoost,
     bool? sleepFadeOut,
     bool? shakeToExtend,
+    SleepTimerWindow? sleepAutoWindow,
   }) => PlaybackSettingsValues(
     skipBack: skipBack ?? this.skipBack,
     skipForward: skipForward ?? this.skipForward,
@@ -82,6 +87,7 @@ final class PlaybackSettingsValues {
     volumeBoost: volumeBoost ?? this.volumeBoost,
     sleepFadeOut: sleepFadeOut ?? this.sleepFadeOut,
     shakeToExtend: shakeToExtend ?? this.shakeToExtend,
+    sleepAutoWindow: sleepAutoWindow ?? this.sleepAutoWindow,
   );
 }
 
@@ -107,6 +113,7 @@ class PlaybackSettingsController extends AsyncNotifier<PlaybackSettingsValues> {
       volumeBoost: await store.volumeBoost(),
       sleepFadeOut: await store.sleepFadeOut(),
       shakeToExtend: await store.shakeToExtend(),
+      sleepAutoWindow: await store.sleepAutoWindow(),
     );
   }
 
@@ -201,6 +208,14 @@ class PlaybackSettingsController extends AsyncNotifier<PlaybackSettingsValues> {
     _show((v) => v.copyWith(shakeToExtend: on));
     return (await ref.read(playbackSettingsStoreProvider.future))
         .setShakeToExtend(on: on);
+  }
+
+  /// Saves the sleep timer's auto-activate window (the timer follows the
+  /// settings, see `sleepTimerProvider`).
+  Future<void> setSleepAutoWindow(SleepTimerWindow window) async {
+    _show((v) => v.copyWith(sleepAutoWindow: window));
+    return (await ref.read(playbackSettingsStoreProvider.future))
+        .setSleepAutoWindow(window);
   }
 
   /// Turns volume boost on or off (Android; the engine ignores it elsewhere).

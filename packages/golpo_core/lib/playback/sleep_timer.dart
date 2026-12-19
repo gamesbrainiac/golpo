@@ -7,6 +7,7 @@ import 'clock.dart';
 import 'playback_engine.dart';
 import 'playback_state.dart';
 import 'shake_source.dart';
+import 'sleep_timer_window.dart';
 
 /// The extension window before the end: a shake or tap in the last minute
 /// extends the timer.
@@ -227,9 +228,11 @@ final class SleepTimer {
     this.tick = const Duration(seconds: 1),
     this.fadeOut = true,
     this.shakeToExtend = true,
+    this.autoWindow,
     ShakeSource? shakes,
   }) : _engine = engine {
     _playing = engine.state.status == PlaybackStatus.playing;
+    _session = _playing;
     _subscription = engine.states.listen(_onEngineState);
     _shakeSubscription = shakes?.shakes.listen((_) => _onShake());
   }
@@ -254,7 +257,22 @@ final class SleepTimer {
   /// shakes only: [extend] (the tap) works either way.
   bool shakeToExtend;
 
+  /// The auto-activate window (null or disabled: off). When playback starts
+  /// inside it and no timer runs, a timer of [SleepTimerWindow.duration]
+  /// starts; the window is tested against `clock.now()` read as local wall
+  /// time ([SystemClock] returns local time).
+  ///
+  /// Judgement calls: every transition to playing counts (button, media key,
+  /// auto-play of the next book, resume after a pause), but a pause, stop,
+  /// end of book or error ends the "play session", so a stall (buffering)
+  /// does not. A user's cancel is respected for the rest of the session and
+  /// the next start re-arms. A running timer is left alone; an expired one
+  /// does not block a new auto-start.
+  SleepTimerWindow? autoWindow;
+
   final PlaybackEngine _engine;
+  bool _session = false;
+  bool _resuming = false;
   Timer? _fadeStart;
   Timer? _fadeTicker;
   bool _fading = false;
@@ -409,7 +427,12 @@ final class SleepTimer {
     _resumeUntil = null;
     await _finishing;
     if (_disposed || _state.status != SleepTimerStatus.expired) return false;
-    await _engine.play();
+    _resuming = true;
+    try {
+      await _engine.play();
+    } finally {
+      _resuming = false;
+    }
     if (_disposed || _state.status != SleepTimerStatus.expired) return false;
     _start(add, chosen: add);
     return true;
@@ -490,6 +513,7 @@ final class SleepTimer {
   }
 
   void _onEngineState(PlaybackState s) {
+    _trackSession(s);
     if (_state.isRunning && _state.mode == SleepTimerMode.endOfChapter) {
       _onChapterState(s);
       return;
@@ -499,6 +523,33 @@ final class SleepTimer {
     _playing = playing;
     _syncCounting();
     if (!_disposed && _state.isRunning) _emit();
+  }
+
+  /// Starts the auto-activate timer when playback starts a new session.
+  void _trackSession(PlaybackState s) {
+    switch (s.status) {
+      case PlaybackStatus.playing:
+        if (_session) return;
+        _session = true;
+        final window = autoWindow;
+        if (_resuming ||
+            window == null ||
+            _state.isRunning ||
+            !window.contains(clock.now())) {
+          return;
+        }
+        _playing = true;
+        _start(window.duration, chosen: window.duration);
+      case PlaybackStatus.buffering:
+        break;
+      case PlaybackStatus.idle ||
+          PlaybackStatus.loading ||
+          PlaybackStatus.ready ||
+          PlaybackStatus.paused ||
+          PlaybackStatus.completed ||
+          PlaybackStatus.error:
+        _session = false;
+    }
   }
 
   /// End-of-chapter mode: follows position, speed and play state of [s].

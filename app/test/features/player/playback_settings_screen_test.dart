@@ -278,6 +278,51 @@ void main() {
       expect(engine.smartRewind.enabled, isFalse);
     });
 
+    testWidgets('the auto-activate window: switch, pickers, restart', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await openPlaybackSettings(tester);
+      expect(
+        spokenText(nodeOf(tester, sleepAutoSwitchKey)),
+        contains('Start timer automatically, off'),
+      );
+      expect(_label(tester, sleepAutoStartRowKey), 'From, 10:00 PM');
+      expect(_label(tester, sleepAutoEndRowKey), 'Until, 6:00 AM');
+      // Disabled while the switch is off: a tap opens nothing.
+      await tester.ensureVisible(find.byKey(sleepAutoStartRowKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(sleepAutoStartRowKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+
+      await _toggle(tester, sleepAutoSwitchKey);
+      expect((await _store(tester).sleepAutoWindow()).enabled, isTrue);
+      await tester.tap(find.byKey(sleepAutoStartRowKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect((await _store(tester).sleepAutoWindow()).startMinute, 22 * 60);
+
+      await _store(tester).setSleepAutoWindow(
+        const SleepTimerWindow(
+          enabled: true,
+          startMinute: 21 * 60,
+          endMinute: 5 * 60,
+          duration: Duration(minutes: 45),
+        ),
+      );
+      await restartGolpoApp(tester);
+      await openPlaybackSettings(tester);
+      expect(_label(tester, sleepAutoStartRowKey), 'From, 9:00 PM');
+      expect(_label(tester, sleepAutoEndRowKey), 'Until, 5:00 AM');
+      expect(
+        spokenText(nodeOf(tester, sleepAutoSwitchKey)),
+        contains('Start timer automatically, on'),
+      );
+    });
+
     testWidgets('values survive a restart of the app', (tester) async {
       await _pump(tester);
       await openPlaybackSettings(tester);
@@ -366,6 +411,9 @@ void main() {
           volumeBoostSwitchKey,
           sleepFadeSwitchKey,
           shakeToExtendSwitchKey,
+          sleepAutoSwitchKey,
+          sleepAutoStartRowKey,
+          sleepAutoEndRowKey,
         ]) {
           await tester.ensureVisible(find.byKey(key));
           await tester.pump();

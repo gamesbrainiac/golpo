@@ -63,8 +63,6 @@ void _expectStoppedAtChapterEnd(ScenarioContext ctx) {
   expect(world.state.position, greaterThan(end - const Duration(seconds: 1)));
 }
 
-Never _pending(String step) => throw UnimplementedError(step);
-
 /// Registers the steps of `features/sleep-timer` tagged `@domain`.
 void registerSleepTimerSteps(StepRegistry registry) {
   registry
@@ -298,17 +296,40 @@ void registerSleepTimerSteps(StepRegistry registry) {
     })
     ..define(
       'auto-activate is on with a {word} to {word} window and a {int} minute duration',
-      (ctx, args) => _pending(
-        'auto-activate is on with a {word} to {word} window and a {int} minute duration',
-      ),
+      (ctx, args) {
+        final window = SleepTimerWindow(
+          enabled: true,
+          startMinute: _minuteOfDay(args[0]! as String),
+          endMinute: _minuteOfDay(args[1]! as String),
+          duration: Duration(minutes: args[2]! as int),
+        );
+        _longBook(ctx);
+        _timer(ctx).autoWindow = window;
+      },
     )
-    ..define(
-      'playback is started at {word}',
-      (ctx, args) => _pending('playback is started at {word}'),
-    )
-    ..define(
-      'a {int} minute timer starts',
-      (ctx, args) => _pending('a {int} minute timer starts'),
-    )
-    ..define('no timer starts', (ctx, args) => _pending('no timer starts'));
+    ..define('playback is started at {word}', (ctx, args) async {
+      final world = _longBook(ctx);
+      final timer = _timer(ctx);
+      // The fake clock starts at midnight; its readings stand for local time.
+      final at = _minuteOfDay(args[0]! as String);
+      await world.advance(Duration(minutes: at));
+      expect(timer.state.status, SleepTimerStatus.idle);
+      await world.play();
+    })
+    ..define('a {int} minute timer starts', (ctx, args) {
+      final minutes = args[0]! as int;
+      final state = _timer(ctx).state;
+      expect(state.status, SleepTimerStatus.running);
+      expect(state.total, Duration(minutes: minutes));
+      expect(state.remaining, Duration(minutes: minutes));
+    })
+    ..define('no timer starts', (ctx, args) {
+      expect(_timer(ctx).state.status, SleepTimerStatus.idle);
+    });
+}
+
+/// "23:15" as minutes of the day.
+int _minuteOfDay(String hhmm) {
+  final parts = hhmm.split(':');
+  return int.parse(parts[0]) * 60 + int.parse(parts[1]);
 }

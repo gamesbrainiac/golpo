@@ -39,6 +39,7 @@ const Set<String> _restorableSettings = {
   PlaybackSettingKeys.autoBookmarkOnSkip,
   PlaybackSettingKeys.sleepFadeOut,
   PlaybackSettingKeys.shakeToExtend,
+  PlaybackSettingKeys.sleepAutoWindow,
 };
 
 /// The `bookmarks` section (version 1): `{"bookmarks": [{bookId, positionMs,

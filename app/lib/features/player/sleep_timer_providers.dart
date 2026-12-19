@@ -34,6 +34,7 @@ final sleepTimerProvider = FutureProvider<SleepTimer>((ref) async {
     clock: ref.watch(playbackClockProvider),
     fadeOut: await settings.sleepFadeOut(),
     shakeToExtend: await settings.shakeToExtend(),
+    autoWindow: await settings.sleepAutoWindow(),
     shakes: ref.watch(shakeSourceProvider),
   );
   ref.onDispose(() => unawaited(timer.dispose()));
@@ -42,7 +43,8 @@ final sleepTimerProvider = FutureProvider<SleepTimer>((ref) async {
     if (values == null) return;
     timer
       ..fadeOut = values.sleepFadeOut
-      ..shakeToExtend = values.shakeToExtend;
+      ..shakeToExtend = values.shakeToExtend
+      ..autoWindow = values.sleepAutoWindow;
   });
   return timer;
 });

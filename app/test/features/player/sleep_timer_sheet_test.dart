@@ -184,6 +184,23 @@ void main() {
     expect(timer.shakeToExtend, isFalse);
   });
 
+  testWidgets('the timer follows the auto-activate window', (tester) async {
+    await ensureBookLoaded(tester);
+    final timer = await appSleepTimer(tester);
+    expect(timer.autoWindow?.enabled, isFalse);
+    const window = SleepTimerWindow(
+      enabled: true,
+      startMinute: 21 * 60,
+      endMinute: 5 * 60,
+      duration: Duration(minutes: 45),
+    );
+    await appContainer(tester)
+        .read(playbackSettingsProvider.notifier)
+        .setSleepAutoWindow(window);
+    await settlePlayer(tester);
+    expect(timer.autoWindow, window);
+  });
+
   for (final scale in [1.0, 2.0]) {
     testWidgets('targets are 44 points and nothing is cut at ${scale}x text', (
       tester,

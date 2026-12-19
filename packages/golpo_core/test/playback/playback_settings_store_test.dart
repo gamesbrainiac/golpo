@@ -86,6 +86,7 @@ void main() {
       expect(await store.autoBookmarkOnSkip(), isTrue);
       expect(await store.sleepFadeOut(), isTrue);
       expect(await store.shakeToExtend(), isTrue);
+      expect(await store.sleepAutoWindow(), const SleepTimerWindow());
       expect(await store.all(), isEmpty);
     });
 
@@ -110,6 +111,13 @@ void main() {
       await store.setAutoBookmarkOnSkip(on: false);
       await store.setSleepFadeOut(on: false);
       await store.setShakeToExtend(on: false);
+      const window = SleepTimerWindow(
+        enabled: true,
+        startMinute: 21 * 60,
+        endMinute: 5 * 60,
+        duration: Duration(minutes: 45),
+      );
+      await store.setSleepAutoWindow(window);
       expect(await store.notificationPermissionAsked(), isFalse);
       await store.setNotificationPermissionAsked();
 
@@ -125,6 +133,7 @@ void main() {
       expect(await again.autoBookmarkOnSkip(), isFalse);
       expect(await again.sleepFadeOut(), isFalse);
       expect(await again.shakeToExtend(), isFalse);
+      expect(await again.sleepAutoWindow(), window);
       expect(await again.notificationPermissionAsked(), isTrue);
       expect(await again.all(), {
         'autoBookmarkOnPlay': '0',
@@ -137,6 +146,7 @@ void main() {
         'shakeToExtend': '0',
         'sleepFadeOut': '0',
         'skipForwardSeconds': '45',
+        'sleepAutoWindow': '1,1260,300,45',
         'smartRewind': custom.encode(),
         'volumeBoost': '1',
       });

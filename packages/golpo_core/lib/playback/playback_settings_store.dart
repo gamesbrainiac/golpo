@@ -3,6 +3,7 @@ library;
 
 import 'playback_speed.dart';
 import 'skip_interval.dart';
+import 'sleep_timer_window.dart';
 import 'smart_rewind_policy.dart';
 
 /// The global playback settings, kept across restarts.
@@ -87,6 +88,13 @@ abstract interface class PlaybackSettingsStore {
   /// Saves the shake-to-extend switch.
   Future<void> setShakeToExtend({required bool on});
 
+  /// The sleep timer's auto-activate window; off (22:00 to 06:00, 30
+  /// minutes) when never set.
+  Future<SleepTimerWindow> sleepAutoWindow();
+
+  /// Saves the auto-activate window.
+  Future<void> setSleepAutoWindow(SleepTimerWindow window);
+
   /// Whether the notification permission was ever asked for; false when
   /// never set. Asked once, ever (see `NotificationPermissionPolicy`).
   Future<bool> notificationPermissionAsked();
@@ -121,6 +129,7 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   bool _bookmarkOnSkip = true;
   bool _sleepFade = true;
   bool _shakeToExtend = true;
+  SleepTimerWindow _autoWindow = const SleepTimerWindow();
   bool _asked = false;
   bool _nearbyAnswered = false;
 
@@ -188,6 +197,13 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
 
   @override
   Future<void> setSleepFadeOut({required bool on}) async => _sleepFade = on;
+
+  @override
+  Future<SleepTimerWindow> sleepAutoWindow() async => _autoWindow;
+
+  @override
+  Future<void> setSleepAutoWindow(SleepTimerWindow window) async =>
+      _autoWindow = window;
 
   @override
   Future<bool> shakeToExtend() async => _shakeToExtend;

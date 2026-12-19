@@ -2592,6 +2592,14 @@ final class _FailingSettings implements PlaybackSettingsStore {
       Future.error(StateError('gone'));
 
   @override
+  Future<SleepTimerWindow> sleepAutoWindow() =>
+      Future.error(StateError('gone'));
+
+  @override
+  Future<void> setSleepAutoWindow(SleepTimerWindow window) =>
+      Future.error(StateError('gone'));
+
+  @override
   Future<void> setSleepFadeOut({required bool on}) =>
       Future.error(StateError('gone'));
 

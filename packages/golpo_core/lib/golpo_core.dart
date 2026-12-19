@@ -106,6 +106,7 @@ export 'playback/position_saver.dart';
 export 'playback/shake_source.dart';
 export 'playback/skip_interval.dart';
 export 'playback/sleep_timer.dart';
+export 'playback/sleep_timer_window.dart';
 export 'playback/smart_rewind_policy.dart';
 export 'playback/store/drift_bookmark_store.dart';
 export 'playback/store/drift_playback_settings_store.dart';
