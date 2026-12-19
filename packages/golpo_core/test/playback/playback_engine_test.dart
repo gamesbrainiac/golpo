@@ -2585,6 +2585,13 @@ final class _FailingSettings implements PlaybackSettingsStore {
   Future<bool> sleepFadeOut() => Future.error(StateError('gone'));
 
   @override
+  Future<bool> shakeToExtend() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setShakeToExtend({required bool on}) =>
+      Future.error(StateError('gone'));
+
+  @override
   Future<void> setSleepFadeOut({required bool on}) =>
       Future.error(StateError('gone'));
 

@@ -98,6 +98,7 @@ export 'playback/playback_speed.dart';
 export 'playback/playback_state.dart';
 export 'playback/playback_store.dart';
 export 'playback/position_saver.dart';
+export 'playback/shake_source.dart';
 export 'playback/skip_interval.dart';
 export 'playback/sleep_timer.dart';
 export 'playback/smart_rewind_policy.dart';

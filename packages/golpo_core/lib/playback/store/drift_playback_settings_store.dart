@@ -41,6 +41,9 @@ abstract final class PlaybackSettingKeys {
   /// The sleep timer fade-out: `1` or `0`; absent means on.
   static const sleepFadeOut = 'sleepFadeOut';
 
+  /// The sleep timer shake-to-extend: `1` or `0`; absent means on.
+  static const shakeToExtend = 'shakeToExtend';
+
   /// The notification permission prompt was shown: `1` or absent.
   static const notificationPermissionAsked = 'notificationPermissionAsked';
 
@@ -190,6 +193,14 @@ final class DriftPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setSleepFadeOut({required bool on}) =>
       _write(PlaybackSettingKeys.sleepFadeOut, on ? '1' : '0');
+
+  @override
+  Future<bool> shakeToExtend() async =>
+      await _read(PlaybackSettingKeys.shakeToExtend) != '0';
+
+  @override
+  Future<void> setShakeToExtend({required bool on}) =>
+      _write(PlaybackSettingKeys.shakeToExtend, on ? '1' : '0');
 
   @override
   Future<bool> notificationPermissionAsked() async =>

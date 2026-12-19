@@ -1,5 +1,5 @@
 /// Step definitions for the `sleep-timer` domain features. Every step throws
-/// until the task named by its scenario's `@wip` tag (PLY-402 to PLY-406)
+/// until the task named by its scenario's `@wip` tag (PLY-406 and later)
 /// implements it.
 library;
 
@@ -15,6 +15,7 @@ SleepTimer _timer(ScenarioContext ctx) {
   return (ctx.state['sleepTimer'] ??= SleepTimer(
         engine: world.engine,
         clock: world.clock,
+        shakes: (ctx.state['shakeSource'] = ManualShakeSource()) as ShakeSource,
       ))
       as SleepTimer;
 }
@@ -220,43 +221,81 @@ void registerSleepTimerSteps(StepRegistry registry) {
       expect(world.backend.callsNamed('setVolume'), isEmpty);
       expect(world.backend.volume, 1.0);
     })
-    ..define(
-      'a {int} minute timer with {int} seconds left',
-      (ctx, args) => _pending('a {int} minute timer with {int} seconds left'),
-    )
-    ..define(
-      'shake-to-extend is on',
-      (ctx, args) => _pending('shake-to-extend is on'),
-    )
-    ..define(
-      'shake-to-extend is off',
-      (ctx, args) => _pending('shake-to-extend is off'),
-    )
-    ..define(
-      'the user shakes the phone',
-      (ctx, args) => _pending('the user shakes the phone'),
-    )
+    ..define('a {int} minute timer with {int} seconds left', (ctx, args) async {
+      final minutes = args[0]! as int;
+      final left = args[1]! as int;
+      final world = _longBook(ctx);
+      await world.play();
+      final timer = _timer(ctx)..startCustom(minutes);
+      await world.advance(Duration(minutes: minutes) - Duration(seconds: left));
+      expect(timer.remaining, Duration(seconds: left));
+      ctx.state['sleepChosen'] = Duration(minutes: minutes);
+    })
+    ..define('shake-to-extend is on', (ctx, args) {
+      _timer(ctx).shakeToExtend = true;
+    })
+    ..define('shake-to-extend is off', (ctx, args) {
+      _timer(ctx).shakeToExtend = false;
+    })
+    ..define('the user shakes the phone', (ctx, args) async {
+      final timer = _timer(ctx);
+      final world = PlaybackWorld.of(ctx);
+      ctx.state['sleepBefore'] = (timer.state, world.state.status);
+      (ctx.state['shakeSource']! as ManualShakeSource).shake();
+      await world.advance(Duration.zero);
+    })
     ..define(
       'the timer is extended by {int} minutes and the fade is cancelled',
-      (ctx, args) => _pending(
-        'the timer is extended by {int} minutes and the fade is cancelled',
-      ),
+      (ctx, args) async {
+        final world = PlaybackWorld.of(ctx);
+        final timer = _timer(ctx);
+        final chosen = Duration(minutes: args[0]! as int);
+        expect(ctx.state['sleepChosen'], chosen);
+        expect(timer.state.status, SleepTimerStatus.running);
+        expect(timer.remaining, chosen + const Duration(seconds: 40));
+        expect(world.backend.volume, 1.0);
+        // No fade is pending: the next 40 seconds leave the volume alone.
+        await world.advance(const Duration(seconds: 40));
+        expect(world.backend.callsNamed('setVolume'), isEmpty);
+        expect(world.state.status, PlaybackStatus.playing);
+      },
     )
-    ..define(
-      'the timer fired {int} seconds ago',
-      (ctx, args) => _pending('the timer fired {int} seconds ago'),
-    )
-    ..define(
-      'playback resumes and a new timer starts',
-      (ctx, args) => _pending('playback resumes and a new timer starts'),
-    )
+    ..define('the timer fired {int} seconds ago', (ctx, args) async {
+      final world = _longBook(ctx);
+      await world.play();
+      final timer = _timer(ctx)..startCustom(1);
+      await world.advance(const Duration(minutes: 1));
+      await world.advance(Duration(seconds: args[0]! as int));
+      expect(timer.state.status, SleepTimerStatus.expired);
+      expect(world.state.status, PlaybackStatus.paused);
+    })
+    ..define('playback resumes and a new timer starts', (ctx, args) {
+      final world = PlaybackWorld.of(ctx);
+      final state = _timer(ctx).state;
+      expect(world.state.status, PlaybackStatus.playing);
+      expect(state.status, SleepTimerStatus.running);
+      expect(state.total, const Duration(minutes: 1));
+      expect(state.remaining, const Duration(minutes: 1));
+    })
     ..define(
       'iOS and the timer fired while the app is in the background and still running',
-      (ctx, args) => _pending(
-        'iOS and the timer fired while the app is in the background and still running',
-      ),
+      (ctx, args) async {
+        // The app still runs, so the shake source delivers; the suspended
+        // branch is a source that delivers nothing (device-only check).
+        ctx.state['platform'] = 'ios';
+        final world = _longBook(ctx);
+        await world.play();
+        final timer = _timer(ctx)..startCustom(1);
+        await world.advance(const Duration(minutes: 1, seconds: 10));
+        expect(timer.state.status, SleepTimerStatus.expired);
+      },
     )
-    ..define('nothing changes', (ctx, args) => _pending('nothing changes'))
+    ..define('nothing changes', (ctx, args) {
+      final (before, status) =
+          ctx.state['sleepBefore']! as (SleepTimerState, PlaybackStatus);
+      expect(_timer(ctx).state, before);
+      expect(PlaybackWorld.of(ctx).state.status, status);
+    })
     ..define(
       'auto-activate is on with a {word} to {word} window and a {int} minute duration',
       (ctx, args) => _pending(

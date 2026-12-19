@@ -80,6 +80,13 @@ abstract interface class PlaybackSettingsStore {
   /// Saves the fade-out switch.
   Future<void> setSleepFadeOut({required bool on});
 
+  /// Whether a shake extends the sleep timer or resumes playback after it
+  /// fired; on when never set. A tap on the extend action works either way.
+  Future<bool> shakeToExtend();
+
+  /// Saves the shake-to-extend switch.
+  Future<void> setShakeToExtend({required bool on});
+
   /// Whether the notification permission was ever asked for; false when
   /// never set. Asked once, ever (see `NotificationPermissionPolicy`).
   Future<bool> notificationPermissionAsked();
@@ -113,6 +120,7 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   bool _bookmarkOnPlay = true;
   bool _bookmarkOnSkip = true;
   bool _sleepFade = true;
+  bool _shakeToExtend = true;
   bool _asked = false;
   bool _nearbyAnswered = false;
 
@@ -180,6 +188,13 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
 
   @override
   Future<void> setSleepFadeOut({required bool on}) async => _sleepFade = on;
+
+  @override
+  Future<bool> shakeToExtend() async => _shakeToExtend;
+
+  @override
+  Future<void> setShakeToExtend({required bool on}) async =>
+      _shakeToExtend = on;
 
   @override
   Future<bool> notificationPermissionAsked() async => _asked;

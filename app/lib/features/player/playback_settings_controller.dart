@@ -26,6 +26,7 @@ final class PlaybackSettingsValues {
     required this.mixWithOthers,
     required this.volumeBoost,
     required this.sleepFadeOut,
+    required this.shakeToExtend,
   });
 
   /// The skip back interval.
@@ -55,6 +56,9 @@ final class PlaybackSettingsValues {
   /// Whether the sleep timer fades the volume before it pauses.
   final bool sleepFadeOut;
 
+  /// Whether a shake extends the sleep timer or resumes after it fired.
+  final bool shakeToExtend;
+
   /// A copy with the given values replaced.
   PlaybackSettingsValues copyWith({
     Duration? skipBack,
@@ -66,6 +70,7 @@ final class PlaybackSettingsValues {
     bool? mixWithOthers,
     bool? volumeBoost,
     bool? sleepFadeOut,
+    bool? shakeToExtend,
   }) => PlaybackSettingsValues(
     skipBack: skipBack ?? this.skipBack,
     skipForward: skipForward ?? this.skipForward,
@@ -76,6 +81,7 @@ final class PlaybackSettingsValues {
     mixWithOthers: mixWithOthers ?? this.mixWithOthers,
     volumeBoost: volumeBoost ?? this.volumeBoost,
     sleepFadeOut: sleepFadeOut ?? this.sleepFadeOut,
+    shakeToExtend: shakeToExtend ?? this.shakeToExtend,
   );
 }
 
@@ -100,6 +106,7 @@ class PlaybackSettingsController extends AsyncNotifier<PlaybackSettingsValues> {
       mixWithOthers: await store.mixWithOthers(),
       volumeBoost: await store.volumeBoost(),
       sleepFadeOut: await store.sleepFadeOut(),
+      shakeToExtend: await store.shakeToExtend(),
     );
   }
 
@@ -186,6 +193,14 @@ class PlaybackSettingsController extends AsyncNotifier<PlaybackSettingsValues> {
     _show((v) => v.copyWith(sleepFadeOut: on));
     return (await ref.read(playbackSettingsStoreProvider.future))
         .setSleepFadeOut(on: on);
+  }
+
+  /// Turns the sleep timer's shake to extend on or off (the timer's owner
+  /// reads the store when it starts a timer).
+  Future<void> setShakeToExtend({required bool on}) async {
+    _show((v) => v.copyWith(shakeToExtend: on));
+    return (await ref.read(playbackSettingsStoreProvider.future))
+        .setShakeToExtend(on: on);
   }
 
   /// Turns volume boost on or off (Android; the engine ignores it elsewhere).

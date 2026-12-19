@@ -32,6 +32,7 @@ const bookmarkOnSkipSwitchKey = ValueKey('playback-settings-bookmark-skip');
 const mixWithOthersSwitchKey = ValueKey('playback-settings-mix');
 const volumeBoostSwitchKey = ValueKey('playback-settings-boost');
 const sleepFadeSwitchKey = ValueKey('playback-settings-sleep-fade');
+const shakeToExtendSwitchKey = ValueKey('playback-settings-shake-extend');
 
 /// The key of the choice of [seconds] in a skip interval picker.
 ValueKey<String> skipOptionKey(int seconds) =>
@@ -200,6 +201,17 @@ class PlaybackSettingsScreen extends ConsumerWidget {
                         value: values.sleepFadeOut,
                         onChanged: (on) =>
                             unawaited(controller.setSleepFadeOut(on: on)),
+                      ),
+                      _SwitchRow(
+                        switchKey: shakeToExtendSwitchKey,
+                        title: 'Shake to extend',
+                        subtitle:
+                            'Shake the phone in the last minute, or within '
+                            '30 seconds after the timer paused playback, to '
+                            'keep listening.',
+                        value: values.shakeToExtend,
+                        onChanged: (on) =>
+                            unawaited(controller.setShakeToExtend(on: on)),
                       ),
                     ],
                   ),

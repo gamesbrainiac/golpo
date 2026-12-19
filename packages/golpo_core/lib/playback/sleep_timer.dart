@@ -6,6 +6,19 @@ import 'dart:async';
 import 'clock.dart';
 import 'playback_engine.dart';
 import 'playback_state.dart';
+import 'shake_source.dart';
+
+/// The extension window before the end: a shake or tap in the last minute
+/// extends the timer.
+const Duration sleepExtendWindow = Duration(minutes: 1);
+
+/// How long after the timer fired a shake or tap still resumes playback.
+const Duration sleepResumeWindow = Duration(seconds: 30);
+
+/// What an extension adds when no duration was chosen (end-of-chapter mode
+/// has none; the spec is silent): the same 10 minutes as the Android
+/// notification's "Add 10 min".
+const Duration sleepDefaultExtension = Duration(minutes: 10);
 
 /// The preset durations in minutes, exactly as the spec lists them.
 const List<int> sleepTimerPresetMinutes = [5, 10, 15, 30, 45, 60];
@@ -83,6 +96,8 @@ final class SleepTimerState {
     this.remaining = Duration.zero,
     this.counting = false,
     this.targetEnd,
+    this.lastChosen,
+    this.resumeUntil,
   });
 
   /// The state of no timer.
@@ -101,6 +116,15 @@ final class SleepTimerState {
         targetEnd: json['targetEndMicros'] == null
             ? null
             : Duration(microseconds: json['targetEndMicros']! as int),
+        lastChosen: json['lastChosenMicros'] == null
+            ? null
+            : Duration(microseconds: json['lastChosenMicros']! as int),
+        resumeUntil: json['resumeUntilMicros'] == null
+            ? null
+            : DateTime.fromMicrosecondsSinceEpoch(
+                json['resumeUntilMicros']! as int,
+                isUtc: true,
+              ),
       );
 
   /// Idle, running or expired.
@@ -122,6 +146,15 @@ final class SleepTimerState {
   /// (the end of the target chapter); null in duration mode.
   final Duration? targetEnd;
 
+  /// The duration a shake or tap adds, and the length of the timer a resume
+  /// starts: the length last chosen (for end of chapter, which has none,
+  /// [sleepDefaultExtension]). Null when no timer was started.
+  final Duration? lastChosen;
+
+  /// While the timer is expired: the instant (UTC) until which a shake or
+  /// tap still resumes playback; null otherwise.
+  final DateTime? resumeUntil;
+
   /// Whether a timer is running.
   bool get isRunning => status == SleepTimerStatus.running;
 
@@ -132,6 +165,9 @@ final class SleepTimerState {
     'totalMicros': total.inMicroseconds,
     'remainingMicros': remaining.inMicroseconds,
     if (targetEnd != null) 'targetEndMicros': targetEnd!.inMicroseconds,
+    if (lastChosen != null) 'lastChosenMicros': lastChosen!.inMicroseconds,
+    if (resumeUntil != null)
+      'resumeUntilMicros': resumeUntil!.toUtc().microsecondsSinceEpoch,
   };
 
   @override
@@ -142,11 +178,21 @@ final class SleepTimerState {
       other.total == total &&
       other.remaining == remaining &&
       other.counting == counting &&
-      other.targetEnd == targetEnd;
+      other.targetEnd == targetEnd &&
+      other.lastChosen == lastChosen &&
+      other.resumeUntil == resumeUntil;
 
   @override
-  int get hashCode =>
-      Object.hash(status, mode, total, remaining, counting, targetEnd);
+  int get hashCode => Object.hash(
+    status,
+    mode,
+    total,
+    remaining,
+    counting,
+    targetEnd,
+    lastChosen,
+    resumeUntil,
+  );
 
   @override
   String toString() =>
@@ -180,9 +226,12 @@ final class SleepTimer {
     this.expiry = _pauseNow,
     this.tick = const Duration(seconds: 1),
     this.fadeOut = true,
+    this.shakeToExtend = true,
+    ShakeSource? shakes,
   }) : _engine = engine {
     _playing = engine.state.status == PlaybackStatus.playing;
     _subscription = engine.states.listen(_onEngineState);
+    _shakeSubscription = shakes?.shakes.listen((_) => _onShake());
   }
 
   /// The clock the countdown reads.
@@ -200,12 +249,21 @@ final class SleepTimer {
   /// restores the gain.
   bool fadeOut;
 
+  /// Whether a shake from the [ShakeSource] extends the timer or resumes
+  /// playback (the "shake to extend" setting, on by default). It gates
+  /// shakes only: [extend] (the tap) works either way.
+  bool shakeToExtend;
+
   final PlaybackEngine _engine;
   Timer? _fadeStart;
   Timer? _fadeTicker;
   bool _fading = false;
   final _controller = StreamController<SleepTimerState>.broadcast();
   late final StreamSubscription<PlaybackState> _subscription;
+  StreamSubscription<void>? _shakeSubscription;
+  Duration? _lastChosen;
+  DateTime? _resumeUntil;
+  Future<void> _finishing = Future.value();
 
   SleepTimerState _state = SleepTimerState.idle;
   bool _playing = false;
@@ -251,12 +309,14 @@ final class SleepTimer {
         'must be one of $sleepTimerPresetMinutes',
       );
     }
-    _start(Duration(minutes: minutes));
+    _startChosen(Duration(minutes: minutes));
   }
 
   /// Starts a custom length. Throws [SleepTimerException] (and starts
   /// nothing, leaving a running timer alone) when out of 1 to 720.
-  void startCustom(int minutes) => _start(validateCustom(minutes));
+  void startCustom(int minutes) => _startChosen(validateCustom(minutes));
+
+  void _startChosen(Duration length) => _start(length, chosen: length);
 
   /// Starts the end-of-chapter timer: it stops playback when the chapter
   /// that is current now ends (the end of the book in the last chapter; a
@@ -288,6 +348,7 @@ final class SleepTimer {
       _realLeft(s.position, _targetEnd, s.speed),
       mode: SleepTimerMode.endOfChapter,
       anchor: s,
+      chosen: sleepDefaultExtension,
     );
   }
 
@@ -312,12 +373,78 @@ final class SleepTimer {
     _targetEnd = chapter?.end ?? s.total;
   }
 
+  void _onShake() {
+    if (shakeToExtend) unawaited(extend());
+  }
+
+  /// Extends the running timer or resumes after expiry; the tap action and
+  /// (when [shakeToExtend] is on) a shake both call it. Returns whether it
+  /// did anything.
+  ///
+  /// While a timer runs, only in its last [sleepExtendWindow] (the spec's
+  /// "last minute"), it adds [SleepTimerState.lastChosen] (end of chapter,
+  /// which has no chosen length, adds [sleepDefaultExtension] and turns into
+  /// a duration timer); any fade is cancelled at once and starts again over
+  /// the last 30 seconds of the longer timer. Within [sleepResumeWindow]
+  /// after the timer fired it plays again and starts a new timer of the last
+  /// chosen length. Anywhere else it does nothing.
+  ///
+  /// iOS: a suspended app gets no shake, so nothing arrives there (the
+  /// shake source delivers nothing); this class has no platform rule.
+  Future<bool> extend() async {
+    if (_disposed) return false;
+    final add = _lastChosen;
+    if (add == null) return false;
+    if (_state.isRunning) {
+      if (_remainingNow() > sleepExtendWindow) return false;
+      _extendRunning(add);
+      return true;
+    }
+    final until = _resumeUntil;
+    if (_state.status != SleepTimerStatus.expired ||
+        until == null ||
+        clock.now().toUtc().isAfter(until)) {
+      return false;
+    }
+    _resumeUntil = null;
+    await _finishing;
+    if (_disposed || _state.status != SleepTimerStatus.expired) return false;
+    await _engine.play();
+    if (_disposed || _state.status != SleepTimerStatus.expired) return false;
+    _start(add, chosen: add);
+    return true;
+  }
+
+  void _extendRunning(Duration add) {
+    final wasCounting = _countingSince != null;
+    final left = _remainingNow() + add;
+    _stopTimers();
+    _restoreGain();
+    _checkpoint = left;
+    _countingSince = null;
+    _state = SleepTimerState(
+      status: SleepTimerStatus.running,
+      total: _state.total + add,
+      remaining: left,
+      lastChosen: _lastChosen,
+    );
+    if (wasCounting) {
+      _countingSince = clock.now();
+      _expiryTimer = clock.schedule(_checkpoint, _onDue);
+      _ticker = clock.scheduleRepeating(tick, _onTick);
+      _scheduleFade();
+    }
+    _emit();
+  }
+
   /// Stops the timer without pausing playback.
   void cancel() {
     if (_disposed || _state.status == SleepTimerStatus.idle) return;
     _stopTimers();
     _restoreGain();
     _countingSince = null;
+    _lastChosen = null;
+    _resumeUntil = null;
     _state = SleepTimerState.idle;
     _emit();
   }
@@ -328,6 +455,7 @@ final class SleepTimer {
     _stopTimers();
     _restoreGain();
     _disposed = true;
+    await _shakeSubscription?.cancel();
     await _subscription.cancel();
     await _controller.close();
   }
@@ -336,12 +464,15 @@ final class SleepTimer {
     Duration total, {
     SleepTimerMode mode = SleepTimerMode.duration,
     PlaybackState? anchor,
+    required Duration chosen,
   }) {
     if (_disposed) throw StateError('SleepTimer is disposed');
     _stopTimers();
     _restoreGain();
     _checkpoint = total;
     _countingSince = null;
+    _lastChosen = chosen;
+    _resumeUntil = null;
     if (anchor != null) {
       _anchorPosition = anchor.position;
       _anchorSpeed = anchor.speed;
@@ -352,6 +483,7 @@ final class SleepTimer {
       total: total,
       remaining: total,
       targetEnd: mode == SleepTimerMode.endOfChapter ? _targetEnd : null,
+      lastChosen: chosen,
     );
     _syncCounting();
     _emit();
@@ -398,6 +530,7 @@ final class SleepTimer {
           total: left,
           remaining: left,
           targetEnd: _targetEnd,
+          lastChosen: _lastChosen,
         );
       }
     } else if (s.position >= _targetEnd) {
@@ -466,6 +599,7 @@ final class SleepTimer {
       remaining: _remainingNow(),
       counting: _countingSince != null,
       targetEnd: _state.targetEnd,
+      lastChosen: _lastChosen,
     );
   }
 
@@ -489,14 +623,18 @@ final class SleepTimer {
     _stopTimers();
     _countingSince = null;
     _checkpoint = Duration.zero;
+    _resumeUntil = clock.now().toUtc().add(sleepResumeWindow);
     _state = SleepTimerState(
       status: SleepTimerStatus.expired,
       mode: _state.mode,
       total: _state.total,
       targetEnd: _state.targetEnd,
+      lastChosen: _lastChosen,
+      resumeUntil: _resumeUntil,
     );
     _emit();
-    unawaited(_finish());
+    _finishing = _finish();
+    unawaited(_finishing);
   }
 
   /// Silences the fade (when one ran), stops playback through [expiry], then

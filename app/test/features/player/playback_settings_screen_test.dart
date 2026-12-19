@@ -93,6 +93,10 @@ void main() {
         endsWith('Fade out, on'),
       );
       expect(
+        spokenText(nodeOf(tester, shakeToExtendSwitchKey)),
+        endsWith('Shake to extend, on'),
+      );
+      expect(
         [for (var i = 0; i < 5; i++) _label(tester, smartRewindStepKey(i))],
         [
           'Paused under 10 seconds: no rewind',
@@ -282,7 +286,9 @@ void main() {
       await _toggle(tester, mixWithOthersSwitchKey);
       await _toggle(tester, bookmarkOnPlaySwitchKey);
       await _toggle(tester, sleepFadeSwitchKey);
+      await _toggle(tester, shakeToExtendSwitchKey);
       expect(await _store(tester).sleepFadeOut(), isFalse);
+      expect(await _store(tester).shakeToExtend(), isFalse);
       expect(await _store(tester).autoBookmarkOnPlay(), isFalse);
       expect(await _store(tester).autoBookmarkOnSkip(), isTrue);
       await restartGolpoApp(tester);
@@ -298,6 +304,10 @@ void main() {
       expect(
         spokenText(nodeOf(tester, sleepFadeSwitchKey)),
         endsWith('Fade out, off'),
+      );
+      expect(
+        spokenText(nodeOf(tester, shakeToExtendSwitchKey)),
+        endsWith('Shake to extend, off'),
       );
       expect(_label(tester, skipBackRowKey), 'Skip back, 5 seconds');
       expect(spokenText(nodeOf(tester, autoPlaySwitchKey)), endsWith(', off'));
@@ -355,6 +365,7 @@ void main() {
           mixWithOthersSwitchKey,
           volumeBoostSwitchKey,
           sleepFadeSwitchKey,
+          shakeToExtendSwitchKey,
         ]) {
           await tester.ensureVisible(find.byKey(key));
           await tester.pump();
