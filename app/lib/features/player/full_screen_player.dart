@@ -10,6 +10,7 @@ import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/audio_output/play_on_picker.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/features/player/bookmark_sheet.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
@@ -311,7 +312,9 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         onOpenSpeed:
             widget.onOpenSpeed ?? () => unawaited(showSpeedSheet(context)),
         onOpenSleepTimer: widget.onOpenSleepTimer,
-        onOpenBookmarks: widget.onOpenBookmarks,
+        onOpenBookmarks:
+            widget.onOpenBookmarks ??
+            () => unawaited(showBookmarkSheet(context)),
         onOpenOutput:
             widget.onOpenOutput ?? () => unawaited(showPlayOnPicker(context)),
       ),

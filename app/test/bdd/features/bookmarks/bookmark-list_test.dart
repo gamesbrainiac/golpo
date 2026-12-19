@@ -26,26 +26,26 @@ void main() {
       await aBookWithTwoManualAndThreeAutomaticBookmarks(tester);
       await theUserOpensBookmarks(tester);
       await bothGroupsAreShownWithTheirItems(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Empty state''', (tester) async {
       await aBookWithoutBookmarks(tester);
       await theUserOpensBookmarks(tester);
       await anEmptyStateExplainsHowToAddOne(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Accessible rows''', (tester) async {
       await aScreenReaderIsOn(tester);
       await aRowIsFocused(tester);
       await itReadsTheNoteChapterAndTimeWithAtLeastPointTargets(tester, 44);
-    }, tags: ['wip']);
+    });
     testWidgets('''Jump while playing''', (tester) async {
       await aBookIsPlaying(tester);
       await theUserTapsABookmarkAt2000(tester);
       await playbackContinuesFrom2000(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Bookmark beyond the book''', (tester) async {
       await aBookmarkBeyondTheCurrentBookDurationAfterAFileChange(tester);
       await theUserTapsIt(tester);
       await thePositionIsClampedToTheEndAndTheUserIsTold(tester);
-    }, tags: ['wip']);
+    });
   });
 }
