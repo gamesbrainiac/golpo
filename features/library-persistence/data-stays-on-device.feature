@@ -4,7 +4,6 @@ Feature: Data stays on device
   platform-backup-exclusion.feature and the control accessibility in
   backup-controls.feature.
 
-  @wip @LIB-112
   Scenario: No network use
     When the library is saved, loaded, exported or restored
     Then no network request is made

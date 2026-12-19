@@ -325,12 +325,6 @@ void registerLibraryLinkSteps(StepRegistry registry) {
     'a 1 GB m4b on the Galaxy Tab S8',
     'the user picks it with {string}',
     'the book is in the library within {int} seconds of the picker closing',
-    'a backup holds a book linked to the document {string}',
-    'Golpo holds access to the document {string} with the same size and content',
-    'the user imports the backup',
-    'the book {string} is linked to the document {string} again',
-    'Golpo holds no access to the document {string}',
-    'the book {string} is restored as {string} with progress kept',
   ];
   for (final pattern in patterns) {
     _pending(registry, pattern);

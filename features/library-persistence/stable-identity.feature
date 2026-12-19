@@ -6,7 +6,6 @@ Feature: Stable book identity
     When a book is renamed and moved to another folder
     Then its identifier and progress are unchanged
 
-  @wip @LIB-112
   Scenario: Identity survives backup restore
     When a backup is restored
     Then books keep the identifiers they had when exported

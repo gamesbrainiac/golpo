@@ -154,10 +154,29 @@ void registerLibraryStorageSteps(StepRegistry registry) {
     });
 }
 
-/// "no network request is made": real for scenarios that ran their queries
-/// under the counting guard (see `the device is offline`); still pending for
-/// the scenarios that have no guard (LIB-112).
+const _ownGuardKey = 'libraryStorage.ownNetworkGuard';
+
+/// Runs [body] under a counting guard of its own (the backup scenarios,
+/// LIB-112), so "no network request is made" checks what it did.
+Future<T> runUnderNetworkGuard<T>(
+  ScenarioContext ctx,
+  Future<T> Function() body,
+) {
+  final guard =
+      (ctx.state[_ownGuardKey] ??= _CountingHttpOverrides())
+          as _CountingHttpOverrides;
+  return HttpOverrides.runWithHttpOverrides(body, guard);
+}
+
+/// "no network request is made": real for scenarios that ran their work
+/// under a counting guard (see `the device is offline` and
+/// [runUnderNetworkGuard]); a scenario without a guard fails.
 void checkNoNetworkRequest(ScenarioContext ctx, String text) {
+  final own = ctx.state[_ownGuardKey];
+  if (own is _CountingHttpOverrides) {
+    expect(own.clients, 0);
+    return;
+  }
   if (ctx.state[_networkGuardKey] != true) throw UnimplementedError(text);
   expect(_of(ctx).overrides.clients, 0);
 }

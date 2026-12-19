@@ -9,6 +9,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import 'library_availability_steps.dart';
+import 'library_backup_import_steps.dart';
 import 'library_backup_steps.dart';
 import 'library_feature_steps.dart';
 import 'library_linked_storage_steps.dart';
@@ -26,79 +27,9 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   registerLibraryPathSteps(registry);
   registerLibraryMigrationSteps(registry);
   registerLibraryBackupSteps(registry);
+  registerLibraryBackupImportSteps(registry);
   registerLibraryFeatureSteps(registry);
   registerLibraryLinkedStorageSteps(registry);
-  registry.define('the user imports a backup and the audio files are present', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError(
-      'the user imports a backup and the audio files are present',
-    );
-  });
-  registry.define(
-    'folders, order, progress and settings are restored and books are linked to their files',
-    (ctx, args) {
-      throw UnimplementedError(
-        'folders, order, progress and settings are restored and books are linked to their files',
-      );
-    },
-  );
-  registry.define('a backup entry has no matching audio file', (ctx, args) {
-    throw UnimplementedError('a backup entry has no matching audio file');
-  });
-  registry.define('the entry is restored as {string} with progress kept', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError(
-      'the entry is restored as {string} with progress kept',
-    );
-  });
-  registry.define('the chosen file is not a valid backup', (ctx, args) {
-    throw UnimplementedError('the chosen file is not a valid backup');
-  });
-  registry.define(
-    'nothing changes and the user sees that the file is not a Golpo backup',
-    (ctx, args) {
-      throw UnimplementedError(
-        'nothing changes and the user sees that the file is not a Golpo backup',
-      );
-    },
-  );
-  registry.define('the backup was made by a newer format version', (ctx, args) {
-    throw UnimplementedError('the backup was made by a newer format version');
-  });
-  registry.define('the import is refused with an update message', (ctx, args) {
-    throw UnimplementedError('the import is refused with an update message');
-  });
-  registry.define(
-    'a backup of the same format version holds a section this app does not know',
-    (ctx, args) {
-      throw UnimplementedError(
-        'a backup of the same format version holds a section this app does not know',
-      );
-    },
-  );
-  registry.define('the user imports it', (ctx, args) {
-    throw UnimplementedError('the user imports it');
-  });
-  registry.define(
-    'the known data is restored, the unknown section is skipped and the user is told it was skipped',
-    (ctx, args) {
-      throw UnimplementedError(
-        'the known data is restored, the unknown section is skipped and the user is told it was skipped',
-      );
-    },
-  );
-  registry.define('the library is saved, loaded, exported or restored', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError(
-      'the library is saved, loaded, exported or restored',
-    );
-  });
   registry.define('no network request is made', (ctx, args) {
     checkNoNetworkRequest(ctx, 'no network request is made');
   });
@@ -179,16 +110,5 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
     } finally {
       await w.dispose();
     }
-  });
-  registry.define('a backup is restored', (ctx, args) {
-    throw UnimplementedError('a backup is restored');
-  });
-  registry.define('books keep the identifiers they had when exported', (
-    ctx,
-    args,
-  ) {
-    throw UnimplementedError(
-      'books keep the identifiers they had when exported',
-    );
   });
 }

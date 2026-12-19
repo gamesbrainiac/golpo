@@ -4,6 +4,7 @@ library;
 import 'dart:typed_data';
 
 import '../../src/plugins/canonical_json.dart';
+import '../db/library_database.dart';
 import '../relative_path.dart';
 
 /// Ids of the sections the library itself writes. Optional sections cannot
@@ -64,6 +65,85 @@ abstract interface class BackupSection {
   /// Produces the section. A thrown error skips this section (it is listed in
   /// the result) and never stops the rest of the export.
   Future<BackupSectionExport> export(BackupExportContext context);
+
+  /// Restores the section from a backup (task 1.12). Called only when
+  /// [BackupSectionImport.version] is at most [version]; writes go through
+  /// [BackupRestoreContext.database] and run in their own savepoint inside
+  /// the import transaction, so a throw undoes this section's writes only:
+  /// the core library data is still restored and the section is reported as
+  /// skipped. Throw [BackupSectionRestoreUnsupported] when the section cannot
+  /// be restored at all.
+  Future<void> restore(BackupSectionImport data, BackupRestoreContext context);
+}
+
+/// How a backup is combined with the library (task 1.12).
+enum BackupImportMode {
+  /// The backup's books, folders, progress and settings are added; what the
+  /// library already holds wins on every conflict.
+  merge,
+
+  /// The library's books, folders and their progress are replaced by the
+  /// backup's; settings the backup does not hold are kept.
+  replace,
+}
+
+/// One optional section as read from a backup.
+final class BackupSectionImport {
+  const BackupSectionImport({
+    required this.id,
+    required this.version,
+    required this.json,
+    this.attachments = const {},
+  });
+
+  /// The section id.
+  final String id;
+
+  /// The section version the backup was written with.
+  final int version;
+
+  /// The decoded document.
+  final Object? json;
+
+  /// The section's attachments by name.
+  final Map<String, Uint8List> attachments;
+}
+
+/// Facts a section may use while restoring.
+final class BackupRestoreContext {
+  const BackupRestoreContext({
+    required this.mode,
+    required this.formatVersion,
+    required this.restoredBookIds,
+    required this.database,
+  });
+
+  /// Merge or replace.
+  final BackupImportMode mode;
+
+  /// The backup's format version.
+  final int formatVersion;
+
+  /// Ids of the books this import wrote. A section restores rows of these
+  /// books only: in merge mode a book the library already held is kept as it
+  /// is, with its own feature data.
+  final Set<String> restoredBookIds;
+
+  /// The library database; queries join the import transaction.
+  final LibraryDatabase database;
+}
+
+/// Thrown by [BackupSection.restore] when the section cannot be restored.
+final class BackupSectionRestoreUnsupported implements Exception {
+  const BackupSectionRestoreUnsupported(this.sectionId);
+
+  /// The section.
+  final String sectionId;
+
+  @override
+  String toString() =>
+      'BackupSectionRestoreUnsupported($sectionId): this section cannot be '
+      'restored by this version';
 }
 
 /// A [BackupSection] made from a function.
@@ -72,6 +152,7 @@ final class FunctionBackupSection implements BackupSection {
     required this.id,
     required this.version,
     required this._export,
+    this._restore,
   });
 
   @override
@@ -82,9 +163,24 @@ final class FunctionBackupSection implements BackupSection {
 
   final Future<BackupSectionExport> Function(BackupExportContext) _export;
 
+  final Future<void> Function(BackupSectionImport, BackupRestoreContext)?
+  _restore;
+
   @override
   Future<BackupSectionExport> export(BackupExportContext context) =>
       _export(context);
+
+  /// Runs the restore function, or throws [BackupSectionRestoreUnsupported]
+  /// when none was given.
+  @override
+  Future<void> restore(
+    BackupSectionImport data,
+    BackupRestoreContext context,
+  ) async {
+    final restore = _restore;
+    if (restore == null) throw BackupSectionRestoreUnsupported(id);
+    await restore(data, context);
+  }
 }
 
 /// The optional sections registered for backup, by id.
@@ -114,6 +210,9 @@ final class BackupSectionRegistry {
   List<BackupSection> get sections => [
     for (final id in _sections.keys.toList()..sort()) _sections[id]!,
   ];
+
+  /// The section registered under [id], or null.
+  BackupSection? operator [](String id) => _sections[id];
 }
 
 /// An optional section after it was exported and checked, ready to write.
