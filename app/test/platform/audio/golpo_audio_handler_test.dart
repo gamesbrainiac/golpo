@@ -83,6 +83,8 @@ final class _Rig {
       store: store,
       source: source,
       clock: clock,
+      // Books here end without a next book starting (auto-play is off).
+      settings: InMemoryPlaybackSettingsStore()..setAutoPlayNext(on: false),
     );
     handler = GolpoAudioHandler(
       platform: platform,

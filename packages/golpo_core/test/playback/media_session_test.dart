@@ -79,6 +79,8 @@ final class _Harness {
       }),
       source: source,
       clock: clock,
+      // Books here end without a next book starting (auto-play is off).
+      settings: InMemoryPlaybackSettingsStore()..setAutoPlayNext(on: false),
     );
     controller = MediaSessionController(
       engine: engine,
