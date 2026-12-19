@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
+import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import '../support/plugin_ui_harness.dart';
