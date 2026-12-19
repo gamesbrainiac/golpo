@@ -354,6 +354,9 @@ agents:
   ref-724: { model: sonnet, role: builder }
   plg-513: { model: sonnet, role: builder }
   ref-710: { model: sonnet, role: builder }
+  plg-409: { model: sonnet, role: builder }
+  plg-611: { model: sonnet, role: builder }
+  plg-216: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -5127,17 +5130,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
-status: backlog
+status: doing
+agent: plg-216
+lease: 2026-12-19T15:10:05Z
 depends: PLG-211, PLG-213
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, quickjs sandbox runtime
+updated: 2026-12-19T14:25:05Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, every @plugin-sandbox scenario green except UI steps owned by 6.9
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T14:08:08Z plg-216: claimed
+- 2026-12-19T14:17:19Z plg-216: heartbeat
+- 2026-12-19T14:24:44Z plg-216: heartbeat
+- 2026-12-19T14:25:05Z plg-216: heartbeat
 
 ### PLG-217 Collect every limit (sandbox, fetch, storage, secure storage, package, manifest, icon, text download, logs) as constants in `packages/golpo_plugin_host/lib/src/policy.dart` next to `GOLPO_STORE_SAFE` and make all code read them from there
 status: done
@@ -5698,17 +5710,25 @@ Log:
 - 2026-12-10T12:38:03Z plg-408: done
 
 ### PLG-409 Implement rate-limit back-off per entry point and mapping of each error code to host behaviour and plain-text, truncated, attributed user messages
-status: backlog
+status: doing
+agent: plg-409
+lease: 2026-12-19T15:15:24Z
 depends: PLG-404
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, entry-point contracts and gateway
+updated: 2026-12-19T14:30:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/gateway/error_mapping_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T14:08:08Z plg-409: claimed
+- 2026-12-19T14:13:13Z plg-409: heartbeat
+- 2026-12-19T14:30:24Z plg-409: heartbeat
 
 ### PLG-410 Implement metadata lookup truncation to 10 candidates and progress sync restricted to the plugin's own books with latest-wins conflict resolution and offline deferral
 status: done
@@ -7014,17 +7034,27 @@ Log:
 - 2026-12-18T23:42:30Z plg-610: done
 
 ### PLG-611 Turn the UI @plugin-management steps green
-status: backlog
+status: done
+agent: plg-611
 depends: PLG-610
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-19T14:32:14Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-management scenario green
-- [ ] `make check` passes
+- [x] make bdd shows, with their `@wip` tags removed, every @plugin-management scenario green
+- [x] `make check` passes
+
+Log:
+- 2026-12-19T14:08:08Z plg-611: claimed
+- 2026-12-19T14:13:27Z plg-611: heartbeat
+- 2026-12-19T14:32:14Z plg-611: checked acceptance item 1
+- 2026-12-19T14:32:14Z plg-611: checked acceptance item 2
+- 2026-12-19T14:32:14Z plg-611: 13 UI plugin-management scenarios green
+- 2026-12-19T14:32:14Z plg-611: done
 
 ### PLG-612 Show the "Texts" capability chip and its plain-language consent line and cover both with accessibility semantics and goldens
 status: backlog
