@@ -375,6 +375,7 @@ agents:
   ply-505: { model: sonnet, role: builder }
   lib-218: { model: sonnet, role: builder }
   lib-306: { model: sonnet, role: builder }
+  ply-402: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3694,17 +3695,27 @@ Log:
 - 2026-12-19T18:19:50Z lead: moved to done
 
 ### PLY-402 Implement `SleepTimer` in core with presets, custom duration, validation and real-time counting while playing
-status: backlog
+status: done
+agent: ply-402
 depends: PLY-401, PLY-104
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-19T19:13:46Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (preset, custom and pause scenarios green)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags sleep-timer` passes (preset, custom and pause scenarios green)
+- [x] `make check` passes
+
+Log:
+- 2026-12-19T19:03:39Z ply-402: claimed
+- 2026-12-19T19:05:42Z ply-402: heartbeat
+- 2026-12-19T19:13:46Z ply-402: checked acceptance item 1
+- 2026-12-19T19:13:46Z ply-402: checked acceptance item 2
+- 2026-12-19T19:13:46Z ply-402: SleepTimer core done, 5 scenarios green
+- 2026-12-19T19:13:46Z ply-402: done
 
 ### PLY-403 Add end-of-chapter mode that follows speed changes
 status: backlog
