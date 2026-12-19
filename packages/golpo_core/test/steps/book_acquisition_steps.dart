@@ -12,6 +12,7 @@ import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import '../bdd/runner.dart' show findRepoRoot;
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -524,8 +525,10 @@ void _registerAuditSteps(StepRegistry registry) {
     ) async {
       final world = await _AuditWorld.of(ctx);
       final name = args[0]! as String;
-      final fixture = File('test/fixtures/fake_plugins/${args[1]}.json')
-          .readAsStringSync();
+      final fixture = File(
+        '${findRepoRoot().path}/packages/golpo_core/test/fixtures/'
+        'fake_plugins/${args[1]}.json',
+      ).readAsStringSync();
       final id = (jsonDecode(fixture) as Map<String, Object?>)['id']! as String;
       world.pluginIds[name] = id;
       await world.db.customInsert(

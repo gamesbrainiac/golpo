@@ -49,6 +49,7 @@ import 'migrations/library_migration.dart';
 
 /// Core table names (and the bookkeeping table) a feature must not use.
 const Set<String> coreLibraryTableNames = {
+  'acquisition_attempts',
   'items',
   'book_parts',
   'linked_grants',

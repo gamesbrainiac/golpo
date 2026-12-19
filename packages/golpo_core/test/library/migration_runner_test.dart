@@ -735,7 +735,7 @@ void main() {
     test('queries fail with the outcome when it cannot open', () async {
       await createV1(path);
       final raw = sqlite3.open(path);
-      raw.execute('PRAGMA user_version = 4');
+      raw.execute('PRAGMA user_version = 5');
       raw.close();
       final db = openLibraryDatabase(path, executor: NativeDatabase.new);
       try {
@@ -752,7 +752,7 @@ void main() {
       } finally {
         await db.close();
       }
-      expect(userVersionOf(path), 4);
+      expect(userVersionOf(path), 5);
     });
   });
 
