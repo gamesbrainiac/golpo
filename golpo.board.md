@@ -369,6 +369,9 @@ agents:
   ply-401: { model: sonnet, role: builder }
   lib-208: { model: opus, role: builder }
   ply-503: { model: sonnet, role: builder }
+  ply-504: { model: sonnet, role: builder }
+  lib-214: { model: sonnet, role: builder }
+  lib-209: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2127,17 +2130,23 @@ Log:
 - 2026-12-19T17:05:56Z lib-208: done
 
 ### LIB-209 Implement `addCompletedDownload` taking the download manager's `bookId` and an idempotency key, recording source id and URL, with supplied metadata and a cover image file filling gaps only
-status: backlog
+status: doing
+agent: lib-209
+lease: 2026-12-19T18:04:11Z
 depends: LIB-205, LIB-206, LIB-216, LIB-203
 group: add-library
 priority: low
 tags: model:sonnet, library import
+updated: 2026-12-19T17:19:11Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/library` passes (contract tests pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T17:19:11Z lib-209: claimed
 
 ### LIB-210 Add file picker flow and add button in `app/lib/features/library/` with cancel handling and accessibility labels
 status: done
@@ -2231,12 +2240,14 @@ Log:
 - 2026-12-18T18:32:49Z lib-213: done
 
 ### LIB-214 Implement the watcher for the iOS Documents folder and the Android user-chosen folder with launch scan, foreground polling and size-stability check
-status: backlog
+status: doing
+agent: lib-214
+lease: 2026-12-19T18:27:42Z
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-15T22:40:51Z
+updated: 2026-12-19T17:42:42Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.14. Model tier: sonnet.
 
@@ -2246,6 +2257,10 @@ Acceptance:
 
 Log:
 - 2026-12-15T22:40:51Z lib-plan: Changed by owner decision 2026-12-15 (design L9): watched folder still copies; on Android enumerate and stat the tree through the documents channel of LIB-219 (listTree, stat, grants)
+- 2026-12-19T17:19:10Z lib-214: claimed
+- 2026-12-19T17:23:40Z lib-214: heartbeat
+- 2026-12-19T17:34:21Z lib-214: heartbeat
+- 2026-12-19T17:42:42Z lib-214: heartbeat
 
 ### LIB-215 Add offline and 3 GB import integration tests asserting UI stays responsive
 status: backlog
@@ -3886,17 +3901,26 @@ Log:
 - 2026-12-19T17:08:22Z ply-503: done
 
 ### PLY-504 Build the bookmark sheet with grouped list, empty state, jump and accessible rows
-status: backlog
+status: doing
+agent: ply-504
+lease: 2026-12-19T18:30:21Z
 depends: PLY-502, PLY-302
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
+updated: 2026-12-19T17:45:21Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags bookmarks` passes (list and jump scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T17:19:05Z ply-504: claimed
+- 2026-12-19T17:22:44Z ply-504: heartbeat
+- 2026-12-19T17:29:53Z ply-504: heartbeat
+- 2026-12-19T17:45:21Z ply-504: heartbeat
 
 ### PLY-505 Add note editing, delete with 5 second undo and cascade on book deletion
 status: backlog
