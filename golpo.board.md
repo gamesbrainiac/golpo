@@ -351,6 +351,9 @@ agents:
   plg-119: { model: opus, role: builder }
   plg-511: { model: opus, role: builder }
   plg-610: { model: sonnet, role: builder }
+  ref-724: { model: sonnet, role: builder }
+  plg-513: { model: sonnet, role: builder }
+  ref-710: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6311,17 +6314,50 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-513 Turn the non-UI @plugin-management steps green
-status: backlog
+status: doing
+agent: plg-513
+lease: 2026-12-19T01:14:35Z
 depends: PLG-505, PLG-508, PLG-511
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-19T00:30:06Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, these @plugin-management scenarios green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T23:54:42Z plg-513: claimed
+- 2026-12-19T00:03:41Z plg-513: heartbeat
+- 2026-12-19T00:19:47Z plg-513: heartbeat
+- 2026-12-19T00:20:28Z plg-513: 21 of 22 scenarios green, final gate running
+- 2026-12-19T00:20:58Z plg-513: heartbeat
+- 2026-12-19T00:21:38Z plg-513: heartbeat
+- 2026-12-19T00:22:14Z plg-513: heartbeat
+- 2026-12-19T00:22:34Z plg-513: heartbeat
+- 2026-12-19T00:22:58Z plg-513: heartbeat
+- 2026-12-19T00:23:17Z plg-513: heartbeat
+- 2026-12-19T00:23:40Z plg-513: heartbeat
+- 2026-12-19T00:23:56Z plg-513: heartbeat
+- 2026-12-19T00:24:16Z plg-513: heartbeat
+- 2026-12-19T00:24:34Z plg-513: heartbeat
+- 2026-12-19T00:24:50Z plg-513: heartbeat
+- 2026-12-19T00:25:18Z plg-513: heartbeat
+- 2026-12-19T00:25:42Z plg-513: heartbeat
+- 2026-12-19T00:26:10Z plg-513: heartbeat
+- 2026-12-19T00:26:39Z plg-513: heartbeat
+- 2026-12-19T00:27:00Z plg-513: heartbeat
+- 2026-12-19T00:27:17Z plg-513: heartbeat
+- 2026-12-19T00:27:43Z plg-513: heartbeat
+- 2026-12-19T00:28:19Z plg-513: heartbeat
+- 2026-12-19T00:28:42Z plg-513: heartbeat
+- 2026-12-19T00:29:11Z plg-513: heartbeat
+- 2026-12-19T00:29:35Z plg-513: heartbeat
+- 2026-12-19T00:29:48Z plg-513: 21/22 green, make check 5 PASS (672 passed/251 deferred); 'Plugin needs newer app' stays @wip: host message has an extra sentence; not marked done
+- 2026-12-19T00:30:06Z lead: 21 of 22 scenarios green on main (commit 1d41995 cherry-picked). Remaining: 'Plugin needs newer app' — spec says 'This plugin needs a newer version of Golpo', code says the same plus ' Update the app to use it.' Owner to choose spec text or message; then untag and close.
 
 ### PLG-514 Add the "Package downloads follow secure redirects", "Install from a repository address" and "Updates for plugins installed from a link" scenarios to `features/plugin-management/` with failing steps against a local fake release server
 status: done
@@ -10065,17 +10101,25 @@ Log:
 - 2026-12-15T20:15:22Z ref-709: done
 
 ### REF-710 Write the texts guide (`searchTexts(query, page)`, `getTextDownload(id, format)`, formats epub, mobi and txt, companion-only and no-DRM statements, errors, testing, common mistakes) including the Project Gutenberg plugin's source by path as the worked example; needs the Gutenberg plugin from change add-companion-texts to exist, schedule only after it is done
-status: backlog
+status: doing
+agent: ref-710
+lease: 2026-12-19T01:12:55Z
 depends: REF-704, REF-114, TXT-413
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-19T00:27:55Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm run test:docs -- guides/texts passes and the structure check finds the included plugins/org.golpo.gutenberg source
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T23:54:53Z ref-710: claimed
+- 2026-12-18T23:56:39Z ref-710: heartbeat
+- 2026-12-19T00:27:55Z ref-710: heartbeat
 
 ### REF-711 Write the combined-capabilities guide for a store-style plugin (search, account and source together) including the mock-store plugin's source by path, with a fixture-only walkthrough
 status: backlog
@@ -10363,17 +10407,24 @@ Log:
 - 2026-12-17T13:10:57Z ref-723: done
 
 ### REF-724 Ship the built docs and Markdown sources inside the SDK package, add `golpo-plugin docs`, and add the CI job that builds docs, runs every docs check and the offline package check
-status: backlog
+status: ready
 depends: REF-720, REF-721, REF-722, REF-723
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-19T00:30:01Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.24. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/plugin_sdk && npm pack --dry-run lists docs-dist and docs sources and golpo-plugin docs prints the entry path offline; the docs CI job is green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-18T23:54:42Z ref-724: claimed
+- 2026-12-19T00:18:30Z ref-724: heartbeat
+- 2026-12-19T00:30:01Z ref-724: local part merged on branch worktree-agent-a5b100b5e35d43c8f (89acb1f): docs in package, golpo-plugin docs, check:package; CI job part still open
+- 2026-12-19T00:30:01Z ref-724: released
 
 ### REF-725 Turn the @plugin-author-docs step definitions green and confirm the plugin-sdk documentation requirement is satisfied by this capability
 status: backlog
