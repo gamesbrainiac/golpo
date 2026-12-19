@@ -12,6 +12,22 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:path_provider/path_provider.dart';
 
+/// Which platform's watched folder applies; tests override it.
+enum WatchedFolderPlatform { ios, android, other }
+
+final watchedFolderPlatformProvider = Provider<WatchedFolderPlatform>((ref) {
+  if (kIsWeb) return WatchedFolderPlatform.other;
+  if (Platform.isIOS) return WatchedFolderPlatform.ios;
+  if (Platform.isAndroid) return WatchedFolderPlatform.android;
+  return WatchedFolderPlatform.other;
+});
+
+/// How often the watcher polls and how long a file must stay unchanged;
+/// tests shorten it.
+final watchedFolderLimitsProvider = Provider<WatchedFolderLimits>(
+  (ref) => const WatchedFolderLimits(),
+);
+
 /// The folder the watcher looks at (task 2.14): the app Documents folder on
 /// iOS; on Android the folder chosen in Settings (task 2.18 stores its tree
 /// URI under [watchedFolderTreeSettingKey]), or null when none is chosen.
@@ -19,12 +35,12 @@ import 'package:path_provider/path_provider.dart';
 final watchedFolderSourceProvider = FutureProvider<WatchedFolderSource?>((
   ref,
 ) async {
-  if (kIsWeb) return null;
-  if (Platform.isIOS) {
+  final platform = ref.watch(watchedFolderPlatformProvider);
+  if (platform == WatchedFolderPlatform.other) return null;
+  if (platform == WatchedFolderPlatform.ios) {
     final dir = await getApplicationDocumentsDirectory();
     return DirectoryWatchedFolder(dir.path);
   }
-  if (!Platform.isAndroid) return null;
   final db = await ref.watch(libraryDatabaseProvider.future);
   final uri = await DriftSettingsStore(db)
       .getString(watchedFolderTreeSettingKey);
@@ -49,20 +65,19 @@ Future<ImportSummary> _import(
 /// lifecycle: a scan at launch, polling in the foreground, none in the
 /// background.
 final folderWatcherProvider = FutureProvider<FolderWatcher>((ref) async {
-  final source = await ref.watch(watchedFolderSourceProvider.future);
-  // No folder (Android before one is chosen): the importer is never needed,
-  // so nothing about the library is opened for the watcher.
-  final importer = source == null
-      ? null
-      : await ref.watch(libraryImporterProvider.future);
-  if (importer != null) {
-    await ref.watch(staleImportCleanupProvider.future);
-  }
+  // Read, not watched: choosing a folder in Settings tells the running
+  // watcher with `setSource`, it does not rebuild it.
+  final source = await ref.read(watchedFolderSourceProvider.future);
+  // The importer is built when the first import needs it, so with no folder
+  // (Android before one is chosen) nothing about the library is opened.
   final watcher = FolderWatcher(
     folder: source,
-    importer: (requests) => importer == null
-        ? Future.value(ImportSummary())
-        : _import(importer, requests),
+    limits: ref.read(watchedFolderLimitsProvider),
+    importer: (requests) async {
+      final importer = await ref.read(libraryImporterProvider.future);
+      await ref.read(staleImportCleanupProvider.future);
+      return _import(importer, requests);
+    },
   );
   ref.onDispose(() => unawaited(watcher.dispose()));
   final foreground = !isAway(ref.read(appLifecycleProvider));

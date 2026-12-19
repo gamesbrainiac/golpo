@@ -85,6 +85,7 @@ final class MethodChannelDocumentAccess
       'treeUri': treeUri,
       'maxDepth': limits.maxDepth,
       'maxEntries': limits.maxEntries,
+      'ignoreDeeper': limits.ignoreDeeper,
     });
     return [
       for (final item in answer ?? const <Object?>[])

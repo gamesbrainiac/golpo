@@ -1,10 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/settings/watched_folder_section.dart';
+
+import '../support/import_harness.dart';
+import '../support/watched_folder_harness.dart';
 
 /// Usage: I pick a folder with audio files in Settings with the system folder picker
 Future<void> iPickAFolderWithAudioFilesInSettingsWithTheSystemFolderPicker(
   WidgetTester tester,
 ) async {
-  throw UnimplementedError(
-    'I pick a folder with audio files in Settings with the system folder picker',
-  );
+  seedWatchedTree();
+  await pumpWatchedFolderSettings(tester);
+  importRig().picker.nextFolder = watchedTree;
+  await tester.tap(find.byKey(watchedFolderChooseKey));
+  await tester.pumpAndSettle();
 }

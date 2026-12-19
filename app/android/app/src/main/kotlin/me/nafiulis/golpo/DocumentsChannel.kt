@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * - `stat(uris)`: per uri `{uri, displayName, size, lastModified, flags,
  *   mimeType}` or `{uri, error, message}` with error `revoked`, `notFound`
  *   or `other`.
- * - `listTree(treeUri, maxDepth, maxEntries)`: every child, recursively,
+ * - `listTree(treeUri, maxDepth, maxEntries, ignoreDeeper)`: every child, recursively,
  *   as `{uri, displayName, relativePath, isDirectory, size, lastModified,
  *   mimeType}`; child uris come from `buildDocumentUriUsingTree`.
  * - `open(uri)`: `{handle, fd, size}` for a regular seekable file, else the
@@ -96,6 +96,7 @@ class DocumentsChannel private constructor(context: Context) :
                 Uri.parse(tree),
                 call.argument<Int>("maxDepth") ?: 8,
                 call.argument<Int>("maxEntries") ?: 20000,
+                call.argument<Boolean>("ignoreDeeper") ?: false,
             )
         }
         "open" -> open(uriArg(call))
@@ -187,7 +188,7 @@ class DocumentsChannel private constructor(context: Context) :
     private fun failed(uri: String, kind: String, message: String): Map<String, Any?> =
         mapOf("uri" to uri, "error" to kind, "message" to message)
 
-    private fun listTree(tree: Uri, maxDepth: Int, maxEntries: Int): List<Map<String, Any?>> {
+    private fun listTree(tree: Uri, maxDepth: Int, maxEntries: Int, ignoreDeeper: Boolean): List<Map<String, Any?>> {
         val out = ArrayList<Map<String, Any?>>()
         val projection = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -223,6 +224,8 @@ class DocumentsChannel private constructor(context: Context) :
                     )
                     if (isDir) {
                         if (depth + 1 > maxDepth) {
+                            // The watched folder lists its top level only.
+                            if (ignoreDeeper) continue
                             throw Failure("limitExceeded", "The folder is nested deeper than $maxDepth levels.")
                         }
                         walk(id, "$path/", depth + 1)

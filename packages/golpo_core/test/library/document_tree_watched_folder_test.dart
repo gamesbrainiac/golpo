@@ -37,6 +37,32 @@ void main() {
     expect(files.single.modifiedAtMs, 7);
   });
 
+  test(
+    'folders nested two or more levels deep do not fail the listing',
+    () async {
+      access
+        ..addDocument(
+          '$_tree/story',
+          displayName: 'story.mp3',
+          parentTree: _tree,
+        )
+        ..addDocument(
+          '$_tree/deep',
+          displayName: 'deep.mp3',
+          parentTree: _tree,
+          relativePath: 'a/b/deep.mp3',
+        )
+        ..addDocument(
+          '$_tree/deeper',
+          displayName: 'deeper.mp3',
+          parentTree: _tree,
+          relativePath: 'a/b/c/d/deeper.mp3',
+        );
+      final files = await folder.list();
+      expect(files.map((f) => f.name), ['story.mp3']);
+    },
+  );
+
   test('imports a copy and keeps the tree grant', () async {
     access.addDocument(
       '$_tree/story',

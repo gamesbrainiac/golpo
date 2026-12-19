@@ -70,6 +70,7 @@ class CoreLibraryImporter implements LibraryImporter {
     ),
     DocumentAccess? documentAccess,
     int? grantLimit,
+    Future<Set<String>> Function()? keepGrants,
   }) : this._(
          repository,
          storageRoot,
@@ -78,6 +79,7 @@ class CoreLibraryImporter implements LibraryImporter {
          const IsolateMetadataReader(TagMetadataReader()),
          documentAccess,
          grantLimit,
+         keepGrants,
        );
 
   CoreLibraryImporter._(
@@ -88,6 +90,7 @@ class CoreLibraryImporter implements LibraryImporter {
     MetadataReader reader,
     DocumentAccess? documentAccess,
     this._grantLimit,
+    this._keepGrants,
   ) : _fileSystem = fileSystem,
       _pipeline = ImportPipeline(
         repository: repository,
@@ -122,6 +125,9 @@ class CoreLibraryImporter implements LibraryImporter {
 
   /// The platform's persisted-grant limit (design L2); null: no budget.
   final int? _grantLimit;
+
+  /// Grants held for something other than a book (the watched folder).
+  final Future<Set<String>> Function()? _keepGrants;
 
   @override
   Future<ImportSummary> importLinked(
@@ -198,7 +204,7 @@ class CoreLibraryImporter implements LibraryImporter {
     await _pipeline.cleanUpStaleImports();
     // Grants no book part refers to (a crash, a failed release) must not
     // leak into the platform limit; nothing has been imported yet (design L2).
-    await _pipeline.releaseOrphanGrants();
+    await _pipeline.releaseOrphanGrants(keep: await _keepGrants?.call() ?? {});
   }
 }
 
@@ -226,6 +232,13 @@ final libraryImporterProvider = FutureProvider<LibraryImporter>((ref) async {
     duplicateResolver: ref.read(duplicateResolverProvider),
     documentAccess: access,
     grantLimit: grantLimit,
+    // The watched folder's grant is referenced by no book.
+    keepGrants: () async {
+      final db = await ref.read(libraryDatabaseProvider.future);
+      final uri = await DriftSettingsStore(db)
+          .getString(watchedFolderTreeSettingKey);
+      return {if (uri != null && uri.isNotEmpty) uri};
+    },
   );
   // Imported books are looked up by metadata plugins in the background
   // (design W10); the import never waits for it.

@@ -25,13 +25,13 @@ void main() {
       );
       await theAudioFilesInThatFolderAreImported(tester);
       await theChosenFolderIsKeptAfterRestart(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Android folder access revoked''', (tester) async {
       await thePlatformIsAndroid(tester);
       await accessToTheChosenFolderWasRemoved(tester);
       await theAppLaunches(tester);
       await theWatcherIsOff(tester);
       await settingsOffersToChooseAFolderAgain(tester);
-    }, tags: ['wip']);
+    });
   });
 }

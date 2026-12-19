@@ -181,6 +181,11 @@ class FakeDocumentAccess implements DocumentAccess, GrantLimitSource {
             mimeType: value.mimeType,
           ),
     ];
+    if (limits.ignoreDeeper) {
+      entries.removeWhere(
+        (e) => '/'.allMatches(e.relativePath).length > limits.maxDepth,
+      );
+    }
     if (entries.length > limits.maxEntries) {
       throw const DocumentException(
         DocumentErrorKind.limitExceeded,

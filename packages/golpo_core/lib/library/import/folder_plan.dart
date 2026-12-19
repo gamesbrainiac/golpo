@@ -9,7 +9,16 @@ import 'natural_sort.dart';
 
 /// Bounds that keep a hostile or enormous folder from running away.
 final class FolderImportLimits {
-  const FolderImportLimits({this.maxDepth = 8, this.maxEntries = 20000});
+  const FolderImportLimits({
+    this.maxDepth = 8,
+    this.maxEntries = 20000,
+    this.ignoreDeeper = false,
+  });
+
+  /// When true, folders below [maxDepth] are left out of a document tree
+  /// listing instead of failing it (the watched folder lists only its top
+  /// level and ignores everything nested).
+  final bool ignoreDeeper;
 
   /// Deepest nesting below the selected folder (the selected folder is
   /// depth 0).

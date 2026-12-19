@@ -21,8 +21,12 @@ final class DocumentTreeWatchedFolder implements WatchedFolderSource {
   /// The persisted tree grant the user chose.
   final String treeUri;
 
-  /// Nested folders are not watched: depth 1 lists the folder itself.
-  static const FolderImportLimits _limits = FolderImportLimits(maxDepth: 1);
+  /// Nested folders are not watched: only the folder's own files are listed
+  /// and anything deeper is ignored, never an error.
+  static const FolderImportLimits _limits = FolderImportLimits(
+    maxDepth: 0,
+    ignoreDeeper: true,
+  );
 
   @override
   Future<List<WatchedFile>> list() async {

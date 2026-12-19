@@ -278,6 +278,19 @@ void main() {
     expect(await env.grants(), contains(_uri('taken-by-import.mp3')));
   });
 
+  test('start-up keeps a grant it was told to keep (watched folder)', () async {
+    env.fake
+      ..addDocument(_uri('watched'), displayName: 'watched')
+      ..seedGrant(_uri('watched'))
+      ..addDocument(_uri('orphan.mp3'), displayName: 'orphan.mp3')
+      ..seedGrant(_uri('orphan.mp3'));
+    expect(
+      await env.pipeline().releaseOrphanGrants(keep: {_uri('watched')}),
+      isTrue,
+    );
+    expect(await env.grants(), {_uri('watched')});
+  });
+
   test('a header that does not fit the display name is rejected', () async {
     final source = env.pick('wrong.m4b');
     final outcome = await env.pipeline().import(

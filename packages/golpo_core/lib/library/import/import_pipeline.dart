@@ -410,7 +410,9 @@ class ImportPipeline {
   /// count must not leak). Call once at start-up, before any import is
   /// planned or started: a grant an import in progress has just taken is not
   /// referenced yet, so this does nothing (returns false) once one began.
-  Future<bool> releaseOrphanGrants() async {
+  /// Grants in [keep] (the Android watched folder's tree, which no book part
+  /// refers to) are never released.
+  Future<bool> releaseOrphanGrants({Set<String> keep = const {}}) async {
     final access = _access;
     if (access == null || _importsBegan || _activeBookIds.isNotEmpty) {
       return false;
@@ -423,7 +425,7 @@ class ImportPipeline {
       await GrantReleaser(
         _repo,
         access,
-      ).releaseUnused(held.difference(referenced));
+      ).releaseUnused(held.difference(referenced).difference(keep));
       return true;
     } on Object {
       return false;
