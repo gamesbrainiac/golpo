@@ -81,6 +81,14 @@ void main() {
       );
       expect(spokenText(nodeOf(tester, volumeBoostSwitchKey)), endsWith('off'));
       expect(
+        spokenText(nodeOf(tester, bookmarkOnPlaySwitchKey)),
+        endsWith(', on'),
+      );
+      expect(
+        spokenText(nodeOf(tester, bookmarkOnSkipSwitchKey)),
+        endsWith(', on'),
+      );
+      expect(
         [for (var i = 0; i < 5; i++) _label(tester, smartRewindStepKey(i))],
         [
           'Paused under 10 seconds: no rewind',
@@ -268,8 +276,19 @@ void main() {
       await chooseSkipInterval(tester, skipBackRowKey, 5);
       await _toggle(tester, autoPlaySwitchKey);
       await _toggle(tester, mixWithOthersSwitchKey);
+      await _toggle(tester, bookmarkOnPlaySwitchKey);
+      expect(await _store(tester).autoBookmarkOnPlay(), isFalse);
+      expect(await _store(tester).autoBookmarkOnSkip(), isTrue);
       await restartGolpoApp(tester);
       await openPlaybackSettings(tester);
+      expect(
+        spokenText(nodeOf(tester, bookmarkOnPlaySwitchKey)),
+        endsWith(', off'),
+      );
+      expect(
+        spokenText(nodeOf(tester, bookmarkOnSkipSwitchKey)),
+        endsWith(', on'),
+      );
       expect(_label(tester, skipBackRowKey), 'Skip back, 5 seconds');
       expect(spokenText(nodeOf(tester, autoPlaySwitchKey)), endsWith(', off'));
       expect(
@@ -321,6 +340,8 @@ void main() {
           skipForwardRowKey,
           smartRewindSwitchKey,
           autoPlaySwitchKey,
+          bookmarkOnPlaySwitchKey,
+          bookmarkOnSkipSwitchKey,
           mixWithOthersSwitchKey,
           volumeBoostSwitchKey,
         ]) {

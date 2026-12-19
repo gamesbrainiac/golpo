@@ -2568,6 +2568,20 @@ final class _FailingSettings implements PlaybackSettingsStore {
       Future.error(StateError('gone'));
 
   @override
+  Future<bool> autoBookmarkOnPlay() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setAutoBookmarkOnPlay({required bool on}) =>
+      Future.error(StateError('gone'));
+
+  @override
+  Future<bool> autoBookmarkOnSkip() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setAutoBookmarkOnSkip({required bool on}) =>
+      Future.error(StateError('gone'));
+
+  @override
   Future<Duration> skipBack() => Future.error(StateError('gone'));
 
   @override

@@ -21,6 +21,8 @@ final class PlaybackSettingsValues {
     required this.skipForward,
     required this.smartRewind,
     required this.autoPlayNext,
+    required this.bookmarkOnPlay,
+    required this.bookmarkOnSkip,
     required this.mixWithOthers,
     required this.volumeBoost,
   });
@@ -37,6 +39,12 @@ final class PlaybackSettingsValues {
   /// Whether the next book starts when one ends.
   final bool autoPlayNext;
 
+  /// Whether starting playback adds an automatic bookmark.
+  final bool bookmarkOnPlay;
+
+  /// Whether a long skip or seek adds an automatic bookmark.
+  final bool bookmarkOnSkip;
+
   /// Whether other apps' audio keeps playing.
   final bool mixWithOthers;
 
@@ -49,6 +57,8 @@ final class PlaybackSettingsValues {
     Duration? skipForward,
     SmartRewindPolicy? smartRewind,
     bool? autoPlayNext,
+    bool? bookmarkOnPlay,
+    bool? bookmarkOnSkip,
     bool? mixWithOthers,
     bool? volumeBoost,
   }) => PlaybackSettingsValues(
@@ -56,6 +66,8 @@ final class PlaybackSettingsValues {
     skipForward: skipForward ?? this.skipForward,
     smartRewind: smartRewind ?? this.smartRewind,
     autoPlayNext: autoPlayNext ?? this.autoPlayNext,
+    bookmarkOnPlay: bookmarkOnPlay ?? this.bookmarkOnPlay,
+    bookmarkOnSkip: bookmarkOnSkip ?? this.bookmarkOnSkip,
     mixWithOthers: mixWithOthers ?? this.mixWithOthers,
     volumeBoost: volumeBoost ?? this.volumeBoost,
   );
@@ -77,6 +89,8 @@ class PlaybackSettingsController extends AsyncNotifier<PlaybackSettingsValues> {
       skipForward: await store.skipForward(),
       smartRewind: await store.smartRewind(),
       autoPlayNext: await store.autoPlayNext(),
+      bookmarkOnPlay: await store.autoBookmarkOnPlay(),
+      bookmarkOnSkip: await store.autoBookmarkOnSkip(),
       mixWithOthers: await store.mixWithOthers(),
       volumeBoost: await store.volumeBoost(),
     );
@@ -130,6 +144,21 @@ class PlaybackSettingsController extends AsyncNotifier<PlaybackSettingsValues> {
     _show((v) => v.copyWith(autoPlayNext: on));
     return (await ref.read(playbackSettingsStoreProvider.future))
         .setAutoPlayNext(on: on);
+  }
+
+  /// Turns the automatic bookmark on play on or off (the engine reads the
+  /// store on every start, so nothing else needs telling).
+  Future<void> setBookmarkOnPlay({required bool on}) async {
+    _show((v) => v.copyWith(bookmarkOnPlay: on));
+    return (await ref.read(playbackSettingsStoreProvider.future))
+        .setAutoBookmarkOnPlay(on: on);
+  }
+
+  /// Turns the automatic bookmark on long skips on or off.
+  Future<void> setBookmarkOnSkip({required bool on}) async {
+    _show((v) => v.copyWith(bookmarkOnSkip: on));
+    return (await ref.read(playbackSettingsStoreProvider.future))
+        .setAutoBookmarkOnSkip(on: on);
   }
 
   /// Turns mixing with other audio on or off, reconfiguring the audio

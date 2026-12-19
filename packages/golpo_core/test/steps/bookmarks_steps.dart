@@ -8,6 +8,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../support/bookmark_test_world.dart';
+import 'playback_world.dart';
 import 'registry.dart';
 
 /// 1:02:10 in milliseconds, the position the scenarios use.
@@ -149,19 +150,9 @@ void registerBookmarksSteps(StepRegistry registry) {
       expect(await s.world.rowCount(), 0);
     });
 
+  _registerAutomatic(registry);
+
   for (final text in [
-    // Automatic bookmarks (PLY-503).
-    'automatic bookmark on play is enabled',
-    'automatic bookmark on skip is enabled',
-    'automatic bookmarks are off',
-    'the user starts playback',
-    'the user starts playback at 10:00',
-    'the user scrubs from 10:00 to 50:00',
-    'an automatic bookmark at 10:00 is added',
-    'a book has 20 automatic bookmarks',
-    'another is created',
-    'the oldest automatic bookmark is removed and manual bookmarks are untouched',
-    'no bookmark is created',
     // Backup and restore (PLY-508).
     'a backup with bookmarks for a book',
     'the backup is imported and the book exists',
@@ -174,4 +165,111 @@ void registerBookmarksSteps(StepRegistry registry) {
       throw UnimplementedError(text);
     });
   }
+}
+
+const _tenMin = Duration(minutes: 10);
+const _fiftyMin = Duration(minutes: 50);
+
+/// The automatic bookmark steps (PLY-503): a real engine with a bookmark
+/// service on the in-memory store, so the engine's hooks and the cap run as
+/// in the app.
+void _registerAutomatic(StepRegistry registry) {
+  registry
+    ..define('automatic bookmark on play is enabled', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      // The other switch is off, so the scenario sees only this behaviour.
+      await w.settings.setAutoBookmarkOnPlay(on: true);
+      await w.settings.setAutoBookmarkOnSkip(on: false);
+    })
+    ..define('automatic bookmark on skip is enabled', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      await w.settings.setAutoBookmarkOnPlay(on: false);
+      await w.settings.setAutoBookmarkOnSkip(on: true);
+    })
+    ..define('automatic bookmarks are off', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      await w.settings.setAutoBookmarkOnPlay(on: false);
+      await w.settings.setAutoBookmarkOnSkip(on: false);
+    })
+    ..define('the user starts playback at 10:00', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      await w.seek(_tenMin);
+      await w.play();
+      expect(w.state.isPlaying, isTrue);
+    })
+    ..define('the user starts playback', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      await w.play();
+      expect(w.state.isPlaying, isTrue);
+    })
+    ..define('the user scrubs from 10:00 to 50:00', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      // Getting to 10:00 is not under test: the switch is off meanwhile.
+      await w.settings.setAutoBookmarkOnSkip(on: false);
+      await w.seek(_tenMin);
+      await w.settings.setAutoBookmarkOnSkip(on: true);
+      expect(await w.bookmarks.count(PlaybackWorld.bookId), 0);
+      await w.seek(_fiftyMin);
+    })
+    ..define('an automatic bookmark at 10:00 is added', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      final saved = await w.bookmarks.list(PlaybackWorld.bookId);
+      expect(saved, hasLength(1));
+      expect(saved.single.kind, BookmarkKind.automatic);
+      expect(saved.single.positionMs, _tenMin.inMilliseconds);
+      expect(saved.single.note, isNull);
+    })
+    ..define('a book has 20 automatic bookmarks', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      // One manual bookmark that no cap may touch, then 20 automatic ones a
+      // minute apart, oldest first.
+      await w.bookmarks.add(PlaybackWorld.bookId, 5000, note: 'Keep');
+      for (var i = 0; i < BookmarkService.maxAutomatic; i++) {
+        w.clock.advance(const Duration(minutes: 1));
+        await w.bookmarks.addAutomatic(
+          PlaybackWorld.bookId,
+          (i + 1) * 60000 + 100000,
+        );
+      }
+      expect(
+        await w.bookmarks.count(
+          PlaybackWorld.bookId,
+          kind: BookmarkKind.automatic,
+        ),
+        BookmarkService.maxAutomatic,
+      );
+    })
+    ..define('another is created', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      w.clock.advance(const Duration(minutes: 1));
+      final added = await w.bookmarks.addAutomatic(
+        PlaybackWorld.bookId,
+        3000000,
+      );
+      expect(added.created, isTrue);
+    })
+    ..define(
+      'the oldest automatic bookmark is removed and manual bookmarks are untouched',
+      (ctx, args) async {
+        final w = PlaybackWorld.of(ctx);
+        final all = await w.bookmarks.list(PlaybackWorld.bookId);
+        final automatic = [
+          for (final b in all)
+            if (!b.isManual) b.positionMs,
+        ];
+        expect(automatic, hasLength(BookmarkService.maxAutomatic));
+        // The first one (160000 ms) is gone; the newest one is there.
+        expect(automatic, isNot(contains(160000)));
+        expect(automatic, contains(220000));
+        expect(automatic, contains(3000000));
+        final manual = all.where((b) => b.isManual).toList();
+        expect(manual, hasLength(1));
+        expect(manual.single.note, 'Keep');
+        expect(manual.single.positionMs, 5000);
+      },
+    )
+    ..define('no bookmark is created', (ctx, args) async {
+      final w = PlaybackWorld.of(ctx);
+      expect(await w.bookmarks.count(PlaybackWorld.bookId), 0);
+    });
 }

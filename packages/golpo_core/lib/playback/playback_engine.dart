@@ -7,6 +7,7 @@ import 'dart:collection';
 import 'audio_backend.dart';
 import 'book_source.dart';
 import 'book_timeline.dart';
+import 'bookmark_service.dart';
 import 'clock.dart';
 import 'play_queue.dart';
 import 'playback_capabilities.dart';
@@ -106,6 +107,16 @@ import 'smart_rewind_policy.dart';
 /// during a call) the backend is not started and the state stays paused, with
 /// a pending smart rewind kept for the next play.
 ///
+/// **Automatic bookmarks** (with a [BookmarkService]): playback that starts
+/// from a stopped state adds an automatic bookmark at the position it
+/// resumes from (before any smart rewind), when the on-play setting is on;
+/// a [seek], chapter jump or skip that moves by MORE than the skip interval
+/// of its direction (back: skip back, forward: skip forward) adds one at the
+/// position it left, when the on-skip setting is on. The skip buttons move
+/// exactly one interval, so they never add one. The bookmark is written
+/// after the move or start (never delaying sound) and a failure to write it
+/// is swallowed. The service de-duplicates per second and keeps 20 per book.
+///
 /// Extension points for later tasks: add a command as a method that enqueues
 /// a body with [PlaybackState] fields to extend; skip and chapter navigation
 /// can be expressed as seeks.
@@ -121,6 +132,7 @@ final class PlaybackEngine {
     required this._source,
     required this._clock,
     PlaybackSettingsStore? settings,
+    this._bookmarks,
     PlayQueue? queue,
     this.capabilities = const PlaybackCapabilities(),
     double defaultSpeed = 1.0,
@@ -200,6 +212,9 @@ final class PlaybackEngine {
   final BookSource _source;
   final Clock _clock;
   final PlaybackSettingsStore _settings;
+
+  /// Where automatic bookmarks go; null means the engine makes none.
+  final BookmarkService? _bookmarks;
   PlaybackSpeed _defaultSpeed;
 
   /// Whether [_defaultSpeed] is the settings' value (read or set) and not
@@ -842,6 +857,7 @@ final class PlaybackEngine {
       a.rewindPending = false;
     }
     if (!_backend.status.playing) {
+      final resumeFrom = _audioPosition(a);
       final active = await _activate();
       if (_activeFor(gen) == null) return;
       if (!active) {
@@ -851,6 +867,8 @@ final class PlaybackEngine {
       await _applySmartRewind(a, gen);
       if (_activeFor(gen) == null) return;
       await _backend.play();
+      if (_activeFor(gen) == null) return;
+      await _autoBookmark(a.bookId, resumeFrom, _settings.autoBookmarkOnPlay);
       if (_activeFor(gen) == null) return;
     }
     _reconcile();
@@ -1015,6 +1033,7 @@ final class PlaybackEngine {
       chapters[target].start,
       gen,
       trigger: SaveTrigger.chapterChange,
+      bookmarkLongMove: true,
     );
   }
 
@@ -1027,13 +1046,42 @@ final class PlaybackEngine {
     final position = _backend.status.phase == BackendPhase.idle
         ? _state.position
         : a.timeline.fromFilePosition(_backend.currentIndex, _backend.position);
-    await _moveTo(a, forward ? position + by : position - by, gen);
+    await _moveTo(
+      a,
+      forward ? position + by : position - by,
+      gen,
+      bookmarkLongMove: true,
+    );
   }
 
   Future<void> _runSeek(Duration requested, int gen) async {
     final a = _activeFor(gen);
     if (a == null) return;
-    await _moveTo(a, requested, gen);
+    await _moveTo(a, requested, gen, bookmarkLongMove: true);
+  }
+
+  /// Where the audio is now (the backend is the truth; the displayed
+  /// position may already show a seek target).
+  Duration _audioPosition(_ActiveBook a) =>
+      _backend.status.phase == BackendPhase.idle
+      ? _state.position
+      : a.timeline.fromFilePosition(_backend.currentIndex, _backend.position);
+
+  /// Adds an automatic bookmark at [at] when [enabled] reads true. Never
+  /// throws: a settings or storage failure only means no bookmark.
+  Future<void> _autoBookmark(
+    String bookId,
+    Duration at,
+    Future<bool> Function() enabled,
+  ) async {
+    final service = _bookmarks;
+    if (service == null) return;
+    try {
+      if (!await enabled()) return;
+      await service.addAutomatic(bookId, at.inMilliseconds);
+    } on Object {
+      // A missing bookmark must not disturb playback.
+    }
   }
 
   /// Seeks the backend. A user move (anything but the smart [rewind]) made
@@ -1044,8 +1092,10 @@ final class PlaybackEngine {
     int gen, {
     bool rewind = false,
     SaveTrigger trigger = SaveTrigger.seek,
+    bool bookmarkLongMove = false,
   }) async {
     if (!rewind && !_backend.status.playing) a.rewindPending = false;
+    final from = bookmarkLongMove ? _audioPosition(a) : Duration.zero;
     if (a.finished) {
       // Seeking or restarting a finished book un-finishes it (the store
       // restores the position it had before; the seek then saves the new one).
@@ -1066,6 +1116,13 @@ final class PlaybackEngine {
     if (_activeFor(gen) == null) return;
     _reconcile(allowBackwards: true);
     if (!_seekPending) unawaited(_saver.save(a.bookId, gen, trigger));
+    if (bookmarkLongMove) {
+      final forward = target > from;
+      final limit = forward ? _skipForward : _skipBack;
+      if ((target - from).abs() > limit) {
+        await _autoBookmark(a.bookId, from, _settings.autoBookmarkOnSkip);
+      }
+    }
   }
 
   Future<void> _runDispose() async {

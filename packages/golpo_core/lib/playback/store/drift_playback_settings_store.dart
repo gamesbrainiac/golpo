@@ -32,6 +32,12 @@ abstract final class PlaybackSettingKeys {
   /// Auto-play next book: `1` or `0`; absent means on.
   static const autoPlayNext = 'autoPlayNext';
 
+  /// Automatic bookmark on play: `1` or `0`; absent means on.
+  static const autoBookmarkOnPlay = 'autoBookmarkOnPlay';
+
+  /// Automatic bookmark on long skips: `1` or `0`; absent means on.
+  static const autoBookmarkOnSkip = 'autoBookmarkOnSkip';
+
   /// The notification permission prompt was shown: `1` or absent.
   static const notificationPermissionAsked = 'notificationPermissionAsked';
 
@@ -157,6 +163,22 @@ final class DriftPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setAutoPlayNext({required bool on}) =>
       _write(PlaybackSettingKeys.autoPlayNext, on ? '1' : '0');
+
+  @override
+  Future<bool> autoBookmarkOnPlay() async =>
+      await _read(PlaybackSettingKeys.autoBookmarkOnPlay) != '0';
+
+  @override
+  Future<void> setAutoBookmarkOnPlay({required bool on}) =>
+      _write(PlaybackSettingKeys.autoBookmarkOnPlay, on ? '1' : '0');
+
+  @override
+  Future<bool> autoBookmarkOnSkip() async =>
+      await _read(PlaybackSettingKeys.autoBookmarkOnSkip) != '0';
+
+  @override
+  Future<void> setAutoBookmarkOnSkip({required bool on}) =>
+      _write(PlaybackSettingKeys.autoBookmarkOnSkip, on ? '1' : '0');
 
   @override
   Future<bool> notificationPermissionAsked() async =>

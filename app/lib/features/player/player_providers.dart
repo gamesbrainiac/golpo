@@ -97,7 +97,9 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
   final store = await ref.watch(playbackStoreProvider.future);
   final source = await ref.watch(bookSourceProvider.future);
   final settings = await ref.watch(playbackSettingsStoreProvider.future);
+  final bookmarks = await ref.watch(bookmarkServiceProvider.future);
   final engine = PlaybackEngine(
+    bookmarks: bookmarks,
     backend: ref.watch(audioBackendProvider),
     store: store,
     source: source,

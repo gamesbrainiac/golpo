@@ -42,6 +42,13 @@ final class PlaybackWorld {
   /// The scenario's persisted playback settings.
   final settings = InMemoryPlaybackSettingsStore();
 
+  /// The scenario's bookmarks (the book is known to the fake store); the
+  /// engine adds its automatic bookmarks here.
+  final bookmarkStore = FakeBookmarkStore([bookId]);
+
+  /// The service over [bookmarkStore].
+  late final bookmarks = BookmarkService(bookmarkStore, clock: clock);
+
   /// The scenario's platform audio session (the engine activates it before
   /// sound starts).
   final session = FakeAudioSessionPort();
@@ -146,6 +153,7 @@ final class PlaybackWorld {
       source: source,
       clock: clock,
       settings: settings,
+      bookmarks: bookmarks,
       queue: queue,
       capabilities: PlaybackCapabilities(supportsVolumeBoost: supportsBoost),
       activateSession: session.activate,

@@ -82,6 +82,8 @@ void main() {
       expect(await store.smartRewind(), SmartRewindPolicy.standard());
       expect(await store.mixWithOthers(), isFalse);
       expect(await store.autoPlayNext(), isTrue);
+      expect(await store.autoBookmarkOnPlay(), isTrue);
+      expect(await store.autoBookmarkOnSkip(), isTrue);
       expect(await store.all(), isEmpty);
     });
 
@@ -102,6 +104,8 @@ void main() {
       await store.setSmartRewind(custom);
       await store.setMixWithOthers(on: true);
       await store.setAutoPlayNext(on: false);
+      await store.setAutoBookmarkOnPlay(on: false);
+      await store.setAutoBookmarkOnSkip(on: false);
       expect(await store.notificationPermissionAsked(), isFalse);
       await store.setNotificationPermissionAsked();
 
@@ -113,8 +117,12 @@ void main() {
       expect(await again.smartRewind(), custom);
       expect(await again.mixWithOthers(), isTrue);
       expect(await again.autoPlayNext(), isFalse);
+      expect(await again.autoBookmarkOnPlay(), isFalse);
+      expect(await again.autoBookmarkOnSkip(), isFalse);
       expect(await again.notificationPermissionAsked(), isTrue);
       expect(await again.all(), {
+        'autoBookmarkOnPlay': '0',
+        'autoBookmarkOnSkip': '0',
         'autoPlayNext': '0',
         'defaultSpeedHundredths': '140',
         'mixWithOthers': '1',

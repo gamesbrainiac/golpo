@@ -59,6 +59,20 @@ abstract interface class PlaybackSettingsStore {
   /// Saves the auto-play switch.
   Future<void> setAutoPlayNext({required bool on});
 
+  /// Whether starting playback adds an automatic bookmark; on when never
+  /// set.
+  Future<bool> autoBookmarkOnPlay();
+
+  /// Saves the on-play switch.
+  Future<void> setAutoBookmarkOnPlay({required bool on});
+
+  /// Whether a skip or seek of more than the skip interval adds an
+  /// automatic bookmark at the position left; on when never set.
+  Future<bool> autoBookmarkOnSkip();
+
+  /// Saves the on-skip switch.
+  Future<void> setAutoBookmarkOnSkip({required bool on});
+
   /// Whether the notification permission was ever asked for; false when
   /// never set. Asked once, ever (see `NotificationPermissionPolicy`).
   Future<bool> notificationPermissionAsked();
@@ -89,6 +103,8 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   Duration _skipForward = defaultSkipForward;
   bool _mix = false;
   bool _autoPlay = true;
+  bool _bookmarkOnPlay = true;
+  bool _bookmarkOnSkip = true;
   bool _asked = false;
   bool _nearbyAnswered = false;
 
@@ -136,6 +152,20 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
 
   @override
   Future<void> setAutoPlayNext({required bool on}) async => _autoPlay = on;
+
+  @override
+  Future<bool> autoBookmarkOnPlay() async => _bookmarkOnPlay;
+
+  @override
+  Future<void> setAutoBookmarkOnPlay({required bool on}) async =>
+      _bookmarkOnPlay = on;
+
+  @override
+  Future<bool> autoBookmarkOnSkip() async => _bookmarkOnSkip;
+
+  @override
+  Future<void> setAutoBookmarkOnSkip({required bool on}) async =>
+      _bookmarkOnSkip = on;
 
   @override
   Future<bool> notificationPermissionAsked() async => _asked;

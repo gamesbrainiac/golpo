@@ -31,6 +31,11 @@ final class BookmarkService {
   /// The longest note, in characters.
   static const int maxNoteLength = 500;
 
+  /// The most automatic bookmarks one book keeps; adding one more drops the
+  /// oldest automatic one. Manual bookmarks never count and are never
+  /// dropped.
+  static const int maxAutomatic = 20;
+
   final BookmarkStore _store;
   final Clock _clock;
   Future<void> _tail = Future<void>.value();
@@ -48,7 +53,8 @@ final class BookmarkService {
     String? note,
   }) async => _add(bookId, positionMs, BookmarkKind.manual, _checkNote(note));
 
-  /// Adds an automatic bookmark (no note).
+  /// Adds an automatic bookmark (no note), then drops the oldest automatic
+  /// ones beyond [maxAutomatic] (manual bookmarks are never dropped).
   Future<BookmarkAdded> addAutomatic(String bookId, int positionMs) async =>
       _add(bookId, positionMs, BookmarkKind.automatic, null);
 
@@ -67,16 +73,27 @@ final class BookmarkService {
           return BookmarkAdded(b, created: false);
         }
       }
-      return BookmarkAdded(
-        await _store.insert(
-          bookId: bookId,
-          positionMs: positionMs,
-          createdAt: _clock.now(),
-          kind: kind,
-          note: note,
-        ),
-        created: true,
+      final added = await _store.insert(
+        bookId: bookId,
+        positionMs: positionMs,
+        createdAt: _clock.now(),
+        kind: kind,
+        note: note,
       );
+      if (kind == BookmarkKind.automatic) {
+        final extra =
+            await _store.count(bookId, kind: BookmarkKind.automatic) -
+            maxAutomatic;
+        if (extra > 0) {
+          for (final old in await _store.oldestAutomatic(
+            bookId,
+            limit: extra,
+          )) {
+            await _store.delete(old.id);
+          }
+        }
+      }
+      return BookmarkAdded(added, created: true);
     });
   }
 

@@ -27,6 +27,8 @@ const skipForwardRowKey = ValueKey('playback-settings-skip-forward');
 const smartRewindSwitchKey = ValueKey('playback-settings-smart-rewind');
 const smartRewindTableKey = ValueKey('playback-settings-rewind-table');
 const autoPlaySwitchKey = ValueKey('playback-settings-auto-play');
+const bookmarkOnPlaySwitchKey = ValueKey('playback-settings-bookmark-play');
+const bookmarkOnSkipSwitchKey = ValueKey('playback-settings-bookmark-skip');
 const mixWithOthersSwitchKey = ValueKey('playback-settings-mix');
 const volumeBoostSwitchKey = ValueKey('playback-settings-boost');
 
@@ -155,6 +157,26 @@ class PlaybackSettingsScreen extends ConsumerWidget {
                         value: values.mixWithOthers,
                         onChanged: (on) =>
                             unawaited(controller.setMixWithOthers(on: on)),
+                      ),
+                      const _Heading('Bookmarks'),
+                      _SwitchRow(
+                        switchKey: bookmarkOnPlaySwitchKey,
+                        title: 'Bookmark when playback starts',
+                        subtitle:
+                            'Saves an automatic bookmark where you resume.',
+                        value: values.bookmarkOnPlay,
+                        onChanged: (on) =>
+                            unawaited(controller.setBookmarkOnPlay(on: on)),
+                      ),
+                      _SwitchRow(
+                        switchKey: bookmarkOnSkipSwitchKey,
+                        title: 'Bookmark before a long skip',
+                        subtitle:
+                            'Saves an automatic bookmark before a skip or '
+                            'seek of more than the skip interval.',
+                        value: values.bookmarkOnSkip,
+                        onChanged: (on) =>
+                            unawaited(controller.setBookmarkOnSkip(on: on)),
                       ),
                       if (boostAvailable)
                         _SwitchRow(
