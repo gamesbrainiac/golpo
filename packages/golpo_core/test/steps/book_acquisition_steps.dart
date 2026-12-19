@@ -4,12 +4,21 @@
 /// fixtures in `test/fixtures/fake_plugins` (see its README).
 library;
 
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Variable;
+import 'package:drift/native.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
 
 /// Registers the steps of `features/book-acquisition` tagged `@domain`.
 void registerBookAcquisitionSteps(StepRegistry registry) {
+  _registerAuditSteps(registry);
   registry
     ..define(
       'a confirmation token was minted for {string} from {string}',
@@ -21,24 +30,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       'a confirmed acquire call fails without an answer the host records an unknown',
       (ctx, args) => _pending(
         'a confirmed acquire call fails without an answer the host records an unknown',
-      ),
-    )
-    ..define(
-      'a credit acquisition of {string} from {string} for {int} credit completed',
-      (ctx, args) => _pending(
-        'a credit acquisition of {string} from {string} for {int} credit completed',
-      ),
-    )
-    ..define(
-      'a credit acquisition of {string} from {string} for {int} credit completed with the confirmation token {string}',
-      (ctx, args) => _pending(
-        'a credit acquisition of {string} from {string} for {int} credit completed with the confirmation token {string}',
-      ),
-    )
-    ..define(
-      'a credit acquisition of {string} from {string} for {int} credit completes',
-      (ctx, args) => _pending(
-        'a credit acquisition of {string} from {string} for {int} credit completes',
       ),
     )
     ..define(
@@ -180,36 +171,8 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
           _pending('the acquisition audit log records {string} for {string}'),
     )
     ..define(
-      'the acquisition history still lists {string} from {string}',
-      (ctx, args) => _pending(
-        'the acquisition history still lists {string} from {string}',
-      ),
-    )
-    ..define(
-      'the acquisition of {string} from {string} fails with {string}',
-      (ctx, args) => _pending(
-        'the acquisition of {string} from {string} fails with {string}',
-      ),
-    )
-    ..define(
       'the action {string} is available',
       (ctx, args) => _pending('the action {string} is available'),
-    )
-    ..define(
-      'the audit log holds a record for {string} with the outcome {string} and the code {string}',
-      (ctx, args) => _pending(
-        'the audit log holds a record for {string} with the outcome {string} and the code {string}',
-      ),
-    )
-    ..define(
-      'the audit log holds a record with the time, {string}, {string}, {string} and {string}',
-      (ctx, args) => _pending(
-        'the audit log holds a record with the time, {string}, {string}, {string} and {string}',
-      ),
-    )
-    ..define(
-      'the audit records are exported and logged',
-      (ctx, args) => _pending('the audit records are exported and logged'),
     )
     ..define(
       'the balance label reads {string}',
@@ -313,12 +276,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
           _pending('the download of {string} starts without a second spend'),
     )
     ..define(
-      'the enabled account plugin {string} using the fixture {string}',
-      (ctx, args) => _pending(
-        'the enabled account plugin {string} using the fixture {string}',
-      ),
-    )
-    ..define(
       'the error is attributed to {string}',
       (ctx, args) => _pending('the error is attributed to {string}'),
     )
@@ -394,10 +351,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending(
         'the next acquire call uses a different token than the first',
       ),
-    )
-    ..define(
-      'the plugin {string} is removed',
-      (ctx, args) => _pending('the plugin {string} is removed'),
     )
     ..define(
       'the plugin {string} receives a second details call for {string}',
@@ -496,13 +449,218 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('the user taps {string} and confirms'),
     )
     ..define(
-      'they contain no confirmation token, cookie or secure-storage value',
-      (ctx, args) => _pending(
-        'they contain no confirmation token, cookie or secure-storage value',
-      ),
-    )
-    ..define(
       '{int} seconds pass on the acquisition clock',
       (ctx, args) => _pending('{int} seconds pass on the acquisition clock'),
     );
+}
+
+/// The library database and audit store of one scenario. The fake plugin
+/// registry is the `plugin_installs` table, which the plugin host also keeps
+/// in this database; removing a plugin deletes its rows there. Scenarios
+/// that need the acquisition flow itself (a later task) are not served here:
+/// these steps drive the store with the data the scenario states.
+final class _AuditWorld {
+  _AuditWorld() : db = LibraryDatabase(NativeDatabase.memory()) {
+    addTearDown(db.close);
+    store = DriftAcquisitionAuditStore(
+      db,
+      redact: (_, text) => text,
+      newId: () => 'attempt-${++_counter}',
+      clock: () => time,
+    );
+  }
+
+  static Future<_AuditWorld> of(ScenarioContext ctx) async {
+    final existing = ctx.state['auditWorld'];
+    if (existing != null) return existing as _AuditWorld;
+    final world = _AuditWorld();
+    await world.db.customStatement(
+      'CREATE TABLE plugin_installs (plugin_id TEXT NOT NULL PRIMARY KEY, '
+      'name TEXT NOT NULL)',
+    );
+    ctx.state['auditWorld'] = world;
+    return world;
+  }
+
+  final LibraryDatabase db;
+  late final DriftAcquisitionAuditStore store;
+  final time = DateTime.utc(2026, 3, 5, 10);
+  final pluginIds = <String, String>{};
+  final secrets = <String>[];
+  String exported = '';
+  var _counter = 0;
+
+  String idOf(String name) =>
+      pluginIds[name] ?? (throw StateError('Plugin $name is not enabled'));
+
+  Future<AcquisitionAttempt> start(String title, String plugin, int cost) =>
+      store.start(
+        pluginId: idOf(plugin),
+        pluginName: plugin,
+        sourceId: title.toLowerCase(),
+        title: title,
+        creditCost: cost,
+      );
+
+  Future<AcquisitionAttempt> complete(
+    String title,
+    String plugin,
+    int cost,
+  ) async {
+    final attempt = await start(title, plugin, cost);
+    return store.complete(attempt.id, libraryBookId: 'book-${attempt.id}');
+  }
+}
+
+String _capitalised(String s) => s[0].toUpperCase() + s.substring(1);
+
+String _costText(int credits) => credits == 1 ? '1 credit' : '$credits credits';
+
+void _registerAuditSteps(StepRegistry registry) {
+  registry
+    ..define('the enabled account plugin {string} using the fixture {string}', (
+      ctx,
+      args,
+    ) async {
+      final world = await _AuditWorld.of(ctx);
+      final name = args[0]! as String;
+      final fixture = File('test/fixtures/fake_plugins/${args[1]}.json')
+          .readAsStringSync();
+      final id = (jsonDecode(fixture) as Map<String, Object?>)['id']! as String;
+      world.pluginIds[name] = id;
+      await world.db.customInsert(
+        'INSERT INTO plugin_installs (plugin_id, name) VALUES (?, ?)',
+        variables: [Variable<String>(id), Variable<String>(name)],
+      );
+    })
+    ..define(
+      'a credit acquisition of {string} from {string} for {int} credit completes',
+      (ctx, args) async => (await _AuditWorld.of(ctx))
+          .complete(args[0]! as String, args[1]! as String, args[2]! as int),
+    )
+    ..define(
+      'a credit acquisition of {string} from {string} for {int} credit completed',
+      (ctx, args) async => (await _AuditWorld.of(ctx))
+          .complete(args[0]! as String, args[1]! as String, args[2]! as int),
+    )
+    ..define(
+      'a credit acquisition of {string} from {string} for {int} credit completed with the confirmation token {string}',
+      (ctx, args) async {
+        final world = await _AuditWorld.of(ctx);
+        // The store has no place for a token; the step keeps it only to look
+        // for it in the records afterwards.
+        world.secrets.add(args[3]! as String);
+        await world.complete(
+          args[0]! as String,
+          args[1]! as String,
+          args[2]! as int,
+        );
+      },
+    )
+    ..define('the acquisition of {string} from {string} fails with {string}', (
+      ctx,
+      args,
+    ) async {
+      final world = await _AuditWorld.of(ctx);
+      final attempt = await world.start(
+        args[0]! as String,
+        args[1]! as String,
+        1,
+      );
+      await world.store.fail(attempt.id, errorCode: args[2]! as String);
+    })
+    ..define(
+      'the audit log holds a record with the time, {string}, {string}, {string} and {string}',
+      (ctx, args) async {
+        final world = await _AuditWorld.of(ctx);
+        final [title, cost, kind, outcome] = [
+          for (final a in args) a! as String,
+        ];
+        final matches = [
+          for (final a in await world.store.list())
+            if (a.title == title &&
+                _costText(a.creditCost) == cost &&
+                _capitalised(a.confirmationKind) == kind &&
+                _capitalised(a.outcome.name) == outcome)
+              a,
+        ];
+        expect(matches, hasLength(1));
+        expect(matches.single.startedAt, world.time);
+        expect(matches.single.finishedAt, isNotNull);
+      },
+    )
+    ..define(
+      'the audit log holds a record for {string} with the outcome {string} and the code {string}',
+      (ctx, args) async {
+        final world = await _AuditWorld.of(ctx);
+        final matches = [
+          for (final a in await world.store.list())
+            if (a.title == args[0] &&
+                _capitalised(a.outcome.name) == args[1] &&
+                a.errorCode == args[2])
+              a,
+        ];
+        expect(matches, hasLength(1));
+      },
+    )
+    ..define('the audit records are exported and logged', (ctx, args) async {
+      final world = await _AuditWorld.of(ctx);
+      // Everything stored (every column of every row) and the text a log
+      // line about each record would carry.
+      final rows = await world.db
+          .customSelect('SELECT * FROM acquisition_attempts')
+          .get();
+      final attempts = await world.store.list();
+      world.exported = [
+        jsonEncode([for (final r in rows) r.data]),
+        for (final a in attempts) a.toString(),
+      ].join('\n');
+      expect(rows, isNotEmpty);
+    })
+    ..define(
+      'they contain no confirmation token, cookie or secure-storage value',
+      (ctx, args) async {
+        final world = await _AuditWorld.of(ctx);
+        expect(world.secrets, isNotEmpty);
+        for (final secret in world.secrets) {
+          expect(world.exported, isNot(contains(secret)));
+        }
+        final columns = [
+          for (final r
+              in await world.db
+                  .customSelect('PRAGMA table_info(acquisition_attempts)')
+                  .get())
+            r.read<String>('name'),
+        ];
+        for (final column in columns) {
+          for (final word in ['token', 'cookie', 'secret', 'authorization']) {
+            expect(column, isNot(contains(word)));
+          }
+        }
+      },
+    )
+    ..define('the plugin {string} is removed', (ctx, args) async {
+      final world = await _AuditWorld.of(ctx);
+      await world.db.customUpdate(
+        'DELETE FROM plugin_installs WHERE plugin_id = ?',
+        variables: [Variable<String>(world.idOf(args.single! as String))],
+        updates: {},
+      );
+      expect(
+        await world.db.customSelect('SELECT * FROM plugin_installs').get(),
+        isEmpty,
+      );
+    })
+    ..define('the acquisition history still lists {string} from {string}', (
+      ctx,
+      args,
+    ) async {
+      final world = await _AuditWorld.of(ctx);
+      final kept = await world.store.list(
+        pluginId: world.idOf(args[1]! as String),
+      );
+      expect([
+        for (final a in kept) (a.title, a.pluginName),
+      ], contains((args[0], args[1])));
+    });
 }

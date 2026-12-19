@@ -5,6 +5,7 @@ import '../library_database.dart';
 import 'library_migration.dart';
 import 'm0002_linked_files.dart';
 import 'm0003_author_search.dart';
+import 'm0004_acquisition_attempts.dart';
 
 /// Core steps, oldest first. Schema v1 is the first shipped schema, so the
 /// first step brings v1 to v2. A schema change bumps
@@ -14,6 +15,7 @@ import 'm0003_author_search.dart';
 const List<LibraryMigrationStep> coreLibraryMigrationSteps = [
   m0002LinkedFiles,
   m0003AuthorSearch,
+  m0004AcquisitionAttempts,
 ];
 
 /// A registry holding the core steps and targeting the current schema;

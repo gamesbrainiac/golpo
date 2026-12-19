@@ -2866,6 +2866,870 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   }
 }
 
+class $AcquisitionAttemptsTable extends AcquisitionAttempts
+    with TableInfo<$AcquisitionAttemptsTable, AcquisitionAttemptRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AcquisitionAttemptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pluginIdMeta = const VerificationMeta(
+    'pluginId',
+  );
+  @override
+  late final GeneratedColumn<String> pluginId = GeneratedColumn<String>(
+    'plugin_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pluginNameMeta = const VerificationMeta(
+    'pluginName',
+  );
+  @override
+  late final GeneratedColumn<String> pluginName = GeneratedColumn<String>(
+    'plugin_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _methodMeta = const VerificationMeta('method');
+  @override
+  late final GeneratedColumn<String> method = GeneratedColumn<String>(
+    'method',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _creditCostMeta = const VerificationMeta(
+    'creditCost',
+  );
+  @override
+  late final GeneratedColumn<int> creditCost = GeneratedColumn<int>(
+    'credit_cost',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _confirmationKindMeta = const VerificationMeta(
+    'confirmationKind',
+  );
+  @override
+  late final GeneratedColumn<String> confirmationKind = GeneratedColumn<String>(
+    'confirmation_kind',
+    aliasedName,
+    false,
+    check: () =>
+        const CustomExpression<bool>("\"confirmation_kind\" = 'sheet'"),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('sheet'),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<AcquisitionOutcome, String>
+  outcome =
+      GeneratedColumn<String>(
+        'outcome',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<AcquisitionOutcome>(
+        $AcquisitionAttemptsTable.$converteroutcome,
+      );
+  static const VerificationMeta _errorCodeMeta = const VerificationMeta(
+    'errorCode',
+  );
+  @override
+  late final GeneratedColumn<String> errorCode = GeneratedColumn<String>(
+    'error_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _errorMessageMeta = const VerificationMeta(
+    'errorMessage',
+  );
+  @override
+  late final GeneratedColumn<String> errorMessage = GeneratedColumn<String>(
+    'error_message',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<int> startedAt = GeneratedColumn<int>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _finishedAtMeta = const VerificationMeta(
+    'finishedAt',
+  );
+  @override
+  late final GeneratedColumn<int> finishedAt = GeneratedColumn<int>(
+    'finished_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _libraryBookIdMeta = const VerificationMeta(
+    'libraryBookId',
+  );
+  @override
+  late final GeneratedColumn<String> libraryBookId = GeneratedColumn<String>(
+    'library_book_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    pluginId,
+    pluginName,
+    sourceId,
+    title,
+    method,
+    creditCost,
+    confirmationKind,
+    outcome,
+    errorCode,
+    errorMessage,
+    startedAt,
+    finishedAt,
+    libraryBookId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'acquisition_attempts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AcquisitionAttemptRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('plugin_id')) {
+      context.handle(
+        _pluginIdMeta,
+        pluginId.isAcceptableOrUnknown(data['plugin_id']!, _pluginIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pluginIdMeta);
+    }
+    if (data.containsKey('plugin_name')) {
+      context.handle(
+        _pluginNameMeta,
+        pluginName.isAcceptableOrUnknown(data['plugin_name']!, _pluginNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pluginNameMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('method')) {
+      context.handle(
+        _methodMeta,
+        method.isAcceptableOrUnknown(data['method']!, _methodMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_methodMeta);
+    }
+    if (data.containsKey('credit_cost')) {
+      context.handle(
+        _creditCostMeta,
+        creditCost.isAcceptableOrUnknown(data['credit_cost']!, _creditCostMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_creditCostMeta);
+    }
+    if (data.containsKey('confirmation_kind')) {
+      context.handle(
+        _confirmationKindMeta,
+        confirmationKind.isAcceptableOrUnknown(
+          data['confirmation_kind']!,
+          _confirmationKindMeta,
+        ),
+      );
+    }
+    if (data.containsKey('error_code')) {
+      context.handle(
+        _errorCodeMeta,
+        errorCode.isAcceptableOrUnknown(data['error_code']!, _errorCodeMeta),
+      );
+    }
+    if (data.containsKey('error_message')) {
+      context.handle(
+        _errorMessageMeta,
+        errorMessage.isAcceptableOrUnknown(
+          data['error_message']!,
+          _errorMessageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('finished_at')) {
+      context.handle(
+        _finishedAtMeta,
+        finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
+      );
+    }
+    if (data.containsKey('library_book_id')) {
+      context.handle(
+        _libraryBookIdMeta,
+        libraryBookId.isAcceptableOrUnknown(
+          data['library_book_id']!,
+          _libraryBookIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AcquisitionAttemptRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AcquisitionAttemptRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      pluginId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plugin_id'],
+      )!,
+      pluginName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plugin_name'],
+      )!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      method: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}method'],
+      )!,
+      creditCost: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}credit_cost'],
+      )!,
+      confirmationKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}confirmation_kind'],
+      )!,
+      outcome: $AcquisitionAttemptsTable.$converteroutcome.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}outcome'],
+        )!,
+      ),
+      errorCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error_code'],
+      ),
+      errorMessage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error_message'],
+      ),
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}started_at'],
+      )!,
+      finishedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}finished_at'],
+      ),
+      libraryBookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}library_book_id'],
+      ),
+    );
+  }
+
+  @override
+  $AcquisitionAttemptsTable createAlias(String alias) {
+    return $AcquisitionAttemptsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<AcquisitionOutcome, String, String>
+  $converteroutcome = const EnumNameConverter<AcquisitionOutcome>(
+    AcquisitionOutcome.values,
+  );
+}
+
+class AcquisitionAttemptRow extends DataClass
+    implements Insertable<AcquisitionAttemptRow> {
+  /// Attempt id (generated by the audit store).
+  final String id;
+
+  /// The plugin's id. Plain text: not a reference.
+  final String pluginId;
+
+  /// The plugin's display name when the attempt started, so the history
+  /// reads well after the plugin is removed.
+  final String pluginName;
+
+  /// The book's id at the source.
+  final String sourceId;
+
+  /// The book's title when the attempt started.
+  final String title;
+
+  /// Acquisition method (`credit`).
+  final String method;
+
+  /// Cost shown in the confirmation, in credits.
+  final int creditCost;
+
+  /// How the user confirmed; always `sheet`.
+  final String confirmationKind;
+
+  /// How the attempt ended.
+  final AcquisitionOutcome outcome;
+
+  /// Error code of a failed or uncertain attempt.
+  final String? errorCode;
+
+  /// Short sanitised message of a failed or uncertain attempt.
+  final String? errorMessage;
+
+  /// When the attempt started, epoch milliseconds (UTC).
+  final int startedAt;
+
+  /// When the outcome was recorded, epoch milliseconds; null while pending.
+  final int? finishedAt;
+
+  /// The library book a completed attempt created. Plain text: the record
+  /// outlives the book.
+  final String? libraryBookId;
+  const AcquisitionAttemptRow({
+    required this.id,
+    required this.pluginId,
+    required this.pluginName,
+    required this.sourceId,
+    required this.title,
+    required this.method,
+    required this.creditCost,
+    required this.confirmationKind,
+    required this.outcome,
+    this.errorCode,
+    this.errorMessage,
+    required this.startedAt,
+    this.finishedAt,
+    this.libraryBookId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['plugin_id'] = Variable<String>(pluginId);
+    map['plugin_name'] = Variable<String>(pluginName);
+    map['source_id'] = Variable<String>(sourceId);
+    map['title'] = Variable<String>(title);
+    map['method'] = Variable<String>(method);
+    map['credit_cost'] = Variable<int>(creditCost);
+    map['confirmation_kind'] = Variable<String>(confirmationKind);
+    {
+      map['outcome'] = Variable<String>(
+        $AcquisitionAttemptsTable.$converteroutcome.toSql(outcome),
+      );
+    }
+    if (!nullToAbsent || errorCode != null) {
+      map['error_code'] = Variable<String>(errorCode);
+    }
+    if (!nullToAbsent || errorMessage != null) {
+      map['error_message'] = Variable<String>(errorMessage);
+    }
+    map['started_at'] = Variable<int>(startedAt);
+    if (!nullToAbsent || finishedAt != null) {
+      map['finished_at'] = Variable<int>(finishedAt);
+    }
+    if (!nullToAbsent || libraryBookId != null) {
+      map['library_book_id'] = Variable<String>(libraryBookId);
+    }
+    return map;
+  }
+
+  AcquisitionAttemptsCompanion toCompanion(bool nullToAbsent) {
+    return AcquisitionAttemptsCompanion(
+      id: Value(id),
+      pluginId: Value(pluginId),
+      pluginName: Value(pluginName),
+      sourceId: Value(sourceId),
+      title: Value(title),
+      method: Value(method),
+      creditCost: Value(creditCost),
+      confirmationKind: Value(confirmationKind),
+      outcome: Value(outcome),
+      errorCode: errorCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(errorCode),
+      errorMessage: errorMessage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(errorMessage),
+      startedAt: Value(startedAt),
+      finishedAt: finishedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(finishedAt),
+      libraryBookId: libraryBookId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(libraryBookId),
+    );
+  }
+
+  factory AcquisitionAttemptRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AcquisitionAttemptRow(
+      id: serializer.fromJson<String>(json['id']),
+      pluginId: serializer.fromJson<String>(json['pluginId']),
+      pluginName: serializer.fromJson<String>(json['pluginName']),
+      sourceId: serializer.fromJson<String>(json['sourceId']),
+      title: serializer.fromJson<String>(json['title']),
+      method: serializer.fromJson<String>(json['method']),
+      creditCost: serializer.fromJson<int>(json['creditCost']),
+      confirmationKind: serializer.fromJson<String>(json['confirmationKind']),
+      outcome: $AcquisitionAttemptsTable.$converteroutcome.fromJson(
+        serializer.fromJson<String>(json['outcome']),
+      ),
+      errorCode: serializer.fromJson<String?>(json['errorCode']),
+      errorMessage: serializer.fromJson<String?>(json['errorMessage']),
+      startedAt: serializer.fromJson<int>(json['startedAt']),
+      finishedAt: serializer.fromJson<int?>(json['finishedAt']),
+      libraryBookId: serializer.fromJson<String?>(json['libraryBookId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'pluginId': serializer.toJson<String>(pluginId),
+      'pluginName': serializer.toJson<String>(pluginName),
+      'sourceId': serializer.toJson<String>(sourceId),
+      'title': serializer.toJson<String>(title),
+      'method': serializer.toJson<String>(method),
+      'creditCost': serializer.toJson<int>(creditCost),
+      'confirmationKind': serializer.toJson<String>(confirmationKind),
+      'outcome': serializer.toJson<String>(
+        $AcquisitionAttemptsTable.$converteroutcome.toJson(outcome),
+      ),
+      'errorCode': serializer.toJson<String?>(errorCode),
+      'errorMessage': serializer.toJson<String?>(errorMessage),
+      'startedAt': serializer.toJson<int>(startedAt),
+      'finishedAt': serializer.toJson<int?>(finishedAt),
+      'libraryBookId': serializer.toJson<String?>(libraryBookId),
+    };
+  }
+
+  AcquisitionAttemptRow copyWith({
+    String? id,
+    String? pluginId,
+    String? pluginName,
+    String? sourceId,
+    String? title,
+    String? method,
+    int? creditCost,
+    String? confirmationKind,
+    AcquisitionOutcome? outcome,
+    Value<String?> errorCode = const Value.absent(),
+    Value<String?> errorMessage = const Value.absent(),
+    int? startedAt,
+    Value<int?> finishedAt = const Value.absent(),
+    Value<String?> libraryBookId = const Value.absent(),
+  }) => AcquisitionAttemptRow(
+    id: id ?? this.id,
+    pluginId: pluginId ?? this.pluginId,
+    pluginName: pluginName ?? this.pluginName,
+    sourceId: sourceId ?? this.sourceId,
+    title: title ?? this.title,
+    method: method ?? this.method,
+    creditCost: creditCost ?? this.creditCost,
+    confirmationKind: confirmationKind ?? this.confirmationKind,
+    outcome: outcome ?? this.outcome,
+    errorCode: errorCode.present ? errorCode.value : this.errorCode,
+    errorMessage: errorMessage.present ? errorMessage.value : this.errorMessage,
+    startedAt: startedAt ?? this.startedAt,
+    finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+    libraryBookId: libraryBookId.present
+        ? libraryBookId.value
+        : this.libraryBookId,
+  );
+  AcquisitionAttemptRow copyWithCompanion(AcquisitionAttemptsCompanion data) {
+    return AcquisitionAttemptRow(
+      id: data.id.present ? data.id.value : this.id,
+      pluginId: data.pluginId.present ? data.pluginId.value : this.pluginId,
+      pluginName: data.pluginName.present
+          ? data.pluginName.value
+          : this.pluginName,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      title: data.title.present ? data.title.value : this.title,
+      method: data.method.present ? data.method.value : this.method,
+      creditCost: data.creditCost.present
+          ? data.creditCost.value
+          : this.creditCost,
+      confirmationKind: data.confirmationKind.present
+          ? data.confirmationKind.value
+          : this.confirmationKind,
+      outcome: data.outcome.present ? data.outcome.value : this.outcome,
+      errorCode: data.errorCode.present ? data.errorCode.value : this.errorCode,
+      errorMessage: data.errorMessage.present
+          ? data.errorMessage.value
+          : this.errorMessage,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      finishedAt: data.finishedAt.present
+          ? data.finishedAt.value
+          : this.finishedAt,
+      libraryBookId: data.libraryBookId.present
+          ? data.libraryBookId.value
+          : this.libraryBookId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AcquisitionAttemptRow(')
+          ..write('id: $id, ')
+          ..write('pluginId: $pluginId, ')
+          ..write('pluginName: $pluginName, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('title: $title, ')
+          ..write('method: $method, ')
+          ..write('creditCost: $creditCost, ')
+          ..write('confirmationKind: $confirmationKind, ')
+          ..write('outcome: $outcome, ')
+          ..write('errorCode: $errorCode, ')
+          ..write('errorMessage: $errorMessage, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('libraryBookId: $libraryBookId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    pluginId,
+    pluginName,
+    sourceId,
+    title,
+    method,
+    creditCost,
+    confirmationKind,
+    outcome,
+    errorCode,
+    errorMessage,
+    startedAt,
+    finishedAt,
+    libraryBookId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AcquisitionAttemptRow &&
+          other.id == this.id &&
+          other.pluginId == this.pluginId &&
+          other.pluginName == this.pluginName &&
+          other.sourceId == this.sourceId &&
+          other.title == this.title &&
+          other.method == this.method &&
+          other.creditCost == this.creditCost &&
+          other.confirmationKind == this.confirmationKind &&
+          other.outcome == this.outcome &&
+          other.errorCode == this.errorCode &&
+          other.errorMessage == this.errorMessage &&
+          other.startedAt == this.startedAt &&
+          other.finishedAt == this.finishedAt &&
+          other.libraryBookId == this.libraryBookId);
+}
+
+class AcquisitionAttemptsCompanion
+    extends UpdateCompanion<AcquisitionAttemptRow> {
+  final Value<String> id;
+  final Value<String> pluginId;
+  final Value<String> pluginName;
+  final Value<String> sourceId;
+  final Value<String> title;
+  final Value<String> method;
+  final Value<int> creditCost;
+  final Value<String> confirmationKind;
+  final Value<AcquisitionOutcome> outcome;
+  final Value<String?> errorCode;
+  final Value<String?> errorMessage;
+  final Value<int> startedAt;
+  final Value<int?> finishedAt;
+  final Value<String?> libraryBookId;
+  final Value<int> rowid;
+  const AcquisitionAttemptsCompanion({
+    this.id = const Value.absent(),
+    this.pluginId = const Value.absent(),
+    this.pluginName = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.method = const Value.absent(),
+    this.creditCost = const Value.absent(),
+    this.confirmationKind = const Value.absent(),
+    this.outcome = const Value.absent(),
+    this.errorCode = const Value.absent(),
+    this.errorMessage = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    this.libraryBookId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AcquisitionAttemptsCompanion.insert({
+    required String id,
+    required String pluginId,
+    required String pluginName,
+    required String sourceId,
+    required String title,
+    required String method,
+    required int creditCost,
+    this.confirmationKind = const Value.absent(),
+    required AcquisitionOutcome outcome,
+    this.errorCode = const Value.absent(),
+    this.errorMessage = const Value.absent(),
+    required int startedAt,
+    this.finishedAt = const Value.absent(),
+    this.libraryBookId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       pluginId = Value(pluginId),
+       pluginName = Value(pluginName),
+       sourceId = Value(sourceId),
+       title = Value(title),
+       method = Value(method),
+       creditCost = Value(creditCost),
+       outcome = Value(outcome),
+       startedAt = Value(startedAt);
+  static Insertable<AcquisitionAttemptRow> custom({
+    Expression<String>? id,
+    Expression<String>? pluginId,
+    Expression<String>? pluginName,
+    Expression<String>? sourceId,
+    Expression<String>? title,
+    Expression<String>? method,
+    Expression<int>? creditCost,
+    Expression<String>? confirmationKind,
+    Expression<String>? outcome,
+    Expression<String>? errorCode,
+    Expression<String>? errorMessage,
+    Expression<int>? startedAt,
+    Expression<int>? finishedAt,
+    Expression<String>? libraryBookId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (pluginId != null) 'plugin_id': pluginId,
+      if (pluginName != null) 'plugin_name': pluginName,
+      if (sourceId != null) 'source_id': sourceId,
+      if (title != null) 'title': title,
+      if (method != null) 'method': method,
+      if (creditCost != null) 'credit_cost': creditCost,
+      if (confirmationKind != null) 'confirmation_kind': confirmationKind,
+      if (outcome != null) 'outcome': outcome,
+      if (errorCode != null) 'error_code': errorCode,
+      if (errorMessage != null) 'error_message': errorMessage,
+      if (startedAt != null) 'started_at': startedAt,
+      if (finishedAt != null) 'finished_at': finishedAt,
+      if (libraryBookId != null) 'library_book_id': libraryBookId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AcquisitionAttemptsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? pluginId,
+    Value<String>? pluginName,
+    Value<String>? sourceId,
+    Value<String>? title,
+    Value<String>? method,
+    Value<int>? creditCost,
+    Value<String>? confirmationKind,
+    Value<AcquisitionOutcome>? outcome,
+    Value<String?>? errorCode,
+    Value<String?>? errorMessage,
+    Value<int>? startedAt,
+    Value<int?>? finishedAt,
+    Value<String?>? libraryBookId,
+    Value<int>? rowid,
+  }) {
+    return AcquisitionAttemptsCompanion(
+      id: id ?? this.id,
+      pluginId: pluginId ?? this.pluginId,
+      pluginName: pluginName ?? this.pluginName,
+      sourceId: sourceId ?? this.sourceId,
+      title: title ?? this.title,
+      method: method ?? this.method,
+      creditCost: creditCost ?? this.creditCost,
+      confirmationKind: confirmationKind ?? this.confirmationKind,
+      outcome: outcome ?? this.outcome,
+      errorCode: errorCode ?? this.errorCode,
+      errorMessage: errorMessage ?? this.errorMessage,
+      startedAt: startedAt ?? this.startedAt,
+      finishedAt: finishedAt ?? this.finishedAt,
+      libraryBookId: libraryBookId ?? this.libraryBookId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (pluginId.present) {
+      map['plugin_id'] = Variable<String>(pluginId.value);
+    }
+    if (pluginName.present) {
+      map['plugin_name'] = Variable<String>(pluginName.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (method.present) {
+      map['method'] = Variable<String>(method.value);
+    }
+    if (creditCost.present) {
+      map['credit_cost'] = Variable<int>(creditCost.value);
+    }
+    if (confirmationKind.present) {
+      map['confirmation_kind'] = Variable<String>(confirmationKind.value);
+    }
+    if (outcome.present) {
+      map['outcome'] = Variable<String>(
+        $AcquisitionAttemptsTable.$converteroutcome.toSql(outcome.value),
+      );
+    }
+    if (errorCode.present) {
+      map['error_code'] = Variable<String>(errorCode.value);
+    }
+    if (errorMessage.present) {
+      map['error_message'] = Variable<String>(errorMessage.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<int>(startedAt.value);
+    }
+    if (finishedAt.present) {
+      map['finished_at'] = Variable<int>(finishedAt.value);
+    }
+    if (libraryBookId.present) {
+      map['library_book_id'] = Variable<String>(libraryBookId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AcquisitionAttemptsCompanion(')
+          ..write('id: $id, ')
+          ..write('pluginId: $pluginId, ')
+          ..write('pluginName: $pluginName, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('title: $title, ')
+          ..write('method: $method, ')
+          ..write('creditCost: $creditCost, ')
+          ..write('confirmationKind: $confirmationKind, ')
+          ..write('outcome: $outcome, ')
+          ..write('errorCode: $errorCode, ')
+          ..write('errorMessage: $errorMessage, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('libraryBookId: $libraryBookId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -2875,6 +3739,8 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $ChaptersTable chapters = $ChaptersTable(this);
   late final $ProgressTable progress = $ProgressTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $AcquisitionAttemptsTable acquisitionAttempts =
+      $AcquisitionAttemptsTable(this);
   late final Index itemsParentOrder = Index(
     'items_parent_order',
     'CREATE INDEX items_parent_order ON items (parent_id, sort_order)',
@@ -2903,6 +3769,14 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     'progress_last_played',
     'CREATE INDEX progress_last_played ON progress (last_played_at)',
   );
+  late final Index acquisitionAttemptsStarted = Index(
+    'acquisition_attempts_started',
+    'CREATE INDEX acquisition_attempts_started ON acquisition_attempts (started_at)',
+  );
+  late final Index acquisitionAttemptsPluginStarted = Index(
+    'acquisition_attempts_plugin_started',
+    'CREATE INDEX acquisition_attempts_plugin_started ON acquisition_attempts (plugin_id, started_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2914,6 +3788,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     chapters,
     progress,
     settings,
+    acquisitionAttempts,
     itemsParentOrder,
     itemsTitleNormalized,
     itemsContentHash,
@@ -2921,6 +3796,8 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     bookPartsBookOrder,
     chaptersBookOrder,
     progressLastPlayed,
+    acquisitionAttemptsStarted,
+    acquisitionAttemptsPluginStarted,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5133,6 +6010,417 @@ typedef $$SettingsTableProcessedTableManager =
       Setting,
       PrefetchHooks Function()
     >;
+typedef $$AcquisitionAttemptsTableCreateCompanionBuilder =
+    AcquisitionAttemptsCompanion Function({
+      required String id,
+      required String pluginId,
+      required String pluginName,
+      required String sourceId,
+      required String title,
+      required String method,
+      required int creditCost,
+      Value<String> confirmationKind,
+      required AcquisitionOutcome outcome,
+      Value<String?> errorCode,
+      Value<String?> errorMessage,
+      required int startedAt,
+      Value<int?> finishedAt,
+      Value<String?> libraryBookId,
+      Value<int> rowid,
+    });
+typedef $$AcquisitionAttemptsTableUpdateCompanionBuilder =
+    AcquisitionAttemptsCompanion Function({
+      Value<String> id,
+      Value<String> pluginId,
+      Value<String> pluginName,
+      Value<String> sourceId,
+      Value<String> title,
+      Value<String> method,
+      Value<int> creditCost,
+      Value<String> confirmationKind,
+      Value<AcquisitionOutcome> outcome,
+      Value<String?> errorCode,
+      Value<String?> errorMessage,
+      Value<int> startedAt,
+      Value<int?> finishedAt,
+      Value<String?> libraryBookId,
+      Value<int> rowid,
+    });
+
+class $$AcquisitionAttemptsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $AcquisitionAttemptsTable> {
+  $$AcquisitionAttemptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pluginName => $composableBuilder(
+    column: $table.pluginName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get creditCost => $composableBuilder(
+    column: $table.creditCost,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get confirmationKind => $composableBuilder(
+    column: $table.confirmationKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<AcquisitionOutcome, AcquisitionOutcome, String>
+  get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get errorCode => $composableBuilder(
+    column: $table.errorCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get errorMessage => $composableBuilder(
+    column: $table.errorMessage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get libraryBookId => $composableBuilder(
+    column: $table.libraryBookId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AcquisitionAttemptsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $AcquisitionAttemptsTable> {
+  $$AcquisitionAttemptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pluginName => $composableBuilder(
+    column: $table.pluginName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get creditCost => $composableBuilder(
+    column: $table.creditCost,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get confirmationKind => $composableBuilder(
+    column: $table.confirmationKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get errorCode => $composableBuilder(
+    column: $table.errorCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get errorMessage => $composableBuilder(
+    column: $table.errorMessage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get libraryBookId => $composableBuilder(
+    column: $table.libraryBookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AcquisitionAttemptsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $AcquisitionAttemptsTable> {
+  $$AcquisitionAttemptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get pluginId =>
+      $composableBuilder(column: $table.pluginId, builder: (column) => column);
+
+  GeneratedColumn<String> get pluginName => $composableBuilder(
+    column: $table.pluginName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceId =>
+      $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get method =>
+      $composableBuilder(column: $table.method, builder: (column) => column);
+
+  GeneratedColumn<int> get creditCost => $composableBuilder(
+    column: $table.creditCost,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get confirmationKind => $composableBuilder(
+    column: $table.confirmationKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<AcquisitionOutcome, String> get outcome =>
+      $composableBuilder(column: $table.outcome, builder: (column) => column);
+
+  GeneratedColumn<String> get errorCode =>
+      $composableBuilder(column: $table.errorCode, builder: (column) => column);
+
+  GeneratedColumn<String> get errorMessage => $composableBuilder(
+    column: $table.errorMessage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get libraryBookId => $composableBuilder(
+    column: $table.libraryBookId,
+    builder: (column) => column,
+  );
+}
+
+class $$AcquisitionAttemptsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $AcquisitionAttemptsTable,
+          AcquisitionAttemptRow,
+          $$AcquisitionAttemptsTableFilterComposer,
+          $$AcquisitionAttemptsTableOrderingComposer,
+          $$AcquisitionAttemptsTableAnnotationComposer,
+          $$AcquisitionAttemptsTableCreateCompanionBuilder,
+          $$AcquisitionAttemptsTableUpdateCompanionBuilder,
+          (
+            AcquisitionAttemptRow,
+            BaseReferences<
+              _$LibraryDatabase,
+              $AcquisitionAttemptsTable,
+              AcquisitionAttemptRow
+            >,
+          ),
+          AcquisitionAttemptRow,
+          PrefetchHooks Function()
+        > {
+  $$AcquisitionAttemptsTableTableManager(
+    _$LibraryDatabase db,
+    $AcquisitionAttemptsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AcquisitionAttemptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AcquisitionAttemptsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AcquisitionAttemptsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> pluginId = const Value.absent(),
+                Value<String> pluginName = const Value.absent(),
+                Value<String> sourceId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> method = const Value.absent(),
+                Value<int> creditCost = const Value.absent(),
+                Value<String> confirmationKind = const Value.absent(),
+                Value<AcquisitionOutcome> outcome = const Value.absent(),
+                Value<String?> errorCode = const Value.absent(),
+                Value<String?> errorMessage = const Value.absent(),
+                Value<int> startedAt = const Value.absent(),
+                Value<int?> finishedAt = const Value.absent(),
+                Value<String?> libraryBookId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AcquisitionAttemptsCompanion(
+                id: id,
+                pluginId: pluginId,
+                pluginName: pluginName,
+                sourceId: sourceId,
+                title: title,
+                method: method,
+                creditCost: creditCost,
+                confirmationKind: confirmationKind,
+                outcome: outcome,
+                errorCode: errorCode,
+                errorMessage: errorMessage,
+                startedAt: startedAt,
+                finishedAt: finishedAt,
+                libraryBookId: libraryBookId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String pluginId,
+                required String pluginName,
+                required String sourceId,
+                required String title,
+                required String method,
+                required int creditCost,
+                Value<String> confirmationKind = const Value.absent(),
+                required AcquisitionOutcome outcome,
+                Value<String?> errorCode = const Value.absent(),
+                Value<String?> errorMessage = const Value.absent(),
+                required int startedAt,
+                Value<int?> finishedAt = const Value.absent(),
+                Value<String?> libraryBookId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AcquisitionAttemptsCompanion.insert(
+                id: id,
+                pluginId: pluginId,
+                pluginName: pluginName,
+                sourceId: sourceId,
+                title: title,
+                method: method,
+                creditCost: creditCost,
+                confirmationKind: confirmationKind,
+                outcome: outcome,
+                errorCode: errorCode,
+                errorMessage: errorMessage,
+                startedAt: startedAt,
+                finishedAt: finishedAt,
+                libraryBookId: libraryBookId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AcquisitionAttemptsTable, AcquisitionAttemptRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$LibraryDatabase,
+                    $AcquisitionAttemptsTable,
+                    AcquisitionAttemptRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AcquisitionAttemptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $AcquisitionAttemptsTable,
+      AcquisitionAttemptRow,
+      $$AcquisitionAttemptsTableFilterComposer,
+      $$AcquisitionAttemptsTableOrderingComposer,
+      $$AcquisitionAttemptsTableAnnotationComposer,
+      $$AcquisitionAttemptsTableCreateCompanionBuilder,
+      $$AcquisitionAttemptsTableUpdateCompanionBuilder,
+      (
+        AcquisitionAttemptRow,
+        BaseReferences<
+          _$LibraryDatabase,
+          $AcquisitionAttemptsTable,
+          AcquisitionAttemptRow
+        >,
+      ),
+      AcquisitionAttemptRow,
+      PrefetchHooks Function()
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -5149,4 +6437,6 @@ class $LibraryDatabaseManager {
       $$ProgressTableTableManager(_db, _db.progress);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$AcquisitionAttemptsTableTableManager get acquisitionAttempts =>
+      $$AcquisitionAttemptsTableTableManager(_db, _db.acquisitionAttempts);
 }

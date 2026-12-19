@@ -1,6 +1,9 @@
 /// Pure Dart domain logic for Golpo.
 library;
 
+export 'acquisition/acquisition_attempt.dart';
+export 'acquisition/audit_store.dart';
+export 'acquisition/drift_audit_store.dart';
 export 'design/tokens.dart';
 export 'library/availability/book_availability.dart';
 export 'library/availability/library_availability.dart';
