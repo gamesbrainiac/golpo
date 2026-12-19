@@ -8,6 +8,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../support/bookmark_test_world.dart';
+import '../support/playback_backup_device.dart';
 import 'playback_world.dart';
 import 'registry.dart';
 
@@ -152,19 +153,7 @@ void registerBookmarksSteps(StepRegistry registry) {
 
   _registerAutomatic(registry);
 
-  for (final text in [
-    // Backup and restore (PLY-508).
-    'a backup with bookmarks for a book',
-    'the backup is imported and the book exists',
-    'the bookmarks are restored for that book',
-    'a backup entry for a book that is marked {string}',
-    'it is restored',
-    'its bookmarks are restored with it',
-  ]) {
-    registry.define(text, (ctx, args) {
-      throw UnimplementedError(text);
-    });
-  }
+  _registerBackup(registry);
 }
 
 const _tenMin = Duration(minutes: 10);
@@ -271,5 +260,72 @@ void _registerAutomatic(StepRegistry registry) {
     ..define('no bookmark is created', (ctx, args) async {
       final w = PlaybackWorld.of(ctx);
       expect(await w.bookmarks.count(PlaybackWorld.bookId), 0);
+    });
+}
+
+/// The backup and restore steps (PLY-508): a source device exports a backup,
+/// the scenario's second device imports it.
+final class _Backup {
+  final PlaybackBackupDevice source = PlaybackBackupDevice();
+  final PlaybackBackupDevice target = PlaybackBackupDevice();
+  BackupImported? result;
+
+  static _Backup of(ScenarioContext ctx) {
+    final existing = ctx.state['bookmarkBackup'] as _Backup?;
+    if (existing != null) return existing;
+    final s = _Backup();
+    addTearDown(() async {
+      await s.source.close();
+      await s.target.close();
+    });
+    return ctx.state['bookmarkBackup'] = s;
+  }
+}
+
+void _registerBackup(StepRegistry registry) {
+  registry
+    ..define('a backup with bookmarks for a book', (ctx, args) async {
+      final s = _Backup.of(ctx);
+      await s.source.book('dune');
+      await s.source.mark('dune', _at, note: 'Great quote');
+      await s.source.mark('dune', _tenMinutes, kind: BookmarkKind.automatic);
+    })
+    ..define('the backup is imported and the book exists', (ctx, args) async {
+      final s = _Backup.of(ctx);
+      s.target.addAudio('dune'); // the book's file is on this device
+      s.result = await s.target.import(
+        await s.source.export(),
+        BackupImportMode.merge,
+      );
+      expect(s.result!.reconnectedBookIds, ['dune']);
+    })
+    ..define('the bookmarks are restored for that book', (ctx, args) async {
+      final s = _Backup.of(ctx);
+      expect(await s.target.marks('dune'), [
+        '$_tenMinutes/automatic/-',
+        '$_at/manual/Great quote',
+      ]);
+    })
+    ..define('a backup entry for a book that is marked {string}', (
+      ctx,
+      args,
+    ) async {
+      expect(args[0], 'File missing');
+      final s = _Backup.of(ctx);
+      await s.source.book('lost');
+      await s.source.mark('lost', _at, note: 'Great quote');
+    })
+    ..define('it is restored', (ctx, args) async {
+      final s = _Backup.of(ctx);
+      // The new device has the library data but not the audio file.
+      s.result = await s.target.import(
+        await s.source.export(),
+        BackupImportMode.merge,
+      );
+      expect(s.result!.missingBookIds, ['lost']);
+    })
+    ..define('its bookmarks are restored with it', (ctx, args) async {
+      final s = _Backup.of(ctx);
+      expect(await s.target.marks('lost'), ['$_at/manual/Great quote']);
     });
 }

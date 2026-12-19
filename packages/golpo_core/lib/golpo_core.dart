@@ -107,6 +107,7 @@ export 'playback/smart_rewind_policy.dart';
 export 'playback/store/drift_bookmark_store.dart';
 export 'playback/store/drift_playback_settings_store.dart';
 export 'playback/store/library_book_source.dart';
+export 'playback/store/playback_backup_sections.dart';
 export 'playback/store/playback_library_feature.dart';
 export 'playback/store/progress_playback_store.dart';
 export 'src/plugins/plugins.dart';

@@ -116,7 +116,15 @@ final class BackupRestoreContext {
     required this.formatVersion,
     required this.restoredBookIds,
     required this.database,
+    this.notes,
   });
+
+  /// Where [note] collects messages; null when nobody listens.
+  final List<String>? notes;
+
+  /// Tells the user something about this section's restore (for example how
+  /// many rows were left out). The import reports it as a notice.
+  void note(String message) => notes?.add(message);
 
   /// Merge or replace.
   final BackupImportMode mode;

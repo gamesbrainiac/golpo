@@ -4,12 +4,12 @@ library;
 
 import 'package:drift/drift.dart' show TableUpdate, Variable;
 
-import '../../library/backup/backup_section.dart';
 import '../../library/db/library_database.dart';
 import '../../library/db/library_feature.dart';
 import '../../library/db/migrations/library_migration.dart';
 import 'drift_bookmark_store.dart';
 import 'drift_playback_settings_store.dart';
+import 'playback_backup_sections.dart';
 
 /// The feature id (also the prefix of its tables and its backup section).
 const String playbackFeatureId = 'playback';
@@ -55,9 +55,9 @@ const Map<String, String> legacyPlaybackSettingKeys = {
 /// then delete the old row) in the step's own transaction, so a failure
 /// restores the pre-migration copy with the old keys still in place.
 ///
-/// **Backup.** When [database] is given, the settings are exported as the
-/// optional backup section `playback` (version 1, `{"settings": {key:
-/// value}}`). It is a function because the registry must exist before the
+/// **Backup.** When [database] is given, the settings are the optional backup
+/// section `playback` and the bookmarks the section `bookmarks` (both version
+/// 1, see `playback_backup_sections.dart`), exported and restored. It is a function because the registry must exist before the
 /// database does.
 LibraryFeature playbackLibraryFeature({LibraryDatabase Function()? database}) =>
     LibraryFeature(
@@ -129,13 +129,9 @@ LibraryFeature playbackLibraryFeature({LibraryDatabase Function()? database}) =>
         ),
       ],
       backupSections: [
-        if (database != null)
-          FunctionBackupSection(
-            id: playbackFeatureId,
-            version: 1,
-            export: (_) async => BackupSectionExport({
-              'settings': await DriftPlaybackSettingsStore(database()).all(),
-            }),
-          ),
+        if (database != null) ...[
+          bookmarksBackupSection(database),
+          playbackSettingsBackupSection(database),
+        ],
       ],
     );

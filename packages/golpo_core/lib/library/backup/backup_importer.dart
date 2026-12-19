@@ -105,6 +105,10 @@ enum BackupImportNoticeKind {
 
   /// A cover image could not be restored; the book has no cover.
   coverSkipped,
+
+  /// A section restored but reported something (for example rows it left
+  /// out).
+  sectionNote,
 }
 
 /// Something the user is told after an import.
@@ -421,16 +425,28 @@ final class BackupImporter {
           restoredIds,
           counts,
         );
+        final sectionNotes = <String>[];
         final context = BackupRestoreContext(
           mode: mode,
           formatVersion: archive.manifest.formatVersion,
           restoredBookIds: Set.unmodifiable(restoredIds),
           database: database,
+          notes: sectionNotes,
         );
         for (final (section, data) in sections) {
           try {
+            sectionNotes.clear();
             await database.transaction(() => section.restore(data, context));
             restoredSections.add(section.id);
+            for (final message in sectionNotes) {
+              notices.add(
+                BackupImportNotice(
+                  BackupImportNoticeKind.sectionNote,
+                  message,
+                  sectionId: section.id,
+                ),
+              );
+            }
           } on BackupSectionRestoreUnsupported {
             skippedSections.add(
               BackupSkippedSection(section.id, 'cannot be restored'),
