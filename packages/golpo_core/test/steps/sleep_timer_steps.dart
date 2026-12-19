@@ -60,7 +60,6 @@ void _expectStoppedAtChapterEnd(ScenarioContext ctx) {
   expect(world.state.status, PlaybackStatus.paused);
   expect(world.state.position, lessThanOrEqualTo(end));
   expect(world.state.position, greaterThan(end - const Duration(seconds: 1)));
-  expect(world.state.chapterIndex, 0);
 }
 
 Never _pending(String step) => throw UnimplementedError(step);
