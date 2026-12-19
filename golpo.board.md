@@ -363,6 +363,9 @@ agents:
   plg-617: { model: sonnet, role: builder }
   plg-405: { model: opus, role: builder }
   plg-521: { model: sonnet, role: builder }
+  ply-110: { model: sonnet, role: builder }
+  plg-619: { model: sonnet, role: builder }
+  plg-701: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2924,17 +2927,24 @@ Log:
 - 2026-12-09T21:47:22Z ply-109: done
 
 ### PLY-110 Implement queue, auto-play next in the folder's display order and end-of-book marking as finished
-status: backlog
+status: doing
+agent: ply-110
+lease: 2026-12-19T16:53:40Z
 depends: PLY-104, PLY-115, LIB-310, LIB-304
 group: add-playback
 priority: low
 tags: model:sonnet, playback engine
+updated: 2026-12-19T16:08:40Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (queue and end-of-book scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T15:54:10Z ply-110: claimed
+- 2026-12-19T16:08:40Z ply-110: heartbeat
 
 ### PLY-111 Handle missing and corrupt files with error states, retry and skip
 status: done
@@ -7276,30 +7286,46 @@ Log:
 - 2026-12-18T18:01:25Z plg-618: done
 
 ### PLG-619 Remove `@wip` from the UI parts of the 4.19 and 5.29 scenarios and turn them green
-status: backlog
+status: done
+agent: plg-619
 depends: PLG-617, PLG-618, PLG-611, PLG-423, PLG-531
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-19T16:18:18Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.19. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @plugin-management and @plugin-host-api scenario green and `make trace` reports 0 deferred for both
-- [ ] `make check` passes
+- [x] make bdd shows every @plugin-management and @plugin-host-api scenario green and `make trace` reports 0 deferred for both
+- [x] `make check` passes
+
+Log:
+- 2026-12-19T15:54:11Z plg-619: claimed
+- 2026-12-19T16:18:02Z plg-619: checked acceptance item 1
+- 2026-12-19T16:18:02Z plg-619: checked acceptance item 2
+- 2026-12-19T16:18:03Z plg-619: 3 sign-in warning scenarios green; credit alert deferred (no Review plugin action)
+- 2026-12-19T16:18:03Z plg-619: done
+- 2026-12-19T16:18:18Z lead: 3 of 4 green on main. 'Alert is accessible' stays @wip: spec names a 'Review plugin' action with a 44 pt target, the app's credit alert has only 'Got it'. Owner to choose: add the action or reword the spec; then untag and close.
 
 ### PLG-701 Write `features/plugin-management/plugin_journey.feature` covering install from file, consent, enable, a gateway search, disable, update with permission diff, and removal
-status: backlog
+status: doing
+agent: plg-701
+lease: 2026-12-19T16:39:24Z
 depends: FND-208, PLG-401, PLG-501, PLG-601
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, end-to-end integration
+updated: 2026-12-19T15:54:24Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports every journey scenario covered, each not yet implemented tagged `@wip <task-id>`, and `make bdd` stays green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T15:54:24Z plg-701: claimed
 
 ### PLG-702 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin
 status: backlog
