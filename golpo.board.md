@@ -357,6 +357,7 @@ agents:
   plg-409: { model: sonnet, role: builder }
   plg-611: { model: sonnet, role: builder }
   plg-216: { model: sonnet, role: builder }
+  plg-612: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -5130,26 +5131,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
-status: doing
+status: done
 agent: plg-216
-lease: 2026-12-19T15:10:05Z
 depends: PLG-211, PLG-213
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, quickjs sandbox runtime
-updated: 2026-12-19T14:25:05Z
+updated: 2026-12-19T14:38:00Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-sandbox scenario green except UI steps owned by 6.9
-- [ ] `make check` passes
+- [x] make bdd shows, with their `@wip` tags removed, every @plugin-sandbox scenario green except UI steps owned by 6.9
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T14:08:08Z plg-216: claimed
 - 2026-12-19T14:17:19Z plg-216: heartbeat
 - 2026-12-19T14:24:44Z plg-216: heartbeat
 - 2026-12-19T14:25:05Z plg-216: heartbeat
+- 2026-12-19T14:37:59Z plg-216: checked acceptance item 1
+- 2026-12-19T14:37:59Z plg-216: checked acceptance item 2
+- 2026-12-19T14:38:00Z plg-216: 30 @plugin-sandbox scenarios green (2 PLG-214 remain device-only); make check 5 PASS
+- 2026-12-19T14:38:00Z plg-216: done
 
 ### PLG-217 Collect every limit (sandbox, fetch, storage, secure storage, package, manifest, icon, text download, logs) as constants in `packages/golpo_plugin_host/lib/src/policy.dart` next to `GOLPO_STORE_SAFE` and make all code read them from there
 status: done
@@ -7057,17 +7061,23 @@ Log:
 - 2026-12-19T14:32:14Z plg-611: done
 
 ### PLG-612 Show the "Texts" capability chip and its plain-language consent line and cover both with accessibility semantics and goldens
-status: backlog
+status: doing
+agent: plg-612
+lease: 2026-12-19T15:18:42Z
 depends: PLG-608, PLG-603
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, plugin management ui
+updated: 2026-12-19T14:33:42Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.12. Model tier: haiku.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/texts_capability_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T14:33:42Z plg-612: claimed
 
 ### PLG-613 Accept a repository address in the Add plugin link field, show the multiple-package chooser, the not-found, not-a-repository and try-again states, and name the repository and release on the consent sheet with the update-check disclosure
 status: done
