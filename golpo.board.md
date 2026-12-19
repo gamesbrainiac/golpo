@@ -358,6 +358,7 @@ agents:
   plg-611: { model: sonnet, role: builder }
   plg-216: { model: sonnet, role: builder }
   plg-612: { model: haiku, role: builder }
+  plg-212: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -5068,17 +5069,24 @@ Log:
 - 2026-12-10T04:33:05Z plg-211: done
 
 ### PLG-212 Sandbox-escape security tests: enumerate all reachable globals against an allowlist snapshot, attempt fs/module/network/eval escalation, cross-plugin globals and prototype pollution
-status: backlog
+status: doing
+agent: plg-212
+lease: 2026-12-19T15:32:15Z
 depends: PLG-208, PLG-302
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
+updated: 2026-12-19T14:47:15Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.12. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/security/sandbox_escape_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T14:38:56Z plg-212: claimed
+- 2026-12-19T14:47:15Z plg-212: heartbeat
 
 ### PLG-213 Resource-abuse security tests with hostile fixtures: infinite loop (call and top level), allocation bomb, deep recursion, 3 MB output, deep nesting, looping getter, cyclic result, never-resolving promise
 status: done
@@ -5714,25 +5722,29 @@ Log:
 - 2026-12-10T12:38:03Z plg-408: done
 
 ### PLG-409 Implement rate-limit back-off per entry point and mapping of each error code to host behaviour and plain-text, truncated, attributed user messages
-status: doing
+status: done
 agent: plg-409
-lease: 2026-12-19T15:15:24Z
 depends: PLG-404
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, entry-point contracts and gateway
-updated: 2026-12-19T14:30:24Z
+updated: 2026-12-19T14:51:55Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/gateway/error_mapping_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/gateway/error_mapping_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T14:08:08Z plg-409: claimed
 - 2026-12-19T14:13:13Z plg-409: heartbeat
 - 2026-12-19T14:30:24Z plg-409: heartbeat
+- 2026-12-19T14:44:37Z plg-409: heartbeat
+- 2026-12-19T14:51:55Z plg-409: checked acceptance item 1
+- 2026-12-19T14:51:55Z plg-409: checked acceptance item 2
+- 2026-12-19T14:51:55Z plg-409: back-off for all entry points, describeGatewayError table; check green
+- 2026-12-19T14:51:55Z plg-409: done
 
 ### PLG-410 Implement metadata lookup truncation to 10 candidates and progress sync restricted to the plugin's own books with latest-wins conflict resolution and offline deferral
 status: done
@@ -7063,12 +7075,12 @@ Log:
 ### PLG-612 Show the "Texts" capability chip and its plain-language consent line and cover both with accessibility semantics and goldens
 status: doing
 agent: plg-612
-lease: 2026-12-19T15:18:42Z
+lease: 2026-12-19T15:32:54Z
 depends: PLG-608, PLG-603
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, plugin management ui
-updated: 2026-12-19T14:33:42Z
+updated: 2026-12-19T14:47:54Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.12. Model tier: haiku.
 
@@ -7078,6 +7090,7 @@ Acceptance:
 
 Log:
 - 2026-12-19T14:33:42Z plg-612: claimed
+- 2026-12-19T14:47:54Z plg-612: heartbeat
 
 ### PLG-613 Accept a repository address in the Add plugin link field, show the multiple-package chooser, the not-found, not-a-repository and try-again states, and name the repository and release on the consent sheet with the update-check disclosure
 status: done
