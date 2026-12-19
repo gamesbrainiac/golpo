@@ -4,11 +4,36 @@
 library;
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
+
+const _worldKey = 'unified-search.query-world';
+const _pastedKey = 'unified-search.pasted';
+
+/// The query controller under test, its fake clock and what it emitted. The
+/// fan-out engine is task 1.4, so "sources are queried" is observed as the
+/// queries the controller emits.
+final class _QueryWorld {
+  _QueryWorld() {
+    controller = QueryController(clock: clock, listener: events.add);
+  }
+
+  final FakeClock clock = FakeClock();
+  final List<QueryEvent> events = [];
+  final List<String> plugins = [];
+  late final QueryController controller;
+
+  List<QueryIssued> get issued => events.whereType<QueryIssued>().toList();
+
+  void advance(int ms) => clock.advance(Duration(milliseconds: ms));
+}
+
+_QueryWorld _world(ScenarioContext ctx) =>
+    (ctx[_worldKey] as _QueryWorld?) ?? (ctx[_worldKey] = _QueryWorld());
 
 /// One item a fake plugin offers: the availability is the scenario's wording,
 /// `owned`, `free`, `credits N` or `price`.
@@ -97,18 +122,22 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'each source is queried once for {string} {int} ms after the last keystroke',
-      (ctx, args) => _pending(
-        'each source is queried once for {string} {int} ms after the last keystroke',
-      ),
+      (ctx, args) {
+        final w = _world(ctx);
+        final text = args[0]! as String;
+        final wait = args[1]! as int;
+        w.advance(wait - 1);
+        expect(w.issued, isEmpty, reason: 'not before $wait ms');
+        w.advance(1);
+        expect(w.issued.map((e) => e.text), [text]);
+      },
     )
-    ..define(
-      'every source is queried immediately',
-      (ctx, args) => _pending('every source is queried immediately'),
-    )
-    ..define(
-      'every source receives the text {string}',
-      (ctx, args) => _pending('every source receives the text {string}'),
-    )
+    ..define('every source is queried immediately', (ctx, args) {
+      expect(_world(ctx).issued, hasLength(1));
+    })
+    ..define('every source receives the text {string}', (ctx, args) {
+      expect(_world(ctx).issued.map((e) => e.text), [args[0]]);
+    })
     ..define(
       'its footer shows {string} with the action {string}',
       (ctx, args) =>
@@ -149,15 +178,16 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       'no result of the query {string} is shown',
       (ctx, args) => _pending('no result of the query {string} is shown'),
     )
-    ..define(
-      'no second query is issued when {int} ms have passed',
-      (ctx, args) =>
-          _pending('no second query is issued when {int} ms have passed'),
-    )
-    ..define(
-      'no source is queried',
-      (ctx, args) => _pending('no source is queried'),
-    )
+    ..define('no second query is issued when {int} ms have passed', (
+      ctx,
+      args,
+    ) {
+      final w = _world(ctx)..advance(args[0]! as int);
+      expect(w.issued, hasLength(1));
+    })
+    ..define('no source is queried', (ctx, args) {
+      expect(_world(ctx).issued, isEmpty);
+    })
     ..define(
       'only library results are shown',
       (ctx, args) => _pending('only library results are shown'),
@@ -200,10 +230,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         [for (final a in args) a! as String],
       ),
     )
-    ..define(
-      'the enabled search plugin {string}',
-      (ctx, args) => _pending('the enabled search plugin {string}'),
-    )
+    ..define('the enabled search plugin {string}', (ctx, args) {
+      _world(ctx).plugins.add(args[0]! as String);
+    })
     ..define(
       'the enabled search plugin {string} that answers after {int} ms',
       (ctx, args) => _pending(
@@ -402,10 +431,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       'the recent searches are empty',
       (ctx, args) => _pending('the recent searches are empty'),
     )
-    ..define(
-      'the recent searches list is offered',
-      (ctx, args) => _pending('the recent searches list is offered'),
-    )
+    ..define('the recent searches list is offered', (ctx, args) {
+      expect(_world(ctx).events.last, isA<QueryCleared>());
+    })
     ..define(
       'the recent searches read, most recent first, {string}, {string} and {string}',
       (ctx, args) => _pending(
@@ -494,11 +522,16 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the sections are ordered {string} then {string}'),
     )
-    ..define(
-      'the sources receive only the first {int} characters',
-      (ctx, args) =>
-          _pending('the sources receive only the first {int} characters'),
-    )
+    ..define('the sources receive only the first {int} characters', (
+      ctx,
+      args,
+    ) {
+      final w = _world(ctx);
+      final limit = args[0]! as int;
+      expect(w.issued.map((e) => e.text), [
+        (ctx[_pastedKey]! as String).substring(0, limit),
+      ]);
+    })
     ..define(
       'the spoken label of the row of {string} includes {string}',
       (ctx, args) =>
@@ -530,11 +563,19 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the user clears all recent searches and confirms'),
     )
-    ..define(
-      'the user pastes {int} characters into the query field',
-      (ctx, args) =>
-          _pending('the user pastes {int} characters into the query field'),
-    )
+    ..define('the user pastes {int} characters into the query field', (
+      ctx,
+      args,
+    ) {
+      final pasted = List.generate(
+        args[0]! as int,
+        (i) => 'abcdefghij'[i % 10],
+      ).join();
+      ctx[_pastedKey] = pasted;
+      _world(ctx)
+        ..controller.onChanged(pasted)
+        ..advance(300);
+    })
     ..define(
       'the user searched {string}',
       (ctx, args) => _pending('the user searched {string}'),
@@ -556,26 +597,37 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       'the user turns off {string}',
       (ctx, args) => _pending('the user turns off {string}'),
     )
-    ..define(
-      'the user types the query {string}',
-      (ctx, args) => _pending('the user types the query {string}'),
-    )
+    ..define('the user types the query {string}', (ctx, args) {
+      _world(ctx)
+        ..controller.onChanged(args[0]! as String)
+        ..advance(300);
+    })
     ..define(
       'the user types {string} and presses the search action after {int} ms',
-      (ctx, args) => _pending(
-        'the user types {string} and presses the search action after {int} ms',
-      ),
+      (ctx, args) {
+        final text = args[0]! as String;
+        _world(ctx)
+          ..controller.onChanged(text)
+          ..advance(args[1]! as int)
+          ..controller.submit(text);
+      },
     )
     ..define(
       'the user types {string} one character at a time with {int} ms between keystrokes',
-      (ctx, args) => _pending(
-        'the user types {string} one character at a time with {int} ms between keystrokes',
-      ),
+      (ctx, args) {
+        final text = args[0]! as String;
+        final gap = args[1]! as int;
+        final w = _world(ctx);
+        final chars = text.runes.map(String.fromCharCode).toList();
+        for (var i = 1; i <= chars.length; i++) {
+          w.controller.onChanged(chars.take(i).join());
+          if (i < chars.length) w.advance(gap);
+        }
+      },
     )
-    ..define(
-      '{int} ms pass on the search clock',
-      (ctx, args) => _pending('{int} ms pass on the search clock'),
-    )
+    ..define('{int} ms pass on the search clock', (ctx, args) {
+      _world(ctx).advance(args[0]! as int);
+    })
     ..define(
       '{int} seconds pass on the search clock',
       (ctx, args) => _pending('{int} seconds pass on the search clock'),

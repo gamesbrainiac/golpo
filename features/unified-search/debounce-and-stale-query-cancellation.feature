@@ -3,7 +3,6 @@ Feature: Debounce and stale query cancellation
   Sources are queried 300 ms after the last keystroke or at once on submit, and
   anything belonging to a previous query is cancelled and never shown.
 
-  @wip @SRD-103
   Scenario: Typing is debounced
     Given the enabled search plugin "Fast Store"
     When the user types "dracu" one character at a time with 100 ms between keystrokes
@@ -18,7 +17,6 @@ Feature: Debounce and stale query cancellation
     Then no result of the query "drac" is shown
     And the search state holds only results for "dracula"
 
-  @wip @SRD-103
   Scenario: Submit skips the debounce
     Given the enabled search plugin "Fast Store"
     When the user types "dracula" and presses the search action after 100 ms

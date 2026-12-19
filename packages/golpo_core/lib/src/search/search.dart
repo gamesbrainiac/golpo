@@ -2,6 +2,8 @@
 library;
 
 export 'cancel_token.dart';
+export 'query_controller.dart';
+export 'query_normalizer.dart';
 export 'search_badge.dart';
 export 'search_result_vm.dart';
 export 'search_source.dart';
