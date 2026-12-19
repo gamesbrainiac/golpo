@@ -62,6 +62,7 @@ final class ImportRequest {
     this.idempotencyKey,
     this.parentId,
     this.title,
+    this.author,
     this.sourceId,
     this.sourceUrl,
     this.coverFilePath,
@@ -126,6 +127,9 @@ final class ImportRequest {
 
   /// Title to use when the files carry none (for example a folder name).
   final String? title;
+
+  /// Author to use when the files carry none (embedded tags win).
+  final String? author;
 
   /// Source label stored with the book.
   final String? sourceId;

@@ -9,6 +9,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../bdd/runner.dart' show findRepoRoot;
+import 'library_import_download_steps.dart';
 import 'library_import_folder_steps.dart';
 import 'library_import_pipeline_steps.dart';
 import 'library_import_zip_steps.dart';
@@ -32,7 +33,12 @@ void _stageFile(ScenarioContext ctx, String name, String fixture) {
 }
 
 /// A duplicate resolver that waits for the test to answer, like a dialog.
-final class _Interactive implements DuplicateResolver {
+final class InteractiveDuplicates implements DuplicateResolver {
+  /// When set, every question is answered with it at once (a flow that has
+  /// no dialog to wait for); the question is still recorded in [asked].
+  InteractiveDuplicates({this.autoAnswer});
+
+  final DuplicateDecision? autoAnswer;
   final List<DuplicateInfo> asked = [];
   final Completer<void> firstAsked = Completer<void>();
   final List<Completer<DuplicateDecision>> _pending = [];
@@ -40,9 +46,11 @@ final class _Interactive implements DuplicateResolver {
   @override
   Future<DuplicateDecision> resolve(DuplicateInfo info) {
     asked.add(info);
+    if (!firstAsked.isCompleted) firstAsked.complete();
+    final auto = autoAnswer;
+    if (auto != null) return Future.value(auto);
     final answer = Completer<DuplicateDecision>();
     _pending.add(answer);
-    if (!firstAsked.isCompleted) firstAsked.complete();
     return answer.future;
   }
 
@@ -50,8 +58,8 @@ final class _Interactive implements DuplicateResolver {
       _pending.removeAt(0).complete(decision);
 }
 
-_Interactive _interactive(ScenarioContext ctx) =>
-    ctx['interactive']! as _Interactive;
+InteractiveDuplicates _interactive(ScenarioContext ctx) =>
+    ctx['interactive']! as InteractiveDuplicates;
 
 Map<String, String> _books(ScenarioContext ctx) =>
     (ctx.state['bookIds'] ??= <String, String>{}) as Map<String, String>;
@@ -81,7 +89,7 @@ String _stageDuplicate(ImportWorld w, String name) {
 /// Starts importing the world's sources as a batch that asks the test about
 /// every duplicate; the batch runs on in the background.
 void _startBatch(ScenarioContext ctx, ImportWorld w) {
-  final question = _Interactive();
+  final question = InteractiveDuplicates();
   ctx['interactive'] = question;
   final batch = ImportBatch(w.pipeline());
   w.batch = batch
@@ -178,11 +186,6 @@ void registerLibraryImportSteps(StepRegistry registry) {
     'the file {string} is no longer in the watched folder or its content '
         'hash is remembered',
   );
-  _pending(
-    registry,
-    'the library holds {int} book',
-    'the library holds {int} book',
-  );
 
   // Folder import (LIB-207): library_import_folder_steps.dart.
   registerLibraryImportFolderSteps(registry);
@@ -206,11 +209,6 @@ void registerLibraryImportSteps(StepRegistry registry) {
   });
 
   // Embedded metadata.
-  _pending(
-    registry,
-    'the book uses the supplied cover',
-    'the book uses the supplied cover',
-  );
   registry
     ..define(
       'an m4b file with the title {string}, the author {string}, a cover '
@@ -479,67 +477,6 @@ void registerLibraryImportSteps(StepRegistry registry) {
   // Cancel, large files and storage: real steps in
   // library_import_pipeline_steps.dart.
 
-  // Completed downloads.
-  for (final text in [
-    'the book records its download link',
-    'the download completes',
-    'the book keeps those positions and bookmarks',
-    'the second call returns the first result',
-    'a completed download whose file is unreadable',
-  ]) {
-    _pending(registry, text, text);
-  }
-  _pending(
-    registry,
-    'a download of a book from the source {string} completes',
-    'a download of a book from the source {string} completes',
-  );
-  _pending(
-    registry,
-    'a book appears in the library with the source label {string}',
-    'a book appears in the library with the source label {string}',
-  );
-  _pending(
-    registry,
-    'a completed download duplicates the book {string}',
-    'a completed download duplicates the book {string}',
-  );
-  _pending(
-    registry,
-    'the book id {string} was assigned at enqueue',
-    'the book id {string} was assigned at enqueue',
-  );
-  _pending(
-    registry,
-    'positions and bookmarks are stored under {string}',
-    'positions and bookmarks are stored under {string}',
-  );
-  _pending(
-    registry,
-    'the library book has the id {string}',
-    'the library book has the id {string}',
-  );
-  _pending(
-    registry,
-    'the idempotency key {string} is submitted twice',
-    'the idempotency key {string} is submitted twice',
-  );
-  _pending(
-    registry,
-    'the download file has the embedded title {string} and no embedded author',
-    'the download file has the embedded title {string} and no embedded '
-        'author',
-  );
-  _pending(
-    registry,
-    'the download supplies the title {string}, the author {string} and a cover '
-        'image file',
-    'the download supplies the title {string}, the author {string} and a '
-        'cover image file',
-  );
-  _pending(
-    registry,
-    'the caller receives a failure with the reason {string}',
-    'the caller receives a failure with the reason {string}',
-  );
+  // Completed downloads (LIB-209): library_import_download_steps.dart.
+  registerLibraryImportDownloadSteps(registry);
 }

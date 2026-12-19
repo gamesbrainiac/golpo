@@ -1562,7 +1562,7 @@ final class _ImportRun {
       title: title,
       parentId: request.parentId,
       coverPath: coverRel?.value,
-      author: _author(imported),
+      author: _author(imported) ?? _firstNonEmpty([request.author]),
       sourceId: request.sourceId,
       sourceUrl: request.sourceUrl,
       contentHash: bookContentHash([for (final f in imported) f.contentHash]),

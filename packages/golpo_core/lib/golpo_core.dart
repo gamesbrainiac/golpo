@@ -23,6 +23,7 @@ export 'library/drift_library_repository.dart';
 export 'library/drift_progress_store.dart';
 export 'library/edit/book_editor.dart';
 export 'library/import/chunked_copy.dart';
+export 'library/import/completed_download.dart';
 export 'library/import/content_hash.dart';
 export 'library/import/directory_lister.dart';
 export 'library/import/folder_import.dart';
