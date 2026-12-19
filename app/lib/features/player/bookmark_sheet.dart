@@ -201,8 +201,12 @@ class _BookmarkSheetState extends ConsumerState<BookmarkSheet> {
     final timeline = state?.timeline;
     final maxHeight = MediaQuery.sizeOf(context).height * 0.7;
     final title = state?.book?.title;
-    // Export needs a book with a title and at least one bookmark.
-    final exportable = title != null && (list?.isNotEmpty ?? false);
+    // Export needs a book with a title, at least one bookmark, and a share
+    // mechanism on this build (none is wired yet: see [BookmarkShare]).
+    final exportable =
+        title != null &&
+        (list?.isNotEmpty ?? false) &&
+        ref.watch(bookmarkShareProvider).available;
 
     final manual = [
       for (final b in list ?? const <Bookmark>[])

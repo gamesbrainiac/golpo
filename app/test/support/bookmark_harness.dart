@@ -112,6 +112,9 @@ Future<void> deleteInSheet(WidgetTester tester, Bookmark bookmark) async {
 /// A share that records what a scenario offered, instead of opening the
 /// system share sheet.
 class RecordingBookmarkShare implements BookmarkShare {
+  @override
+  bool get available => true;
+
   /// The texts offered, with their subjects, in order.
   final List<(String text, String? subject)> shared = [];
 

@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// [bookmarkShareProvider] throws until one is wired. Tests replace it with
 /// a fake.
 abstract interface class BookmarkShare {
+  /// Whether sharing can run on this build. While false, the sheet keeps
+  /// its export entry disabled instead of offering an action that fails.
+  bool get available;
+
   /// Offers [text] (a plain text file) to the share sheet; [subject] names it.
   Future<void> shareText(String text, {String? subject});
 }
@@ -17,6 +21,9 @@ final bookmarkShareProvider = Provider<BookmarkShare>(
 
 final class _UnwiredBookmarkShare implements BookmarkShare {
   const _UnwiredBookmarkShare();
+
+  @override
+  bool get available => false;
 
   @override
   Future<void> shareText(String text, {String? subject}) async {
