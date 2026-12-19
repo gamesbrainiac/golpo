@@ -3,7 +3,6 @@ Feature: Install sources and consent
   Packages are fetched over HTTPS only and validated before anything is
   staged; cancelling at consent leaves nothing behind.
 
-  @wip @PLG-521
   Scenario: Non-HTTPS URL refused
     When the user installs from the package URL "http://plugins.example.test/store.golpo"
     Then the install is refused with the message "Plugins can only be downloaded over a secure connection"
