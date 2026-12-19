@@ -662,10 +662,14 @@ const int maxGatewayMetadataTitleChars = 300;
 const int maxGatewayMetadataPersonChars = 200;
 
 /// How long the gateway keeps an entry point shut after a `rate-limited`
-/// answer that gave no `retryAfterSeconds` (texts today; task 4.9 applies it
-/// to every entry point). The spec sets no number; one minute matches
+/// answer that gave no `retryAfterSeconds` (every entry point, task 4.9). The spec sets no number; one minute matches
 /// "Try again in a minute" and the progress sync's own default.
 const Duration gatewayDefaultBackoff = Duration(seconds: 60);
+
+/// Longest plugin name, in UTF-16 code units, that a user message shows to
+/// attribute a plugin's error (task 4.9). The plugin's name is plugin
+/// supplied text; the spec sets no number, 60 keeps one line readable.
+const int maxAttributedNameChars = 60;
 
 /// Default wait after a `rate-limited` answer to a progress pull or push
 /// without `retryAfterSeconds`; the same value as [gatewayDefaultBackoff].

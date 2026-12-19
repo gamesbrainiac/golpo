@@ -213,6 +213,7 @@ const Map<String, Map<String, Object>> policyTable = {
     'maxGatewayMetadataTitleChars': maxGatewayMetadataTitleChars,
     'maxGatewayMetadataPersonChars': maxGatewayMetadataPersonChars,
     'gatewayDefaultBackoff': gatewayDefaultBackoff,
+    'maxAttributedNameChars': maxAttributedNameChars,
     'progressSyncDefaultBackoff': progressSyncDefaultBackoff,
     'progressSyncMaxPullRounds': progressSyncMaxPullRounds,
     'maxTextDescriptorRefreshAttempts': maxTextDescriptorRefreshAttempts,

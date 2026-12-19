@@ -7,6 +7,7 @@ export 'src/enrichment/book_metadata_store.dart';
 export 'src/enrichment/enrichment_cover_fetcher.dart';
 export 'src/gateway/account_service.dart';
 export 'src/gateway/credit_ledger.dart';
+export 'src/gateway/error_mapping.dart';
 export 'src/gateway/gateway_arguments.dart'
     show
         ArgumentProblem,

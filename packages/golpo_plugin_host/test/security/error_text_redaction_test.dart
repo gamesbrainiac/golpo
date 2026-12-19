@@ -231,8 +231,13 @@ final class _Lab {
       plugins: table,
       logSink: sink,
       secrets: secrets,
+      // Every read moves two hours on, so the back-off a reported
+      // `rate-limited` starts (task 4.9) is over before the next call.
+      now: () => _clock = _clock.add(const Duration(hours: 2)),
     );
   }
+
+  var _clock = DateTime.utc(2026, 12, 18);
 
   /// Registers a plugin running [source] (default [_source]).
   Future<String> install({String? id, String source = _source}) async {

@@ -45,10 +45,11 @@
 ///   call's deadline through `HostRequest.pauseForUser` (PLG-219), and
 ///   `PluginScheduler.deadlineOf` reports it frozen. Wiping secure storage
 ///   after `signOut` and caching the account summary belong to 4.7.
-/// - 4.9 (back-off): the gateway reports `rate-limited` with its
-///   `retryAfterSeconds` and does not remember it, except for the two text
-///   entry points (task 4.16: per plugin and entry point, plus the offline
-///   short-circuit), which 4.9 generalises.
+/// - 4.9 (back-off): after a `rate-limited` answer the gateway shuts that
+///   entry point of that plugin (default `gatewayDefaultBackoff`, hint capped
+///   at `maxPluginRetryAfterSeconds`) and answers `rate-limited` reason
+///   `back-off` without calling the plugin; other entry points and plugins
+///   are unaffected. The error table is `describeGatewayError`.
 /// - 4.16 (texts): `searchTexts`, `getTextDownload` and `freshTextDownload`.
 library;
 
@@ -653,26 +654,8 @@ final class PluginGateway {
         reason: problem.argument,
       );
     }
-    final key = '$pluginId/$entryPoint';
-    final until = _backoffUntil[key];
-    if (until != null) {
-      final remaining = until.difference(_now());
-      if (remaining > Duration.zero) {
-        return GatewayFailure(
-          GatewayError(
-            code: GatewayErrorCode.rateLimited,
-            pluginId: pluginId,
-            entryPoint: entryPoint,
-            reason: 'back-off',
-            retryAfterSeconds:
-                (remaining.inMilliseconds / Duration.millisecondsPerSecond)
-                    .ceil(),
-            pluginSuspended: scheduler.suspensionOf(pluginId) != null,
-            suspensionReason: scheduler.suspensionOf(pluginId)?.reason,
-          ),
-        );
-      }
-    }
+    final shut = _backoffRefusal<T>(pluginId, entryPoint);
+    if (shut != null) return shut;
     final net = connectivity;
     if (net != null && !await net.isOnline()) {
       return _fail(
@@ -682,7 +665,7 @@ final class PluginGateway {
         reason: 'offline',
       );
     }
-    final result = await _run<T>(
+    return _run<T>(
       pluginId,
       entryPoint,
       capability,
@@ -691,13 +674,46 @@ final class PluginGateway {
       validate: validate,
       onAccepted: onAccepted,
     );
+  }
+
+  /// The refusal for a call to an entry point that is shut by an earlier
+  /// `rate-limited` answer, or null. The plugin is not called.
+  GatewayFailure<T>? _backoffRefusal<T>(String pluginId, String entryPoint) {
+    final until = _backoffUntil['$pluginId/$entryPoint'];
+    if (until == null) return null;
+    final remaining = until.difference(_now());
+    if (remaining <= Duration.zero) return null;
+    return GatewayFailure(
+      GatewayError(
+        code: GatewayErrorCode.rateLimited,
+        pluginId: pluginId,
+        entryPoint: entryPoint,
+        reason: 'back-off',
+        retryAfterSeconds:
+            (remaining.inMilliseconds / Duration.millisecondsPerSecond).ceil(),
+        pluginSuspended: scheduler.suspensionOf(pluginId) != null,
+        suspensionReason: scheduler.suspensionOf(pluginId)?.reason,
+      ),
+    );
+  }
+
+  /// Starts or lifts the back-off of an entry point from the [result] of a
+  /// call. Only an answer the plugin gave itself starts one: the host's own
+  /// refusals (`queue-full`, `queue-wait`, `sign-in-busy`, `back-off`) do
+  /// not. A success lifts it. Nothing else is spaced: a plugin that never
+  /// reports `rate-limited` is never delayed (owner decision, 2026-12-15).
+  void _noteBackoff<T>(
+    String pluginId,
+    String entryPoint,
+    GatewayResult<T> result,
+  ) {
+    final key = '$pluginId/$entryPoint';
     switch (result) {
       case GatewaySuccess<T>():
         _backoffUntil.remove(key);
       case GatewayFailure<T>(:final error):
         if (error.code == GatewayErrorCode.rateLimited &&
-            error.reason != 'queue-full' &&
-            error.reason != 'queue-wait') {
+            !_hostRateLimitReasons.contains(error.reason)) {
           final seconds = error.retryAfterSeconds;
           _backoffUntil[key] = _now().add(
             seconds == null
@@ -706,8 +722,14 @@ final class PluginGateway {
           );
         }
     }
-    return result;
   }
+
+  static const _hostRateLimitReasons = {
+    'queue-full',
+    'queue-wait',
+    'sign-in-busy',
+    'back-off',
+  };
 
   void _registerTextSecrets(String pluginId, TextDownloadDescriptor d) {
     final registry = secrets;
@@ -758,7 +780,39 @@ final class PluginGateway {
     return null;
   }
 
+  /// Gate, back-off, then the call itself; records the outcome's back-off.
   Future<GatewayResult<T>> _run<T>(
+    String pluginId,
+    String entryPoint,
+    PluginCapability capability, {
+    required List<Object?> Function() args,
+    required ContractResult<T> Function(Object? raw, ContractContext context)
+    validate,
+    ArgumentProblem? problem,
+    CallCancellation? cancellation,
+    void Function(String pluginId, T value)? onAccepted,
+  }) async {
+    final refusal = _gate<T>(pluginId, entryPoint, capability);
+    if (refusal != null) return refusal;
+    if (problem == null) {
+      final shut = _backoffRefusal<T>(pluginId, entryPoint);
+      if (shut != null) return shut;
+    }
+    final result = await _runCall<T>(
+      pluginId,
+      entryPoint,
+      capability,
+      args: args,
+      validate: validate,
+      problem: problem,
+      cancellation: cancellation,
+      onAccepted: onAccepted,
+    );
+    _noteBackoff<T>(pluginId, entryPoint, result);
+    return result;
+  }
+
+  Future<GatewayResult<T>> _runCall<T>(
     String pluginId,
     String entryPoint,
     PluginCapability capability, {

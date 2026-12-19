@@ -499,7 +499,13 @@ void main() {
     });
 
     test('rate-limited carries the retry delay', () async {
-      final e = await searchError('rate');
+      // Its own plugin: a rate-limited answer shuts the entry point (4.9).
+      final e = _error(
+        await _gateway.search(
+          await _install(),
+          const PluginSearchQuery(text: 'rate'),
+        ),
+      );
       expect(e.code, GatewayErrorCode.rateLimited);
       expect(e.retryAfterSeconds, 60);
     });
@@ -884,7 +890,9 @@ void main() {
     });
 
     test('rate-limited maps with its delay', () async {
-      final e = _error(await _gateway.pushProgress(shared, [_entry('rate')]));
+      final e = _error(
+        await _gateway.pushProgress(await _install(), [_entry('rate')]),
+      );
       expect(e.code, GatewayErrorCode.rateLimited);
       expect(e.retryAfterSeconds, 30);
     });

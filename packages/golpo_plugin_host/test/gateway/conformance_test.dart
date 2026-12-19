@@ -104,6 +104,9 @@ final class _Net implements SyncConnectivity {
   Future<bool> isOnline() async => true;
 }
 
+/// Offset of the gateway's clock; a test that rate-limits search moves it on
+/// so the back-off (task 4.9) does not leak into the next test.
+var _clockSkew = Duration.zero;
 late Directory _tmp;
 late String _bundleSource;
 late PluginManifest _manifest;
@@ -261,6 +264,7 @@ void main() {
       plugins: table,
       logSink: _logs,
       secrets: _secrets,
+      now: () => DateTime.now().add(_clockSkew),
     );
     _accounts = PluginAccountService(
       gateway: _gateway,
@@ -825,6 +829,15 @@ void main() {
         );
         expect(error.retryAfterSeconds, 30);
         expect(error.pluginSuspended, isFalse);
+        final early = _fails(
+          await _gateway.search(
+            _pluginId,
+            const PluginSearchQuery(text: 'mock'),
+          ),
+          GatewayErrorCode.rateLimited,
+        );
+        expect(early.reason, 'back-off');
+        _clockSkew += const Duration(minutes: 5);
         // The plugin logged the slow-down as a warning, not an error.
         final logs = await _logs.query(
           _pluginId,

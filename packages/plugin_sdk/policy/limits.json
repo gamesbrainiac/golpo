@@ -204,6 +204,7 @@
       "maxGatewayMetadataTitleChars": 300,
       "maxGatewayMetadataPersonChars": 200,
       "gatewayDefaultBackoffMs": 60000,
+      "maxAttributedNameChars": 60,
       "progressSyncDefaultBackoffMs": 60000,
       "progressSyncMaxPullRounds": 20,
       "maxTextDescriptorRefreshAttempts": 3,

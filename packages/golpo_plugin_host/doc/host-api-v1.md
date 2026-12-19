@@ -1462,9 +1462,15 @@ unknown code, and a `PluginError` with code `plugin-fault`.
 | --- | --- |
 | `auth-required` | The account is shown as needing sign-in. Not a fault |
 | `not-entitled` | The user does not own the title, or it is gone. Not a fault |
-| `rate-limited` | The host waits before calling the same entry point again. Not a fault |
+| `rate-limited` | The host waits before calling the same entry point of this plugin again (default 60 seconds, at most 3600), answering `rate-limited` reason `back-off` meanwhile. Other entry points and plugins are not affected. A success lifts it. Nothing else is spaced. Not a fault |
 | `network` | The plugin could not reach its service. Not a fault |
 | `plugin-fault` | The plugin broke the contract or the sandbox limits. It counts toward suspension |
+
+The host shows each failure as plain text, attributed to the plugin by
+name, for example `Shelf: Try again in a minute`. Text the plugin wrote
+follows as `Shelf said: "..."`, with control characters removed, secrets
+redacted and at most 200 characters. It is never read as markup. The
+table is `describeGatewayError` (`error_mapping.dart`).
 
 ### 5.3 Reasons a plugin may use
 
@@ -1533,7 +1539,7 @@ see them in `code` and `reason`, and can rethrow them.
 | `secure-storage-locked` | The keychain is locked. Retry after 60 seconds |
 | `queue-full` | With one call running, 4 more may wait (`pluginMaxQueuedCalls`). A further call fails. The retry hint is 1 second (`pluginQueueRetryAfterSeconds`) |
 | `queue-wait` | A call waited in the queue longer than 60 seconds (`pluginQueueWaitLimit`) |
-| `back-off` | The host has not called this text entry point again yet (section 2, texts) |
+| `back-off` | The host has not called this entry point again yet, after an earlier `rate-limited` answer |
 | `sign-in-busy` | Another sign-in sheet is open. Retry after 1 second |
 
 **`auth-required`**
@@ -1642,7 +1648,8 @@ transport for larger bodies does not exist yet. The code comment in
 | Metadata title | 300 | characters | `maxGatewayMetadataTitleChars` (`policy.dart`) |
 | Metadata author name | 200 | characters | `maxGatewayMetadataPersonChars` (`policy.dart`) |
 | Progress entries pushed | 1000 | entries | `ContractLimits.maxProgressEntries` (`contract_limits.dart`) |
-| Back-off after `rate-limited` with no retry hint (texts) | 60 | seconds | `gatewayDefaultBackoff` (`policy.dart`) |
+| Back-off after `rate-limited` with no retry hint (every entry point) | 60 | seconds | `gatewayDefaultBackoff` (`policy.dart`) |
+| Plugin name shown in a user message | 60 | characters | `maxAttributedNameChars` (`policy.dart`) |
 | Descriptor refresh calls for one text download | 3 | calls | `maxTextDescriptorRefreshAttempts` (`policy.dart`) |
 | Position and duration | 31536000 | seconds | `ContractLimits.maxDurationSeconds` (`contract_limits.dart`) |
 
