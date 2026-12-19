@@ -56,7 +56,15 @@ npm run build     # compile src/ to dist/
 node bin/golpo-plugin.js --version   # the bin runs dist/, so build first
 ```
 
-`npm run check` runs lint, typecheck, `check:policy`, `check:psl`, `check:engine` and the tests; `make check` runs the same steps.
+`npm run check` runs lint, typecheck, `check:policy`, `check:psl`, `check:engine`, the tests and `check:package`; `make check` runs the same steps.
+## Docs in the package (`golpo-plugin docs`)
+
+The package ships the author docs twice: the built HTML in `docs-dist/` and the Markdown sources in `docs-src/` (`README.md` is the index). Both are build products that git ignores. The `prepack` step (`npm run docs:pack`) builds them from `docs/plugins/`, so `npm pack` and `npm publish` always include current docs and need no network.
+
+Authors read them offline with `golpo-plugin docs`. It prints the absolute path of the entry page (`docs-dist/index.html`; open it in a browser) and `golpo-plugin docs --sources` prints the folder of the Markdown sources. In a checkout, run `npm run docs:pack` first. The command only reads local files.
+
+`npm run check:package` is the offline package check, the last step of `npm run check`. It lists the package (`npm pack --dry-run --json`) and fails when the docs entry, the Markdown sources or the CLI are missing, when a secret-like file or a test fixture is included (the project template's own fixtures are allowed), or when the package is over 4 MiB packed, 12 MiB unpacked or 500 files. A CI job only needs `npm ci` and `npm run check` in this package.
+
 
 ## Author docs build (`docs:build`)
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCommand } from './commands/build.js';
+import { docsCommand } from './commands/docs.js';
 import { initCommand } from './commands/init.js';
 import { packCommand } from './commands/pack.js';
 import { testCommand } from './commands/test.js';
@@ -15,7 +16,7 @@ export const EXIT_FAILURE = 1;
 export const EXIT_USAGE = 2;
 
 /** Commands named by the plugin SDK design. */
-export const COMMANDS = ['init', 'validate', 'build', 'keygen', 'sign', 'pack', 'verify', 'test'] as const;
+export const COMMANDS = ['init', 'validate', 'build', 'keygen', 'sign', 'pack', 'verify', 'test', 'docs'] as const;
 
 /** Commands that exist so far, with their handlers. */
 const IMPLEMENTED: Readonly<Record<string, typeof keygenCommand>> = {
@@ -25,6 +26,7 @@ const IMPLEMENTED: Readonly<Record<string, typeof keygenCommand>> = {
   sign: signCommand,
   pack: packCommand,
   verify: verifyCommand,
+  docs: docsCommand,
 };
 
 /** Commands that need to wait for I/O (esbuild plugins are asynchronous); started with `runAsync`. */
