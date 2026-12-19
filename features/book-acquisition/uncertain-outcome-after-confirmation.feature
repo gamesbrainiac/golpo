@@ -1,7 +1,7 @@
 @book-acquisition @domain
 Feature: Uncertain outcome after confirmation
-  When a confirmed acquire call fails without an answer the host records an unknown
-  outcome, refreshes the account and warns before any retry.
+  A confirmed acquire call that fails without an answer is recorded as unknown,
+  the account is refreshed and any retry carries a warning.
 
   @wip @SRD-206
   Scenario: Timeout after confirm
