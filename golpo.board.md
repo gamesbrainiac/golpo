@@ -366,6 +366,9 @@ agents:
   ply-110: { model: sonnet, role: builder }
   plg-619: { model: sonnet, role: builder }
   plg-701: { model: sonnet, role: builder }
+  ply-401: { model: sonnet, role: builder }
+  lib-208: { model: opus, role: builder }
+  ply-503: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2099,21 +2102,29 @@ Log:
 - 2026-12-09T21:07:59Z lib-207: done
 
 ### LIB-208 Implement zip import with streaming extraction, traversal rejection, free-space check and partial cleanup
-status: backlog
+status: done
+agent: lib-208
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:opus, library import
-updated: 2026-12-15T22:40:51Z
+updated: 2026-12-19T17:05:56Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.8. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (malicious zip, corrupt zip and low-space tests pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (malicious zip, corrupt zip and low-space tests pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T22:40:51Z lib-plan: Changed by owner decision 2026-12-15 (link in place, design L9): zips are still copied, but the picked zip now arrives as a content URI (no cache copy); read it through the descriptor reader (LIB-220) instead of a staged path
+- 2026-12-19T16:37:34Z lib-208: claimed
+- 2026-12-19T16:49:25Z lib-208: heartbeat
+- 2026-12-19T16:54:32Z lib-208: heartbeat
+- 2026-12-19T17:05:55Z lib-208: checked acceptance item 1
+- 2026-12-19T17:05:56Z lib-208: checked acceptance item 2
+- 2026-12-19T17:05:56Z lib-208: zip import: streaming extraction to staging under storage root, unsafe entries skipped, caps, free-space check, cleanup; staged files moved into Books
+- 2026-12-19T17:05:56Z lib-208: done
 
 ### LIB-209 Implement `addCompletedDownload` taking the download manager's `bookId` and an idempotency key, recording source id and URL, with supplied metadata and a cover image file filling gaps only
 status: backlog
@@ -3629,17 +3640,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-401 Write `features/sleep-timer/*.feature` for every sleep-timer scenario (tag @sleep-timer) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: ply-401
+lease: 2026-12-19T17:36:10Z
 depends: PLY-101
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-19T16:51:10Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` shows new scenarios red and traceability complete
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T16:37:17Z ply-401: claimed
+- 2026-12-19T16:51:10Z ply-401: heartbeat
 
 ### PLY-402 Implement `SleepTimer` in core with presets, custom duration, validation and real-time counting while playing
 status: backlog
@@ -3845,17 +3863,24 @@ Log:
 - 2026-12-10T05:46:19Z ply-502: done
 
 ### PLY-503 Add automatic bookmarks on play and long skip with the 20 item cap and settings
-status: backlog
+status: doing
+agent: ply-503
+lease: 2026-12-19T17:34:43Z
 depends: PLY-502, PLY-105
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
+updated: 2026-12-19T16:49:43Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags bookmarks` passes (automatic bookmark scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T16:37:45Z ply-503: claimed
+- 2026-12-19T16:49:43Z ply-503: heartbeat
 
 ### PLY-504 Build the bookmark sheet with grouped list, empty state, jump and accessible rows
 status: backlog
