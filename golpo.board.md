@@ -3863,24 +3863,27 @@ Log:
 - 2026-12-10T05:46:19Z ply-502: done
 
 ### PLY-503 Add automatic bookmarks on play and long skip with the 20 item cap and settings
-status: doing
+status: done
 agent: ply-503
-lease: 2026-12-19T17:34:43Z
 depends: PLY-502, PLY-105
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
-updated: 2026-12-19T16:49:43Z
+updated: 2026-12-19T17:08:22Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags bookmarks` passes (automatic bookmark scenarios green)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags bookmarks` passes (automatic bookmark scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T16:37:45Z ply-503: claimed
 - 2026-12-19T16:49:43Z ply-503: heartbeat
+- 2026-12-19T17:08:21Z ply-503: checked acceptance item 1
+- 2026-12-19T17:08:22Z ply-503: checked acceptance item 2
+- 2026-12-19T17:08:22Z ply-503: automatic bookmarks on play and long skip, cap 20, settings rows; commit 3bb2d7ab
+- 2026-12-19T17:08:22Z ply-503: done
 
 ### PLY-504 Build the bookmark sheet with grouped list, empty state, jump and accessible rows
 status: backlog
