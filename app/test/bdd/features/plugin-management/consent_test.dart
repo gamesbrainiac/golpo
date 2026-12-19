@@ -78,7 +78,7 @@ void main() {
         'This plugin will ask for your store password and can use your credits. Only install it if you trust its author.',
       );
       await installIsDisabledUntilTheUserTicks(tester, 'I understand the risk');
-    }, tags: ['wip']);
+    });
     testWidgets('''Consent screen supports large text''', (tester) async {
       await theSystemTextSizeIsPercent(tester, 200);
       await aPluginDeclaringTheCapabilitiesAnd(tester, 'search', 'account');

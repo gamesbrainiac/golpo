@@ -31,7 +31,6 @@ Feature: Install consent screen
     And it lists "www.gutenberg.org"
     And it shows no secure-storage line
 
-  @wip
   Scenario: Unverified account plugin gets a strong warning
     Given an unverified plugin declaring the capabilities "account"
     When the consent screen is opened
