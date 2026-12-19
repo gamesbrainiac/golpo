@@ -21,7 +21,7 @@ A plugin reports a failure with `throw host.PluginError(code, message, options)`
 | --- | --- | --- | --- |
 | `auth-required` | The account is shown as needing sign-in. Not a fault | `cancelled` | Ignored. |
 | `not-entitled` | The user does not own the title, or it is gone. Not a fault | `not-found` | Ignored. |
-| `rate-limited` | The host waits before calling the same entry point again. Not a fault | None. The host drops any reason you give. | Honoured. |
+| `rate-limited` | The host waits before calling the same entry point of this plugin again (default 60 seconds, at most 3600), answering `rate-limited` reason `back-off` meanwhile. Other entry points and plugins are not affected. A success lifts it. Nothing else is spaced. Not a fault | None. The host drops any reason you give. | Honoured. |
 | `network` | The plugin could not reach its service. Not a fault | None. The host drops any reason you give. | Ignored. |
 | `plugin-fault` | The plugin broke the contract or the sandbox limits. It counts toward suspension | None. The host drops any reason you give. | Ignored. |
 
@@ -74,14 +74,14 @@ The user does not own the title, or it is gone. Not a fault.
 
 #### `rate-limited`
 
-The host waits before calling the same entry point again. Not a fault.
+The host waits before calling the same entry point of this plugin again (default 60 seconds, at most 3600), answering `rate-limited` reason `back-off` meanwhile. Other entry points and plugins are not affected. A success lifts it. Nothing else is spaced. Not a fault.
 
 | Reason | Set by | Meaning |
 | --- | --- | --- |
 | `secure-storage-locked` | Host only | The keychain is locked. Retry after 60 seconds |
 | `queue-full` | Host only | With one call running, 4 more may wait (`pluginMaxQueuedCalls`). A further call fails. The retry hint is 1 second (`pluginQueueRetryAfterSeconds`) |
 | `queue-wait` | Host only | A call waited in the queue longer than 60 seconds (`pluginQueueWaitLimit`) |
-| `back-off` | Host only | The host has not called this text entry point again yet (section 2, texts) |
+| `back-off` | Host only | The host has not called this entry point again yet, after an earlier `rate-limited` answer |
 | `sign-in-busy` | Host only | Another sign-in sheet is open. Retry after 1 second |
 
 #### `network`

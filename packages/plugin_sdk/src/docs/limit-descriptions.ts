@@ -274,6 +274,7 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       maxGatewayQueryChars: 'Longest search text, author or narrator the app passes to an entry point.',
       maxGatewayMetadataTitleChars: 'Longest title of a metadata lookup the app sends.',
       maxGatewayMetadataPersonChars: 'Longest author name of a metadata lookup the app sends.',
+      maxAttributedNameChars: 'Longest plugin name the app shows when it attributes an error message to the plugin.',
       gatewayDefaultBackoffMs: 'How long the app keeps an entry point shut after a `rate-limited` answer that gave no `retryAfterSeconds`.',
       progressSyncDefaultBackoffMs: 'How long progress sync waits after a `rate-limited` answer to a pull or push that gave no `retryAfterSeconds`.',
       progressSyncMaxPullRounds: ['count', 'Rounds of `pullProgress` when the plugin keeps returning full pages.'],

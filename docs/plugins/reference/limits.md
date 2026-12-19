@@ -11,7 +11,7 @@ This page lists what the host limits, what a manifest can ask for, and how Golpo
 
 ## Limits
 
-The host enforces 209 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
+The host enforces 210 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
 
 A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as `idMaxLength`, carries its group in the heading.
 
@@ -29,7 +29,7 @@ A limit name is also an anchor: every limit has a heading with that name in lowe
 | [Manifest](#manifest) | 16 | The size and shape of `manifest.json`, and the lengths of its fields. |
 | [Results and descriptors](#results-and-descriptors) | 39 | The bounds the host applies to everything a plugin returns: search pages, details, progress, download descriptors and text descriptors. |
 | [Icon](#icon) | 1 | The optional plugin icon. |
-| [Calls the app makes to a plugin](#calls-the-app-makes-to-a-plugin) | 12 | The bounds on what the app sends to your entry points and how it backs off. |
+| [Calls the app makes to a plugin](#calls-the-app-makes-to-a-plugin) | 13 | The bounds on what the app sends to your entry points and how it backs off. |
 | [Spend confirmation](#spend-confirmation) | 2 | The one-shot confirmation that authorises an `acquire` call that may spend credit. |
 | [Credit ledger](#credit-ledger) | 2 | The balance monitoring around `acquire`. |
 | [Sign-in](#sign-in) | 5 | `host.auth.openSignIn` and its sheet. |
@@ -782,6 +782,10 @@ Value: 200 characters. Longest author name of a metadata lookup the app sends.
 #### `gatewayDefaultBackoffMs`
 
 Value: 1 minute (60000 ms). How long the app keeps an entry point shut after a `rate-limited` answer that gave no `retryAfterSeconds`.
+
+#### `maxAttributedNameChars`
+
+Value: 60 characters. Longest plugin name the app shows when it attributes an error message to the plugin.
 
 #### `progressSyncDefaultBackoffMs`
 
