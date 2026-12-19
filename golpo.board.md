@@ -2240,20 +2240,19 @@ Log:
 - 2026-12-18T18:32:49Z lib-213: done
 
 ### LIB-214 Implement the watcher for the iOS Documents folder and the Android user-chosen folder with launch scan, foreground polling and size-stability check
-status: doing
+status: done
 agent: lib-214
-lease: 2026-12-19T18:27:42Z
 depends: LIB-204
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-19T17:42:42Z
+updated: 2026-12-19T17:52:30Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (watcher tests for closed, running and growing files pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (watcher tests for closed, running and growing files pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T22:40:51Z lib-plan: Changed by owner decision 2026-12-15 (design L9): watched folder still copies; on Android enumerate and stat the tree through the documents channel of LIB-219 (listTree, stat, grants)
@@ -2261,6 +2260,10 @@ Log:
 - 2026-12-19T17:23:40Z lib-214: heartbeat
 - 2026-12-19T17:34:21Z lib-214: heartbeat
 - 2026-12-19T17:42:42Z lib-214: heartbeat
+- 2026-12-19T17:52:29Z lib-214: checked acceptance item 1
+- 2026-12-19T17:52:30Z lib-214: checked acceptance item 2
+- 2026-12-19T17:52:30Z lib-214: FolderWatcher + dir/doc-tree adapters + app hook; 5 watched-folder scenarios green
+- 2026-12-19T17:52:30Z lib-214: done
 
 ### LIB-215 Add offline and 3 GB import integration tests asserting UI stays responsive
 status: backlog
