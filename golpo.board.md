@@ -6608,23 +6608,27 @@ Log:
 - 2026-12-18T20:35:01Z plg-520: done
 
 ### PLG-521 Turn the new non-UI @plugin-management steps green
-status: doing
+status: done
 agent: plg-521
-lease: 2026-12-19T16:12:12Z
 depends: PLG-519, PLG-520
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-19T15:27:12Z
+updated: 2026-12-19T15:50:32Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.21. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, the redirect, repository install and link update scenarios green
-- [ ] `make check` passes
+- [x] make bdd shows, with their `@wip` tags removed, the redirect, repository install and link update scenarios green
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T15:27:12Z plg-521: claimed
+- 2026-12-19T15:50:31Z plg-521: heartbeat
+- 2026-12-19T15:50:32Z plg-521: checked acceptance item 1
+- 2026-12-19T15:50:32Z plg-521: checked acceptance item 2
+- 2026-12-19T15:50:32Z plg-521: Non-HTTPS URL refused scenario green; tag pair removed
+- 2026-12-19T15:50:32Z plg-521: done
 
 ### PLG-522 Add the "Install from a manifest link or manifest file", "Repository releases with manifest and bundle assets" and "Manifest-link installs keep trust, consent and updates unchanged" scenarios to `features/plugin-management/manifest_link.feature` with failing steps against the local fake release server
 status: done
