@@ -15,10 +15,10 @@ void main() {
     testWidgets('''Edit note''', (tester) async {
       await theUserChangesANoteTo(tester, 'Revisit');
       await theListShows(tester, 'Revisit');
-    }, tags: ['wip']);
+    });
     testWidgets('''Delete with undo''', (tester) async {
       await theUserDeletesABookmarkAndTapsUndoWithinSeconds(tester, 5);
       await theBookmarkIsRestored(tester);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/player/bookmark_note_dialog.dart';
 import 'package:golpo/features/player/bookmark_text.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
@@ -31,6 +32,18 @@ final bookmarksOfBookProvider = StreamProvider.autoDispose
       yield* service.watch(bookId);
     });
 
+/// Key of the edit action of the row of the bookmark with [id].
+ValueKey<String> bookmarkEditKey(int id) => ValueKey('bookmark-edit-$id');
+
+/// Key of the delete action of the row of the bookmark with [id].
+ValueKey<String> bookmarkDeleteKey(int id) => ValueKey('bookmark-delete-$id');
+
+/// Key of the undo bar shown for [bookmarkUndoWindow] after a delete.
+const bookmarkUndoBarKey = ValueKey('bookmark-undo-bar');
+
+/// Key of the undo button.
+const bookmarkUndoKey = ValueKey('bookmark-undo');
+
 /// The smallest tap target, in logical points.
 const double bookmarkMinTarget = 44;
 
@@ -58,8 +71,68 @@ Future<void> showBookmarkSheet(BuildContext context) {
 /// position beyond the book is clamped to its end, and, because it is a long
 /// seek, it may add an automatic bookmark at the place the listener left
 /// (PLY-503). A clamped jump is shown in a snack bar and announced.
-class BookmarkSheet extends ConsumerWidget {
+class BookmarkSheet extends ConsumerStatefulWidget {
   const BookmarkSheet({super.key});
+
+  @override
+  ConsumerState<BookmarkSheet> createState() => _BookmarkSheetState();
+}
+
+class _BookmarkSheetState extends ConsumerState<BookmarkSheet> {
+  /// The bookmark deleted last, while it can still be brought back.
+  Bookmark? _undoable;
+  Timer? _undoTimer;
+
+  @override
+  void dispose() {
+    // Leaving the sheet commits the delete: it was written when the row
+    // went, so there is nothing to undo or to write back.
+    _undoTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _edit(Bookmark bookmark) async {
+    final announce = announcerFor(context);
+    final service = await ref.read(bookmarkServiceProvider.future);
+    if (!mounted) return;
+    final text = await showBookmarkNoteDialog(context, bookmark);
+    if (text == null) return;
+    try {
+      await service.setNote(bookmark.id, text);
+      announce(bookmarkNoteSavedNotice);
+    } on BookmarkException {
+      announce(bookmarkNoteFailedNotice);
+    }
+  }
+
+  Future<void> _delete(Bookmark bookmark) async {
+    final announce = announcerFor(context);
+    final service = await ref.read(bookmarkServiceProvider.future);
+    final removed = await service.delete(bookmark.id);
+    if (removed == null) return;
+    announce(
+      '$bookmarkDeletedNotice. $bookmarkUndoLabel is available for 5 '
+      'seconds',
+    );
+    if (!mounted) return;
+    // A newer delete replaces the offer: the earlier one stays deleted.
+    _undoTimer?.cancel();
+    setState(() => _undoable = removed);
+    _undoTimer = Timer(bookmarkUndoWindow, () {
+      if (mounted) setState(() => _undoable = null);
+    });
+  }
+
+  Future<void> _undo() async {
+    final removed = _undoable;
+    if (removed == null) return;
+    _undoTimer?.cancel();
+    setState(() => _undoable = null);
+    final announce = announcerFor(context);
+    final service = await ref.read(bookmarkServiceProvider.future);
+    await service.restore(removed);
+    announce(bookmarkRestoredNotice);
+  }
 
   Future<void> _jump(
     BuildContext context,
@@ -88,7 +161,7 @@ class BookmarkSheet extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final state = ref.watch(playbackStateProvider).value;
@@ -157,6 +230,8 @@ class BookmarkSheet extends ConsumerWidget {
                         onTap: engine == null
                             ? null
                             : () => unawaited(_jump(context, engine, b)),
+                        onEdit: () => unawaited(_edit(b)),
+                        onDelete: () => unawaited(_delete(b)),
                       ),
                   ],
                   if (automatic.isNotEmpty) ...[
@@ -175,12 +250,58 @@ class BookmarkSheet extends ConsumerWidget {
                         onTap: engine == null
                             ? null
                             : () => unawaited(_jump(context, engine, b)),
+                        onEdit: () => unawaited(_edit(b)),
+                        onDelete: () => unawaited(_delete(b)),
                       ),
                   ],
                 ],
               ),
             ),
+          if (_undoable != null) _UndoBar(palette: palette, onUndo: _undo),
         ],
+      ),
+    );
+  }
+}
+
+class _UndoBar extends StatelessWidget {
+  const _UndoBar({required this.palette, required this.onUndo});
+
+  final GolpoPalette palette;
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Padding(
+        key: bookmarkUndoBarKey,
+        padding: const EdgeInsets.symmetric(
+          horizontal: GolpoSpacing.screenPadding,
+          vertical: GolpoSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                bookmarkDeletedNotice,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: palette.text,
+                ),
+              ),
+            ),
+            TextButton(
+              key: bookmarkUndoKey,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(bookmarkMinTarget, bookmarkMinTarget),
+              ),
+              onPressed: onUndo,
+              child: const Text(bookmarkUndoLabel),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -259,18 +380,22 @@ class _BookmarkRow extends StatelessWidget {
     required this.chapter,
     required this.palette,
     required this.onTap,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   final Bookmark bookmark;
   final String? chapter;
   final GolpoPalette palette;
   final VoidCallback? onTap;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final time = formatClock(Duration(milliseconds: bookmark.positionMs));
-    return Semantics(
+    final tappable = Semantics(
       button: true,
       label: bookmarkRowLabel(bookmark, chapter: chapter),
       onTap: onTap,
@@ -325,6 +450,63 @@ class _BookmarkRow extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+
+    return Row(
+      children: [
+        Expanded(child: tappable),
+        _RowAction(
+          key: bookmarkEditKey(bookmark.id),
+          icon: Icons.edit_outlined,
+          label: bookmarkEditLabel(bookmark),
+          color: palette.textSecondary,
+          onPressed: onEdit,
+        ),
+        _RowAction(
+          key: bookmarkDeleteKey(bookmark.id),
+          icon: Icons.delete_outline,
+          label: bookmarkDeleteLabel(bookmark),
+          color: palette.textSecondary,
+          onPressed: onDelete,
+        ),
+        const SizedBox(width: GolpoSpacing.md),
+      ],
+    );
+  }
+}
+
+/// An icon button of a row (edit or delete), at least 44 points, with its
+/// own spoken label so neither needs a swipe.
+class _RowAction extends StatelessWidget {
+  const _RowAction({
+    required super.key,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: onPressed,
+      excludeSemantics: true,
+      child: IconButton(
+        icon: Icon(icon, color: color),
+        tooltip: label,
+        onPressed: onPressed,
+        constraints: const BoxConstraints(
+          minWidth: bookmarkMinTarget,
+          minHeight: bookmarkMinTarget,
         ),
       ),
     );

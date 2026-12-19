@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/bookmark_note_dialog.dart';
 import 'package:golpo/features/player/bookmark_sheet.dart';
 import 'package:golpo/features/player/bookmark_text.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
@@ -213,6 +214,163 @@ void main() {
     await openBookmarkSheet(tester);
     await tapBookmarkRow(tester, target);
     expect(find.text(bookmarkBeyondEndNotice), findsNothing);
+  });
+
+  group('edit and delete', () {
+    testWidgets('a note is saved, trimmed, and cleared when empty', (
+      tester,
+    ) async {
+      final all = await _fiveBookmarks(tester);
+      await openBookmarkSheet(tester);
+      await editNoteInSheet(tester, all[0], '  Revisit  ');
+      expect(
+        (await storedBookmarks(tester)).any((b) => b.note == 'Revisit'),
+        isTrue,
+      );
+      await editNoteInSheet(tester, all[0], '');
+      final stored = await storedBookmarks(tester);
+      expect(stored.firstWhere((b) => b.id == all[0].id).note, isNull);
+      // Clearing a note keeps a manual bookmark manual.
+      expect(
+        stored.firstWhere((b) => b.id == all[0].id).kind,
+        BookmarkKind.manual,
+      );
+    });
+
+    testWidgets('cancel leaves the note alone', (tester) async {
+      final all = await _fiveBookmarks(tester);
+      await openBookmarkSheet(tester);
+      await tester.tap(find.byKey(bookmarkEditKey(all[0].id)));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(bookmarkNoteFieldKey), 'Nope');
+      await tester.tap(find.byKey(bookmarkNoteCancelKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Great quote'), findsOneWidget);
+      expect(find.text('Nope'), findsNothing);
+    });
+
+    testWidgets('the field stops at the longest note', (tester) async {
+      final all = await _fiveBookmarks(tester);
+      await openBookmarkSheet(tester);
+      await tester.tap(find.byKey(bookmarkEditKey(all[0].id)));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(bookmarkNoteFieldKey),
+        'x' * (BookmarkService.maxNoteLength + 20),
+      );
+      final field = tester.widget<TextField>(find.byKey(bookmarkNoteFieldKey));
+      expect(field.controller!.text.length, BookmarkService.maxNoteLength);
+    });
+
+    testWidgets('a note on an automatic bookmark makes it manual', (
+      tester,
+    ) async {
+      final all = await _fiveBookmarks(tester);
+      await openBookmarkSheet(tester);
+      await tester.tap(find.byKey(bookmarkEditKey(all[2].id)));
+      await tester.pumpAndSettle();
+      expect(find.text(bookmarkNoteAutoHint), findsOneWidget);
+      await tester.enterText(find.byKey(bookmarkNoteFieldKey), 'Keep');
+      await tester.tap(find.byKey(bookmarkNoteSaveKey));
+      await tester.pumpAndSettle();
+      final stored = (await storedBookmarks(tester))
+          .firstWhere((b) => b.id == all[2].id);
+      expect(stored.kind, BookmarkKind.manual);
+      expect(stored.note, 'Keep');
+    });
+
+    testWidgets('undo is offered for 5 seconds, then the delete stands', (
+      tester,
+    ) async {
+      final all = await _fiveBookmarks(tester);
+      await openBookmarkSheet(tester);
+      await deleteInSheet(tester, all[0]);
+      expect(find.byKey(bookmarkRowKey(all[0].id)), findsNothing);
+      expect(find.byKey(bookmarkUndoKey), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.byKey(bookmarkUndoKey), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1, milliseconds: 1));
+      expect(find.byKey(bookmarkUndoKey), findsNothing);
+      expect(
+        (await storedBookmarks(tester)).any((b) => b.id == all[0].id),
+        isFalse,
+      );
+    });
+
+    testWidgets('undo restores the same bookmark', (tester) async {
+      final all = await _fiveBookmarks(tester);
+      await openBookmarkSheet(tester);
+      await deleteInSheet(tester, all[2]);
+      await tester.tap(find.byKey(bookmarkUndoKey));
+      await tester.pumpAndSettle();
+      expect(await storedBookmarks(tester), containsAll(all));
+      expect(find.byKey(bookmarkRowKey(all[2].id)), findsOneWidget);
+    });
+
+    testWidgets('closing the sheet keeps the delete and a later timer is '
+        'harmless', (tester) async {
+      final all = await _fiveBookmarks(tester);
+      await openBookmarkSheet(tester);
+      await deleteInSheet(tester, all[0]);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(BookmarkSheet), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      expect(
+        (await storedBookmarks(tester)).any((b) => b.id == all[0].id),
+        isFalse,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a second delete replaces the offer; the first stays gone', (
+      tester,
+    ) async {
+      final all = await _fiveBookmarks(tester);
+      await openBookmarkSheet(tester);
+      await deleteInSheet(tester, all[0]);
+      await deleteInSheet(tester, all[1]);
+      await tester.tap(find.byKey(bookmarkUndoKey));
+      await tester.pumpAndSettle();
+      final ids = (await storedBookmarks(tester)).map((b) => b.id);
+      expect(ids, contains(all[1].id));
+      expect(ids, isNot(contains(all[0].id)));
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('actions are labelled, reachable and 44 points at '
+          '${scale}x text', (tester) async {
+        useDevice(tester, phone, textScale: scale);
+        ensureScreenReader(tester);
+        final all = await _fiveBookmarks(tester);
+        await openBookmarkSheet(tester);
+        for (final key in [
+          bookmarkEditKey(all[0].id),
+          bookmarkDeleteKey(all[0].id),
+        ]) {
+          await tester.scrollUntilVisible(
+            find.byKey(key),
+            100,
+            scrollable: find.descendant(
+              of: find.byKey(bookmarkListKey),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          final size = tester.getSize(find.byKey(key));
+          expect(size.height, greaterThanOrEqualTo(44));
+          expect(size.width, greaterThanOrEqualTo(44));
+        }
+        expect(
+          find.bySemanticsLabel('Edit note of Great quote'),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel('Delete Great quote'), findsOneWidget);
+        await deleteInSheet(tester, all[0]);
+        expect(find.bySemanticsLabel(bookmarkUndoLabel), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        releaseScreenReader();
+      });
+    }
   });
 
   testWidgets('bookmark sheet, light theme', tags: ['golden'], (tester) async {

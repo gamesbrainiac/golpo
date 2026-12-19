@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/bookmark_note_dialog.dart';
 import 'package:golpo/features/player/bookmark_sheet.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
@@ -14,6 +15,16 @@ Bookmark? get bookmarkToTap => _toTap;
 set bookmarkToTap(Bookmark? value) {
   if (_toTap == null) addTearDown(() => _toTap = null);
   _toTap = value;
+}
+
+Bookmark? _deleted;
+
+/// The bookmark a scenario deleted, as it was: the step that checks the undo
+/// compares with it. Reset when the test ends.
+Bookmark? get deletedBookmark => _deleted;
+set deletedBookmark(Bookmark? value) {
+  if (_deleted == null) addTearDown(() => _deleted = null);
+  _deleted = value;
 }
 
 /// The bookmark service of the running app.
@@ -74,4 +85,24 @@ Future<List<Bookmark>> storedBookmarks(WidgetTester tester) async {
   final service = await bookmarkService(tester);
   final id = loadedBookId(tester);
   return service.list(id);
+}
+
+/// Edits the note of [bookmark] through the open sheet: taps its edit action,
+/// types [note] and saves.
+Future<void> editNoteInSheet(
+  WidgetTester tester,
+  Bookmark bookmark,
+  String note,
+) async {
+  await tester.tap(find.byKey(bookmarkEditKey(bookmark.id)));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(bookmarkNoteFieldKey), note);
+  await tester.tap(find.byKey(bookmarkNoteSaveKey));
+  await tester.pumpAndSettle();
+}
+
+/// Taps the delete action of [bookmark] in the open sheet.
+Future<void> deleteInSheet(WidgetTester tester, Bookmark bookmark) async {
+  await tester.tap(find.byKey(bookmarkDeleteKey(bookmark.id)));
+  await tester.pumpAndSettle();
 }
