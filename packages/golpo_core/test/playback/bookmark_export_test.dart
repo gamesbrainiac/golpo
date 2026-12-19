@@ -39,6 +39,18 @@ BookTimeline twoChapters() => BookTimeline(
   bookTitle: 'Dune',
 );
 
+/// The committed fixture, found from the package or from the repo root.
+File _fixture() {
+  for (final path in [
+    'test/fixtures/bookmark_export.txt',
+    'packages/golpo_core/test/fixtures/bookmark_export.txt',
+  ]) {
+    final file = File(path);
+    if (file.existsSync()) return file;
+  }
+  throw StateError('bookmark_export.txt fixture not found');
+}
+
 void main() {
   test('the export text matches the committed fixture', () {
     final text = bookmarkExportText(
@@ -50,9 +62,7 @@ void main() {
         bm(3, s(3723), note: 'Back to the sand'),
       ],
     );
-    final fixture = File('test/fixtures/bookmark_export.txt')
-        .readAsStringSync();
-    expect(text, fixture);
+    expect(text, _fixture().readAsStringSync());
   });
 
   test('an empty list gives the title and nothing else', () {

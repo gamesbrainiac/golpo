@@ -1,8 +1,8 @@
 /// Plain-text export of a book's bookmarks, for the share sheet.
 library;
 
-import 'bookmark.dart';
 import 'book_timeline.dart';
+import 'bookmark.dart';
 
 /// The plain text of a book's bookmarks.
 ///
