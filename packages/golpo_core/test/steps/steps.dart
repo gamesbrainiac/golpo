@@ -18,6 +18,7 @@ import 'library_persistence_steps.dart';
 import 'playback_background_steps.dart';
 import 'playback_engine_steps.dart';
 import 'registry.dart';
+import 'sleep_timer_steps.dart';
 
 /// Builds the registry used to run `@domain` features.
 StepRegistry buildDomainRegistry() {
@@ -32,5 +33,6 @@ StepRegistry buildDomainRegistry() {
   registerLibraryLinkImportSteps(registry);
   registerLibraryLinkFolderSteps(registry);
   registerLibraryOrganizationSteps(registry);
+  registerSleepTimerSteps(registry);
   return registry;
 }
