@@ -1,0 +1,2 @@
+﻿A café near the station.
+This line was written for Golpo test fixtures.

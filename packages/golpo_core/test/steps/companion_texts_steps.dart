@@ -1,0 +1,467 @@
+/// Step definitions for the `companion-texts` domain features. Every step
+/// throws until the task named by its scenario's `@wip` tag (TXT-103 to
+/// TXT-118) implements it.
+library;
+
+import 'registry.dart';
+
+Never _pending(String step) => throw UnimplementedError(step);
+
+/// Registers the steps of `features/companion-texts` tagged `@domain`.
+void registerCompanionTextsSteps(StepRegistry registry) {
+  registry
+    ..define(
+      'a backup of the book {string} linked to a text whose source was a local file',
+      (ctx, args) => _pending(
+        'a backup of the book {string} linked to a text whose source was a local file',
+      ),
+    )
+    ..define(
+      'a backup of the book {string} linked to the text {string} of the plugin {string} with manual chapter corrections',
+      (ctx, args) => _pending(
+        'a backup of the book {string} linked to the text {string} of the plugin {string} with manual chapter corrections',
+      ),
+    )
+    ..define(
+      'a file whose hash matches is accepted',
+      (ctx, args) => _pending('a file whose hash matches is accepted'),
+    )
+    ..define(
+      'a file with a different hash asks for confirmation',
+      (ctx, args) =>
+          _pending('a file with a different hash asks for confirmation'),
+    )
+    ..define(
+      'a library with {int} linked texts',
+      (ctx, args) => _pending('a library with {int} linked texts'),
+    )
+    ..define(
+      'an unlinked text {string} is stored on the device',
+      (ctx, args) =>
+          _pending('an unlinked text {string} is stored on the device'),
+    )
+    ..define(
+      'connectivity is lost during the transfer',
+      (ctx, args) => _pending('connectivity is lost during the transfer'),
+    )
+    ..define(
+      'each remaining result shows its {string} size when known',
+      (ctx, args) =>
+          _pending('each remaining result shows its {string} size when known'),
+    )
+    ..define(
+      'it shows an audio line of {int} MB and a {string} line of {int} MB separately',
+      (ctx, args) => _pending(
+        'it shows an audio line of {int} MB and a {string} line of {int} MB separately',
+      ),
+    )
+    ..define(
+      'linking is refused with the amount needed',
+      (ctx, args) => _pending('linking is refused with the amount needed'),
+    )
+    ..define(
+      'no download or copy was started',
+      (ctx, args) => _pending('no download or copy was started'),
+    )
+    ..define('nothing is stored', (ctx, args) => _pending('nothing is stored'))
+    ..define(
+      'nothing is written outside the staging area',
+      (ctx, args) => _pending('nothing is written outside the staging area'),
+    )
+    ..define(
+      'only results offering {string} remain',
+      (ctx, args) => _pending('only results offering {string} remain'),
+    )
+    ..define(
+      'parsing is refused for that file without expanding the entities',
+      (ctx, args) => _pending(
+        'parsing is refused for that file without expanding the entities',
+      ),
+    )
+    ..define(
+      'reading stops at the limit',
+      (ctx, args) => _pending('reading stops at the limit'),
+    )
+    ..define(
+      'the Link a text search for {string} is answered by both plugins',
+      (ctx, args) => _pending(
+        'the Link a text search for {string} is answered by both plugins',
+      ),
+    )
+    ..define(
+      'the Link a text search for {string} is answered with results in the formats {string} and {string}',
+      (ctx, args) => _pending(
+        'the Link a text search for {string} is answered with results in the formats {string} and {string}',
+      ),
+    )
+    ..define(
+      'the backup contains no text file bytes',
+      (ctx, args) => _pending('the backup contains no text file bytes'),
+    )
+    ..define(
+      'the backup is restored',
+      (ctx, args) => _pending('the backup is restored'),
+    )
+    ..define(
+      'the backup lists {int} links',
+      (ctx, args) => _pending('the backup lists {int} links'),
+    )
+    ..define(
+      'the book {string} has exactly {int} linked text',
+      (ctx, args) =>
+          _pending('the book {string} has exactly {int} linked text'),
+    )
+    ..define(
+      'the book {string} has no companion text',
+      (ctx, args) => _pending('the book {string} has no companion text'),
+    )
+    ..define(
+      'the book {string} has no linked text',
+      (ctx, args) => _pending('the book {string} has no linked text'),
+    )
+    ..define(
+      'the book {string} is deleted',
+      (ctx, args) => _pending('the book {string} is deleted'),
+    )
+    ..define(
+      'the chapter matches of {string} are recomputed',
+      (ctx, args) => _pending('the chapter matches of {string} are recomputed'),
+    )
+    ..define(
+      'the chapter matches of {string} are unchanged',
+      (ctx, args) => _pending('the chapter matches of {string} are unchanged'),
+    )
+    ..define(
+      'the companion card state of {string} is {string}',
+      (ctx, args) =>
+          _pending('the companion card state of {string} is {string}'),
+    )
+    ..define(
+      'the companion card state of {string} is {string} with the action {string}',
+      (ctx, args) => _pending(
+        'the companion card state of {string} is {string} with the action {string}',
+      ),
+    )
+    ..define(
+      'the decoded text contains the curly quotes {string}',
+      (ctx, args) =>
+          _pending('the decoded text contains the curly quotes {string}'),
+    )
+    ..define(
+      'the decoded text contains {string}',
+      (ctx, args) => _pending('the decoded text contains {string}'),
+    )
+    ..define(
+      'the decoded text does not start with a byte-order mark',
+      (ctx, args) =>
+          _pending('the decoded text does not start with a byte-order mark'),
+    )
+    ..define(
+      'the downloaded file is discarded',
+      (ctx, args) => _pending('the downloaded file is discarded'),
+    )
+    ..define(
+      'the enabled texts plugin {string} offers the EPUB {string} of {int} bytes',
+      (ctx, args) => _pending(
+        'the enabled texts plugin {string} offers the EPUB {string} of {int} bytes',
+      ),
+    )
+    ..define(
+      'the enabled texts plugin {string} offers the EPUB {string} with a wrong SHA-{int}',
+      (ctx, args) => _pending(
+        'the enabled texts plugin {string} offers the EPUB {string} with a wrong SHA-{int}',
+      ),
+    )
+    ..define(
+      'the enabled texts plugins {string} and {string} in that order',
+      (ctx, args) => _pending(
+        'the enabled texts plugins {string} and {string} in that order',
+      ),
+    )
+    ..define(
+      'the file is treated as {string}',
+      (ctx, args) => _pending('the file is treated as {string}'),
+    )
+    ..define(
+      'the file, the converted cache, the matches and the reading position are removed',
+      (ctx, args) => _pending(
+        'the file, the converted cache, the matches and the reading position are removed',
+      ),
+    )
+    ..define(
+      'the free space is {int} MB',
+      (ctx, args) => _pending('the free space is {int} MB'),
+    )
+    ..define(
+      'the host downloads and validates the file',
+      (ctx, args) => _pending('the host downloads and validates the file'),
+    )
+    ..define(
+      'the library contains the book {string} linked to a text',
+      (ctx, args) =>
+          _pending('the library contains the book {string} linked to a text'),
+    )
+    ..define(
+      'the library contains the book {string} linked to a text of {int} MB',
+      (ctx, args) => _pending(
+        'the library contains the book {string} linked to a text of {int} MB',
+      ),
+    )
+    ..define(
+      'the library contains the book {string} linked to a text with chapter matches',
+      (ctx, args) => _pending(
+        'the library contains the book {string} linked to a text with chapter matches',
+      ),
+    )
+    ..define(
+      'the library contains the book {string} with edited metadata and {int} chapters',
+      (ctx, args) => _pending(
+        'the library contains the book {string} with edited metadata and {int} chapters',
+      ),
+    )
+    ..define(
+      'the library holds the book {string} with {int} MB of audio and a linked text of {int} MB',
+      (ctx, args) => _pending(
+        'the library holds the book {string} with {int} MB of audio and a linked text of {int} MB',
+      ),
+    )
+    ..define(
+      'the new text is the link of {string}',
+      (ctx, args) => _pending('the new text is the link of {string}'),
+    )
+    ..define(
+      'the obfuscated fonts are ignored',
+      (ctx, args) => _pending('the obfuscated fonts are ignored'),
+    )
+    ..define(
+      'the old text appears under unlinked texts',
+      (ctx, args) => _pending('the old text appears under unlinked texts'),
+    )
+    ..define(
+      'the playback position of {string} is {int} seconds',
+      (ctx, args) =>
+          _pending('the playback position of {string} is {int} seconds'),
+    )
+    ..define(
+      'the plugin {string} is installed on a new device',
+      (ctx, args) =>
+          _pending('the plugin {string} is installed on a new device'),
+    )
+    ..define(
+      'the plugin {string} is removed during the transfer',
+      (ctx, args) =>
+          _pending('the plugin {string} is removed during the transfer'),
+    )
+    ..define(
+      'the previous link of {string} is unchanged',
+      (ctx, args) => _pending('the previous link of {string} is unchanged'),
+    )
+    ..define(
+      'the results are in {int} sections named {string} and {string} in plugin management order',
+      (ctx, args) => _pending(
+        'the results are in {int} sections named {string} and {string} in plugin management order',
+      ),
+    )
+    ..define(
+      'the search state has the section {string} with results badged {string}',
+      (ctx, args) => _pending(
+        'the search state has the section {string} with results badged {string}',
+      ),
+    )
+    ..define(
+      'the section {string} comes after the section of {string}',
+      (ctx, args) =>
+          _pending('the section {string} comes after the section of {string}'),
+    )
+    ..define(
+      'the storage usage of companion texts drops by {int} MB',
+      (ctx, args) =>
+          _pending('the storage usage of companion texts drops by {int} MB'),
+    )
+    ..define(
+      'the text file and the derived data are removed',
+      (ctx, args) => _pending('the text file and the derived data are removed'),
+    )
+    ..define(
+      'the text is rejected as unsafe',
+      (ctx, args) => _pending('the text is rejected as unsafe'),
+    )
+    ..define(
+      'the text is rejected with a message naming the formats {string}',
+      (ctx, args) => _pending(
+        'the text is rejected with a message naming the formats {string}',
+      ),
+    )
+    ..define(
+      'the text is rejected with {string}',
+      (ctx, args) => _pending('the text is rejected with {string}'),
+    )
+    ..define(
+      'the text is restored with the saved corrections',
+      (ctx, args) =>
+          _pending('the text is restored with the saved corrections'),
+    )
+    ..define(
+      'the text {string} of {string} is downloading for {string}',
+      (ctx, args) =>
+          _pending('the text {string} of {string} is downloading for {string}'),
+    )
+    ..define(
+      'the title, author, cover, chapters and position of {string} are exactly as before',
+      (ctx, args) => _pending(
+        'the title, author, cover, chapters and position of {string} are exactly as before',
+      ),
+    )
+    ..define(
+      'the transfer is cancelled and the partial files are deleted',
+      (ctx, args) => _pending(
+        'the transfer is cancelled and the partial files are deleted',
+      ),
+    )
+    ..define(
+      'the transfer resumes and the file is validated before {string} is linked',
+      (ctx, args) => _pending(
+        'the transfer resumes and the file is validated before {string} is linked',
+      ),
+    )
+    ..define(
+      'the user chooses {string}',
+      (ctx, args) => _pending('the user chooses {string}'),
+    )
+    ..define(
+      'the user deletes {string} with the option {string} off',
+      (ctx, args) =>
+          _pending('the user deletes {string} with the option {string} off'),
+    )
+    ..define(
+      'the user deletes {string} with the option {string} on',
+      (ctx, args) =>
+          _pending('the user deletes {string} with the option {string} on'),
+    )
+    ..define(
+      'the user exports a backup',
+      (ctx, args) => _pending('the user exports a backup'),
+    )
+    ..define(
+      'the user links a DRM-protected file over the existing text and confirms the replacement',
+      (ctx, args) => _pending(
+        'the user links a DRM-protected file over the existing text and confirms the replacement',
+      ),
+    )
+    ..define(
+      'the user links a MOBI whose header marks encryption to {string}',
+      (ctx, args) => _pending(
+        'the user links a MOBI whose header marks encryption to {string}',
+      ),
+    )
+    ..define(
+      'the user links a binary file with no recognised signature to {string}',
+      (ctx, args) => _pending(
+        'the user links a binary file with no recognised signature to {string}',
+      ),
+    )
+    ..define(
+      'the user links a file of {int} MB to {string}',
+      (ctx, args) => _pending('the user links a file of {int} MB to {string}'),
+    )
+    ..define(
+      'the user links a new valid text over the existing one and confirms the replacement',
+      (ctx, args) => _pending(
+        'the user links a new valid text over the existing one and confirms the replacement',
+      ),
+    )
+    ..define(
+      'the user links a valid text of {int} MB to {string}',
+      (ctx, args) =>
+          _pending('the user links a valid text of {int} MB to {string}'),
+    )
+    ..define(
+      'the user links an EPUB that contains an entry named {string} to {string}',
+      (ctx, args) => _pending(
+        'the user links an EPUB that contains an entry named {string} to {string}',
+      ),
+    )
+    ..define(
+      'the user links an EPUB that would expand beyond {int} MB to {string}',
+      (ctx, args) => _pending(
+        'the user links an EPUB that would expand beyond {int} MB to {string}',
+      ),
+    )
+    ..define(
+      'the user links an EPUB whose encryption file declares content encryption other than font obfuscation to {string}',
+      (ctx, args) => _pending(
+        'the user links an EPUB whose encryption file declares content encryption other than font obfuscation to {string}',
+      ),
+    )
+    ..define(
+      'the user links an EPUB whose encryption file lists only font obfuscation to {string}',
+      (ctx, args) => _pending(
+        'the user links an EPUB whose encryption file lists only font obfuscation to {string}',
+      ),
+    )
+    ..define(
+      'the user links an EPUB whose only chapter declares recursive XML entities to {string}',
+      (ctx, args) => _pending(
+        'the user links an EPUB whose only chapter declares recursive XML entities to {string}',
+      ),
+    )
+    ..define(
+      'the user links an EPUB with a compression ratio above {int} to {int} to {string}',
+      (ctx, args) => _pending(
+        'the user links an EPUB with a compression ratio above {int} to {int} to {string}',
+      ),
+    )
+    ..define(
+      'the user links an EPUB with no readable chapters to {string}',
+      (ctx, args) => _pending(
+        'the user links an EPUB with no readable chapters to {string}',
+      ),
+    )
+    ..define(
+      'the user links the TXT fixture {string} to {string}',
+      (ctx, args) =>
+          _pending('the user links the TXT fixture {string} to {string}'),
+    )
+    ..define(
+      'the user links the fixture {string} renamed to {string} to {string}',
+      (ctx, args) => _pending(
+        'the user links the fixture {string} renamed to {string} to {string}',
+      ),
+    )
+    ..define(
+      'the user links the text {string} of {string} to {string}',
+      (ctx, args) =>
+          _pending('the user links the text {string} of {string} to {string}'),
+    )
+    ..define(
+      'the user links the unlinked text {string} to {string} from the Link a text screen',
+      (ctx, args) => _pending(
+        'the user links the unlinked text {string} to {string} from the Link a text screen',
+      ),
+    )
+    ..define(
+      'the user links the valid EPUB fixture {string} to {string}',
+      (ctx, args) => _pending(
+        'the user links the valid EPUB fixture {string} to {string}',
+      ),
+    )
+    ..define(
+      'the user opens the storage view of {string}',
+      (ctx, args) => _pending('the user opens the storage view of {string}'),
+    )
+    ..define(
+      'the user selects the format filter {string}',
+      (ctx, args) => _pending('the user selects the format filter {string}'),
+    )
+    ..define(
+      'the user unlinks the text of {string} and deletes the file',
+      (ctx, args) => _pending(
+        'the user unlinks the text of {string} and deletes the file',
+      ),
+    )
+    ..define(
+      'the user unlinks the text of {string} and keeps the file',
+      (ctx, args) =>
+          _pending('the user unlinks the text of {string} and keeps the file'),
+    );
+}

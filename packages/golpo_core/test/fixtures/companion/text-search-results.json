@@ -1,0 +1,25 @@
+{
+  "query": "Dracula Bram Stoker",
+  "plugin": "test.texts.gutenberg",
+  "results": [
+    {
+      "id": "g345",
+      "title": "Dracula",
+      "authors": ["Bram Stoker"],
+      "language": "en",
+      "formats": [
+        { "format": "EPUB", "sizeBytes": 1153434 },
+        { "format": "TXT", "sizeBytes": 870000 }
+      ]
+    },
+    {
+      "id": "g1188",
+      "title": "Dracula's Guest",
+      "authors": ["Bram Stoker"],
+      "language": "en",
+      "formats": [
+        { "format": "EPUB" }
+      ]
+    }
+  ]
+}

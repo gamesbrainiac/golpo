@@ -22,3 +22,4 @@ add-plugin-runtime:plugin-management
 add-playback:sleep-timer
 add-search-and-downloads:unified-search
 add-search-and-downloads:book-acquisition
+add-companion-texts:companion-texts

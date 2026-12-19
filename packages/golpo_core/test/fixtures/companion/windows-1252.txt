@@ -1,0 +1,2 @@
+He said “Hello” and left.
+This line was written for Golpo test fixtures.
