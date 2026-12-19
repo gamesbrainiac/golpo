@@ -387,6 +387,7 @@ agents:
   txt-101: { model: sonnet, role: builder }
   ply-407: { model: sonnet, role: builder }
   ply-508: { model: sonnet, role: builder }
+  srd-102: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7563,17 +7564,23 @@ Log:
 - 2026-12-19T22:56:34Z lead: moved to done
 
 ### SRD-102 Define `SearchSource`, `SourceState`, `SearchState`, `CancelToken` and `SearchResultVm` with badge mapping and spoken labels in `packages/golpo_core/lib/src/search/`
-status: backlog
+status: doing
+agent: srd-102
+lease: 2026-12-19T23:58:25Z
 depends: SRD-101, PLG-402
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-19T23:13:25Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/search/badge_test.dart` covers owned, free, credits and a dropped price availability
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T23:13:25Z srd-102: claimed
 
 ### SRD-103 Implement `QueryController` normalisation, 2-character floor, 200-character cap, 300 ms debounce on an injected clock and generation stamping
 status: backlog
