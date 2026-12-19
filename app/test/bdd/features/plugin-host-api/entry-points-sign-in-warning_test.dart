@@ -34,7 +34,7 @@ void main() {
         tester,
         'Continue to sign in',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Warning declined''', (tester) async {
       await anUnverifiedAccountPluginWithTheSigninDomain(
         tester,
@@ -45,7 +45,7 @@ void main() {
       await theUserTapsOnTheWarning(tester, 'Cancel');
       await noPageIsLoaded(tester);
       await theCallRejectsWithAuthrequiredReason(tester, 'cancelled');
-    }, tags: ['wip']);
+    });
     testWidgets('''First-party plugins sign in directly''', (tester) async {
       await aFirstpartyAccountPluginWithTheSigninDomain(
         tester,
@@ -54,6 +54,6 @@ void main() {
       );
       await thePluginCallsOpensignin(tester);
       await theSigninSheetOpensWithoutTheWarning(tester);
-    }, tags: ['wip']);
+    });
   });
 }
