@@ -362,6 +362,7 @@ agents:
   plg-112: { model: haiku, role: builder }
   plg-617: { model: sonnet, role: builder }
   plg-405: { model: opus, role: builder }
+  plg-521: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -5647,25 +5648,29 @@ Log:
 - 2026-12-10T07:48:00Z plg-404: done
 
 ### PLG-405 Store accepted content keys under `golpo.book.<bookId>.key` in host secure storage and ensure they are never logged or returned to any plugin
-status: doing
+status: done
 agent: plg-405
-lease: 2026-12-19T16:08:00Z
 depends: PLG-403, PLG-307
 group: add-plugin-runtime
 priority: low
 tags: model:opus, entry-point contracts and gateway
-updated: 2026-12-19T15:23:00Z
+updated: 2026-12-19T15:41:53Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.5. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/gateway/content_key_store_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/gateway/content_key_store_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T07:25:31Z lead: moved to ready
 - 2026-12-19T15:16:47Z plg-405: claimed
 - 2026-12-19T15:23:00Z plg-405: heartbeat
+- 2026-12-19T15:31:11Z plg-405: heartbeat
+- 2026-12-19T15:41:52Z plg-405: checked acceptance item 1
+- 2026-12-19T15:41:53Z plg-405: checked acceptance item 2
+- 2026-12-19T15:41:53Z plg-405: ContentKeyStore + getDownload(bookId:) stores keys under golpo.book.<id>.key; 94f6c700
+- 2026-12-19T15:41:53Z plg-405: done
 
 ### PLG-406 Implement the `SpendConfirmation` type, confirmation controller and accessible confirmation sheet in `app/lib/features/plugins/confirm/`, single-use idempotency tokens, and `PluginGateway.acquire` requiring a confirmation and passing its token as `acquire(id, method, { confirmationToken })`
 status: done
@@ -6603,17 +6608,23 @@ Log:
 - 2026-12-18T20:35:01Z plg-520: done
 
 ### PLG-521 Turn the new non-UI @plugin-management steps green
-status: backlog
+status: doing
+agent: plg-521
+lease: 2026-12-19T16:12:12Z
 depends: PLG-519, PLG-520
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-19T15:27:12Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.21. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, the redirect, repository install and link update scenarios green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T15:27:12Z plg-521: claimed
 
 ### PLG-522 Add the "Install from a manifest link or manifest file", "Repository releases with manifest and bundle assets" and "Manifest-link installs keep trust, consent and updates unchanged" scenarios to `features/plugin-management/manifest_link.feature` with failing steps against the local fake release server
 status: done
@@ -7216,12 +7227,12 @@ Log:
 ### PLG-617 Add the sign-in domain line and the strong unverified-account warning to the consent sheet, and build the accessible warning sheet shown before each unverified sign-in
 status: doing
 agent: plg-617
-lease: 2026-12-19T16:03:00Z
+lease: 2026-12-19T16:11:55Z
 depends: PLG-608, PLG-421
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
-updated: 2026-12-19T15:18:00Z
+updated: 2026-12-19T15:26:55Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.17. Model tier: sonnet.
 
@@ -7232,6 +7243,7 @@ Acceptance:
 Log:
 - 2026-12-19T15:16:42Z plg-617: claimed
 - 2026-12-19T15:18:00Z plg-617: heartbeat
+- 2026-12-19T15:26:55Z plg-617: heartbeat
 
 ### PLG-618 Show the credit-balance alert and the suspended status with its reason on the plugin list and detail screens
 status: done
