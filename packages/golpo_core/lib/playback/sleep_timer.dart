@@ -23,10 +23,14 @@ const Duration sleepFadeDuration = Duration(seconds: 30);
 /// How often the fade lowers the gain: linear steps of one second.
 const Duration sleepFadeStep = Duration(seconds: 1);
 
-/// What the timer counts towards. Later tasks add `endOfChapter` (4.3).
+/// What the timer counts towards.
 enum SleepTimerMode {
   /// A fixed length of real time.
   duration,
+
+  /// The end of the chapter that was current when the timer started. The
+  /// countdown is the book time left in the chapter divided by the speed.
+  endOfChapter,
 }
 
 /// Where the timer is.
@@ -48,6 +52,9 @@ enum SleepTimerErrorKind {
 
   /// Above [maxCustomSleepMinutes].
   tooLong,
+
+  /// End of chapter was asked for with no book (or an empty one) loaded.
+  noChapter,
 }
 
 /// A rejected duration; [message] is fit to show to the user.
@@ -75,6 +82,7 @@ final class SleepTimerState {
     this.total = Duration.zero,
     this.remaining = Duration.zero,
     this.counting = false,
+    this.targetEnd,
   });
 
   /// The state of no timer.
@@ -90,6 +98,9 @@ final class SleepTimerState {
         mode: SleepTimerMode.values.byName(json['mode']! as String),
         total: Duration(microseconds: json['totalMicros']! as int),
         remaining: Duration(microseconds: json['remainingMicros']! as int),
+        targetEnd: json['targetEndMicros'] == null
+            ? null
+            : Duration(microseconds: json['targetEndMicros']! as int),
       );
 
   /// Idle, running or expired.
@@ -107,6 +118,10 @@ final class SleepTimerState {
   /// Whether the countdown is moving now (running and audio playing).
   final bool counting;
 
+  /// End-of-chapter mode: the book position where the timer stops playback
+  /// (the end of the target chapter); null in duration mode.
+  final Duration? targetEnd;
+
   /// Whether a timer is running.
   bool get isRunning => status == SleepTimerStatus.running;
 
@@ -116,6 +131,7 @@ final class SleepTimerState {
     'mode': mode.name,
     'totalMicros': total.inMicroseconds,
     'remainingMicros': remaining.inMicroseconds,
+    if (targetEnd != null) 'targetEndMicros': targetEnd!.inMicroseconds,
   };
 
   @override
@@ -125,10 +141,12 @@ final class SleepTimerState {
       other.mode == mode &&
       other.total == total &&
       other.remaining == remaining &&
-      other.counting == counting;
+      other.counting == counting &&
+      other.targetEnd == targetEnd;
 
   @override
-  int get hashCode => Object.hash(status, mode, total, remaining, counting);
+  int get hashCode =>
+      Object.hash(status, mode, total, remaining, counting, targetEnd);
 
   @override
   String toString() =>
@@ -240,6 +258,60 @@ final class SleepTimer {
   /// nothing, leaving a running timer alone) when out of 1 to 720.
   void startCustom(int minutes) => _start(validateCustom(minutes));
 
+  /// Starts the end-of-chapter timer: it stops playback when the chapter
+  /// that is current now ends (the end of the book in the last chapter; a
+  /// book without chapter data has one fallback chapter, so it ends with the
+  /// book or file). [remaining] is the book time left in the chapter divided
+  /// by the speed, so a speed change, a seek or a pause updates it while the
+  /// target position stays; the fade runs over the last 30 real seconds.
+  ///
+  /// Judgement calls: a seek or chapter button that lands in another chapter
+  /// (or on the end of the target) moves the target to the end of the chapter
+  /// now current, since the user chose "this chapter"; playback that simply
+  /// runs to the boundary expires (a position jump of more than
+  /// [chapterJumpTolerance] from where playing should be counts as a seek).
+  /// The pause happens when the timer's own clock reaches the boundary, at
+  /// most one position update (about 200 ms) from the exact end and never
+  /// past it. Throws [SleepTimerException] (`noChapter`) without a book.
+  void startEndOfChapter() {
+    if (_disposed) throw StateError('SleepTimer is disposed');
+    final s = _engine.state;
+    final timeline = s.timeline;
+    if (timeline == null || timeline.total <= Duration.zero) {
+      throw const SleepTimerException(
+        SleepTimerErrorKind.noChapter,
+        'Start a book to use End of chapter.',
+      );
+    }
+    _setTarget(s);
+    _start(
+      _realLeft(s.position, _targetEnd, s.speed),
+      mode: SleepTimerMode.endOfChapter,
+      anchor: s,
+    );
+  }
+
+  /// A step in the reported position larger than this is a seek, not coarse
+  /// position updates.
+  static const Duration chapterJumpTolerance = Duration(seconds: 2);
+
+  Duration _targetStart = Duration.zero;
+  Duration _targetEnd = Duration.zero;
+  Duration _anchorPosition = Duration.zero;
+  double _anchorSpeed = 1;
+
+  static Duration _realLeft(Duration position, Duration end, double speed) {
+    final left = end - position;
+    if (left <= Duration.zero) return Duration.zero;
+    return Duration(microseconds: (left.inMicroseconds / speed).round());
+  }
+
+  void _setTarget(PlaybackState s) {
+    final chapter = s.timeline?.chapterAt(s.position);
+    _targetStart = chapter?.start ?? Duration.zero;
+    _targetEnd = chapter?.end ?? s.total;
+  }
+
   /// Stops the timer without pausing playback.
   void cancel() {
     if (_disposed || _state.status == SleepTimerStatus.idle) return;
@@ -260,27 +332,101 @@ final class SleepTimer {
     await _controller.close();
   }
 
-  void _start(Duration total) {
+  void _start(
+    Duration total, {
+    SleepTimerMode mode = SleepTimerMode.duration,
+    PlaybackState? anchor,
+  }) {
     if (_disposed) throw StateError('SleepTimer is disposed');
     _stopTimers();
     _restoreGain();
     _checkpoint = total;
     _countingSince = null;
+    if (anchor != null) {
+      _anchorPosition = anchor.position;
+      _anchorSpeed = anchor.speed;
+    }
     _state = SleepTimerState(
       status: SleepTimerStatus.running,
+      mode: mode,
       total: total,
       remaining: total,
+      targetEnd: mode == SleepTimerMode.endOfChapter ? _targetEnd : null,
     );
     _syncCounting();
     _emit();
   }
 
   void _onEngineState(PlaybackState s) {
+    if (_state.isRunning && _state.mode == SleepTimerMode.endOfChapter) {
+      _onChapterState(s);
+      return;
+    }
     final playing = s.status == PlaybackStatus.playing;
     if (playing == _playing) return;
     _playing = playing;
     _syncCounting();
     if (!_disposed && _state.isRunning) _emit();
+  }
+
+  /// End-of-chapter mode: follows position, speed and play state of [s].
+  void _onChapterState(PlaybackState s) {
+    final now = clock.now();
+    final wasPlaying = _playing;
+    _playing = s.status == PlaybackStatus.playing;
+    if (s.status == PlaybackStatus.completed && _targetEnd >= s.total) {
+      _checkpoint = Duration.zero;
+      _countingSince = null;
+      _onDue();
+      return;
+    }
+    // Position-driven, so it does not depend on how often (or how late)
+    // updates arrive: a small step from the last report is playback, a big
+    // one (or any move while not playing) is a seek or chapter button.
+    final jumped =
+        (s.position - _anchorPosition).abs() > chapterJumpTolerance ||
+        (!wasPlaying && s.position != _anchorPosition);
+    var resync = _playing != wasPlaying || s.speed != _anchorSpeed;
+    if (jumped) {
+      resync = true;
+      if (s.position < _targetStart || s.position >= _targetEnd) {
+        _setTarget(s);
+        final left = _realLeft(s.position, _targetEnd, s.speed);
+        _state = SleepTimerState(
+          status: SleepTimerStatus.running,
+          mode: SleepTimerMode.endOfChapter,
+          total: left,
+          remaining: left,
+          targetEnd: _targetEnd,
+        );
+      }
+    } else if (s.position >= _targetEnd) {
+      _checkpoint = Duration.zero;
+      _countingSince = null;
+      _onDue();
+      return;
+    }
+    _anchorPosition = s.position;
+    if (resync) _resync(s, now);
+  }
+
+  /// Restarts the countdown from the reported position, speed and play
+  /// state of [s].
+  void _resync(PlaybackState s, DateTime now) {
+    _stopTimers();
+    _anchorPosition = s.position;
+    _anchorSpeed = s.speed;
+    _checkpoint = _realLeft(s.position, _targetEnd, s.speed);
+    if (_fading && _checkpoint > _fadeWindow) _restoreGain();
+    if (_playing) {
+      _countingSince = now;
+      _expiryTimer = clock.schedule(_checkpoint, _onDue);
+      _ticker = clock.scheduleRepeating(tick, _onTick);
+      _scheduleFade();
+    } else {
+      _countingSince = null;
+    }
+    _emit();
   }
 
   /// Settles the remaining time and starts or stops the countdown to match
@@ -319,6 +465,7 @@ final class SleepTimer {
       total: _state.total,
       remaining: _remainingNow(),
       counting: _countingSince != null,
+      targetEnd: _state.targetEnd,
     );
   }
 
@@ -346,6 +493,7 @@ final class SleepTimer {
       status: SleepTimerStatus.expired,
       mode: _state.mode,
       total: _state.total,
+      targetEnd: _state.targetEnd,
     );
     _emit();
     unawaited(_finish());

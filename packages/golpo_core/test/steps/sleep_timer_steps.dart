@@ -26,6 +26,43 @@ PlaybackWorld _longBook(ScenarioContext ctx) {
   return world;
 }
 
+/// Two 10 minute chapters in a 20 minute book, playing with [minutes]
+/// left in the first, and the end-of-chapter timer started.
+Future<void> _selectEndOfChapter(ScenarioContext ctx, int minutes) async {
+  final world = PlaybackWorld.of(ctx)
+    ..defineBook(
+      const [Duration(minutes: 20)],
+      chapters: const [
+        PlayableChapter(
+          index: 0,
+          title: 'One',
+          start: Duration.zero,
+          end: Duration(minutes: 10),
+        ),
+        PlayableChapter(
+          index: 1,
+          title: 'Two',
+          start: Duration(minutes: 10),
+          end: Duration(minutes: 20),
+        ),
+      ],
+    );
+  ctx.state['chapterEnd'] = const Duration(minutes: 10);
+  await world.seek(Duration(minutes: 10 - minutes));
+  await world.play();
+  _timer(ctx).startEndOfChapter();
+}
+
+void _expectStoppedAtChapterEnd(ScenarioContext ctx) {
+  final world = PlaybackWorld.of(ctx);
+  final end = ctx.state['chapterEnd']! as Duration;
+  expect(_timer(ctx).state.status, SleepTimerStatus.expired);
+  expect(world.state.status, PlaybackStatus.paused);
+  expect(world.state.position, lessThanOrEqualTo(end));
+  expect(world.state.position, greaterThan(end - const Duration(seconds: 1)));
+  expect(world.state.chapterIndex, 0);
+}
+
 Never _pending(String step) => throw UnimplementedError(step);
 
 /// Registers the steps of `features/sleep-timer` tagged `@domain`.
@@ -62,28 +99,44 @@ void registerSleepTimerSteps(StepRegistry registry) {
     })
     ..define(
       'end of chapter is selected and {int} minutes remain in the chapter',
-      (ctx, args) => _pending(
-        'end of chapter is selected and {int} minutes remain in the chapter',
-      ),
+      (ctx, args) => _selectEndOfChapter(ctx, args[0]! as int),
     )
     ..define(
       'end of chapter is selected',
-      (ctx, args) => _pending('end of chapter is selected'),
+      (ctx, args) => _selectEndOfChapter(ctx, 4),
     )
-    ..define('the chapter ends', (ctx, args) => _pending('the chapter ends'))
-    ..define(
-      'playback stops and the next chapter does not start',
-      (ctx, args) =>
-          _pending('playback stops and the next chapter does not start'),
-    )
-    ..define(
-      'the user changes the speed to {double}',
-      (ctx, args) => _pending('the user changes the speed to {double}'),
-    )
-    ..define(
-      'playback still stops at the chapter end',
-      (ctx, args) => _pending('playback still stops at the chapter end'),
-    )
+    ..define('the chapter ends', (ctx, args) async {
+      final world = PlaybackWorld.of(ctx);
+      final end = ctx.state['chapterEnd']! as Duration;
+      // One second at a time, so the pause lands before the next second.
+      for (var i = 0; i < 3600 && world.state.position < end; i++) {
+        if (world.state.status != PlaybackStatus.playing) break;
+        await world.advance(const Duration(seconds: 1));
+      }
+      await world.advance(const Duration(seconds: 2));
+    })
+    ..define('playback stops and the next chapter does not start', (ctx, args) {
+      _expectStoppedAtChapterEnd(ctx);
+    })
+    ..define('the user changes the speed to {double}', (ctx, args) async {
+      final world = PlaybackWorld.of(ctx);
+      await world.engine.setSpeed(args[0]! as double);
+      await world.advance(Duration.zero);
+    })
+    ..define('playback still stops at the chapter end', (ctx, args) async {
+      final world = PlaybackWorld.of(ctx);
+      final timer = _timer(ctx);
+      final end = ctx.state['chapterEnd']! as Duration;
+      expect(timer.state.targetEnd, end);
+      // 4 minutes of book at 2x is 2 real minutes.
+      expect(timer.remaining, const Duration(minutes: 2));
+      for (var i = 0; i < 3600 && world.state.position < end; i++) {
+        if (world.state.status != PlaybackStatus.playing) break;
+        await world.advance(const Duration(seconds: 1));
+      }
+      await world.advance(const Duration(seconds: 2));
+      _expectStoppedAtChapterEnd(ctx);
+    })
     ..define('a timer with {int} minutes left', (ctx, args) async {
       final world = _longBook(ctx);
       await world.play();
