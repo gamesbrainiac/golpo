@@ -2670,24 +2670,28 @@ Log:
 - 2026-12-10T04:16:48Z lib-314: done
 
 ### LIB-315 Implement per-book and total storage usage views, available offline
-status: doing
+status: done
 agent: lib-315
-lease: 2026-12-19T20:08:56Z
 depends: LIB-303, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-19T19:23:56Z
+updated: 2026-12-19T19:54:16Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (size tests pass with fixture files)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (size tests pass with fixture files)
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: linked books are listed apart and not counted in Golpo's space; new scenario 'Linked books are counted apart' tagged @wip @LIB-315; tasks.md 3.15 updated
 - 2026-12-19T19:23:56Z lib-315: claimed
+- 2026-12-19T19:46:28Z lib-315: heartbeat
+- 2026-12-19T19:54:16Z lib-315: checked acceptance item 1
+- 2026-12-19T19:54:16Z lib-315: checked acceptance item 2
+- 2026-12-19T19:54:16Z lib-315: storage usage service, size format, 4 scenarios green
+- 2026-12-19T19:54:16Z lib-315: done
 
 ### LIB-316 Run an accessibility sweep over the Library tab (44pt targets, labels, 200% text scale, landscape) and fix findings
 status: backlog
