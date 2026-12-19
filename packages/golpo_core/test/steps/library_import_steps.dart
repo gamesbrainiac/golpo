@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 import '../bdd/runner.dart' show findRepoRoot;
 import 'library_import_folder_steps.dart';
 import 'library_import_pipeline_steps.dart';
+import 'library_import_zip_steps.dart';
 import 'registry.dart';
 
 void _pending(StepRegistry registry, Pattern pattern, String text) {
@@ -186,65 +187,23 @@ void registerLibraryImportSteps(StepRegistry registry) {
   // Folder import (LIB-207): library_import_folder_steps.dart.
   registerLibraryImportFolderSteps(registry);
 
-  // Zip import.
-  _pending(
-    registry,
-    'a zip archive with {int} mp3 files',
-    'a zip archive with {int} mp3 files',
-  );
-  _pending(
-    registry,
-    'a zip archive with {int} mp3 files and an entry whose path escapes the '
-        'extraction directory',
-    'a zip archive with {int} mp3 files and an entry whose path escapes the '
-        'extraction directory',
-  );
-  _pending(
-    registry,
-    'the zip archive is imported',
-    'the zip archive is imported',
-  );
-  registry.define('{int} book is added', (ctx, args) {
+  // Zip import (LIB-208): library_import_zip_steps.dart.
+  registerLibraryImportZipSteps(registry);
+  registry.define('{int} book is added', (ctx, args) async {
     final w = ImportWorld.of(ctx);
+    final count = args[0]! as int;
+    if (w.outcomes.isEmpty && w.summary != null) {
+      // A batch or archive import: count what its summary added.
+      expect(w.summary!.imported, hasLength(count));
+      expect(
+        await w.library.repo.listChildren(null),
+        hasLength(w.existingBooks + count),
+      );
+      return;
+    }
     expect(w.lastOutcome, isA<ImportSucceeded>());
-    expect(w.outcomes.whereType<ImportSucceeded>(), hasLength(args[0]! as int));
+    expect(w.outcomes.whereType<ImportSucceeded>(), hasLength(count));
   });
-  _pending(
-    registry,
-    'the import reports that {int} entry was skipped',
-    'the import reports that {int} entry was skipped',
-  );
-  _pending(
-    registry,
-    'a zip archive that cannot be read',
-    'a zip archive that cannot be read',
-  );
-  _pending(
-    registry,
-    'no partial extracted files remain',
-    'no partial extracted files remain',
-  );
-  _pending(
-    registry,
-    'the import reports the file name with the reason {string}',
-    'the import reports the file name with the reason {string}',
-  );
-  _pending(
-    registry,
-    'a zip archive that extracts to {int} GB',
-    'a zip archive that extracts to {int} GB',
-  );
-  _pending(
-    registry,
-    'the free space is {int} GB',
-    'the free space is {int} GB',
-  );
-  _pending(registry, 'extraction does not start', 'extraction does not start');
-  _pending(
-    registry,
-    'the import reports that {int} GB more space is needed',
-    'the import reports that {int} GB more space is needed',
-  );
 
   // Embedded metadata.
   _pending(

@@ -85,7 +85,7 @@ final class ImportWorld {
   /// The summary of the last [importBatch].
   ImportSummary? summary;
 
-  ImportPipeline pipeline({bool preflight = false}) {
+  ImportPipeline pipeline({bool preflight = false, CopyEngine? copyEngine}) {
     final MetadataReader reader = realReader
         ? const TagMetadataReader()
         : FakeMetadataReader(metadata, true);
@@ -99,6 +99,7 @@ final class ImportWorld {
               ).check,
             )
           : const ImportHooks(),
+      copyEngine,
     );
   }
 
@@ -110,17 +111,20 @@ final class ImportWorld {
     ], cancelToken: token);
   }
 
-  ImportPipeline _pipeline(MetadataReader reader, ImportHooks hooks) =>
-      ImportPipeline(
-        repository: library.repo,
-        metadataReader: reader,
-        storageRoot: FixedStorageRoot(rootPath),
-        fileSystem: fileSystem,
-        copyEngine: InProcessCopyEngine(fileSystem),
-        chunkSize: chunkSize,
-        progressInterval: Duration.zero,
-        hooks: hooks,
-      );
+  ImportPipeline _pipeline(
+    MetadataReader reader,
+    ImportHooks hooks, [
+    CopyEngine? copyEngine,
+  ]) => ImportPipeline(
+    repository: library.repo,
+    metadataReader: reader,
+    storageRoot: FixedStorageRoot(rootPath),
+    fileSystem: fileSystem,
+    copyEngine: copyEngine ?? InProcessCopyEngine(fileSystem),
+    chunkSize: chunkSize,
+    progressInterval: Duration.zero,
+    hooks: hooks,
+  );
 
   /// Imports [paths] as one book, recording events and the outcome.
   Future<ImportOutcome> importBook(List<String> paths) async {

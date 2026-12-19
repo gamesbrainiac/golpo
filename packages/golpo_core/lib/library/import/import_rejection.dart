@@ -40,6 +40,14 @@ enum RejectionReason {
   /// The device ran out of space.
   storageFull('not enough storage'),
 
+  /// A zip archive is corrupt, truncated, password protected or uses a zip
+  /// feature Golpo does not read.
+  unreadableArchive('unreadable archive'),
+
+  /// A zip archive is over the entry-count or size limits, or expands like
+  /// a zip bomb.
+  archiveTooLarge('archive too large'),
+
   /// The system would not keep the permission to read a picked file in
   /// place (design L1), so the file was not added.
   accessLost('Golpo could not keep access to this file'),

@@ -37,6 +37,8 @@ export 'library/import/import_pipeline.dart';
 export 'library/import/import_rejection.dart';
 export 'library/import/import_summary.dart';
 export 'library/import/natural_sort.dart';
+export 'library/import/zip_archive.dart';
+export 'library/import/zip_import.dart';
 export 'library/library_filter.dart';
 export 'library/library_repository.dart';
 export 'library/library_sort.dart';
