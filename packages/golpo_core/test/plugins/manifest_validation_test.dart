@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:golpo_bdd/plugin_package_fixture.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -315,20 +316,25 @@ void main() {
   });
 
   group('texts', () {
-    Map<String, Object?> fixture(String name) {
-      final file = File('test/fixtures/plugins/$name/manifest.json');
+    Future<Map<String, Object?>> fixture(String name) async {
+      final lib = await Isolate.resolvePackageUri(
+        Uri.parse('package:golpo_core/golpo_core.dart'),
+      );
+      final file = File(
+        '${File.fromUri(lib!).parent.parent.path}/test/fixtures/plugins/$name/manifest.json',
+      );
       return jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
     }
 
-    test('a texts-only manifest fixture is valid', () {
-      final json = fixture('texts-only');
+    test('a texts-only manifest fixture is valid', () async {
+      final json = await fixture('texts-only');
       final result = validateManifest(json);
       expect(result.errors, isEmpty);
       expect(result.manifest!.capabilities, [PluginCapability.texts]);
     });
 
-    test('a texts-plus-search manifest fixture is valid', () {
-      final json = fixture('texts-plus-search');
+    test('a texts-plus-search manifest fixture is valid', () async {
+      final json = await fixture('texts-plus-search');
       final result = validateManifest(json);
       expect(result.errors, isEmpty);
       expect(result.manifest!.capabilities, [
