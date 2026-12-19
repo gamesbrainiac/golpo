@@ -178,7 +178,7 @@ The host SHALL refuse to install a plugin whose API version is incompatible. An 
 
 #### Scenario: Plugin needs newer app
 - **WHEN** the user tries to install a plugin with `apiVersion` newer than the host supports
-- **THEN** install is refused with "This plugin needs a newer version of Golpo"
+- **THEN** install is refused with "This plugin needs a newer version of Golpo. Update the app to use it."
 
 #### Scenario: Installed plugin becomes incompatible
 - **WHEN** an app update drops support for an installed plugin's API major

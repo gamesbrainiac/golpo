@@ -4673,17 +4673,22 @@ Log:
 - 2026-12-10T13:27:42Z plg-115: correction: merge commit is 4f395ef (not 82a83fc)
 
 ### PLG-116 Turn the unpacked-form @plugin-package step definitions green
-status: backlog
+status: done
 depends: PLG-115
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin package format and verification
+updated: 2026-12-19T14:06:59Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, every unpacked @plugin-package scenario green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T14:06:58Z lead: Closed by lead 2026-12-19: no @wip scenario carries this id any more (earlier tasks turned them green); lead gate green on 826ae80
+- 2026-12-19T14:06:59Z lead: moved to done
 
 ### PLG-117 Write the "Declared sign-in domains" and "Signature fetch errors fail the install" scenarios into `features/plugin-package/` tagged `@plugin-package` and `@wip <task-id>`, with fixtures for sign-in manifests and signature responses
 status: done
@@ -4779,17 +4784,22 @@ Log:
 - 2026-12-10T07:56:59Z plg-120: done
 
 ### PLG-121 Remove `@wip` from the sign-in-domain and signature-fetch scenarios and turn their step definitions green
-status: backlog
+status: done
 depends: PLG-118, PLG-119, PLG-120
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin package format and verification
+updated: 2026-12-19T14:06:59Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.21. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows those scenarios green and `make trace` reports none of them deferred
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T14:06:59Z lead: Closed by lead 2026-12-19: no @wip scenario carries this id any more (earlier tasks turned them green); lead gate green on 826ae80
+- 2026-12-19T14:06:59Z lead: moved to done
 
 ### PLG-201 Write `features/plugin-sandbox/*.feature` mirroring every plugin-sandbox spec scenario with failing steps, plus stub hostile fixture plugins in `packages/golpo_plugin_host/test/fixtures/hostile/`
 status: done
@@ -5435,17 +5445,22 @@ Log:
 - 2026-12-10T08:33:23Z plg-310: done
 
 ### PLG-311 Turn the host-services @plugin-host-api steps green
-status: backlog
+status: done
 depends: PLG-308, PLG-309, PLG-310
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, host services
+updated: 2026-12-19T14:06:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 3.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, the host_services.feature scenarios green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T14:06:58Z lead: Closed by lead 2026-12-19: no @wip scenario carries this id any more (earlier tasks turned them green); lead gate green on 826ae80
+- 2026-12-19T14:06:58Z lead: moved to done
 
 ### PLG-312 Write the "Plugin-set User-Agent" scenarios and the embedded-private-address and cross-host Authorization scenarios into `features/plugin-host-api/host_services.feature` tagged `@wip 3.13`
 status: done
@@ -6314,14 +6329,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLG-513 Turn the non-UI @plugin-management steps green
-status: doing
+status: done
 agent: plg-513
 lease: 2026-12-19T01:14:35Z
 depends: PLG-505, PLG-508, PLG-511
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-19T00:30:06Z
+updated: 2026-12-19T14:06:57Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.13. Model tier: sonnet.
 
@@ -6358,6 +6373,8 @@ Log:
 - 2026-12-19T00:29:35Z plg-513: heartbeat
 - 2026-12-19T00:29:48Z plg-513: 21/22 green, make check 5 PASS (672 passed/251 deferred); 'Plugin needs newer app' stays @wip: host message has an extra sentence; not marked done
 - 2026-12-19T00:30:06Z lead: 21 of 22 scenarios green on main (commit 1d41995 cherry-picked). Remaining: 'Plugin needs newer app' — spec says 'This plugin needs a newer version of Golpo', code says the same plus ' Update the app to use it.' Owner to choose spec text or message; then untag and close.
+- 2026-12-19T14:06:57Z lead: Owner 2026-12-19: keep the longer message; spec, feature and publishing guide now carry it; 'Plugin needs newer app' green; 22/22
+- 2026-12-19T14:06:57Z lead: moved to done
 
 ### PLG-514 Add the "Package downloads follow secure redirects", "Install from a repository address" and "Updates for plugins installed from a link" scenarios to `features/plugin-management/` with failing steps against a local fake release server
 status: done
@@ -6681,12 +6698,12 @@ Log:
 - 2026-12-18T23:17:33Z lead: moved to done
 
 ### PLG-528 Turn the new non-UI manifest-link @plugin-management steps green
-status: backlog
+status: done
 depends: PLG-526, PLG-527
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-18T22:38:26Z
+updated: 2026-12-19T14:06:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.28. Model tier: sonnet.
 
@@ -6696,6 +6713,8 @@ Acceptance:
 
 Log:
 - 2026-12-18T22:38:26Z lead: From PLG-526: a manifest-release consent request has no release version (ConsentRequest.sourceRelease is set only for .golpo sources); a body that stalls below its size limit is not tested (needs real time)
+- 2026-12-19T14:06:57Z lead: Closed by lead 2026-12-19: no @wip scenario carries this id any more (earlier tasks turned them green); lead gate green on 826ae80
+- 2026-12-19T14:06:58Z lead: moved to done
 
 ### PLG-529 Write the new non-UI @plugin-management scenarios (installing an already installed id, newer bundled version, unsigned release of a signed plugin, two trust levels, revocation list, bundled-only safe mode) tagged `@wip <task-id>`
 status: done
@@ -6744,17 +6763,22 @@ Log:
 - 2026-12-18T21:59:58Z plg-530: done
 
 ### PLG-531 Remove `@wip` from the 5.29 scenarios and turn them green
-status: backlog
+status: done
 depends: PLG-530, PLG-503, PLG-507, PLG-510, PLG-519
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-19T14:06:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.31. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows the 5.29 scenarios green and `make trace` reports none of them deferred
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T14:06:58Z lead: Closed by lead 2026-12-19: no @wip scenario carries this id any more (earlier tasks turned them green); lead gate green on 826ae80
+- 2026-12-19T14:06:58Z lead: moved to done
 
 ### PLG-601 Write the UI `features/plugin-management/*.feature` scenarios (list, detail, add, consent, permission diff, log viewer, accessibility) as bdd_widget_test features with failing steps
 status: done

@@ -84,7 +84,7 @@ Raise the major number when you remove a [capability](glossary.md#capability) or
 
 The app handles an incompatible plugin in two ways:
 
-- A newer API than the app supports is refused at install with `package.api-too-new`. The user sees "This plugin needs a newer version of Golpo".
+- A newer API than the app supports is refused at install with `package.api-too-new`. The user sees "This plugin needs a newer version of Golpo. Update the app to use it."
 - An installed plugin that an app update no longer supports stays installed, disabled, with the status "Needs update". Its data is kept until the user updates or removes it.
 
 A major number below the host's is `package.api-unsupported`. Both codes are in the [error reference](../reference/errors.md).
