@@ -11,11 +11,14 @@
 library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
 import '../support/link_update_rig.dart';
+import '../support/management_rig.dart';
 import '../support/package_signer.dart';
+import '../support/same_id_rig.dart';
 
 LinkUpdateRig _rig(ScenarioContext ctx) {
   final rig = ctx['linkRig'];
@@ -181,9 +184,27 @@ void registerLinkUpdateSteps(StepRegistry registry) {
       args,
     ) async {
       expect(ctx['linkOutcome'], isA<InstallCancelled>());
+      final rig = ctx['mgmtRig'];
+      if (rig is ManagementRig) {
+        // The plugin runs in a real scheduler (task PLG-513).
+        await _expectOldVersionRuns(rig);
+        return;
+      }
       await _expectUnchanged(ctx);
     })
     ..define('the installed version is unchanged', (ctx, args) async {
+      final sameId = ctx['sameIdRig'];
+      if (sameId is SameIdRig) {
+        // A file install of the same id (task PLG-513): the record, the
+        // files, the pin and the data are exactly as before.
+        final id = ctx['sameIdPlugin']! as String;
+        expect(
+          (await sameId.installer.installed.byId(id))!.version,
+          ctx['installedVersion'] ?? '1.2.0',
+        );
+        expect(await sameId.snapshot(id), ctx['sameIdBefore']);
+        return;
+      }
       await _expectUnchanged(ctx);
     })
     ..define('the update is refused with the message {string}', (ctx, args) {
@@ -210,6 +231,23 @@ void registerLinkUpdateSteps(StepRegistry registry) {
       final results = ctx['linkChecks']! as List<UpdateCheckResult>;
       expect(results.single, isA<CheckSkipped>());
     });
+}
+
+/// The installed plugin of a [ManagementRig] is the old version, enabled,
+/// registered and answering.
+Future<void> _expectOldVersionRuns(ManagementRig rig) async {
+  const id = 'org.example.managed';
+  expect((await rig.installed.byId(id))!.version, '1.2.0');
+  expect(rig.state.stateOf(id), isA<PluginEnabled>());
+  expect(rig.scheduler.pluginIds, contains(id));
+  final result = await rig.gateway.search(
+    id,
+    const PluginSearchQuery(text: 'ok'),
+  );
+  expect(
+    (result as GatewaySuccess<PluginSearchPage>).value.items.single.id,
+    'v1.2.0',
+  );
 }
 
 /// What the last consent request showed.

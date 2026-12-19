@@ -9,7 +9,6 @@ Feature: Install sources and consent
     Then the install is refused with the message "Plugins can only be downloaded over a secure connection"
     And no request is made to "plugins.example.test"
 
-  @wip @PLG-513
   Scenario: Invalid package file
     Given a package file whose bundle hash does not match its manifest
     When the user installs from that package file
@@ -17,7 +16,6 @@ Feature: Install sources and consent
     And the package error is "package.hash-mismatch"
     And the install offers no way to continue
 
-  @wip @PLG-513
   Scenario: Cancel leaves no trace
     Given a valid package waiting at the consent step
     When the user cancels the install

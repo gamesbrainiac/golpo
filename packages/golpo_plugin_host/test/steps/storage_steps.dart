@@ -118,10 +118,15 @@ void registerStorageSteps(StepRegistry registry) {
     })
     ..define('the app restarts', (ctx, args) async {
       final world = ctx['storage.world'];
-      if (world is! _World) {
+      // Other capabilities register their own restart as `restartApp`.
+      final restart = ctx['restartApp'];
+      if (world is _World) {
+        await world.restart();
+      } else if (restart is Future<void> Function()) {
+        await restart();
+      } else {
         throw UnimplementedError('the app restarts: no restartable service');
       }
-      await world.restart();
     })
     ..define('reading the key {string} from storage resolves to {string}', (
       ctx,

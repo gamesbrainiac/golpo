@@ -10,7 +10,6 @@ Feature: Unsupported API version handling
     Then the install is refused with the message "This plugin needs a newer version of Golpo"
     And nothing is staged
 
-  @wip @PLG-513
   Scenario: Installed plugin becomes incompatible
     Given an installed account plugin with apiVersion "1.0" that has stored sign-in data
     When an app update drops support for API major "1"

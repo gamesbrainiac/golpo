@@ -118,6 +118,14 @@ Future<void> offerUnpackedInSafeMode(ScenarioContext ctx) async {
   );
 }
 
+/// Installs [source] through the real installer on a scratch root in the
+/// given mode, recording the outcome (see [_attempt]).
+Future<InstallOutcome> attemptInstall(
+  ScenarioContext ctx,
+  InstallSource source, {
+  required bool storeSafe,
+}) => _attempt(ctx, source, storeSafe: storeSafe);
+
 /// Installs [source] through the real installer on a scratch root, recording
 /// `installOutcome`, the files left (`leftovers`) and no staged package.
 Future<InstallOutcome> _attempt(
