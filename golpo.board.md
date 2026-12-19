@@ -360,6 +360,8 @@ agents:
   plg-612: { model: haiku, role: builder }
   plg-212: { model: opus, role: builder }
   plg-112: { model: haiku, role: builder }
+  plg-617: { model: sonnet, role: builder }
+  plg-405: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -4593,24 +4595,27 @@ Log:
 - 2026-12-09T21:12:38Z plg-111: done
 
 ### PLG-112 Accept the `texts` capability in manifest validation and add manifest and permission-summary fixtures for a texts-only and a texts-plus-search plugin
-status: doing
+status: done
 agent: plg-112
-lease: 2026-12-19T15:50:23Z
 depends: PLG-103
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, plugin package format and verification
-updated: 2026-12-19T15:05:23Z
+updated: 2026-12-19T15:25:32Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.12. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/plugins/manifest_validation_test.dart --name texts
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/plugins/manifest_validation_test.dart --name texts
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T14:52:52Z plg-112: claimed
 - 2026-12-19T15:05:23Z plg-112: heartbeat
+- 2026-12-19T15:25:31Z plg-112: checked acceptance item 1
+- 2026-12-19T15:25:31Z plg-112: checked acceptance item 2
+- 2026-12-19T15:25:31Z plg-112: texts fixtures and consent-summary tests added; texts already accepted in validation
+- 2026-12-19T15:25:32Z plg-112: done
 
 ### PLG-113 Write the unpacked-form scenarios (layout, bundle reference, verification, size limits) into `features/plugin-package/unpacked.feature` tagged `@plugin-package` with failing steps and unpacked fixtures in the fixture builder stub
 status: done
@@ -5642,12 +5647,14 @@ Log:
 - 2026-12-10T07:48:00Z plg-404: done
 
 ### PLG-405 Store accepted content keys under `golpo.book.<bookId>.key` in host secure storage and ensure they are never logged or returned to any plugin
-status: ready
+status: doing
+agent: plg-405
+lease: 2026-12-19T16:08:00Z
 depends: PLG-403, PLG-307
 group: add-plugin-runtime
 priority: low
 tags: model:opus, entry-point contracts and gateway
-updated: 2026-12-10T07:25:31Z
+updated: 2026-12-19T15:23:00Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.5. Model tier: opus.
 
@@ -5657,6 +5664,8 @@ Acceptance:
 
 Log:
 - 2026-12-10T07:25:31Z lead: moved to ready
+- 2026-12-19T15:16:47Z plg-405: claimed
+- 2026-12-19T15:23:00Z plg-405: heartbeat
 
 ### PLG-406 Implement the `SpendConfirmation` type, confirmation controller and accessible confirmation sheet in `app/lib/features/plugins/confirm/`, single-use idempotency tokens, and `PluginGateway.acquire` requiring a confirmation and passing its token as `acquire(id, method, { confirmationToken })`
 status: done
@@ -7205,17 +7214,24 @@ Log:
 - 2026-12-18T22:41:42Z plg-616: done
 
 ### PLG-617 Add the sign-in domain line and the strong unverified-account warning to the consent sheet, and build the accessible warning sheet shown before each unverified sign-in
-status: backlog
+status: doing
+agent: plg-617
+lease: 2026-12-19T16:03:00Z
 depends: PLG-608, PLG-421
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin management ui
+updated: 2026-12-19T15:18:00Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 6.17. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/plugins/account_warning_test.dart passes with goldens, semantics, 44 pt targets and 200% text scale
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T15:16:42Z plg-617: claimed
+- 2026-12-19T15:18:00Z plg-617: heartbeat
 
 ### PLG-618 Show the credit-balance alert and the suspended status with its reason on the plugin list and detail screens
 status: done
