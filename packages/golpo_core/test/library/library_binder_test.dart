@@ -15,7 +15,7 @@ void main() {
   late DriftBookmarkStore bookmarks;
   late LibraryBinder binder;
   var playing = <String>{};
-  var clockNow = DateTime(2026, 12, 19, 10);
+  final clockNow = DateTime(2026, 12, 19, 10);
 
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
   setUp(() async {
@@ -236,7 +236,7 @@ void main() {
 
   group('unbind', () {
     test('bind then unbind gives back equivalent books', () async {
-      final x = await add('X');
+      await add('X');
       final a = await add(
         'Part A',
         author: 'Ann',
