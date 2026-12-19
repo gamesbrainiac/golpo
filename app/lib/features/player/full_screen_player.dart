@@ -17,6 +17,9 @@ import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
+import 'package:golpo/features/player/sleep_timer_providers.dart';
+import 'package:golpo/features/player/sleep_timer_sheet.dart';
+import 'package:golpo/features/player/sleep_timer_text.dart';
 import 'package:golpo/features/player/speed_sheet.dart';
 import 'package:golpo/shell/shell_layout.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -311,7 +314,9 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         speedLabel: PlaybackSpeed.of(state.speed).label,
         onOpenSpeed:
             widget.onOpenSpeed ?? () => unawaited(showSpeedSheet(context)),
-        onOpenSleepTimer: widget.onOpenSleepTimer,
+        onOpenSleepTimer:
+            widget.onOpenSleepTimer ??
+            () => unawaited(showSleepTimerSheet(context)),
         onOpenBookmarks:
             widget.onOpenBookmarks ??
             () => unawaited(showBookmarkSheet(context)),
@@ -921,13 +926,7 @@ class _ControlRow extends ConsumerWidget {
         label: 'Speed, ${speedLabel.replaceAll('×', '')} times',
         onPressed: onOpenSpeed,
       ),
-      _LabelledControl(
-        buttonKey: playerSleepTimerKey,
-        icon: Icons.bedtime_outlined,
-        text: 'Sleep',
-        label: 'Sleep timer',
-        onPressed: onOpenSleepTimer,
-      ),
+      _SleepControl(onPressed: onOpenSleepTimer),
       _LabelledControl(
         buttonKey: playerBookmarksKey,
         icon: Icons.bookmark_border,
@@ -944,7 +943,16 @@ class _ControlRow extends ConsumerWidget {
         onPressed: onOpenOutput,
       ),
     ];
-    final texts = [speedLabel, 'Sleep', 'Bookmarks', outputName];
+    final sleepRunning = ref.watch(
+      sleepTimerStateProvider.select((v) => v.value?.isRunning ?? false),
+    );
+    // The countdown is the widest the sleep text gets (h:mm:ss).
+    final texts = [
+      speedLabel,
+      sleepRunning ? '0:00:00' : sleepControlIdleText,
+      'Bookmarks',
+      outputName,
+    ];
     final style = Theme.of(context).textTheme.labelSmall;
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
@@ -978,6 +986,27 @@ class _ControlRow extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The sleep timer control: "Sleep" until a timer runs, then the time left.
+/// Only this widget follows the timer's per-second state, so the rest of the
+/// screen does not rebuild each second.
+class _SleepControl extends ConsumerWidget {
+  const _SleepControl({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(sleepTimerStateProvider).value;
+    return _LabelledControl(
+      buttonKey: playerSleepTimerKey,
+      icon: Icons.bedtime_outlined,
+      text: state == null ? sleepControlIdleText : sleepControlText(state),
+      label: state == null ? sleepControlIdleLabel : sleepControlLabel(state),
+      onPressed: onPressed,
     );
   }
 }

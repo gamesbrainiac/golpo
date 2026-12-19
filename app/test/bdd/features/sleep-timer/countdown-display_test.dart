@@ -19,12 +19,12 @@ void main() {
       await aMinuteTimerIsRunning(tester, 15);
       await thePlayerIsVisible(tester);
       await theRemainingTimeIsShownAndUpdatesEachSecond(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Accessible state''', (tester) async {
       await aScreenReaderIsOn(tester);
       await aTimerWithMinutesLeft(tester, 10);
       await theSleepTimerControlIsFocused(tester);
       await itReads(tester, 'Sleep timer, 10 minutes left');
-    }, tags: ['wip']);
+    });
   });
 }

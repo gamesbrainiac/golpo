@@ -20,16 +20,16 @@ void main() {
       await aTimerIsRunning(tester);
       await theUserTapsCancel(tester);
       await theCountdownDisappearsAndPlaybackContinuesIndefinitely(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Locked screen''', (tester) async {
       await aMinuteTimerAndALockedScreen(tester, 5);
       await minutesOfPlaybackPass(tester, 5);
       await playbackFadesAndPauses(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Process killed''', (tester) async {
       await aTimerIsRunning(tester);
       await theProcessIsKilledAndTheAppRestarts(tester);
       await noTimerIsActive(tester);
-    }, tags: ['wip']);
+    });
   });
 }

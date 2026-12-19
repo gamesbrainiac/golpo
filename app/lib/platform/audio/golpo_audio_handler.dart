@@ -95,6 +95,11 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
   /// Whether Add bookmark is offered (Android overflow).
   final bool bookmarks;
 
+  /// The sleep timer that runs with the attached engine in this isolate, so
+  /// it keeps counting with no UI (task 4.7). Set by the provider that owns
+  /// both; the notification actions of a later task act on it.
+  SleepTimer? sleepTimer;
+
   MediaSessionController? _controller;
   MediaButtonController? _buttons;
 

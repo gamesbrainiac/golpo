@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
 import 'package:golpo/platform/audio/audio_session_adapter.dart';
 import 'package:golpo/platform/audio/golpo_audio_handler.dart';
@@ -156,6 +157,16 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   // found its book gone says so instead of doing nothing.
   handler?.onWakePlayFailed = ref.read(systemNoticesProvider).nothingToResume;
   handler?.shareArtwork = ref.read(systemNoticesProvider).shareArtwork;
+  // Task 4.7: the sleep timer runs beside the engine with no UI.
+  // It never holds the session back: the timer attaches when it exists.
+  if (handler != null) {
+    unawaited(
+      ref
+          .read(sleepTimerProvider.future)
+          .then<void>((timer) => handler.sleepTimer = timer)
+          .catchError((Object _) {}),
+    );
+  }
   if (handler != null && handler.platform == MediaSessionPlatform.android) {
     observeOutputRoute(ref, handler.updateRoute);
   }
@@ -179,6 +190,7 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
     handler?.addBookmark = null;
     handler?.onWakePlayFailed = null;
     handler?.shareArtwork = null;
+    handler?.sleepTimer = null;
     unawaited(handler?.detach());
   });
   return handler;
