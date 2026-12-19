@@ -1,0 +1,10 @@
+/// Unified search domain types (pure Dart).
+library;
+
+export 'cancel_token.dart';
+export 'search_badge.dart';
+export 'search_result_vm.dart';
+export 'search_source.dart';
+export 'search_state.dart';
+export 'search_strings.dart';
+export 'source_state.dart';

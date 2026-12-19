@@ -3,9 +3,69 @@
 /// SRD-115) implements it.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
+
+/// One item a fake plugin offers: the availability is the scenario's wording,
+/// `owned`, `free`, `credits N` or `price`.
+final class _Offer {
+  const _Offer(this.title, this.author, this.availability);
+  final String title;
+  final String author;
+  final String availability;
+}
+
+const _rowsKey = 'unified-search.rows';
+const _offeredKey = 'unified-search.offered';
+
+List<SearchResultVm> _rows(ScenarioContext ctx) =>
+    (ctx[_rowsKey] as List<SearchResultVm>?) ?? const [];
+
+List<String> _offeredTitles(ScenarioContext ctx) =>
+    (ctx[_offeredKey] as List<String>?) ?? const [];
+
+Object _availabilityJson(String wording) {
+  if (wording == 'owned' || wording == 'free') return wording;
+  if (wording == 'price') {
+    return {
+      'price': {'amount': 9.99, 'currency': 'USD'},
+    };
+  }
+  final credits = RegExp(r'^credits (\d+)$').firstMatch(wording);
+  if (credits != null) return {'credits': int.parse(credits.group(1)!)};
+  throw ArgumentError('Unknown availability wording: $wording');
+}
+
+/// Runs the plugin's items through the host's real result validator (which
+/// drops price availabilities) and builds the rows the screen would show.
+void _offerItems(ScenarioContext ctx, String plugin, List<_Offer> offers) {
+  final page = validateSearchResult({
+    'items': [
+      for (var i = 0; i < offers.length; i++)
+        {
+          'id': 'item-$i',
+          'title': offers[i].title,
+          'authors': [offers[i].author],
+          'availability': _availabilityJson(offers[i].availability),
+        },
+    ],
+  }, ContractContext(allowlist: DomainAllowlist.none));
+  final accepted = page as ContractAccepted<PluginSearchPage>;
+  final source = SearchSource.plugin(
+    id: plugin.toLowerCase().replaceAll(' ', '-'),
+    displayName: plugin,
+  );
+  ctx[_offeredKey] = [..._offeredTitles(ctx), for (final o in offers) o.title];
+  ctx[_rowsKey] = [
+    ..._rows(ctx),
+    for (final item in accepted.value.items)
+      SearchResultVm.fromPluginItem(source, item),
+  ];
+}
 
 /// Registers the steps of `features/unified-search` tagged `@domain`.
 void registerUnifiedSearchSteps(StepRegistry registry) {
@@ -68,10 +128,23 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       'no plugin receives a search call',
       (ctx, args) => _pending('no plugin receives a search call'),
     )
-    ..define(
-      'no price text appears in any row',
-      (ctx, args) => _pending('no price text appears in any row'),
-    )
+    ..define('no price text appears in any row', (ctx, args) {
+      final currency = RegExp(
+        r'[\$€£¥]|\d\s?(usd|eur|gbp|dollars?|euros?|pounds?)|price',
+        caseSensitive: false,
+      );
+      for (final r in _rows(ctx)) {
+        final text = [
+          r.title,
+          ...r.authors,
+          ...r.narrators,
+          r.source.displayName,
+          r.badge?.label ?? '',
+          r.spokenLabel,
+        ].join(' ');
+        expect(text, isNot(matches(currency)));
+      }
+    })
     ..define(
       'no result of the query {string} is shown',
       (ctx, args) => _pending('no result of the query {string} is shown'),
@@ -95,9 +168,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'plugin results with the availabilities {string}, {string}, {string} and {string}',
-      (ctx, args) => _pending(
-        'plugin results with the availabilities {string}, {string}, {string} and {string}',
-      ),
+      (ctx, args) => _offerItems(ctx, 'Mock Store', [
+        for (final a in args) _Offer('Dracula', 'Bram Stoker', a! as String),
+      ]),
     )
     ..define(
       'tapping the row of {string} opens the library book {string}',
@@ -122,8 +195,10 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'the badges read {string}, {string}, {string} and {string}',
-      (ctx, args) =>
-          _pending('the badges read {string}, {string}, {string} and {string}'),
+      (ctx, args) => expect(
+        [for (final r in _rows(ctx)) r.badge?.label],
+        [for (final a in args) a! as String],
+      ),
     )
     ..define(
       'the enabled search plugin {string}',
@@ -203,10 +278,11 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       'the enabled texts plugin {string}',
       (ctx, args) => _pending('the enabled texts plugin {string}'),
     )
-    ..define(
-      'the item {string} is dropped',
-      (ctx, args) => _pending('the item {string} is dropped'),
-    )
+    ..define('the item {string} is dropped', (ctx, args) {
+      final title = args[0]! as String;
+      expect(_offeredTitles(ctx), contains(title));
+      expect(_rows(ctx).map((r) => r.title), isNot(contains(title)));
+    })
     ..define(
       'the library and the plugins {string} and {string} each receive {string} once',
       (ctx, args) => _pending(
@@ -300,9 +376,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'the plugin {string} returns the item {string} by {string} with the availability {string}',
-      (ctx, args) => _pending(
-        'the plugin {string} returns the item {string} by {string} with the availability {string}',
-      ),
+      (ctx, args) => _offerItems(ctx, args[0]! as String, [
+        _Offer(args[1]! as String, args[2]! as String, args[3]! as String),
+      ]),
     )
     ..define(
       'the plugin {string} returns the item {string} titled {string} by {string}',
@@ -312,9 +388,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'the plugin {string} returns the item {string} with a price availability',
-      (ctx, args) => _pending(
-        'the plugin {string} returns the item {string} with a price availability',
-      ),
+      (ctx, args) => _offerItems(ctx, args[0]! as String, [
+        _Offer(args[1]! as String, 'Bram Stoker', 'price'),
+      ]),
     )
     ..define(
       'the plugins {string} and {string} receive no search call',
@@ -427,10 +503,10 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the spoken label of the row of {string} includes {string}'),
     )
-    ..define(
-      'the spoken label of {string} is {string}',
-      (ctx, args) => _pending('the spoken label of {string} is {string}'),
-    )
+    ..define('the spoken label of {string} is {string}', (ctx, args) {
+      final row = _rows(ctx).singleWhere((r) => r.title == args[0]);
+      expect(row.spokenLabel, args[1]);
+    })
     ..define(
       'the truncation is logged to the log of {string}',
       (ctx, args) =>

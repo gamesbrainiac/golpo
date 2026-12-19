@@ -1,0 +1,34 @@
+/// Every user-facing string of the search domain, in one place.
+library;
+
+/// The words the Search tab shows and speaks for the domain types. No string
+/// here ever contains a currency amount: prices are never displayed.
+abstract final class SearchStrings {
+  /// Badge of a book already in the library.
+  static const play = 'Play';
+
+  /// Badge of an `owned` availability.
+  static const owned = 'Owned';
+
+  /// Badge of a `free` availability.
+  static const free = 'Free';
+
+  /// Badge of a text result (spoken as [freeTextSpoken]).
+  static const freeText = 'Free text';
+
+  /// How a screen reader says [freeText].
+  static const freeTextSpoken = 'free text';
+
+  /// Name of the library section and source.
+  static const libraryName = 'In your library';
+
+  /// Badge of a credit cost: "1 credit", "2 credits".
+  static String credits(int count) =>
+      count == 1 ? '1 credit' : '$count credits';
+
+  /// Joins the authors of a row for display and speech.
+  static String people(List<String> names) => names.join(' and ');
+
+  /// The separator of the spoken row label.
+  static const spokenSeparator = ', ';
+}
