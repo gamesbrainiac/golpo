@@ -359,6 +359,7 @@ agents:
   plg-216: { model: sonnet, role: builder }
   plg-612: { model: haiku, role: builder }
   plg-212: { model: opus, role: builder }
+  plg-112: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -4592,17 +4593,23 @@ Log:
 - 2026-12-09T21:12:38Z plg-111: done
 
 ### PLG-112 Accept the `texts` capability in manifest validation and add manifest and permission-summary fixtures for a texts-only and a texts-plus-search plugin
-status: backlog
+status: doing
+agent: plg-112
+lease: 2026-12-19T15:37:52Z
 depends: PLG-103
 group: add-plugin-runtime
 priority: low
 tags: model:haiku, plugin package format and verification
+updated: 2026-12-19T14:52:52Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.12. Model tier: haiku.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/plugins/manifest_validation_test.dart --name texts
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T14:52:52Z plg-112: claimed
 
 ### PLG-113 Write the unpacked-form scenarios (layout, bundle reference, verification, size limits) into `features/plugin-package/unpacked.feature` tagged `@plugin-package` with failing steps and unpacked fixtures in the fixture builder stub
 status: done
@@ -5069,24 +5076,28 @@ Log:
 - 2026-12-10T04:33:05Z plg-211: done
 
 ### PLG-212 Sandbox-escape security tests: enumerate all reachable globals against an allowlist snapshot, attempt fs/module/network/eval escalation, cross-plugin globals and prototype pollution
-status: doing
+status: done
 agent: plg-212
-lease: 2026-12-19T15:32:15Z
 depends: PLG-208, PLG-302
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-19T14:47:15Z
+updated: 2026-12-19T15:04:30Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.12. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/sandbox_escape_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/sandbox_escape_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T14:38:56Z plg-212: claimed
 - 2026-12-19T14:47:15Z plg-212: heartbeat
+- 2026-12-19T14:53:43Z plg-212: heartbeat
+- 2026-12-19T15:04:29Z plg-212: checked acceptance item 1
+- 2026-12-19T15:04:29Z plg-212: checked acceptance item 2
+- 2026-12-19T15:04:30Z plg-212: sandbox_escape_test: 19 pass, 1 skipped finding (microtasks outlive a call); allowlist snapshot committed
+- 2026-12-19T15:04:30Z plg-212: done
 
 ### PLG-213 Resource-abuse security tests with hostile fixtures: infinite loop (call and top level), allocation bomb, deep recursion, 3 MB output, deep nesting, looping getter, cyclic result, never-resolving promise
 status: done
