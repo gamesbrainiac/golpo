@@ -1824,20 +1824,19 @@ Log:
 - 2026-12-09T21:40:26Z lib-111: done
 
 ### LIB-112 Implement backup import with merge or replace, reconnect by hash then path, skipping unknown optional sections with a notice, and invalid or newer-format-version refusal
-status: doing
+status: done
 agent: lib-112
-lease: 2026-12-19T22:26:03Z
 depends: LIB-111, LIB-109, LIB-116
 group: add-library
 priority: low
 tags: model:opus, library persistence
-updated: 2026-12-19T21:41:03Z
+updated: 2026-12-19T21:49:19Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.12. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/library` passes (restore tests for present, missing and invalid files pass)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/library` passes (restore tests for present, missing and invalid files pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15 (design L4): a linked part reconnects only while its grant is held and size plus partial hash match, else restored as missing; new scenarios 'Restore a linked book with access kept' and 'Restore a linked book without access' tagged @wip @LIB-112; tasks.md 1.12 updated; export side is LIB-122
@@ -1846,6 +1845,10 @@ Log:
 - 2026-12-19T21:27:21Z lib-112: heartbeat
 - 2026-12-19T21:28:38Z lib-112: heartbeat
 - 2026-12-19T21:41:03Z lib-112: heartbeat
+- 2026-12-19T21:49:19Z lib-112: checked acceptance item 1
+- 2026-12-19T21:49:19Z lib-112: checked acceptance item 2
+- 2026-12-19T21:49:19Z lib-112: Backup import (merge/replace, L4 reconnect, section restore) in golpo_core; commits b3328711 a9adc4f9
+- 2026-12-19T21:49:19Z lib-112: done
 
 ### LIB-113 Add export and import controls in Settings with confirmation and share sheet
 status: backlog
