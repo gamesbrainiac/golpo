@@ -15,6 +15,9 @@ enum SourceStatus {
   needsSignIn,
   offline,
   timedOut,
+
+  /// The plugin answered, but nothing in the answer could be read.
+  invalidResponse,
 }
 
 /// An immutable per-source state with value equality.
@@ -31,6 +34,7 @@ final class SourceState {
   const SourceState.needsSignIn() : this._(SourceStatus.needsSignIn);
   const SourceState.offline() : this._(SourceStatus.offline);
   const SourceState.timedOut() : this._(SourceStatus.timedOut);
+  const SourceState.invalidResponse() : this._(SourceStatus.invalidResponse);
 
   /// Rate limited, optionally with the plugin's retry hint.
   const SourceState.rateLimited({int? retryAfterSeconds})
@@ -58,7 +62,8 @@ final class SourceState {
     SourceStatus.rateLimited ||
     SourceStatus.needsSignIn ||
     SourceStatus.offline ||
-    SourceStatus.timedOut => true,
+    SourceStatus.timedOut ||
+    SourceStatus.invalidResponse => true,
     _ => false,
   };
 

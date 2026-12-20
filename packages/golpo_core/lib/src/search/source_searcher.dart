@@ -37,7 +37,7 @@ final class SourceResults {
 /// A source failed in a way the section shows specifically.
 final class SearchSourceFailure implements Exception {
   /// Creates the failure; [status] should be a problem state ([failed],
-  /// [rateLimited], [needsSignIn], [offline] or [timedOut]). Debug builds
+  /// [rateLimited], [needsSignIn], [offline], [timedOut] or [invalidResponse]). Debug builds
   /// assert it; any other status shows as [SourceStatus.failed].
   const SearchSourceFailure(this.status, {this.retryAfterSeconds})
     : assert(
@@ -45,7 +45,8 @@ final class SearchSourceFailure implements Exception {
             status == SourceStatus.rateLimited ||
             status == SourceStatus.needsSignIn ||
             status == SourceStatus.offline ||
-            status == SourceStatus.timedOut,
+            status == SourceStatus.timedOut ||
+            status == SourceStatus.invalidResponse,
         'SearchSourceFailure needs a problem state',
       );
 
@@ -62,6 +63,7 @@ final class SearchSourceFailure implements Exception {
     SourceStatus.needsSignIn => const SourceState.needsSignIn(),
     SourceStatus.offline => const SourceState.offline(),
     SourceStatus.timedOut => const SourceState.timedOut(),
+    SourceStatus.invalidResponse => const SourceState.invalidResponse(),
     _ => const SourceState.failed(),
   };
 

@@ -37,4 +37,30 @@ abstract final class SearchStrings {
 
   /// The retry action of a failed or timed-out section.
   static const tryAgain = 'Try again';
+
+  /// Message of an offline section.
+  static const offline = 'Offline';
+
+  /// Message of a section whose plugin needs signing in.
+  static String signInTo(String name) => 'Sign in to search $name';
+
+  /// Message of a failed section, attributed to the source.
+  static String couldNotSearch(String name) => '$name could not be searched';
+
+  /// Message of a section whose answer held nothing readable.
+  static String unreadable(String name) =>
+      '$name returned results Golpo could not read';
+
+  /// Message of a rate-limited section: "Try again in a minute".
+  static String tryAgainIn(int? seconds) {
+    if (seconds == null || seconds >= 45 && seconds <= 90) {
+      return 'Try again in a minute';
+    }
+    if (seconds < 45) {
+      return 'Try again in ${seconds < 1 ? 1 : seconds} '
+          '${seconds == 1 ? 'second' : 'seconds'}';
+    }
+    final minutes = (seconds / 60).ceil();
+    return 'Try again in $minutes minutes';
+  }
 }

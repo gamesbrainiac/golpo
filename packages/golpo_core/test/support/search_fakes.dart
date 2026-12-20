@@ -64,7 +64,7 @@ final class FakeCall {
 final Expando<String> queryOfResult = Expando('query');
 
 /// A scripted [SourceSearcher] driven by a fake clock.
-final class FakeSearcher implements SourceSearcher {
+class FakeSearcher implements SourceSearcher {
   FakeSearcher(
     this.source, {
     required this.clock,
@@ -201,6 +201,74 @@ final class FakeSearcher implements SourceSearcher {
     }
     return completer.future;
   }
+}
+
+/// A fake plugin whose answers go through the real [PluginSearchSource] over
+/// a scripted port, as the plugin host adapter does for a real plugin. [calls]
+/// records what reached the port (what the "plugin" received), so a call the
+/// source refused during a back-off is not counted.
+final class PluginBackedSearcher extends FakeSearcher {
+  PluginBackedSearcher(
+    super.source, {
+    required super.clock,
+    required this._answer,
+    PluginSearchLog? log,
+    super.sequence,
+    super.latency,
+  }) {
+    _inner = PluginSearchSource(
+      source: source,
+      port: _Port(this),
+      clock: clock,
+      log: log,
+    );
+  }
+
+  final PluginSearchAnswer Function(String query) _answer;
+  late final PluginSearchSource _inner;
+
+  @override
+  Future<SourceResults> search(String query, CancelToken cancel) =>
+      _inner.search(query, cancel);
+}
+
+final class _Port implements PluginSearchPort {
+  _Port(this.owner);
+  final PluginBackedSearcher owner;
+
+  @override
+  Future<PluginSearchAnswer> search(
+    String pluginId,
+    String query,
+    CancelToken cancel,
+  ) {
+    final call = FakeCall(query, cancel, owner.sequence.next());
+    owner.calls.add(call);
+    cancel.onCancel(() {
+      if (!call.finished) {
+        call
+          ..cancelledWhilePending = true
+          ..hostOperationsAborted = true;
+      }
+    });
+    final done = Completer<PluginSearchAnswer>();
+    owner.clock.schedule(owner.latency, () {
+      call.finishSeq = owner.sequence.next();
+      done.complete(owner._answer(query));
+    });
+    return done.future;
+  }
+}
+
+/// The refusal a plugin's `error` object (the plugin API's codes) becomes at
+/// the port; the real table is the plugin host's `searchStatusForGatewayError`.
+PluginSearchRefusal refusalForError(Map<dynamic, dynamic>? error) {
+  final failure = failureForError(error);
+  return PluginSearchRefusal(
+    failure.status,
+    retryAfterSeconds: failure.retryAfterSeconds,
+    reason: error?['reason'] as String?,
+  );
 }
 
 /// The fake's mapping of a fixture `error` object (the plugin API's codes) to

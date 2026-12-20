@@ -17,6 +17,7 @@ export 'src/gateway/gateway_arguments.dart'
         PluginTextQuery;
 export 'src/gateway/gateway_plugins.dart';
 export 'src/gateway/gateway_result.dart';
+export 'src/gateway/gateway_search_port.dart';
 export 'src/gateway/library_account_cache.dart';
 export 'src/gateway/plugin_gateway.dart';
 export 'src/gateway/progress_sync.dart';

@@ -21,7 +21,6 @@ Feature: Offline behaviour
     When connectivity returns
     Then the plugin "Mock Store" is queried for "dracula" without user action
 
-  @wip @SRD-105
   Scenario: Connectivity lost mid-query
     Given the enabled search plugin "Mock Store" that rejects with "network" and the reason "offline"
     And the enabled search plugin "Fast Store"

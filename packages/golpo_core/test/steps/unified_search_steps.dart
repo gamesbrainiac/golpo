@@ -9,6 +9,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_plugin_port.dart';
 import '../support/search_fakes.dart';
 import 'registry.dart';
 
@@ -109,6 +110,56 @@ final class _QueryWorld {
       ),
     );
     return fake;
+  }
+
+  /// What the plugin sources wrote to their plugin logs.
+  final RecordingSearchLog searchLog = RecordingSearchLog();
+
+  /// Adds the plugin [name] whose answers go through the real
+  /// [PluginSearchSource] over a scripted port; [answer] is what the plugin
+  /// host adapter would hand the source for a query.
+  PluginBackedSearcher addPortPlugin(
+    String name,
+    PluginSearchAnswer Function(String query) answer,
+  ) {
+    final json = fixtures[name] ?? fixtures['Fast Store']!;
+    final fixture = FakeSearcher.fromFixture(
+      json,
+      clock: clock,
+      sequence: sequence,
+      name: name,
+    );
+    final fake = PluginBackedSearcher(
+      fixture.source,
+      clock: clock,
+      sequence: sequence,
+      latency: fixture.latency,
+      answer: answer,
+      log: searchLog,
+    );
+    plugins[name] = fake;
+    candidates.add(
+      SearchCandidate.plugin(
+        fake,
+        enabled: true,
+        capabilities: const {PluginCapability.search},
+      ),
+    );
+    return fake;
+  }
+
+  /// Lets time pass until the section of [name] is no longer searching (at
+  /// most the source deadline) and returns its state.
+  Future<SourceState> finished(String name) async {
+    for (
+      var waited = Duration.zero;
+      sectionOf(name).status == SourceStatus.searching &&
+          waited < searchSourceDeadline;
+      waited += const Duration(milliseconds: 100)
+    ) {
+      await pass(const Duration(milliseconds: 100));
+    }
+    return sectionOf(name);
   }
 
   /// The source of the section named [name] ("In your library" or a plugin).
@@ -372,9 +423,16 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'the enabled search plugin {string} that is rate limited for {int} seconds',
-      (ctx, args) => _pending(
-        'the enabled search plugin {string} that is rate limited for {int} seconds',
-      ),
+      (ctx, args) {
+        final seconds = args[1]! as int;
+        _world(ctx).addPortPlugin(
+          args[0]! as String,
+          (query) => refusalForError({
+            'code': 'rate-limited',
+            'retryAfterSeconds': seconds,
+          }),
+        );
+      },
     )
     ..define('the enabled search plugin {string} that never answers', (
       ctx,
@@ -386,35 +444,62 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       ctx,
       args,
     ) {
-      _world(ctx).addPlugin(
+      _world(ctx).addPortPlugin(
         args[0]! as String,
-        behaviour: FakeBehaviour.reject,
-        failure: failureForError({'code': args[1]}),
+        (query) => refusalForError({'code': args[1]}),
       );
     })
     ..define(
       'the enabled search plugin {string} that rejects with {string} and the reason {string}',
-      (ctx, args) => _pending(
-        'the enabled search plugin {string} that rejects with {string} and the reason {string}',
-      ),
+      (ctx, args) {
+        _world(ctx).addPortPlugin(
+          args[0]! as String,
+          (query) => refusalForError({'code': args[1], 'reason': args[2]}),
+        );
+      },
     )
     ..define(
       'the enabled search plugin {string} that returns two items with the id {string}',
-      (ctx, args) => _pending(
-        'the enabled search plugin {string} that returns two items with the id {string}',
-      ),
+      (ctx, args) {
+        final id = args[1]! as String;
+        _world(ctx).addPortPlugin(
+          args[0]! as String,
+          (query) => pageOf([
+            testItem(id, title: 'First'),
+            testItem(id, title: 'Second'),
+          ]),
+        );
+      },
     )
     ..define(
       'the enabled search plugin {string} that returns {int} items in one page',
-      (ctx, args) => _pending(
-        'the enabled search plugin {string} that returns {int} items in one page',
-      ),
+      (ctx, args) {
+        final count = args[1]! as int;
+        _world(ctx).addPortPlugin(
+          args[0]! as String,
+          (query) =>
+              pageOf([for (var i = 0; i < count; i++) testItem('item-$i')]),
+        );
+      },
     )
     ..define(
       'the enabled search plugin {string} whose every item fails validation',
-      (ctx, args) => _pending(
-        'the enabled search plugin {string} whose every item fails validation',
-      ),
+      (ctx, args) {
+        // The host's real validator drops every one of these.
+        final validated = validateSearchResult({
+          'items': [
+            {'id': '', 'title': 5},
+            {'id': 'x', 'authors': 'nobody'},
+            'not an object',
+          ],
+        }, ContractContext(allowlist: DomainAllowlist.none));
+        final accepted = validated as ContractAccepted<PluginSearchPage>;
+        final answer = PluginSearchPageAnswer(
+          accepted.value,
+          droppedCount: accepted.issueCount,
+        );
+        _world(ctx).addPortPlugin(args[0]! as String, (query) => answer);
+      },
     )
     ..define(
       'the enabled search plugin {string} whose page {int} rejects with {string}',
@@ -545,9 +630,19 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'the plugin {string} receives no second search call within {int} seconds',
-      (ctx, args) => _pending(
-        'the plugin {string} receives no second search call within {int} seconds',
-      ),
+      (ctx, args) async {
+        final w = _world(ctx);
+        final name = args[0]! as String;
+        final fake = w.source(name);
+        await w.finished(name);
+        expect(fake.calls, hasLength(1));
+        // Retry until just before the wait is over: the host holds back.
+        await w.pass(Duration(seconds: (args[1]! as int) - 1));
+        w.coordinator.retry(fake.source.id, generation: w.state.generation);
+        await w.pass(const Duration(milliseconds: 500));
+        expect(fake.calls, hasLength(1), reason: 'called during the back-off');
+        expect(w.sectionOf(name).status, SourceStatus.rateLimited);
+      },
     )
     ..define(
       'the plugin {string} receives the query {string}',
@@ -604,10 +699,11 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         'the recent searches were recorded in this order: {string}, {string} and {string}',
       ),
     )
-    ..define(
-      'the retry action of {string} is disabled',
-      (ctx, args) => _pending('the retry action of {string} is disabled'),
-    )
+    ..define('the retry action of {string} is disabled', (ctx, args) async {
+      final section = await _world(ctx).finished(args[0]! as String);
+      expect(sectionAction(section), SearchStrings.tryAgain);
+      expect(sectionActionEnabled(section), isFalse);
+    })
     ..define(
       'the row of {string} is marked {string}',
       (ctx, args) => _pending('the row of {string} is marked {string}'),
@@ -646,21 +742,24 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       'the section of {string} has no {string} action',
       (ctx, args) => _pending('the section of {string} has no {string} action'),
     )
-    ..define('the section of {string} holds results', (ctx, args) {
-      expect(
-        _world(ctx).sectionOf(args[0]! as String).status,
-        SourceStatus.results,
-      );
+    ..define('the section of {string} holds results', (ctx, args) async {
+      final section = await _world(ctx).finished(args[0]! as String);
+      expect(section.status, SourceStatus.results);
+    })
+    ..define('the section of {string} holds {int} items', (ctx, args) async {
+      final section = await _world(ctx).finished(args[0]! as String);
+      expect(section.results, hasLength(args[1]! as int));
     })
     ..define(
-      'the section of {string} holds {int} items',
-      (ctx, args) => _pending('the section of {string} holds {int} items'),
-    )
-    ..define(
       'the section of {string} is an error naming {string} with the action {string}',
-      (ctx, args) => _pending(
-        'the section of {string} is an error naming {string} with the action {string}',
-      ),
+      (ctx, args) async {
+        final name = args[0]! as String;
+        final section = await _world(ctx).finished(name);
+        expect(section.status, SourceStatus.failed);
+        expect(sectionMessage(section, sourceName: name), contains(args[1]!));
+        expect(sectionAction(section), args[2]);
+        expect(sectionActionEnabled(section), isTrue);
+      },
     )
     ..define('the section of {string} is loading', (ctx, args) {
       expect(
@@ -670,14 +769,18 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     })
     ..define(
       'the section of {string} shows only the first item with the id {string}',
-      (ctx, args) => _pending(
-        'the section of {string} shows only the first item with the id {string}',
-      ),
+      (ctx, args) async {
+        final section = await _world(ctx).finished(args[0]! as String);
+        final matching = section.results.where((r) => r.itemId == args[1]);
+        expect(matching, hasLength(1));
+        expect(matching.single.title, 'First');
+      },
     )
-    ..define(
-      'the section of {string} shows {string}',
-      (ctx, args) => _pending('the section of {string} shows {string}'),
-    )
+    ..define('the section of {string} shows {string}', (ctx, args) async {
+      final name = args[0]! as String;
+      final section = await _world(ctx).finished(name);
+      expect(sectionMessage(section, sourceName: name), args[1]);
+    })
     ..define(
       'the section of {string} shows {string} with the action {string}',
       (ctx, args) {
@@ -724,11 +827,20 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       final row = _rows(ctx).singleWhere((r) => r.title == args[0]);
       expect(row.spokenLabel, args[1]);
     })
-    ..define(
-      'the truncation is logged to the log of {string}',
-      (ctx, args) =>
-          _pending('the truncation is logged to the log of {string}'),
-    )
+    ..define('the truncation is logged to the log of {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      final name = args[0]! as String;
+      await w.finished(name);
+      final entries = w.searchLog.entries.where(
+        (e) => e.pluginId == w.source(name).source.id,
+      );
+      expect(entries, hasLength(1));
+      expect(entries.single.message, contains('truncated'));
+      expect(entries.single.counts, {'dropped': 450, 'limit': 50});
+    })
     ..define(
       'the user changes the query to {string} before the page arrives',
       (ctx, args) => _pending(
