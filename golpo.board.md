@@ -3941,12 +3941,12 @@ Acceptance:
 ### PLY-413 Build the sleep timer settings (fade-out switch, shake-to-extend switch, auto-activate window and duration) with labels and 44 pt targets
 status: doing
 agent: ply-413
-lease: 2026-12-20T00:58:41Z
+lease: 2026-12-20T01:11:39Z
 depends: PLY-404, PLY-405, PLY-406, PLY-310
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-20T00:13:41Z
+updated: 2026-12-20T00:26:39Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.13. Model tier: sonnet.
 
@@ -3958,6 +3958,8 @@ Log:
 - 2026-12-20T00:13:36Z ply-413: claimed
 - 2026-12-20T00:13:36Z ply-413: heartbeat
 - 2026-12-20T00:13:41Z ply-413: heartbeat
+- 2026-12-20T00:24:56Z ply-413: heartbeat
+- 2026-12-20T00:26:39Z ply-413: heartbeat
 
 ### PLY-501 Write `features/bookmarks/*.feature` for every bookmarks scenario (tag @bookmarks) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -7628,20 +7630,19 @@ Log:
 - 2026-12-19T23:28:41Z srd-102: done
 
 ### SRD-103 Implement `QueryController` normalisation, 2-character floor, 200-character cap, 300 ms debounce on an injected clock and generation stamping
-status: doing
+status: done
 agent: srd-103
-lease: 2026-12-20T01:03:57Z
 depends: SRD-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-20T00:18:57Z
+updated: 2026-12-20T00:22:12Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/search/query_controller_test.dart` passes debounce, submit and stale cases
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/search/query_controller_test.dart` passes debounce, submit and stale cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T23:36:37Z srd-103: claimed
@@ -7655,6 +7656,11 @@ Log:
 - 2026-12-20T00:09:40Z srd-103: heartbeat
 - 2026-12-20T00:12:46Z srd-103: heartbeat
 - 2026-12-20T00:18:57Z srd-103: heartbeat
+- 2026-12-20T00:22:11Z srd-103: heartbeat
+- 2026-12-20T00:22:11Z srd-103: checked acceptance item 1
+- 2026-12-20T00:22:12Z srd-103: checked acceptance item 2
+- 2026-12-20T00:22:12Z srd-103: QueryController, normalizer, 5 scenarios green; commits 873e6905 545283ff
+- 2026-12-20T00:22:12Z srd-103: done
 
 ### SRD-104 Implement `SearchCoordinator` running sources concurrently with fixed section order, incremental emission, per-source 15 s deadline, stale-result discard and cancellation
 status: backlog
