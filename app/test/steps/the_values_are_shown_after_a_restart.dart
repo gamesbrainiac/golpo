@@ -10,7 +10,7 @@ import '../support/player_ui_harness.dart';
 /// device shows a 12 hour clock).
 Future<void> theValuesAreShownAfterARestart(WidgetTester tester) async {
   await openPlaybackSettings(tester);
-  String label(key) => tester.getSemantics(find.byKey(key)).label;
+  String label(Key key) => tester.getSemantics(find.byKey(key)).label;
   expect(spokenText(nodeOf(tester, sleepAutoSwitchKey)), contains(', on'));
   expect(label(sleepAutoStartRowKey), 'From, 9:00 PM');
   expect(label(sleepAutoEndRowKey), 'Until, 5:00 AM');
