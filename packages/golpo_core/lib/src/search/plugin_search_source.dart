@@ -37,7 +37,7 @@ const int searchMaxBackoffSeconds = 3600;
 ///   readable (items dropped, none left) is [SourceStatus.invalidResponse].
 /// - Nothing here throws on any answer shape; an unexpected error from the
 ///   port shows as [SourceStatus.failed].
-final class PluginSearchSource implements SourceSearcher {
+final class PluginSearchSource implements PagedSourceSearcher {
   PluginSearchSource({
     required this.source,
     required this._port,
@@ -54,7 +54,28 @@ final class PluginSearchSource implements SourceSearcher {
   DateTime? _blockedUntil;
 
   @override
-  Future<SourceResults> search(String query, CancelToken cancel) async {
+  Future<SourceResults> search(String query, CancelToken cancel) =>
+      _call(() => _port.search(source.id, query, cancel));
+
+  /// Loads the page [page] (the plugin's own token, passed unchanged). A port
+  /// without paging fails the call; the back-off and answer handling are those
+  /// of [search].
+  @override
+  Future<SourceResults> searchPage(
+    String query,
+    String page,
+    CancelToken cancel,
+  ) {
+    final port = _port;
+    if (port is! PagedPluginSearchPort) {
+      return Future.error(const SearchSourceFailure(SourceStatus.failed));
+    }
+    return _call(() => port.searchPage(source.id, query, page, cancel));
+  }
+
+  Future<SourceResults> _call(
+    Future<PluginSearchAnswer> Function() send,
+  ) async {
     final until = _blockedUntil;
     if (until != null) {
       final left = until.difference(_clock.now());
@@ -68,7 +89,7 @@ final class PluginSearchSource implements SourceSearcher {
     }
     final PluginSearchAnswer answer;
     try {
-      answer = await _port.search(source.id, query, cancel);
+      answer = await send();
     } on SearchSourceFailure {
       rethrow;
     } on Object {
@@ -161,6 +182,19 @@ final class PluginSearchSource implements SourceSearcher {
         counts: {'duplicates': duplicates},
       );
     }
-    return SourceResults(List.unmodifiable(rows));
+    var next = answer.page.nextPage;
+    if (next != null &&
+        (next.isEmpty || next.length > ContractLimits.pageTokenMaxLength)) {
+      // The gateway already drops an invalid token; this guards a port that
+      // does not. An unusable token ends paging.
+      _log?.add(
+        source.id,
+        PluginSearchLogLevel.warn,
+        'search page token unusable; paging ends',
+        counts: {'length': next.length},
+      );
+      next = null;
+    }
+    return SourceResults(List.unmodifiable(rows), nextPage: next);
   }
 }

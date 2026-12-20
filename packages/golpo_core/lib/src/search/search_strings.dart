@@ -47,6 +47,15 @@ abstract final class SearchStrings {
   /// The retry action of a failed or timed-out section.
   static const tryAgain = 'Try again';
 
+  /// The footer action that loads the next page of a section.
+  static const showMore = 'Show more';
+
+  /// The footer message while the next page loads.
+  static const loadingMore = 'Loading more';
+
+  /// The footer message after a failed page load.
+  static const couldNotLoadMore = 'Could not load more';
+
   /// Message of an offline section.
   static const offline = 'Offline';
 

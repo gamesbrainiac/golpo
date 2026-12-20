@@ -38,3 +38,26 @@ String? sectionAction(SourceState state) => switch (state.status) {
 /// answers a retry by calling the source again).
 bool sectionActionEnabled(SourceState state) =>
     state.status != SourceStatus.rateLimited;
+
+/// The footer message of a results section: "Loading more" while a page
+/// loads, "Could not load more" after a failed page load, otherwise none.
+String? sectionFooterMessage(SourceState state) {
+  if (state.status != SourceStatus.results) return null;
+  if (state.loadingMore) return SearchStrings.loadingMore;
+  if (state.pagingFailure != null) return SearchStrings.couldNotLoadMore;
+  return null;
+}
+
+/// The footer action of a results section: "Show more" while a token is held,
+/// "Try again" after a failed page load (it repeats the same page), else none.
+String? sectionFooterAction(SourceState state) {
+  if (state.status != SourceStatus.results || state.loadingMore) return null;
+  if (state.pagingFailure != null) return SearchStrings.tryAgain;
+  return state.nextPage == null ? null : SearchStrings.showMore;
+}
+
+/// Whether the footer action can be used: a rate-limited page load keeps
+/// "Try again" disabled; the coordinator also refuses to call the source
+/// before the wait is over.
+bool sectionFooterActionEnabled(SourceState state) =>
+    state.pagingFailure != SourceStatus.rateLimited;

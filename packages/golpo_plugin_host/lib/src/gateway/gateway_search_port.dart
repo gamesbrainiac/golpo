@@ -48,9 +48,10 @@ SourceStatus searchStatusForGatewayError(GatewayError error) =>
       GatewayErrorCode.confirmationRefused => SourceStatus.failed,
     };
 
-/// Calls `PluginGateway.search` for the first page. A cancelled token cancels
+/// Calls `PluginGateway.search` for the first page or, with a token, a later
+/// one (the gateway checks the token's size and characters). A cancelled token cancels
 /// the gateway call, which aborts the plugin's pending host operations.
-final class GatewaySearchPort implements PluginSearchPort {
+final class GatewaySearchPort implements PagedPluginSearchPort {
   GatewaySearchPort(this._gateway);
 
   final PluginGateway _gateway;
@@ -60,6 +61,21 @@ final class GatewaySearchPort implements PluginSearchPort {
     String pluginId,
     String query,
     CancelToken cancel,
+  ) => _call(pluginId, query, null, cancel);
+
+  @override
+  Future<PluginSearchAnswer> searchPage(
+    String pluginId,
+    String query,
+    String page,
+    CancelToken cancel,
+  ) => _call(pluginId, query, page, cancel);
+
+  Future<PluginSearchAnswer> _call(
+    String pluginId,
+    String query,
+    String? page,
+    CancelToken cancel,
   ) async {
     final cancellation = CallCancellation();
     if (cancel.isCancelled) cancellation.cancel();
@@ -67,6 +83,7 @@ final class GatewaySearchPort implements PluginSearchPort {
     final result = await _gateway.search(
       pluginId,
       PluginSearchQuery(text: query),
+      page: page,
       cancellation: cancellation,
     );
     return switch (result) {

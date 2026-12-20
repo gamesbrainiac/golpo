@@ -40,9 +40,12 @@ final class FakeSequence {
 
 /// One call a fake received.
 final class FakeCall {
-  FakeCall(this.query, this.cancel, this.startSeq);
+  FakeCall(this.query, this.cancel, this.startSeq, {this.page});
 
   final String query;
+
+  /// The page token the call carried; null for a first page.
+  final String? page;
   final CancelToken cancel;
   final int startSeq;
 
@@ -207,7 +210,8 @@ class FakeSearcher implements SourceSearcher {
 /// a scripted port, as the plugin host adapter does for a real plugin. [calls]
 /// records what reached the port (what the "plugin" received), so a call the
 /// source refused during a back-off is not counted.
-final class PluginBackedSearcher extends FakeSearcher {
+final class PluginBackedSearcher extends FakeSearcher
+    implements PagedSourceSearcher {
   PluginBackedSearcher(
     super.source, {
     required super.clock,
@@ -215,6 +219,7 @@ final class PluginBackedSearcher extends FakeSearcher {
     PluginSearchLog? log,
     super.sequence,
     super.latency,
+    this._answerPage,
   }) {
     _inner = PluginSearchSource(
       source: source,
@@ -225,14 +230,26 @@ final class PluginBackedSearcher extends FakeSearcher {
   }
 
   final PluginSearchAnswer Function(String query) _answer;
+
+  /// Answers with the page token known (null for a first page); used instead
+  /// of the plain answer when given.
+  final PluginSearchAnswer Function(String query, String? page)? _answerPage;
   late final PluginSearchSource _inner;
 
   @override
   Future<SourceResults> search(String query, CancelToken cancel) =>
       _inner.search(query, cancel);
+
+  /// Later pages (the real [PluginSearchSource] over the scripted port).
+  @override
+  Future<SourceResults> searchPage(
+    String query,
+    String page,
+    CancelToken cancel,
+  ) => _inner.searchPage(query, page, cancel);
 }
 
-final class _Port implements PluginSearchPort {
+final class _Port implements PagedPluginSearchPort {
   _Port(this.owner);
   final PluginBackedSearcher owner;
 
@@ -241,8 +258,22 @@ final class _Port implements PluginSearchPort {
     String pluginId,
     String query,
     CancelToken cancel,
+  ) => _call(query, null, cancel);
+
+  @override
+  Future<PluginSearchAnswer> searchPage(
+    String pluginId,
+    String query,
+    String page,
+    CancelToken cancel,
+  ) => _call(query, page, cancel);
+
+  Future<PluginSearchAnswer> _call(
+    String query,
+    String? page,
+    CancelToken cancel,
   ) {
-    final call = FakeCall(query, cancel, owner.sequence.next());
+    final call = FakeCall(query, cancel, owner.sequence.next(), page: page);
     owner.calls.add(call);
     cancel.onCancel(() {
       if (!call.finished) {
@@ -254,7 +285,9 @@ final class _Port implements PluginSearchPort {
     final done = Completer<PluginSearchAnswer>();
     owner.clock.schedule(owner.latency, () {
       call.finishSeq = owner.sequence.next();
-      done.complete(owner._answer(query));
+      done.complete(
+        owner._answerPage?.call(query, page) ?? owner._answer(query),
+      );
     });
     return done.future;
   }

@@ -26,12 +26,29 @@ abstract interface class SourceSearcher {
   Future<SourceResults> search(String query, CancelToken cancel);
 }
 
+/// A searcher that can also load later pages. Kept apart from
+/// [SourceSearcher] so searchers without paging need no change: the
+/// coordinator pages only searchers of this type that returned a token.
+abstract interface class PagedSourceSearcher implements SourceSearcher {
+  /// Loads the page [page] (the opaque `nextPage` of an earlier answer for the
+  /// same [query]) with the same contract as [search].
+  Future<SourceResults> searchPage(
+    String query,
+    String page,
+    CancelToken cancel,
+  );
+}
+
 /// The rows one source answered (already validated and mapped).
 final class SourceResults {
   /// Creates the answer; an empty list shows as "No matches".
-  const SourceResults(this.items);
+  const SourceResults(this.items, {this.nextPage});
 
   final List<SearchResultVm> items;
+
+  /// The opaque token of the next page, or null on the last page (and for a
+  /// searcher without paging). Only meaningful for the query that produced it.
+  final String? nextPage;
 }
 
 /// A source failed in a way the section shows specifically.

@@ -49,6 +49,18 @@ abstract interface class PluginSearchPort {
   );
 }
 
+/// A port that can also load later pages. Kept apart from [PluginSearchPort]
+/// so existing ports need no change.
+abstract interface class PagedPluginSearchPort implements PluginSearchPort {
+  /// Calls `search` with the plugin's own [page] token (never altered).
+  Future<PluginSearchAnswer> searchPage(
+    String pluginId,
+    String query,
+    String page,
+    CancelToken cancel,
+  );
+}
+
 /// How serious a [PluginSearchLog] entry is.
 enum PluginSearchLogLevel { info, warn, error }
 

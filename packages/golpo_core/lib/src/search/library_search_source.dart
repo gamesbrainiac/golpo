@@ -11,6 +11,7 @@ import 'library_duplicate.dart';
 import 'search_result_vm.dart';
 import 'search_source.dart';
 import 'source_searcher.dart';
+import 'source_state.dart';
 
 /// The library's own search (`LibraryRepository.searchLibrary`).
 typedef LibrarySearchFn = Future<List<LibrarySearchHit>> Function(
@@ -147,7 +148,7 @@ final class LibraryIndexSnapshots {
 /// removed, reordered or given another action unless the match is exact. When
 /// the library snapshot is unavailable the plugin's rows pass through
 /// unchanged; a library failure is never an error of the plugin section.
-final class DuplicateHintingSearcher implements SourceSearcher {
+final class DuplicateHintingSearcher implements PagedSourceSearcher {
   DuplicateHintingSearcher(this._inner, this._snapshots);
 
   final SourceSearcher _inner;
@@ -157,13 +158,33 @@ final class DuplicateHintingSearcher implements SourceSearcher {
   SearchSource get source => _inner.source;
 
   @override
-  Future<SourceResults> search(String query, CancelToken cancel) async {
+  Future<SourceResults> search(String query, CancelToken cancel) =>
+      _hint(_inner.search(query, cancel), cancel);
+
+  /// Later pages get hints too; an inner searcher without paging fails.
+  @override
+  Future<SourceResults> searchPage(
+    String query,
+    String page,
+    CancelToken cancel,
+  ) {
+    final inner = _inner;
+    if (inner is! PagedSourceSearcher) {
+      return Future.error(const SearchSourceFailure(SourceStatus.failed));
+    }
+    return _hint(inner.searchPage(query, page, cancel), cancel);
+  }
+
+  Future<SourceResults> _hint(
+    Future<SourceResults> answer,
+    CancelToken cancel,
+  ) async {
     final snapshot = _snapshots.index();
-    final results = await _inner.search(query, cancel);
+    final results = await answer;
     final index = await snapshot;
     if (index == null || cancel.isCancelled) return results;
     final pluginId = source.id;
-    return SourceResults([
+    return SourceResults(nextPage: results.nextPage, [
       for (final row in results.items)
         switch (index.match(
           pluginId: pluginId,

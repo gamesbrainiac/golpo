@@ -130,6 +130,54 @@ final class _QueryWorld {
   late final SearchCoordinator coordinator;
   late final QueryController controller;
 
+  /// The section last tapped, and its rows before the tap (for the paging
+  /// steps).
+  String? tappedSection;
+  List<String> rowsBeforeTap = const [];
+
+  /// Lets time pass until the section of [name] is no longer loading more.
+  Future<SourceState> pageLoaded(String name) async {
+    for (
+      var waited = Duration.zero;
+      sectionOf(name).loadingMore && waited < searchSourceDeadline;
+      waited += const Duration(milliseconds: 100)
+    ) {
+      await pass(const Duration(milliseconds: 100));
+    }
+    return sectionOf(name);
+  }
+
+  /// Adds a paged plugin: page `pK` has [size] items, the token after it is
+  /// `p(K+1)` until page [pages]; [rejectPage] (a page number) answers with
+  /// the refusal for that error code instead.
+  PluginBackedSearcher addPagedPlugin(
+    String name, {
+    required int pages,
+    required int size,
+    int? rejectPage,
+    String? rejectCode,
+  }) {
+    final id = pluginIdOf(name);
+    PluginSearchAnswer answer(String query, String? token) {
+      final number = token == null ? 1 : int.parse(token.substring(1));
+      if (number == rejectPage) {
+        return refusalForError({'code': rejectCode});
+      }
+      return PluginSearchPageAnswer(
+        PluginSearchPage(
+          items: [for (var i = 0; i < size; i++) testItem('$id-$number-$i')],
+          nextPage: number < pages ? 'p${number + 1}' : null,
+        ),
+      );
+    }
+
+    return addPortPlugin(
+      name,
+      (query) => answer(query, null),
+      answerPage: answer,
+    );
+  }
+
   /// Call counts per source before the last retry.
   Map<FakeSearcher, int> callsBeforeRetry = {};
 
@@ -185,8 +233,9 @@ final class _QueryWorld {
   /// host adapter would hand the source for a query.
   PluginBackedSearcher addPortPlugin(
     String name,
-    PluginSearchAnswer Function(String query) answer,
-  ) {
+    PluginSearchAnswer Function(String query) answer, {
+    PluginSearchAnswer Function(String query, String? page)? answerPage,
+  }) {
     final json = fixtures[name] ?? fixtures['Fast Store']!;
     final fixture = FakeSearcher.fromFixture(
       json,
@@ -200,6 +249,7 @@ final class _QueryWorld {
       sequence: sequence,
       latency: fixture.latency,
       answer: answer,
+      answerPage: answerPage,
       log: searchLog,
     );
     plugins[name] = fake;
@@ -354,11 +404,16 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     ..define('every source receives the text {string}', (ctx, args) {
       expect(_world(ctx).issued.map((e) => e.text), [args[0]]);
     })
-    ..define(
-      'its footer shows {string} with the action {string}',
-      (ctx, args) =>
-          _pending('its footer shows {string} with the action {string}'),
-    )
+    ..define('its footer shows {string} with the action {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      final section = await w.pageLoaded(w.tappedSection!);
+      expect(sectionFooterMessage(section), args[0]);
+      expect(sectionFooterAction(section), args[1]);
+      expect(sectionFooterActionEnabled(section), isTrue);
+    })
     ..define(
       'its section comes after the section of {string}',
       (ctx, args) =>
@@ -580,15 +635,25 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'the enabled search plugin {string} whose page {int} rejects with {string}',
-      (ctx, args) => _pending(
-        'the enabled search plugin {string} whose page {int} rejects with {string}',
-      ),
+      (ctx, args) {
+        _world(ctx).addPagedPlugin(
+          args[0]! as String,
+          pages: 3,
+          size: 20,
+          rejectPage: args[1]! as int,
+          rejectCode: args[2]! as String,
+        );
+      },
     )
     ..define(
       'the enabled search plugin {string} with {int} pages of {int} items',
-      (ctx, args) => _pending(
-        'the enabled search plugin {string} with {int} pages of {int} items',
-      ),
+      (ctx, args) {
+        _world(ctx).addPagedPlugin(
+          args[0]! as String,
+          pages: args[1]! as int,
+          size: args[2]! as int,
+        );
+      },
     )
     ..define('the enabled search plugins {string} and {string}', (ctx, args) {
       _world(ctx)
@@ -651,11 +716,19 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         SourceStatus.results,
       );
     })
-    ..define(
-      'the new items append after the {int} existing items',
-      (ctx, args) =>
-          _pending('the new items append after the {int} existing items'),
-    )
+    ..define('the new items append after the {int} existing items', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      final section = await w.pageLoaded(w.tappedSection!);
+      final ids = [for (final r in section.results) r.itemId];
+      final existing = args[0]! as int;
+      expect(w.rowsBeforeTap, hasLength(existing));
+      expect(ids.take(existing).toList(), w.rowsBeforeTap);
+      expect(ids.length, greaterThan(existing));
+      expect(ids.toSet(), hasLength(ids.length));
+    })
     ..define(
       'the offline banner reads {string}',
       (ctx, args) => _pending('the offline banner reads {string}'),
@@ -682,21 +755,37 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       expect(cancelled, isNotEmpty);
       expect(cancelled.every((c) => c.hostOperationsAborted), isTrue);
     })
-    ..define(
-      'the pending page call of {string} is cancelled',
-      (ctx, args) => _pending('the pending page call of {string} is cancelled'),
-    )
+    ..define('the pending page call of {string} is cancelled', (
+      ctx,
+      args,
+    ) async {
+      await settle();
+      final call = _world(ctx)
+          .source(args[0]! as String)
+          .calls
+          .singleWhere((c) => c.page != null);
+      expect(call.cancel.isCancelled, isTrue);
+      expect(call.cancelledWhilePending, isTrue);
+    })
     ..define(
       'the plugin {string} is called with the query {string} and a null page token',
-      (ctx, args) => _pending(
-        'the plugin {string} is called with the query {string} and a null page token',
-      ),
+      (ctx, args) async {
+        await settle();
+        final call = _world(ctx)
+            .source(args[0]! as String)
+            .callsFor(args[1]! as String)
+            .last;
+        expect(call.page, isNull);
+      },
     )
     ..define(
       'the plugin {string} is called with the query {string} and the page token {string}',
-      (ctx, args) => _pending(
-        'the plugin {string} is called with the query {string} and the page token {string}',
-      ),
+      (ctx, args) async {
+        final w = _world(ctx);
+        await w.pageLoaded(args[0]! as String);
+        final calls = w.source(args[0]! as String).callsFor(args[1]! as String);
+        expect(calls.last.page, args[2]);
+      },
     )
     ..define(
       'the plugin {string} is excluded from the next search',
@@ -830,10 +919,14 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       expect(rows, isNotEmpty);
       expect(rows.map((r) => queryOfResult[r]).toSet(), {args[0]});
     })
-    ..define(
-      'the section of {string} has no {string} action',
-      (ctx, args) => _pending('the section of {string} has no {string} action'),
-    )
+    ..define('the section of {string} has no {string} action', (
+      ctx,
+      args,
+    ) async {
+      final section = await _world(ctx).pageLoaded(args[0]! as String);
+      expect(sectionFooterAction(section), isNot(args[1]));
+      expect(section.canLoadMore, isFalse);
+    })
     ..define('the section of {string} holds results', (ctx, args) async {
       final section = await _world(ctx).finished(args[0]! as String);
       expect(section.status, SourceStatus.results);
@@ -881,11 +974,13 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         expect(sectionAction(section), args[2]);
       },
     )
-    ..define(
-      'the section of {string} still holds {int} items',
-      (ctx, args) =>
-          _pending('the section of {string} still holds {int} items'),
-    )
+    ..define('the section of {string} still holds {int} items', (
+      ctx,
+      args,
+    ) async {
+      final section = await _world(ctx).pageLoaded(args[0]! as String);
+      expect(section.results, hasLength(args[1]! as int));
+    })
     ..define('the sections are ordered {string} then {string}', (ctx, args) {
       final w = _world(ctx);
       final first = w.source(args[0]! as String).source.id;
@@ -939,12 +1034,20 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       expect(entries.single.message, contains('truncated'));
       expect(entries.single.counts, {'dropped': 450, 'limit': 50});
     })
-    ..define(
-      'the user changes the query to {string} before the page arrives',
-      (ctx, args) => _pending(
-        'the user changes the query to {string} before the page arrives',
-      ),
-    )
+    ..define('the user changes the query to {string} before the page arrives', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      final name = w.tappedSection!;
+      final pending = w.source(name).calls.last;
+      expect(pending.page, isNotNull);
+      expect(pending.finished, isFalse, reason: 'page still pending');
+      // Submitting issues the query at once (no debounce wait).
+      w.controller.submit(args[0]! as String);
+      await settle();
+      expect(pending.finished, isFalse, reason: 'changed before it arrived');
+    })
     ..define('the user changes the query to {string} before {string} answers', (
       ctx,
       args,
@@ -1000,6 +1103,21 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         waited += const Duration(milliseconds: 100)
       ) {
         await w.pass(const Duration(milliseconds: 100));
+      }
+      w.tappedSection = name;
+      final footer = sectionFooterAction(w.sectionOf(name));
+      if (footer != null && footer == args[0]) {
+        // A footer action pages the section; it is not a section retry.
+        w.rowsBeforeTap = [for (final r in w.sectionOf(name).results) r.itemId];
+        expect(
+          w.coordinator.loadMore(
+            w.source(name).source.id,
+            generation: w.state.generation,
+          ),
+          isTrue,
+        );
+        await settle();
+        return;
       }
       expect(sectionAction(w.sectionOf(name)), args[0]);
       w.callsBeforeRetry = {for (final f in w.allSources) f: f.calls.length};
