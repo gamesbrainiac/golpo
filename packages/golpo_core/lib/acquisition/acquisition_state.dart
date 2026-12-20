@@ -29,6 +29,13 @@ abstract final class AcquisitionStrings {
   static const uncertain = 'We could not confirm whether this went through';
   static const unverified = 'The store did not confirm this title';
 
+  /// Pending acquisitions (task SRD-207).
+  static const stillWaiting = 'Still waiting';
+  static const checkAgain = 'Check again';
+
+  /// The Downloads list's words for a title being checked.
+  static const waitingForConfirmation = 'Waiting for confirmation';
+
   /// "Sign in to Mock Store to continue".
   static String signInToContinue(String pluginName) =>
       'Sign in to $pluginName to continue';
@@ -166,6 +173,10 @@ sealed class AcquisitionState {
 
   /// True when "Try again" is offered.
   bool get canRetry => false;
+
+  /// The label of the one action this state offers besides the details'
+  /// own actions (for example "Check again"), or null.
+  String? get actionLabel => null;
 }
 
 /// Details are loading.
@@ -450,14 +461,43 @@ final class AcquisitionUnverified extends AcquisitionState {
 /// The plugin answered `pending`; entitlement checking (task SRD-207)
 /// takes over. `acquire` is never called again for it.
 final class AcquisitionPending extends AcquisitionState {
-  const AcquisitionPending({required this.pluginName});
+  const AcquisitionPending({required this.pluginName, this.issue});
 
   final String pluginName;
+
+  /// Why the last check could not tell (offline, signed out, plugin not
+  /// reachable) as plain host text, shown beside the message; checking goes
+  /// on. Null when the last check simply got "not yet".
+  final String? issue;
 
   @override
   String get name => 'pending';
   @override
   String get message => AcquisitionStrings.waitingFor(pluginName);
+}
+
+/// The 2 minutes passed without `getDownload` confirming the title. The
+/// attempt stays `pending` in the history (never `failed`); "Check again"
+/// makes ONE more check. `acquire` is never called again.
+final class AcquisitionStillWaiting extends AcquisitionState {
+  const AcquisitionStillWaiting({
+    required this.pluginName,
+    this.issue,
+    this.checking = false,
+  });
+
+  final String pluginName;
+  final String? issue;
+
+  /// A "Check again" is running.
+  final bool checking;
+
+  @override
+  String get name => 'still-waiting';
+  @override
+  String get message => AcquisitionStrings.stillWaiting;
+  @override
+  String? get actionLabel => AcquisitionStrings.checkAgain;
 }
 
 /// The spend did not happen: the store refused it cleanly, or the call was

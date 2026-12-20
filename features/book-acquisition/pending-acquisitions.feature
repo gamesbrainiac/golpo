@@ -3,7 +3,7 @@ Feature: Pending acquisitions
   A pending acquisition is checked with getDownload at growing intervals for up to
   2 minutes and never retried with acquire.
 
-  @wip @SRD-207
+  @wip @SRD-214
   Scenario: Pending then owned
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" resolves with the status "pending"
@@ -14,7 +14,6 @@ Feature: Pending acquisitions
     Then the download of "Dracula" is enqueued
     And the acquisition audit log records "completed" for "Dracula"
 
-  @wip @SRD-207
   Scenario: Still pending after two minutes
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" resolves with the status "pending"
@@ -25,7 +24,7 @@ Feature: Pending acquisitions
     Then the detail message reads "Still waiting" with the action "Check again"
     And the plugin "Mock Store" receives exactly 1 acquire call
 
-  @wip @SRD-207
+  @wip @SRD-334
   Scenario: Leave and return
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" resolves with the status "pending"

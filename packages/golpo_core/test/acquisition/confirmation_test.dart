@@ -935,6 +935,7 @@ void main() {
       'load': (w) => w.controller.load(),
       'retry': (w) => w.controller.retry(),
       'refreshAccount': (w) => w.controller.refreshAccount(),
+      'checkAgain': (w) => w.controller.checkAgain(),
       'tap': (w) => w.controller.tapPrimaryAction(),
       'cancel': (w) => w.controller.cancelConfirmation(),
       'wait61': (w) async => w.clock.advance(_s * 61),
@@ -979,7 +980,8 @@ void main() {
         }
 
         await all(const [], 4);
-        expect(sequences, 1 + 8 + 64 + 512 + 4096);
+        final n = names.length;
+        expect(sequences, 1 + n + n * n + n * n * n + n * n * n * n);
       },
     );
 
@@ -1001,6 +1003,7 @@ void main() {
         'changes',
         'load',
         'retry',
+        'checkAgain',
         'refreshAccount',
         'tapPrimaryAction',
         'cancelConfirmation',
@@ -1072,6 +1075,7 @@ void main() {
         'newToken',
         'searchBadge',
         '_authority',
+        'pending',
       });
       for (final p in params) {
         expect(_suspicious.hasMatch(p), isFalse, reason: p);

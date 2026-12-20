@@ -55,6 +55,7 @@ import 'acquisition_ports.dart';
 import 'acquisition_state.dart';
 import 'audit_store.dart';
 import 'cost_authority.dart';
+import 'pending_acquisitions.dart';
 
 /// Details and balance older than this are fetched again before the
 /// confirmation is shown (spec: "older than 60 seconds"; design D5).
@@ -279,7 +280,17 @@ final class AcquisitionController {
     ConfirmationTokenSource? newToken,
     this.searchBadge,
     this._authority = const CostAuthority(),
-  }) : _newToken = newToken ?? secureConfirmationToken;
+    PendingAcquisitions? pending,
+  }) : _newToken = newToken ?? secureConfirmationToken,
+       _ownsPending = pending == null,
+       _pending =
+           pending ??
+           PendingAcquisitions(
+             entitlement: _entitlement,
+             connectivity: _connectivity,
+             clock: _clock,
+             audit: _audit,
+           );
 
   final PluginTitle title;
   final AcquisitionHeader header;
@@ -295,6 +306,15 @@ final class AcquisitionController {
   final EntitlementPort _entitlement;
   final ConfirmationTokenSource _newToken;
   final CostAuthority _authority;
+
+  /// Checks pending acquisitions (task SRD-207). Production passes the
+  /// app-wide service so checking outlives this controller ("Leave and
+  /// return"); without one the controller makes its own and stops it on
+  /// [dispose].
+  final PendingAcquisitions _pending;
+  final bool _ownsPending;
+  PendingWatch? _watch;
+  StreamSubscription<PendingWatch>? _watchSub;
 
   final _changes = StreamController<AcquisitionState>.broadcast();
   AcquisitionState _state = const AcquisitionLoading();
@@ -373,6 +393,44 @@ final class AcquisitionController {
       return _prepareConfirmation(ready, tapped: credits);
     }
     return _run();
+  }
+
+  /// "Check again" after the 2 minutes ran out: ONE `getDownload` check now.
+  /// Only while [AcquisitionStillWaiting]; never calls `acquire`.
+  Future<void> checkAgain() {
+    final watch = _watch;
+    if (_disposed || watch == null || _state is! AcquisitionStillWaiting) {
+      return Future.value();
+    }
+    return watch.checkAgain();
+  }
+
+  /// Follows [watch] and shows its phase.
+  void _attach(PendingWatch watch) {
+    if (!identical(_watch, watch)) {
+      unawaited(_watchSub?.cancel());
+      _watch = watch;
+      _watchSub = watch.changes.listen((_) => _emit(_stateOfWatch(watch)));
+    }
+    _emit(_stateOfWatch(watch));
+  }
+
+  AcquisitionState _stateOfWatch(PendingWatch watch) {
+    final issue = watch.issue == null
+        ? null
+        : pendingIssueText(watch.issue!, title.pluginName);
+    return switch (watch.phase) {
+      PendingPhase.waiting => AcquisitionPending(
+        pluginName: title.pluginName,
+        issue: issue,
+      ),
+      PendingPhase.stillWaiting => AcquisitionStillWaiting(
+        pluginName: title.pluginName,
+        issue: issue,
+        checking: watch.isChecking,
+      ),
+      PendingPhase.verified => const AcquisitionEntitled(),
+    };
   }
 
   /// Refreshes the account alone; details are kept. Does nothing while a
@@ -569,9 +627,12 @@ final class AcquisitionController {
           _emit(const AcquisitionUnverified());
         }
       case AcquireOutcomeKind.pending:
-        // The row stays `pending`; entitlement checking (SRD-207) resolves it.
+        // The row stays `pending`; the pending service checks entitlement
+        // and resolves it. `acquire` is never called again for it.
         _mayHaveBeenCharged = true;
-        _emit(AcquisitionPending(pluginName: title.pluginName));
+        _attach(
+          _pending.watch(title, attemptId: attemptId, bookTitle: sheet.title),
+        );
       case AcquireOutcomeKind.uncertain:
         _mayHaveBeenCharged = true;
         await _write(
@@ -764,6 +825,8 @@ final class AcquisitionController {
     _disposed = true;
     _generation++;
     _token?.cancel();
+    unawaited(_watchSub?.cancel());
+    if (_ownsPending) _pending.dispose();
     unawaited(_changes.close());
   }
 
@@ -870,6 +933,13 @@ final class AcquisitionController {
 
   Future<void> _run({bool accountOnly = false}) async {
     if (_disposed) return;
+    // A title still being checked (the user left and came back) shows that,
+    // never an action that would spend again.
+    final watch = _pending.find(title);
+    if (watch != null) {
+      _attach(watch);
+      return;
+    }
     final generation = ++_generation;
     _token?.cancel();
     final token = _token = CancelToken();

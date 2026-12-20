@@ -1,6 +1,6 @@
 /// Step definitions for the `book-acquisition` domain features. A step that
 /// still calls `_pending` throws until the task named by its scenario's `@wip`
-/// tag (SRD-207, SRD-208 and SRD-214) implements it. The fake account plugins are the declarative
+/// tag (SRD-208, SRD-214 and SRD-334) implements it. The fake account plugins are the declarative
 /// fixtures in `test/fixtures/fake_plugins` (see its README).
 library;
 
@@ -77,12 +77,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
     ..define(
       'the action {string} is available',
       (ctx, args) => _pending('the action {string} is available'),
-    )
-    ..define(
-      'the detail message reads {string} with the action {string}',
-      (ctx, args) => _pending(
-        'the detail message reads {string} with the action {string}',
-      ),
     )
     ..define(
       'the details of {string} from {string} are shown with a refreshed balance',
@@ -713,6 +707,21 @@ void _registerCostSteps(StepRegistry registry) {
       expect(state.name, args[0]);
       expect(state.message, args[1]);
     })
+    ..define('the detail message reads {string} with the action {string}', (
+      ctx,
+      args,
+    ) {
+      final state = _CostWorld.of(ctx).opened.state;
+      expect(state.message, args[0]);
+      // The primary action of the details, or the one a state offers itself
+      // (for example "Check again" while a pending acquisition is unconfirmed).
+      expect(
+        state is AcquisitionReady
+            ? state.decision.action.label
+            : state.actionLabel,
+        args[1],
+      );
+    })
     ..define('the detail message reads {string}', (ctx, args) {
       expect(_CostWorld.of(ctx).opened.state.message, args.single);
     })
@@ -838,12 +847,17 @@ void _registerCostSteps(StepRegistry registry) {
       await world.opened.cancelConfirmation();
       expect(world.opened.state, isA<AcquisitionReady>());
     })
-    ..define(
-      '{int} seconds pass on the acquisition clock',
-      (ctx, args) =>
-          _CostWorld.of(ctx).clock
-              .advance(Duration(seconds: args.single! as int)),
-    )
+    ..define('{int} seconds pass on the acquisition clock', (ctx, args) async {
+      // One second at a time, letting the controller's checks finish in
+      // between, so a timer-driven check sees the time it was due.
+      final clock = _CostWorld.of(ctx).clock;
+      for (var i = 0; i < (args.single! as int); i++) {
+        clock.advance(const Duration(seconds: 1));
+        for (var j = 0; j < 20; j++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+      }
+    })
     ..define(
       'the details of {string} from {string} now list {int} credits for the method {string}',
       listCredits,

@@ -9,6 +9,7 @@ export 'acquisition/acquisition_state.dart';
 export 'acquisition/audit_store.dart';
 export 'acquisition/cost_authority.dart';
 export 'acquisition/drift_audit_store.dart';
+export 'acquisition/pending_acquisitions.dart';
 export 'design/tokens.dart';
 export 'library/availability/book_availability.dart';
 export 'library/availability/library_availability.dart';
