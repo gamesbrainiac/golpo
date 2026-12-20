@@ -407,6 +407,7 @@ agents:
   txt-105: { model: sonnet, role: builder }
   srd-207: { model: sonnet, role: builder }
   txt-104: { model: opus, role: builder }
+  srd-208: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7811,20 +7812,19 @@ Log:
 - 2026-12-20T02:56:00Z srd-107: done
 
 ### SRD-108 Add the `recent_searches` Drift table and migration, the history store with cap, dedupe, removal, clear and history-off, and per-plugin include-in-search preferences
-status: doing
+status: done
 agent: srd-108
-lease: 2026-12-20T04:19:14Z
 depends: SRD-102, LIB-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-20T03:34:14Z
+updated: 2026-12-20T03:40:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/search/history_test.dart test/library/migration_search_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/search/history_test.dart test/library/migration_search_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T03:05:05Z srd-108: claimed
@@ -7851,6 +7851,23 @@ Log:
 - 2026-12-20T03:33:34Z srd-108: heartbeat
 - 2026-12-20T03:33:54Z srd-108: heartbeat
 - 2026-12-20T03:34:14Z srd-108: heartbeat
+- 2026-12-20T03:34:34Z srd-108: heartbeat
+- 2026-12-20T03:35:03Z srd-108: heartbeat
+- 2026-12-20T03:35:28Z srd-108: heartbeat
+- 2026-12-20T03:35:57Z srd-108: heartbeat
+- 2026-12-20T03:36:26Z srd-108: heartbeat
+- 2026-12-20T03:36:51Z srd-108: heartbeat
+- 2026-12-20T03:37:32Z srd-108: heartbeat
+- 2026-12-20T03:38:01Z srd-108: heartbeat
+- 2026-12-20T03:38:27Z srd-108: heartbeat
+- 2026-12-20T03:39:00Z srd-108: heartbeat
+- 2026-12-20T03:39:30Z srd-108: heartbeat
+- 2026-12-20T03:39:58Z srd-108: heartbeat
+- 2026-12-20T03:40:24Z srd-108: heartbeat
+- 2026-12-20T03:40:47Z srd-108: checked acceptance item 1
+- 2026-12-20T03:40:47Z srd-108: checked acceptance item 2
+- 2026-12-20T03:40:47Z srd-108: recent_searches schema v6, history store, include-in-search prefs; 5 scenarios green
+- 2026-12-20T03:40:47Z srd-108: done
 
 ### SRD-109 Add the connectivity interface and offline handling: library-only queries, offline section states and automatic re-query on reconnect
 status: backlog
@@ -8215,17 +8232,24 @@ Log:
 - 2026-12-20T03:34:06Z srd-207: done
 
 ### SRD-208 Implement sign-in hand-off: auth-required mapping on all entry points, return to the same title after sign-in, cancel handling and no automatic respend
-status: backlog
+status: doing
+agent: srd-208
+lease: 2026-12-20T04:20:16Z
 depends: SRD-206, PLG-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-20T03:35:16Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/acquisition/signin_handoff_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T03:35:16Z srd-208: claimed
+- 2026-12-20T03:35:16Z srd-208: heartbeat
 
 ### SRD-209 Build the book detail screen for plugin results (not library audiobooks) in `app/lib/features/book_detail/` with instant header, details, `sizeBytes`, chapters list, balance, primary and secondary actions and loading, error and offline states
 status: backlog
