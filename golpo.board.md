@@ -393,6 +393,8 @@ agents:
   ply-406: { model: sonnet, role: builder }
   srd-203: { model: sonnet, role: builder }
   ply-413: { model: sonnet, role: builder }
+  srd-104: { model: opus, role: builder }
+  srd-204: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3939,20 +3941,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-413 Build the sleep timer settings (fade-out switch, shake-to-extend switch, auto-activate window and duration) with labels and 44 pt targets
-status: doing
+status: done
 agent: ply-413
-lease: 2026-12-20T01:11:39Z
 depends: PLY-404, PLY-405, PLY-406, PLY-310
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-20T00:26:39Z
+updated: 2026-12-20T00:57:00Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags sleep-timer` passes (settings scenarios)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags sleep-timer` passes (settings scenarios)
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T00:13:36Z ply-413: claimed
@@ -3960,6 +3961,15 @@ Log:
 - 2026-12-20T00:13:41Z ply-413: heartbeat
 - 2026-12-20T00:24:56Z ply-413: heartbeat
 - 2026-12-20T00:26:39Z ply-413: heartbeat
+- 2026-12-20T00:35:31Z ply-413: heartbeat
+- 2026-12-20T00:36:15Z ply-413: heartbeat
+- 2026-12-20T00:36:39Z ply-413: heartbeat
+- 2026-12-20T00:48:06Z ply-413: heartbeat
+- 2026-12-20T00:51:12Z ply-413: heartbeat
+- 2026-12-20T00:56:59Z ply-413: checked acceptance item 1
+- 2026-12-20T00:56:59Z ply-413: checked acceptance item 2
+- 2026-12-20T00:57:00Z ply-413: duration row; 2 scenarios green; gate 5 PASS
+- 2026-12-20T00:57:00Z ply-413: done
 
 ### PLY-501 Write `features/bookmarks/*.feature` for every bookmarks scenario (tag @bookmarks) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -7663,17 +7673,25 @@ Log:
 - 2026-12-20T00:22:12Z srd-103: done
 
 ### SRD-104 Implement `SearchCoordinator` running sources concurrently with fixed section order, incremental emission, per-source 15 s deadline, stale-result discard and cancellation
-status: backlog
+status: doing
+agent: srd-104
+lease: 2026-12-20T01:30:07Z
 depends: SRD-103
 group: add-search-and-downloads
 priority: low
 tags: model:opus, unified search
+updated: 2026-12-20T00:45:07Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.4. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/search/coordinator_test.dart` passes with a slow, a failing and a hanging fake source
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T00:31:54Z srd-104: claimed
+- 2026-12-20T00:32:13Z srd-104: heartbeat
+- 2026-12-20T00:45:07Z srd-104: heartbeat
 
 ### SRD-105 Add `PluginSearchSource` over `PluginGateway.search` mapping every error code to a source state, honouring rate-limit back-off, and capping pages at 50 items with id de-duplication and logging
 status: backlog
@@ -7985,17 +8003,27 @@ Log:
 - 2026-12-20T00:19:22Z srd-203: done
 
 ### SRD-204 Implement `AcquisitionController` states for details loading, account refresh, `not-found`, offline and error mapping with retry
-status: backlog
+status: doing
+agent: srd-204
+lease: 2026-12-20T01:30:09Z
 depends: SRD-203, PLG-404
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-20T00:45:09Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/acquisition/controller_loading_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T00:32:18Z srd-204: claimed
+- 2026-12-20T00:32:18Z srd-204: heartbeat
+- 2026-12-20T00:32:24Z srd-204: heartbeat
+- 2026-12-20T00:37:32Z srd-204: heartbeat
+- 2026-12-20T00:45:09Z srd-204: heartbeat
 
 ### SRD-205 Add the confirmation step: stale-details refresh, cost-changed notice, cancel recording, double-tap guard, and a test that no inline, one-tap or skip-confirmation path exists
 status: backlog
