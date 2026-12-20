@@ -32,6 +32,10 @@ final class _World {
     this.account = account is FakeAccountPort
         ? account
         : FakeAccountPort.returning(_snapshot(3, clock.now()));
+    final store = InMemoryAcquisitionAuditStore(
+      redact: (_, text) => text,
+      newId: () => 'attempt',
+    );
     controller = AcquisitionController(
       title: _title,
       header: _header,
@@ -40,14 +44,18 @@ final class _World {
       library: FakeLibraryLookup(library),
       connectivity: connectivity,
       clock: clock,
-      audit: InMemoryAcquisitionAuditStore(
-        redact: (_, text) => text,
-        newId: () => 'attempt',
-      ),
+      audit: store,
       acquirer: FakeAcquirePort.answering(
         const AcquireAccepted(pending: false),
       ),
       entitlement: FakeEntitlementPort.answering(const EntitlementVerified()),
+      pending: PendingAcquisitions(
+        entitlement: FakeEntitlementPort.answering(const EntitlementVerified()),
+        connectivity: connectivity,
+        clock: clock,
+        audit: store,
+      ),
+      signIn: FakeSignInPort(),
     );
     addTearDown(controller.dispose);
   }
@@ -150,11 +158,6 @@ void main() {
             AcquisitionFailureReason.rateLimited,
             true,
           ),
-          'auth-required': (
-            const AcquisitionCallError('auth-required'),
-            AcquisitionFailureReason.signInRequired,
-            false,
-          ),
           'not-entitled other reason': (
             const AcquisitionCallError('not-entitled', reason: 'region'),
             AcquisitionFailureReason.notEntitled,
@@ -186,6 +189,23 @@ void main() {
         expect(await w.controller.tapPrimaryAction(), ActionGate.unavailable);
       });
     }
+
+    test(
+      'auth-required on details is the signed-out state (SRD-208)',
+      () async {
+        final w = _World(
+          details: FakeDetailsPort.failing(
+            const AcquisitionCallError('auth-required'),
+          ),
+        );
+        await w.controller.load();
+        final state = w.controller.state as AcquisitionSignInRequired;
+        expect(state.message, 'Sign in to Mock Store to continue');
+        expect(state.actionLabel, 'Sign in');
+        expect(state.canRetry, isFalse);
+        expect(await w.controller.tapPrimaryAction(), ActionGate.unavailable);
+      },
+    );
 
     test('an unknown thrown object is a generic retryable failure', () async {
       final w = _World(details: FakeDetailsPort.failing(StateError('boom')));

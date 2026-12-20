@@ -194,3 +194,31 @@ abstract interface class EntitlementPort {
   /// Must not throw; anything thrown counts as [EntitlementUnknown].
   Future<EntitlementAnswer> verify(PluginTitle title, CancelToken cancel);
 }
+
+/// How a sign-in ended (task SRD-208).
+sealed class SignInResult {
+  const SignInResult();
+}
+
+/// The account is signed in. The controller still re-reads details and
+/// account itself; this result carries no account data.
+final class SignInSucceeded extends SignInResult {
+  const SignInSucceeded();
+}
+
+/// The user closed the sign-in without finishing.
+final class SignInCancelled extends SignInResult {
+  const SignInCancelled();
+}
+
+/// The sign-in failed (unavailable, rejected, timed out).
+final class SignInFailed extends SignInResult {
+  const SignInFailed();
+}
+
+/// Runs the plugin's own sign-in flow (the app adapter wraps the plugin
+/// account service's `signIn`; a later wiring task).
+abstract interface class SignInPort {
+  /// Must not throw; anything thrown counts as [SignInFailed].
+  Future<SignInResult> signIn(PluginTitle title);
+}

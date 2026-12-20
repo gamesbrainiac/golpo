@@ -39,15 +39,14 @@ final class _World {
       probes.add(clock.now().difference(start));
       return answer(probes.length);
     });
-    if (shared) {
-      service = PendingAcquisitions(
-        entitlement: entitlement,
-        connectivity: connectivity,
-        clock: clock,
-        audit: store,
-      );
-      addTearDown(service!.dispose);
-    }
+    // Always a shared service now (SRD-208): the controller never owns it.
+    service = PendingAcquisitions(
+      entitlement: entitlement,
+      connectivity: connectivity,
+      clock: clock,
+      audit: store,
+    );
+    addTearDown(service!.dispose);
     controller = build();
   }
 
@@ -93,7 +92,8 @@ final class _World {
       acquirer: acquirer,
       entitlement: entitlement,
       newToken: () => 'token-${++_tokens}',
-      pending: service,
+      pending: service!,
+      signIn: FakeSignInPort(),
     );
     addTearDown(c.dispose);
     return c;
@@ -355,14 +355,14 @@ void main() {
           ..answer = (_) => const EntitlementUnknown('auth-required');
         await w.spend();
         await w.pass(2);
-        expect(
-          (w.controller.state as AcquisitionPending).issue,
-          'Sign in to Mock Store to continue',
-        );
+        // The one signed-out state (SRD-208); the watch keeps going behind it.
+        final signedOut = w.controller.state as AcquisitionSignInRequired;
+        expect(signedOut.pendingBehind, isTrue);
+        expect(signedOut.message, 'Sign in to Mock Store to continue');
         await w.pass(119);
         expect(w.probes, hasLength(7));
-        final s = w.controller.state as AcquisitionStillWaiting;
-        expect(s.issue, 'Sign in to Mock Store to continue');
+        expect(w.controller.state, isA<AcquisitionSignInRequired>());
+        expect(w.service!.find(_title)!.phase, PendingPhase.stillWaiting);
         expect((await w.row()).outcome.name, 'pending');
         expect(w.acquirer.calls, hasLength(1));
       },
@@ -454,16 +454,22 @@ void main() {
   });
 
   group('dispose', () {
-    test('disposing the screen stops its own checking and timers', () async {
-      final w = _World();
-      await w.spend();
-      expect(w.clock.pendingTimers, 7);
-      w.controller.dispose();
-      expect(w.clock.pendingTimers, 0);
-      await w.pass(300);
-      expect(w.probes, isEmpty);
-      expect((await w.row()).outcome.name, 'pending');
-    });
+    test(
+      'disposing the screen leaves the service checking; the service stops it',
+      () async {
+        final w = _World();
+        await w.spend();
+        expect(w.clock.pendingTimers, 7);
+        w.controller.dispose();
+        // The service outlives the screen (SRD-207, "Leave and return").
+        expect(w.clock.pendingTimers, 7);
+        w.service!.dispose();
+        expect(w.clock.pendingTimers, 0);
+        await w.pass(300);
+        expect(w.probes, isEmpty);
+        expect((await w.row()).outcome.name, 'pending');
+      },
+    );
 
     test('disposing the service stops every watch', () async {
       final w = _World(shared: true);

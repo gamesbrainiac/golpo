@@ -151,3 +151,17 @@ final class FakeEntitlementPort implements EntitlementPort {
     return handler(title);
   }
 }
+
+/// A scripted [SignInPort]. [calls] counts started sign-ins.
+final class FakeSignInPort implements SignInPort {
+  FakeSignInPort([this.handler]);
+
+  Future<SignInResult> Function(PluginTitle title)? handler;
+  int calls = 0;
+
+  @override
+  Future<SignInResult> signIn(PluginTitle title) {
+    calls++;
+    return handler?.call(title) ?? Future.value(const SignInSucceeded());
+  }
+}

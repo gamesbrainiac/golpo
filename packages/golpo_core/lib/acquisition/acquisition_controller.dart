@@ -1,9 +1,22 @@
 /// The acquisition controller for one title: details loading, account
 /// refresh and the mapping of failures (task SRD-204), and the host's spend
 /// confirmation (task SRD-205), and the acquire step with its outcomes and
-/// entitlement verification (task SRD-206, [AcquisitionController.acquire]).
-/// Pending polling, sign-in and the download hand-off belong to later
-/// tasks.
+/// entitlement verification (task SRD-206, [AcquisitionController.acquire]),
+/// pending polling (SRD-207) and the sign-in hand-off (SRD-208). The download
+/// hand-off belongs to a later task.
+///
+/// Sign-in (task SRD-208): `auth-required` from details, account refresh, the
+/// cost check, the confirm-time refresh, `acquire`, entitlement verification
+/// or pending polling all end in ONE signed-out state: [AcquisitionReady]
+/// with `SignInAction` (and "Sign in to Mock Store to continue" after a
+/// failure mid-flow) when details are known, else [AcquisitionSignInRequired].
+/// Any sheet or unredeemed approval is void. [AcquisitionController.startSignIn]
+/// hands over to the [SignInPort]; success reloads details and account of the
+/// same title and never spends: a new tap and a new confirmation are needed.
+/// Loading a title also reads the audit store: a newest `pending` attempt
+/// shows the pending state (no spend), an `unknown` or `unverified` one
+/// newer than the last `completed` makes every sheet carry the duplicate
+/// warning, even after an app restart.
 ///
 /// Confirmation rules (book-acquisition spec, "Host-owned confirmation
 /// before spending", "Confirmation cannot be skipped", "Single-use
@@ -280,17 +293,9 @@ final class AcquisitionController {
     ConfirmationTokenSource? newToken,
     this.searchBadge,
     this._authority = const CostAuthority(),
-    PendingAcquisitions? pending,
-  }) : _newToken = newToken ?? secureConfirmationToken,
-       _ownsPending = pending == null,
-       _pending =
-           pending ??
-           PendingAcquisitions(
-             entitlement: _entitlement,
-             connectivity: _connectivity,
-             clock: _clock,
-             audit: _audit,
-           );
+    required this._pending,
+    required this._signIn,
+  }) : _newToken = newToken ?? secureConfirmationToken;
 
   final PluginTitle title;
   final AcquisitionHeader header;
@@ -307,12 +312,23 @@ final class AcquisitionController {
   final ConfirmationTokenSource _newToken;
   final CostAuthority _authority;
 
-  /// Checks pending acquisitions (task SRD-207). Production passes the
-  /// app-wide service so checking outlives this controller ("Leave and
-  /// return"); without one the controller makes its own and stops it on
-  /// [dispose].
+  /// Checks pending acquisitions (task SRD-207). Required (task SRD-208):
+  /// production passes the app-wide service so checking outlives this
+  /// controller ("Leave and return") and an unresolved earlier attempt found
+  /// in the audit store is re-attached to it after a restart. The controller
+  /// never owns or disposes it.
   final PendingAcquisitions _pending;
-  final bool _ownsPending;
+
+  /// Runs the plugin's sign-in (task SRD-208).
+  final SignInPort _signIn;
+  bool _signingIn = false;
+
+  /// A sign-in finished after the watch last reported `auth-required`: that
+  /// old issue no longer shows until a new check starts.
+  bool _authCleared = false;
+
+  /// The latest account refresh was rejected with `auth-required`.
+  bool _accountAuthRejected = false;
   PendingWatch? _watch;
   StreamSubscription<PendingWatch>? _watchSub;
 
@@ -369,7 +385,7 @@ final class AcquisitionController {
   /// Loads details and the account concurrently. Completes when this load
   /// has finished (or been superseded). Does nothing while a confirmation
   /// is being prepared, shown or carried out.
-  Future<void> load() => _inFlow ? Future.value() : _run();
+  Future<void> load() => _inFlow || _signingIn ? Future.value() : _run();
 
   /// Repeats only what failed: details if they are missing, the account if
   /// its refresh failed, the library lookup if it failed. Does nothing for a
@@ -381,7 +397,9 @@ final class AcquisitionController {
   /// ever sent again without that confirmation.
   Future<void> retry() {
     final s = _state;
-    if (s is AcquisitionLoading || !s.canRetry) return Future.value();
+    if (_signingIn || s is AcquisitionLoading || !s.canRetry) {
+      return Future.value();
+    }
     final credits = _lastCredits;
     if ((s is AcquisitionUncertain || s is AcquisitionRefused) &&
         credits != null) {
@@ -405,17 +423,139 @@ final class AcquisitionController {
     return watch.checkAgain();
   }
 
+  /// The user tapped "Sign in" (task SRD-208): hands over to the plugin's
+  /// sign-in. Only from the signed-out states ([AcquisitionSignInRequired], or
+  /// [AcquisitionReady] whose action is `SignInAction`); a second tap while it
+  /// runs, any other state and a disposed controller do nothing.
+  ///
+  /// * Success: everything of this title is read again (details AND account)
+  ///   and the state becomes what the fresh facts say, normally
+  ///   [AcquisitionReady] with a freshly derived action. Nothing confirmed,
+  ///   redeemed or running before the sign-in survives it, and nothing is
+  ///   spent: the user taps the action and confirms again. A title still
+  ///   being checked (pending) shows that again, never a spend.
+  /// * Cancelled: the same signed-out state, no notice, nothing recorded.
+  /// * Failed: the same signed-out state with "Sign-in did not finish".
+  /// * Offline: no call; the state stays with "You are offline".
+  Future<void> startSignIn() async {
+    final s = _state;
+    final signedOut =
+        s is AcquisitionSignInRequired ||
+        (s is AcquisitionReady &&
+            !s.accountRefreshing &&
+            s.decision.action is SignInAction);
+    if (_disposed || _signingIn || !signedOut) return;
+    if (!_connectivity.isOnline) {
+      _emit(_withNotice(s, AcquisitionStrings.offlineAtAction));
+      return;
+    }
+    _signingIn = true;
+    _generation++;
+    _token?.cancel();
+    SignInResult result;
+    try {
+      result = await _signIn.signIn(title);
+    } on Object {
+      result = const SignInFailed();
+    }
+    _signingIn = false;
+    if (_disposed) return;
+    switch (result) {
+      case SignInCancelled():
+        break;
+      case SignInFailed():
+        _emit(_withNotice(s, AcquisitionStrings.signInFailed));
+      case SignInSucceeded():
+        _dropApproval();
+        _lastCredits = null;
+        _generation++;
+        _loadedDetails = null;
+        _detailsAt = null;
+        _snapshot = null;
+        _accountAt = null;
+        _accountFailed = false;
+        _accountAuthRejected = false;
+        _authCleared = true;
+        await _run();
+    }
+  }
+
+  AcquisitionState _withNotice(AcquisitionState s, String text) => switch (s) {
+    AcquisitionReady() => s.withNotice(text),
+    AcquisitionSignInRequired(:final pluginName, :final pendingBehind) =>
+      AcquisitionSignInRequired(
+        pluginName: pluginName,
+        pendingBehind: pendingBehind,
+        notice: text,
+      ),
+    _ => s,
+  };
+
+  /// Voids an approval handed out and not redeemed (its attempt becomes
+  /// `cancelled`), and forgets the sheet it came from; every approval of
+  /// the earlier facts is refused from here on.
+  void _dropApproval() {
+    final approval = _approval;
+    _approval = null;
+    _flowFrom = null;
+    _facts++;
+    if (approval != null && !approval._used) {
+      approval._used = true;
+      unawaited(_quietly(_audit.cancel(approval.attemptId)));
+    }
+  }
+
+  /// The ONE signed-out state, whatever entry point saw `auth-required`
+  /// (task SRD-208): with details at hand the ready state with the
+  /// signed-out account (its action is `SignInAction`, or play for a title in
+  /// the library), carrying "Sign in to Mock Store to continue" when
+  /// [notice] is set; without details [AcquisitionSignInRequired]. Any
+  /// approval or sheet is void.
+  AcquisitionState _signedOutState({bool notice = true}) {
+    _dropApproval();
+    _generation++;
+    _token?.cancel();
+    if (_loadedDetails == null) {
+      return AcquisitionSignInRequired(pluginName: title.pluginName);
+    }
+    _snapshot = AccountSnapshot(
+      account: const AcquisitionAccount.signedOut(),
+      updatedAt: _clock.now(),
+    );
+    _accountAt = _clock.now();
+    _accountFailed = false;
+    final ready = _compose();
+    return notice
+        ? ready.withNotice(
+            AcquisitionStrings.signInToContinue(title.pluginName),
+          )
+        : ready;
+  }
+
   /// Follows [watch] and shows its phase.
   void _attach(PendingWatch watch) {
     if (!identical(_watch, watch)) {
       unawaited(_watchSub?.cancel());
       _watch = watch;
-      _watchSub = watch.changes.listen((_) => _emit(_stateOfWatch(watch)));
+      _watchSub = watch.changes.listen((_) {
+        if (watch.isChecking) _authCleared = false;
+        _emit(_stateOfWatch(watch));
+      });
     }
     _emit(_stateOfWatch(watch));
   }
 
   AcquisitionState _stateOfWatch(PendingWatch watch) {
+    // A check rejected with `auth-required` is the same signed-out outcome as
+    // everywhere else; the watch keeps going and shows again after sign-in.
+    if (watch.issue == PendingIssue.signInRequired &&
+        watch.phase != PendingPhase.verified &&
+        !_authCleared) {
+      return AcquisitionSignInRequired(
+        pluginName: title.pluginName,
+        pendingBehind: true,
+      );
+    }
     final issue = watch.issue == null
         ? null
         : pendingIssueText(watch.issue!, title.pluginName);
@@ -436,7 +576,7 @@ final class AcquisitionController {
   /// Refreshes the account alone; details are kept. Does nothing while a
   /// confirmation is being prepared, shown or carried out.
   Future<void> refreshAccount() {
-    if (_loadedDetails == null || _inFlow) return Future.value();
+    if (_loadedDetails == null || _inFlow || _signingIn) return Future.value();
     return _run(accountOnly: true);
   }
 
@@ -449,7 +589,10 @@ final class AcquisitionController {
   /// allow instead.
   Future<ActionGate> tapPrimaryAction() async {
     final s = _state;
-    if (_disposed || s is! AcquisitionReady || s.accountRefreshing) {
+    if (_disposed ||
+        _signingIn ||
+        s is! AcquisitionReady ||
+        s.accountRefreshing) {
       return ActionGate.unavailable;
     }
     final action = s.decision.action;
@@ -613,6 +756,10 @@ final class AcquisitionController {
           _emit(const AcquisitionEntitled());
         } else {
           _mayHaveBeenCharged = true;
+          final authLost =
+              _accountAuthRejected ||
+              (entitlement is EntitlementUnknown &&
+                  entitlement.code == 'auth-required');
           await _write(
             () => _audit.resolve(
               attemptId,
@@ -624,7 +771,9 @@ final class AcquisitionController {
               errorMessage: 'getDownload did not confirm the title',
             ),
           );
-          _emit(const AcquisitionUnverified());
+          // Signed out while verifying: sign in first; the row stays
+          // `unverified`, so the next sheet carries the duplicate warning.
+          _emit(authLost ? _signedOutState() : const AcquisitionUnverified());
         }
       case AcquireOutcomeKind.pending:
         // The row stays `pending`; the pending service checks entitlement
@@ -645,15 +794,23 @@ final class AcquisitionController {
         );
         _emit(const AcquisitionUncertain(checking: true));
         final after = (await _refreshAfterCall())?.account.balance;
+        var authLost = _accountAuthRejected;
         if (after != null && after < sheet.balanceBefore) {
-          if (await _verify() is EntitlementVerified) {
+          final probe = await _verify();
+          if (probe is EntitlementVerified) {
             await _write(() => _audit.complete(attemptId));
             _emit(const AcquisitionEntitled());
             return;
           }
+          authLost =
+              authLost ||
+              (probe is EntitlementUnknown && probe.code == 'auth-required');
         }
-        _emit(const AcquisitionUncertain());
-      case AcquireOutcomeKind.notSent:
+        _emit(authLost ? _signedOutState() : const AcquisitionUncertain());
+      case AcquireOutcomeKind.notSent || AcquireOutcomeKind.signInRequired:
+        final signIn =
+            outcome.kind == AcquireOutcomeKind.signInRequired ||
+            outcome.auditCode == 'auth-required';
         await _write(
           () => _audit.fail(
             attemptId,
@@ -661,6 +818,12 @@ final class AcquisitionController {
             errorMessage: outcome.auditMessage,
           ),
         );
+        if (signIn) {
+          // Clean rejection or never sent: nothing was spent. Signed out
+          // is all that is known; no refresh could say otherwise.
+          _emit(_signedOutState());
+          return;
+        }
         _emit(
           const AcquisitionRefused(
             message: AcquisitionStrings.generic,
@@ -670,7 +833,6 @@ final class AcquisitionController {
       case AcquireOutcomeKind.insufficientCredits ||
           AcquireOutcomeKind.notEntitled ||
           AcquireOutcomeKind.notFound ||
-          AcquireOutcomeKind.signInRequired ||
           AcquireOutcomeKind.rateLimited:
         await _write(
           () => _audit.fail(
@@ -688,16 +850,16 @@ final class AcquisitionController {
             (outcome.kind == AcquireOutcomeKind.notEntitled &&
                 balance != null &&
                 balance < sheet.credits);
+        if (_accountAuthRejected) {
+          _emit(_signedOutState());
+          return;
+        }
         _emit(switch (outcome.kind) {
           _ when short => const AcquisitionRefused(
             message: AcquisitionStrings.notEnoughCredits,
             canRetry: false,
           ),
           AcquireOutcomeKind.notFound => const AcquisitionNotFound(),
-          AcquireOutcomeKind.signInRequired => AcquisitionRefused(
-            message: AcquisitionStrings.signInToContinue(title.pluginName),
-            canRetry: false,
-          ),
           AcquireOutcomeKind.rateLimited => const AcquisitionRefused(
             message: AcquisitionStrings.rateLimited,
             canRetry: true,
@@ -826,7 +988,6 @@ final class AcquisitionController {
     _generation++;
     _token?.cancel();
     unawaited(_watchSub?.cancel());
-    if (_ownsPending) _pending.dispose();
     unawaited(_changes.close());
   }
 
@@ -864,6 +1025,9 @@ final class AcquisitionController {
           final failure = mapAcquisitionError(detailsResult.error!);
           if (failure.notFound) {
             _emit(const AcquisitionNotFound());
+          } else if (failure.reason ==
+              AcquisitionFailureReason.signInRequired) {
+            _emit(_signedOutState());
           } else {
             // Never a sheet with a cost that could not be confirmed fresh.
             _emit(_compose().withNotice(failure.message));
@@ -915,6 +1079,7 @@ final class AcquisitionController {
 
   void _applyAccount(_Result<AccountSnapshot> result) {
     _accountAt = _clock.now();
+    _accountAuthRejected = false;
     if (result.value != null) {
       _snapshot = result.value;
       _accountFailed = false;
@@ -925,6 +1090,7 @@ final class AcquisitionController {
         updatedAt: _clock.now(),
       );
       _accountFailed = false;
+      _accountAuthRejected = true;
     } else {
       _snapshot = null;
       _accountFailed = true;
@@ -938,6 +1104,42 @@ final class AcquisitionController {
     final watch = _pending.find(title);
     if (watch != null) {
       _attach(watch);
+      return;
+    }
+    if (_state case final AcquisitionReady ready
+        when accountOnly && !ready.accountRefreshing) {
+      _emit(ready.refreshing()); // At once, before the history is read.
+    }
+    // After a restart, or without a shared service, the audit store is the
+    // memory of an unresolved earlier attempt (task SRD-208).
+    final AcquisitionAttempt? unresolved;
+    try {
+      unresolved = await _unresolvedAttempt();
+    } on Object {
+      // Unreadable history: never offer a spend on a guess.
+      if (!_disposed) {
+        _emit(
+          const AcquisitionFailed(
+            MappedFailure(
+              reason: AcquisitionFailureReason.unknown,
+              message: AcquisitionStrings.generic,
+              retryable: true,
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    if (_disposed) return;
+    if (unresolved != null) {
+      _attach(
+        _pending.find(title) ??
+            _pending.watch(
+              title,
+              attemptId: unresolved.id,
+              bookTitle: unresolved.title,
+            ),
+      );
       return;
     }
     final generation = ++_generation;
@@ -963,7 +1165,8 @@ final class AcquisitionController {
 
     if (needDetails) {
       _emit(const AcquisitionLoading());
-    } else if (_state case final AcquisitionReady ready) {
+    } else if (_state case final AcquisitionReady ready
+        when !ready.accountRefreshing) {
       _emit(ready.refreshing());
     }
 
@@ -995,6 +1198,8 @@ final class AcquisitionController {
         _emit(
           failure.notFound
               ? const AcquisitionNotFound()
+              : failure.reason == AcquisitionFailureReason.signInRequired
+              ? AcquisitionSignInRequired(pluginName: title.pluginName)
               : AcquisitionFailed(failure),
         );
         return;
@@ -1003,6 +1208,29 @@ final class AcquisitionController {
       _detailsAt = _clock.now();
     }
     _emit(_compose());
+  }
+
+  /// Reads this title's attempts (newest first). Sets
+  /// [_mayHaveBeenCharged] when an `unknown` or `unverified` attempt came
+  /// after the last `completed` one (the spend may have happened; the next
+  /// sheet warns). Returns the newest attempt when it is still `pending`: no
+  /// spend is offered for it, it is checked instead.
+  Future<AcquisitionAttempt?> _unresolvedAttempt() async {
+    final rows = await _audit.list(
+      pluginId: title.pluginId,
+      sourceId: title.sourceId,
+    );
+    for (final row in rows) {
+      if (row.outcome == AcquisitionOutcome.completed) break;
+      if (row.outcome == AcquisitionOutcome.unknown ||
+          row.outcome == AcquisitionOutcome.unverified) {
+        _mayHaveBeenCharged = true;
+      }
+    }
+    final newest = rows.isEmpty ? null : rows.first;
+    return newest != null && newest.outcome == AcquisitionOutcome.pending
+        ? newest
+        : null;
   }
 
   AcquisitionReady _compose() {

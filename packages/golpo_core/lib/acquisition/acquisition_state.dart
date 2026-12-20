@@ -29,6 +29,10 @@ abstract final class AcquisitionStrings {
   static const uncertain = 'We could not confirm whether this went through';
   static const unverified = 'The store did not confirm this title';
 
+  /// Sign-in hand-off (task SRD-208).
+  static const signIn = 'Sign in';
+  static const signInFailed = 'Sign-in did not finish. Try again.';
+
   /// Pending acquisitions (task SRD-207).
   static const stillWaiting = 'Still waiting';
   static const checkAgain = 'Check again';
@@ -539,4 +543,35 @@ final class AcquisitionUncertain extends AcquisitionState {
   String get message => AcquisitionStrings.uncertain;
   @override
   bool get canRetry => !checking;
+}
+
+/// The plugin account needs sign-in and there are no details to show behind
+/// it (details, or a check of a pending acquisition, rejected with
+/// `auth-required`). With details at hand the same situation is an
+/// [AcquisitionReady] whose action is `SignInAction` (task SRD-208); either
+/// way the screen offers [AcquisitionStrings.signIn] and
+/// `AcquisitionController.startSignIn`.
+final class AcquisitionSignInRequired extends AcquisitionState {
+  const AcquisitionSignInRequired({
+    required this.pluginName,
+    this.pendingBehind = false,
+    this.notice,
+  });
+
+  final String pluginName;
+
+  /// A pending acquisition of this title keeps being tracked behind this
+  /// state; after sign-in it shows again and nothing is spent.
+  final bool pendingBehind;
+
+  /// A transient line, for example after a sign-in that did not finish.
+  final String? notice;
+
+  @override
+  String get name => 'sign-in-required';
+  @override
+  String get message =>
+      notice ?? AcquisitionStrings.signInToContinue(pluginName);
+  @override
+  String get actionLabel => AcquisitionStrings.signIn;
 }

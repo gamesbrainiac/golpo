@@ -100,6 +100,13 @@ final class _World {
         const AcquireAccepted(pending: false),
       ),
       entitlement: FakeEntitlementPort.answering(const EntitlementVerified()),
+      pending: PendingAcquisitions(
+        entitlement: FakeEntitlementPort.answering(const EntitlementVerified()),
+        connectivity: connectivity,
+        clock: clock,
+        audit: store,
+      ),
+      signIn: FakeSignInPort(),
       newToken: () {
         final t = 'token-${++_tokenCount}';
         tokens.add(t);
@@ -936,6 +943,7 @@ void main() {
       'retry': (w) => w.controller.retry(),
       'refreshAccount': (w) => w.controller.refreshAccount(),
       'checkAgain': (w) => w.controller.checkAgain(),
+      'startSignIn': (w) => w.controller.startSignIn(),
       'tap': (w) => w.controller.tapPrimaryAction(),
       'cancel': (w) => w.controller.cancelConfirmation(),
       'wait61': (w) async => w.clock.advance(_s * 61),
@@ -1004,6 +1012,7 @@ void main() {
         'load',
         'retry',
         'checkAgain',
+        'startSignIn',
         'refreshAccount',
         'tapPrimaryAction',
         'cancelConfirmation',
@@ -1075,7 +1084,8 @@ void main() {
         'newToken',
         'searchBadge',
         '_authority',
-        'pending',
+        '_pending',
+        '_signIn',
       });
       for (final p in params) {
         expect(_suspicious.hasMatch(p), isFalse, reason: p);

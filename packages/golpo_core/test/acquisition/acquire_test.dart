@@ -96,6 +96,13 @@ final class _World {
       audit: _DelegatingStore(this),
       acquirer: port,
       entitlement: entitlement,
+      pending: PendingAcquisitions(
+        entitlement: entitlement,
+        connectivity: connectivity,
+        clock: clock,
+        audit: _DelegatingStore(this),
+      ),
+      signIn: FakeSignInPort(),
       newToken: () => 'token-${++_tokens}',
     );
     addTearDown(c.dispose);

@@ -1,6 +1,6 @@
 /// Step definitions for the `book-acquisition` domain features. A step that
 /// still calls `_pending` throws until the task named by its scenario's `@wip`
-/// tag (SRD-208, SRD-214 and SRD-334) implements it. The fake account plugins are the declarative
+/// tag (SRD-214 and SRD-334) implements it. The fake account plugins are the declarative
 /// fixtures in `test/fixtures/fake_plugins` (see its README).
 library;
 
@@ -25,6 +25,7 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
   _registerAuditSteps(registry);
   _registerCostSteps(registry);
   _registerAcquireSteps(registry);
+  _registerSignInSteps(registry);
   registry
     ..define(
       'a confirmed acquire call fails without an answer the host records an unknown',
@@ -49,10 +50,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('no download is enqueued'),
     )
     ..define(
-      'no error dialog is shown',
-      (ctx, args) => _pending('no error dialog is shown'),
-    )
-    ..define(
       'no spend confirmation is offered again',
       (ctx, args) => _pending('no spend confirmation is offered again'),
     )
@@ -63,26 +60,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
     ..define(
       'the Downloads list shows {string} as {string}',
       (ctx, args) => _pending('the Downloads list shows {string} as {string}'),
-    )
-    ..define(
-      'the account of {string} stays signed out',
-      (ctx, args) => _pending('the account of {string} stays signed out'),
-    )
-    ..define(
-      'the acquisition audit log records no completed spend for {string}',
-      (ctx, args) => _pending(
-        'the acquisition audit log records no completed spend for {string}',
-      ),
-    )
-    ..define(
-      'the action {string} is available',
-      (ctx, args) => _pending('the action {string} is available'),
-    )
-    ..define(
-      'the details of {string} from {string} are shown with a refreshed balance',
-      (ctx, args) => _pending(
-        'the details of {string} from {string} are shown with a refreshed balance',
-      ),
     )
     ..define(
       'the download of {string} is enqueued',
@@ -105,22 +82,8 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the plugin {string} receives no acquire call until the user taps the action again',
-      (ctx, args) => _pending(
-        'the plugin {string} receives no acquire call until the user taps the action again',
-      ),
-    )
-    ..define(
-      'the user cancels the sign-in of {string}',
-      (ctx, args) => _pending('the user cancels the sign-in of {string}'),
-    )
-    ..define(
       'the user leaves the details screen',
       (ctx, args) => _pending('the user leaves the details screen'),
-    )
-    ..define(
-      'the user signs in to {string} successfully',
-      (ctx, args) => _pending('the user signs in to {string} successfully'),
     );
 }
 
@@ -370,6 +333,12 @@ final class _CostWorld {
   final acquireAnswers = <String, AcquireAnswer>{};
   final downloadAnswers = <String, EntitlementAnswer>{};
 
+  /// How the next sign-in of a plugin ends (default: success), and the
+  /// plugins signed in so far.
+  final signInResults = <String, SignInResult>{};
+  final signedIn = <String>{};
+  FakeSignInPort? signInPort;
+
   /// The balance an account refresh reports once `acquire` was called.
   final balanceAfter = <String, int>{};
 
@@ -425,6 +394,19 @@ final class _CostWorld {
       events.add('getDownload:${t.sourceId}');
       return downloadAnswers[plugin] ?? _fixtureDownload(plugin);
     });
+    final connectivity = _StepConnectivity(ctx);
+    final signIn = signInPort = FakeSignInPort((_) async {
+      final result = signInResults[plugin] ?? const SignInSucceeded();
+      if (result is SignInSucceeded) signedIn.add(plugin);
+      return result;
+    });
+    final pending = PendingAcquisitions(
+      entitlement: entitlement,
+      connectivity: connectivity,
+      clock: clock,
+      audit: (await _AuditWorld.of(ctx)).store,
+    );
+    addTearDown(pending.dispose);
     final built = AcquisitionController(
       title: PluginTitle(
         pluginId: pluginId,
@@ -440,11 +422,13 @@ final class _CostWorld {
       library: FakeLibraryLookup({
         if (inLibrary(title, plugin)) (fixture?['id'] as String?) ?? title,
       }),
-      connectivity: _StepConnectivity(ctx),
+      connectivity: connectivity,
       clock: clock,
       audit: (await _AuditWorld.of(ctx)).store,
       acquirer: acquirer,
       entitlement: entitlement,
+      pending: pending,
+      signIn: signIn,
       searchBadge: badge(title),
     );
     addTearDown(built.dispose);
@@ -505,7 +489,16 @@ final class _CostWorld {
   AcquisitionAccount account(String title, String plugin) {
     final a = _fixture(plugin)['account'] as Map<String, Object?>?;
     if (a == null) return const AcquisitionAccount.none();
-    if (a['signedIn'] != true) return const AcquisitionAccount.signedOut();
+    if (a['signedIn'] != true) {
+      if (!signedIn.contains(plugin)) {
+        return const AcquisitionAccount.signedOut();
+      }
+      // Signed in from the screen: the account the fixture has afterwards.
+      final after = (a['afterSignIn'] as Map<String, Object?>?) ?? const {};
+      return AcquisitionAccount.signedIn(
+        balance: balances[plugin] ?? after['balance'] as int?,
+      );
+    }
     final f = _fixtureDetails(title, plugin);
     final acquired = acquirePort?.calls.isNotEmpty ?? false;
     return AcquisitionAccount.signedIn(
@@ -1178,4 +1171,94 @@ void _registerAcquireSteps(StepRegistry registry) {
       // Nothing from the search badge reached an ownership check.
       expect(world.entitlementPort!.calls, isEmpty);
     });
+}
+
+/// The sign-in hand-off (task SRD-208): the real controller's `startSignIn`
+/// over a fake sign-in port, and what the screen state shows afterwards.
+void _registerSignInSteps(StepRegistry registry) {
+  registry
+    ..define('the user signs in to {string} successfully', (ctx, args) async {
+      final world = _CostWorld.of(ctx);
+      world.signInResults[args.single! as String] = const SignInSucceeded();
+      await world.opened.startSignIn();
+      expect(world.signInPort!.calls, 1);
+    })
+    ..define('the user cancels the sign-in of {string}', (ctx, args) async {
+      final world = _CostWorld.of(ctx);
+      world.signInResults[args.single! as String] = const SignInCancelled();
+      await world.opened.startSignIn();
+      expect(world.signInPort!.calls, 1);
+    })
+    ..define('the account of {string} stays signed out', (ctx, args) {
+      final world = _CostWorld.of(ctx);
+      expect(world.opened.title.pluginName, args.single);
+      expect(world.signedIn, isNot(contains(args.single)));
+      final state = world.opened.state;
+      if (state is AcquisitionReady) {
+        expect(state.account.signedIn, isFalse);
+      } else {
+        expect(state, isA<AcquisitionSignInRequired>());
+      }
+    })
+    ..define('the action {string} is available', (ctx, args) {
+      final state = _CostWorld.of(ctx).opened.state;
+      expect(
+        state is AcquisitionReady
+            ? state.decision.action.label
+            : state.actionLabel,
+        args.single,
+      );
+    })
+    ..define('no error dialog is shown', (ctx, args) {
+      // The screen shows an error dialog only for the failure states.
+      final state = _CostWorld.of(ctx).opened.state;
+      expect(
+        state,
+        isNot(anyOf(isA<AcquisitionFailed>(), isA<AcquisitionRefused>())),
+      );
+      expect(state.message, anyOf(isNull, contains('Sign in')));
+    })
+    ..define(
+      'the details of {string} from {string} are shown with a refreshed balance',
+      (ctx, args) {
+        final world = _CostWorld.of(ctx);
+        expect(world.opened.header.title, args[0]);
+        expect(world.opened.title.pluginName, args[1]);
+        final ready = world.ready;
+        expect(ready.details.title ?? args[0], args[0]);
+        expect(ready.account.signedIn, isTrue);
+        expect(ready.balanceLabel, isNotNull);
+        expect(ready.balanceLabel, isNot(AcquisitionStrings.balanceUnknown));
+        // Details and account were asked again after the sign-in.
+        expect(world.detailsCalls, greaterThanOrEqualTo(2));
+        expect(world.accountPort!.calls, greaterThanOrEqualTo(2));
+      },
+    )
+    ..define(
+      'the plugin {string} receives no acquire call until the user taps the action again',
+      (ctx, args) async {
+        final world = _CostWorld.of(ctx);
+        final plugin = args.single! as String;
+        expect(world.acquireCallsTo(plugin), 0);
+        // Nothing is confirmed or in flight: only a new tap and a new
+        // confirmation reach the plugin.
+        expect(world.opened.state, isA<AcquisitionReady>());
+        await world.tap(world.ready.decision.action.label);
+        expect(world.acquireCallsTo(plugin), 0);
+        await world.confirmAndAcquire();
+        expect(world.acquireCallsTo(plugin), 1);
+      },
+    )
+    ..define(
+      'the acquisition audit log records no completed spend for {string}',
+      (ctx, args) async {
+        final attempts = await (await _AuditWorld.of(ctx)).store.list();
+        expect([
+          for (final a in attempts)
+            if (a.title == args.single &&
+                a.outcome == AcquisitionOutcome.completed)
+              a,
+        ], isEmpty);
+      },
+    );
 }

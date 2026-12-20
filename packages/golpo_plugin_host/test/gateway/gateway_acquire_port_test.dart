@@ -138,6 +138,13 @@ final class _Screen {
       audit: store,
       acquirer: this.port,
       entitlement: this.port,
+      pending: PendingAcquisitions(
+        entitlement: this.port,
+        connectivity: FakeConnectivity(),
+        clock: clock,
+        audit: store,
+      ),
+      signIn: FakeSignInPort(),
       newToken: () {
         final t = 'TokenForSpend${++_tokens}'.padRight(22, 'x');
         tokens.add(t);
