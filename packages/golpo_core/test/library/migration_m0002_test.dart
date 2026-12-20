@@ -21,7 +21,7 @@ void main() {
   });
 
   test(
-    'v1 fixture migrates to v4 keeping data and matching a new v4',
+    'v1 fixture migrates to v5 keeping data and matching a new v5',
     () async {
       File(v1FixturePath).copySync(path);
       expect(userVersionOf(path), 1);
@@ -33,9 +33,9 @@ void main() {
       final opened = outcome as LibraryOpened;
       expect(
         (opened.fromVersion, opened.toVersion, opened.migrated),
-        (1, 4, true),
+        (1, 5, true),
       );
-      expect(userVersionOf(path), 4);
+      expect(userVersionOf(path), 5);
       expect(hashOf(LibraryDbFiles.backup(path)), before);
 
       final fresh = '${dir.path}/fresh.sqlite';

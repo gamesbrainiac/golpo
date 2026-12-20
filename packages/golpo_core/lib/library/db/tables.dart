@@ -278,3 +278,165 @@ class AcquisitionAttempts extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+/// A companion text (EPUB, MOBI or TXT) stored by Golpo (schema v5,
+/// add-companion-texts D1). [bookId] is the audiobook it is linked to; null
+/// means an unlinked text that keeps its own lifetime. At most one text per
+/// book: [bookId] is unique (SQLite allows many NULLs). Deleting the book
+/// unlinks the text instead of deleting the row, so the file can be kept
+/// (design D12; "also delete its text" is an explicit service operation).
+@DataClassName('CompanionTextRow')
+class CompanionTexts extends Table {
+  /// UUID; names the text's directory under the storage root.
+  TextColumn get id => text()();
+
+  /// The linked audiobook; null for an unlinked text.
+  TextColumn get bookId => text().nullable().unique().references(
+    Items,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  /// `epub`, `mobi` or `txt`.
+  TextColumn get format => text().check(
+    const CustomExpression<bool>("\"format\" IN ('epub', 'mobi', 'txt')"),
+  )();
+
+  /// Display title.
+  TextColumn get title => text()();
+
+  /// Authors, display text.
+  TextColumn get authors => text().withDefault(const Constant(''))();
+
+  /// BCP 47 language tag; null when unknown.
+  TextColumn get language => text().nullable()();
+
+  /// `device` (picked file) or `plugin` (downloaded through a plugin).
+  TextColumn get sourceKind => text().check(
+    const CustomExpression<bool>("\"source_kind\" IN ('device', 'plugin')"),
+  )();
+
+  /// The plugin that supplied the text; null for `device`.
+  TextColumn get pluginId => text().nullable()();
+
+  /// The text's id at the plugin; null for `device`.
+  TextColumn get pluginItemId => text().nullable()();
+
+  /// Size of the stored original in bytes.
+  IntColumn get size =>
+      integer().check(const CustomExpression<bool>('"size" >= 0'))();
+
+  /// SHA-256 of the stored original, lower-case hex.
+  TextColumn get sha256 => text()();
+
+  /// Version of the converter that wrote the cache; a bump rebuilds it.
+  IntColumn get convertedVersion => integer()();
+
+  /// Per-book opt-in to a whole-book proportional estimate for a one-file
+  /// audiobook without chapters (design D16).
+  BoolColumn get wholeBookEstimate =>
+      boolean().withDefault(const Constant(false))();
+
+  /// When the text entered Golpo.
+  DateTimeColumn get importedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Which text chapter plays with which audio chapter (design D1, D8).
+/// Rows go with the book.
+@DataClassName('TextChapterMatchRow')
+class TextChapterMatches extends Table {
+  /// The audiobook.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// Zero-based audio chapter index.
+  IntColumn get audioChapterIndex => integer().check(
+    const CustomExpression<bool>('"audio_chapter_index" >= 0'),
+  )();
+
+  /// Zero-based text chapter index; null when the chapter has no text.
+  IntColumn get textChapterIndex => integer().nullable().check(
+    const CustomExpression<bool>(
+      '"text_chapter_index" IS NULL OR "text_chapter_index" >= 0',
+    ),
+  )();
+
+  /// `auto` (matcher) or `manual` (the user's choice).
+  TextColumn get origin => text().check(
+    const CustomExpression<bool>("\"origin\" IN ('auto', 'manual')"),
+  )();
+
+  /// Match confidence from 0 to 1.
+  RealColumn get confidence => real().check(
+    const CustomExpression<bool>('"confidence" BETWEEN 0 AND 1'),
+  )();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId, audioChapterIndex};
+}
+
+/// Where the user stopped reading, one row per book. Rows go with the book.
+@DataClassName('TextReadingPositionRow')
+class TextReadingPositions extends Table {
+  /// The audiobook.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// Zero-based text chapter.
+  IntColumn get textChapter =>
+      integer().check(const CustomExpression<bool>('"text_chapter" >= 0'))();
+
+  /// Zero-based block within the chapter.
+  IntColumn get blockIndex =>
+      integer().check(const CustomExpression<bool>('"block_index" >= 0'))();
+
+  /// Character offset within the block.
+  IntColumn get charOffset => integer()
+      .withDefault(const Constant(0))
+      .check(const CustomExpression<bool>('"char_offset" >= 0'))();
+
+  /// When the position was saved.
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId};
+}
+
+/// User corrections of the estimated in-chapter position (design D16). One
+/// row ties an audio time inside a chapter to a word of the text. Rows go
+/// with the book. [audioChapterId] is plain text (the chapter's id), not a
+/// reference, because chapter rows are rebuilt when a book is rescanned.
+@DataClassName('TextCorrectionPointRow')
+@TableIndex(
+  name: 'text_correction_points_chapter',
+  columns: {#bookId, #audioChapterId},
+)
+class TextCorrectionPoints extends Table {
+  /// The audiobook.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// The audio chapter's id.
+  TextColumn get audioChapterId => text()();
+
+  /// Audio position inside the chapter, in milliseconds.
+  IntColumn get audioMs =>
+      integer().check(const CustomExpression<bool>('"audio_ms" >= 0'))();
+
+  /// Zero-based text block holding the word.
+  IntColumn get textBlock =>
+      integer().check(const CustomExpression<bool>('"text_block" >= 0'))();
+
+  /// Word offset inside the chapter.
+  IntColumn get wordOffset =>
+      integer().check(const CustomExpression<bool>('"word_offset" >= 0'))();
+
+  /// When the correction was made.
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId, audioChapterId, audioMs};
+}

@@ -27,7 +27,7 @@ void main() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
-  test('v3 migrates to v4 keeping all data and matching a new v4', () async {
+  test('v3 migrates to v5 keeping all data and matching a new v5', () async {
     File(v1FixturePath).copySync(path);
     final v3 = await testRunner(
       migrations: LibraryMigrations(
@@ -73,9 +73,9 @@ void main() {
     final opened = outcome as LibraryOpened;
     expect(
       (opened.fromVersion, opened.toVersion, opened.migrated),
-      (3, 4, true),
+      (3, 5, true),
     );
-    expect(userVersionOf(path), 4);
+    expect(userVersionOf(path), 5);
 
     final db = sqlite3.open(path);
     try {

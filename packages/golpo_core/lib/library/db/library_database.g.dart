@@ -3730,6 +3730,2094 @@ class AcquisitionAttemptsCompanion
   }
 }
 
+class $CompanionTextsTable extends CompanionTexts
+    with TableInfo<$CompanionTextsTable, CompanionTextRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CompanionTextsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'UNIQUE REFERENCES items (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _formatMeta = const VerificationMeta('format');
+  @override
+  late final GeneratedColumn<String> format = GeneratedColumn<String>(
+    'format',
+    aliasedName,
+    false,
+    check: () =>
+        const CustomExpression<bool>("\"format\" IN ('epub', 'mobi', 'txt')"),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _authorsMeta = const VerificationMeta(
+    'authors',
+  );
+  @override
+  late final GeneratedColumn<String> authors = GeneratedColumn<String>(
+    'authors',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceKindMeta = const VerificationMeta(
+    'sourceKind',
+  );
+  @override
+  late final GeneratedColumn<String> sourceKind = GeneratedColumn<String>(
+    'source_kind',
+    aliasedName,
+    false,
+    check: () =>
+        const CustomExpression<bool>("\"source_kind\" IN ('device', 'plugin')"),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pluginIdMeta = const VerificationMeta(
+    'pluginId',
+  );
+  @override
+  late final GeneratedColumn<String> pluginId = GeneratedColumn<String>(
+    'plugin_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pluginItemIdMeta = const VerificationMeta(
+    'pluginItemId',
+  );
+  @override
+  late final GeneratedColumn<String> pluginItemId = GeneratedColumn<String>(
+    'plugin_item_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+    'size',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"size" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _convertedVersionMeta = const VerificationMeta(
+    'convertedVersion',
+  );
+  @override
+  late final GeneratedColumn<int> convertedVersion = GeneratedColumn<int>(
+    'converted_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wholeBookEstimateMeta = const VerificationMeta(
+    'wholeBookEstimate',
+  );
+  @override
+  late final GeneratedColumn<bool> wholeBookEstimate = GeneratedColumn<bool>(
+    'whole_book_estimate',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("whole_book_estimate" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _importedAtMeta = const VerificationMeta(
+    'importedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> importedAt = GeneratedColumn<DateTime>(
+    'imported_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    bookId,
+    format,
+    title,
+    authors,
+    language,
+    sourceKind,
+    pluginId,
+    pluginItemId,
+    size,
+    sha256,
+    convertedVersion,
+    wholeBookEstimate,
+    importedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'companion_texts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CompanionTextRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    }
+    if (data.containsKey('format')) {
+      context.handle(
+        _formatMeta,
+        format.isAcceptableOrUnknown(data['format']!, _formatMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_formatMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('authors')) {
+      context.handle(
+        _authorsMeta,
+        authors.isAcceptableOrUnknown(data['authors']!, _authorsMeta),
+      );
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    }
+    if (data.containsKey('source_kind')) {
+      context.handle(
+        _sourceKindMeta,
+        sourceKind.isAcceptableOrUnknown(data['source_kind']!, _sourceKindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceKindMeta);
+    }
+    if (data.containsKey('plugin_id')) {
+      context.handle(
+        _pluginIdMeta,
+        pluginId.isAcceptableOrUnknown(data['plugin_id']!, _pluginIdMeta),
+      );
+    }
+    if (data.containsKey('plugin_item_id')) {
+      context.handle(
+        _pluginItemIdMeta,
+        pluginItemId.isAcceptableOrUnknown(
+          data['plugin_item_id']!,
+          _pluginItemIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('size')) {
+      context.handle(
+        _sizeMeta,
+        size.isAcceptableOrUnknown(data['size']!, _sizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('converted_version')) {
+      context.handle(
+        _convertedVersionMeta,
+        convertedVersion.isAcceptableOrUnknown(
+          data['converted_version']!,
+          _convertedVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_convertedVersionMeta);
+    }
+    if (data.containsKey('whole_book_estimate')) {
+      context.handle(
+        _wholeBookEstimateMeta,
+        wholeBookEstimate.isAcceptableOrUnknown(
+          data['whole_book_estimate']!,
+          _wholeBookEstimateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('imported_at')) {
+      context.handle(
+        _importedAtMeta,
+        importedAt.isAcceptableOrUnknown(data['imported_at']!, _importedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_importedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CompanionTextRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CompanionTextRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      ),
+      format: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}format'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      authors: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}authors'],
+      )!,
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
+      sourceKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_kind'],
+      )!,
+      pluginId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plugin_id'],
+      ),
+      pluginItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plugin_item_id'],
+      ),
+      size: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      convertedVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}converted_version'],
+      )!,
+      wholeBookEstimate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}whole_book_estimate'],
+      )!,
+      importedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}imported_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CompanionTextsTable createAlias(String alias) {
+    return $CompanionTextsTable(attachedDatabase, alias);
+  }
+}
+
+class CompanionTextRow extends DataClass
+    implements Insertable<CompanionTextRow> {
+  /// UUID; names the text's directory under the storage root.
+  final String id;
+
+  /// The linked audiobook; null for an unlinked text.
+  final String? bookId;
+
+  /// `epub`, `mobi` or `txt`.
+  final String format;
+
+  /// Display title.
+  final String title;
+
+  /// Authors, display text.
+  final String authors;
+
+  /// BCP 47 language tag; null when unknown.
+  final String? language;
+
+  /// `device` (picked file) or `plugin` (downloaded through a plugin).
+  final String sourceKind;
+
+  /// The plugin that supplied the text; null for `device`.
+  final String? pluginId;
+
+  /// The text's id at the plugin; null for `device`.
+  final String? pluginItemId;
+
+  /// Size of the stored original in bytes.
+  final int size;
+
+  /// SHA-256 of the stored original, lower-case hex.
+  final String sha256;
+
+  /// Version of the converter that wrote the cache; a bump rebuilds it.
+  final int convertedVersion;
+
+  /// Per-book opt-in to a whole-book proportional estimate for a one-file
+  /// audiobook without chapters (design D16).
+  final bool wholeBookEstimate;
+
+  /// When the text entered Golpo.
+  final DateTime importedAt;
+  const CompanionTextRow({
+    required this.id,
+    this.bookId,
+    required this.format,
+    required this.title,
+    required this.authors,
+    this.language,
+    required this.sourceKind,
+    this.pluginId,
+    this.pluginItemId,
+    required this.size,
+    required this.sha256,
+    required this.convertedVersion,
+    required this.wholeBookEstimate,
+    required this.importedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || bookId != null) {
+      map['book_id'] = Variable<String>(bookId);
+    }
+    map['format'] = Variable<String>(format);
+    map['title'] = Variable<String>(title);
+    map['authors'] = Variable<String>(authors);
+    if (!nullToAbsent || language != null) {
+      map['language'] = Variable<String>(language);
+    }
+    map['source_kind'] = Variable<String>(sourceKind);
+    if (!nullToAbsent || pluginId != null) {
+      map['plugin_id'] = Variable<String>(pluginId);
+    }
+    if (!nullToAbsent || pluginItemId != null) {
+      map['plugin_item_id'] = Variable<String>(pluginItemId);
+    }
+    map['size'] = Variable<int>(size);
+    map['sha256'] = Variable<String>(sha256);
+    map['converted_version'] = Variable<int>(convertedVersion);
+    map['whole_book_estimate'] = Variable<bool>(wholeBookEstimate);
+    map['imported_at'] = Variable<DateTime>(importedAt);
+    return map;
+  }
+
+  CompanionTextsCompanion toCompanion(bool nullToAbsent) {
+    return CompanionTextsCompanion(
+      id: Value(id),
+      bookId: bookId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bookId),
+      format: Value(format),
+      title: Value(title),
+      authors: Value(authors),
+      language: language == null && nullToAbsent
+          ? const Value.absent()
+          : Value(language),
+      sourceKind: Value(sourceKind),
+      pluginId: pluginId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pluginId),
+      pluginItemId: pluginItemId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pluginItemId),
+      size: Value(size),
+      sha256: Value(sha256),
+      convertedVersion: Value(convertedVersion),
+      wholeBookEstimate: Value(wholeBookEstimate),
+      importedAt: Value(importedAt),
+    );
+  }
+
+  factory CompanionTextRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CompanionTextRow(
+      id: serializer.fromJson<String>(json['id']),
+      bookId: serializer.fromJson<String?>(json['bookId']),
+      format: serializer.fromJson<String>(json['format']),
+      title: serializer.fromJson<String>(json['title']),
+      authors: serializer.fromJson<String>(json['authors']),
+      language: serializer.fromJson<String?>(json['language']),
+      sourceKind: serializer.fromJson<String>(json['sourceKind']),
+      pluginId: serializer.fromJson<String?>(json['pluginId']),
+      pluginItemId: serializer.fromJson<String?>(json['pluginItemId']),
+      size: serializer.fromJson<int>(json['size']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      convertedVersion: serializer.fromJson<int>(json['convertedVersion']),
+      wholeBookEstimate: serializer.fromJson<bool>(json['wholeBookEstimate']),
+      importedAt: serializer.fromJson<DateTime>(json['importedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'bookId': serializer.toJson<String?>(bookId),
+      'format': serializer.toJson<String>(format),
+      'title': serializer.toJson<String>(title),
+      'authors': serializer.toJson<String>(authors),
+      'language': serializer.toJson<String?>(language),
+      'sourceKind': serializer.toJson<String>(sourceKind),
+      'pluginId': serializer.toJson<String?>(pluginId),
+      'pluginItemId': serializer.toJson<String?>(pluginItemId),
+      'size': serializer.toJson<int>(size),
+      'sha256': serializer.toJson<String>(sha256),
+      'convertedVersion': serializer.toJson<int>(convertedVersion),
+      'wholeBookEstimate': serializer.toJson<bool>(wholeBookEstimate),
+      'importedAt': serializer.toJson<DateTime>(importedAt),
+    };
+  }
+
+  CompanionTextRow copyWith({
+    String? id,
+    Value<String?> bookId = const Value.absent(),
+    String? format,
+    String? title,
+    String? authors,
+    Value<String?> language = const Value.absent(),
+    String? sourceKind,
+    Value<String?> pluginId = const Value.absent(),
+    Value<String?> pluginItemId = const Value.absent(),
+    int? size,
+    String? sha256,
+    int? convertedVersion,
+    bool? wholeBookEstimate,
+    DateTime? importedAt,
+  }) => CompanionTextRow(
+    id: id ?? this.id,
+    bookId: bookId.present ? bookId.value : this.bookId,
+    format: format ?? this.format,
+    title: title ?? this.title,
+    authors: authors ?? this.authors,
+    language: language.present ? language.value : this.language,
+    sourceKind: sourceKind ?? this.sourceKind,
+    pluginId: pluginId.present ? pluginId.value : this.pluginId,
+    pluginItemId: pluginItemId.present ? pluginItemId.value : this.pluginItemId,
+    size: size ?? this.size,
+    sha256: sha256 ?? this.sha256,
+    convertedVersion: convertedVersion ?? this.convertedVersion,
+    wholeBookEstimate: wholeBookEstimate ?? this.wholeBookEstimate,
+    importedAt: importedAt ?? this.importedAt,
+  );
+  CompanionTextRow copyWithCompanion(CompanionTextsCompanion data) {
+    return CompanionTextRow(
+      id: data.id.present ? data.id.value : this.id,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      format: data.format.present ? data.format.value : this.format,
+      title: data.title.present ? data.title.value : this.title,
+      authors: data.authors.present ? data.authors.value : this.authors,
+      language: data.language.present ? data.language.value : this.language,
+      sourceKind: data.sourceKind.present
+          ? data.sourceKind.value
+          : this.sourceKind,
+      pluginId: data.pluginId.present ? data.pluginId.value : this.pluginId,
+      pluginItemId: data.pluginItemId.present
+          ? data.pluginItemId.value
+          : this.pluginItemId,
+      size: data.size.present ? data.size.value : this.size,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      convertedVersion: data.convertedVersion.present
+          ? data.convertedVersion.value
+          : this.convertedVersion,
+      wholeBookEstimate: data.wholeBookEstimate.present
+          ? data.wholeBookEstimate.value
+          : this.wholeBookEstimate,
+      importedAt: data.importedAt.present
+          ? data.importedAt.value
+          : this.importedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CompanionTextRow(')
+          ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
+          ..write('format: $format, ')
+          ..write('title: $title, ')
+          ..write('authors: $authors, ')
+          ..write('language: $language, ')
+          ..write('sourceKind: $sourceKind, ')
+          ..write('pluginId: $pluginId, ')
+          ..write('pluginItemId: $pluginItemId, ')
+          ..write('size: $size, ')
+          ..write('sha256: $sha256, ')
+          ..write('convertedVersion: $convertedVersion, ')
+          ..write('wholeBookEstimate: $wholeBookEstimate, ')
+          ..write('importedAt: $importedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    bookId,
+    format,
+    title,
+    authors,
+    language,
+    sourceKind,
+    pluginId,
+    pluginItemId,
+    size,
+    sha256,
+    convertedVersion,
+    wholeBookEstimate,
+    importedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CompanionTextRow &&
+          other.id == this.id &&
+          other.bookId == this.bookId &&
+          other.format == this.format &&
+          other.title == this.title &&
+          other.authors == this.authors &&
+          other.language == this.language &&
+          other.sourceKind == this.sourceKind &&
+          other.pluginId == this.pluginId &&
+          other.pluginItemId == this.pluginItemId &&
+          other.size == this.size &&
+          other.sha256 == this.sha256 &&
+          other.convertedVersion == this.convertedVersion &&
+          other.wholeBookEstimate == this.wholeBookEstimate &&
+          other.importedAt == this.importedAt);
+}
+
+class CompanionTextsCompanion extends UpdateCompanion<CompanionTextRow> {
+  final Value<String> id;
+  final Value<String?> bookId;
+  final Value<String> format;
+  final Value<String> title;
+  final Value<String> authors;
+  final Value<String?> language;
+  final Value<String> sourceKind;
+  final Value<String?> pluginId;
+  final Value<String?> pluginItemId;
+  final Value<int> size;
+  final Value<String> sha256;
+  final Value<int> convertedVersion;
+  final Value<bool> wholeBookEstimate;
+  final Value<DateTime> importedAt;
+  final Value<int> rowid;
+  const CompanionTextsCompanion({
+    this.id = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.format = const Value.absent(),
+    this.title = const Value.absent(),
+    this.authors = const Value.absent(),
+    this.language = const Value.absent(),
+    this.sourceKind = const Value.absent(),
+    this.pluginId = const Value.absent(),
+    this.pluginItemId = const Value.absent(),
+    this.size = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.convertedVersion = const Value.absent(),
+    this.wholeBookEstimate = const Value.absent(),
+    this.importedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CompanionTextsCompanion.insert({
+    required String id,
+    this.bookId = const Value.absent(),
+    required String format,
+    required String title,
+    this.authors = const Value.absent(),
+    this.language = const Value.absent(),
+    required String sourceKind,
+    this.pluginId = const Value.absent(),
+    this.pluginItemId = const Value.absent(),
+    required int size,
+    required String sha256,
+    required int convertedVersion,
+    this.wholeBookEstimate = const Value.absent(),
+    required DateTime importedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       format = Value(format),
+       title = Value(title),
+       sourceKind = Value(sourceKind),
+       size = Value(size),
+       sha256 = Value(sha256),
+       convertedVersion = Value(convertedVersion),
+       importedAt = Value(importedAt);
+  static Insertable<CompanionTextRow> custom({
+    Expression<String>? id,
+    Expression<String>? bookId,
+    Expression<String>? format,
+    Expression<String>? title,
+    Expression<String>? authors,
+    Expression<String>? language,
+    Expression<String>? sourceKind,
+    Expression<String>? pluginId,
+    Expression<String>? pluginItemId,
+    Expression<int>? size,
+    Expression<String>? sha256,
+    Expression<int>? convertedVersion,
+    Expression<bool>? wholeBookEstimate,
+    Expression<DateTime>? importedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bookId != null) 'book_id': bookId,
+      if (format != null) 'format': format,
+      if (title != null) 'title': title,
+      if (authors != null) 'authors': authors,
+      if (language != null) 'language': language,
+      if (sourceKind != null) 'source_kind': sourceKind,
+      if (pluginId != null) 'plugin_id': pluginId,
+      if (pluginItemId != null) 'plugin_item_id': pluginItemId,
+      if (size != null) 'size': size,
+      if (sha256 != null) 'sha256': sha256,
+      if (convertedVersion != null) 'converted_version': convertedVersion,
+      if (wholeBookEstimate != null) 'whole_book_estimate': wholeBookEstimate,
+      if (importedAt != null) 'imported_at': importedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CompanionTextsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? bookId,
+    Value<String>? format,
+    Value<String>? title,
+    Value<String>? authors,
+    Value<String?>? language,
+    Value<String>? sourceKind,
+    Value<String?>? pluginId,
+    Value<String?>? pluginItemId,
+    Value<int>? size,
+    Value<String>? sha256,
+    Value<int>? convertedVersion,
+    Value<bool>? wholeBookEstimate,
+    Value<DateTime>? importedAt,
+    Value<int>? rowid,
+  }) {
+    return CompanionTextsCompanion(
+      id: id ?? this.id,
+      bookId: bookId ?? this.bookId,
+      format: format ?? this.format,
+      title: title ?? this.title,
+      authors: authors ?? this.authors,
+      language: language ?? this.language,
+      sourceKind: sourceKind ?? this.sourceKind,
+      pluginId: pluginId ?? this.pluginId,
+      pluginItemId: pluginItemId ?? this.pluginItemId,
+      size: size ?? this.size,
+      sha256: sha256 ?? this.sha256,
+      convertedVersion: convertedVersion ?? this.convertedVersion,
+      wholeBookEstimate: wholeBookEstimate ?? this.wholeBookEstimate,
+      importedAt: importedAt ?? this.importedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (format.present) {
+      map['format'] = Variable<String>(format.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (authors.present) {
+      map['authors'] = Variable<String>(authors.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    if (sourceKind.present) {
+      map['source_kind'] = Variable<String>(sourceKind.value);
+    }
+    if (pluginId.present) {
+      map['plugin_id'] = Variable<String>(pluginId.value);
+    }
+    if (pluginItemId.present) {
+      map['plugin_item_id'] = Variable<String>(pluginItemId.value);
+    }
+    if (size.present) {
+      map['size'] = Variable<int>(size.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (convertedVersion.present) {
+      map['converted_version'] = Variable<int>(convertedVersion.value);
+    }
+    if (wholeBookEstimate.present) {
+      map['whole_book_estimate'] = Variable<bool>(wholeBookEstimate.value);
+    }
+    if (importedAt.present) {
+      map['imported_at'] = Variable<DateTime>(importedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CompanionTextsCompanion(')
+          ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
+          ..write('format: $format, ')
+          ..write('title: $title, ')
+          ..write('authors: $authors, ')
+          ..write('language: $language, ')
+          ..write('sourceKind: $sourceKind, ')
+          ..write('pluginId: $pluginId, ')
+          ..write('pluginItemId: $pluginItemId, ')
+          ..write('size: $size, ')
+          ..write('sha256: $sha256, ')
+          ..write('convertedVersion: $convertedVersion, ')
+          ..write('wholeBookEstimate: $wholeBookEstimate, ')
+          ..write('importedAt: $importedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TextChapterMatchesTable extends TextChapterMatches
+    with TableInfo<$TextChapterMatchesTable, TextChapterMatchRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TextChapterMatchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _audioChapterIndexMeta = const VerificationMeta(
+    'audioChapterIndex',
+  );
+  @override
+  late final GeneratedColumn<int> audioChapterIndex = GeneratedColumn<int>(
+    'audio_chapter_index',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"audio_chapter_index" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _textChapterIndexMeta = const VerificationMeta(
+    'textChapterIndex',
+  );
+  @override
+  late final GeneratedColumn<int> textChapterIndex = GeneratedColumn<int>(
+    'text_chapter_index',
+    aliasedName,
+    true,
+    check: () => const CustomExpression<bool>(
+      '"text_chapter_index" IS NULL OR "text_chapter_index" >= 0',
+    ),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    false,
+    check: () =>
+        const CustomExpression<bool>("\"origin\" IN ('auto', 'manual')"),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _confidenceMeta = const VerificationMeta(
+    'confidence',
+  );
+  @override
+  late final GeneratedColumn<double> confidence = GeneratedColumn<double>(
+    'confidence',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"confidence" BETWEEN 0 AND 1'),
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    audioChapterIndex,
+    textChapterIndex,
+    origin,
+    confidence,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'text_chapter_matches';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TextChapterMatchRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('audio_chapter_index')) {
+      context.handle(
+        _audioChapterIndexMeta,
+        audioChapterIndex.isAcceptableOrUnknown(
+          data['audio_chapter_index']!,
+          _audioChapterIndexMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_audioChapterIndexMeta);
+    }
+    if (data.containsKey('text_chapter_index')) {
+      context.handle(
+        _textChapterIndexMeta,
+        textChapterIndex.isAcceptableOrUnknown(
+          data['text_chapter_index']!,
+          _textChapterIndexMeta,
+        ),
+      );
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_originMeta);
+    }
+    if (data.containsKey('confidence')) {
+      context.handle(
+        _confidenceMeta,
+        confidence.isAcceptableOrUnknown(data['confidence']!, _confidenceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_confidenceMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId, audioChapterIndex};
+  @override
+  TextChapterMatchRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TextChapterMatchRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      audioChapterIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}audio_chapter_index'],
+      )!,
+      textChapterIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}text_chapter_index'],
+      ),
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      )!,
+      confidence: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}confidence'],
+      )!,
+    );
+  }
+
+  @override
+  $TextChapterMatchesTable createAlias(String alias) {
+    return $TextChapterMatchesTable(attachedDatabase, alias);
+  }
+}
+
+class TextChapterMatchRow extends DataClass
+    implements Insertable<TextChapterMatchRow> {
+  /// The audiobook.
+  final String bookId;
+
+  /// Zero-based audio chapter index.
+  final int audioChapterIndex;
+
+  /// Zero-based text chapter index; null when the chapter has no text.
+  final int? textChapterIndex;
+
+  /// `auto` (matcher) or `manual` (the user's choice).
+  final String origin;
+
+  /// Match confidence from 0 to 1.
+  final double confidence;
+  const TextChapterMatchRow({
+    required this.bookId,
+    required this.audioChapterIndex,
+    this.textChapterIndex,
+    required this.origin,
+    required this.confidence,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['audio_chapter_index'] = Variable<int>(audioChapterIndex);
+    if (!nullToAbsent || textChapterIndex != null) {
+      map['text_chapter_index'] = Variable<int>(textChapterIndex);
+    }
+    map['origin'] = Variable<String>(origin);
+    map['confidence'] = Variable<double>(confidence);
+    return map;
+  }
+
+  TextChapterMatchesCompanion toCompanion(bool nullToAbsent) {
+    return TextChapterMatchesCompanion(
+      bookId: Value(bookId),
+      audioChapterIndex: Value(audioChapterIndex),
+      textChapterIndex: textChapterIndex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(textChapterIndex),
+      origin: Value(origin),
+      confidence: Value(confidence),
+    );
+  }
+
+  factory TextChapterMatchRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TextChapterMatchRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      audioChapterIndex: serializer.fromJson<int>(json['audioChapterIndex']),
+      textChapterIndex: serializer.fromJson<int?>(json['textChapterIndex']),
+      origin: serializer.fromJson<String>(json['origin']),
+      confidence: serializer.fromJson<double>(json['confidence']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'audioChapterIndex': serializer.toJson<int>(audioChapterIndex),
+      'textChapterIndex': serializer.toJson<int?>(textChapterIndex),
+      'origin': serializer.toJson<String>(origin),
+      'confidence': serializer.toJson<double>(confidence),
+    };
+  }
+
+  TextChapterMatchRow copyWith({
+    String? bookId,
+    int? audioChapterIndex,
+    Value<int?> textChapterIndex = const Value.absent(),
+    String? origin,
+    double? confidence,
+  }) => TextChapterMatchRow(
+    bookId: bookId ?? this.bookId,
+    audioChapterIndex: audioChapterIndex ?? this.audioChapterIndex,
+    textChapterIndex: textChapterIndex.present
+        ? textChapterIndex.value
+        : this.textChapterIndex,
+    origin: origin ?? this.origin,
+    confidence: confidence ?? this.confidence,
+  );
+  TextChapterMatchRow copyWithCompanion(TextChapterMatchesCompanion data) {
+    return TextChapterMatchRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      audioChapterIndex: data.audioChapterIndex.present
+          ? data.audioChapterIndex.value
+          : this.audioChapterIndex,
+      textChapterIndex: data.textChapterIndex.present
+          ? data.textChapterIndex.value
+          : this.textChapterIndex,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      confidence: data.confidence.present
+          ? data.confidence.value
+          : this.confidence,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TextChapterMatchRow(')
+          ..write('bookId: $bookId, ')
+          ..write('audioChapterIndex: $audioChapterIndex, ')
+          ..write('textChapterIndex: $textChapterIndex, ')
+          ..write('origin: $origin, ')
+          ..write('confidence: $confidence')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    bookId,
+    audioChapterIndex,
+    textChapterIndex,
+    origin,
+    confidence,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextChapterMatchRow &&
+          other.bookId == this.bookId &&
+          other.audioChapterIndex == this.audioChapterIndex &&
+          other.textChapterIndex == this.textChapterIndex &&
+          other.origin == this.origin &&
+          other.confidence == this.confidence);
+}
+
+class TextChapterMatchesCompanion extends UpdateCompanion<TextChapterMatchRow> {
+  final Value<String> bookId;
+  final Value<int> audioChapterIndex;
+  final Value<int?> textChapterIndex;
+  final Value<String> origin;
+  final Value<double> confidence;
+  final Value<int> rowid;
+  const TextChapterMatchesCompanion({
+    this.bookId = const Value.absent(),
+    this.audioChapterIndex = const Value.absent(),
+    this.textChapterIndex = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.confidence = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TextChapterMatchesCompanion.insert({
+    required String bookId,
+    required int audioChapterIndex,
+    this.textChapterIndex = const Value.absent(),
+    required String origin,
+    required double confidence,
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       audioChapterIndex = Value(audioChapterIndex),
+       origin = Value(origin),
+       confidence = Value(confidence);
+  static Insertable<TextChapterMatchRow> custom({
+    Expression<String>? bookId,
+    Expression<int>? audioChapterIndex,
+    Expression<int>? textChapterIndex,
+    Expression<String>? origin,
+    Expression<double>? confidence,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (audioChapterIndex != null) 'audio_chapter_index': audioChapterIndex,
+      if (textChapterIndex != null) 'text_chapter_index': textChapterIndex,
+      if (origin != null) 'origin': origin,
+      if (confidence != null) 'confidence': confidence,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TextChapterMatchesCompanion copyWith({
+    Value<String>? bookId,
+    Value<int>? audioChapterIndex,
+    Value<int?>? textChapterIndex,
+    Value<String>? origin,
+    Value<double>? confidence,
+    Value<int>? rowid,
+  }) {
+    return TextChapterMatchesCompanion(
+      bookId: bookId ?? this.bookId,
+      audioChapterIndex: audioChapterIndex ?? this.audioChapterIndex,
+      textChapterIndex: textChapterIndex ?? this.textChapterIndex,
+      origin: origin ?? this.origin,
+      confidence: confidence ?? this.confidence,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (audioChapterIndex.present) {
+      map['audio_chapter_index'] = Variable<int>(audioChapterIndex.value);
+    }
+    if (textChapterIndex.present) {
+      map['text_chapter_index'] = Variable<int>(textChapterIndex.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (confidence.present) {
+      map['confidence'] = Variable<double>(confidence.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TextChapterMatchesCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('audioChapterIndex: $audioChapterIndex, ')
+          ..write('textChapterIndex: $textChapterIndex, ')
+          ..write('origin: $origin, ')
+          ..write('confidence: $confidence, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TextReadingPositionsTable extends TextReadingPositions
+    with TableInfo<$TextReadingPositionsTable, TextReadingPositionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TextReadingPositionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _textChapterMeta = const VerificationMeta(
+    'textChapter',
+  );
+  @override
+  late final GeneratedColumn<int> textChapter = GeneratedColumn<int>(
+    'text_chapter',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"text_chapter" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _blockIndexMeta = const VerificationMeta(
+    'blockIndex',
+  );
+  @override
+  late final GeneratedColumn<int> blockIndex = GeneratedColumn<int>(
+    'block_index',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"block_index" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _charOffsetMeta = const VerificationMeta(
+    'charOffset',
+  );
+  @override
+  late final GeneratedColumn<int> charOffset = GeneratedColumn<int>(
+    'char_offset',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"char_offset" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    textChapter,
+    blockIndex,
+    charOffset,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'text_reading_positions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TextReadingPositionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('text_chapter')) {
+      context.handle(
+        _textChapterMeta,
+        textChapter.isAcceptableOrUnknown(
+          data['text_chapter']!,
+          _textChapterMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_textChapterMeta);
+    }
+    if (data.containsKey('block_index')) {
+      context.handle(
+        _blockIndexMeta,
+        blockIndex.isAcceptableOrUnknown(data['block_index']!, _blockIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_blockIndexMeta);
+    }
+    if (data.containsKey('char_offset')) {
+      context.handle(
+        _charOffsetMeta,
+        charOffset.isAcceptableOrUnknown(data['char_offset']!, _charOffsetMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId};
+  @override
+  TextReadingPositionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TextReadingPositionRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      textChapter: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}text_chapter'],
+      )!,
+      blockIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}block_index'],
+      )!,
+      charOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}char_offset'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TextReadingPositionsTable createAlias(String alias) {
+    return $TextReadingPositionsTable(attachedDatabase, alias);
+  }
+}
+
+class TextReadingPositionRow extends DataClass
+    implements Insertable<TextReadingPositionRow> {
+  /// The audiobook.
+  final String bookId;
+
+  /// Zero-based text chapter.
+  final int textChapter;
+
+  /// Zero-based block within the chapter.
+  final int blockIndex;
+
+  /// Character offset within the block.
+  final int charOffset;
+
+  /// When the position was saved.
+  final DateTime updatedAt;
+  const TextReadingPositionRow({
+    required this.bookId,
+    required this.textChapter,
+    required this.blockIndex,
+    required this.charOffset,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['text_chapter'] = Variable<int>(textChapter);
+    map['block_index'] = Variable<int>(blockIndex);
+    map['char_offset'] = Variable<int>(charOffset);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  TextReadingPositionsCompanion toCompanion(bool nullToAbsent) {
+    return TextReadingPositionsCompanion(
+      bookId: Value(bookId),
+      textChapter: Value(textChapter),
+      blockIndex: Value(blockIndex),
+      charOffset: Value(charOffset),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory TextReadingPositionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TextReadingPositionRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      textChapter: serializer.fromJson<int>(json['textChapter']),
+      blockIndex: serializer.fromJson<int>(json['blockIndex']),
+      charOffset: serializer.fromJson<int>(json['charOffset']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'textChapter': serializer.toJson<int>(textChapter),
+      'blockIndex': serializer.toJson<int>(blockIndex),
+      'charOffset': serializer.toJson<int>(charOffset),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  TextReadingPositionRow copyWith({
+    String? bookId,
+    int? textChapter,
+    int? blockIndex,
+    int? charOffset,
+    DateTime? updatedAt,
+  }) => TextReadingPositionRow(
+    bookId: bookId ?? this.bookId,
+    textChapter: textChapter ?? this.textChapter,
+    blockIndex: blockIndex ?? this.blockIndex,
+    charOffset: charOffset ?? this.charOffset,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  TextReadingPositionRow copyWithCompanion(TextReadingPositionsCompanion data) {
+    return TextReadingPositionRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      textChapter: data.textChapter.present
+          ? data.textChapter.value
+          : this.textChapter,
+      blockIndex: data.blockIndex.present
+          ? data.blockIndex.value
+          : this.blockIndex,
+      charOffset: data.charOffset.present
+          ? data.charOffset.value
+          : this.charOffset,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TextReadingPositionRow(')
+          ..write('bookId: $bookId, ')
+          ..write('textChapter: $textChapter, ')
+          ..write('blockIndex: $blockIndex, ')
+          ..write('charOffset: $charOffset, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(bookId, textChapter, blockIndex, charOffset, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextReadingPositionRow &&
+          other.bookId == this.bookId &&
+          other.textChapter == this.textChapter &&
+          other.blockIndex == this.blockIndex &&
+          other.charOffset == this.charOffset &&
+          other.updatedAt == this.updatedAt);
+}
+
+class TextReadingPositionsCompanion
+    extends UpdateCompanion<TextReadingPositionRow> {
+  final Value<String> bookId;
+  final Value<int> textChapter;
+  final Value<int> blockIndex;
+  final Value<int> charOffset;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const TextReadingPositionsCompanion({
+    this.bookId = const Value.absent(),
+    this.textChapter = const Value.absent(),
+    this.blockIndex = const Value.absent(),
+    this.charOffset = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TextReadingPositionsCompanion.insert({
+    required String bookId,
+    required int textChapter,
+    required int blockIndex,
+    this.charOffset = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       textChapter = Value(textChapter),
+       blockIndex = Value(blockIndex),
+       updatedAt = Value(updatedAt);
+  static Insertable<TextReadingPositionRow> custom({
+    Expression<String>? bookId,
+    Expression<int>? textChapter,
+    Expression<int>? blockIndex,
+    Expression<int>? charOffset,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (textChapter != null) 'text_chapter': textChapter,
+      if (blockIndex != null) 'block_index': blockIndex,
+      if (charOffset != null) 'char_offset': charOffset,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TextReadingPositionsCompanion copyWith({
+    Value<String>? bookId,
+    Value<int>? textChapter,
+    Value<int>? blockIndex,
+    Value<int>? charOffset,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return TextReadingPositionsCompanion(
+      bookId: bookId ?? this.bookId,
+      textChapter: textChapter ?? this.textChapter,
+      blockIndex: blockIndex ?? this.blockIndex,
+      charOffset: charOffset ?? this.charOffset,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (textChapter.present) {
+      map['text_chapter'] = Variable<int>(textChapter.value);
+    }
+    if (blockIndex.present) {
+      map['block_index'] = Variable<int>(blockIndex.value);
+    }
+    if (charOffset.present) {
+      map['char_offset'] = Variable<int>(charOffset.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TextReadingPositionsCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('textChapter: $textChapter, ')
+          ..write('blockIndex: $blockIndex, ')
+          ..write('charOffset: $charOffset, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TextCorrectionPointsTable extends TextCorrectionPoints
+    with TableInfo<$TextCorrectionPointsTable, TextCorrectionPointRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TextCorrectionPointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _audioChapterIdMeta = const VerificationMeta(
+    'audioChapterId',
+  );
+  @override
+  late final GeneratedColumn<String> audioChapterId = GeneratedColumn<String>(
+    'audio_chapter_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _audioMsMeta = const VerificationMeta(
+    'audioMs',
+  );
+  @override
+  late final GeneratedColumn<int> audioMs = GeneratedColumn<int>(
+    'audio_ms',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"audio_ms" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _textBlockMeta = const VerificationMeta(
+    'textBlock',
+  );
+  @override
+  late final GeneratedColumn<int> textBlock = GeneratedColumn<int>(
+    'text_block',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"text_block" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wordOffsetMeta = const VerificationMeta(
+    'wordOffset',
+  );
+  @override
+  late final GeneratedColumn<int> wordOffset = GeneratedColumn<int>(
+    'word_offset',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"word_offset" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    audioChapterId,
+    audioMs,
+    textBlock,
+    wordOffset,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'text_correction_points';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TextCorrectionPointRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('audio_chapter_id')) {
+      context.handle(
+        _audioChapterIdMeta,
+        audioChapterId.isAcceptableOrUnknown(
+          data['audio_chapter_id']!,
+          _audioChapterIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_audioChapterIdMeta);
+    }
+    if (data.containsKey('audio_ms')) {
+      context.handle(
+        _audioMsMeta,
+        audioMs.isAcceptableOrUnknown(data['audio_ms']!, _audioMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_audioMsMeta);
+    }
+    if (data.containsKey('text_block')) {
+      context.handle(
+        _textBlockMeta,
+        textBlock.isAcceptableOrUnknown(data['text_block']!, _textBlockMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_textBlockMeta);
+    }
+    if (data.containsKey('word_offset')) {
+      context.handle(
+        _wordOffsetMeta,
+        wordOffset.isAcceptableOrUnknown(data['word_offset']!, _wordOffsetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wordOffsetMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId, audioChapterId, audioMs};
+  @override
+  TextCorrectionPointRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TextCorrectionPointRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      audioChapterId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_chapter_id'],
+      )!,
+      audioMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}audio_ms'],
+      )!,
+      textBlock: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}text_block'],
+      )!,
+      wordOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}word_offset'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TextCorrectionPointsTable createAlias(String alias) {
+    return $TextCorrectionPointsTable(attachedDatabase, alias);
+  }
+}
+
+class TextCorrectionPointRow extends DataClass
+    implements Insertable<TextCorrectionPointRow> {
+  /// The audiobook.
+  final String bookId;
+
+  /// The audio chapter's id.
+  final String audioChapterId;
+
+  /// Audio position inside the chapter, in milliseconds.
+  final int audioMs;
+
+  /// Zero-based text block holding the word.
+  final int textBlock;
+
+  /// Word offset inside the chapter.
+  final int wordOffset;
+
+  /// When the correction was made.
+  final DateTime createdAt;
+  const TextCorrectionPointRow({
+    required this.bookId,
+    required this.audioChapterId,
+    required this.audioMs,
+    required this.textBlock,
+    required this.wordOffset,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['audio_chapter_id'] = Variable<String>(audioChapterId);
+    map['audio_ms'] = Variable<int>(audioMs);
+    map['text_block'] = Variable<int>(textBlock);
+    map['word_offset'] = Variable<int>(wordOffset);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TextCorrectionPointsCompanion toCompanion(bool nullToAbsent) {
+    return TextCorrectionPointsCompanion(
+      bookId: Value(bookId),
+      audioChapterId: Value(audioChapterId),
+      audioMs: Value(audioMs),
+      textBlock: Value(textBlock),
+      wordOffset: Value(wordOffset),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TextCorrectionPointRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TextCorrectionPointRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      audioChapterId: serializer.fromJson<String>(json['audioChapterId']),
+      audioMs: serializer.fromJson<int>(json['audioMs']),
+      textBlock: serializer.fromJson<int>(json['textBlock']),
+      wordOffset: serializer.fromJson<int>(json['wordOffset']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'audioChapterId': serializer.toJson<String>(audioChapterId),
+      'audioMs': serializer.toJson<int>(audioMs),
+      'textBlock': serializer.toJson<int>(textBlock),
+      'wordOffset': serializer.toJson<int>(wordOffset),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TextCorrectionPointRow copyWith({
+    String? bookId,
+    String? audioChapterId,
+    int? audioMs,
+    int? textBlock,
+    int? wordOffset,
+    DateTime? createdAt,
+  }) => TextCorrectionPointRow(
+    bookId: bookId ?? this.bookId,
+    audioChapterId: audioChapterId ?? this.audioChapterId,
+    audioMs: audioMs ?? this.audioMs,
+    textBlock: textBlock ?? this.textBlock,
+    wordOffset: wordOffset ?? this.wordOffset,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  TextCorrectionPointRow copyWithCompanion(TextCorrectionPointsCompanion data) {
+    return TextCorrectionPointRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      audioChapterId: data.audioChapterId.present
+          ? data.audioChapterId.value
+          : this.audioChapterId,
+      audioMs: data.audioMs.present ? data.audioMs.value : this.audioMs,
+      textBlock: data.textBlock.present ? data.textBlock.value : this.textBlock,
+      wordOffset: data.wordOffset.present
+          ? data.wordOffset.value
+          : this.wordOffset,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TextCorrectionPointRow(')
+          ..write('bookId: $bookId, ')
+          ..write('audioChapterId: $audioChapterId, ')
+          ..write('audioMs: $audioMs, ')
+          ..write('textBlock: $textBlock, ')
+          ..write('wordOffset: $wordOffset, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    bookId,
+    audioChapterId,
+    audioMs,
+    textBlock,
+    wordOffset,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextCorrectionPointRow &&
+          other.bookId == this.bookId &&
+          other.audioChapterId == this.audioChapterId &&
+          other.audioMs == this.audioMs &&
+          other.textBlock == this.textBlock &&
+          other.wordOffset == this.wordOffset &&
+          other.createdAt == this.createdAt);
+}
+
+class TextCorrectionPointsCompanion
+    extends UpdateCompanion<TextCorrectionPointRow> {
+  final Value<String> bookId;
+  final Value<String> audioChapterId;
+  final Value<int> audioMs;
+  final Value<int> textBlock;
+  final Value<int> wordOffset;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const TextCorrectionPointsCompanion({
+    this.bookId = const Value.absent(),
+    this.audioChapterId = const Value.absent(),
+    this.audioMs = const Value.absent(),
+    this.textBlock = const Value.absent(),
+    this.wordOffset = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TextCorrectionPointsCompanion.insert({
+    required String bookId,
+    required String audioChapterId,
+    required int audioMs,
+    required int textBlock,
+    required int wordOffset,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       audioChapterId = Value(audioChapterId),
+       audioMs = Value(audioMs),
+       textBlock = Value(textBlock),
+       wordOffset = Value(wordOffset),
+       createdAt = Value(createdAt);
+  static Insertable<TextCorrectionPointRow> custom({
+    Expression<String>? bookId,
+    Expression<String>? audioChapterId,
+    Expression<int>? audioMs,
+    Expression<int>? textBlock,
+    Expression<int>? wordOffset,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (audioChapterId != null) 'audio_chapter_id': audioChapterId,
+      if (audioMs != null) 'audio_ms': audioMs,
+      if (textBlock != null) 'text_block': textBlock,
+      if (wordOffset != null) 'word_offset': wordOffset,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TextCorrectionPointsCompanion copyWith({
+    Value<String>? bookId,
+    Value<String>? audioChapterId,
+    Value<int>? audioMs,
+    Value<int>? textBlock,
+    Value<int>? wordOffset,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return TextCorrectionPointsCompanion(
+      bookId: bookId ?? this.bookId,
+      audioChapterId: audioChapterId ?? this.audioChapterId,
+      audioMs: audioMs ?? this.audioMs,
+      textBlock: textBlock ?? this.textBlock,
+      wordOffset: wordOffset ?? this.wordOffset,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (audioChapterId.present) {
+      map['audio_chapter_id'] = Variable<String>(audioChapterId.value);
+    }
+    if (audioMs.present) {
+      map['audio_ms'] = Variable<int>(audioMs.value);
+    }
+    if (textBlock.present) {
+      map['text_block'] = Variable<int>(textBlock.value);
+    }
+    if (wordOffset.present) {
+      map['word_offset'] = Variable<int>(wordOffset.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TextCorrectionPointsCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('audioChapterId: $audioChapterId, ')
+          ..write('audioMs: $audioMs, ')
+          ..write('textBlock: $textBlock, ')
+          ..write('wordOffset: $wordOffset, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -3741,6 +5829,13 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $SettingsTable settings = $SettingsTable(this);
   late final $AcquisitionAttemptsTable acquisitionAttempts =
       $AcquisitionAttemptsTable(this);
+  late final $CompanionTextsTable companionTexts = $CompanionTextsTable(this);
+  late final $TextChapterMatchesTable textChapterMatches =
+      $TextChapterMatchesTable(this);
+  late final $TextReadingPositionsTable textReadingPositions =
+      $TextReadingPositionsTable(this);
+  late final $TextCorrectionPointsTable textCorrectionPoints =
+      $TextCorrectionPointsTable(this);
   late final Index itemsParentOrder = Index(
     'items_parent_order',
     'CREATE INDEX items_parent_order ON items (parent_id, sort_order)',
@@ -3777,6 +5872,10 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     'acquisition_attempts_plugin_started',
     'CREATE INDEX acquisition_attempts_plugin_started ON acquisition_attempts (plugin_id, started_at)',
   );
+  late final Index textCorrectionPointsChapter = Index(
+    'text_correction_points_chapter',
+    'CREATE INDEX text_correction_points_chapter ON text_correction_points (book_id, audio_chapter_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3789,6 +5888,10 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     progress,
     settings,
     acquisitionAttempts,
+    companionTexts,
+    textChapterMatches,
+    textReadingPositions,
+    textCorrectionPoints,
     itemsParentOrder,
     itemsTitleNormalized,
     itemsContentHash,
@@ -3798,6 +5901,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     progressLastPlayed,
     acquisitionAttemptsStarted,
     acquisitionAttemptsPluginStarted,
+    textCorrectionPointsChapter,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3828,6 +5932,34 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('progress', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('companion_texts', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('text_chapter_matches', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('text_reading_positions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('text_correction_points', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3936,6 +6068,99 @@ final class $$ItemsTableReferences
     ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_progressRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CompanionTextsTable, List<CompanionTextRow>>
+  _companionTextsRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.companionTexts,
+        aliasName: 'items__id__companion_texts__book_id',
+      );
+
+  $$CompanionTextsTableProcessedTableManager get companionTextsRefs {
+    final manager = $$CompanionTextsTableTableManager(
+      $_db,
+      $_db.companionTexts,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_companionTextsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $TextChapterMatchesTable,
+    List<TextChapterMatchRow>
+  >
+  _textChapterMatchesRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.textChapterMatches,
+        aliasName: 'items__id__text_chapter_matches__book_id',
+      );
+
+  $$TextChapterMatchesTableProcessedTableManager get textChapterMatchesRefs {
+    final manager = $$TextChapterMatchesTableTableManager(
+      $_db,
+      $_db.textChapterMatches,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _textChapterMatchesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $TextReadingPositionsTable,
+    List<TextReadingPositionRow>
+  >
+  _textReadingPositionsRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.textReadingPositions,
+        aliasName: 'items__id__text_reading_positions__book_id',
+      );
+
+  $$TextReadingPositionsTableProcessedTableManager
+  get textReadingPositionsRefs {
+    final manager = $$TextReadingPositionsTableTableManager(
+      $_db,
+      $_db.textReadingPositions,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _textReadingPositionsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $TextCorrectionPointsTable,
+    List<TextCorrectionPointRow>
+  >
+  _textCorrectionPointsRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.textCorrectionPoints,
+        aliasName: 'items__id__text_correction_points__book_id',
+      );
+
+  $$TextCorrectionPointsTableProcessedTableManager
+  get textCorrectionPointsRefs {
+    final manager = $$TextCorrectionPointsTableTableManager(
+      $_db,
+      $_db.textCorrectionPoints,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _textCorrectionPointsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4101,6 +6326,106 @@ class $$ItemsTableFilterComposer
           }) => $$ProgressTableFilterComposer(
             $db: $db,
             $table: $db.progress,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> companionTextsRefs(
+    Expression<bool> Function($$CompanionTextsTableFilterComposer f) f,
+  ) {
+    final $$CompanionTextsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.companionTexts,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CompanionTextsTableFilterComposer(
+            $db: $db,
+            $table: $db.companionTexts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> textChapterMatchesRefs(
+    Expression<bool> Function($$TextChapterMatchesTableFilterComposer f) f,
+  ) {
+    final $$TextChapterMatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.textChapterMatches,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TextChapterMatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.textChapterMatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> textReadingPositionsRefs(
+    Expression<bool> Function($$TextReadingPositionsTableFilterComposer f) f,
+  ) {
+    final $$TextReadingPositionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.textReadingPositions,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TextReadingPositionsTableFilterComposer(
+            $db: $db,
+            $table: $db.textReadingPositions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> textCorrectionPointsRefs(
+    Expression<bool> Function($$TextCorrectionPointsTableFilterComposer f) f,
+  ) {
+    final $$TextCorrectionPointsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.textCorrectionPoints,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TextCorrectionPointsTableFilterComposer(
+            $db: $db,
+            $table: $db.textCorrectionPoints,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4352,6 +6677,109 @@ class $$ItemsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> companionTextsRefs<T extends Object>(
+    Expression<T> Function($$CompanionTextsTableAnnotationComposer a) f,
+  ) {
+    final $$CompanionTextsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.companionTexts,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CompanionTextsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.companionTexts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> textChapterMatchesRefs<T extends Object>(
+    Expression<T> Function($$TextChapterMatchesTableAnnotationComposer a) f,
+  ) {
+    final $$TextChapterMatchesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.textChapterMatches,
+          getReferencedColumn: (t) => t.bookId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TextChapterMatchesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.textChapterMatches,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> textReadingPositionsRefs<T extends Object>(
+    Expression<T> Function($$TextReadingPositionsTableAnnotationComposer a) f,
+  ) {
+    final $$TextReadingPositionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.textReadingPositions,
+          getReferencedColumn: (t) => t.bookId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TextReadingPositionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.textReadingPositions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> textCorrectionPointsRefs<T extends Object>(
+    Expression<T> Function($$TextCorrectionPointsTableAnnotationComposer a) f,
+  ) {
+    final $$TextCorrectionPointsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.textCorrectionPoints,
+          getReferencedColumn: (t) => t.bookId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TextCorrectionPointsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.textCorrectionPoints,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ItemsTableTableManager
@@ -4372,6 +6800,10 @@ class $$ItemsTableTableManager
             bool bookPartsRefs,
             bool chaptersRefs,
             bool progressRefs,
+            bool companionTextsRefs,
+            bool textChapterMatchesRefs,
+            bool textReadingPositionsRefs,
+            bool textCorrectionPointsRefs,
           })
         > {
   $$ItemsTableTableManager(_$LibraryDatabase db, $ItemsTable table)
@@ -4463,6 +6895,10 @@ class $$ItemsTableTableManager
                 bookPartsRefs = false,
                 chaptersRefs = false,
                 progressRefs = false,
+                companionTextsRefs = false,
+                textChapterMatchesRefs = false,
+                textReadingPositionsRefs = false,
+                textCorrectionPointsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4470,6 +6906,10 @@ class $$ItemsTableTableManager
                     if (bookPartsRefs) db.bookParts,
                     if (chaptersRefs) db.chapters,
                     if (progressRefs) db.progress,
+                    if (companionTextsRefs) db.companionTexts,
+                    if (textChapterMatchesRefs) db.textChapterMatches,
+                    if (textReadingPositionsRefs) db.textReadingPositions,
+                    if (textCorrectionPointsRefs) db.textCorrectionPoints,
                   ],
                   addJoins:
                       <
@@ -4563,6 +7003,86 @@ class $$ItemsTableTableManager
                           referencedColumn: 'book_id',
                           typedResults: items,
                         ),
+                      if (companionTextsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          CompanionTextRow,
+                          $CompanionTextsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._companionTextsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).companionTextsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
+                      if (textChapterMatchesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          TextChapterMatchRow,
+                          $TextChapterMatchesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._textChapterMatchesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).textChapterMatchesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
+                      if (textReadingPositionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          TextReadingPositionRow,
+                          $TextReadingPositionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._textReadingPositionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).textReadingPositionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
+                      if (textCorrectionPointsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          TextCorrectionPointRow,
+                          $TextCorrectionPointsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._textCorrectionPointsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).textCorrectionPointsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4588,6 +7108,10 @@ typedef $$ItemsTableProcessedTableManager =
         bool bookPartsRefs,
         bool chaptersRefs,
         bool progressRefs,
+        bool companionTextsRefs,
+        bool textChapterMatchesRefs,
+        bool textReadingPositionsRefs,
+        bool textCorrectionPointsRefs,
       })
     >;
 typedef $$BookPartsTableCreateCompanionBuilder = BookPartsCompanion Function({
@@ -6421,6 +8945,1549 @@ typedef $$AcquisitionAttemptsTableProcessedTableManager =
       AcquisitionAttemptRow,
       PrefetchHooks Function()
     >;
+typedef $$CompanionTextsTableCreateCompanionBuilder =
+    CompanionTextsCompanion Function({
+      required String id,
+      Value<String?> bookId,
+      required String format,
+      required String title,
+      Value<String> authors,
+      Value<String?> language,
+      required String sourceKind,
+      Value<String?> pluginId,
+      Value<String?> pluginItemId,
+      required int size,
+      required String sha256,
+      required int convertedVersion,
+      Value<bool> wholeBookEstimate,
+      required DateTime importedAt,
+      Value<int> rowid,
+    });
+typedef $$CompanionTextsTableUpdateCompanionBuilder =
+    CompanionTextsCompanion Function({
+      Value<String> id,
+      Value<String?> bookId,
+      Value<String> format,
+      Value<String> title,
+      Value<String> authors,
+      Value<String?> language,
+      Value<String> sourceKind,
+      Value<String?> pluginId,
+      Value<String?> pluginItemId,
+      Value<int> size,
+      Value<String> sha256,
+      Value<int> convertedVersion,
+      Value<bool> wholeBookEstimate,
+      Value<DateTime> importedAt,
+      Value<int> rowid,
+    });
+
+final class $$CompanionTextsTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $CompanionTextsTable,
+          CompanionTextRow
+        > {
+  $$CompanionTextsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('companion_texts__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager? get bookId {
+    final $_column = $_itemColumn<String>('book_id');
+    if ($_column == null) return null;
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CompanionTextsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $CompanionTextsTable> {
+  $$CompanionTextsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authors => $composableBuilder(
+    column: $table.authors,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceKind => $composableBuilder(
+    column: $table.sourceKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pluginItemId => $composableBuilder(
+    column: $table.pluginItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get convertedVersion => $composableBuilder(
+    column: $table.convertedVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get wholeBookEstimate => $composableBuilder(
+    column: $table.wholeBookEstimate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CompanionTextsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $CompanionTextsTable> {
+  $$CompanionTextsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authors => $composableBuilder(
+    column: $table.authors,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceKind => $composableBuilder(
+    column: $table.sourceKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pluginItemId => $composableBuilder(
+    column: $table.pluginItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get convertedVersion => $composableBuilder(
+    column: $table.convertedVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get wholeBookEstimate => $composableBuilder(
+    column: $table.wholeBookEstimate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CompanionTextsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $CompanionTextsTable> {
+  $$CompanionTextsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get format =>
+      $composableBuilder(column: $table.format, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get authors =>
+      $composableBuilder(column: $table.authors, builder: (column) => column);
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceKind => $composableBuilder(
+    column: $table.sourceKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pluginId =>
+      $composableBuilder(column: $table.pluginId, builder: (column) => column);
+
+  GeneratedColumn<String> get pluginItemId => $composableBuilder(
+    column: $table.pluginItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get size =>
+      $composableBuilder(column: $table.size, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<int> get convertedVersion => $composableBuilder(
+    column: $table.convertedVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get wholeBookEstimate => $composableBuilder(
+    column: $table.wholeBookEstimate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => column,
+  );
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CompanionTextsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $CompanionTextsTable,
+          CompanionTextRow,
+          $$CompanionTextsTableFilterComposer,
+          $$CompanionTextsTableOrderingComposer,
+          $$CompanionTextsTableAnnotationComposer,
+          $$CompanionTextsTableCreateCompanionBuilder,
+          $$CompanionTextsTableUpdateCompanionBuilder,
+          (CompanionTextRow, $$CompanionTextsTableReferences),
+          CompanionTextRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$CompanionTextsTableTableManager(
+    _$LibraryDatabase db,
+    $CompanionTextsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CompanionTextsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CompanionTextsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CompanionTextsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> bookId = const Value.absent(),
+                Value<String> format = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> authors = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String> sourceKind = const Value.absent(),
+                Value<String?> pluginId = const Value.absent(),
+                Value<String?> pluginItemId = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<int> convertedVersion = const Value.absent(),
+                Value<bool> wholeBookEstimate = const Value.absent(),
+                Value<DateTime> importedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CompanionTextsCompanion(
+                id: id,
+                bookId: bookId,
+                format: format,
+                title: title,
+                authors: authors,
+                language: language,
+                sourceKind: sourceKind,
+                pluginId: pluginId,
+                pluginItemId: pluginItemId,
+                size: size,
+                sha256: sha256,
+                convertedVersion: convertedVersion,
+                wholeBookEstimate: wholeBookEstimate,
+                importedAt: importedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> bookId = const Value.absent(),
+                required String format,
+                required String title,
+                Value<String> authors = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                required String sourceKind,
+                Value<String?> pluginId = const Value.absent(),
+                Value<String?> pluginItemId = const Value.absent(),
+                required int size,
+                required String sha256,
+                required int convertedVersion,
+                Value<bool> wholeBookEstimate = const Value.absent(),
+                required DateTime importedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CompanionTextsCompanion.insert(
+                id: id,
+                bookId: bookId,
+                format: format,
+                title: title,
+                authors: authors,
+                language: language,
+                sourceKind: sourceKind,
+                pluginId: pluginId,
+                pluginItemId: pluginItemId,
+                size: size,
+                sha256: sha256,
+                convertedVersion: convertedVersion,
+                wholeBookEstimate: wholeBookEstimate,
+                importedAt: importedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CompanionTextsTable, CompanionTextRow>(table),
+                  $$CompanionTextsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$CompanionTextsTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$CompanionTextsTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CompanionTextsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $CompanionTextsTable,
+      CompanionTextRow,
+      $$CompanionTextsTableFilterComposer,
+      $$CompanionTextsTableOrderingComposer,
+      $$CompanionTextsTableAnnotationComposer,
+      $$CompanionTextsTableCreateCompanionBuilder,
+      $$CompanionTextsTableUpdateCompanionBuilder,
+      (CompanionTextRow, $$CompanionTextsTableReferences),
+      CompanionTextRow,
+      PrefetchHooks Function({bool bookId})
+    >;
+typedef $$TextChapterMatchesTableCreateCompanionBuilder =
+    TextChapterMatchesCompanion Function({
+      required String bookId,
+      required int audioChapterIndex,
+      Value<int?> textChapterIndex,
+      required String origin,
+      required double confidence,
+      Value<int> rowid,
+    });
+typedef $$TextChapterMatchesTableUpdateCompanionBuilder =
+    TextChapterMatchesCompanion Function({
+      Value<String> bookId,
+      Value<int> audioChapterIndex,
+      Value<int?> textChapterIndex,
+      Value<String> origin,
+      Value<double> confidence,
+      Value<int> rowid,
+    });
+
+final class $$TextChapterMatchesTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $TextChapterMatchesTable,
+          TextChapterMatchRow
+        > {
+  $$TextChapterMatchesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('text_chapter_matches__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TextChapterMatchesTableFilterComposer
+    extends Composer<_$LibraryDatabase, $TextChapterMatchesTable> {
+  $$TextChapterMatchesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get audioChapterIndex => $composableBuilder(
+    column: $table.audioChapterIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get textChapterIndex => $composableBuilder(
+    column: $table.textChapterIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get confidence => $composableBuilder(
+    column: $table.confidence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextChapterMatchesTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $TextChapterMatchesTable> {
+  $$TextChapterMatchesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get audioChapterIndex => $composableBuilder(
+    column: $table.audioChapterIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get textChapterIndex => $composableBuilder(
+    column: $table.textChapterIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get confidence => $composableBuilder(
+    column: $table.confidence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextChapterMatchesTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $TextChapterMatchesTable> {
+  $$TextChapterMatchesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get audioChapterIndex => $composableBuilder(
+    column: $table.audioChapterIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get textChapterIndex => $composableBuilder(
+    column: $table.textChapterIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<double> get confidence => $composableBuilder(
+    column: $table.confidence,
+    builder: (column) => column,
+  );
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextChapterMatchesTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $TextChapterMatchesTable,
+          TextChapterMatchRow,
+          $$TextChapterMatchesTableFilterComposer,
+          $$TextChapterMatchesTableOrderingComposer,
+          $$TextChapterMatchesTableAnnotationComposer,
+          $$TextChapterMatchesTableCreateCompanionBuilder,
+          $$TextChapterMatchesTableUpdateCompanionBuilder,
+          (TextChapterMatchRow, $$TextChapterMatchesTableReferences),
+          TextChapterMatchRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$TextChapterMatchesTableTableManager(
+    _$LibraryDatabase db,
+    $TextChapterMatchesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TextChapterMatchesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TextChapterMatchesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TextChapterMatchesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<int> audioChapterIndex = const Value.absent(),
+                Value<int?> textChapterIndex = const Value.absent(),
+                Value<String> origin = const Value.absent(),
+                Value<double> confidence = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TextChapterMatchesCompanion(
+                bookId: bookId,
+                audioChapterIndex: audioChapterIndex,
+                textChapterIndex: textChapterIndex,
+                origin: origin,
+                confidence: confidence,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required int audioChapterIndex,
+                Value<int?> textChapterIndex = const Value.absent(),
+                required String origin,
+                required double confidence,
+                Value<int> rowid = const Value.absent(),
+              }) => TextChapterMatchesCompanion.insert(
+                bookId: bookId,
+                audioChapterIndex: audioChapterIndex,
+                textChapterIndex: textChapterIndex,
+                origin: origin,
+                confidence: confidence,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TextChapterMatchesTable, TextChapterMatchRow>(
+                    table,
+                  ),
+                  $$TextChapterMatchesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$TextChapterMatchesTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$TextChapterMatchesTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TextChapterMatchesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $TextChapterMatchesTable,
+      TextChapterMatchRow,
+      $$TextChapterMatchesTableFilterComposer,
+      $$TextChapterMatchesTableOrderingComposer,
+      $$TextChapterMatchesTableAnnotationComposer,
+      $$TextChapterMatchesTableCreateCompanionBuilder,
+      $$TextChapterMatchesTableUpdateCompanionBuilder,
+      (TextChapterMatchRow, $$TextChapterMatchesTableReferences),
+      TextChapterMatchRow,
+      PrefetchHooks Function({bool bookId})
+    >;
+typedef $$TextReadingPositionsTableCreateCompanionBuilder =
+    TextReadingPositionsCompanion Function({
+      required String bookId,
+      required int textChapter,
+      required int blockIndex,
+      Value<int> charOffset,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$TextReadingPositionsTableUpdateCompanionBuilder =
+    TextReadingPositionsCompanion Function({
+      Value<String> bookId,
+      Value<int> textChapter,
+      Value<int> blockIndex,
+      Value<int> charOffset,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$TextReadingPositionsTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $TextReadingPositionsTable,
+          TextReadingPositionRow
+        > {
+  $$TextReadingPositionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('text_reading_positions__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TextReadingPositionsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $TextReadingPositionsTable> {
+  $$TextReadingPositionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get textChapter => $composableBuilder(
+    column: $table.textChapter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get blockIndex => $composableBuilder(
+    column: $table.blockIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get charOffset => $composableBuilder(
+    column: $table.charOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextReadingPositionsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $TextReadingPositionsTable> {
+  $$TextReadingPositionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get textChapter => $composableBuilder(
+    column: $table.textChapter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get blockIndex => $composableBuilder(
+    column: $table.blockIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get charOffset => $composableBuilder(
+    column: $table.charOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextReadingPositionsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $TextReadingPositionsTable> {
+  $$TextReadingPositionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get textChapter => $composableBuilder(
+    column: $table.textChapter,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get blockIndex => $composableBuilder(
+    column: $table.blockIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get charOffset => $composableBuilder(
+    column: $table.charOffset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextReadingPositionsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $TextReadingPositionsTable,
+          TextReadingPositionRow,
+          $$TextReadingPositionsTableFilterComposer,
+          $$TextReadingPositionsTableOrderingComposer,
+          $$TextReadingPositionsTableAnnotationComposer,
+          $$TextReadingPositionsTableCreateCompanionBuilder,
+          $$TextReadingPositionsTableUpdateCompanionBuilder,
+          (TextReadingPositionRow, $$TextReadingPositionsTableReferences),
+          TextReadingPositionRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$TextReadingPositionsTableTableManager(
+    _$LibraryDatabase db,
+    $TextReadingPositionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TextReadingPositionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TextReadingPositionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$TextReadingPositionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<int> textChapter = const Value.absent(),
+                Value<int> blockIndex = const Value.absent(),
+                Value<int> charOffset = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TextReadingPositionsCompanion(
+                bookId: bookId,
+                textChapter: textChapter,
+                blockIndex: blockIndex,
+                charOffset: charOffset,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required int textChapter,
+                required int blockIndex,
+                Value<int> charOffset = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TextReadingPositionsCompanion.insert(
+                bookId: bookId,
+                textChapter: textChapter,
+                blockIndex: blockIndex,
+                charOffset: charOffset,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $TextReadingPositionsTable,
+                    TextReadingPositionRow
+                  >(table),
+                  $$TextReadingPositionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$TextReadingPositionsTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$TextReadingPositionsTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TextReadingPositionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $TextReadingPositionsTable,
+      TextReadingPositionRow,
+      $$TextReadingPositionsTableFilterComposer,
+      $$TextReadingPositionsTableOrderingComposer,
+      $$TextReadingPositionsTableAnnotationComposer,
+      $$TextReadingPositionsTableCreateCompanionBuilder,
+      $$TextReadingPositionsTableUpdateCompanionBuilder,
+      (TextReadingPositionRow, $$TextReadingPositionsTableReferences),
+      TextReadingPositionRow,
+      PrefetchHooks Function({bool bookId})
+    >;
+typedef $$TextCorrectionPointsTableCreateCompanionBuilder =
+    TextCorrectionPointsCompanion Function({
+      required String bookId,
+      required String audioChapterId,
+      required int audioMs,
+      required int textBlock,
+      required int wordOffset,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$TextCorrectionPointsTableUpdateCompanionBuilder =
+    TextCorrectionPointsCompanion Function({
+      Value<String> bookId,
+      Value<String> audioChapterId,
+      Value<int> audioMs,
+      Value<int> textBlock,
+      Value<int> wordOffset,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$TextCorrectionPointsTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $TextCorrectionPointsTable,
+          TextCorrectionPointRow
+        > {
+  $$TextCorrectionPointsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('text_correction_points__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TextCorrectionPointsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $TextCorrectionPointsTable> {
+  $$TextCorrectionPointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get audioChapterId => $composableBuilder(
+    column: $table.audioChapterId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get audioMs => $composableBuilder(
+    column: $table.audioMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get textBlock => $composableBuilder(
+    column: $table.textBlock,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wordOffset => $composableBuilder(
+    column: $table.wordOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextCorrectionPointsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $TextCorrectionPointsTable> {
+  $$TextCorrectionPointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get audioChapterId => $composableBuilder(
+    column: $table.audioChapterId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get audioMs => $composableBuilder(
+    column: $table.audioMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get textBlock => $composableBuilder(
+    column: $table.textBlock,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wordOffset => $composableBuilder(
+    column: $table.wordOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextCorrectionPointsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $TextCorrectionPointsTable> {
+  $$TextCorrectionPointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get audioChapterId => $composableBuilder(
+    column: $table.audioChapterId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get audioMs =>
+      $composableBuilder(column: $table.audioMs, builder: (column) => column);
+
+  GeneratedColumn<int> get textBlock =>
+      $composableBuilder(column: $table.textBlock, builder: (column) => column);
+
+  GeneratedColumn<int> get wordOffset => $composableBuilder(
+    column: $table.wordOffset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextCorrectionPointsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $TextCorrectionPointsTable,
+          TextCorrectionPointRow,
+          $$TextCorrectionPointsTableFilterComposer,
+          $$TextCorrectionPointsTableOrderingComposer,
+          $$TextCorrectionPointsTableAnnotationComposer,
+          $$TextCorrectionPointsTableCreateCompanionBuilder,
+          $$TextCorrectionPointsTableUpdateCompanionBuilder,
+          (TextCorrectionPointRow, $$TextCorrectionPointsTableReferences),
+          TextCorrectionPointRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$TextCorrectionPointsTableTableManager(
+    _$LibraryDatabase db,
+    $TextCorrectionPointsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TextCorrectionPointsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TextCorrectionPointsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$TextCorrectionPointsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<String> audioChapterId = const Value.absent(),
+                Value<int> audioMs = const Value.absent(),
+                Value<int> textBlock = const Value.absent(),
+                Value<int> wordOffset = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TextCorrectionPointsCompanion(
+                bookId: bookId,
+                audioChapterId: audioChapterId,
+                audioMs: audioMs,
+                textBlock: textBlock,
+                wordOffset: wordOffset,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required String audioChapterId,
+                required int audioMs,
+                required int textBlock,
+                required int wordOffset,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TextCorrectionPointsCompanion.insert(
+                bookId: bookId,
+                audioChapterId: audioChapterId,
+                audioMs: audioMs,
+                textBlock: textBlock,
+                wordOffset: wordOffset,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $TextCorrectionPointsTable,
+                    TextCorrectionPointRow
+                  >(table),
+                  $$TextCorrectionPointsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$TextCorrectionPointsTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$TextCorrectionPointsTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TextCorrectionPointsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $TextCorrectionPointsTable,
+      TextCorrectionPointRow,
+      $$TextCorrectionPointsTableFilterComposer,
+      $$TextCorrectionPointsTableOrderingComposer,
+      $$TextCorrectionPointsTableAnnotationComposer,
+      $$TextCorrectionPointsTableCreateCompanionBuilder,
+      $$TextCorrectionPointsTableUpdateCompanionBuilder,
+      (TextCorrectionPointRow, $$TextCorrectionPointsTableReferences),
+      TextCorrectionPointRow,
+      PrefetchHooks Function({bool bookId})
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -6439,4 +10506,12 @@ class $LibraryDatabaseManager {
       $$SettingsTableTableManager(_db, _db.settings);
   $$AcquisitionAttemptsTableTableManager get acquisitionAttempts =>
       $$AcquisitionAttemptsTableTableManager(_db, _db.acquisitionAttempts);
+  $$CompanionTextsTableTableManager get companionTexts =>
+      $$CompanionTextsTableTableManager(_db, _db.companionTexts);
+  $$TextChapterMatchesTableTableManager get textChapterMatches =>
+      $$TextChapterMatchesTableTableManager(_db, _db.textChapterMatches);
+  $$TextReadingPositionsTableTableManager get textReadingPositions =>
+      $$TextReadingPositionsTableTableManager(_db, _db.textReadingPositions);
+  $$TextCorrectionPointsTableTableManager get textCorrectionPoints =>
+      $$TextCorrectionPointsTableTableManager(_db, _db.textCorrectionPoints);
 }
