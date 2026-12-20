@@ -7,7 +7,6 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../runtime/host_bridge.dart';
 import '../runtime/plugin_scheduler.dart';
-import '../runtime/worker_protocol.dart';
 import 'gateway_arguments.dart';
 import 'gateway_result.dart';
 import 'plugin_gateway.dart';
