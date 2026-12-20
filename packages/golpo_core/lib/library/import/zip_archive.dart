@@ -142,6 +142,8 @@ final class ZipDirectory {
   const ZipDirectory({
     required this.entries,
     required this.centralDirectoryOffset,
+    this.centralDirectorySize,
+    this.endRecordOffset,
   });
 
   /// Records in central directory order.
@@ -149,6 +151,12 @@ final class ZipDirectory {
 
   /// Where the central directory starts; entry data must end before it.
   final int centralDirectoryOffset;
+
+  /// The central directory's size from the end record (null when unknown).
+  final int? centralDirectorySize;
+
+  /// Where the end of central directory record starts (null when unknown).
+  final int? endRecordOffset;
 }
 
 const _eocdSignature = 0x06054b50;
@@ -297,7 +305,12 @@ Future<ZipDirectory> readZipDirectory(
     p = end;
   }
   if (p != cdSize) throw corrupt('The central directory has trailing bytes.');
-  return ZipDirectory(entries: entries, centralDirectoryOffset: cdOffset);
+  return ZipDirectory(
+    entries: entries,
+    centralDirectoryOffset: cdOffset,
+    centralDirectorySize: cdSize,
+    endRecordOffset: eocdOffset,
+  );
 }
 
 /// Names flagged as UTF-8 must be valid UTF-8. Unflagged names are CP437 by
@@ -548,6 +561,12 @@ List<String>? _safeSegments(String? name, ZipImportLimits limits) {
   }
   return segments;
 }
+
+/// The segments of [name] when it is a safe relative path, else null: the
+/// rules [planZipExtraction] applies, shared with the companion-text EPUB
+/// archive guard.
+List<String>? zipSafeSegments(String? name, ZipImportLimits limits) =>
+    _safeSegments(name, limits);
 
 bool _isControl(int r) => r < 0x20 || (r >= 0x7F && r <= 0x9F);
 

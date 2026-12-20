@@ -40,8 +40,14 @@ enum TextRefusal {
   /// readable directory, a PalmDB header that stops early).
   corrupt('companionText.unreadableBook', 'This book could not be read'),
 
-  /// An archive over the entry, size or compression-ratio limits.
-  archiveLimits('companionText.unreadableBook', 'This book could not be read'),
+  /// An archive over the entry, size or compression-ratio limits (a zip
+  /// bomb): "This file looks unsafe" (spec scenario "Zip bomb").
+  archiveLimits('companionText.unsafeFile', 'This file looks unsafe'),
+
+  /// An archive with a hostile entry: a path escaping the book, a link or
+  /// special file, a nested archive, colliding names or overlapping entries
+  /// (spec scenario "Path traversal entry").
+  unsafe('companionText.unsafeFile', 'This file looks unsafe'),
 
   /// The file could not be opened or read.
   unreadable('companionText.unreadableBook', 'This book could not be read'),

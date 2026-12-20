@@ -7,9 +7,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart' show createIoZipInflater;
 import 'package:test/test.dart';
 
 import '../bdd/runner.dart' show findRepoRoot;
+import '../support/epub_hostile_corpus.dart';
 import '../support/import_test_file_systems.dart';
 import 'registry.dart';
 
@@ -48,6 +50,36 @@ TextSniffRefused _refused(ScenarioContext ctx) {
   final result = _sniffWorld(ctx).result;
   expect(result, isA<TextSniffRefused>(), reason: 'the file was accepted');
   return result! as TextSniffRefused;
+}
+
+/// Per-scenario state of the archive safety steps (TXT-104). The linking
+/// flow is a later task (TXT-108), so these steps drive the EPUB archive
+/// guard directly on a hostile archive built in the test, over a file
+/// system that records every path it changes.
+final class _GuardWorld {
+  final fs = RecordingImportFileSystem(MemoryImportFileSystem());
+  EpubArchiveResult? result;
+}
+
+const _guardStaging = '/storage/.golpo-text-staging/link';
+
+_GuardWorld? _guardWorld(ScenarioContext ctx) =>
+    ctx.state['companion.guard'] as _GuardWorld?;
+
+Future<void> _guardArchive(ScenarioContext ctx, Uint8List bytes) async {
+  final w = _GuardWorld();
+  ctx.state['companion.guard'] = w;
+  w.fs.inner.addFile('/picked/book.epub', bytes);
+  w.result = await EpubArchiveGuard(
+    fileSystem: w.fs,
+    inflater: createIoZipInflater,
+  ).extract(archivePath: '/picked/book.epub', stagingDirectory: _guardStaging);
+}
+
+EpubArchiveRefused _guardRefused(ScenarioContext ctx) {
+  final result = _guardWorld(ctx)?.result;
+  expect(result, isA<EpubArchiveRefused>(), reason: 'the EPUB was accepted');
+  return result! as EpubArchiveRefused;
 }
 
 /// Registers the steps of `features/companion-texts` tagged `@domain`.
@@ -116,10 +148,20 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       expect(w.fs.filesUnder('/').length, w.filesBefore);
       expect(w.fs.writeCalls, 0);
     })
-    ..define(
-      'nothing is written outside the staging area',
-      (ctx, args) => _pending('nothing is written outside the staging area'),
-    )
+    ..define('nothing is written outside the staging area', (ctx, args) async {
+      final w = _guardWorld(ctx);
+      expect(w?.result, isNotNull, reason: 'no EPUB was read in this scenario');
+      for (final path in w!.fs.changedPaths) {
+        expect(
+          path == _guardStaging || path.startsWith('$_guardStaging/'),
+          isTrue,
+          reason: 'changed $path outside staging',
+        );
+      }
+      if (w.result is EpubArchiveRefused) {
+        expect(await w.fs.list(_guardStaging), isEmpty);
+      }
+    })
     ..define(
       'only results offering {string} remain',
       (ctx, args) => _pending('only results offering {string} remain'),
@@ -130,10 +172,15 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         'parsing is refused for that file without expanding the entities',
       ),
     )
-    ..define(
-      'reading stops at the limit',
-      (ctx, args) => _pending('reading stops at the limit'),
-    )
+    ..define('reading stops at the limit', (ctx, args) async {
+      final refused = _guardRefused(ctx);
+      expect(refused.reason, TextRefusal.archiveLimits);
+      expect(
+        refused.bytesWritten,
+        lessThanOrEqualTo(CompanionTextLimits.maxArchiveExpansionBytes),
+      );
+      expect(await _guardWorld(ctx)!.fs.list(_guardStaging), isEmpty);
+    })
     ..define(
       'the Link a text search for {string} is answered by both plugins',
       (ctx, args) => _pending(
@@ -337,7 +384,8 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'the text is rejected as unsafe',
-      (ctx, args) => _pending('the text is rejected as unsafe'),
+      (ctx, args) =>
+          expect(_guardRefused(ctx).message, TextRefusal.unsafe.message),
     )
     ..define(
       'the text is rejected with a message naming the formats {string}',
@@ -347,7 +395,11 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     ..define('the text is rejected with {string}', (ctx, args) {
       final decoded = _decoded(ctx);
       expect(
-        decoded is TextDecodeRefused ? decoded.message : _refused(ctx).message,
+        _guardWorld(ctx) != null
+            ? _guardRefused(ctx).message
+            : decoded is TextDecodeRefused
+            ? decoded.message
+            : _refused(ctx).message,
         args[0]! as String,
       );
     })
@@ -444,15 +496,12 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'the user links an EPUB that contains an entry named {string} to {string}',
-      (ctx, args) => _pending(
-        'the user links an EPUB that contains an entry named {string} to {string}',
-      ),
+      (ctx, args) => _guardArchive(ctx, epubWithEntryNamed(args[0]! as String)),
     )
     ..define(
       'the user links an EPUB that would expand beyond {int} MB to {string}',
-      (ctx, args) => _pending(
-        'the user links an EPUB that would expand beyond {int} MB to {string}',
-      ),
+      (ctx, args) =>
+          _guardArchive(ctx, epubDeclaringExpansion(args[0]! as int)),
     )
     ..define(
       'the user links an EPUB whose encryption file declares content encryption other than font obfuscation to {string}',
@@ -474,9 +523,14 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'the user links an EPUB with a compression ratio above {int} to {int} to {string}',
-      (ctx, args) => _pending(
-        'the user links an EPUB with a compression ratio above {int} to {int} to {string}',
-      ),
+      (ctx, args) async {
+        final bytes = epubWithHighRatioEntry();
+        expect(
+          entryRatio(bytes, 'OEBPS/bomb.xhtml'),
+          greaterThan((args[0]! as int) / (args[1]! as int)),
+        );
+        await _guardArchive(ctx, bytes);
+      },
     )
     ..define(
       'the user links an EPUB with no readable chapters to {string}',
