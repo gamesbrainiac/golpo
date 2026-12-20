@@ -2489,20 +2489,19 @@ Log:
 - 2026-12-09T22:19:46Z lib-304: done
 
 ### LIB-305 Add move and reorder UI with drag and non-drag accessible actions
-status: doing
+status: done
 agent: lib-305
-lease: 2026-12-20T02:44:58Z
 depends: LIB-303, LIB-304
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-20T01:59:58Z
+updated: 2026-12-20T02:07:25Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget and semantics tests pass)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget and semantics tests pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T01:11:14Z lib-305: claimed
@@ -2516,6 +2515,10 @@ Log:
 - 2026-12-20T01:36:09Z lib-305: heartbeat
 - 2026-12-20T01:47:49Z lib-305: heartbeat
 - 2026-12-20T01:59:58Z lib-305: heartbeat
+- 2026-12-20T02:07:24Z lib-305: checked acceptance item 1
+- 2026-12-20T02:07:24Z lib-305: checked acceptance item 2
+- 2026-12-20T02:07:24Z lib-305: move picker, drag handles, order actions with announcements; Reorder without drag green
+- 2026-12-20T02:07:25Z lib-305: done
 
 ### LIB-306 Implement bind and unbind of books in core
 status: done
@@ -7751,12 +7754,12 @@ Log:
 ### SRD-106 Add `LibrarySearchSource` over the library search and the duplicate matcher (exact source id, fuzzy title and author as hint only)
 status: doing
 agent: srd-106
-lease: 2026-12-20T02:45:12Z
+lease: 2026-12-20T02:57:15Z
 depends: SRD-104, LIB-309
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-20T02:00:12Z
+updated: 2026-12-20T02:12:15Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.6. Model tier: sonnet.
 
@@ -7767,6 +7770,7 @@ Acceptance:
 Log:
 - 2026-12-20T01:59:56Z srd-106: claimed
 - 2026-12-20T02:00:12Z srd-106: heartbeat
+- 2026-12-20T02:12:15Z srd-106: heartbeat
 
 ### SRD-107 Implement per-source pagination with tokens scoped to query generation and source, and failure-keeps-loaded-items behaviour
 status: backlog
