@@ -8234,12 +8234,12 @@ Log:
 ### SRD-208 Implement sign-in hand-off: auth-required mapping on all entry points, return to the same title after sign-in, cancel handling and no automatic respend
 status: doing
 agent: srd-208
-lease: 2026-12-20T04:20:16Z
+lease: 2026-12-20T04:37:00Z
 depends: SRD-206, PLG-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-20T03:35:16Z
+updated: 2026-12-20T03:52:00Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.8. Model tier: sonnet.
 
@@ -8250,6 +8250,8 @@ Acceptance:
 Log:
 - 2026-12-20T03:35:16Z srd-208: claimed
 - 2026-12-20T03:35:16Z srd-208: heartbeat
+- 2026-12-20T03:46:41Z srd-208: heartbeat
+- 2026-12-20T03:52:00Z srd-208: heartbeat
 
 ### SRD-209 Build the book detail screen for plugin results (not library audiobooks) in `app/lib/features/book_detail/` with instant header, details, `sizeBytes`, chapters list, balance, primary and secondary actions and loading, error and offline states
 status: backlog
@@ -11318,24 +11320,29 @@ Log:
 - 2026-12-20T02:54:32Z txt-103: done
 
 ### TXT-104 Implement the strict EPUB archive reader: entry allowlist, absolute path and `..` rejection, symlink and nested-archive handling, entry-count, per-entry, total-expansion and ratio limits, writes only into a staging directory
-status: doing
+status: done
 agent: txt-104
-lease: 2026-12-20T04:17:34Z
 depends: TXT-103
 group: add-companion-texts
 priority: low
 tags: model:opus, companion text linking
-updated: 2026-12-20T03:32:34Z
+updated: 2026-12-20T03:55:56Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.4. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/epub_archive_guard_test.dart passes against the hostile archive corpus
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/epub_archive_guard_test.dart passes against the hostile archive corpus
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T03:32:34Z txt-104: claimed
 - 2026-12-20T03:32:34Z txt-104: heartbeat
+- 2026-12-20T03:44:42Z txt-104: heartbeat
+- 2026-12-20T03:46:40Z txt-104: heartbeat
+- 2026-12-20T03:55:55Z txt-104: checked acceptance item 1
+- 2026-12-20T03:55:56Z txt-104: checked acceptance item 2
+- 2026-12-20T03:55:56Z txt-104: EpubArchiveGuard + hostile corpus; Path traversal and Zip bomb green; commit 144fa8ec (merge 7af3aba0)
+- 2026-12-20T03:55:56Z txt-104: done
 
 ### TXT-105 Implement TXT decoding (BOM, strict UTF-8, legacy encoding detector, 1 percent replacement-character rejection) keeping the stored bytes unchanged
 status: done
