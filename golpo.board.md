@@ -400,6 +400,8 @@ agents:
   srd-105: { model: sonnet, role: builder }
   srd-205: { model: opus, role: builder }
   srd-106: { model: sonnet, role: builder }
+  srd-206: { model: opus, role: builder }
+  txt-103: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7752,25 +7754,30 @@ Log:
 - 2026-12-20T01:58:54Z srd-105: done
 
 ### SRD-106 Add `LibrarySearchSource` over the library search and the duplicate matcher (exact source id, fuzzy title and author as hint only)
-status: doing
+status: done
 agent: srd-106
-lease: 2026-12-20T02:57:15Z
 depends: SRD-104, LIB-309
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-20T02:12:15Z
+updated: 2026-12-20T02:29:00Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/search/library_source_test.dart` passes exact, fuzzy, diacritic and no-match cases
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/search/library_source_test.dart` passes exact, fuzzy, diacritic and no-match cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T01:59:56Z srd-106: claimed
 - 2026-12-20T02:00:12Z srd-106: heartbeat
 - 2026-12-20T02:12:15Z srd-106: heartbeat
+- 2026-12-20T02:16:44Z srd-106: heartbeat
+- 2026-12-20T02:28:54Z srd-106: heartbeat
+- 2026-12-20T02:28:59Z srd-106: checked acceptance item 1
+- 2026-12-20T02:29:00Z srd-106: checked acceptance item 2
+- 2026-12-20T02:29:00Z srd-106: library source, duplicate matcher, hints; 5 scenarios green
+- 2026-12-20T02:29:00Z srd-106: done
 
 ### SRD-107 Implement per-source pagination with tokens scoped to query generation and source, and failure-keeps-loaded-items behaviour
 status: backlog
@@ -8109,17 +8116,25 @@ Log:
 - 2026-12-20T02:00:51Z srd-205: done
 
 ### SRD-206 Implement the acquire step with single-use token binding (passed as the `acquire` token parameter), outcome mapping (insufficient credits, already owned, not-found, unknown reason), entitlement verification through `getDownload` and unknown-outcome handling with account refresh
-status: backlog
+status: doing
+agent: srd-206
+lease: 2026-12-20T03:13:33Z
 depends: SRD-205, SRD-202
 group: add-search-and-downloads
 priority: low
 tags: model:opus, book acquisition
+updated: 2026-12-20T02:28:33Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.6. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/acquisition/acquire_test.dart` passes timeout, owned-unverified and retry-warning cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T02:14:53Z srd-206: claimed
+- 2026-12-20T02:15:12Z srd-206: heartbeat
+- 2026-12-20T02:28:33Z srd-206: heartbeat
 
 ### SRD-207 Implement pending-acquisition polling with back-off and 2 minute cap, background continuation and "Check again", never re-calling `acquire`
 status: backlog
@@ -11186,17 +11201,25 @@ Log:
 - 2026-12-20T01:29:59Z txt-102: done
 
 ### TXT-103 Implement content-based format sniffing (EPUB, MOBI, TXT), the 100 MB limit and the shared `limits.dart` constants in `packages/golpo_core/lib/src/companion/ingest/`
-status: backlog
+status: doing
+agent: txt-103
+lease: 2026-12-20T03:14:06Z
 depends: TXT-102
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-20T02:29:06Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/sniff_test.dart passes for renamed, truncated, oversize and unknown files
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T02:15:23Z txt-103: claimed
+- 2026-12-20T02:15:27Z txt-103: heartbeat
+- 2026-12-20T02:29:06Z txt-103: heartbeat
 
 ### TXT-104 Implement the strict EPUB archive reader: entry allowlist, absolute path and `..` rejection, symlink and nested-archive handling, entry-count, per-entry, total-expansion and ratio limits, writes only into a staging directory
 status: backlog
