@@ -391,6 +391,7 @@ agents:
   srd-202: { model: sonnet, role: builder }
   srd-103: { model: sonnet, role: builder }
   ply-406: { model: sonnet, role: builder }
+  srd-203: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3822,25 +3823,31 @@ Log:
 - 2026-12-19T21:40:56Z ply-405: done
 
 ### PLY-406 Add the auto-activate time window setting
-status: doing
+status: done
 agent: ply-406
-lease: 2026-12-20T00:22:33Z
 depends: PLY-402
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-19T23:37:33Z
+updated: 2026-12-20T00:11:54Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags sleep-timer` passes (window scenarios green incl. a midnight-spanning window)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags sleep-timer` passes (window scenarios green incl. a midnight-spanning window)
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T23:36:45Z ply-406: claimed
 - 2026-12-19T23:36:46Z ply-406: heartbeat
 - 2026-12-19T23:37:33Z ply-406: heartbeat
+- 2026-12-19T23:49:53Z ply-406: heartbeat
+- 2026-12-19T23:52:49Z ply-406: heartbeat
+- 2026-12-20T00:04:26Z ply-406: heartbeat
+- 2026-12-20T00:11:53Z ply-406: checked acceptance item 1
+- 2026-12-20T00:11:54Z ply-406: checked acceptance item 2
+- 2026-12-20T00:11:54Z ply-406: auto-activate window: core SleepTimerWindow + auto-start, settings, rows, tests; make check 5 PASS
+- 2026-12-20T00:11:54Z ply-406: done
 
 ### PLY-407 Build the sleep timer sheet, countdown display, accessible label and cancel, and make it run inside the audio handler
 status: done
@@ -7609,12 +7616,12 @@ Log:
 ### SRD-103 Implement `QueryController` normalisation, 2-character floor, 200-character cap, 300 ms debounce on an injected clock and generation stamping
 status: doing
 agent: srd-103
-lease: 2026-12-20T00:26:25Z
+lease: 2026-12-20T00:54:40Z
 depends: SRD-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-19T23:41:25Z
+updated: 2026-12-20T00:09:40Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.3. Model tier: sonnet.
 
@@ -7627,6 +7634,11 @@ Log:
 - 2026-12-19T23:36:37Z srd-103: heartbeat
 - 2026-12-19T23:36:46Z srd-103: heartbeat
 - 2026-12-19T23:41:25Z srd-103: heartbeat
+- 2026-12-19T23:51:21Z srd-103: heartbeat
+- 2026-12-19T23:56:59Z srd-103: heartbeat
+- 2026-12-20T00:00:12Z srd-103: heartbeat
+- 2026-12-20T00:06:22Z srd-103: heartbeat
+- 2026-12-20T00:09:40Z srd-103: heartbeat
 
 ### SRD-104 Implement `SearchCoordinator` running sources concurrently with fixed section order, incremental emission, per-source 15 s deadline, stale-result discard and cancellation
 status: backlog
@@ -7925,17 +7937,26 @@ Log:
 - 2026-12-19T23:47:52Z srd-202: done
 
 ### SRD-203 Implement the cost authority in `packages/golpo_core/lib/src/acquisition/`: action derivation from details, account and library state, rejection of non-positive costs, unknown or non-credit methods and any price
-status: backlog
+status: doing
+agent: srd-203
+lease: 2026-12-20T00:52:56Z
 depends: SRD-201, PLG-402
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-20T00:07:56Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/acquisition/cost_authority_test.dart` passes search-versus-details contradiction cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-19T23:49:06Z srd-203: claimed
+- 2026-12-19T23:49:06Z srd-203: heartbeat
+- 2026-12-20T00:01:06Z srd-203: heartbeat
+- 2026-12-20T00:07:56Z srd-203: heartbeat
 
 ### SRD-204 Implement `AcquisitionController` states for details loading, account refresh, `not-found`, offline and error mapping with retry
 status: backlog
