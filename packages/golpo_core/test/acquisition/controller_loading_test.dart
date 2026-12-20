@@ -44,6 +44,10 @@ final class _World {
         redact: (_, text) => text,
         newId: () => 'attempt',
       ),
+      acquirer: FakeAcquirePort.answering(
+        const AcquireAccepted(pending: false),
+      ),
+      entitlement: FakeEntitlementPort.answering(const EntitlementVerified()),
     );
     addTearDown(controller.dispose);
   }

@@ -6,6 +6,7 @@
 library;
 
 import '../src/search/cancel_token.dart';
+import 'acquisition_controller.dart' show ApprovalRedeemed;
 import 'cost_authority.dart';
 
 /// One plugin title: which plugin, which source id, and the plugin's
@@ -94,4 +95,102 @@ abstract interface class LibraryLookup {
 /// Whether the device can reach the network right now.
 abstract interface class ConnectivityPort {
   bool get isOnline;
+}
+
+/// What `acquire` came back with, as the host adapter classified it (task
+/// SRD-206). The adapter decides whether the call reached the plugin; the
+/// controller never guesses. A port must not throw: anything thrown anyway
+/// is taken as [AcquireNoAnswer] (the spend may have happened).
+sealed class AcquireAnswer {
+  const AcquireAnswer();
+}
+
+/// The plugin answered `{ status: 'owned' }` or `{ status: 'pending' }`.
+/// A claim only: ownership is believed after `getDownload` verifies it.
+final class AcquireAccepted extends AcquireAnswer {
+  const AcquireAccepted({required this.pending});
+
+  /// True for `pending`, false for `owned`.
+  final bool pending;
+}
+
+/// The plugin answered with a clean rejection (`not-entitled`,
+/// `auth-required` or `rate-limited`): the store refused, nothing was
+/// spent by this call.
+final class AcquireRejected extends AcquireAnswer {
+  const AcquireRejected(this.code, {this.reason, this.message});
+
+  /// The taxonomy code.
+  final String code;
+
+  /// The taxonomy reason (`not-found`, or a word the host does not know).
+  final String? reason;
+
+  /// The plugin's own message, already redacted by the host adapter.
+  /// Plugin-controlled: shown only as plain, truncated text.
+  final String? message;
+}
+
+/// Nothing reached the plugin: the runtime refused the call before sending
+/// it (confirmation refused, plugin disabled, suspended or removed, the
+/// call queue full, the balance read before the spend failed). Never
+/// uncertain.
+final class AcquireNotSent extends AcquireAnswer {
+  const AcquireNotSent(this.code, {this.reason});
+
+  final String code;
+  final String? reason;
+}
+
+/// The call was sent and no clear answer came back (deadline exceeded,
+/// network failure, plugin fault): the spend may or may not have happened.
+final class AcquireNoAnswer extends AcquireAnswer {
+  const AcquireNoAnswer(this.code, {this.reason});
+
+  final String code;
+  final String? reason;
+}
+
+/// Calls the plugin's `acquire` for one confirmed spend.
+abstract interface class AcquirePort {
+  /// Calls `acquire` on [title] for [credits] credits with the token of
+  /// [approval], which the controller has just redeemed for exactly this
+  /// call. The adapter presents [approval] to the runtime once
+  /// ([ApprovalRedeemed.claim]); the runtime refuses it for any other
+  /// plugin, title or cost, after its expiry, or a second time.
+  Future<AcquireAnswer> acquire(
+    PluginTitle title,
+    int credits,
+    ApprovalRedeemed approval,
+  );
+}
+
+/// What a `getDownload` entitlement probe said.
+sealed class EntitlementAnswer {
+  const EntitlementAnswer();
+}
+
+/// `getDownload` returned a descriptor the host validated for the title.
+final class EntitlementVerified extends EntitlementAnswer {
+  const EntitlementVerified();
+}
+
+/// `getDownload` rejected with `not-entitled`: the account does not own it.
+final class EntitlementDenied extends EntitlementAnswer {
+  const EntitlementDenied({this.reason});
+  final String? reason;
+}
+
+/// `getDownload` failed otherwise; ownership is not known.
+final class EntitlementUnknown extends EntitlementAnswer {
+  const EntitlementUnknown(this.code, {this.reason});
+  final String code;
+  final String? reason;
+}
+
+/// Verifies ownership through `getDownload` (a probe: nothing is stored or
+/// downloaded).
+abstract interface class EntitlementPort {
+  /// Must not throw; anything thrown counts as [EntitlementUnknown].
+  Future<EntitlementAnswer> verify(PluginTitle title, CancelToken cancel);
 }

@@ -96,6 +96,10 @@ final class _World {
       connectivity: connectivity,
       clock: clock,
       audit: store,
+      acquirer: FakeAcquirePort.answering(
+        const AcquireAccepted(pending: false),
+      ),
+      entitlement: FakeEntitlementPort.answering(const EntitlementVerified()),
       newToken: () {
         final t = 'token-${++_tokenCount}';
         tokens.add(t);
@@ -1001,15 +1005,25 @@ void main() {
         'tapPrimaryAction',
         'cancelConfirmation',
         'confirm',
+        'acquire',
         'redeemApproval',
         'dispose',
       });
+      // acquire and redeemApproval consume an approval; only confirm makes
+      // one.
       final producers = [
         for (final MapEntry(:key, :value) in public.entries)
-          if (value.contains('SpendApproval') && key != 'redeemApproval') key,
+          if (value.contains('SpendApproval') &&
+              key != 'redeemApproval' &&
+              key != 'acquire')
+            key,
       ];
       expect(producers, ['confirm']);
       expect(public['confirm'], startsWith('Future<SpendApproval?> confirm'));
+      expect(
+        public['acquire'],
+        startsWith('Future<AcquisitionState> acquire(SpendApproval approval)'),
+      );
     });
 
     test('approvals and redemptions cannot be made outside the controller', () {
@@ -1053,6 +1067,8 @@ void main() {
         '_connectivity',
         '_clock',
         '_audit',
+        '_acquirer',
+        '_entitlement',
         'newToken',
         'searchBadge',
         '_authority',

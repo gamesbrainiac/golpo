@@ -1,6 +1,6 @@
 /// Step definitions for the `book-acquisition` domain features. A step that
 /// still calls `_pending` throws until the task named by its scenario's `@wip`
-/// tag (SRD-206 to SRD-208 and SRD-214) implements it. The fake account plugins are the declarative
+/// tag (SRD-207, SRD-208 and SRD-214) implements it. The fake account plugins are the declarative
 /// fixtures in `test/fixtures/fake_plugins` (see its README).
 library;
 
@@ -24,13 +24,8 @@ Never _pending(String step) => throw UnimplementedError(step);
 void registerBookAcquisitionSteps(StepRegistry registry) {
   _registerAuditSteps(registry);
   _registerCostSteps(registry);
+  _registerAcquireSteps(registry);
   registry
-    ..define(
-      'a confirmation token was minted for {string} from {string}',
-      (ctx, args) => _pending(
-        'a confirmation token was minted for {string} from {string}',
-      ),
-    )
     ..define(
       'a confirmed acquire call fails without an answer the host records an unknown',
       (ctx, args) => _pending(
@@ -58,21 +53,12 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('no error dialog is shown'),
     )
     ..define(
-      'no purchase is recorded for {string}',
-      (ctx, args) => _pending('no purchase is recorded for {string}'),
-    )
-    ..define(
       'no spend confirmation is offered again',
       (ctx, args) => _pending('no spend confirmation is offered again'),
     )
     ..define(
       'no spend confirmation is shown',
       (ctx, args) => _pending('no spend confirmation is shown'),
-    )
-    ..define(
-      'that token is presented for {string} from {string}',
-      (ctx, args) =>
-          _pending('that token is presented for {string} from {string}'),
     )
     ..define(
       'the Downloads list shows {string} as {string}',
@@ -83,34 +69,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('the account of {string} stays signed out'),
     )
     ..define(
-      'the acquire call of {string} exceeds its deadline',
-      (ctx, args) =>
-          _pending('the acquire call of {string} exceeds its deadline'),
-    )
-    ..define(
-      'the acquire call of {string} rejects with {string}',
-      (ctx, args) =>
-          _pending('the acquire call of {string} rejects with {string}'),
-    )
-    ..define(
-      'the acquire call of {string} rejects with {string} and a reason of {int} characters',
-      (ctx, args) => _pending(
-        'the acquire call of {string} rejects with {string} and a reason of {int} characters',
-      ),
-    )
-    ..define(
-      'the acquire call of {string} rejects with {string} and the reason {string}',
-      (ctx, args) => _pending(
-        'the acquire call of {string} rejects with {string} and the reason {string}',
-      ),
-    )
-    ..define(
-      'the acquire call of {string} resolves with the status {string}',
-      (ctx, args) => _pending(
-        'the acquire call of {string} resolves with the status {string}',
-      ),
-    )
-    ..define(
       'the acquisition audit log records no completed spend for {string}',
       (ctx, args) => _pending(
         'the acquisition audit log records no completed spend for {string}',
@@ -119,20 +77,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
     ..define(
       'the action {string} is available',
       (ctx, args) => _pending('the action {string} is available'),
-    )
-    ..define(
-      'the balance of {string} is refreshed',
-      (ctx, args) => _pending('the balance of {string} is refreshed'),
-    )
-    ..define(
-      'the balance of {string} is {int} credits before the user opened {string}',
-      (ctx, args) => _pending(
-        'the balance of {string} is {int} credits before the user opened {string}',
-      ),
-    )
-    ..define(
-      'the confirmation adds the warning {string}',
-      (ctx, args) => _pending('the confirmation adds the warning {string}'),
     )
     ..define(
       'the detail message reads {string} with the action {string}',
@@ -151,18 +95,8 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('the download of {string} is enqueued'),
     )
     ..define(
-      'the download of {string} starts without a second spend',
-      (ctx, args) =>
-          _pending('the download of {string} starts without a second spend'),
-    )
-    ..define(
       'the error is attributed to {string}',
       (ctx, args) => _pending('the error is attributed to {string}'),
-    )
-    ..define(
-      'the getDownload call of {string} rejects with {string}',
-      (ctx, args) =>
-          _pending('the getDownload call of {string} rejects with {string}'),
     )
     ..define(
       'the getDownload call of {string} rejects with {string} until {int} seconds have passed',
@@ -177,60 +111,14 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the getDownload call of {string} succeeds with a valid descriptor',
-      (ctx, args) => _pending(
-        'the getDownload call of {string} succeeds with a valid descriptor',
-      ),
-    )
-    ..define(
-      'the host calls acquire on {string} exactly once with a token that was not used before',
-      (ctx, args) => _pending(
-        'the host calls acquire on {string} exactly once with a token that was not used before',
-      ),
-    )
-    ..define(
-      'the host refuses the call',
-      (ctx, args) => _pending('the host refuses the call'),
-    )
-    ..define(
-      'the host treats {string} as owned',
-      (ctx, args) => _pending('the host treats {string} as owned'),
-    )
-    ..define(
-      'the host verifies {string} with getDownload on {string}',
-      (ctx, args) =>
-          _pending('the host verifies {string} with getDownload on {string}'),
-    )
-    ..define(
-      'the next acquire call uses a different token than the first',
-      (ctx, args) => _pending(
-        'the next acquire call uses a different token than the first',
-      ),
-    )
-    ..define(
       'the plugin {string} receives no acquire call until the user taps the action again',
       (ctx, args) => _pending(
         'the plugin {string} receives no acquire call until the user taps the action again',
       ),
     )
     ..define(
-      'the reason text is shown as plain text truncated to {int} characters',
-      (ctx, args) => _pending(
-        'the reason text is shown as plain text truncated to {int} characters',
-      ),
-    )
-    ..define(
-      'the refreshed balance of {string} is {int} credits',
-      (ctx, args) =>
-          _pending('the refreshed balance of {string} is {int} credits'),
-    )
-    ..define(
       'the user cancels the sign-in of {string}',
       (ctx, args) => _pending('the user cancels the sign-in of {string}'),
-    )
-    ..define(
-      'the user confirms the confirmation',
-      (ctx, args) => _pending('the user confirms the confirmation'),
     )
     ..define(
       'the user leaves the details screen',
@@ -239,14 +127,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
     ..define(
       'the user signs in to {string} successfully',
       (ctx, args) => _pending('the user signs in to {string} successfully'),
-    )
-    ..define(
-      'the user tapped {string} and confirmed',
-      (ctx, args) => _pending('the user tapped {string} and confirmed'),
-    )
-    ..define(
-      'the user taps {string} and confirms',
-      (ctx, args) => _pending('the user taps {string} and confirms'),
     );
 }
 
@@ -490,10 +370,31 @@ final class _CostWorld {
   FakeDetailsPort? detailsPort;
   ActionGate? gate;
 
-  /// Acquire calls the fake plugins received, by plugin name. Until the
-  /// acquire step exists (task SRD-206) this stands in for it: an approval
-  /// reaches a plugin only through [AcquisitionController.redeemApproval].
-  final acquireCalls = <String, int>{};
+  /// What the acquire and getDownload calls answer, by plugin name, when a
+  /// scenario says so (otherwise the fixture's `fake.acquire` and
+  /// `fake.getDownload`).
+  final acquireAnswers = <String, AcquireAnswer>{};
+  final downloadAnswers = <String, EntitlementAnswer>{};
+
+  /// The balance an account refresh reports once `acquire` was called.
+  final balanceAfter = <String, int>{};
+
+  /// `acquire` and `getDownload:<source id>`, in call order.
+  final events = <String>[];
+
+  /// Every token an `acquire` call received before the current step.
+  final usedTokens = <String>{};
+  FakeAcquirePort? acquirePort;
+  FakeAccountPort? accountPort;
+  FakeEntitlementPort? entitlementPort;
+
+  /// Account refreshes made before the first `acquire` call.
+  int? accountCallsAtAcquire;
+
+  /// The approval of "a confirmation token was minted", and what presenting
+  /// it for another title gave.
+  SpendApproval? minted;
+  ApprovalRedemption? presented;
   CostDecision? decision;
   AcquireMethodVerdict? verdict;
 
@@ -520,6 +421,16 @@ final class _CostWorld {
       return this.details(title, plugin);
     });
     detailsPort = details;
+    accountPort = account;
+    final acquirer = acquirePort = FakeAcquirePort((call) async {
+      events.add('acquire');
+      accountCallsAtAcquire ??= account.calls;
+      return acquireAnswers[plugin] ?? _fixtureAcquire(plugin);
+    });
+    final entitlement = entitlementPort = FakeEntitlementPort((t) async {
+      events.add('getDownload:${t.sourceId}');
+      return downloadAnswers[plugin] ?? _fixtureDownload(plugin);
+    });
     final built = AcquisitionController(
       title: PluginTitle(
         pluginId: pluginId,
@@ -538,6 +449,8 @@ final class _CostWorld {
       connectivity: _StepConnectivity(ctx),
       clock: clock,
       audit: (await _AuditWorld.of(ctx)).store,
+      acquirer: acquirer,
+      entitlement: entitlement,
       searchBadge: badge(title),
     );
     addTearDown(built.dispose);
@@ -600,8 +513,12 @@ final class _CostWorld {
     if (a == null) return const AcquisitionAccount.none();
     if (a['signedIn'] != true) return const AcquisitionAccount.signedOut();
     final f = _fixtureDetails(title, plugin);
+    final acquired = acquirePort?.calls.isNotEmpty ?? false;
     return AcquisitionAccount.signedIn(
-      balance: balances[plugin] ?? a['balance'] as int?,
+      balance:
+          (acquired ? balanceAfter[plugin] : null) ??
+          balances[plugin] ??
+          a['balance'] as int?,
       ownsTitle:
           owned.contains(key(title, plugin)) ||
           ((a['ownedIds'] as List?) ?? const []).contains(f?['id']),
@@ -645,24 +562,69 @@ final class _CostWorld {
 
   int get detailsCalls => detailsPort?.calls ?? 0;
 
-  /// What the acquire step does with [approval] before calling the plugin:
-  /// redeem it, and call the plugin only when it covers this title.
-  void acquire(SpendApproval? approval) {
-    if (approval == null) return;
-    final redemption = opened.redeemApproval(
-      approval,
-      pluginId: opened.title.pluginId,
-      sourceId: opened.title.sourceId,
-      credits: approval.credits,
-    );
-    if (redemption is ApprovalRedeemed) {
-      final plugin = opened.title.pluginName;
-      acquireCalls[plugin] = (acquireCalls[plugin] ?? 0) + 1;
-    }
+  /// Hands [approval] to the real acquire step, as the screen does after
+  /// Confirm. Tokens already sent are remembered first.
+  Future<void> acquire(SpendApproval? approval) async {
+    usedTokens.addAll(tokens);
+    if (approval != null) await opened.acquire(approval);
   }
 
-  int acquireCallsTo(String plugin) => acquireCalls[plugin] ?? 0;
+  /// The user confirms the open sheet and the acquire step runs.
+  Future<void> confirmAndAcquire() async {
+    expect(opened.state, isA<AcquisitionConfirming>());
+    final approval = await opened.confirm();
+    expect(approval, isNotNull);
+    await acquire(approval);
+  }
+
+  /// The tokens the fake plugins received, in order.
+  List<String> get tokens => [
+    for (final c in acquirePort?.calls ?? const <FakeAcquireCall>[]) c.token,
+  ];
+
+  int acquireCallsTo(String plugin) => [
+    for (final c in acquirePort?.calls ?? const <FakeAcquireCall>[])
+      if (c.title.pluginName == plugin) c,
+  ].length;
+
+  AcquireAnswer _fixtureAcquire(String plugin) {
+    final a = _fixture(plugin)['acquire'] as Map<String, Object?>? ?? const {};
+    final error = a['error'] as Map<String, Object?>? ?? const {};
+    return switch (a['outcome']) {
+      'owned' => const AcquireAccepted(pending: false),
+      'pending' => const AcquireAccepted(pending: true),
+      'reject' => acquireFailure(
+        error['code'] as String? ?? 'not-entitled',
+        reason: error['reason'] as String?,
+      ),
+      // "never": the gateway's deadline ends it.
+      _ => const AcquireNoAnswer('plugin-fault', reason: 'timeout'),
+    };
+  }
+
+  EntitlementAnswer _fixtureDownload(String plugin) {
+    final d =
+        _fixture(plugin)['getDownload'] as Map<String, Object?>? ?? const {};
+    if (d['outcome'] == 'descriptor') return const EntitlementVerified();
+    final error = d['error'] as Map<String, Object?>? ?? const {};
+    return downloadFailure(error['code'] as String? ?? 'not-entitled');
+  }
 }
+
+/// A plugin's `acquire` rejection as the host adapter classifies it: the
+/// three clean refusals are answers; anything else came back from a call
+/// that was sent, so its outcome is unknown.
+AcquireAnswer acquireFailure(String code, {String? reason}) => switch (code) {
+  'not-entitled' ||
+  'auth-required' ||
+  'rate-limited' => AcquireRejected(code, reason: reason),
+  _ => AcquireNoAnswer(code, reason: reason),
+};
+
+/// A `getDownload` rejection as an entitlement answer.
+EntitlementAnswer downloadFailure(String code) => code == 'not-entitled'
+    ? const EntitlementDenied()
+    : EntitlementUnknown(code);
 
 void _registerCostSteps(StepRegistry registry) {
   void listCredits(ScenarioContext ctx, List<Object?> args) {
@@ -810,6 +772,19 @@ void _registerCostSteps(StepRegistry registry) {
       expect(action.spends, isFalse);
     })
     ..define('no purchase action is offered', (ctx, args) {
+      final state = _CostWorld.of(ctx).opened.state;
+      if (state is AcquisitionRefused) {
+        // After a refused spend nothing is offered: no spend, no route.
+        expect(state.canRetry, isFalse);
+        expect(
+          RegExp(
+            r'[\$€£¥]|price|buy',
+            caseSensitive: false,
+          ).hasMatch('${state.message} ${state.detail ?? ''}'),
+          isFalse,
+        );
+        return;
+      }
       final d = _CostWorld.of(ctx).shown;
       expect(d.action.isButton, isFalse);
       expect(d.action.spends, isFalse);
@@ -930,8 +905,7 @@ void _registerCostSteps(StepRegistry registry) {
         final world = _CostWorld.of(ctx);
         final plugin = args.single! as String;
         expect(world.acquireCallsTo(plugin), 0);
-        expect(world.opened.state, isA<AcquisitionConfirming>());
-        world.acquire(await world.opened.confirm());
+        await world.confirmAndAcquire();
         expect(world.acquireCallsTo(plugin), 1);
       },
     )
@@ -941,12 +915,13 @@ void _registerCostSteps(StepRegistry registry) {
         world.opened.confirm(),
         world.opened.confirm(),
       ]);
-      // Whatever came back reaches the acquire step, twice each.
-      for (final approval in both) {
-        world
-          ..acquire(approval)
-          ..acquire(approval);
-      }
+      // Whatever came back reaches the acquire step, twice each, at once.
+      await Future.wait([
+        for (final approval in both) ...[
+          world.acquire(approval),
+          world.acquire(approval),
+        ],
+      ]);
     })
     ..define('the acquisition audit log records {string} for {string}', (
       ctx,
@@ -968,4 +943,225 @@ final class _StepConnectivity implements ConnectivityPort {
 
   @override
   bool get isOnline => ctx.state[deviceOfflineKey] != true;
+}
+
+/// The acquire step (task SRD-206): the scenario's plugin answers, the real
+/// controller's `acquire`, and what reached the fake plugin.
+void _registerAcquireSteps(StepRegistry registry) {
+  Future<void> tapAndConfirm(ScenarioContext ctx, List<Object?> args) async {
+    final world = _CostWorld.of(ctx);
+    await world.tap(args.single! as String);
+    await world.confirmAndAcquire();
+  }
+
+  registry
+    ..define(
+      'the acquire call of {string} exceeds its deadline',
+      (ctx, args) => _CostWorld.of(ctx).acquireAnswers[args.single! as String] =
+          const AcquireNoAnswer('plugin-fault', reason: 'timeout'),
+    )
+    ..define(
+      'the acquire call of {string} rejects with {string}',
+      (ctx, args) => _CostWorld.of(ctx).acquireAnswers[args[0]! as String] =
+          acquireFailure(args[1]! as String),
+    )
+    ..define(
+      'the acquire call of {string} rejects with {string} and the reason {string}',
+      (ctx, args) => _CostWorld.of(ctx).acquireAnswers[args[0]! as String] =
+          acquireFailure(args[1]! as String, reason: args[2]! as String),
+    )
+    ..define(
+      'the acquire call of {string} rejects with {string} and a reason of {int} characters',
+      (ctx, args) {
+        final length = args[2]! as int;
+        // Markup and a long tail: shown as characters, cut by the host.
+        final reason = '<i>Region</i> ${'r' * length}'.substring(0, length);
+        ctx.state['acquireReason'] = reason;
+        _CostWorld.of(ctx).acquireAnswers[args[0]! as String] = acquireFailure(
+          args[1]! as String,
+          reason: reason,
+        );
+      },
+    )
+    ..define(
+      'the acquire call of {string} resolves with the status {string}',
+      (ctx, args) => _CostWorld.of(ctx).acquireAnswers[args[0]! as String] =
+          AcquireAccepted(pending: args[1] == 'pending'),
+    )
+    ..define(
+      'the getDownload call of {string} rejects with {string}',
+      (ctx, args) => _CostWorld.of(ctx).downloadAnswers[args[0]! as String] =
+          downloadFailure(args[1]! as String),
+    )
+    ..define(
+      'the getDownload call of {string} succeeds with a valid descriptor',
+      (ctx, args) =>
+          _CostWorld.of(ctx).downloadAnswers[args.single! as String] =
+              const EntitlementVerified(),
+    )
+    ..define(
+      'the balance of {string} is {int} credits before the user opened {string}',
+      (ctx, args) =>
+          _CostWorld.of(ctx).balances[args[0]! as String] = args[1]! as int,
+    )
+    ..define(
+      'the refreshed balance of {string} is {int} credits',
+      (ctx, args) =>
+          _CostWorld.of(ctx).balanceAfter[args[0]! as String] = args[1]! as int,
+    )
+    ..define('the user taps {string} and confirms', tapAndConfirm)
+    ..define('the user tapped {string} and confirmed', tapAndConfirm)
+    ..define(
+      'the user confirms the confirmation',
+      (ctx, args) => _CostWorld.of(ctx).confirmAndAcquire(),
+    )
+    ..define(
+      'the host calls acquire on {string} exactly once with a token that was not used before',
+      (ctx, args) {
+        final world = _CostWorld.of(ctx);
+        expect(world.acquireCallsTo(args.single! as String), 1);
+        final token = world.tokens.single;
+        expect(world.usedTokens, isNot(contains(token)));
+        // 128 random bits, base64url: never predictable or repeated.
+        expect(token, matches(RegExp(r'^[A-Za-z0-9_-]{22}$')));
+      },
+    )
+    ..define('the next acquire call uses a different token than the first', (
+      ctx,
+      args,
+    ) async {
+      final world = _CostWorld.of(ctx);
+      final first = world.tokens.single;
+      await world.confirmAndAcquire();
+      expect(world.tokens, hasLength(2));
+      expect(world.tokens.last, isNot(first));
+    })
+    ..define('a confirmation token was minted for {string} from {string}', (
+      ctx,
+      args,
+    ) async {
+      final world = _CostWorld.of(ctx);
+      await world.open(args[0]! as String, args[1]! as String);
+      await world.tap(world.ready.decision.action.label);
+      world.minted = await world.opened.confirm();
+      expect(world.minted, isNotNull);
+    })
+    ..define('that token is presented for {string} from {string}', (
+      ctx,
+      args,
+    ) async {
+      final world = _CostWorld.of(ctx);
+      final approval = world.minted!;
+      final other = world._fixtureDetails(
+        args[0]! as String,
+        args[1]! as String,
+      );
+      final pluginId =
+          ((ctx.state['costFixture:${args[1]}']!
+                  as Map<String, Object?>)['id']!)
+              as String;
+      // What the acquire step asks before anything is sent.
+      final redemption = world.presented = world.opened.redeemApproval(
+        approval,
+        pluginId: pluginId,
+        sourceId: (other?['id'] as String?) ?? args[0]! as String,
+        credits: approval.credits,
+      );
+      if (redemption is ApprovalRedeemed) {
+        await world.acquirePort!.acquire(
+          PluginTitle(
+            pluginId: pluginId,
+            pluginName: args[1]! as String,
+            sourceId: redemption.sourceId,
+          ),
+          redemption.credits,
+          redemption,
+        );
+      }
+    })
+    ..define('the host refuses the call', (ctx, args) {
+      final presented = _CostWorld.of(ctx).presented;
+      expect(presented, isA<ApprovalRefused>());
+      expect(
+        (presented! as ApprovalRefused).refusal,
+        ApprovalRefusal.otherTitle,
+      );
+    })
+    ..define('the balance of {string} is refreshed', (ctx, args) {
+      final world = _CostWorld.of(ctx);
+      expect(world.opened.title.pluginName, args.single);
+      final before = world.accountCallsAtAcquire;
+      expect(before, isNotNull, reason: 'acquire was not called');
+      expect(world.accountPort!.calls, greaterThan(before!));
+    })
+    ..define('the confirmation adds the warning {string}', (ctx, args) {
+      final sheet = _CostWorld.of(ctx).sheet;
+      expect(sheet.warning, args.single);
+      expect(sheet.texts, contains(args.single));
+    })
+    ..define('the host verifies {string} with getDownload on {string}', (
+      ctx,
+      args,
+    ) {
+      final world = _CostWorld.of(ctx);
+      expect(world.opened.title.pluginName, args[1]);
+      expect(world.opened.header.title, args[0]);
+      final probe = 'getDownload:${world.opened.title.sourceId}';
+      expect(world.events, contains(probe));
+      expect(
+        world.events.indexOf(probe),
+        greaterThan(world.events.indexOf('acquire')),
+      );
+      expect(world.opened.state, isA<AcquisitionEntitled>());
+    })
+    ..define('the download of {string} starts without a second spend', (
+      ctx,
+      args,
+    ) {
+      final world = _CostWorld.of(ctx);
+      expect(world.opened.header.title, args.single);
+      // Verified ownership is the hand-off point: the download can start
+      // (the enqueue itself is task SRD-214). One acquire call only.
+      expect(world.opened.state, isA<AcquisitionEntitled>());
+      expect(world.acquireCallsTo(world.opened.title.pluginName), 1);
+      expect(world.opened.state.canRetry, isFalse);
+    })
+    ..define('the host treats {string} as owned', (ctx, args) async {
+      final world = _CostWorld.of(ctx);
+      expect(world.opened.header.title, args.single);
+      expect(world.opened.state, isA<AcquisitionEntitled>());
+      final attempts = await (await _AuditWorld.of(ctx)).store.list();
+      expect(
+        [
+          for (final a in attempts)
+            if (a.title == args.single) a.outcome,
+        ],
+        [AcquisitionOutcome.completed],
+      );
+    })
+    ..define(
+      'the reason text is shown as plain text truncated to {int} characters',
+      (ctx, args) {
+        final state = _CostWorld.of(ctx).opened.state;
+        expect(state, isA<AcquisitionRefused>());
+        final reason = ctx.state['acquireReason']! as String;
+        final max = args.single! as int;
+        expect(reason.length, greaterThan(max));
+        expect((state as AcquisitionRefused).detail, reason.substring(0, max));
+      },
+    )
+    ..define('no purchase is recorded for {string}', (ctx, args) async {
+      final world = _CostWorld.of(ctx);
+      final attempts = await (await _AuditWorld.of(ctx)).store.list();
+      expect([
+        for (final a in attempts)
+          if (a.title == args.single &&
+              a.outcome != AcquisitionOutcome.cancelled &&
+              a.outcome != AcquisitionOutcome.failed)
+            a,
+      ], isEmpty);
+      expect(world.acquireCallsTo(world.opened.title.pluginName), 0);
+      // Nothing from the search badge reached an ownership check.
+      expect(world.entitlementPort!.calls, isEmpty);
+    });
 }

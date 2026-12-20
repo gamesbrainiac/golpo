@@ -3,8 +3,11 @@
 // app's `lib/` and every package's `lib/`. Dart already keeps the private
 // constructor to its own library and a `final` class from being extended or
 // implemented elsewhere; these checks pin what Dart cannot: that the
-// library has exactly one constructor, calls it from exactly one place
-// (the issuer's mint), and that only the confirmation controller mints.
+// library has exactly one constructor, calls it only from the issuer's two
+// mints, and that each mint has exactly one caller: the confirmation
+// controller, and (design D6 of add-search-and-downloads, SRD-206) the
+// gateway acquire port, which mints only from the core controller's
+// redeemed approval.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +18,9 @@ const _library =
 const _controller =
     'lib/features/plugins/confirm/'
     'spend_confirmation_controller.dart';
+const _acquirePort =
+    '../packages/golpo_plugin_host/lib/src/gateway/'
+    'gateway_acquire_port.dart';
 
 /// Every Dart file under the app's and the packages' `lib/`.
 Map<String, String> _shippedSources() {
@@ -63,6 +69,9 @@ final _privateConstructor = RegExp(r'\bSpendConfirmation\s*\.\s*_\b');
 
 /// Any reference to the mint: a call or a tear-off.
 final _mint = RegExp(r'\bissueAfterUserConfirmed\b');
+
+/// Any reference to the mint from a redeemed core approval.
+final _approvalMint = RegExp(r'\bissueForRedeemedApproval\b');
 
 /// Any reference to the redemption.
 final _redeem = RegExp(r'\bredeemForAcquire\b');
@@ -157,16 +166,32 @@ void main() {
     }
   });
 
-  test('the private constructor is called only by the issuer mint', () {
-    // The declaration and the one call.
-    expect(_counts(code, _privateConstructor), {_library: 2});
+  test('the private constructor is called only by the issuer mints', () {
+    // The declaration and one call in each mint.
+    expect(_counts(code, _privateConstructor), {_library: 3});
     final libraryCode = code[_library]!;
-    final mint = libraryCode.indexOf(
+    for (final signature in [
       'SpendConfirmation issueAfterUserConfirmed(',
+      'SpendConfirmation? issueForRedeemedApproval(ApprovalRedeemed approval)',
+    ]) {
+      final mint = libraryCode.indexOf(signature);
+      expect(mint, isNonNegative, reason: signature);
+      final mintBody = _body(libraryCode, mint);
+      expect(
+        _privateConstructor.allMatches(mintBody),
+        hasLength(1),
+        reason: signature,
+      );
+    }
+    // The approval mint claims the approval before anything else.
+    final approvalMint = _body(
+      libraryCode,
+      libraryCode.indexOf('issueForRedeemedApproval(ApprovalRedeemed'),
     );
-    expect(mint, isNonNegative);
-    final mintBody = _body(libraryCode, mint);
-    expect(_privateConstructor.allMatches(mintBody), hasLength(1));
+    expect(
+      approvalMint.trimLeft(),
+      startsWith('if (!approval.claim()) return null;'),
+    );
   });
 
   test('nothing extends, implements, mixes in or wraps SpendConfirmation', () {
@@ -177,6 +202,11 @@ void main() {
   test('only the confirmation controller mints a confirmation', () {
     // The definition and the controller's one call.
     expect(_counts(code, _mint), {_library: 1, _controller: 1});
+  });
+
+  test('only the gateway acquire port mints from a redeemed approval', () {
+    // The definition and the port's one call.
+    expect(_counts(code, _approvalMint), {_library: 1, _acquirePort: 1});
   });
 
   test('the token never leaves the library except to the gateway', () {

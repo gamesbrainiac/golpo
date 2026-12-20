@@ -4,6 +4,7 @@
 library;
 
 import '../src/search/cancel_token.dart';
+import 'acquisition_controller.dart' show ApprovalRedeemed;
 import 'acquisition_ports.dart';
 import 'cost_authority.dart';
 
@@ -79,4 +80,74 @@ final class FakeConnectivity implements ConnectivityPort {
 
   @override
   bool isOnline;
+}
+
+/// One `acquire` call a [FakeAcquirePort] received.
+final class FakeAcquireCall {
+  const FakeAcquireCall(this.title, this.credits, this.token);
+
+  final PluginTitle title;
+  final int credits;
+
+  /// The token the plugin would receive as its `acquire` token parameter.
+  final String token;
+}
+
+/// A scripted [AcquirePort] that behaves like the host adapter's gate: an
+/// approval presented a second time, or for another plugin, title or cost,
+/// is refused as not sent and [handler] is not asked. [calls] lists what
+/// reached the "plugin".
+final class FakeAcquirePort implements AcquirePort {
+  FakeAcquirePort(this.handler);
+
+  FakeAcquirePort.answering(AcquireAnswer answer)
+    : handler = ((_) async => answer);
+
+  Future<AcquireAnswer> Function(FakeAcquireCall call) handler;
+  final calls = <FakeAcquireCall>[];
+  final refusals = <String>[];
+
+  @override
+  Future<AcquireAnswer> acquire(
+    PluginTitle title,
+    int credits,
+    ApprovalRedeemed approval,
+  ) async {
+    final String? refusal;
+    if (!approval.claim()) {
+      refusal = 'spent';
+    } else if (title.pluginId != approval.pluginId) {
+      refusal = 'other-plugin';
+    } else if (title.sourceId != approval.sourceId) {
+      refusal = 'other-book';
+    } else if (credits != approval.credits) {
+      refusal = 'cost-changed';
+    } else {
+      refusal = null;
+    }
+    if (refusal != null) {
+      refusals.add(refusal);
+      return AcquireNotSent('confirmation-refused', reason: refusal);
+    }
+    final call = FakeAcquireCall(title, credits, approval.token);
+    calls.add(call);
+    return handler(call);
+  }
+}
+
+/// A scripted [EntitlementPort].
+final class FakeEntitlementPort implements EntitlementPort {
+  FakeEntitlementPort(this.handler);
+
+  FakeEntitlementPort.answering(EntitlementAnswer answer)
+    : handler = ((_) async => answer);
+
+  Future<EntitlementAnswer> Function(PluginTitle title) handler;
+  final calls = <PluginTitle>[];
+
+  @override
+  Future<EntitlementAnswer> verify(PluginTitle title, CancelToken cancel) {
+    calls.add(title);
+    return handler(title);
+  }
 }

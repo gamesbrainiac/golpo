@@ -23,6 +23,20 @@ abstract final class AcquisitionStrings {
   static const generic = 'Something went wrong. Try again.';
   static const balanceUnknown = 'Balance unknown';
 
+  /// After a confirmed spend (task SRD-206).
+  static const notEnoughCredits = 'Not enough credits';
+  static const cannotGet = "You can't get this title with this account";
+  static const uncertain = 'We could not confirm whether this went through';
+  static const unverified = 'The store did not confirm this title';
+
+  /// "Sign in to Mock Store to continue".
+  static String signInToContinue(String pluginName) =>
+      'Sign in to $pluginName to continue';
+
+  /// "Waiting for Mock Store to confirm".
+  static String waitingFor(String pluginName) =>
+      'Waiting for $pluginName to confirm';
+
   /// "2 credits, last updated yesterday".
   static String lastKnownBalance(int credits, String when) =>
       '${creditsText(credits)}, last updated $when';
@@ -273,6 +287,10 @@ abstract final class ConfirmationStrings {
   static const cancel = 'Cancel';
   static const costChanged = 'Cost changed';
 
+  /// Added to every sheet after an uncertain outcome on the same screen.
+  static const duplicateRisk =
+      'You may already have been charged. Check your account first.';
+
   /// "Use 1 credit for Dracula from Mock Store?"
   static String question({
     required int credits,
@@ -303,6 +321,7 @@ final class ConfirmationSheet {
     required this.credits,
     required this.balanceBefore,
     this.previousCredits,
+    this.warning,
   });
 
   /// The title, plain text.
@@ -319,6 +338,10 @@ final class ConfirmationSheet {
 
   /// The cost the user tapped, when the refreshed cost differs from it.
   final int? previousCredits;
+
+  /// [ConfirmationStrings.duplicateRisk] after an uncertain outcome, or
+  /// null.
+  final String? warning;
 
   int get balanceAfter => balanceBefore - credits;
 
@@ -345,6 +368,7 @@ final class ConfirmationSheet {
   List<String> get texts => [
     question,
     ?notice,
+    ?warning,
     balanceText,
     ConfirmationStrings.confirm,
     ConfirmationStrings.cancel,
@@ -386,4 +410,93 @@ final class AcquisitionConfirmed extends AcquisitionState {
 
   @override
   String get name => 'confirmed';
+}
+
+/// The acquire call is running. Nothing can start another one.
+final class AcquisitionAcquiring extends AcquisitionState {
+  const AcquisitionAcquiring({required this.sheet});
+
+  final ConfirmationSheet sheet;
+
+  @override
+  String get name => 'acquiring';
+}
+
+/// The plugin claimed ownership; `getDownload` is checking it.
+final class AcquisitionVerifying extends AcquisitionState {
+  const AcquisitionVerifying();
+  @override
+  String get name => 'verifying';
+}
+
+/// Ownership is verified by `getDownload`: the download can start. Nothing
+/// more is spent.
+final class AcquisitionEntitled extends AcquisitionState {
+  const AcquisitionEntitled();
+  @override
+  String get name => 'entitled';
+}
+
+/// The plugin claimed ownership but `getDownload` did not confirm it. No
+/// library entry, no retry of the spend.
+final class AcquisitionUnverified extends AcquisitionState {
+  const AcquisitionUnverified();
+  @override
+  String get name => 'unverified';
+  @override
+  String get message => AcquisitionStrings.unverified;
+}
+
+/// The plugin answered `pending`; entitlement checking (task SRD-207)
+/// takes over. `acquire` is never called again for it.
+final class AcquisitionPending extends AcquisitionState {
+  const AcquisitionPending({required this.pluginName});
+
+  final String pluginName;
+
+  @override
+  String get name => 'pending';
+  @override
+  String get message => AcquisitionStrings.waitingFor(pluginName);
+}
+
+/// The spend did not happen: the store refused it cleanly, or the call was
+/// never sent. No action is offered beyond "Try again" when [canRetry],
+/// and that asks for a new confirmation.
+final class AcquisitionRefused extends AcquisitionState {
+  const AcquisitionRefused({
+    required this.message,
+    required this.canRetry,
+    this.detail,
+  });
+
+  @override
+  final String message;
+
+  /// The plugin's reason as plain text (at most 200 characters), shown
+  /// attributed to the plugin beside [message]; null when none.
+  final String? detail;
+
+  @override
+  final bool canRetry;
+
+  @override
+  String get name => 'refused';
+}
+
+/// The call was sent and no clear answer came back: the spend may have
+/// happened. "Try again" asks for a new confirmation that carries
+/// [ConfirmationStrings.duplicateRisk].
+final class AcquisitionUncertain extends AcquisitionState {
+  const AcquisitionUncertain({this.checking = false});
+
+  /// The account is being refreshed to look for the spend.
+  final bool checking;
+
+  @override
+  String get name => 'uncertain';
+  @override
+  String get message => AcquisitionStrings.uncertain;
+  @override
+  bool get canRetry => !checking;
 }

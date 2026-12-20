@@ -23,7 +23,6 @@ Feature: Primary action selection
     When the user opens the details of "Dracula" from "Mock Store"
     Then the primary action is "Use 1 credit"
 
-  @wip @SRD-206
   Scenario: Search badge cannot grant ownership
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the plugin "Mock Store" returns the item "Dracula" by "Bram Stoker" with the availability "owned"

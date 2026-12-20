@@ -8,12 +8,23 @@
 /// - The class is `final` and its only constructor is private to this
 ///   library, so no other library can construct, extend, implement or mix
 ///   it in. It has no `copyWith`, no JSON form and no `const` constructor.
-/// - The only code in this library that calls the constructor is
-///   [SpendConfirmationIssuer.issueAfterUserConfirmed], and the only caller
-///   of that is the app's confirmation controller
-///   (`app/lib/features/plugins/confirm/`), after the user tapped the
-///   confirm button of the host's own sheet. Both facts are checked by
-///   source-scanning tests (`app/test/features/plugins/confirm/`).
+/// - The only code in this library that calls the constructor is the two
+///   mints of [SpendConfirmationIssuer]:
+///   - [SpendConfirmationIssuer.issueAfterUserConfirmed], whose only caller
+///     is the app's confirmation controller
+///     (`app/lib/features/plugins/confirm/`), after the user tapped the
+///     confirm button of the host's own sheet;
+///   - [SpendConfirmationIssuer.issueForRedeemedApproval] (design D6 of
+///     add-search-and-downloads, task SRD-206), whose only caller is
+///     `GatewayAcquirePort`: it mints the confirmation from the core
+///     acquisition controller's [ApprovalRedeemed], which exists only after
+///     the user confirmed that controller's host sheet and the controller
+///     redeemed the approval for this one call. The confirmation then
+///     carries the approval's own token, binding and expiry, so the
+///     approval the user gave and the confirmation the gateway checks are
+///     one and the same spend.
+///   These facts are checked by source-scanning tests
+///   (`app/test/features/plugins/confirm/`).
 /// - What it binds comes from a [SpendOffer], which is built only from a
 ///   validated `getDetails` result ([SpendOffer.fromDetails]): the plugin,
 ///   the book id, the title and the exact credit cost. The method is always
@@ -166,6 +177,41 @@ final class SpendConfirmationIssuer {
       credits: offer.credits,
       issuedAt: issuedAt,
       expiresAt: issuedAt.add(spendConfirmationLifetime),
+    );
+  }
+
+  /// Mints the confirmation for [approval], which the core acquisition
+  /// controller handed out after the user confirmed its host sheet and has
+  /// just redeemed for one `acquire` call. Call it only from
+  /// `GatewayAcquirePort`, right before `PluginGateway.acquire`; a test
+  /// fails on any other call site.
+  ///
+  /// Returns null, and the approval is spent, when it was presented before
+  /// ([ApprovalRedeemed.claim]), whatever issuer saw it, or when its
+  /// lifetime is longer than [spendConfirmationLifetime] or its cost is
+  /// outside 1..`ContractLimits.maxCredits`. The confirmation carries the
+  /// approval's token, plugin, title, cost, confirm time and expiry
+  /// unchanged; [SpendConfirmation.redeemForAcquire] then refuses it for
+  /// another plugin or title, after the expiry, or once its token was
+  /// redeemed by this issuer.
+  SpendConfirmation? issueForRedeemedApproval(ApprovalRedeemed approval) {
+    if (!approval.claim()) return null;
+    final lifetime = approval.expiresAt.difference(approval.issuedAt);
+    if (lifetime > spendConfirmationLifetime || lifetime <= Duration.zero) {
+      return null;
+    }
+    if (approval.credits < 1 || approval.credits > ContractLimits.maxCredits) {
+      return null;
+    }
+    return SpendConfirmation._(
+      this,
+      approval.token,
+      pluginId: approval.pluginId,
+      bookId: approval.sourceId,
+      title: approval.title,
+      credits: approval.credits,
+      issuedAt: approval.issuedAt,
+      expiresAt: approval.expiresAt,
     );
   }
 

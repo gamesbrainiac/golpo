@@ -3,7 +3,6 @@ Feature: Single-use confirmation token
   Every confirmation mints a fresh token that is consumed by one acquire call and
   bound to one title, method and plugin.
 
-  @wip @SRD-206
   Scenario: One token per call
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the user opened the details of "Dracula" from "Mock Store"
@@ -11,7 +10,6 @@ Feature: Single-use confirmation token
     When the user confirms the confirmation
     Then the host calls acquire on "Mock Store" exactly once with a token that was not used before
 
-  @wip @SRD-206
   Scenario: Retry needs new confirmation
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" rejects with "network"
@@ -21,7 +19,6 @@ Feature: Single-use confirmation token
     Then the confirmation is shown for "Dracula" from "Mock Store" costing 1 credit
     And the next acquire call uses a different token than the first
 
-  @wip @SRD-206
   Scenario: Token bound to the acquisition
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And a confirmation token was minted for "Dracula" from "Mock Store"

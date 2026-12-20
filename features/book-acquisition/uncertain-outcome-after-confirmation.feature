@@ -3,7 +3,6 @@ Feature: Uncertain outcome after confirmation
   A confirmed acquire call that fails without an answer is recorded as unknown,
   the account is refreshed and any retry carries a warning.
 
-  @wip @SRD-206
   Scenario: Timeout after confirm
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" exceeds its deadline
@@ -13,7 +12,6 @@ Feature: Uncertain outcome after confirmation
     And the balance of "Mock Store" is refreshed
     And the detail message reads "We could not confirm whether this went through"
 
-  @wip @SRD-206
   Scenario: Balance shows a spend
     Given the enabled account plugin "Mock Store" using the fixture "drifting-store"
     And the acquire call of "Mock Store" exceeds its deadline
@@ -25,7 +23,6 @@ Feature: Uncertain outcome after confirmation
     Then the host treats "Dracula" as owned
     And the download of "Dracula" starts without a second spend
 
-  @wip @SRD-206
   Scenario: Retry warns of duplicate risk
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" exceeds its deadline

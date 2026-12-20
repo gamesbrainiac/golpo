@@ -1,6 +1,7 @@
 /// Pure Dart domain logic for Golpo.
 library;
 
+export 'acquisition/acquire_outcome.dart';
 export 'acquisition/acquisition_attempt.dart';
 export 'acquisition/acquisition_controller.dart';
 export 'acquisition/acquisition_ports.dart';

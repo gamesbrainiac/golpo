@@ -1,8 +1,9 @@
 /// The acquisition controller for one title: details loading, account
 /// refresh and the mapping of failures (task SRD-204), and the host's spend
-/// confirmation (task SRD-205). The acquire call, its outcomes and the
-/// entitlement check belong to later tasks; this controller hands them a
-/// [SpendApproval] and nothing else can.
+/// confirmation (task SRD-205), and the acquire step with its outcomes and
+/// entitlement verification (task SRD-206, [AcquisitionController.acquire]).
+/// Pending polling, sign-in and the download hand-off belong to later
+/// tasks.
 ///
 /// Confirmation rules (book-acquisition spec, "Host-owned confirmation
 /// before spending", "Confirmation cannot be skipped", "Single-use
@@ -44,9 +45,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import '../library/db/tables.dart' show AcquisitionOutcome;
 import '../playback/clock.dart';
 import '../src/search/cancel_token.dart';
 import '../src/search/search_badge.dart';
+import 'acquire_outcome.dart';
 import 'acquisition_attempt.dart';
 import 'acquisition_ports.dart';
 import 'acquisition_state.dart';
@@ -144,11 +147,55 @@ sealed class ApprovalRedemption {
 
 /// The approval covers the acquire call: [token] goes to the plugin as the
 /// `acquire` token parameter; [attemptId] is the audit row to resolve.
+///
+/// It is also what the plugin runtime verifies (design D6, task SRD-206):
+/// the host's `AcquirePort` adapter mints the runtime's single-use
+/// `SpendConfirmation` only from a redeemed approval, with exactly this
+/// binding ([pluginId], [sourceId], [credits]), this [token] and this
+/// [expiresAt], after [claim] said it was the first presentation. It cannot
+/// be made outside this library, so no runtime confirmation for an
+/// `acquire` exists without a user's confirm on the host sheet.
 final class ApprovalRedeemed extends ApprovalRedemption {
-  const ApprovalRedeemed._(this.token, this.attemptId);
+  ApprovalRedeemed._(
+    this.token,
+    this.attemptId, {
+    required this.pluginId,
+    required this.sourceId,
+    required this.title,
+    required this.credits,
+    required this.issuedAt,
+    required this.expiresAt,
+  });
 
   final String token;
   final String attemptId;
+
+  /// The plugin, title and cost the user confirmed.
+  final String pluginId;
+  final String sourceId;
+
+  /// The title as the sheet showed it.
+  final String title;
+  final int credits;
+
+  /// When the user tapped Confirm, and the first instant the approval (and
+  /// the runtime confirmation minted from it) is no longer valid.
+  final DateTime issuedAt;
+  final DateTime expiresAt;
+
+  bool _claimed = false;
+
+  /// Whether it was presented to the runtime already.
+  bool get isClaimed => _claimed;
+
+  /// Marks the one presentation to the runtime: true the first time, false
+  /// ever after. Only the `AcquirePort` adapter calls it, right before it
+  /// mints the runtime confirmation.
+  bool claim() {
+    if (_claimed) return false;
+    _claimed = true;
+    return true;
+  }
 
   /// Never shows the token.
   @override
@@ -177,6 +224,7 @@ final class SpendApproval {
     this._token, {
     required this.pluginId,
     required this.sourceId,
+    required this.title,
     required this.credits,
     required this.issuedAt,
     required this.attemptId,
@@ -190,6 +238,9 @@ final class SpendApproval {
 
   final String pluginId;
   final String sourceId;
+
+  /// The title the sheet showed.
+  final String title;
 
   /// The cost the sheet showed and the user confirmed.
   final int credits;
@@ -223,6 +274,8 @@ final class AcquisitionController {
     required this._connectivity,
     required this._clock,
     required this._audit,
+    required this._acquirer,
+    required this._entitlement,
     ConfirmationTokenSource? newToken,
     this.searchBadge,
     this._authority = const CostAuthority(),
@@ -238,6 +291,8 @@ final class AcquisitionController {
   final ConnectivityPort _connectivity;
   final Clock _clock;
   final AcquisitionAuditStore _audit;
+  final AcquirePort _acquirer;
+  final EntitlementPort _entitlement;
   final ConfirmationTokenSource _newToken;
   final CostAuthority _authority;
 
@@ -264,6 +319,13 @@ final class AcquisitionController {
   /// The approval handed out and not yet redeemed.
   SpendApproval? _approval;
 
+  /// The cost of the last confirmed spend, for "Try again".
+  int? _lastCredits;
+
+  /// Set once a confirmed spend ended uncertain, unverified or pending: every
+  /// later sheet of this screen carries [ConfirmationStrings.duplicateRisk].
+  bool _mayHaveBeenCharged = false;
+
   int _generation = 0;
   CancelToken? _token;
   bool _disposed = false;
@@ -274,10 +336,15 @@ final class AcquisitionController {
   /// Every later state; closed by [dispose].
   Stream<AcquisitionState> get changes => _changes.stream;
 
-  bool get _inFlow =>
-      _state is AcquisitionCheckingCost ||
-      _state is AcquisitionConfirming ||
-      _state is AcquisitionConfirmed;
+  bool get _inFlow => switch (_state) {
+    AcquisitionCheckingCost() ||
+    AcquisitionConfirming() ||
+    AcquisitionConfirmed() ||
+    AcquisitionAcquiring() ||
+    AcquisitionVerifying() => true,
+    AcquisitionUncertain(:final checking) => checking,
+    _ => false,
+  };
 
   /// Loads details and the account concurrently. Completes when this load
   /// has finished (or been superseded). Does nothing while a confirmation
@@ -287,9 +354,24 @@ final class AcquisitionController {
   /// Repeats only what failed: details if they are missing, the account if
   /// its refresh failed, the library lookup if it failed. Does nothing for a
   /// terminal or non-retryable state.
+  ///
+  /// After a refused or uncertain spend, "Try again" asks for a NEW
+  /// confirmation (stale facts are fetched again first); after an uncertain
+  /// one the sheet carries [ConfirmationStrings.duplicateRisk]. Nothing is
+  /// ever sent again without that confirmation.
   Future<void> retry() {
     final s = _state;
     if (s is AcquisitionLoading || !s.canRetry) return Future.value();
+    final credits = _lastCredits;
+    if ((s is AcquisitionUncertain || s is AcquisitionRefused) &&
+        credits != null) {
+      final ready = _compose();
+      if (!_connectivity.isOnline) {
+        _emit(ready.withNotice(AcquisitionStrings.offlineAtAction));
+        return Future.value();
+      }
+      return _prepareConfirmation(ready, tapped: credits);
+    }
     return _run();
   }
 
@@ -396,11 +478,198 @@ final class AcquisitionController {
       _newToken(),
       pluginId: title.pluginId,
       sourceId: title.sourceId,
+      title: s.sheet.title,
       credits: s.sheet.credits,
       issuedAt: now,
       attemptId: attempt.id,
       generation: _sheetFacts,
     );
+  }
+
+  /// The acquire step (task SRD-206): spends [approval], the one [confirm]
+  /// returned, on exactly one `acquire` call. Completes with the state the
+  /// outcome led to.
+  ///
+  /// * Only from [AcquisitionConfirmed]; any other state (a second call, a
+  ///   concurrent call, a disposed controller) does nothing and sends
+  ///   nothing. The state leaves [AcquisitionConfirmed] synchronously, so
+  ///   of two concurrent calls only the first reaches the plugin.
+  /// * The approval is redeemed for this title, this plugin and the cost the
+  ///   sheet showed; a refusal sends nothing and ends the attempt `failed`.
+  /// * The audit row written at [confirm] is resolved; no new row is made.
+  /// * Never retried automatically: any further spend needs a new [confirm].
+  /// * Outcomes ([mapAcquireAnswer]): an ownership claim (`owned`, or
+  ///   `already-owned`) is believed only once `getDownload` verifies it;
+  ///   clean refusals refresh the balance; a call that was sent without a
+  ///   clear answer is recorded `unknown`, the balance is refreshed, and only
+  ///   a lower balance AND a verified `getDownload` count as owned. A failure
+  ///   before the call was sent is never uncertain.
+  Future<AcquisitionState> acquire(SpendApproval approval) async {
+    final s = _state;
+    if (_disposed || s is! AcquisitionConfirmed) return _state;
+    final redemption = redeemApproval(
+      approval,
+      pluginId: title.pluginId,
+      sourceId: title.sourceId,
+      credits: s.sheet.credits,
+    );
+    if (redemption is! ApprovalRedeemed) return _state;
+    _flowFrom = null;
+    _generation++;
+    _token?.cancel();
+    _lastCredits = s.sheet.credits;
+    _emit(AcquisitionAcquiring(sheet: s.sheet));
+    AcquireAnswer answer;
+    try {
+      answer = await _acquirer.acquire(title, s.sheet.credits, redemption);
+    } on Object {
+      // The call may have left: never take a throw as "nothing happened".
+      answer = const AcquireNoAnswer('exception');
+    }
+    await _settle(mapAcquireAnswer(answer), redemption.attemptId, s.sheet);
+    return _state;
+  }
+
+  Future<void> _settle(
+    AcquireOutcome outcome,
+    String attemptId,
+    ConfirmationSheet sheet,
+  ) async {
+    switch (outcome.kind) {
+      case AcquireOutcomeKind.owned || AcquireOutcomeKind.alreadyOwned:
+        _emit(const AcquisitionVerifying());
+        final entitlement = await _verify();
+        await _refreshAfterCall();
+        if (entitlement is EntitlementVerified) {
+          await _write(
+            () => outcome.kind == AcquireOutcomeKind.owned
+                ? _audit.complete(attemptId)
+                // Already owned: this attempt spent nothing; the history
+                // must not show a completed spend.
+                : _audit.fail(
+                    attemptId,
+                    errorCode: outcome.auditCode!,
+                    errorMessage: outcome.auditMessage,
+                  ),
+          );
+          _emit(const AcquisitionEntitled());
+        } else {
+          _mayHaveBeenCharged = true;
+          await _write(
+            () => _audit.resolve(
+              attemptId,
+              AcquisitionOutcome.unverified,
+              errorCode: switch (entitlement) {
+                EntitlementUnknown(:final code) => code,
+                _ => 'not-entitled',
+              },
+              errorMessage: 'getDownload did not confirm the title',
+            ),
+          );
+          _emit(const AcquisitionUnverified());
+        }
+      case AcquireOutcomeKind.pending:
+        // The row stays `pending`; entitlement checking (SRD-207) resolves it.
+        _mayHaveBeenCharged = true;
+        _emit(AcquisitionPending(pluginName: title.pluginName));
+      case AcquireOutcomeKind.uncertain:
+        _mayHaveBeenCharged = true;
+        await _write(
+          () => _audit.resolve(
+            attemptId,
+            AcquisitionOutcome.unknown,
+            errorCode: outcome.auditCode,
+            errorMessage: outcome.auditMessage,
+          ),
+        );
+        _emit(const AcquisitionUncertain(checking: true));
+        final after = (await _refreshAfterCall())?.account.balance;
+        if (after != null && after < sheet.balanceBefore) {
+          if (await _verify() is EntitlementVerified) {
+            await _write(() => _audit.complete(attemptId));
+            _emit(const AcquisitionEntitled());
+            return;
+          }
+        }
+        _emit(const AcquisitionUncertain());
+      case AcquireOutcomeKind.notSent:
+        await _write(
+          () => _audit.fail(
+            attemptId,
+            errorCode: outcome.auditCode ?? 'not-sent',
+            errorMessage: outcome.auditMessage,
+          ),
+        );
+        _emit(
+          const AcquisitionRefused(
+            message: AcquisitionStrings.generic,
+            canRetry: true,
+          ),
+        );
+      case AcquireOutcomeKind.insufficientCredits ||
+          AcquireOutcomeKind.notEntitled ||
+          AcquireOutcomeKind.notFound ||
+          AcquireOutcomeKind.signInRequired ||
+          AcquireOutcomeKind.rateLimited:
+        await _write(
+          () => _audit.fail(
+            attemptId,
+            errorCode: outcome.auditCode!,
+            errorMessage: outcome.auditMessage,
+          ),
+        );
+        final balance = (await _refreshAfterCall())?.account.balance;
+        // The runtime keeps only `not-found` as a plugin's reason, so a
+        // store's "insufficient credits" usually arrives without a reason;
+        // a refreshed balance below the cost says it all the same.
+        final short =
+            outcome.kind == AcquireOutcomeKind.insufficientCredits ||
+            (outcome.kind == AcquireOutcomeKind.notEntitled &&
+                balance != null &&
+                balance < sheet.credits);
+        _emit(switch (outcome.kind) {
+          _ when short => const AcquisitionRefused(
+            message: AcquisitionStrings.notEnoughCredits,
+            canRetry: false,
+          ),
+          AcquireOutcomeKind.notFound => const AcquisitionNotFound(),
+          AcquireOutcomeKind.signInRequired => AcquisitionRefused(
+            message: AcquisitionStrings.signInToContinue(title.pluginName),
+            canRetry: false,
+          ),
+          AcquireOutcomeKind.rateLimited => const AcquisitionRefused(
+            message: AcquisitionStrings.rateLimited,
+            canRetry: true,
+          ),
+          _ => AcquisitionRefused(
+            message: AcquisitionStrings.cannotGet,
+            detail: outcome.detail,
+            canRetry: false,
+          ),
+        });
+    }
+  }
+
+  /// A `getDownload` probe; never throws.
+  Future<EntitlementAnswer> _verify() async {
+    if (_disposed) return const EntitlementUnknown('disposed');
+    final token = _token = CancelToken();
+    try {
+      return await _entitlement.verify(title, token);
+    } on Object {
+      return const EntitlementUnknown('exception');
+    }
+  }
+
+  /// Refreshes the account after the call; the new facts replace the old.
+  Future<AccountSnapshot?> _refreshAfterCall() async {
+    if (_disposed) return null;
+    final token = _token = CancelToken();
+    final result = await _attempt(() => _account.refresh(title, token));
+    if (_disposed) return result.value;
+    _applyAccount(result);
+    _facts++;
+    return result.value;
   }
 
   /// Consumes [approval] and says whether it covers an `acquire` of
@@ -444,7 +713,16 @@ final class AcquisitionController {
     }
     if (refusal == null) {
       _approval = null;
-      return ApprovalRedeemed._(approval._token, approval.attemptId);
+      return ApprovalRedeemed._(
+        approval._token,
+        approval.attemptId,
+        pluginId: approval.pluginId,
+        sourceId: approval.sourceId,
+        title: approval.title,
+        credits: approval.credits,
+        issuedAt: approval.issuedAt,
+        expiresAt: approval.expiresAt,
+      );
     }
     owner._voidApproval(approval, refusal);
     return ApprovalRefused(refusal);
@@ -552,6 +830,9 @@ final class AcquisitionController {
           credits: action.credits,
           balanceBefore: balance,
           previousCredits: action.credits == tapped ? null : tapped,
+          warning: _mayHaveBeenCharged
+              ? ConfirmationStrings.duplicateRisk
+              : null,
         ),
       ),
     );
@@ -707,6 +988,16 @@ Future<_Result<T>> _attempt<T>(Future<T> Function() call) async {
     return _Result(await call(), null);
   } on Object catch (e) {
     return _Result(null, e);
+  }
+}
+
+/// Runs an audit write after a call whose outcome is already decided: a
+/// failing store must not change what the screen shows.
+Future<void> _write(Future<Object?> Function() write) async {
+  try {
+    await write();
+  } on Object {
+    // Recorded nowhere else; the screen still shows the true outcome.
   }
 }
 
