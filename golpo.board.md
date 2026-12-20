@@ -8232,26 +8232,30 @@ Log:
 - 2026-12-20T03:34:06Z srd-207: done
 
 ### SRD-208 Implement sign-in hand-off: auth-required mapping on all entry points, return to the same title after sign-in, cancel handling and no automatic respend
-status: doing
+status: done
 agent: srd-208
-lease: 2026-12-20T04:37:00Z
 depends: SRD-206, PLG-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-20T03:52:00Z
+updated: 2026-12-20T04:01:00Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/acquisition/signin_handoff_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/acquisition/signin_handoff_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T03:35:16Z srd-208: claimed
 - 2026-12-20T03:35:16Z srd-208: heartbeat
 - 2026-12-20T03:46:41Z srd-208: heartbeat
 - 2026-12-20T03:52:00Z srd-208: heartbeat
+- 2026-12-20T04:00:45Z srd-208: heartbeat
+- 2026-12-20T04:01:00Z srd-208: checked acceptance item 1
+- 2026-12-20T04:01:00Z srd-208: checked acceptance item 2
+- 2026-12-20T04:01:00Z srd-208: Sign-in hand-off, auth mapping at all entry points, audit-backed restart safety; 3 scenarios green
+- 2026-12-20T04:01:00Z srd-208: done
 
 ### SRD-209 Build the book detail screen for plugin results (not library audiobooks) in `app/lib/features/book_detail/` with instant header, details, `sizeBytes`, chapters list, balance, primary and secondary actions and loading, error and offline states
 status: backlog
