@@ -3,7 +3,6 @@ Feature: Single search box over all sources
   One query is sent to the library and to every enabled plugin that can search,
   all at once; plugins that are off, unable to search or excluded are skipped.
 
-  @wip @SRD-104
   Scenario: Query fans out to all eligible sources
     Given the library contains the book "Dracula"
     And the enabled search plugins "Fast Store" and "Slow Store"
@@ -11,7 +10,6 @@ Feature: Single search box over all sources
     Then the library and the plugins "Fast Store" and "Slow Store" each receive "dracula" once
     And all three calls start before any of them finishes
 
-  @wip @SRD-104
   Scenario: Ineligible plugins are skipped
     Given the enabled search plugin "Fast Store"
     And a disabled search plugin "Dormant Store"

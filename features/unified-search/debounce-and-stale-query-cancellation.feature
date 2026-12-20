@@ -8,7 +8,6 @@ Feature: Debounce and stale query cancellation
     When the user types "dracu" one character at a time with 100 ms between keystrokes
     Then each source is queried once for "dracu" 300 ms after the last keystroke
 
-  @wip @SRD-104
   Scenario: Stale response never shows
     Given the enabled search plugin "Slow Store" that answers after 2 seconds
     And the user searched "drac"
@@ -23,7 +22,6 @@ Feature: Debounce and stale query cancellation
     Then every source is queried immediately
     And no second query is issued when 300 ms have passed
 
-  @wip @SRD-104
   Scenario: Cancellation reaches the plugin
     Given the enabled search plugin "Slow Store" that answers after 2 seconds
     And the user searched "drac"

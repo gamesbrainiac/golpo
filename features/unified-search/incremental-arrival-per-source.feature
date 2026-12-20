@@ -3,7 +3,6 @@ Feature: Incremental arrival per source
   A section appears as soon as its source answers, without waiting for slower
   sources.
 
-  @wip @SRD-104
   Scenario: Fast source appears first
     Given the library contains the book "Dracula"
     And the library answers after 40 ms

@@ -19,7 +19,6 @@ Feature: Per-source loading, error and sign-in states
     And the retry action of "Limited Store" is disabled
     And the plugin "Limited Store" receives no second search call within 60 seconds
 
-  @wip @SRD-104
   Scenario: Retry affects one source
     Given the enabled search plugin "Failing Store" that rejects with "plugin-fault"
     And the enabled search plugin "Fast Store"
@@ -27,7 +26,6 @@ Feature: Per-source loading, error and sign-in states
     When the user taps "Try again" in the section of "Failing Store"
     Then only the plugin "Failing Store" is queried again
 
-  @wip @SRD-104
   Scenario: Slow source times out
     Given the enabled search plugin "Hanging Store" that never answers
     And the enabled search plugin "Fast Store"

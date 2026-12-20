@@ -31,4 +31,10 @@ abstract final class SearchStrings {
 
   /// The separator of the spoken row label.
   static const spokenSeparator = ', ';
+
+  /// Message of a section whose source missed the per-source deadline.
+  static const takingTooLong = 'Taking too long';
+
+  /// The retry action of a failed or timed-out section.
+  static const tryAgain = 'Try again';
 }
