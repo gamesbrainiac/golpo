@@ -7675,12 +7675,12 @@ Log:
 ### SRD-104 Implement `SearchCoordinator` running sources concurrently with fixed section order, incremental emission, per-source 15 s deadline, stale-result discard and cancellation
 status: doing
 agent: srd-104
-lease: 2026-12-20T01:30:07Z
+lease: 2026-12-20T01:42:29Z
 depends: SRD-103
 group: add-search-and-downloads
 priority: low
 tags: model:opus, unified search
-updated: 2026-12-20T00:45:07Z
+updated: 2026-12-20T00:57:29Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.4. Model tier: opus.
 
@@ -7692,6 +7692,7 @@ Log:
 - 2026-12-20T00:31:54Z srd-104: claimed
 - 2026-12-20T00:32:13Z srd-104: heartbeat
 - 2026-12-20T00:45:07Z srd-104: heartbeat
+- 2026-12-20T00:57:29Z srd-104: heartbeat
 
 ### SRD-105 Add `PluginSearchSource` over `PluginGateway.search` mapping every error code to a source state, honouring rate-limit back-off, and capping pages at 50 items with id de-duplication and logging
 status: backlog
