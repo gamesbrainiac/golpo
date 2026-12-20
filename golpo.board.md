@@ -403,6 +403,9 @@ agents:
   srd-206: { model: opus, role: builder }
   txt-103: { model: sonnet, role: builder }
   srd-107: { model: sonnet, role: builder }
+  srd-108: { model: sonnet, role: builder }
+  txt-105: { model: sonnet, role: builder }
+  srd-207: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7807,17 +7810,39 @@ Log:
 - 2026-12-20T02:56:00Z srd-107: done
 
 ### SRD-108 Add the `recent_searches` Drift table and migration, the history store with cap, dedupe, removal, clear and history-off, and per-plugin include-in-search preferences
-status: backlog
+status: doing
+agent: srd-108
+lease: 2026-12-20T04:16:31Z
 depends: SRD-102, LIB-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-20T03:31:31Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/search/history_test.dart test/library/migration_search_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T03:05:05Z srd-108: claimed
+- 2026-12-20T03:05:06Z srd-108: heartbeat
+- 2026-12-20T03:09:14Z srd-108: heartbeat
+- 2026-12-20T03:11:42Z srd-108: heartbeat
+- 2026-12-20T03:12:14Z srd-108: heartbeat
+- 2026-12-20T03:12:45Z srd-108: heartbeat
+- 2026-12-20T03:14:14Z srd-108: heartbeat
+- 2026-12-20T03:15:48Z srd-108: heartbeat
+- 2026-12-20T03:17:24Z srd-108: heartbeat
+- 2026-12-20T03:24:45Z srd-108: heartbeat
+- 2026-12-20T03:28:51Z srd-108: heartbeat
+- 2026-12-20T03:29:29Z srd-108: heartbeat
+- 2026-12-20T03:30:06Z srd-108: heartbeat
+- 2026-12-20T03:30:19Z srd-108: heartbeat
+- 2026-12-20T03:30:43Z srd-108: heartbeat
+- 2026-12-20T03:31:05Z srd-108: heartbeat
+- 2026-12-20T03:31:31Z srd-108: heartbeat
 
 ### SRD-109 Add the connectivity interface and offline handling: library-only queries, offline section states and automatic re-query on reconnect
 status: backlog
@@ -8157,17 +8182,25 @@ Log:
 - 2026-12-20T02:52:33Z srd-206: done
 
 ### SRD-207 Implement pending-acquisition polling with back-off and 2 minute cap, background continuation and "Check again", never re-calling `acquire`
-status: backlog
+status: doing
+agent: srd-207
+lease: 2026-12-20T04:07:01Z
 depends: SRD-206
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-20T03:22:01Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/acquisition/pending_test.dart` passes with a fake clock
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T03:05:09Z srd-207: claimed
+- 2026-12-20T03:05:09Z srd-207: heartbeat
+- 2026-12-20T03:22:01Z srd-207: heartbeat
 
 ### SRD-208 Implement sign-in hand-off: auth-required mapping on all entry points, return to the same title after sign-in, cancel handling and no automatic respend
 status: backlog
@@ -11262,17 +11295,30 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-105 Implement TXT decoding (BOM, strict UTF-8, legacy encoding detector, 1 percent replacement-character rejection) keeping the stored bytes unchanged
-status: backlog
+status: done
+agent: txt-105
 depends: TXT-103
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-20T03:31:23Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/txt_encoding_test.dart passes for UTF-8, BOM, Windows-1252, UTF-16 and binary input
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/txt_encoding_test.dart passes for UTF-8, BOM, Windows-1252, UTF-16 and binary input
+- [x] `make check` passes
+
+Log:
+- 2026-12-20T03:05:06Z txt-105: claimed
+- 2026-12-20T03:05:06Z txt-105: heartbeat
+- 2026-12-20T03:19:36Z txt-105: heartbeat
+- 2026-12-20T03:20:21Z txt-105: heartbeat
+- 2026-12-20T03:31:22Z txt-105: heartbeat
+- 2026-12-20T03:31:23Z txt-105: checked acceptance item 1
+- 2026-12-20T03:31:23Z txt-105: checked acceptance item 2
+- 2026-12-20T03:31:23Z txt-105: TXT decoder, tests and 3 scenarios green
+- 2026-12-20T03:31:23Z txt-105: done
 
 ### TXT-106 Implement DRM detection that rejects EPUB with non-obfuscation `encryption.xml` entries and MOBI with a non-zero encryption type, with the user-facing message, and no key handling anywhere
 status: backlog
