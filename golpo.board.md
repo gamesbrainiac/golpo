@@ -392,6 +392,7 @@ agents:
   srd-103: { model: sonnet, role: builder }
   ply-406: { model: sonnet, role: builder }
   srd-203: { model: sonnet, role: builder }
+  ply-413: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3938,17 +3939,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-413 Build the sleep timer settings (fade-out switch, shake-to-extend switch, auto-activate window and duration) with labels and 44 pt targets
-status: backlog
+status: doing
+agent: ply-413
+lease: 2026-12-20T00:58:41Z
 depends: PLY-404, PLY-405, PLY-406, PLY-310
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-20T00:13:41Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags sleep-timer` passes (settings scenarios)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T00:13:36Z ply-413: claimed
+- 2026-12-20T00:13:36Z ply-413: heartbeat
+- 2026-12-20T00:13:41Z ply-413: heartbeat
 
 ### PLY-501 Write `features/bookmarks/*.feature` for every bookmarks scenario (tag @bookmarks) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -7621,12 +7630,12 @@ Log:
 ### SRD-103 Implement `QueryController` normalisation, 2-character floor, 200-character cap, 300 ms debounce on an injected clock and generation stamping
 status: doing
 agent: srd-103
-lease: 2026-12-20T00:54:40Z
+lease: 2026-12-20T01:03:57Z
 depends: SRD-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-20T00:09:40Z
+updated: 2026-12-20T00:18:57Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.3. Model tier: sonnet.
 
@@ -7644,6 +7653,8 @@ Log:
 - 2026-12-20T00:00:12Z srd-103: heartbeat
 - 2026-12-20T00:06:22Z srd-103: heartbeat
 - 2026-12-20T00:09:40Z srd-103: heartbeat
+- 2026-12-20T00:12:46Z srd-103: heartbeat
+- 2026-12-20T00:18:57Z srd-103: heartbeat
 
 ### SRD-104 Implement `SearchCoordinator` running sources concurrently with fixed section order, incremental emission, per-source 15 s deadline, stale-result discard and cancellation
 status: backlog
@@ -7942,26 +7953,30 @@ Log:
 - 2026-12-19T23:47:52Z srd-202: done
 
 ### SRD-203 Implement the cost authority in `packages/golpo_core/lib/src/acquisition/`: action derivation from details, account and library state, rejection of non-positive costs, unknown or non-credit methods and any price
-status: doing
+status: done
 agent: srd-203
-lease: 2026-12-20T00:52:56Z
 depends: SRD-201, PLG-402
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-20T00:07:56Z
+updated: 2026-12-20T00:19:22Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/acquisition/cost_authority_test.dart` passes search-versus-details contradiction cases
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/acquisition/cost_authority_test.dart` passes search-versus-details contradiction cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-19T23:49:06Z srd-203: claimed
 - 2026-12-19T23:49:06Z srd-203: heartbeat
 - 2026-12-20T00:01:06Z srd-203: heartbeat
 - 2026-12-20T00:07:56Z srd-203: heartbeat
+- 2026-12-20T00:19:21Z srd-203: heartbeat
+- 2026-12-20T00:19:22Z srd-203: checked acceptance item 1
+- 2026-12-20T00:19:22Z srd-203: checked acceptance item 2
+- 2026-12-20T00:19:22Z srd-203: cost authority in lib/acquisition, 9 scenarios green
+- 2026-12-20T00:19:22Z srd-203: done
 
 ### SRD-204 Implement `AcquisitionController` states for details loading, account refresh, `not-found`, offline and error mapping with retry
 status: backlog
