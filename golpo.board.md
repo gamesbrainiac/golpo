@@ -397,6 +397,7 @@ agents:
   srd-204: { model: sonnet, role: builder }
   txt-102: { model: sonnet, role: builder }
   lib-305: { model: sonnet, role: builder }
+  srd-105: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2488,12 +2489,12 @@ Log:
 ### LIB-305 Add move and reorder UI with drag and non-drag accessible actions
 status: doing
 agent: lib-305
-lease: 2026-12-20T01:56:39Z
+lease: 2026-12-20T02:10:01Z
 depends: LIB-303, LIB-304
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-20T01:11:39Z
+updated: 2026-12-20T01:25:01Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.5. Model tier: sonnet.
 
@@ -2504,6 +2505,12 @@ Acceptance:
 Log:
 - 2026-12-20T01:11:14Z lib-305: claimed
 - 2026-12-20T01:11:39Z lib-305: heartbeat
+- 2026-12-20T01:14:49Z lib-305: heartbeat
+- 2026-12-20T01:16:46Z lib-305: heartbeat
+- 2026-12-20T01:18:15Z lib-305: heartbeat
+- 2026-12-20T01:19:02Z lib-305: heartbeat
+- 2026-12-20T01:19:50Z lib-305: heartbeat
+- 2026-12-20T01:25:01Z lib-305: heartbeat
 
 ### LIB-306 Implement bind and unbind of books in core
 status: done
@@ -7709,17 +7716,26 @@ Log:
 - 2026-12-20T01:14:00Z srd-104: done
 
 ### SRD-105 Add `PluginSearchSource` over `PluginGateway.search` mapping every error code to a source state, honouring rate-limit back-off, and capping pages at 50 items with id de-duplication and logging
-status: backlog
+status: doing
+agent: srd-105
+lease: 2026-12-20T02:14:52Z
 depends: SRD-104, PLG-404, PLG-409
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-20T01:29:52Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/search/plugin_source_test.dart` passes error-code and hostile-item cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T01:15:44Z srd-105: claimed
+- 2026-12-20T01:15:44Z srd-105: heartbeat
+- 2026-12-20T01:17:47Z srd-105: heartbeat
+- 2026-12-20T01:29:52Z srd-105: heartbeat
 
 ### SRD-106 Add `LibrarySearchSource` over the library search and the duplicate matcher (exact source id, fuzzy title and author as hint only)
 status: backlog
@@ -11105,25 +11121,30 @@ Log:
 - 2026-12-19T23:12:01Z txt-101: done
 
 ### TXT-102 Add Drift tables `companion_texts` (with the per-book whole-book-estimate flag), `text_chapter_matches`, `text_reading_positions` and `text_correction_points` with the unique-per-book link constraint, their migration registered with the library list, and the core link types in `packages/golpo_core/lib/src/companion/link/`
-status: doing
+status: done
 agent: txt-102
-lease: 2026-12-20T01:55:26Z
 depends: TXT-101, LIB-102, LIB-107
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-20T01:10:26Z
+updated: 2026-12-20T01:29:59Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/schema_test.dart covers migration from the previous fixture database and the one-text-per-book constraint
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/schema_test.dart covers migration from the previous fixture database and the one-text-per-book constraint
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T00:58:10Z txt-102: claimed
 - 2026-12-20T00:58:28Z txt-102: heartbeat
 - 2026-12-20T01:10:26Z txt-102: heartbeat
+- 2026-12-20T01:17:05Z txt-102: heartbeat
+- 2026-12-20T01:29:58Z txt-102: heartbeat
+- 2026-12-20T01:29:59Z txt-102: checked acceptance item 1
+- 2026-12-20T01:29:59Z txt-102: checked acceptance item 2
+- 2026-12-20T01:29:59Z txt-102: companion tables, m0005 (schema v5) and link types done; gate 5 PASS
+- 2026-12-20T01:29:59Z txt-102: done
 
 ### TXT-103 Implement content-based format sniffing (EPUB, MOBI, TXT), the 100 MB limit and the shared `limits.dart` constants in `packages/golpo_core/lib/src/companion/ingest/`
 status: backlog
