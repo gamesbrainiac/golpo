@@ -398,6 +398,7 @@ agents:
   txt-102: { model: sonnet, role: builder }
   lib-305: { model: sonnet, role: builder }
   srd-105: { model: sonnet, role: builder }
+  srd-205: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2489,12 +2490,12 @@ Log:
 ### LIB-305 Add move and reorder UI with drag and non-drag accessible actions
 status: doing
 agent: lib-305
-lease: 2026-12-20T02:10:01Z
+lease: 2026-12-20T02:32:49Z
 depends: LIB-303, LIB-304
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-20T01:25:01Z
+updated: 2026-12-20T01:47:49Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.5. Model tier: sonnet.
 
@@ -2511,6 +2512,8 @@ Log:
 - 2026-12-20T01:19:02Z lib-305: heartbeat
 - 2026-12-20T01:19:50Z lib-305: heartbeat
 - 2026-12-20T01:25:01Z lib-305: heartbeat
+- 2026-12-20T01:36:09Z lib-305: heartbeat
+- 2026-12-20T01:47:49Z lib-305: heartbeat
 
 ### LIB-306 Implement bind and unbind of books in core
 status: done
@@ -7716,26 +7719,32 @@ Log:
 - 2026-12-20T01:14:00Z srd-104: done
 
 ### SRD-105 Add `PluginSearchSource` over `PluginGateway.search` mapping every error code to a source state, honouring rate-limit back-off, and capping pages at 50 items with id de-duplication and logging
-status: doing
+status: done
 agent: srd-105
-lease: 2026-12-20T02:14:52Z
 depends: SRD-104, PLG-404, PLG-409
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-20T01:29:52Z
+updated: 2026-12-20T01:58:54Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/search/plugin_source_test.dart` passes error-code and hostile-item cases
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/search/plugin_source_test.dart` passes error-code and hostile-item cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T01:15:44Z srd-105: claimed
 - 2026-12-20T01:15:44Z srd-105: heartbeat
 - 2026-12-20T01:17:47Z srd-105: heartbeat
 - 2026-12-20T01:29:52Z srd-105: heartbeat
+- 2026-12-20T01:35:47Z srd-105: heartbeat
+- 2026-12-20T01:46:44Z srd-105: heartbeat
+- 2026-12-20T01:46:56Z srd-105: heartbeat
+- 2026-12-20T01:58:54Z srd-105: checked acceptance item 1
+- 2026-12-20T01:58:54Z srd-105: checked acceptance item 2
+- 2026-12-20T01:58:54Z srd-105: PluginSearchSource, gateway port and table, six scenarios green
+- 2026-12-20T01:58:54Z srd-105: done
 
 ### SRD-106 Add `LibrarySearchSource` over the library search and the duplicate matcher (exact source id, fuzzy title and author as hint only)
 status: backlog
@@ -8059,17 +8068,27 @@ Log:
 - 2026-12-20T01:30:22Z lead: moved to done
 
 ### SRD-205 Add the confirmation step: stale-details refresh, cost-changed notice, cancel recording, double-tap guard, and a test that no inline, one-tap or skip-confirmation path exists
-status: backlog
+status: doing
+agent: srd-205
+lease: 2026-12-20T02:33:52Z
 depends: SRD-204, PLG-406
 group: add-search-and-downloads
 priority: low
 tags: model:opus, book acquisition
+updated: 2026-12-20T01:48:52Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.5. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/acquisition/confirmation_test.dart` passes including confirmation-never-skipped
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T01:31:23Z srd-205: claimed
+- 2026-12-20T01:31:23Z srd-205: heartbeat
+- 2026-12-20T01:43:31Z srd-205: heartbeat
+- 2026-12-20T01:47:16Z srd-205: heartbeat
+- 2026-12-20T01:48:52Z srd-205: heartbeat
 
 ### SRD-206 Implement the acquire step with single-use token binding (passed as the `acquire` token parameter), outcome mapping (insufficient credits, already owned, not-found, unknown reason), entitlement verification through `getDownload` and unknown-outcome handling with account refresh
 status: backlog
