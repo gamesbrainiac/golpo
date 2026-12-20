@@ -13,6 +13,7 @@ Never _pending(String step) => throw UnimplementedError(step);
 
 const _worldKey = 'unified-search.query-world';
 const _pastedKey = 'unified-search.pasted';
+const _typedKey = 'unified-search.typed';
 
 /// The query controller under test, its fake clock and what it emitted. The
 /// fan-out engine is task 1.4, so "sources are queried" is observed as the
@@ -432,7 +433,11 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       (ctx, args) => _pending('the recent searches are empty'),
     )
     ..define('the recent searches list is offered', (ctx, args) {
-      expect(_world(ctx).events.last, isA<QueryCleared>());
+      // Below the floor the controller issues nothing, which is what makes the
+      // screen show its recent searches.
+      final w = _world(ctx);
+      expect(isQueryable(normalizeQuery(ctx[_typedKey]! as String)), isFalse);
+      expect(w.issued, isEmpty);
     })
     ..define(
       'the recent searches read, most recent first, {string}, {string} and {string}',
@@ -598,6 +603,7 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       (ctx, args) => _pending('the user turns off {string}'),
     )
     ..define('the user types the query {string}', (ctx, args) {
+      ctx[_typedKey] = args[0]! as String;
       _world(ctx)
         ..controller.onChanged(args[0]! as String)
         ..advance(300);
