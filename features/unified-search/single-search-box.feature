@@ -18,7 +18,6 @@ Feature: Single search box over all sources
     Then the plugins "Dormant Store" and "Ledger Store" receive no search call
     And the search state has no section and no filter chip for "Dormant Store" or "Ledger Store"
 
-  @wip @SRD-108
   Scenario: Excluded plugin is skipped
     Given the enabled search plugin "Fast Store"
     And "Include in search" is switched off for "Fast Store"

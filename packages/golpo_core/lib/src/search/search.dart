@@ -10,6 +10,8 @@ export 'query_controller.dart';
 export 'query_normalizer.dart';
 export 'search_badge.dart';
 export 'search_coordinator.dart';
+export 'search_history.dart';
+export 'search_preferences.dart';
 export 'search_result_vm.dart';
 export 'search_source.dart';
 export 'search_state.dart';

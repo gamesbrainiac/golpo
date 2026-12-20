@@ -440,3 +440,23 @@ class TextCorrectionPoints extends Table {
   @override
   Set<Column<Object>> get primaryKey => {bookId, audioChapterId, audioMs};
 }
+
+/// Recent searches (add-search-and-downloads design D4): the query text and
+/// when it was last run, nothing else. Device-local: never part of a backup
+/// (the backup exporter writes only its registered sections).
+@DataClassName('RecentSearchRow')
+@TableIndex(name: 'recent_searches_last_used', columns: {#lastUsed})
+class RecentSearches extends Table {
+  /// The normalised query, lower-cased: the dedupe key.
+  TextColumn get foldKey => text()();
+
+  /// The query as the user last typed it, after normalisation.
+  TextColumn get query => text()();
+
+  /// When it was last run, in microseconds since the epoch (UTC). Strictly
+  /// increasing across rows so the order is never a tie.
+  IntColumn get lastUsed => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {foldKey};
+}

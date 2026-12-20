@@ -253,9 +253,9 @@ void main() {
 
       expect(outcome.created, isFalse);
       expect(outcome.migrated, isTrue);
-      expect((outcome.fromVersion, outcome.toVersion), (1, 5));
+      expect((outcome.fromVersion, outcome.toVersion), (1, 6));
       expect(outcome.migratedFeatures, ['sample']);
-      expect(userVersionOf(path), 5, reason: 'the core steps ran');
+      expect(userVersionOf(path), 6, reason: 'the core steps ran');
       expect(_featureVersions(path), {'sample': 2});
       expect(_rows(path, 'SELECT * FROM progress ORDER BY book_id'), before);
       expect(File(LibraryDbFiles.marker(path)).existsSync(), isFalse);

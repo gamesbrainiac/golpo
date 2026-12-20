@@ -91,9 +91,9 @@ void main() {
     final opened = outcome as LibraryOpened;
     expect(
       (opened.fromVersion, opened.toVersion, opened.migrated),
-      (4, 5, true),
+      (4, 6, true),
     );
-    expect(userVersionOf(path), 5);
+    expect(userVersionOf(path), 6);
 
     final db = sqlite3.open(path);
     try {
@@ -117,12 +117,12 @@ void main() {
 
   test('a database from a newer build is refused, not downgraded', () async {
     await freshV5().then((d) => d.close());
-    final raw = sqlite3.open(path)..execute('PRAGMA user_version = 6');
+    final raw = sqlite3.open(path)..execute('PRAGMA user_version = 7');
     raw.close();
     final outcome = await testRunner(migrations: coreLibraryMigrations())
         .prepare(path);
     expect(outcome, isNot(isA<LibraryOpened>()));
-    expect(userVersionOf(path), 6);
+    expect(userVersionOf(path), 7);
   });
 
   group('companion_texts', () {

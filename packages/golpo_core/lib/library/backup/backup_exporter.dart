@@ -69,6 +69,8 @@ bool isBackupSettingExcluded(
   String? storageRootPath,
 }) {
   final lower = key.toLowerCase();
+  // Search history switch and per-plugin search choices describe this device.
+  if (lower.startsWith('search.')) return true;
   if (backupSecretSettingMarkers.any(lower.contains)) return true;
   return storageRootPath != null &&
       storageRootPath.isNotEmpty &&

@@ -55,6 +55,7 @@ const Set<String> coreLibraryTableNames = {
   'text_correction_points',
   'text_reading_positions',
   'items',
+  'recent_searches',
   'book_parts',
   'linked_grants',
   'chapters',

@@ -5818,6 +5818,276 @@ class TextCorrectionPointsCompanion
   }
 }
 
+class $RecentSearchesTable extends RecentSearches
+    with TableInfo<$RecentSearchesTable, RecentSearchRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecentSearchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _foldKeyMeta = const VerificationMeta(
+    'foldKey',
+  );
+  @override
+  late final GeneratedColumn<String> foldKey = GeneratedColumn<String>(
+    'fold_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _queryMeta = const VerificationMeta('query');
+  @override
+  late final GeneratedColumn<String> query = GeneratedColumn<String>(
+    'query',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastUsedMeta = const VerificationMeta(
+    'lastUsed',
+  );
+  @override
+  late final GeneratedColumn<int> lastUsed = GeneratedColumn<int>(
+    'last_used',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [foldKey, query, lastUsed];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recent_searches';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecentSearchRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('fold_key')) {
+      context.handle(
+        _foldKeyMeta,
+        foldKey.isAcceptableOrUnknown(data['fold_key']!, _foldKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_foldKeyMeta);
+    }
+    if (data.containsKey('query')) {
+      context.handle(
+        _queryMeta,
+        query.isAcceptableOrUnknown(data['query']!, _queryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_queryMeta);
+    }
+    if (data.containsKey('last_used')) {
+      context.handle(
+        _lastUsedMeta,
+        lastUsed.isAcceptableOrUnknown(data['last_used']!, _lastUsedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lastUsedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {foldKey};
+  @override
+  RecentSearchRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecentSearchRow(
+      foldKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fold_key'],
+      )!,
+      query: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}query'],
+      )!,
+      lastUsed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_used'],
+      )!,
+    );
+  }
+
+  @override
+  $RecentSearchesTable createAlias(String alias) {
+    return $RecentSearchesTable(attachedDatabase, alias);
+  }
+}
+
+class RecentSearchRow extends DataClass implements Insertable<RecentSearchRow> {
+  /// The normalised query, lower-cased: the dedupe key.
+  final String foldKey;
+
+  /// The query as the user last typed it, after normalisation.
+  final String query;
+
+  /// When it was last run, in microseconds since the epoch (UTC). Strictly
+  /// increasing across rows so the order is never a tie.
+  final int lastUsed;
+  const RecentSearchRow({
+    required this.foldKey,
+    required this.query,
+    required this.lastUsed,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['fold_key'] = Variable<String>(foldKey);
+    map['query'] = Variable<String>(query);
+    map['last_used'] = Variable<int>(lastUsed);
+    return map;
+  }
+
+  RecentSearchesCompanion toCompanion(bool nullToAbsent) {
+    return RecentSearchesCompanion(
+      foldKey: Value(foldKey),
+      query: Value(query),
+      lastUsed: Value(lastUsed),
+    );
+  }
+
+  factory RecentSearchRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecentSearchRow(
+      foldKey: serializer.fromJson<String>(json['foldKey']),
+      query: serializer.fromJson<String>(json['query']),
+      lastUsed: serializer.fromJson<int>(json['lastUsed']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'foldKey': serializer.toJson<String>(foldKey),
+      'query': serializer.toJson<String>(query),
+      'lastUsed': serializer.toJson<int>(lastUsed),
+    };
+  }
+
+  RecentSearchRow copyWith({String? foldKey, String? query, int? lastUsed}) =>
+      RecentSearchRow(
+        foldKey: foldKey ?? this.foldKey,
+        query: query ?? this.query,
+        lastUsed: lastUsed ?? this.lastUsed,
+      );
+  RecentSearchRow copyWithCompanion(RecentSearchesCompanion data) {
+    return RecentSearchRow(
+      foldKey: data.foldKey.present ? data.foldKey.value : this.foldKey,
+      query: data.query.present ? data.query.value : this.query,
+      lastUsed: data.lastUsed.present ? data.lastUsed.value : this.lastUsed,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecentSearchRow(')
+          ..write('foldKey: $foldKey, ')
+          ..write('query: $query, ')
+          ..write('lastUsed: $lastUsed')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(foldKey, query, lastUsed);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecentSearchRow &&
+          other.foldKey == this.foldKey &&
+          other.query == this.query &&
+          other.lastUsed == this.lastUsed);
+}
+
+class RecentSearchesCompanion extends UpdateCompanion<RecentSearchRow> {
+  final Value<String> foldKey;
+  final Value<String> query;
+  final Value<int> lastUsed;
+  final Value<int> rowid;
+  const RecentSearchesCompanion({
+    this.foldKey = const Value.absent(),
+    this.query = const Value.absent(),
+    this.lastUsed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecentSearchesCompanion.insert({
+    required String foldKey,
+    required String query,
+    required int lastUsed,
+    this.rowid = const Value.absent(),
+  }) : foldKey = Value(foldKey),
+       query = Value(query),
+       lastUsed = Value(lastUsed);
+  static Insertable<RecentSearchRow> custom({
+    Expression<String>? foldKey,
+    Expression<String>? query,
+    Expression<int>? lastUsed,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (foldKey != null) 'fold_key': foldKey,
+      if (query != null) 'query': query,
+      if (lastUsed != null) 'last_used': lastUsed,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecentSearchesCompanion copyWith({
+    Value<String>? foldKey,
+    Value<String>? query,
+    Value<int>? lastUsed,
+    Value<int>? rowid,
+  }) {
+    return RecentSearchesCompanion(
+      foldKey: foldKey ?? this.foldKey,
+      query: query ?? this.query,
+      lastUsed: lastUsed ?? this.lastUsed,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (foldKey.present) {
+      map['fold_key'] = Variable<String>(foldKey.value);
+    }
+    if (query.present) {
+      map['query'] = Variable<String>(query.value);
+    }
+    if (lastUsed.present) {
+      map['last_used'] = Variable<int>(lastUsed.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecentSearchesCompanion(')
+          ..write('foldKey: $foldKey, ')
+          ..write('query: $query, ')
+          ..write('lastUsed: $lastUsed, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -5836,6 +6106,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
       $TextReadingPositionsTable(this);
   late final $TextCorrectionPointsTable textCorrectionPoints =
       $TextCorrectionPointsTable(this);
+  late final $RecentSearchesTable recentSearches = $RecentSearchesTable(this);
   late final Index itemsParentOrder = Index(
     'items_parent_order',
     'CREATE INDEX items_parent_order ON items (parent_id, sort_order)',
@@ -5876,6 +6147,10 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     'text_correction_points_chapter',
     'CREATE INDEX text_correction_points_chapter ON text_correction_points (book_id, audio_chapter_id)',
   );
+  late final Index recentSearchesLastUsed = Index(
+    'recent_searches_last_used',
+    'CREATE INDEX recent_searches_last_used ON recent_searches (last_used)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5892,6 +6167,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     textChapterMatches,
     textReadingPositions,
     textCorrectionPoints,
+    recentSearches,
     itemsParentOrder,
     itemsTitleNormalized,
     itemsContentHash,
@@ -5902,6 +6178,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     acquisitionAttemptsStarted,
     acquisitionAttemptsPluginStarted,
     textCorrectionPointsChapter,
+    recentSearchesLastUsed,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -10488,6 +10765,187 @@ typedef $$TextCorrectionPointsTableProcessedTableManager =
       TextCorrectionPointRow,
       PrefetchHooks Function({bool bookId})
     >;
+typedef $$RecentSearchesTableCreateCompanionBuilder =
+    RecentSearchesCompanion Function({
+      required String foldKey,
+      required String query,
+      required int lastUsed,
+      Value<int> rowid,
+    });
+typedef $$RecentSearchesTableUpdateCompanionBuilder =
+    RecentSearchesCompanion Function({
+      Value<String> foldKey,
+      Value<String> query,
+      Value<int> lastUsed,
+      Value<int> rowid,
+    });
+
+class $$RecentSearchesTableFilterComposer
+    extends Composer<_$LibraryDatabase, $RecentSearchesTable> {
+  $$RecentSearchesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get foldKey => $composableBuilder(
+    column: $table.foldKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get query => $composableBuilder(
+    column: $table.query,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastUsed => $composableBuilder(
+    column: $table.lastUsed,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RecentSearchesTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $RecentSearchesTable> {
+  $$RecentSearchesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get foldKey => $composableBuilder(
+    column: $table.foldKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get query => $composableBuilder(
+    column: $table.query,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastUsed => $composableBuilder(
+    column: $table.lastUsed,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RecentSearchesTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $RecentSearchesTable> {
+  $$RecentSearchesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get foldKey =>
+      $composableBuilder(column: $table.foldKey, builder: (column) => column);
+
+  GeneratedColumn<String> get query =>
+      $composableBuilder(column: $table.query, builder: (column) => column);
+
+  GeneratedColumn<int> get lastUsed =>
+      $composableBuilder(column: $table.lastUsed, builder: (column) => column);
+}
+
+class $$RecentSearchesTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $RecentSearchesTable,
+          RecentSearchRow,
+          $$RecentSearchesTableFilterComposer,
+          $$RecentSearchesTableOrderingComposer,
+          $$RecentSearchesTableAnnotationComposer,
+          $$RecentSearchesTableCreateCompanionBuilder,
+          $$RecentSearchesTableUpdateCompanionBuilder,
+          (
+            RecentSearchRow,
+            BaseReferences<
+              _$LibraryDatabase,
+              $RecentSearchesTable,
+              RecentSearchRow
+            >,
+          ),
+          RecentSearchRow,
+          PrefetchHooks Function()
+        > {
+  $$RecentSearchesTableTableManager(
+    _$LibraryDatabase db,
+    $RecentSearchesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecentSearchesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecentSearchesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecentSearchesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> foldKey = const Value.absent(),
+                Value<String> query = const Value.absent(),
+                Value<int> lastUsed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecentSearchesCompanion(
+                foldKey: foldKey,
+                query: query,
+                lastUsed: lastUsed,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String foldKey,
+                required String query,
+                required int lastUsed,
+                Value<int> rowid = const Value.absent(),
+              }) => RecentSearchesCompanion.insert(
+                foldKey: foldKey,
+                query: query,
+                lastUsed: lastUsed,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecentSearchesTable, RecentSearchRow>(table),
+                  BaseReferences<
+                    _$LibraryDatabase,
+                    $RecentSearchesTable,
+                    RecentSearchRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RecentSearchesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $RecentSearchesTable,
+      RecentSearchRow,
+      $$RecentSearchesTableFilterComposer,
+      $$RecentSearchesTableOrderingComposer,
+      $$RecentSearchesTableAnnotationComposer,
+      $$RecentSearchesTableCreateCompanionBuilder,
+      $$RecentSearchesTableUpdateCompanionBuilder,
+      (
+        RecentSearchRow,
+        BaseReferences<
+          _$LibraryDatabase,
+          $RecentSearchesTable,
+          RecentSearchRow
+        >,
+      ),
+      RecentSearchRow,
+      PrefetchHooks Function()
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -10514,4 +10972,6 @@ class $LibraryDatabaseManager {
       $$TextReadingPositionsTableTableManager(_db, _db.textReadingPositions);
   $$TextCorrectionPointsTableTableManager get textCorrectionPoints =>
       $$TextCorrectionPointsTableTableManager(_db, _db.textCorrectionPoints);
+  $$RecentSearchesTableTableManager get recentSearches =>
+      $$RecentSearchesTableTableManager(_db, _db.recentSearches);
 }

@@ -5,6 +5,7 @@ library;
 
 import 'dart:math';
 
+import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
@@ -37,7 +38,12 @@ final class _QueryWorld {
       ],
     );
     candidates.add(SearchCandidate.library(library));
-    coordinator = SearchCoordinator(clock: clock, candidates: () => candidates);
+    coordinator = SearchCoordinator(
+      clock: clock,
+      candidates: () => preferences == null
+          ? candidates
+          : applyIncludePreferences(candidates, preferences!),
+    );
     coordinator.states.listen(states.add);
     controller = QueryController(
       clock: clock,
@@ -52,6 +58,33 @@ final class _QueryWorld {
       loadFakePluginFixtures();
 
   final FakeClock clock = FakeClock();
+
+  /// The device's database (in memory); "restarting the app" reopens the
+  /// stores on it, so what survives is what was really written.
+  final LibraryDatabase db = LibraryDatabase(NativeDatabase.memory());
+
+  /// The recent searches, on [db].
+  late SearchHistoryStore history = _openHistory();
+
+  /// The include-in-search choices; null until a scenario needs them.
+  SearchPreferences? preferences;
+
+  SearchHistoryStore _openHistory() => DriftSearchHistoryStore(
+    db,
+    settings: DriftSettingsStore(db),
+    clock: clock,
+  );
+
+  /// Loads the preferences on first use.
+  Future<SearchPreferences> prefs() async =>
+      preferences ??= await SearchPreferences.load(DriftSettingsStore(db));
+
+  /// The app restarts: every store is opened afresh on the same database.
+  Future<void> restart() async {
+    history = _openHistory();
+    preferences = await SearchPreferences.load(DriftSettingsStore(db));
+  }
+
   final FakeSequence sequence = FakeSequence();
   final List<QueryEvent> events = [];
   final List<SearchCandidate> candidates = [];
@@ -512,10 +545,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         expect(row.itemId, args[1]);
       },
     )
-    ..define(
-      'the app restarts for search',
-      (ctx, args) => _pending('the app restarts for search'),
-    )
+    ..define('the app restarts for search', (ctx, args) async {
+      await _world(ctx).restart();
+    })
     ..define('the badge of {string} in {string} reads {string}', (
       ctx,
       args,
@@ -787,21 +819,30 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         expect(calls.last.page, args[2]);
       },
     )
-    ..define(
-      'the plugin {string} is excluded from the next search',
-      (ctx, args) =>
-          _pending('the plugin {string} is excluded from the next search'),
-    )
+    ..define('the plugin {string} is excluded from the next search', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      final prefs = await w.prefs();
+      final id = w.source(args[0]! as String).source.id;
+      final candidate = applyIncludePreferences(
+        w.candidates,
+        prefs,
+      ).singleWhere((c) => c.searcher.source.id == id);
+      expect(candidate.isEligible, isFalse);
+    })
     ..define(
       'the plugin {string} is queried for {string} without user action',
       (ctx, args) => _pending(
         'the plugin {string} is queried for {string} without user action',
       ),
     )
-    ..define(
-      'the plugin {string} receives no search call',
-      (ctx, args) => _pending('the plugin {string} receives no search call'),
-    )
+    ..define('the plugin {string} receives no search call', (ctx, args) async {
+      final w = _world(ctx);
+      await w.pass(searchSourceDeadline);
+      expect(w.source(args[0]! as String).calls, isEmpty);
+    })
     ..define(
       'the plugin {string} receives no second search call within {int} seconds',
       (ctx, args) async {
@@ -850,10 +891,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         expect(w.source(name).calls, isEmpty, reason: name);
       }
     })
-    ..define(
-      'the recent searches are empty',
-      (ctx, args) => _pending('the recent searches are empty'),
-    )
+    ..define('the recent searches are empty', (ctx, args) async {
+      expect(await _world(ctx).history.list(), isEmpty);
+    })
     ..define('the recent searches list is offered', (ctx, args) {
       // Below the floor the controller issues nothing, which is what makes the
       // screen show its recent searches.
@@ -863,15 +903,19 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     })
     ..define(
       'the recent searches read, most recent first, {string}, {string} and {string}',
-      (ctx, args) => _pending(
-        'the recent searches read, most recent first, {string}, {string} and {string}',
-      ),
+      (ctx, args) async {
+        expect(await _world(ctx).history.list(), args.cast<String>());
+      },
     )
     ..define(
       'the recent searches were recorded in this order: {string}, {string} and {string}',
-      (ctx, args) => _pending(
-        'the recent searches were recorded in this order: {string}, {string} and {string}',
-      ),
+      (ctx, args) async {
+        final w = _world(ctx);
+        for (final query in args.cast<String>()) {
+          expect(await w.history.record(query), isTrue);
+          w.advance(1000);
+        }
+      },
     )
     ..define('the retry action of {string} is disabled', (ctx, args) async {
       final section = await _world(ctx).finished(args[0]! as String);
@@ -908,10 +952,13 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         }
       },
     )
-    ..define(
-      'the search state has no section for {string}',
-      (ctx, args) => _pending('the search state has no section for {string}'),
-    )
+    ..define('the search state has no section for {string}', (ctx, args) {
+      final w = _world(ctx);
+      final id = w.source(args[0]! as String).source.id;
+      for (final state in [...w.states, w.state]) {
+        expect(state.stateOf(id), isNull, reason: args[0]! as String);
+      }
+    })
     ..define('the search state holds only results for {string}', (ctx, args) {
       final w = _world(ctx);
       expect(w.state.query, args[0]);
@@ -1059,11 +1106,12 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       await w.pass(queryDebounce);
       expect(pending.finished, isFalse, reason: 'changed before it answered');
     })
-    ..define(
-      'the user clears all recent searches and confirms',
-      (ctx, args) =>
-          _pending('the user clears all recent searches and confirms'),
-    )
+    ..define('the user clears all recent searches and confirms', (
+      ctx,
+      args,
+    ) async {
+      await _world(ctx).history.clear();
+    })
     ..define('the user pastes {int} characters into the query field', (
       ctx,
       args,
@@ -1085,10 +1133,14 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       _world(ctx).controller.submit(args[0]! as String);
       await settle();
     })
-    ..define(
-      'the user submits the query {string}',
-      (ctx, args) => _pending('the user submits the query {string}'),
-    )
+    ..define('the user submits the query {string}', (ctx, args) async {
+      final w = _world(ctx);
+      final query = args[0]! as String;
+      // The screen records a submitted query and runs it.
+      await w.history.record(query);
+      w.controller.submit(query);
+      await settle();
+    })
     ..define('the user taps {string} in the section of {string}', (
       ctx,
       args,
@@ -1130,10 +1182,10 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       );
       await settle();
     })
-    ..define(
-      'the user turns off {string}',
-      (ctx, args) => _pending('the user turns off {string}'),
-    )
+    ..define('the user turns off {string}', (ctx, args) async {
+      expect(args[0], 'Save search history');
+      await _world(ctx).history.setEnabled(false);
+    })
     ..define('the user types the query {string}', (ctx, args) {
       ctx[_typedKey] = args[0]! as String;
       _world(ctx)
@@ -1169,16 +1221,20 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     ..define('{int} seconds pass on the search clock', (ctx, args) async {
       await _world(ctx).pass(Duration(seconds: args[0]! as int));
     })
-    ..define(
-      '{string} appears once in the recent searches',
-      (ctx, args) => _pending('{string} appears once in the recent searches'),
-    )
-    ..define(
-      '{string} for {string} is off',
-      (ctx, args) => _pending('{string} for {string} is off'),
-    )
-    ..define(
-      '{string} is switched off for {string}',
-      (ctx, args) => _pending('{string} is switched off for {string}'),
-    );
+    ..define('{string} appears once in the recent searches', (ctx, args) async {
+      final list = await _world(ctx).history.list();
+      expect(list.where((q) => q == args[0]), hasLength(1));
+    })
+    ..define('{string} for {string} is off', (ctx, args) async {
+      expect(args[0], 'Include in search');
+      final w = _world(ctx);
+      final prefs = await w.prefs();
+      expect(prefs.isIncluded(w.source(args[1]! as String).source.id), isFalse);
+    })
+    ..define('{string} is switched off for {string}', (ctx, args) async {
+      expect(args[0], 'Include in search');
+      final w = _world(ctx);
+      final prefs = await w.prefs();
+      await prefs.setIncluded(w.source(args[1]! as String).source.id, false);
+    });
 }
