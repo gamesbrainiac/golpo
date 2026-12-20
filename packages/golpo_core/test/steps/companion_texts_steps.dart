@@ -33,6 +33,17 @@ Future<void> _sniffPath(ScenarioContext ctx, String path) async {
   w.result = await sniffTextFormat(w.fs, path);
 }
 
+/// What the TXT decoder made of a fixture. The linking flow is a later task
+/// (TXT-108), so the TXT decoding steps drive the decoder directly.
+TextDecodeResult? _decoded(ScenarioContext ctx) =>
+    ctx.state['companion.decoded'] as TextDecodeResult?;
+
+TextDecoded _decodedText(ScenarioContext ctx) {
+  final result = _decoded(ctx);
+  expect(result, isA<TextDecoded>(), reason: 'the text was refused: $result');
+  return result! as TextDecoded;
+}
+
 TextSniffRefused _refused(ScenarioContext ctx) {
   final result = _sniffWorld(ctx).result;
   expect(result, isA<TextSniffRefused>(), reason: 'the file was accepted');
@@ -186,16 +197,17 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     ..define(
       'the decoded text contains the curly quotes {string}',
       (ctx, args) =>
-          _pending('the decoded text contains the curly quotes {string}'),
+          expect(_decodedText(ctx).text, contains(args[0]! as String)),
     )
     ..define(
       'the decoded text contains {string}',
-      (ctx, args) => _pending('the decoded text contains {string}'),
+      (ctx, args) =>
+          expect(_decodedText(ctx).text, contains(args[0]! as String)),
     )
     ..define(
       'the decoded text does not start with a byte-order mark',
       (ctx, args) =>
-          _pending('the decoded text does not start with a byte-order mark'),
+          expect(_decodedText(ctx).text.startsWith('\uFEFF'), isFalse),
     )
     ..define(
       'the downloaded file is discarded',
@@ -332,10 +344,13 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       (ctx, args) =>
           expect(_refused(ctx).message, contains(args[0]! as String)),
     )
-    ..define(
-      'the text is rejected with {string}',
-      (ctx, args) => expect(_refused(ctx).message, args[0]! as String),
-    )
+    ..define('the text is rejected with {string}', (ctx, args) {
+      final decoded = _decoded(ctx);
+      expect(
+        decoded is TextDecodeRefused ? decoded.message : _refused(ctx).message,
+        args[0]! as String,
+      );
+    })
     ..define(
       'the text is restored with the saved corrections',
       (ctx, args) =>
@@ -469,11 +484,18 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         'the user links an EPUB with no readable chapters to {string}',
       ),
     )
-    ..define(
-      'the user links the TXT fixture {string} to {string}',
-      (ctx, args) =>
-          _pending('the user links the TXT fixture {string} to {string}'),
-    )
+    ..define('the user links the TXT fixture {string} to {string}', (
+      ctx,
+      args,
+    ) async {
+      final name = args[0]! as String;
+      final bytes = File(
+        '${findRepoRoot().path}/packages/golpo_core/test/fixtures/companion/'
+        '$name',
+      ).readAsBytesSync();
+      final fs = MemoryImportFileSystem()..addFile('/in/$name', bytes);
+      ctx.state['companion.decoded'] = await decodeTextFile(fs, '/in/$name');
+    })
     ..define(
       'the user links the fixture {string} renamed to {string} to {string}',
       (ctx, args) => _pending(

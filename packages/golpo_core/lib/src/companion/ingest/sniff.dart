@@ -46,6 +46,13 @@ enum TextRefusal {
   /// The file could not be opened or read.
   unreadable('companionText.unreadableBook', 'This book could not be read'),
 
+  /// Text that cannot be decoded as readable text (binary data, or more than
+  /// 1 percent replacement characters).
+  notReadableText(
+    'companionText.notReadableText',
+    'This file does not look like readable text',
+  ),
+
   /// No supported format recognised.
   unknown(
     'companionText.unsupportedFormat',
@@ -253,7 +260,7 @@ TextSniffResult sniffTextBytes(Uint8List prefix) {
     return _utf16ControlShareOk(prefix, 2, prefix[0] == 0xFF) ? text : notText;
   }
   if (prefix.contains(0)) {
-    final little = _bareUtf16Endian(prefix);
+    final little = bareUtf16Endian(prefix);
     return little != null && _utf16ControlShareOk(prefix, 0, little)
         ? text
         : notText;
@@ -279,7 +286,7 @@ bool _controlShareOk(Uint8List p) {
 /// Whether the zero bytes of [p] sit at one byte parity only, as in UTF-16
 /// Latin text: true for little endian (zeros at odd offsets), false for big
 /// endian, null when it does not look like UTF-16.
-bool? _bareUtf16Endian(Uint8List p) {
+bool? bareUtf16Endian(Uint8List p) {
   if (p.length < 4) return null;
   var odd = 0;
   var even = 0;
