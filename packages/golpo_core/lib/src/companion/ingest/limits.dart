@@ -1,0 +1,54 @@
+/// Limits shared by every stage that handles a companion text file
+/// (add-companion-texts design D3 "Format sniffing and limits"; D6 for the
+/// text decoding share). Later tasks (the archive guard, the TXT decoder, the
+/// image decoder, the ingest pipeline) read their numbers from here so the
+/// design's values live in one place.
+library;
+
+import '../../../library/import/zip_archive.dart' show ZipImportLimits;
+
+/// The numbers of add-companion-texts design D3 and D6.
+abstract final class CompanionTextLimits {
+  /// Largest file that can be linked: 100 MB ("file 100 MB (same as the
+  /// plugin descriptor ceiling)", design D3; the spec's "limit 100 MB"
+  /// message). A file of exactly this size is accepted, one byte more is
+  /// refused. Taken as 100 MiB (104,857,600 bytes).
+  static const maxFileBytes = 100 * 1024 * 1024;
+
+  /// Most entries (files and folders) an EPUB archive may list: 10,000
+  /// (design D3, spec "Archive safety for EPUB files").
+  static const maxArchiveEntries = 10000;
+
+  /// Largest uncompressed size of one archive entry: 50 MB (design D3).
+  static const maxArchiveEntryBytes = 50 * 1024 * 1024;
+
+  /// Largest total uncompressed size of an archive: 400 MB expansion
+  /// (design D3).
+  static const maxArchiveExpansionBytes = 400 * 1024 * 1024;
+
+  /// Largest uncompressed-to-compressed ratio of an archive entry: 200:1
+  /// (design D3).
+  static const maxCompressionRatio = 200;
+
+  /// Largest image decoded, in megapixels; larger images are downscaled
+  /// (design D3: "image decode capped at 40 megapixels with downscaling").
+  static const maxImageMegapixels = 40;
+
+  /// Wall-clock budget of one parse (design D3: "parse wall-clock 60 s").
+  static const parseTimeout = Duration(seconds: 60);
+
+  /// A text file that needs more than this share of replacement characters
+  /// to decode is rejected as unreadable: 1 percent (design D6, spec "TXT
+  /// decoding").
+  static const maxReplacementPercent = 1;
+
+  /// The archive limits above as the zip reader's limits object, so the
+  /// shared zip reader enforces the design's numbers (the other fields keep
+  /// the reader's defaults).
+  static const zipLimits = ZipImportLimits(
+    maxEntries: maxArchiveEntries,
+    maxEntryBytes: maxArchiveEntryBytes,
+    maxTotalBytes: maxArchiveExpansionBytes,
+    maxCompressionRatio: maxCompressionRatio,
+  );
+}

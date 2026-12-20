@@ -3,9 +3,41 @@
 /// TXT-118) implements it.
 library;
 
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
+import '../bdd/runner.dart' show findRepoRoot;
+import '../support/import_test_file_systems.dart';
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
+
+/// Per-scenario state of the sniffing steps: the file system the file was
+/// "picked" from and what the sniffer decided. The linking flow is a later
+/// task (TXT-108), so these steps drive the sniffer directly.
+final class _SniffWorld {
+  final fs = MemoryImportFileSystem();
+  var filesBefore = 0;
+  TextSniffResult? result;
+}
+
+_SniffWorld _sniffWorld(ScenarioContext ctx) =>
+    (ctx.state['companion.sniff'] ??= _SniffWorld()) as _SniffWorld;
+
+Future<void> _sniffPath(ScenarioContext ctx, String path) async {
+  final w = _sniffWorld(ctx);
+  w.filesBefore = w.fs.filesUnder('/').length;
+  w.result = await sniffTextFormat(w.fs, path);
+}
+
+TextSniffRefused _refused(ScenarioContext ctx) {
+  final result = _sniffWorld(ctx).result;
+  expect(result, isA<TextSniffRefused>(), reason: 'the file was accepted');
+  return result! as TextSniffRefused;
+}
 
 /// Registers the steps of `features/companion-texts` tagged `@domain`.
 void registerCompanionTextsSteps(StepRegistry registry) {
@@ -63,7 +95,16 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       'no download or copy was started',
       (ctx, args) => _pending('no download or copy was started'),
     )
-    ..define('nothing is stored', (ctx, args) => _pending('nothing is stored'))
+    ..define('nothing is stored', (ctx, args) {
+      final w = _sniffWorld(ctx);
+      expect(
+        w.result,
+        isNotNull,
+        reason: 'no file was linked in this scenario',
+      );
+      expect(w.fs.filesUnder('/').length, w.filesBefore);
+      expect(w.fs.writeCalls, 0);
+    })
     ..define(
       'nothing is written outside the staging area',
       (ctx, args) => _pending('nothing is written outside the staging area'),
@@ -288,13 +329,12 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'the text is rejected with a message naming the formats {string}',
-      (ctx, args) => _pending(
-        'the text is rejected with a message naming the formats {string}',
-      ),
+      (ctx, args) =>
+          expect(_refused(ctx).message, contains(args[0]! as String)),
     )
     ..define(
       'the text is rejected with {string}',
-      (ctx, args) => _pending('the text is rejected with {string}'),
+      (ctx, args) => expect(_refused(ctx).message, args[0]! as String),
     )
     ..define(
       'the text is restored with the saved corrections',
@@ -356,14 +396,26 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'the user links a binary file with no recognised signature to {string}',
-      (ctx, args) => _pending(
-        'the user links a binary file with no recognised signature to {string}',
-      ),
+      (ctx, args) async {
+        final bytes = File(
+          '${findRepoRoot().path}/packages/golpo_core/test/fixtures/companion/'
+          'binary-named.txt',
+        ).readAsBytesSync();
+        _sniffWorld(ctx).fs
+            .addFile('/picked/data.bin', Uint8List.fromList(bytes));
+        await _sniffPath(ctx, '/picked/data.bin');
+      },
     )
-    ..define(
-      'the user links a file of {int} MB to {string}',
-      (ctx, args) => _pending('the user links a file of {int} MB to {string}'),
-    )
+    ..define('the user links a file of {int} MB to {string}', (
+      ctx,
+      args,
+    ) async {
+      _sniffWorld(ctx).fs.addGeneratedFile(
+        '/picked/big.epub',
+        (args[0]! as int) * 1024 * 1024,
+      );
+      await _sniffPath(ctx, '/picked/big.epub');
+    })
     ..define(
       'the user links a new valid text over the existing one and confirms the replacement',
       (ctx, args) => _pending(
