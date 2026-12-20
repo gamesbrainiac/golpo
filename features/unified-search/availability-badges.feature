@@ -7,7 +7,6 @@ Feature: Availability badges
     Given plugin results with the availabilities "owned", "free", "credits 1" and "credits 2"
     Then the badges read "Owned", "Free", "1 credit" and "2 credits"
 
-  @wip @SRD-106
   Scenario: Library results show Play
     Given the library contains the book "Dracula"
     When the user searches "dracula"

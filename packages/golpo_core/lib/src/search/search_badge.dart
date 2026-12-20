@@ -5,7 +5,7 @@ import '../plugins/contracts/contracts.dart';
 import 'search_strings.dart';
 
 /// What a badge says.
-enum SearchBadgeKind { play, owned, free, credits, freeText }
+enum SearchBadgeKind { play, inLibrary, owned, free, credits, freeText }
 
 /// A text badge: it always has a [label] and a [spokenLabel], so meaning is
 /// never carried by colour or icon alone. A price has no badge at all.
@@ -14,6 +14,9 @@ final class SearchBadge {
 
   /// A book in the library.
   static const play = SearchBadge._(SearchBadgeKind.play);
+
+  /// A plugin result that is exactly a library book.
+  static const inLibrary = SearchBadge._(SearchBadgeKind.inLibrary);
 
   /// An `owned` availability.
   static const owned = SearchBadge._(SearchBadgeKind.owned);
@@ -36,6 +39,7 @@ final class SearchBadge {
   /// The badge text.
   String get label => switch (kind) {
     SearchBadgeKind.play => SearchStrings.play,
+    SearchBadgeKind.inLibrary => SearchStrings.libraryName,
     SearchBadgeKind.owned => SearchStrings.owned,
     SearchBadgeKind.free => SearchStrings.free,
     SearchBadgeKind.credits => SearchStrings.credits(credits!),
@@ -43,8 +47,11 @@ final class SearchBadge {
   };
 
   /// What a screen reader says for the badge.
-  String get spokenLabel =>
-      kind == SearchBadgeKind.freeText ? SearchStrings.freeTextSpoken : label;
+  String get spokenLabel => switch (kind) {
+    SearchBadgeKind.freeText => SearchStrings.freeTextSpoken,
+    SearchBadgeKind.inLibrary => SearchStrings.inLibrarySpoken,
+    _ => label,
+  };
 
   @override
   bool operator ==(Object other) =>

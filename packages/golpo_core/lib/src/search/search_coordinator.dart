@@ -30,17 +30,23 @@ const Duration searchSourceDeadline = Duration(seconds: 15);
 ///
 /// Judgement calls: a candidate whose source id repeats an earlier one is
 /// skipped; retry is ignored while that source is still running; a failing
-/// candidate list yields a search with no sections.
+/// candidate list yields a search with only the fallback library section
+/// (none when no fallback was given).
 final class SearchCoordinator {
   /// Creates a coordinator; `candidates` is read for every new query.
   SearchCoordinator({
     required this._clock,
     required this._candidates,
     this.sourceDeadline = searchSourceDeadline,
+    this._fallbackLibrary,
   });
 
   final Clock _clock;
   final List<SearchCandidate> Function() _candidates;
+
+  /// The library, searched even when reading the candidate list fails (the
+  /// library never depends on the plugin list).
+  final SearchCandidate? _fallbackLibrary;
 
   /// The per-source deadline.
   final Duration sourceDeadline;
@@ -131,7 +137,8 @@ final class SearchCoordinator {
     try {
       return _candidates();
     } on Object {
-      return const [];
+      final library = _fallbackLibrary;
+      return library == null ? const [] : [library];
     }
   }
 

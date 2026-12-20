@@ -3,6 +3,7 @@ library;
 
 import '../../library/models.dart';
 import '../plugins/contracts/contracts.dart';
+import 'library_duplicate.dart';
 import 'search_badge.dart';
 import 'search_source.dart';
 import 'search_strings.dart';
@@ -19,6 +20,8 @@ final class SearchResultVm {
     this.coverUrl,
     this.coverPath,
     this.badge,
+    this.libraryBookId,
+    this.libraryMatch,
   });
 
   /// From a validated plugin item (the validator already dropped price items
@@ -48,6 +51,7 @@ final class SearchResultVm {
         : List.unmodifiable([book.author!]),
     coverPath: book.coverPath,
     badge: SearchBadge.play,
+    libraryBookId: book.id,
   );
 
   final SearchSource source;
@@ -68,6 +72,38 @@ final class SearchResultVm {
   /// Null when the item has no badge.
   final SearchBadge? badge;
 
+  /// The library book a tap opens: a library row's own book, or the book an
+  /// EXACT duplicate match found. Null: tapping opens the plugin detail.
+  final String? libraryBookId;
+
+  /// Set on a plugin row that matches a library book (see
+  /// [withLibraryMatch]); null on every other row.
+  final LibraryMatchKind? libraryMatch;
+
+  /// The hint text of a title-and-author match, else null.
+  String? get libraryHint => libraryMatch == LibraryMatchKind.possible
+      ? SearchStrings.possiblyInLibrary
+      : null;
+
+  /// This row annotated with [match]. EXACT: the badge becomes "In your
+  /// library" and a tap opens the book. POSSIBLE: only the hint is added; the
+  /// badge, the action and the position are untouched.
+  SearchResultVm withLibraryMatch(LibraryMatch match) => SearchResultVm(
+    source: source,
+    itemId: itemId,
+    title: title,
+    authors: authors,
+    narrators: narrators,
+    durationSeconds: durationSeconds,
+    coverUrl: coverUrl,
+    coverPath: coverPath,
+    badge: match.kind == LibraryMatchKind.exact ? SearchBadge.inLibrary : badge,
+    libraryBookId: match.kind == LibraryMatchKind.exact
+        ? match.bookId
+        : libraryBookId,
+    libraryMatch: match.kind,
+  );
+
   /// The row's accessibility label: title, authors, source and badge, each
   /// part left out when empty, for example
   /// "Dracula, Bram Stoker, Mock Store, 1 credit".
@@ -76,6 +112,8 @@ final class SearchResultVm {
     if (authors.isNotEmpty) SearchStrings.people(authors),
     source.displayName,
     ?badge?.spokenLabel,
+    if (libraryMatch == LibraryMatchKind.possible)
+      SearchStrings.possiblyInLibrarySpoken,
   ].join(SearchStrings.spokenSeparator);
 
   @override
@@ -89,7 +127,9 @@ final class SearchResultVm {
       other.durationSeconds == durationSeconds &&
       other.coverUrl == coverUrl &&
       other.coverPath == coverPath &&
-      other.badge == badge;
+      other.badge == badge &&
+      other.libraryBookId == libraryBookId &&
+      other.libraryMatch == libraryMatch;
 
   @override
   int get hashCode => Object.hash(
@@ -102,6 +142,8 @@ final class SearchResultVm {
     coverUrl,
     coverPath,
     badge,
+    libraryBookId,
+    libraryMatch,
   );
 
   @override

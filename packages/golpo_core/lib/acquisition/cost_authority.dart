@@ -413,7 +413,7 @@ final class CostAuthority {
       SearchBadgeKind.freeText => says == DetailsSay.free,
       SearchBadgeKind.credits =>
         says == DetailsSay.credit && badge.credits == cost,
-      SearchBadgeKind.play => true,
+      SearchBadgeKind.play || SearchBadgeKind.inLibrary => true,
     };
     if (agrees) return null;
     return CostContradiction(

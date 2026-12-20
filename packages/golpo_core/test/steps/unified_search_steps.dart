@@ -30,13 +30,10 @@ final class _QueryWorld {
       clock: clock,
       sequence: sequence,
       items: (self, query) => [
-        for (final title in books)
-          if (title.toLowerCase().contains(query.toLowerCase()))
-            SearchResultVm(
-              source: self.source,
-              itemId: 'book-${books.indexOf(title)}',
-              title: title,
-            ),
+        for (final book in books)
+          if (normalizeTitle(book.title).contains(normalizeTitle(query)) ||
+              normalizeTitle(book.author ?? '').contains(normalizeTitle(query)))
+            SearchResultVm.fromLibraryBook(book),
       ],
     );
     candidates.add(SearchCandidate.library(library));
@@ -58,7 +55,75 @@ final class _QueryWorld {
   final FakeSequence sequence = FakeSequence();
   final List<QueryEvent> events = [];
   final List<SearchCandidate> candidates = [];
-  final List<String> books = [];
+  final List<LibraryBook> books = [];
+
+  /// One library snapshot per query, shared by the hinted plugin sections.
+  late final LibraryIndexSnapshots snapshots = LibraryIndexSnapshots(
+    clock: clock,
+    loadBooks: () async => List.of(books),
+  );
+
+  /// Adds a library book (ids `book-N`, in the order added).
+  void addBook(String title, {String? author, String? plugin, String? item}) {
+    books.add(
+      LibraryBook(
+        id: 'book-${books.length}',
+        parentId: null,
+        sortOrder: books.length,
+        title: title,
+        addedAt: DateTime.utc(2026),
+        author: author,
+        sourceId: plugin == null ? null : pluginIdOf(plugin),
+        sourceUrl: plugin == null
+            ? null
+            : pluginBookSourceUrl(pluginIdOf(plugin), item!),
+      ),
+    );
+  }
+
+  static String pluginIdOf(String name) =>
+      name.toLowerCase().replaceAll(' ', '-');
+
+  /// Adds the plugin [name] answering [rows] (id, title, author) through the
+  /// real duplicate-hinting adapter over the shared library snapshot.
+  void addHintedPlugin(String name, List<(String, String, String)> rows) {
+    final source = SearchSource.plugin(id: pluginIdOf(name), displayName: name);
+    final fake = FakeSearcher(
+      source,
+      clock: clock,
+      sequence: sequence,
+      items: (self, query) => [
+        for (final (id, title, author) in rows)
+          SearchResultVm(
+            source: source,
+            itemId: id,
+            title: title,
+            authors: [author],
+            badge: SearchBadge.credit(1),
+          ),
+      ],
+    );
+    plugins[name] = fake;
+    candidates.add(
+      SearchCandidate.plugin(
+        DuplicateHintingSearcher(fake, snapshots),
+        enabled: true,
+        capabilities: const {PluginCapability.search},
+      ),
+    );
+  }
+
+  /// Lets every section finish (at most the source deadline each).
+  Future<void> allFinished() async {
+    for (final name in [SearchStrings.libraryName, ...plugins.keys]) {
+      await finished(name);
+    }
+  }
+
+  /// The row with [itemId] in any section of the current state.
+  SearchResultVm rowOf(String itemId) =>
+      [for (final section in state.sections) ...section.state.results]
+          .singleWhere((r) => r.itemId == itemId);
   final Map<String, FakeSearcher> plugins = {};
   final List<SearchState> states = [];
   late final FakeSearcher library;
@@ -372,27 +437,39 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         for (final a in args) _Offer('Dracula', 'Bram Stoker', a! as String),
       ]),
     )
-    ..define(
-      'tapping the row of {string} opens the library book {string}',
-      (ctx, args) => _pending(
-        'tapping the row of {string} opens the library book {string}',
-      ),
-    )
+    ..define('tapping the row of {string} opens the library book {string}', (
+      ctx,
+      args,
+    ) async {
+      await _world(ctx).allFinished();
+      final w = _world(ctx);
+      final target = w.rowOf(args[0]! as String).libraryBookId;
+      expect(target, isNotNull);
+      expect(w.books.singleWhere((b) => b.id == target).title, args[1]);
+    })
     ..define(
       'tapping the row of {string} opens the plugin detail of {string}',
-      (ctx, args) => _pending(
-        'tapping the row of {string} opens the plugin detail of {string}',
-      ),
+      (ctx, args) async {
+        await _world(ctx).allFinished();
+        final row = _world(ctx).rowOf(args[0]! as String);
+        expect(row.libraryBookId, isNull);
+        expect(row.source.kind, SearchSourceKind.plugin);
+        expect(row.itemId, args[1]);
+      },
     )
     ..define(
       'the app restarts for search',
       (ctx, args) => _pending('the app restarts for search'),
     )
-    ..define(
-      'the badge of {string} in {string} reads {string}',
-      (ctx, args) =>
-          _pending('the badge of {string} in {string} reads {string}'),
-    )
+    ..define('the badge of {string} in {string} reads {string}', (
+      ctx,
+      args,
+    ) async {
+      await _world(ctx).allFinished();
+      final w = _world(ctx);
+      final rows = w.sectionOf(args[1]! as String).results;
+      expect(rows.singleWhere((r) => r.title == args[0]).badge?.label, args[2]);
+    })
     ..define(
       'the badges read {string}, {string}, {string} and {string}',
       (ctx, args) => expect(
@@ -544,19 +621,27 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       _world(ctx).library.latency = Duration(milliseconds: args[0]! as int);
     })
     ..define('the library contains the book {string}', (ctx, args) {
-      _world(ctx).books.add(args[0]! as String);
+      _world(ctx).addBook(args[0]! as String);
     })
     ..define(
       'the library contains the book {string} by {string} with no recorded source',
-      (ctx, args) => _pending(
-        'the library contains the book {string} by {string} with no recorded source',
-      ),
+      (ctx, args) =>
+          _world(ctx).addBook(args[0]! as String, author: args[1]! as String),
     )
     ..define(
       'the library contains the book {string} recorded with the source plugin {string} and item id {string}',
-      (ctx, args) => ctx['book-acquisition.library'] = {
-        ...((ctx['book-acquisition.library'] as Set<String>?) ?? const {}),
-        '${args[1]}|${args[0]}',
+      (ctx, args) {
+        // The cost-authority scenarios read this key; the search scenarios
+        // read the world's library (the recorded source in its source link).
+        ctx['book-acquisition.library'] = {
+          ...((ctx['book-acquisition.library'] as Set<String>?) ?? const {}),
+          '${args[1]}|${args[0]}',
+        };
+        _world(ctx).addBook(
+          args[0]! as String,
+          plugin: args[1]! as String,
+          item: args[2]! as String,
+        );
       },
     )
     ..define('the library section holds results', (ctx, args) {
@@ -657,9 +742,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'the plugin {string} returns the item {string} titled {string} by {string}',
-      (ctx, args) => _pending(
-        'the plugin {string} returns the item {string} titled {string} by {string}',
-      ),
+      (ctx, args) => _world(ctx).addHintedPlugin(args[0]! as String, [
+        (args[1]! as String, args[2]! as String, args[3]! as String),
+      ]),
     )
     ..define(
       'the plugin {string} returns the item {string} with a price availability',
@@ -704,15 +789,22 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       expect(sectionAction(section), SearchStrings.tryAgain);
       expect(sectionActionEnabled(section), isFalse);
     })
-    ..define(
-      'the row of {string} is marked {string}',
-      (ctx, args) => _pending('the row of {string} is marked {string}'),
-    )
-    ..define(
-      'the row of {string} remains in the section of {string}',
-      (ctx, args) =>
-          _pending('the row of {string} remains in the section of {string}'),
-    )
+    ..define('the row of {string} is marked {string}', (ctx, args) async {
+      await _world(ctx).allFinished();
+      final row = _world(ctx).rowOf(args[0]! as String);
+      expect([row.badge?.label, row.libraryHint], contains(args[1]));
+    })
+    ..define('the row of {string} remains in the section of {string}', (
+      ctx,
+      args,
+    ) async {
+      await _world(ctx).allFinished();
+      final w = _world(ctx);
+      final ids = [
+        for (final r in w.sectionOf(args[1]! as String).results) r.itemId,
+      ];
+      expect(ids, contains(args[0]));
+    })
     ..define(
       'the search state has no section and no filter chip for {string} or {string}',
       (ctx, args) {
@@ -818,11 +910,17 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         (ctx[_pastedKey]! as String).substring(0, limit),
       ]);
     })
-    ..define(
-      'the spoken label of the row of {string} includes {string}',
-      (ctx, args) =>
-          _pending('the spoken label of the row of {string} includes {string}'),
-    )
+    ..define('the spoken label of the row of {string} includes {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      await w.allFinished();
+      expect(
+        w.rowOf(args[0]! as String).spokenLabel,
+        contains(args[1]! as String),
+      );
+    })
     ..define('the spoken label of {string} is {string}', (ctx, args) {
       final row = _rows(ctx).singleWhere((r) => r.title == args[0]);
       expect(row.spokenLabel, args[1]);

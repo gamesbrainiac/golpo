@@ -22,6 +22,15 @@ abstract final class SearchStrings {
   /// Name of the library section and source.
   static const libraryName = 'In your library';
 
+  /// How a screen reader says the exact-match badge ("In your library").
+  static const inLibrarySpoken = 'already in your library';
+
+  /// The hint of a plugin result that only matches a book by title and author.
+  static const possiblyInLibrary = 'Possibly in your library';
+
+  /// How a screen reader says [possiblyInLibrary].
+  static const possiblyInLibrarySpoken = 'possibly already in your library';
+
   /// Badge of a credit cost: "1 credit", "2 credits".
   static String credits(int count) =>
       count == 1 ? '1 credit' : '$count credits';
