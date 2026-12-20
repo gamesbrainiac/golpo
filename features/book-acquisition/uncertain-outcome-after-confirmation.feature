@@ -34,7 +34,6 @@ Feature: Uncertain outcome after confirmation
     When the user taps "Try again"
     Then the confirmation adds the warning "You may already have been charged. Check your account first."
 
-  @wip @SRD-204
   Scenario: Offline at confirm
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the user opened the details of "Dracula" from "Mock Store"

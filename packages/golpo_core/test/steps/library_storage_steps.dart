@@ -18,6 +18,9 @@ const _gb = 1024 * _mb;
 const _key = 'libraryStorage';
 const _networkGuardKey = 'libraryStorage.networkGuard';
 
+/// Set by `the device is offline` so other capabilities' steps can read it.
+const deviceOfflineKey = 'device.offline';
+
 /// Counts HTTP clients created while the storage queries run.
 final class _CountingHttpOverrides extends HttpOverrides {
   int clients = 0;
@@ -93,6 +96,7 @@ void registerLibraryStorageSteps(StepRegistry registry) {
     ..define('the device is offline', (ctx, args) {
       // The guard is installed around every storage query of the scenario.
       ctx.state[_networkGuardKey] = true;
+      ctx.state[deviceOfflineKey] = true;
       _of(ctx);
     })
     ..define(

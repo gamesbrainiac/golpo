@@ -9,10 +9,13 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
+import 'package:golpo_core/acquisition/testing.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../bdd/runner.dart' show findRepoRoot;
+import 'library_storage_steps.dart' show deviceOfflineKey;
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -47,14 +50,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'no acquisition action is offered',
-      (ctx, args) => _pending('no acquisition action is offered'),
-    )
-    ..define(
-      'no confirmation is shown',
-      (ctx, args) => _pending('no confirmation is shown'),
-    )
-    ..define(
       'no download is enqueued',
       (ctx, args) => _pending('no download is enqueued'),
     )
@@ -82,11 +77,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
     ..define(
       'the Downloads list shows {string} as {string}',
       (ctx, args) => _pending('the Downloads list shows {string} as {string}'),
-    )
-    ..define(
-      'the account call of {string} rejects with {string}',
-      (ctx, args) =>
-          _pending('the account call of {string} rejects with {string}'),
     )
     ..define(
       'the account of {string} stays signed out',
@@ -121,11 +111,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the acquisition audit log has no attempt for {string}',
-      (ctx, args) =>
-          _pending('the acquisition audit log has no attempt for {string}'),
-    )
-    ..define(
       'the acquisition audit log records no completed spend for {string}',
       (ctx, args) => _pending(
         'the acquisition audit log records no completed spend for {string}',
@@ -139,10 +124,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
     ..define(
       'the action {string} is available',
       (ctx, args) => _pending('the action {string} is available'),
-    )
-    ..define(
-      'the balance label reads {string}',
-      (ctx, args) => _pending('the balance label reads {string}'),
     )
     ..define(
       'the balance of {string} is refreshed',
@@ -176,24 +157,9 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
           _pending('the confirmation shows the refreshed cost of {int} credit'),
     )
     ..define(
-      'the detail message reads {string}',
-      (ctx, args) => _pending('the detail message reads {string}'),
-    )
-    ..define(
       'the detail message reads {string} with the action {string}',
       (ctx, args) => _pending(
         'the detail message reads {string} with the action {string}',
-      ),
-    )
-    ..define(
-      'the detail state is {string} with the message {string}',
-      (ctx, args) =>
-          _pending('the detail state is {string} with the message {string}'),
-    )
-    ..define(
-      'the details call of {string} rejects with {string} and the reason {string}',
-      (ctx, args) => _pending(
-        'the details call of {string} rejects with {string} and the reason {string}',
       ),
     )
     ..define(
@@ -245,10 +211,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the header still shows {string} and {string}',
-      (ctx, args) => _pending('the header still shows {string} and {string}'),
-    )
-    ..define(
       'the host calls acquire on {string} exactly once with a token that was not used before',
       (ctx, args) => _pending(
         'the host calls acquire on {string} exactly once with a token that was not used before',
@@ -266,12 +228,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       'the host verifies {string} with getDownload on {string}',
       (ctx, args) =>
           _pending('the host verifies {string} with getDownload on {string}'),
-    )
-    ..define(
-      'the last known balance of {string} is {int} credits, updated yesterday',
-      (ctx, args) => _pending(
-        'the last known balance of {string} is {int} credits, updated yesterday',
-      ),
     )
     ..define(
       'the next acquire call uses a different token than the first',
@@ -338,11 +294,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('the user leaves the details screen'),
     )
     ..define(
-      'the user opened the details of {string} from {string}',
-      (ctx, args) =>
-          _pending('the user opened the details of {string} from {string}'),
-    )
-    ..define(
       'the user signs in to {string} successfully',
       (ctx, args) => _pending('the user signs in to {string} successfully'),
     )
@@ -353,10 +304,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
     ..define(
       'the user tapped {string} and confirmed',
       (ctx, args) => _pending('the user tapped {string} and confirmed'),
-    )
-    ..define(
-      'the user taps {string}',
-      (ctx, args) => _pending('the user taps {string}'),
     )
     ..define(
       'the user taps {string} and confirms',
@@ -600,8 +547,82 @@ final class _CostWorld {
   final prices = <String, String>{};
   final balances = <String, int>{};
   final owned = <String>{};
+  final detailsErrors = <String, AcquisitionCallError>{};
+  final accountErrors = <String, AcquisitionCallError>{};
+  final lastKnown = <String, KnownBalance>{};
+  final clock = FakeClock(DateTime.utc(2026, 3, 5, 12));
+  AcquisitionController? controller;
+  ActionGate? gate;
   CostDecision? decision;
   AcquireMethodVerdict? verdict;
+
+  /// Opens the details through the real controller, with ports answering
+  /// from the fixture and the overrides the scenario stated. The device is
+  /// offline whenever the shared `the device is offline` step has run, even
+  /// after the details were opened.
+  Future<void> open(String title, String plugin) async {
+    final fixture = _fixtureDetails(title, plugin);
+    final pluginId =
+        ((ctx.state['costFixture:$plugin']! as Map<String, Object?>)['id']!)
+            as String;
+    final account = FakeAccountPort((_, _) async {
+      final error = accountErrors[plugin];
+      if (error != null) throw error;
+      return AccountSnapshot(
+        account: this.account(title, plugin),
+        updatedAt: clock.now(),
+      );
+    }, known: lastKnown[plugin]);
+    final details = FakeDetailsPort((_, _) async {
+      final error = detailsErrors[plugin];
+      if (error != null) throw error;
+      return this.details(title, plugin);
+    });
+    final built = AcquisitionController(
+      title: PluginTitle(
+        pluginId: pluginId,
+        pluginName: plugin,
+        sourceId: (fixture?['id'] as String?) ?? title,
+      ),
+      header: AcquisitionHeader(
+        title: title,
+        authors: [for (final a in fixture?['authors'] as List? ?? []) '$a'],
+      ),
+      details: details,
+      account: account,
+      library: FakeLibraryLookup({
+        if (inLibrary(title, plugin)) (fixture?['id'] as String?) ?? title,
+      }),
+      connectivity: _StepConnectivity(ctx),
+      clock: clock,
+      searchBadge: badge(title),
+    );
+    addTearDown(built.dispose);
+    controller = built;
+    await built.load();
+    final state = built.state;
+    if (state is AcquisitionReady) {
+      decision = state.decision;
+      // The search badge never changes the action.
+      final unhinted = const CostAuthority().derive(
+        details: state.details,
+        account: state.account,
+        inLibrary: inLibrary(title, plugin),
+      );
+      expect(state.decision.action.label, unhinted.action.label);
+    }
+  }
+
+  AcquisitionController get opened =>
+      controller ?? (throw StateError('The details were not opened'));
+
+  AcquisitionReady get ready {
+    final state = opened.state;
+    if (state is! AcquisitionReady) {
+      throw StateError('The detail state is ${state.name}, not ready');
+    }
+    return state;
+  }
 
   static String key(String title, String plugin) => '$plugin|$title';
 
@@ -710,26 +731,86 @@ void _registerCostSteps(StepRegistry registry) {
           _CostWorld.of(ctx).owned
               .add(_CostWorld.key(args[1]! as String, args[0]! as String)),
     )
-    ..define('the user opens the details of {string} from {string}', (
+    ..define(
+      'the user opens the details of {string} from {string}',
+      (ctx, args) =>
+          _CostWorld.of(ctx).open(args[0]! as String, args[1]! as String),
+    )
+    ..define(
+      'the user opened the details of {string} from {string}',
+      (ctx, args) =>
+          _CostWorld.of(ctx).open(args[0]! as String, args[1]! as String),
+    )
+    ..define(
+      'the details call of {string} rejects with {string} and the reason {string}',
+      (ctx, args) => _CostWorld.of(ctx).detailsErrors[args[0]! as String] =
+          AcquisitionCallError(args[1]! as String, reason: args[2]! as String),
+    )
+    ..define(
+      'the account call of {string} rejects with {string}',
+      (ctx, args) => _CostWorld.of(ctx).accountErrors[args[0]! as String] =
+          AcquisitionCallError(args[1]! as String),
+    )
+    ..define(
+      'the last known balance of {string} is {int} credits, updated yesterday',
+      (ctx, args) {
+        final world = _CostWorld.of(ctx);
+        world.lastKnown[args[0]! as String] = KnownBalance(
+          credits: args[1]! as int,
+          updatedAt: world.clock.now().subtract(const Duration(days: 1)),
+        );
+      },
+    )
+    ..define('the detail state is {string} with the message {string}', (
       ctx,
       args,
     ) {
+      final state = _CostWorld.of(ctx).opened.state;
+      expect(state.name, args[0]);
+      expect(state.message, args[1]);
+    })
+    ..define('the detail message reads {string}', (ctx, args) {
+      expect(_CostWorld.of(ctx).opened.state.message, args.single);
+    })
+    ..define('the header still shows {string} and {string}', (ctx, args) {
+      final header = _CostWorld.of(ctx).opened.header;
+      expect(header.title, args[0]);
+      expect(header.authors, contains(args[1]));
+    })
+    ..define('the balance label reads {string}', (ctx, args) {
+      expect(_CostWorld.of(ctx).ready.balanceLabel, args.single);
+    })
+    ..define('no acquisition action is offered', (ctx, args) {
       final world = _CostWorld.of(ctx);
-      final title = args[0]! as String;
-      final plugin = args[1]! as String;
-      world.decision = const CostAuthority().derive(
-        details: world.details(title, plugin),
-        account: world.account(title, plugin),
-        inLibrary: world.inLibrary(title, plugin),
-        searchBadge: world.badge(title),
-      );
-      // The search badge never changes the action.
-      final unhinted = const CostAuthority().derive(
-        details: world.details(title, plugin),
-        account: world.account(title, plugin),
-        inLibrary: world.inLibrary(title, plugin),
-      );
-      expect(world.decision!.action.label, unhinted.action.label);
+      final state = world.opened.state;
+      if (state is AcquisitionReady) {
+        expect(state.decision.action.isButton, isFalse);
+      }
+      expect(world.opened.tapPrimaryAction(), ActionGate.unavailable);
+    })
+    ..define('the user taps {string}', (ctx, args) async {
+      final world = _CostWorld.of(ctx);
+      final label = args.single! as String;
+      if (label == 'Try again') {
+        await world.opened.retry();
+        return;
+      }
+      expect(world.ready.decision.action.label, label);
+      world.gate = world.opened.tapPrimaryAction();
+    })
+    ..define('no confirmation is shown', (ctx, args) {
+      // The host confirmation (task SRD-205) starts only on `proceed`.
+      expect(_CostWorld.of(ctx).gate, isNot(ActionGate.proceed));
+    })
+    ..define('the acquisition audit log has no attempt for {string}', (
+      ctx,
+      args,
+    ) async {
+      final attempts = await (await _AuditWorld.of(ctx)).store.list();
+      expect([
+        for (final a in attempts)
+          if (a.title == args.single) a,
+      ], isEmpty);
     })
     ..define('the primary action is {string}', (ctx, args) {
       expect(_CostWorld.of(ctx).shown.action.label, args.single);
@@ -795,4 +876,14 @@ void _registerCostSteps(StepRegistry registry) {
     ..define('nothing is recorded as spent', (ctx, args) async {
       expect(await (await _AuditWorld.of(ctx)).store.list(), isEmpty);
     });
+}
+
+/// The device is offline once the shared `the device is offline` step ran
+/// (it sets this key), checked at every call so the order of steps is free.
+final class _StepConnectivity implements ConnectivityPort {
+  const _StepConnectivity(this.ctx);
+  final ScenarioContext ctx;
+
+  @override
+  bool get isOnline => ctx.state[deviceOfflineKey] != true;
 }

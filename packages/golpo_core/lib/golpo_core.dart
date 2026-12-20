@@ -2,6 +2,9 @@
 library;
 
 export 'acquisition/acquisition_attempt.dart';
+export 'acquisition/acquisition_controller.dart';
+export 'acquisition/acquisition_ports.dart';
+export 'acquisition/acquisition_state.dart';
 export 'acquisition/audit_store.dart';
 export 'acquisition/cost_authority.dart';
 export 'acquisition/drift_audit_store.dart';
