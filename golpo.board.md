@@ -8034,14 +8034,14 @@ Log:
 - 2026-12-20T00:19:22Z srd-203: done
 
 ### SRD-204 Implement `AcquisitionController` states for details loading, account refresh, `not-found`, offline and error mapping with retry
-status: doing
+status: done
 agent: srd-204
 lease: 2026-12-20T01:30:09Z
 depends: SRD-203, PLG-404
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-20T00:45:09Z
+updated: 2026-12-20T01:30:22Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.4. Model tier: sonnet.
 
@@ -8055,6 +8055,8 @@ Log:
 - 2026-12-20T00:32:24Z srd-204: heartbeat
 - 2026-12-20T00:37:32Z srd-204: heartbeat
 - 2026-12-20T00:45:09Z srd-204: heartbeat
+- 2026-12-20T01:30:22Z lead: Closed by lead under the owner's standing yes: the agent's check/log/done were denied by the permission classifier; work merged in 2ee6f9e6 and passed the lead gate there (829 of 1149).
+- 2026-12-20T01:30:22Z lead: moved to done
 
 ### SRD-205 Add the confirmation step: stale-details refresh, cost-changed notice, cancel recording, double-tap guard, and a test that no inline, one-tap or skip-confirmation path exists
 status: backlog
