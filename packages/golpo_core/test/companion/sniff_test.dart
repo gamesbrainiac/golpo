@@ -6,10 +6,12 @@ import 'dart:typed_data';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import '../bdd/runner.dart' show findRepoRoot;
 import '../support/import_test_file_systems.dart';
 import '../support/zip_fixtures.dart';
 
-const _fixtures = 'test/fixtures/companion';
+final _fixtures =
+    '${findRepoRoot().path}/packages/golpo_core/test/fixtures/companion';
 
 Uint8List _fixture(String name) => File('$_fixtures/$name').readAsBytesSync();
 
