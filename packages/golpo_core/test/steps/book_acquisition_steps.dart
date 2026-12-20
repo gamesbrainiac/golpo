@@ -1,6 +1,6 @@
-/// Step definitions for the `book-acquisition` domain features. Every step
-/// throws until the task named by its scenario's `@wip` tag (SRD-202 to SRD-208
-/// and SRD-214) implements it. The fake account plugins are the declarative
+/// Step definitions for the `book-acquisition` domain features. A step that
+/// still calls `_pending` throws until the task named by its scenario's `@wip`
+/// tag (SRD-206 to SRD-208 and SRD-214) implements it. The fake account plugins are the declarative
 /// fixtures in `test/fixtures/fake_plugins` (see its README).
 library;
 
@@ -117,11 +117,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the acquisition audit log records {string} for {string}',
-      (ctx, args) =>
-          _pending('the acquisition audit log records {string} for {string}'),
-    )
-    ..define(
       'the action {string} is available',
       (ctx, args) => _pending('the action {string} is available'),
     )
@@ -140,23 +135,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('the confirmation adds the warning {string}'),
     )
     ..define(
-      'the confirmation is shown for {string} from {string} costing {int} credit',
-      (ctx, args) => _pending(
-        'the confirmation is shown for {string} from {string} costing {int} credit',
-      ),
-    )
-    ..define(
-      'the confirmation shows the cost of {int} credits with the notice {string}',
-      (ctx, args) => _pending(
-        'the confirmation shows the cost of {int} credits with the notice {string}',
-      ),
-    )
-    ..define(
-      'the confirmation shows the refreshed cost of {int} credit',
-      (ctx, args) =>
-          _pending('the confirmation shows the refreshed cost of {int} credit'),
-    )
-    ..define(
       'the detail message reads {string} with the action {string}',
       (ctx, args) => _pending(
         'the detail message reads {string} with the action {string}',
@@ -166,12 +144,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       'the details of {string} from {string} are shown with a refreshed balance',
       (ctx, args) => _pending(
         'the details of {string} from {string} are shown with a refreshed balance',
-      ),
-    )
-    ..define(
-      'the details of {string} from {string} now list {int} credits for the method {string}',
-      (ctx, args) => _pending(
-        'the details of {string} from {string} now list {int} credits for the method {string}',
       ),
     )
     ..define(
@@ -236,27 +208,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the plugin {string} receives a second details call for {string}',
-      (ctx, args) => _pending(
-        'the plugin {string} receives a second details call for {string}',
-      ),
-    )
-    ..define(
-      'the plugin {string} receives exactly {int} acquire call',
-      (ctx, args) =>
-          _pending('the plugin {string} receives exactly {int} acquire call'),
-    )
-    ..define(
-      'the plugin {string} receives no acquire call',
-      (ctx, args) => _pending('the plugin {string} receives no acquire call'),
-    )
-    ..define(
-      'the plugin {string} receives no acquire call until the user confirms',
-      (ctx, args) => _pending(
-        'the plugin {string} receives no acquire call until the user confirms',
-      ),
-    )
-    ..define(
       'the plugin {string} receives no acquire call until the user taps the action again',
       (ctx, args) => _pending(
         'the plugin {string} receives no acquire call until the user taps the action again',
@@ -274,20 +225,12 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
           _pending('the refreshed balance of {string} is {int} credits'),
     )
     ..define(
-      'the user cancels the confirmation',
-      (ctx, args) => _pending('the user cancels the confirmation'),
-    )
-    ..define(
       'the user cancels the sign-in of {string}',
       (ctx, args) => _pending('the user cancels the sign-in of {string}'),
     )
     ..define(
       'the user confirms the confirmation',
       (ctx, args) => _pending('the user confirms the confirmation'),
-    )
-    ..define(
-      'the user double-taps Confirm',
-      (ctx, args) => _pending('the user double-taps Confirm'),
     )
     ..define(
       'the user leaves the details screen',
@@ -298,20 +241,12 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('the user signs in to {string} successfully'),
     )
     ..define(
-      'the user tapped {string}',
-      (ctx, args) => _pending('the user tapped {string}'),
-    )
-    ..define(
       'the user tapped {string} and confirmed',
       (ctx, args) => _pending('the user tapped {string} and confirmed'),
     )
     ..define(
       'the user taps {string} and confirms',
       (ctx, args) => _pending('the user taps {string} and confirms'),
-    )
-    ..define(
-      '{int} seconds pass on the acquisition clock',
-      (ctx, args) => _pending('{int} seconds pass on the acquisition clock'),
     );
 }
 
@@ -552,7 +487,13 @@ final class _CostWorld {
   final lastKnown = <String, KnownBalance>{};
   final clock = FakeClock(DateTime.utc(2026, 3, 5, 12));
   AcquisitionController? controller;
+  FakeDetailsPort? detailsPort;
   ActionGate? gate;
+
+  /// Acquire calls the fake plugins received, by plugin name. Until the
+  /// acquire step exists (task SRD-206) this stands in for it: an approval
+  /// reaches a plugin only through [AcquisitionController.redeemApproval].
+  final acquireCalls = <String, int>{};
   CostDecision? decision;
   AcquireMethodVerdict? verdict;
 
@@ -578,6 +519,7 @@ final class _CostWorld {
       if (error != null) throw error;
       return this.details(title, plugin);
     });
+    detailsPort = details;
     final built = AcquisitionController(
       title: PluginTitle(
         pluginId: pluginId,
@@ -595,6 +537,7 @@ final class _CostWorld {
       }),
       connectivity: _StepConnectivity(ctx),
       clock: clock,
+      audit: (await _AuditWorld.of(ctx)).store,
       searchBadge: badge(title),
     );
     addTearDown(built.dispose);
@@ -680,6 +623,45 @@ final class _CostWorld {
 
   CostDecision get shown =>
       decision ?? (throw StateError('The details were not opened'));
+
+  /// Taps the primary action, which must read [label] ("Try again" retries).
+  Future<void> tap(String label) async {
+    if (label == 'Try again') {
+      await opened.retry();
+      return;
+    }
+    expect(ready.decision.action.label, label);
+    gate = await opened.tapPrimaryAction();
+  }
+
+  /// What the host confirmation sheet shows now.
+  ConfirmationSheet get sheet {
+    final state = opened.state;
+    if (state is! AcquisitionConfirming) {
+      throw StateError('No confirmation is shown (state ${state.name})');
+    }
+    return state.sheet;
+  }
+
+  int get detailsCalls => detailsPort?.calls ?? 0;
+
+  /// What the acquire step does with [approval] before calling the plugin:
+  /// redeem it, and call the plugin only when it covers this title.
+  void acquire(SpendApproval? approval) {
+    if (approval == null) return;
+    final redemption = opened.redeemApproval(
+      approval,
+      pluginId: opened.title.pluginId,
+      sourceId: opened.title.sourceId,
+      credits: approval.credits,
+    );
+    if (redemption is ApprovalRedeemed) {
+      final plugin = opened.title.pluginName;
+      acquireCalls[plugin] = (acquireCalls[plugin] ?? 0) + 1;
+    }
+  }
+
+  int acquireCallsTo(String plugin) => acquireCalls[plugin] ?? 0;
 }
 
 void _registerCostSteps(StepRegistry registry) {
@@ -780,27 +762,26 @@ void _registerCostSteps(StepRegistry registry) {
     ..define('the balance label reads {string}', (ctx, args) {
       expect(_CostWorld.of(ctx).ready.balanceLabel, args.single);
     })
-    ..define('no acquisition action is offered', (ctx, args) {
+    ..define('no acquisition action is offered', (ctx, args) async {
       final world = _CostWorld.of(ctx);
       final state = world.opened.state;
       if (state is AcquisitionReady) {
         expect(state.decision.action.isButton, isFalse);
       }
-      expect(world.opened.tapPrimaryAction(), ActionGate.unavailable);
+      expect(await world.opened.tapPrimaryAction(), ActionGate.unavailable);
     })
-    ..define('the user taps {string}', (ctx, args) async {
-      final world = _CostWorld.of(ctx);
-      final label = args.single! as String;
-      if (label == 'Try again') {
-        await world.opened.retry();
-        return;
-      }
-      expect(world.ready.decision.action.label, label);
-      world.gate = world.opened.tapPrimaryAction();
-    })
+    ..define(
+      'the user taps {string}',
+      (ctx, args) => _CostWorld.of(ctx).tap(args.single! as String),
+    )
+    ..define(
+      'the user tapped {string}',
+      (ctx, args) => _CostWorld.of(ctx).tap(args.single! as String),
+    )
     ..define('no confirmation is shown', (ctx, args) {
-      // The host confirmation (task SRD-205) starts only on `proceed`.
-      expect(_CostWorld.of(ctx).gate, isNot(ActionGate.proceed));
+      final world = _CostWorld.of(ctx);
+      expect(world.gate, isNot(ActionGate.confirm));
+      expect(world.opened.state, isNot(isA<AcquisitionConfirming>()));
     })
     ..define('the acquisition audit log has no attempt for {string}', (
       ctx,
@@ -875,6 +856,107 @@ void _registerCostSteps(StepRegistry registry) {
     })
     ..define('nothing is recorded as spent', (ctx, args) async {
       expect(await (await _AuditWorld.of(ctx)).store.list(), isEmpty);
+    })
+    ..define('the user cancels the confirmation', (ctx, args) async {
+      final world = _CostWorld.of(ctx);
+      expect(world.opened.state, isA<AcquisitionConfirming>());
+      await world.opened.cancelConfirmation();
+      expect(world.opened.state, isA<AcquisitionReady>());
+    })
+    ..define(
+      '{int} seconds pass on the acquisition clock',
+      (ctx, args) =>
+          _CostWorld.of(ctx).clock
+              .advance(Duration(seconds: args.single! as int)),
+    )
+    ..define(
+      'the details of {string} from {string} now list {int} credits for the method {string}',
+      listCredits,
+    )
+    ..define(
+      'the plugin {string} receives a second details call for {string}',
+      (ctx, args) {
+        final world = _CostWorld.of(ctx);
+        expect(world.opened.title.pluginName, args[0]);
+        expect(world.detailsCalls, 2);
+      },
+    )
+    ..define('the confirmation shows the refreshed cost of {int} credit', (
+      ctx,
+      args,
+    ) {
+      final sheet = _CostWorld.of(ctx).sheet;
+      expect(sheet.credits, args.single);
+      expect(sheet.costChanged, isFalse);
+      expect(sheet.notice, isNull);
+    })
+    ..define(
+      'the confirmation shows the cost of {int} credits with the notice {string}',
+      (ctx, args) {
+        final world = _CostWorld.of(ctx);
+        final sheet = world.sheet;
+        expect(sheet.credits, args[0]);
+        expect(sheet.notice, args[1]);
+        expect(world.opened.state.message, args[1]);
+        expect(sheet.question, contains(creditsText(args[0]! as int)));
+      },
+    )
+    ..define(
+      'the confirmation is shown for {string} from {string} costing {int} credit',
+      (ctx, args) {
+        final sheet = _CostWorld.of(ctx).sheet;
+        final credits = args[2]! as int;
+        expect(sheet.title, args[0]);
+        expect(sheet.pluginName, args[1]);
+        expect(sheet.credits, credits);
+        expect(
+          sheet.question,
+          'Use ${creditsText(credits)} for ${args[0]} from ${args[1]}?',
+        );
+      },
+    )
+    ..define('the plugin {string} receives no acquire call', (ctx, args) {
+      expect(_CostWorld.of(ctx).acquireCallsTo(args.single! as String), 0);
+    })
+    ..define('the plugin {string} receives exactly {int} acquire call', (
+      ctx,
+      args,
+    ) {
+      expect(_CostWorld.of(ctx).acquireCallsTo(args[0]! as String), args[1]);
+    })
+    ..define(
+      'the plugin {string} receives no acquire call until the user confirms',
+      (ctx, args) async {
+        final world = _CostWorld.of(ctx);
+        final plugin = args.single! as String;
+        expect(world.acquireCallsTo(plugin), 0);
+        expect(world.opened.state, isA<AcquisitionConfirming>());
+        world.acquire(await world.opened.confirm());
+        expect(world.acquireCallsTo(plugin), 1);
+      },
+    )
+    ..define('the user double-taps Confirm', (ctx, args) async {
+      final world = _CostWorld.of(ctx);
+      final both = await Future.wait([
+        world.opened.confirm(),
+        world.opened.confirm(),
+      ]);
+      // Whatever came back reaches the acquire step, twice each.
+      for (final approval in both) {
+        world
+          ..acquire(approval)
+          ..acquire(approval);
+      }
+    })
+    ..define('the acquisition audit log records {string} for {string}', (
+      ctx,
+      args,
+    ) async {
+      final attempts = await (await _AuditWorld.of(ctx)).store.list();
+      expect([
+        for (final a in attempts)
+          if (a.title == args[1] && a.outcome.name == args[0]) a,
+      ], hasLength(1));
     });
 }
 

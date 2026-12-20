@@ -29,7 +29,6 @@ Feature: Single-use confirmation token
     Then the host refuses the call
     And the plugin "Mock Store" receives no acquire call
 
-  @wip @SRD-205
   Scenario: Double tap
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the user opened the details of "Dracula" from "Mock Store"

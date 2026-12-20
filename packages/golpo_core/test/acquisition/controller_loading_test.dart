@@ -40,6 +40,10 @@ final class _World {
       library: FakeLibraryLookup(library),
       connectivity: connectivity,
       clock: clock,
+      audit: InMemoryAcquisitionAuditStore(
+        redact: (_, text) => text,
+        newId: () => 'attempt',
+      ),
     );
     addTearDown(controller.dispose);
   }
@@ -85,7 +89,7 @@ void main() {
       final w = _World(library: {'d1'});
       await w.controller.load();
       expect(_ready(w.controller).decision.action, isA<PlayAction>());
-      expect(w.controller.tapPrimaryAction(), ActionGate.play);
+      expect(await w.controller.tapPrimaryAction(), ActionGate.play);
     });
 
     test('not-found is terminal: no retry and no action', () async {
@@ -100,7 +104,7 @@ void main() {
       expect(w.controller.state.canRetry, isFalse);
       await w.controller.retry();
       expect(w.details.calls, 1);
-      expect(w.controller.tapPrimaryAction(), ActionGate.unavailable);
+      expect(await w.controller.tapPrimaryAction(), ActionGate.unavailable);
     });
 
     test('offline makes no call and retries when back online', () async {
@@ -175,7 +179,7 @@ void main() {
         expect(state.failure.reason, reason);
         expect(state.canRetry, retryable);
         expect(w.controller.header.title, 'Dracula');
-        expect(w.controller.tapPrimaryAction(), ActionGate.unavailable);
+        expect(await w.controller.tapPrimaryAction(), ActionGate.unavailable);
       });
     }
 
@@ -271,7 +275,7 @@ void main() {
         expect(ready.balanceLabel, '2 credits, last updated yesterday');
         expect(ready.decision.action, isA<BalanceUnknownAction>());
         expect(ready.decision.action.spends, isFalse);
-        expect(w.controller.tapPrimaryAction(), ActionGate.unavailable);
+        expect(await w.controller.tapPrimaryAction(), ActionGate.unavailable);
       },
     );
 
@@ -381,21 +385,22 @@ void main() {
       final w = _World();
       await w.controller.load();
       w.connectivity.isOnline = false;
-      expect(w.controller.tapPrimaryAction(), ActionGate.offline);
+      expect(await w.controller.tapPrimaryAction(), ActionGate.offline);
       final ready = _ready(w.controller);
       expect(ready.message, 'You are offline');
       expect(w.details.calls, 1);
       expect(w.account.calls, 1);
 
       w.connectivity.isOnline = true;
-      expect(w.controller.tapPrimaryAction(), ActionGate.proceed);
-      expect(_ready(w.controller).message, isNull);
+      expect(await w.controller.tapPrimaryAction(), ActionGate.confirm);
+      final confirming = w.controller.state as AcquisitionConfirming;
+      expect(confirming.ready.message, isNull);
     });
 
-    test('online tap on a spend action may proceed', () async {
+    test('online tap on a spend action opens the confirmation', () async {
       final w = _World();
       await w.controller.load();
-      expect(w.controller.tapPrimaryAction(), ActionGate.proceed);
+      expect(await w.controller.tapPrimaryAction(), ActionGate.confirm);
     });
   });
 
@@ -455,7 +460,7 @@ void main() {
       await pumpEventQueue();
       expect(emitted.length, before);
       expect(w.controller.state, isA<AcquisitionLoading>());
-      expect(w.controller.tapPrimaryAction(), ActionGate.unavailable);
+      expect(await w.controller.tapPrimaryAction(), ActionGate.unavailable);
       await w.controller.load();
       expect(w.details.calls, 1);
     });

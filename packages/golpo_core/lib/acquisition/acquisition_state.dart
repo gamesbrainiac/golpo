@@ -1,4 +1,5 @@
-/// States and user-facing words of the acquisition controller (task SRD-204).
+/// States and user-facing words of the acquisition controller (tasks SRD-204
+/// and SRD-205).
 ///
 /// Every message is a fixed host string: no plugin-supplied text (which could
 /// carry a secret or a price) is ever put into one. The plugin is attributed
@@ -168,6 +169,7 @@ final class AcquisitionReady extends AcquisitionState {
     required this.decision,
     required this.balanceLabel,
     required this.accountUnavailable,
+    this.libraryUnavailable = false,
     this.accountRefreshing = false,
     this.notice,
   });
@@ -184,6 +186,11 @@ final class AcquisitionReady extends AcquisitionState {
   /// offered, and [AcquisitionController.refreshAccount] tries again.
   final bool accountUnavailable;
 
+  /// The library lookup failed: whether the book is already in the library
+  /// is unknown, so no spend is offered and [AcquisitionController.retry]
+  /// asks again.
+  final bool libraryUnavailable;
+
   /// A balance-only refresh is running.
   final bool accountRefreshing;
 
@@ -197,7 +204,7 @@ final class AcquisitionReady extends AcquisitionState {
   String? get message => notice;
 
   @override
-  bool get canRetry => accountUnavailable;
+  bool get canRetry => accountUnavailable || libraryUnavailable;
 
   AcquisitionReady _with({
     bool? accountRefreshing,
@@ -209,6 +216,7 @@ final class AcquisitionReady extends AcquisitionState {
     decision: decision,
     balanceLabel: balanceLabel,
     accountUnavailable: accountUnavailable,
+    libraryUnavailable: libraryUnavailable,
     accountRefreshing: accountRefreshing ?? this.accountRefreshing,
     notice: clearNotice ? null : (notice ?? this.notice),
   );
@@ -255,4 +263,127 @@ final class AcquisitionFailed extends AcquisitionState {
   String get message => failure.message;
   @override
   bool get canRetry => failure.retryable;
+}
+
+/// The words of the host's spend confirmation sheet. Fixed host strings
+/// filled only with the host-checked title, the manifest's plugin name and
+/// validated credit counts; no plugin markup or message.
+abstract final class ConfirmationStrings {
+  static const confirm = 'Confirm';
+  static const cancel = 'Cancel';
+  static const costChanged = 'Cost changed';
+
+  /// "Use 1 credit for Dracula from Mock Store?"
+  static String question({
+    required int credits,
+    required String title,
+    required String pluginName,
+  }) => 'Use ${creditsText(credits)} for $title from $pluginName?';
+
+  /// "Confirm, use 1 credit" (the button's accessible label).
+  static String confirmLabel(int credits) =>
+      '$confirm, use ${creditsText(credits)}';
+
+  /// "Cancel, do not use 1 credit" (the button's accessible label).
+  static String cancelLabel(int credits) =>
+      '$cancel, do not use ${creditsText(credits)}';
+
+  /// "Your balance: 3 credits. After this: 2 credits."
+  static String balance(int before, int after) =>
+      'Your balance: ${creditsText(before)}. '
+      'After this: ${creditsText(after)}.';
+}
+
+/// What the host's confirmation sheet shows, built by the controller from
+/// validated details, the refreshed account and the plugin's manifest name.
+final class ConfirmationSheet {
+  const ConfirmationSheet({
+    required this.title,
+    required this.pluginName,
+    required this.credits,
+    required this.balanceBefore,
+    this.previousCredits,
+  });
+
+  /// The title, plain text.
+  final String title;
+
+  /// The plugin's display name from its manifest.
+  final String pluginName;
+
+  /// The exact cost from the most recent details.
+  final int credits;
+
+  /// The refreshed balance; it covers [credits].
+  final int balanceBefore;
+
+  /// The cost the user tapped, when the refreshed cost differs from it.
+  final int? previousCredits;
+
+  int get balanceAfter => balanceBefore - credits;
+
+  /// True when the cost differs from what the screen showed.
+  bool get costChanged => previousCredits != null;
+
+  /// "Cost changed", or null.
+  String? get notice => costChanged ? ConfirmationStrings.costChanged : null;
+
+  String get question => ConfirmationStrings.question(
+    credits: credits,
+    title: title,
+    pluginName: pluginName,
+  );
+
+  String get confirmLabel => ConfirmationStrings.confirmLabel(credits);
+
+  String get cancelLabel => ConfirmationStrings.cancelLabel(credits);
+
+  String get balanceText =>
+      ConfirmationStrings.balance(balanceBefore, balanceAfter);
+
+  /// Every text the sheet shows.
+  List<String> get texts => [
+    question,
+    ?notice,
+    balanceText,
+    ConfirmationStrings.confirm,
+    ConfirmationStrings.cancel,
+    confirmLabel,
+    cancelLabel,
+  ];
+}
+
+/// The user tapped a credit spend; stale details and balance are being
+/// fetched again before the sheet. No sheet is shown yet.
+final class AcquisitionCheckingCost extends AcquisitionState {
+  const AcquisitionCheckingCost();
+  @override
+  String get name => 'checking';
+}
+
+/// The host confirmation sheet is shown with [sheet]. Only
+/// `AcquisitionController.confirm` leaves it towards a spend.
+final class AcquisitionConfirming extends AcquisitionState {
+  const AcquisitionConfirming({required this.sheet, required this.ready});
+
+  final ConfirmationSheet sheet;
+
+  /// The refreshed details behind the sheet, shown again on cancel.
+  final AcquisitionReady ready;
+
+  @override
+  String get name => 'confirming';
+
+  @override
+  String? get message => sheet.notice;
+}
+
+/// The user confirmed [sheet]; the acquire step takes over.
+final class AcquisitionConfirmed extends AcquisitionState {
+  const AcquisitionConfirmed({required this.sheet});
+
+  final ConfirmationSheet sheet;
+
+  @override
+  String get name => 'confirmed';
 }

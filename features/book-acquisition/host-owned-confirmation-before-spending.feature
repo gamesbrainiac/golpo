@@ -3,7 +3,6 @@ Feature: Host-owned confirmation before spending
   The host asks for confirmation with the cost of the most recent getDetails
   before any acquire call, and records a cancelled attempt.
 
-  @wip @SRD-205
   Scenario: Cancel spends nothing
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the user opened the details of "Dracula" from "Mock Store"
@@ -12,7 +11,6 @@ Feature: Host-owned confirmation before spending
     Then the plugin "Mock Store" receives no acquire call
     And the acquisition audit log records "cancelled" for "Dracula"
 
-  @wip @SRD-205
   Scenario: Stale details are refreshed
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the user opened the details of "Dracula" from "Mock Store"
@@ -21,7 +19,6 @@ Feature: Host-owned confirmation before spending
     Then the plugin "Mock Store" receives a second details call for "Dracula"
     And the confirmation shows the refreshed cost of 1 credit
 
-  @wip @SRD-205
   Scenario: Cost changed
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the user opened the details of "Dracula" from "Mock Store"

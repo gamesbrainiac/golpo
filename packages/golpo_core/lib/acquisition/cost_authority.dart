@@ -18,7 +18,8 @@
 ///   would be taken, and an invalid one still invalidates the details.
 ///
 /// Open choices, taken on the safe side (never spend or show more than the
-/// user expects): an unknown balance offers no spend; invalid credit details
+/// user expects): an unknown balance offers no spend; an unknown library
+/// membership (failed lookup, SRD-205) offers no spend; invalid credit details
 /// make a title unavailable even when `free` is also listed; ownership and
 /// library membership still win over invalid details because they spend
 /// nothing.
@@ -36,6 +37,7 @@ import '../src/search/search_badge.dart';
 /// an earlier validator is changed or bypassed).
 final class AcquisitionDetails {
   const AcquisitionDetails({
+    this.title,
     this.methods = const [],
     this.credits,
     this.hasPrice = false,
@@ -45,12 +47,17 @@ final class AcquisitionDetails {
   /// item's credit availability as the cost.
   factory AcquisitionDetails.fromPlugin(PluginBookDetails d) =>
       AcquisitionDetails(
+        title: d.item.title,
         methods: [for (final m in d.acquireMethods) m.wireName],
         credits: switch (d.item.availability) {
           CreditAvailability(:final credits) => credits,
           _ => null,
         },
       );
+
+  /// The title as the validated details name it (plain text), shown on the
+  /// host confirmation; null when only the raw facts were given.
+  final String? title;
 
   /// Acquire method names as declared. Unknown names are ignored.
   final List<String> methods;
@@ -197,6 +204,17 @@ final class BalanceUnknownAction extends PrimaryAction {
   bool get isButton => false;
 }
 
+/// Credits could pay but whether the book is already in the library is
+/// unknown (the lookup failed): no spend is offered until a retry knows it.
+final class LibraryUnknownAction extends PrimaryAction {
+  const LibraryUnknownAction(this.credits);
+  final int credits;
+  @override
+  String get label => 'Could not check your library';
+  @override
+  bool get isButton => false;
+}
+
 /// Nothing can be offered.
 final class UnavailableAction extends PrimaryAction {
   const UnavailableAction(this.reason);
@@ -295,11 +313,14 @@ final class CostAuthority {
   /// Derives the primary action.
   ///
   /// [searchBadge] is the search result's hint; it is only compared with the
-  /// outcome and never used to compute a cost or an action.
+  /// outcome and never used to compute a cost or an action. A null
+  /// [inLibrary] means the library lookup failed: a spend becomes
+  /// [LibraryUnknownAction] (the user may already have the book); actions
+  /// that spend nothing stay.
   CostDecision derive({
     required AcquisitionDetails details,
     required AcquisitionAccount account,
-    bool inLibrary = false,
+    bool? inLibrary = false,
     SearchBadge? searchBadge,
   }) {
     var ignored = 0;
@@ -329,8 +350,8 @@ final class CostAuthority {
       says = DetailsSay.nothing;
     }
 
-    final PrimaryAction action;
-    if (inLibrary) {
+    PrimaryAction action;
+    if (inLibrary ?? false) {
       action = const PlayAction();
     } else if (account.ownsTitle) {
       action = const DownloadOwnedAction();
@@ -342,6 +363,9 @@ final class CostAuthority {
       action = _creditAction(cost, account);
     } else {
       action = const UnavailableAction(UnavailableReason.noValidMethod);
+    }
+    if (inLibrary == null && action is UseCreditsAction) {
+      action = LibraryUnknownAction(action.credits);
     }
 
     return CostDecision(
