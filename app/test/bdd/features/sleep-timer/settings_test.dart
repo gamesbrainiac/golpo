@@ -19,12 +19,12 @@ void main() {
       await theUserSetsTheAutoactivateWindowTo2100To0500WithMinutes(tester, 45);
       await theAppRestarts(tester);
       await theValuesAreShownAfterARestart(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Settings are accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theFadeoutSwitchIsFocused(tester);
       await itReads(tester, 'Fade out, on');
       await theTargetIsAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

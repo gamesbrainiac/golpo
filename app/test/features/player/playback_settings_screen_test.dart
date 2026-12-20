@@ -11,6 +11,8 @@ import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/sleep_timer_providers.dart';
+import 'package:golpo/features/player/sleep_timer_text.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
@@ -323,6 +325,91 @@ void main() {
       );
     });
 
+    testWidgets('the auto-start length: disabled, validated, saved, followed', (
+      tester,
+    ) async {
+      ensureScreenReader(tester);
+      await _pump(tester);
+      await openPlaybackSettings(tester);
+      expect(
+        _label(tester, sleepAutoDurationRowKey),
+        'Timer length, 30 minutes',
+      );
+      final off = nodeOf(tester, sleepAutoDurationRowKey).getSemanticsData();
+      expect(off.flagsCollection.isEnabled, Tristate.isFalse);
+      await tester.ensureVisible(find.byKey(sleepAutoDurationRowKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(sleepAutoDurationRowKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+
+      await _toggle(tester, sleepAutoSwitchKey);
+      expect(
+        nodeOf(
+          tester,
+          sleepAutoDurationRowKey,
+        ).getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isTrue,
+      );
+      Future<void> enter(String text) async {
+        await tester.enterText(find.byKey(sleepAutoDurationFieldKey), text);
+        await tester.tap(find.byKey(sleepAutoDurationOkKey));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.byKey(sleepAutoDurationRowKey));
+      await tester.pumpAndSettle();
+      await enter('0');
+      expect(find.text('Enter at least 1 minute.'), findsOneWidget);
+      await enter('721');
+      expect(find.text('Enter at most 720 minutes.'), findsOneWidget);
+      await enter('');
+      expect(find.text(sleepCustomNotANumber), findsOneWidget);
+      expect((await _store(tester).sleepAutoWindow()).duration.inMinutes, 30);
+      await enter('45');
+      expect(find.byType(Dialog), findsNothing);
+      expect((await _store(tester).sleepAutoWindow()).duration.inMinutes, 45);
+      expect(
+        _label(tester, sleepAutoDurationRowKey),
+        'Timer length, 45 minutes',
+      );
+      final timer = await appContainer(tester).read(sleepTimerProvider.future);
+      expect(timer.autoWindow?.duration, const Duration(minutes: 45));
+      releaseScreenReader();
+    });
+
+    testWidgets('every sleep timer value survives a restart', (tester) async {
+      await _pump(tester);
+      await openPlaybackSettings(tester);
+      await _store(tester).setSleepAutoWindow(
+        const SleepTimerWindow(
+          enabled: true,
+          startMinute: 21 * 60 + 30,
+          endMinute: 5 * 60,
+          duration: Duration(minutes: 45),
+        ),
+      );
+      await _toggle(tester, sleepFadeSwitchKey);
+      await _toggle(tester, shakeToExtendSwitchKey);
+      await restartGolpoApp(tester);
+      await openPlaybackSettings(tester);
+      expect(_label(tester, sleepAutoStartRowKey), 'From, 9:30 PM');
+      expect(_label(tester, sleepAutoEndRowKey), 'Until, 5:00 AM');
+      expect(
+        _label(tester, sleepAutoDurationRowKey),
+        'Timer length, 45 minutes',
+      );
+      expect(
+        spokenText(nodeOf(tester, sleepAutoSwitchKey)),
+        contains('Start timer automatically, on'),
+      );
+      expect(spokenText(nodeOf(tester, sleepFadeSwitchKey)), 'Fade out, off');
+      expect(
+        spokenText(nodeOf(tester, shakeToExtendSwitchKey)),
+        'Shake to extend, off',
+      );
+    });
+
     testWidgets('values survive a restart of the app', (tester) async {
       await _pump(tester);
       await openPlaybackSettings(tester);
@@ -414,6 +501,7 @@ void main() {
           sleepAutoSwitchKey,
           sleepAutoStartRowKey,
           sleepAutoEndRowKey,
+          sleepAutoDurationRowKey,
         ]) {
           await tester.ensureVisible(find.byKey(key));
           await tester.pump();

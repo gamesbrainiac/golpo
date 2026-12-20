@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/sleep_timer_text.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -36,6 +38,18 @@ const shakeToExtendSwitchKey = ValueKey('playback-settings-shake-extend');
 const sleepAutoSwitchKey = ValueKey('playback-settings-sleep-auto');
 const sleepAutoStartRowKey = ValueKey('playback-settings-sleep-auto-start');
 const sleepAutoEndRowKey = ValueKey('playback-settings-sleep-auto-end');
+const sleepAutoDurationRowKey = ValueKey(
+  'playback-settings-sleep-auto-duration',
+);
+const sleepAutoDurationFieldKey = ValueKey(
+  'playback-settings-sleep-auto-duration-field',
+);
+const sleepAutoDurationErrorKey = ValueKey(
+  'playback-settings-sleep-auto-duration-error',
+);
+const sleepAutoDurationOkKey = ValueKey(
+  'playback-settings-sleep-auto-duration-ok',
+);
 
 /// The key of the choice of [seconds] in a skip interval picker.
 ValueKey<String> skipOptionKey(int seconds) =>
@@ -248,6 +262,17 @@ class PlaybackSettingsScreen extends ConsumerWidget {
                           values.sleepAutoWindow.copyWith(endMinute: m),
                         ),
                       ),
+                      _DurationRow(
+                        rowKey: sleepAutoDurationRowKey,
+                        title: 'Timer length',
+                        minutes: values.sleepAutoWindow.duration.inMinutes,
+                        enabled: values.sleepAutoWindow.enabled,
+                        onChosen: (m) => controller.setSleepAutoWindow(
+                          values.sleepAutoWindow.copyWith(
+                            duration: Duration(minutes: m),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -409,6 +434,155 @@ class _TimeRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A row that shows the auto-start timer length and opens a minutes entry
+/// with the sleep timer sheet's limits and messages; dimmed and inert while
+/// [enabled] is false.
+class _DurationRow extends StatelessWidget {
+  const _DurationRow({
+    required this.rowKey,
+    required this.title,
+    required this.minutes,
+    required this.enabled,
+    required this.onChosen,
+  });
+
+  final Key rowKey;
+  final String title;
+  final int minutes;
+  final bool enabled;
+  final Future<void> Function(int minutes) onChosen;
+
+  Future<void> _open(BuildContext context) async {
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (_) => _DurationDialog(title: title, current: minutes),
+    );
+    if (chosen != null) await onChosen(chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = minutes == 1 ? '1 minute' : '$minutes minutes';
+    final open = enabled ? () => unawaited(_open(context)) : null;
+    return Semantics(
+      key: rowKey,
+      button: true,
+      enabled: enabled,
+      label: '$title, $shown',
+      container: true,
+      excludeSemantics: true,
+      onTap: open,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: InkWell(
+          onTap: open,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _minTarget),
+            child: Row(
+              children: [
+                Expanded(child: Text(title)),
+                const SizedBox(width: 8),
+                Flexible(child: Text(shown, textAlign: TextAlign.end)),
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The minutes entry: whole minutes from 1 to 720, refused with the sleep
+/// timer's own messages.
+class _DurationDialog extends StatefulWidget {
+  const _DurationDialog({required this.title, required this.current});
+
+  final String title;
+  final int current;
+
+  @override
+  State<_DurationDialog> createState() => _DurationDialogState();
+}
+
+class _DurationDialogState extends State<_DurationDialog> {
+  late final TextEditingController _text = TextEditingController(
+    text: '${widget.current}',
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final minutes = int.tryParse(_text.text.trim());
+    if (minutes == null) {
+      setState(() => _error = sleepCustomNotANumber);
+      return;
+    }
+    try {
+      SleepTimer.validateCustom(minutes);
+    } on SleepTimerException catch (e) {
+      setState(() => _error = e.message);
+      return;
+    }
+    Navigator.of(context).pop(minutes);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: sleepAutoDurationFieldKey,
+              controller: _text,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              textInputAction: TextInputAction.done,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              onSubmitted: (_) => _submit(),
+              decoration: const InputDecoration(
+                labelText: sleepCustomFieldLabel,
+                helperText: sleepCustomFieldHelper,
+              ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(_error!, key: sleepAutoDurationErrorKey),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          key: sleepAutoDurationOkKey,
+          onPressed: _submit,
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 }
