@@ -20,6 +20,7 @@ Never _pending(String step) => throw UnimplementedError(step);
 /// Registers the steps of `features/book-acquisition` tagged `@domain`.
 void registerBookAcquisitionSteps(StepRegistry registry) {
   _registerAuditSteps(registry);
+  _registerCostSteps(registry);
   registry
     ..define(
       'a confirmation token was minted for {string} from {string}',
@@ -50,10 +51,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('no acquisition action is offered'),
     )
     ..define(
-      'no acquisition has started',
-      (ctx, args) => _pending('no acquisition has started'),
-    )
-    ..define(
       'no confirmation is shown',
       (ctx, args) => _pending('no confirmation is shown'),
     )
@@ -62,25 +59,12 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       (ctx, args) => _pending('no download is enqueued'),
     )
     ..define(
-      'no download or acquisition action is offered',
-      (ctx, args) => _pending('no download or acquisition action is offered'),
-    )
-    ..define(
       'no error dialog is shown',
       (ctx, args) => _pending('no error dialog is shown'),
-    )
-    ..define('no price is shown', (ctx, args) => _pending('no price is shown'))
-    ..define(
-      'no purchase action is offered',
-      (ctx, args) => _pending('no purchase action is offered'),
     )
     ..define(
       'no purchase is recorded for {string}',
       (ctx, args) => _pending('no purchase is recorded for {string}'),
-    )
-    ..define(
-      'no spend action is offered',
-      (ctx, args) => _pending('no spend action is offered'),
     )
     ..define(
       'no spend confirmation is offered again',
@@ -89,14 +73,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
     ..define(
       'no spend confirmation is shown',
       (ctx, args) => _pending('no spend confirmation is shown'),
-    )
-    ..define(
-      'nothing is recorded as spent',
-      (ctx, args) => _pending('nothing is recorded as spent'),
-    )
-    ..define(
-      'only the method {string} is offered',
-      (ctx, args) => _pending('only the method {string} is offered'),
     )
     ..define(
       'that token is presented for {string} from {string}',
@@ -111,17 +87,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       'the account call of {string} rejects with {string}',
       (ctx, args) =>
           _pending('the account call of {string} rejects with {string}'),
-    )
-    ..define(
-      'the account of {string} has a balance of {int} credits',
-      (ctx, args) =>
-          _pending('the account of {string} has a balance of {int} credits'),
-    )
-    ..define(
-      'the account of {string} reports the title {string} as owned',
-      (ctx, args) => _pending(
-        'the account of {string} reports the title {string} as owned',
-      ),
     )
     ..define(
       'the account of {string} stays signed out',
@@ -238,30 +203,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the details of {string} from {string} include the price {string}',
-      (ctx, args) => _pending(
-        'the details of {string} from {string} include the price {string}',
-      ),
-    )
-    ..define(
-      'the details of {string} from {string} list the acquire methods {string}',
-      (ctx, args) => _pending(
-        'the details of {string} from {string} list the acquire methods {string}',
-      ),
-    )
-    ..define(
-      'the details of {string} from {string} list {int} credit for the method {string}',
-      (ctx, args) => _pending(
-        'the details of {string} from {string} list {int} credit for the method {string}',
-      ),
-    )
-    ..define(
-      'the details of {string} from {string} list {int} credits for the method {string}',
-      (ctx, args) => _pending(
-        'the details of {string} from {string} list {int} credits for the method {string}',
-      ),
-    )
-    ..define(
       'the details of {string} from {string} now list {int} credits for the method {string}',
       (ctx, args) => _pending(
         'the details of {string} from {string} now list {int} credits for the method {string}',
@@ -314,23 +255,8 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the host is asked to acquire {string} from {string} with the method {string}',
-      (ctx, args) => _pending(
-        'the host is asked to acquire {string} from {string} with the method {string}',
-      ),
-    )
-    ..define(
       'the host refuses the call',
       (ctx, args) => _pending('the host refuses the call'),
-    )
-    ..define(
-      'the host rejects it as a plugin fault',
-      (ctx, args) => _pending('the host rejects it as a plugin fault'),
-    )
-    ..define(
-      'the host treats the details as invalid and shows an error',
-      (ctx, args) =>
-          _pending('the host treats the details as invalid and shows an error'),
     )
     ..define(
       'the host treats {string} as owned',
@@ -381,14 +307,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the primary action explanation is {string}',
-      (ctx, args) => _pending('the primary action explanation is {string}'),
-    )
-    ..define(
-      'the primary action is {string}',
-      (ctx, args) => _pending('the primary action is {string}'),
-    )
-    ..define(
       'the reason text is shown as plain text truncated to {int} characters',
       (ctx, args) => _pending(
         'the reason text is shown as plain text truncated to {int} characters',
@@ -423,11 +341,6 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       'the user opened the details of {string} from {string}',
       (ctx, args) =>
           _pending('the user opened the details of {string} from {string}'),
-    )
-    ..define(
-      'the user opens the details of {string} from {string}',
-      (ctx, args) =>
-          _pending('the user opens the details of {string} from {string}'),
     )
     ..define(
       'the user signs in to {string} successfully',
@@ -531,6 +444,7 @@ void _registerAuditSteps(StepRegistry registry) {
       ).readAsStringSync();
       final id = (jsonDecode(fixture) as Map<String, Object?>)['id']! as String;
       world.pluginIds[name] = id;
+      ctx.state['costFixture:$name'] = jsonDecode(fixture);
       await world.db.customInsert(
         'INSERT INTO plugin_installs (plugin_id, name) VALUES (?, ?)',
         variables: [Variable<String>(id), Variable<String>(name)],
@@ -665,5 +579,220 @@ void _registerAuditSteps(StepRegistry registry) {
       expect([
         for (final a in kept) (a.title, a.pluginName),
       ], contains((args[0], args[1])));
+    });
+}
+
+const _libraryKey = 'book-acquisition.library';
+
+/// What the cost-authority scenarios state about one title: the details
+/// (starting from the fixture's), the account and the library. The steps
+/// feed these values to the [CostAuthority] directly; the details fetch, the
+/// confirmation sheet and the acquire call belong to later tasks.
+final class _CostWorld {
+  _CostWorld(this.ctx);
+
+  static _CostWorld of(ScenarioContext ctx) =>
+      (ctx.state['costWorld'] ??= _CostWorld(ctx)) as _CostWorld;
+
+  final ScenarioContext ctx;
+  final methods = <String, List<String>>{};
+  final credits = <String, Object?>{};
+  final prices = <String, String>{};
+  final balances = <String, int>{};
+  final owned = <String>{};
+  CostDecision? decision;
+  AcquireMethodVerdict? verdict;
+
+  static String key(String title, String plugin) => '$plugin|$title';
+
+  Map<String, Object?> _fixture(String plugin) {
+    final f = ctx.state['costFixture:$plugin'];
+    if (f == null) throw StateError('Plugin $plugin is not enabled');
+    return ((f as Map<String, Object?>)['fake']! as Map<String, Object?>);
+  }
+
+  Map<String, Object?>? _fixtureDetails(String title, String plugin) {
+    final list = _fixture(plugin)['details'] as List? ?? const [];
+    for (final d in list) {
+      if ((d as Map<String, Object?>)['title'] == title) return d;
+    }
+    return null;
+  }
+
+  AcquisitionDetails details(String title, String plugin) {
+    final k = key(title, plugin);
+    final f = _fixtureDetails(title, plugin);
+    return AcquisitionDetails(
+      methods:
+          methods[k] ??
+          [for (final m in f?['acquireMethods'] as List? ?? []) '$m'],
+      credits: credits.containsKey(k) ? credits[k] : f?['credits'],
+      hasPrice: prices.containsKey(k) || (f?['price'] != null),
+    );
+  }
+
+  AcquisitionAccount account(String title, String plugin) {
+    final a = _fixture(plugin)['account'] as Map<String, Object?>?;
+    if (a == null) return const AcquisitionAccount.none();
+    if (a['signedIn'] != true) return const AcquisitionAccount.signedOut();
+    final f = _fixtureDetails(title, plugin);
+    return AcquisitionAccount.signedIn(
+      balance: balances[plugin] ?? a['balance'] as int?,
+      ownsTitle:
+          owned.contains(key(title, plugin)) ||
+          ((a['ownedIds'] as List?) ?? const []).contains(f?['id']),
+    );
+  }
+
+  SearchBadge? badge(String title) {
+    final rows = (ctx['unified-search.rows'] as List?) ?? const [];
+    for (final r in rows) {
+      if (r is SearchResultVm && r.title == title) return r.badge;
+    }
+    return null;
+  }
+
+  bool inLibrary(String title, String plugin) =>
+      ((ctx[_libraryKey] as Set<String>?) ?? const {}).contains(
+        key(title, plugin),
+      );
+
+  CostDecision get shown =>
+      decision ?? (throw StateError('The details were not opened'));
+}
+
+void _registerCostSteps(StepRegistry registry) {
+  void listCredits(ScenarioContext ctx, List<Object?> args) {
+    final world = _CostWorld.of(ctx);
+    final k = _CostWorld.key(args[0]! as String, args[1]! as String);
+    world.credits[k] = args[2];
+    world.methods[k] = [args[3]! as String];
+  }
+
+  registry
+    ..define(
+      'the details of {string} from {string} list the acquire methods {string}',
+      (ctx, args) {
+        _CostWorld.of(ctx).methods[_CostWorld.key(
+          args[0]! as String,
+          args[1]! as String,
+        )] = (args[2]! as String)
+            .split(',')
+            .map((m) => m.trim())
+            .toList();
+      },
+    )
+    ..define(
+      'the details of {string} from {string} list {int} credit for the method {string}',
+      listCredits,
+    )
+    ..define(
+      'the details of {string} from {string} list {int} credits for the method {string}',
+      listCredits,
+    )
+    ..define(
+      'the details of {string} from {string} include the price {string}',
+      (ctx, args) =>
+          _CostWorld.of(ctx).prices[_CostWorld.key(
+                args[0]! as String,
+                args[1]! as String,
+              )] =
+              args[2]! as String,
+    )
+    ..define(
+      'the account of {string} has a balance of {int} credits',
+      (ctx, args) =>
+          _CostWorld.of(ctx).balances[args[0]! as String] = args[1]! as int,
+    )
+    ..define(
+      'the account of {string} reports the title {string} as owned',
+      (ctx, args) =>
+          _CostWorld.of(ctx).owned
+              .add(_CostWorld.key(args[1]! as String, args[0]! as String)),
+    )
+    ..define('the user opens the details of {string} from {string}', (
+      ctx,
+      args,
+    ) {
+      final world = _CostWorld.of(ctx);
+      final title = args[0]! as String;
+      final plugin = args[1]! as String;
+      world.decision = const CostAuthority().derive(
+        details: world.details(title, plugin),
+        account: world.account(title, plugin),
+        inLibrary: world.inLibrary(title, plugin),
+        searchBadge: world.badge(title),
+      );
+      // The search badge never changes the action.
+      final unhinted = const CostAuthority().derive(
+        details: world.details(title, plugin),
+        account: world.account(title, plugin),
+        inLibrary: world.inLibrary(title, plugin),
+      );
+      expect(world.decision!.action.label, unhinted.action.label);
+    })
+    ..define('the primary action is {string}', (ctx, args) {
+      expect(_CostWorld.of(ctx).shown.action.label, args.single);
+    })
+    ..define('the primary action explanation is {string}', (ctx, args) {
+      final action = _CostWorld.of(ctx).shown.action;
+      expect(action.isButton, isFalse);
+      expect(action.label, args.single);
+    })
+    ..define('no spend action is offered', (ctx, args) {
+      expect(_CostWorld.of(ctx).shown.action.spends, isFalse);
+    })
+    ..define('no download or acquisition action is offered', (ctx, args) {
+      final action = _CostWorld.of(ctx).shown.action;
+      expect(action, isA<PlayAction>());
+      expect(action.spends, isFalse);
+    })
+    ..define('no purchase action is offered', (ctx, args) {
+      final d = _CostWorld.of(ctx).shown;
+      expect(d.action.isButton, isFalse);
+      expect(d.action.spends, isFalse);
+      expect(d.creditCost, isNull);
+    })
+    ..define('no price is shown', (ctx, args) {
+      final d = _CostWorld.of(ctx).shown;
+      final money = RegExp(
+        r'[\$€£¥]|\d\.\d\d|price|USD|EUR',
+        caseSensitive: false,
+      );
+      for (final text in d.texts) {
+        expect(money.hasMatch(text), isFalse, reason: text);
+      }
+    })
+    ..define('the host treats the details as invalid and shows an error', (
+      ctx,
+      args,
+    ) {
+      final action = _CostWorld.of(ctx).shown.action;
+      expect(action, isA<UnavailableAction>());
+      expect(
+        (action as UnavailableAction).reason,
+        UnavailableReason.invalidCost,
+      );
+    })
+    ..define('only the method {string} is offered', (ctx, args) {
+      final d = _CostWorld.of(ctx).shown;
+      expect(d.action, isA<UseCreditsAction>());
+      expect(d.creditCost, isNotNull);
+      expect(d.ignoredMethodCount, 2);
+    })
+    ..define('no acquisition has started', (ctx, args) async {
+      expect(_CostWorld.of(ctx).shown.action.spends, isTrue);
+      expect(await (await _AuditWorld.of(ctx)).store.list(), isEmpty);
+    })
+    ..define(
+      'the host is asked to acquire {string} from {string} with the method {string}',
+      (ctx, args) => _CostWorld.of(ctx).verdict = const CostAuthority()
+          .checkAcquireMethod(args[2]! as String),
+    )
+    ..define('the host rejects it as a plugin fault', (ctx, args) {
+      expect(_CostWorld.of(ctx).verdict, AcquireMethodVerdict.rejected);
+    })
+    ..define('nothing is recorded as spent', (ctx, args) async {
+      expect(await (await _AuditWorld.of(ctx)).store.list(), isEmpty);
     });
 }

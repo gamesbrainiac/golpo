@@ -3,6 +3,7 @@ library;
 
 export 'acquisition/acquisition_attempt.dart';
 export 'acquisition/audit_store.dart';
+export 'acquisition/cost_authority.dart';
 export 'acquisition/drift_audit_store.dart';
 export 'design/tokens.dart';
 export 'library/availability/book_availability.dart';

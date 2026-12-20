@@ -305,9 +305,10 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define(
       'the library contains the book {string} recorded with the source plugin {string} and item id {string}',
-      (ctx, args) => _pending(
-        'the library contains the book {string} recorded with the source plugin {string} and item id {string}',
-      ),
+      (ctx, args) => ctx['book-acquisition.library'] = {
+        ...((ctx['book-acquisition.library'] as Set<String>?) ?? const {}),
+        '${args[1]}|${args[0]}',
+      },
     )
     ..define(
       'the library section holds results',

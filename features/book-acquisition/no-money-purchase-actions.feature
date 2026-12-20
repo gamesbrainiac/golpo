@@ -3,7 +3,6 @@ Feature: No money purchase actions
   Prices and money purchase routes are never offered; a title that credits cannot
   pay for is explained instead.
 
-  @wip @SRD-203
   Scenario: No credits
     Given the enabled account plugin "Mock Store" using the fixture "empty-wallet-store"
     And the details of "Dracula" from "Mock Store" list 1 credit for the method "credit"
@@ -12,7 +11,6 @@ Feature: No money purchase actions
     And no spend action is offered
     And no price is shown
 
-  @wip @SRD-203
   Scenario: Purchase method ignored
     Given the enabled account plugin "Mock Store" using the fixture "barter-store"
     And the details of "Dracula" from "Mock Store" list the acquire methods "purchase"
