@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:golpo_core/acquisition/testing.dart';
@@ -164,9 +165,16 @@ final class _ThrowingStore extends AcquisitionAuditStore {
   }) async => const [];
 }
 
+/// `lib/acquisition` of golpo_core, wherever the test runs from.
+final String _acquisitionDir = File.fromUri(
+  Isolate.resolvePackageUriSync(
+    Uri.parse('package:golpo_core/acquisition/acquisition_controller.dart'),
+  )!,
+).parent.path;
+
 /// The controller's source without `//` comments.
 String _controllerCode() =>
-    File('lib/acquisition/acquisition_controller.dart')
+    File('$_acquisitionDir/acquisition_controller.dart')
         .readAsStringSync()
         .replaceAll(RegExp(r'//.*'), '');
 
@@ -1055,7 +1063,7 @@ void main() {
     });
 
     test('no setting, parameter or name suggests skipping', () {
-      final dir = Directory('lib/acquisition');
+      final dir = Directory(_acquisitionDir);
       final files = dir.listSync().whereType<File>().where(
         (f) => f.path.endsWith('.dart'),
       );
@@ -1073,7 +1081,7 @@ void main() {
           );
         }
       }
-      final controller = File('lib/acquisition/acquisition_controller.dart')
+      final controller = File('$_acquisitionDir/acquisition_controller.dart')
           .readAsStringSync()
           .replaceAll(RegExp(r'//.*'), '');
       expect(
