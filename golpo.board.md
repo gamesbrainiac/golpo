@@ -402,6 +402,7 @@ agents:
   srd-106: { model: sonnet, role: builder }
   srd-206: { model: opus, role: builder }
   txt-103: { model: sonnet, role: builder }
+  srd-107: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7780,17 +7781,26 @@ Log:
 - 2026-12-20T02:29:00Z srd-106: done
 
 ### SRD-107 Implement per-source pagination with tokens scoped to query generation and source, and failure-keeps-loaded-items behaviour
-status: backlog
+status: doing
+agent: srd-107
+lease: 2026-12-20T03:29:34Z
 depends: SRD-105
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-20T02:44:34Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/search/pagination_test.dart` passes token reuse, last page and failure cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T02:30:08Z srd-107: claimed
+- 2026-12-20T02:30:14Z srd-107: heartbeat
+- 2026-12-20T02:41:08Z srd-107: heartbeat
+- 2026-12-20T02:44:34Z srd-107: heartbeat
 
 ### SRD-108 Add the `recent_searches` Drift table and migration, the history store with cap, dedupe, removal, clear and history-off, and per-plugin include-in-search preferences
 status: backlog
@@ -8116,25 +8126,31 @@ Log:
 - 2026-12-20T02:00:51Z srd-205: done
 
 ### SRD-206 Implement the acquire step with single-use token binding (passed as the `acquire` token parameter), outcome mapping (insufficient credits, already owned, not-found, unknown reason), entitlement verification through `getDownload` and unknown-outcome handling with account refresh
-status: doing
+status: done
 agent: srd-206
-lease: 2026-12-20T03:13:33Z
 depends: SRD-205, SRD-202
 group: add-search-and-downloads
 priority: low
 tags: model:opus, book acquisition
-updated: 2026-12-20T02:28:33Z
+updated: 2026-12-20T02:52:33Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.6. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/acquisition/acquire_test.dart` passes timeout, owned-unverified and retry-warning cases
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/acquisition/acquire_test.dart` passes timeout, owned-unverified and retry-warning cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T02:14:53Z srd-206: claimed
 - 2026-12-20T02:15:12Z srd-206: heartbeat
 - 2026-12-20T02:28:33Z srd-206: heartbeat
+- 2026-12-20T02:40:44Z srd-206: heartbeat
+- 2026-12-20T02:40:59Z srd-206: heartbeat
+- 2026-12-20T02:52:32Z srd-206: heartbeat
+- 2026-12-20T02:52:32Z srd-206: checked acceptance item 1
+- 2026-12-20T02:52:32Z srd-206: checked acceptance item 2
+- 2026-12-20T02:52:33Z srd-206: acquire step + GatewayAcquirePort binds core approval to runtime SpendConfirmation; 11 scenarios green; make check 5x PASS
+- 2026-12-20T02:52:33Z srd-206: done
 
 ### SRD-207 Implement pending-acquisition polling with back-off and 2 minute cap, background continuation and "Check again", never re-calling `acquire`
 status: backlog
@@ -11203,12 +11219,12 @@ Log:
 ### TXT-103 Implement content-based format sniffing (EPUB, MOBI, TXT), the 100 MB limit and the shared `limits.dart` constants in `packages/golpo_core/lib/src/companion/ingest/`
 status: doing
 agent: txt-103
-lease: 2026-12-20T03:14:06Z
+lease: 2026-12-20T03:27:41Z
 depends: TXT-102
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-20T02:29:06Z
+updated: 2026-12-20T02:42:41Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.3. Model tier: sonnet.
 
@@ -11220,6 +11236,9 @@ Log:
 - 2026-12-20T02:15:23Z txt-103: claimed
 - 2026-12-20T02:15:27Z txt-103: heartbeat
 - 2026-12-20T02:29:06Z txt-103: heartbeat
+- 2026-12-20T02:32:11Z txt-103: heartbeat
+- 2026-12-20T02:42:21Z txt-103: heartbeat
+- 2026-12-20T02:42:41Z txt-103: heartbeat
 
 ### TXT-104 Implement the strict EPUB archive reader: entry allowlist, absolute path and `..` rejection, symlink and nested-archive handling, entry-count, per-entry, total-expansion and ratio limits, writes only into a staging directory
 status: backlog
