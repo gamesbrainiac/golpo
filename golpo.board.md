@@ -406,6 +406,7 @@ agents:
   srd-108: { model: sonnet, role: builder }
   txt-105: { model: sonnet, role: builder }
   srd-207: { model: sonnet, role: builder }
+  txt-104: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -7812,12 +7813,12 @@ Log:
 ### SRD-108 Add the `recent_searches` Drift table and migration, the history store with cap, dedupe, removal, clear and history-off, and per-plugin include-in-search preferences
 status: doing
 agent: srd-108
-lease: 2026-12-20T04:16:31Z
+lease: 2026-12-20T04:19:14Z
 depends: SRD-102, LIB-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-20T03:31:31Z
+updated: 2026-12-20T03:34:14Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.8. Model tier: sonnet.
 
@@ -7843,6 +7844,13 @@ Log:
 - 2026-12-20T03:30:43Z srd-108: heartbeat
 - 2026-12-20T03:31:05Z srd-108: heartbeat
 - 2026-12-20T03:31:31Z srd-108: heartbeat
+- 2026-12-20T03:32:07Z srd-108: heartbeat
+- 2026-12-20T03:32:28Z srd-108: heartbeat
+- 2026-12-20T03:32:51Z srd-108: heartbeat
+- 2026-12-20T03:33:12Z srd-108: heartbeat
+- 2026-12-20T03:33:34Z srd-108: heartbeat
+- 2026-12-20T03:33:54Z srd-108: heartbeat
+- 2026-12-20T03:34:14Z srd-108: heartbeat
 
 ### SRD-109 Add the connectivity interface and offline handling: library-only queries, offline section states and automatic re-query on reconnect
 status: backlog
@@ -8182,25 +8190,29 @@ Log:
 - 2026-12-20T02:52:33Z srd-206: done
 
 ### SRD-207 Implement pending-acquisition polling with back-off and 2 minute cap, background continuation and "Check again", never re-calling `acquire`
-status: doing
+status: done
 agent: srd-207
-lease: 2026-12-20T04:07:01Z
 depends: SRD-206
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-20T03:22:01Z
+updated: 2026-12-20T03:34:06Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/acquisition/pending_test.dart` passes with a fake clock
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/acquisition/pending_test.dart` passes with a fake clock
+- [x] `make check` passes
 
 Log:
 - 2026-12-20T03:05:09Z srd-207: claimed
 - 2026-12-20T03:05:09Z srd-207: heartbeat
 - 2026-12-20T03:22:01Z srd-207: heartbeat
+- 2026-12-20T03:34:05Z srd-207: heartbeat
+- 2026-12-20T03:34:05Z srd-207: checked acceptance item 1
+- 2026-12-20T03:34:06Z srd-207: checked acceptance item 2
+- 2026-12-20T03:34:06Z srd-207: pending poller + Check again; scenario Still pending green, Pending then owned -> SRD-214, Leave and return -> SRD-334
+- 2026-12-20T03:34:06Z srd-207: done
 
 ### SRD-208 Implement sign-in hand-off: auth-required mapping on all entry points, return to the same title after sign-in, cancel handling and no automatic respend
 status: backlog
@@ -11282,17 +11294,24 @@ Log:
 - 2026-12-20T02:54:32Z txt-103: done
 
 ### TXT-104 Implement the strict EPUB archive reader: entry allowlist, absolute path and `..` rejection, symlink and nested-archive handling, entry-count, per-entry, total-expansion and ratio limits, writes only into a staging directory
-status: backlog
+status: doing
+agent: txt-104
+lease: 2026-12-20T04:17:34Z
 depends: TXT-103
 group: add-companion-texts
 priority: low
 tags: model:opus, companion text linking
+updated: 2026-12-20T03:32:34Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.4. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/epub_archive_guard_test.dart passes against the hostile archive corpus
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T03:32:34Z txt-104: claimed
+- 2026-12-20T03:32:34Z txt-104: heartbeat
 
 ### TXT-105 Implement TXT decoding (BOM, strict UTF-8, legacy encoding detector, 1 percent replacement-character rejection) keeping the stored bytes unchanged
 status: done
