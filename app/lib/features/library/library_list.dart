@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/delete_flow.dart';
@@ -8,6 +9,8 @@ import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/open_book.dart';
+import 'package:golpo/features/library/organize/move_sheet.dart';
+import 'package:golpo/features/library/organize/organize_actions.dart';
 import 'package:golpo/features/library/progress_actions.dart';
 import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
@@ -16,6 +19,7 @@ import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/features/plugins/enrichment/candidate_sheet.dart';
 import 'package:golpo/features/plugins/enrichment/details_lookup_port.dart';
 import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/shell/shell_layout.dart';
 import 'package:golpo/widgets/adaptive_columns.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
@@ -116,7 +120,7 @@ class LibraryError extends ConsumerWidget {
 
 /// The rows of one level: a windowed, multi-column list that loads another
 /// page when scrolled near its end.
-class LibraryItemsList extends ConsumerWidget {
+class LibraryItemsList extends ConsumerStatefulWidget {
   const LibraryItemsList({
     super.key,
     required this.parentId,
@@ -127,8 +131,53 @@ class LibraryItemsList extends ConsumerWidget {
   final List<LibraryItem> items;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryItemsList> createState() => _LibraryItemsListState();
+}
+
+class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
+  // One controller for both forms of the list (a draggable column in manual
+  // order, a grid otherwise), so a rotation that swaps them keeps the scroll
+  // position.
+  final _controller = ScrollController();
+  double _offset = 0;
+  bool? _dragging;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {
+      if (_controller.hasClients) _offset = _controller.offset;
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Puts the scroll position back after the list changed form.
+  void _restoreOffset() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) return;
+      final max = _controller.position.maxScrollExtent;
+      _controller.jumpTo(_offset > max ? max : _offset);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final parentId = widget.parentId;
+    final items = widget.items;
     final window = ref.watch(libraryWindowProvider(parentId));
+    // Order can change only in manual order and with no status filter, when
+    // the list is the folder's whole stored order.
+    final manual =
+        (ref.watch(librarySortProvider).value ?? defaultLibrarySort) ==
+            LibrarySort.manual &&
+        (ref.watch(libraryFilterProvider).value ?? defaultLibraryFilter) ==
+            LibraryStatusFilter.all;
+    final ids = [for (final i in items) i.id];
     final count = window < items.length ? window : items.length;
 
     bool nearEnd(ScrollMetrics m) => m.extentAfter < 600;
@@ -150,25 +199,125 @@ class LibraryItemsList extends ConsumerWidget {
         }
         return false;
       },
-      child: AdaptiveColumnList(
-        key: parentId == null ? libraryListKey : libraryFolderListKey,
-        itemCount: count,
-        rowHeight: libraryRowHeight,
-        itemBuilder: (context, i) =>
-            LibraryRow(key: ValueKey(items[i].id), item: items[i]),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Dragging needs one column: a grid has no reorderable form, so in
+          // columns the rows keep the menu and screen reader actions only.
+          final drag =
+              manual && ShellLayout.columnsFor(constraints.maxWidth) == 1;
+          if (_dragging != null && _dragging != drag) _restoreOffset();
+          _dragging = drag;
+          if (drag) {
+            return ReorderableListView.builder(
+              scrollController: _controller,
+              key: parentId == null ? libraryListKey : libraryFolderListKey,
+              buildDefaultDragHandles: false,
+              itemCount: count,
+              onReorderItem: (from, to) =>
+                  unawaited(_dragged(context, ref, items, ids, from, to)),
+              itemBuilder: (context, i) => LibraryRow(
+                key: ValueKey(items[i].id),
+                item: items[i],
+                position: LibraryRowPosition(
+                  i,
+                  ids,
+                  manual: true,
+                  handle: true,
+                ),
+              ),
+            );
+          }
+          return AdaptiveColumnList(
+            controller: _controller,
+            key: parentId == null ? libraryListKey : libraryFolderListKey,
+            itemCount: count,
+            rowHeight: libraryRowHeight,
+            itemBuilder: (context, i) => LibraryRow(
+              key: ValueKey(items[i].id),
+              item: items[i],
+              position: LibraryRowPosition(
+                i,
+                ids,
+                manual: manual,
+                handle: false,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
+Future<void> _dragged(
+  BuildContext context,
+  WidgetRef ref,
+  List<LibraryItem> items,
+  List<String> ids,
+  int from,
+  int to,
+) async {
+  final target = to;
+  if (target == from) return;
+  final stored = await storeOrder(
+    context,
+    ref,
+    items[from].parentId,
+    movedWithin(ids, from, target),
+  );
+  if (stored && context.mounted) {
+    announceMoved(context, items[from].title, target + 1, ids.length);
+  }
+}
+
+/// Where a row sits in its list, for the move and reorder actions.
+class LibraryRowPosition {
+  const LibraryRowPosition(
+    this.index,
+    this.ids, {
+    required this.manual,
+    required this.handle,
+  });
+
+  final int index;
+
+  /// Every id of the list in display order.
+  final List<String> ids;
+
+  /// The list is in manual order, unfiltered, so its order can be changed.
+  final bool manual;
+
+  /// The row carries a drag handle.
+  final bool handle;
+}
+
 /// One row: a [BookRow] or a [FolderRow] filled from its providers.
 class LibraryRow extends ConsumerWidget {
-  const LibraryRow({super.key, required this.item});
+  const LibraryRow({super.key, required this.item, this.position});
 
   final LibraryItem item;
 
+  /// Where the row sits; null leaves the move and reorder actions out.
+  final LibraryRowPosition? position;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final pos = position;
+    final organize = pos == null
+        ? null
+        : RowOrganize(
+            onMoveTo: () => unawaited(showMoveSheet(context, ref, item)),
+            index: pos.manual ? pos.index : null,
+            count: pos.ids.length,
+            onStep: pos.manual
+                ? (step) =>
+                      unawaited(stepItem(context, ref, item, pos.ids, step))
+                : null,
+            dragIndex: pos.handle ? pos.index : null,
+          );
+    final customActions = organize == null
+        ? const <CustomSemanticsAction, VoidCallback>{}
+        : organizeSemanticsActions(item.title, organize);
     switch (item) {
       case final LibraryFolder folder:
         final summary =
@@ -178,7 +327,9 @@ class LibraryRow extends ConsumerWidget {
           title: folder.title,
           onEdit: () => unawaited(showEditItemScreen(context, folder)),
           onDelete: () => unawaited(confirmAndDelete(context, ref, folder)),
+          organize: organize,
           child: FolderRow(
+            customActions: customActions,
             title: folder.title,
             bookCount: summary.bookCount,
             playedFraction: summary.playedFraction,
@@ -239,7 +390,9 @@ class LibraryRow extends ConsumerWidget {
           onLocate: availability == null || availability.isAvailable
               ? null
               : () => unawaited(locateMissingFiles(context, ref, book)),
+          organize: organize,
           child: BookRow(
+            customActions: customActions,
             title: book.title,
             author: book.author,
             sourceLabel: sourceLabelFor(book.sourceId),

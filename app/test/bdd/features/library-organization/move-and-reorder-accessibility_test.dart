@@ -16,6 +16,6 @@ void main() {
       await aScreenReaderUserOpensTheItemActionsOf(tester, 'Dune');
       await theActionIsAvailable(tester, 'Move up');
       await theActionIsAvailable(tester, 'Move down');
-    }, tags: ['wip']);
+    });
   });
 }

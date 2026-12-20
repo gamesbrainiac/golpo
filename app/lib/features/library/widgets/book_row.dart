@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -39,6 +40,7 @@ class BookRow extends StatelessWidget {
     required this.progress,
     this.availability,
     required this.onTap,
+    this.customActions = const {},
   });
 
   final String title;
@@ -50,6 +52,9 @@ class BookRow extends StatelessWidget {
   /// What is known about the book's files; null counts as available.
   final BookAvailability? availability;
   final VoidCallback onTap;
+
+  /// Screen reader actions of the row (move and reorder).
+  final Map<CustomSemanticsAction, VoidCallback> customActions;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +76,7 @@ class BookRow extends StatelessWidget {
         _statusSpoken(progress, state, availability?.accessRemoved ?? false),
       ].join(', '),
       onTap: onTap,
+      customSemanticsActions: customActions,
       child: ExcludeSemantics(
         child: InkWell(
           onTap: onTap,
@@ -114,11 +120,17 @@ class BookRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: GolpoSpacing.xl),
-                      Text(
-                        status,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: palette.textSecondary,
+                      ConstrainedBox(
+                        // Wraps to two lines before it pushes the title (and
+                        // the drag handle beside the row) out of the row.
+                        constraints: const BoxConstraints(maxWidth: 96),
+                        child: Text(
+                          status,
+                          textWidthBasis: TextWidthBasis.longestLine,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: palette.textSecondary,
+                          ),
                         ),
                       ),
                     ],

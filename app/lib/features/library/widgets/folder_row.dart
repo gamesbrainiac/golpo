@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ class FolderRow extends StatelessWidget {
     required this.bookCount,
     required this.playedFraction,
     required this.onTap,
+    this.customActions = const {},
   });
 
   final String title;
@@ -22,6 +24,9 @@ class FolderRow extends StatelessWidget {
   /// Share of the folder's books that has been played, from 0 to 1.
   final double playedFraction;
   final VoidCallback onTap;
+
+  /// Screen reader actions of the row (move and reorder).
+  final Map<CustomSemanticsAction, VoidCallback> customActions;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +40,7 @@ class FolderRow extends StatelessWidget {
       button: true,
       label: '$title, folder, $books, $percent percent played',
       onTap: onTap,
+      customSemanticsActions: customActions,
       child: ExcludeSemantics(
         child: InkWell(
           onTap: onTap,

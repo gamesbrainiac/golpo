@@ -111,6 +111,8 @@ String sourceLabelFor(String? sourceId) {
 final bookRowProvider = StreamProvider.autoDispose
     .family<BookProgress, LibraryBook>((ref, book) async* {
       final repo = await ref.watch(libraryRepositoryProvider.future);
+      // A row scrolled away while this waits has disposed the provider.
+      if (!ref.mounted) return;
       final store = await ref.watch(progressStoreProvider.future);
       final durationMs = (await repo.getBook(book.id))?.files
           .fold<int>(0, (sum, f) => sum + f.durationMs);

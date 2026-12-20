@@ -1,3 +1,5 @@
+import 'package:golpo/features/library/organize/organize_actions.dart';
+import 'package:golpo/features/library/organize/organize_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Key of the actions menu button of a row (the same on every row; find it
@@ -32,6 +34,22 @@ const rowLocateKey = ValueKey('row-action-locate');
 /// book (it deletes through the same confirmation as Delete).
 const rowRemoveKey = ValueKey('row-action-remove');
 
+/// Key of the "Move to…" entry.
+const rowMoveToKey = ValueKey('row-action-move-to');
+
+/// Keys of the order entries of the actions menu.
+const rowMoveUpKey = ValueKey('row-action-move-up');
+const rowMoveDownKey = ValueKey('row-action-move-down');
+const rowMoveTopKey = ValueKey('row-action-move-top');
+const rowMoveBottomKey = ValueKey('row-action-move-bottom');
+
+/// Key of the disabled hint shown instead of the order entries when the list
+/// is not in manual order.
+const rowReorderHintKey = ValueKey('row-action-reorder-hint');
+
+/// Key of the drag handle of a row in manual order.
+const rowDragHandleKey = ValueKey('row-drag-handle');
+
 /// A library row with a trailing actions menu beside it.
 ///
 /// The menu is a separate, labelled control of at least 44 points, outside
@@ -52,6 +70,7 @@ class RowWithActions extends StatelessWidget {
     this.onMarkFinished,
     this.onMarkUnfinished,
     this.onReset,
+    this.organize,
     required this.child,
   });
 
@@ -85,6 +104,10 @@ class RowWithActions extends StatelessWidget {
   /// null.
   final VoidCallback? onReset;
 
+  /// Move and reorder: the "Move to…" entry, the order entries or the hint,
+  /// and the drag handle. Hidden when null.
+  final RowOrganize? organize;
+
   /// The row.
   final Widget child;
 
@@ -94,6 +117,18 @@ class RowWithActions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(child: child),
+        if (organize?.dragIndex case final dragIndex?)
+          ReorderableDragStartListener(
+            index: dragIndex,
+            child: const ExcludeSemantics(
+              child: SizedBox(
+                key: rowDragHandleKey,
+                width: 44,
+                height: 44,
+                child: Icon(Icons.drag_handle),
+              ),
+            ),
+          ),
         PopupMenuButton<void>(
           key: rowActionsKey,
           tooltip: 'Actions for $title',
@@ -122,6 +157,31 @@ class RowWithActions extends StatelessWidget {
                 label: 'Find details online for $title',
                 text: 'Find details online',
               ),
+            if (organize case final o?) ...[
+              _item(
+                key: rowMoveToKey,
+                onTap: o.onMoveTo,
+                label: moveToLabel(title),
+                text: moveToText,
+              ),
+              if (o.reorderable) ...[
+                _order(rowMoveUpKey, o, ReorderStep.up, moveUpText),
+                _order(rowMoveDownKey, o, ReorderStep.down, moveDownText),
+                _order(rowMoveTopKey, o, ReorderStep.top, moveToTopText),
+                _order(
+                  rowMoveBottomKey,
+                  o,
+                  ReorderStep.bottom,
+                  moveToBottomText,
+                ),
+              ] else
+                const PopupMenuItem<void>(
+                  key: rowReorderHintKey,
+                  enabled: false,
+                  height: 48,
+                  child: Text(reorderHintText),
+                ),
+            ],
             if (onMarkFinished != null)
               _item(
                 key: rowMarkFinishedKey,
@@ -166,6 +226,26 @@ class RowWithActions extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+
+  PopupMenuItem<void> _order(
+    Key key,
+    RowOrganize organize,
+    ReorderStep step,
+    String text,
+  ) {
+    final enabled = organize.canStep(step);
+    return PopupMenuItem<void>(
+      key: key,
+      enabled: enabled,
+      onTap: enabled ? () => organize.onStep!(step) : null,
+      height: 48,
+      child: Semantics(
+        label: orderActionLabel(text, title),
+        excludeSemantics: true,
+        child: Text(text),
+      ),
     );
   }
 
