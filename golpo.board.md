@@ -3868,17 +3868,22 @@ Log:
 - 2026-12-19T23:35:16Z lead: moved to done
 
 ### PLY-408 Add Gherkin scenarios to `features/sleep-timer/` for the Android countdown notification, its Add 10 min and Turn off actions, the iOS paused notification, the type switch and accessibility, with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: done
 depends: PLY-401
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-20T00:12:39Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` shows the new scenarios red and traceability lists none missing
 - [ ] `make check` passes
+
+Log:
+- 2026-12-20T00:12:39Z lead: Closed by lead as already done: PLY-401 wrote all 35 sleep-timer spec scenarios, including notifications.feature (spec 35 = features 35, trace shows none missing); the notification scenarios are tagged for PLY-409..412. Lead gate 746e6281 green.
+- 2026-12-20T00:12:39Z lead: moved to done
 
 ### PLY-409 Add the "Sleep timer" notification setting, the Android "Sleep timer" channel and the iOS permission request at first timer start behind a `LocalNotifier` interface
 status: backlog
