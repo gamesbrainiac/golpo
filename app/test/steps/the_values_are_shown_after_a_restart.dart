@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/widgets.dart' show Key;
 import 'package:golpo/features/player/playback_settings_screen.dart';
 
 import '../support/player_ui_harness.dart';
