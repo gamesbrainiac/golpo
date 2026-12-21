@@ -79,6 +79,27 @@ final class _UnavailablePluginSearchPort implements PagedPluginSearchPort {
   ) async => _refusal;
 }
 
+/// How text search calls reach the texts plugins: the host's gateway once the
+/// host is ready, a refusal while it is not. Tests override it.
+final searchTextPortProvider = Provider<TextSearchPort>((ref) {
+  final handle = ref.watch(pluginHostProvider).value;
+  return handle is PluginHostReady
+      ? GatewayTextSearchPort(handle.host.gateway)
+      : const _UnavailableTextSearchPort();
+});
+
+final class _UnavailableTextSearchPort implements TextSearchPort {
+  const _UnavailableTextSearchPort();
+
+  @override
+  Future<TextSearchAnswer> searchTexts(
+    String pluginId,
+    String query,
+    String? page,
+    CancelToken cancel,
+  ) async => const TextSearchRefusal(SourceStatus.failed);
+}
+
 /// Where the host's search notes (truncation, repeats) go: the plugin's log.
 /// Nothing when the host is not ready.
 final searchLogProvider = Provider<PluginSearchLog?>((ref) {
@@ -130,24 +151,45 @@ final searchCoordinatorProvider = Provider<SearchCoordinator>((ref) {
     clock: ref.read(searchClockProvider),
   );
   final cache = <String, ({String name, SourceSearcher source})>{};
-  SourceSearcher sourceOf(InstalledPluginView plugin, bool textsOnly) {
-    final cached = cache[plugin.pluginId];
-    if (cached != null && cached.name == plugin.name) return cached.source;
+  // The audiobook section of a plugin that has the `search` capability.
+  SourceSearcher searchSectionOf(InstalledPluginView plugin) {
     final id = plugin.pluginId;
-    final searchSource = textsOnly
-        ? SearchSource.text(id: id, displayName: plugin.name)
-        : SearchSource.plugin(id: id, displayName: plugin.name);
+    final cached = cache[id];
+    if (cached != null && cached.name == plugin.name) return cached.source;
     final plain = PluginSearchSource(
-      source: searchSource,
+      source: SearchSource.plugin(id: id, displayName: plugin.name),
       port: ref.read(searchPluginPortProvider),
       clock: ref.read(searchClockProvider),
       log: ref.read(searchLogProvider),
     );
-    // Text results are not audiobooks: no library duplicate hints for them.
-    final SourceSearcher source = textsOnly
-        ? plain
-        : DuplicateHintingSearcher(plain, snapshots);
+    final source = DuplicateHintingSearcher(plain, snapshots);
     cache[id] = (name: plugin.name, source: source);
+    return source;
+  }
+
+  // The text section of a plugin that has the `texts` capability. A plugin
+  // with both capabilities has two sections: its text section gets its own
+  // id and name, and both follow the plugin's one "Include in search" choice.
+  SourceSearcher textSectionOf(InstalledPluginView plugin) {
+    final both = plugin.capabilities.contains(PluginCapability.search);
+    final id = both
+        ? SearchSource.textSourceIdOf(plugin.pluginId)
+        : plugin.pluginId;
+    final name = both ? SearchStrings.textSection(plugin.name) : plugin.name;
+    final cached = cache[id];
+    if (cached != null && cached.name == name) return cached.source;
+    // Text results are not audiobooks: no library duplicate hints for them.
+    final source = TextSearchSource(
+      source: SearchSource.text(
+        id: id,
+        displayName: name,
+        pluginId: plugin.pluginId,
+      ),
+      port: ref.read(searchTextPortProvider),
+      clock: ref.read(searchClockProvider),
+      log: ref.read(searchLogProvider),
+    );
+    cache[id] = (name: name, source: source);
     return source;
   }
 
@@ -164,14 +206,20 @@ final searchCoordinatorProvider = Provider<SearchCoordinator>((ref) {
       return [
         library,
         ...applyIncludePreferences([
-          for (final p in plugins)
-            if (p.capabilities.contains(PluginCapability.search) ||
-                p.capabilities.contains(PluginCapability.texts))
+          for (final p in plugins) ...[
+            if (p.capabilities.contains(PluginCapability.search))
               SearchCandidate.plugin(
-                sourceOf(p, !p.capabilities.contains(PluginCapability.search)),
+                searchSectionOf(p),
                 enabled: p.state.isEnabled && p.suspension == null,
                 capabilities: p.capabilities,
               ),
+            if (p.capabilities.contains(PluginCapability.texts))
+              SearchCandidate.plugin(
+                textSectionOf(p),
+                enabled: p.state.isEnabled && p.suspension == null,
+                capabilities: p.capabilities,
+              ),
+          ],
         ], prefs),
       ];
     },
@@ -254,4 +302,15 @@ PluginResultOpener openPluginResultOnRouter(
 /// The navigation hook for plugin results: the book detail route.
 final pluginResultOpenerProvider = Provider<PluginResultOpener>(
   (ref) => openPluginResultOnRouter(ref.watch(rootNavigatorKeyProvider)),
+);
+
+/// What choosing a TEXT result does. The Link a text flow (the audiobook
+/// chooser of add-companion-texts) is not built yet, so this does nothing
+/// today; that change replaces the provider. A text result never opens the
+/// audiobook detail screen.
+typedef TextResultOpener = void Function(SearchResultVm result);
+
+/// The navigation hook for text results: nothing yet.
+final textResultOpenerProvider = Provider<TextResultOpener>(
+  (ref) => (result) {},
 );

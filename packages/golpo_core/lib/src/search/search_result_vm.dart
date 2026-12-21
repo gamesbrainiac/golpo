@@ -22,7 +22,24 @@ final class SearchResultVm {
     this.badge,
     this.libraryBookId,
     this.libraryMatch,
+    this.formats = const [],
   });
+
+  /// From a validated text item: the "Free text" badge, the offered formats
+  /// and no library link (a text is not an audiobook, so it is never matched
+  /// to a library book).
+  factory SearchResultVm.fromTextItem(SearchSource source, TextItem item) =>
+      SearchResultVm(
+        source: source,
+        itemId: item.id,
+        title: item.title,
+        authors: List.unmodifiable(item.authors),
+        badge: SearchBadge.freeText,
+        formats: List.unmodifiable([
+          for (final offer in item.formats)
+            SearchStrings.formatName(offer.format),
+        ]),
+      );
 
   /// From a validated plugin item (the validator already dropped price items
   /// and bounded the text). An item whose credit cost is not positive has no
@@ -72,6 +89,13 @@ final class SearchResultVm {
   /// Null when the item has no badge.
   final SearchBadge? badge;
 
+  /// The formats a text result is offered in ("EPUB", "TXT"); empty for an
+  /// audiobook row.
+  final List<String> formats;
+
+  /// Whether this row is a text result.
+  bool get isText => source.kind == SearchSourceKind.text;
+
   /// The library book a tap opens: a library row's own book, or the book an
   /// EXACT duplicate match found. Null: tapping opens the plugin detail.
   final String? libraryBookId;
@@ -102,6 +126,7 @@ final class SearchResultVm {
         ? match.bookId
         : libraryBookId,
     libraryMatch: match.kind,
+    formats: formats,
   );
 
   /// The row's accessibility label: title, authors, source and badge, each
@@ -112,6 +137,7 @@ final class SearchResultVm {
     if (authors.isNotEmpty) SearchStrings.people(authors),
     source.displayName,
     ?badge?.spokenLabel,
+    if (formats.isNotEmpty) SearchStrings.people(formats),
     if (libraryMatch == LibraryMatchKind.possible)
       SearchStrings.possiblyInLibrarySpoken,
   ].join(SearchStrings.spokenSeparator);
@@ -128,6 +154,7 @@ final class SearchResultVm {
       other.coverUrl == coverUrl &&
       other.coverPath == coverPath &&
       other.badge == badge &&
+      _same(other.formats, formats) &&
       other.libraryBookId == libraryBookId &&
       other.libraryMatch == libraryMatch;
 
@@ -142,6 +169,7 @@ final class SearchResultVm {
     coverUrl,
     coverPath,
     badge,
+    Object.hashAll(formats),
     libraryBookId,
     libraryMatch,
   );

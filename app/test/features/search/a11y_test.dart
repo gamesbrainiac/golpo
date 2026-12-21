@@ -24,7 +24,12 @@ import '../../theme/font_loader.dart';
 const _themes = [('dark', true), ('light', false)];
 
 /// Runs every check on what is on screen, then compares the golden.
-Future<void> _audit(WidgetTester tester, String name, bool dark) async {
+Future<void> _audit(
+  WidgetTester tester,
+  String name,
+  bool dark, {
+  bool golden = true,
+}) async {
   final handle = tester.ensureSemantics();
   try {
     await tester.pumpAndSettle();
@@ -40,10 +45,14 @@ Future<void> _audit(WidgetTester tester, String name, bool dark) async {
         reason: 'announcements are sent once, not through live regions',
       );
     }
-    await expectLater(
-      find.byType(MaterialApp).first,
-      matchesGoldenFile('goldens/a11y_${name}_${dark ? 'dark' : 'light'}.png'),
-    );
+    if (golden) {
+      await expectLater(
+        find.byType(MaterialApp).first,
+        matchesGoldenFile(
+          'goldens/a11y_${name}_${dark ? 'dark' : 'light'}.png',
+        ),
+      );
+    }
   } finally {
     handle.dispose();
   }
@@ -164,6 +173,27 @@ void main() {
         await _audit(tester, 'no_results', dark);
       });
 
+      // The text section is audited like the others but has no golden file of
+      // its own: the row is the same widget as an audiobook row.
+      testWidgets('text section, chips and sources sheet', (tester) async {
+        addTextsPlugin('Project Gutenberg');
+        pluginScenario.plugin('Project Gutenberg').network = [
+          'catalogue.example.org',
+        ];
+        searchScenario.textPort.handlers['project-gutenberg'] = (_) async =>
+            textPageOf([
+              textItem('long', title: _longTitle, authors: ['A', 'B']),
+              textItem('plain', authors: []),
+            ], nextPage: 'p2');
+        await _open(tester, dark: dark);
+        await typeQuery(tester, 'dracula');
+        await _audit(tester, 'text', dark, golden: false);
+        await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+        await _audit(tester, 'text_end', dark, golden: false);
+        await openSourcesSheet(tester);
+        await _audit(tester, 'text_sources', dark, golden: false);
+      });
+
       testWidgets('sources sheet', tags: ['golden'], (tester) async {
         pluginScenario.plugin('Mock Store');
         pluginScenario.plugin('A Rather Long Store Name Indeed');
@@ -247,6 +277,17 @@ void main() {
     });
   });
 
+  group('text announcements', () {
+    testWidgets('a text section is announced once, politely', (tester) async {
+      recordAnnouncements(tester);
+      await showTextItems(tester, [textItem('g345')]);
+      expect(searchA11y.said, [('Project Gutenberg, 1 result', true)]);
+      useNarrowPhone(tester);
+      await tester.pumpAndSettle();
+      expect(searchA11y.said, hasLength(1));
+    });
+  });
+
   group('semantics', () {
     testWidgets('a row reads narrator and length after the core label', (
       tester,
@@ -276,6 +317,23 @@ void main() {
         'In your library, 1 result',
         'Mock Store, 5 results',
       ]);
+      handle.dispose();
+    });
+
+    testWidgets('a text row and its section header read in full', (
+      tester,
+    ) async {
+      await showTextItems(tester, [textItem('g345')]);
+      final handle = tester.ensureSemantics();
+      expect(headingLabels(tester), [
+        'Search',
+        'In your library',
+        'Project Gutenberg, 1 result',
+      ]);
+      expect(
+        tester.getSemantics(shownSearchRow).label,
+        'Dracula, Bram Stoker, Project Gutenberg, free text, EPUB and TXT',
+      );
       handle.dispose();
     });
 

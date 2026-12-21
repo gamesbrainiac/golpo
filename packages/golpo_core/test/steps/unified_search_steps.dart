@@ -1,6 +1,5 @@
 /// Step definitions for the `unified-search` domain features. A step that
-/// still throws waits for the task named by its scenario's `@wip` tag (SRD-102
-/// to SRD-109 and SRD-115).
+/// still throws waits for the task named by its scenario's `@wip` tag.
 library;
 
 import 'dart:async';
@@ -15,8 +14,6 @@ import '../support/fake_plugin_port.dart';
 import '../support/search_fakes.dart';
 import 'library_storage_steps.dart' show deviceOfflineKey;
 import 'registry.dart';
-
-Never _pending(String step) => throw UnimplementedError(step);
 
 const _worldKey = 'unified-search.query-world';
 const _pastedKey = 'unified-search.pasted';
@@ -174,6 +171,54 @@ final class _QueryWorld {
   /// steps).
   String? tappedSection;
   List<String> rowsBeforeTap = const [];
+
+  /// Adds the enabled texts plugin [name] (its fixture, else the
+  /// Project Gutenberg one) answering one free text through the real
+  /// [TextSearchSource] over a scripted [TextSearchPort].
+  TextBackedSearcher addTextPlugin(String name) {
+    final json = fixtures[name] ?? fixtures['Project Gutenberg']!;
+    final fixture = FakeSearcher.fromFixture(
+      json,
+      clock: clock,
+      sequence: sequence,
+      name: name,
+    );
+    final texts =
+        (((json['fake'] as Map?)?['search'] as Map?)?['textResults']
+            as List?) ??
+        const [];
+    final fake = TextBackedSearcher(
+      fixture.source,
+      clock: clock,
+      sequence: sequence,
+      latency: fixture.latency,
+      answer: (query, page) => textPageOf([
+        for (final t in texts.cast<Map<String, Object?>>())
+          TextItem(
+            id: t['id']! as String,
+            title: t['title']! as String,
+            authors: (t['authors']! as List).cast<String>(),
+            formats: const [
+              TextFormatOffer(format: TextFormat.epub),
+              TextFormatOffer(format: TextFormat.txt),
+            ],
+          ),
+      ]),
+      log: searchLog,
+    );
+    plugins[name] = fake;
+    candidates.add(
+      SearchCandidate.plugin(
+        fake,
+        enabled: true,
+        capabilities: const {PluginCapability.texts},
+      ),
+    );
+    return fake;
+  }
+
+  /// The plugin the last "receives the query" step named.
+  String? queriedPlugin;
 
   /// Lets time pass until the section of [name] is no longer loading more.
   Future<SourceState> pageLoaded(String name) async {
@@ -413,9 +458,11 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     })
     ..define(
       'a fresh install with the search plugin {string} and the texts plugin {string}',
-      (ctx, args) => _pending(
-        'a fresh install with the search plugin {string} and the texts plugin {string}',
-      ),
+      (ctx, args) {
+        _world(ctx)
+          ..addPlugin(args[0]! as String)
+          ..addTextPlugin(args[1]! as String);
+      },
     )
     ..define('all three calls start before any of them finishes', (
       ctx,
@@ -472,16 +519,26 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       expect(sectionFooterAction(section), args[1]);
       expect(sectionFooterActionEnabled(section), isTrue);
     })
-    ..define(
-      'its section comes after the section of {string}',
-      (ctx, args) =>
-          _pending('its section comes after the section of {string}'),
-    )
-    ..define(
-      'its section holds results with the badge {string}',
-      (ctx, args) =>
-          _pending('its section holds results with the badge {string}'),
-    )
+    ..define('its section comes after the section of {string}', (ctx, args) {
+      final w = _world(ctx);
+      final ids = [for (final s in w.state.sections) s.source.id];
+      final mine = ids.indexOf(w.source(w.queriedPlugin!).source.id);
+      final other = ids.indexOf(w.source(args[0]! as String).source.id);
+      expect(other, isNonNegative, reason: 'no section of ${args[0]}');
+      expect(mine, greaterThan(other), reason: '$ids');
+    })
+    ..define('its section holds results with the badge {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      final section = await w.finished(w.queriedPlugin!);
+      expect(section.status, SourceStatus.results);
+      expect(section.results, isNotEmpty);
+      for (final row in section.results) {
+        expect(row.badge?.label, args[0]);
+      }
+    })
     ..define('no plugin receives a search call', (ctx, args) async {
       final w = _world(ctx);
       await w.pass(searchSourceDeadline);
@@ -728,10 +785,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         ..addPlugin(args[0]! as String)
         ..addPlugin(args[1]! as String);
     })
-    ..define(
-      'the enabled texts plugin {string}',
-      (ctx, args) => _pending('the enabled texts plugin {string}'),
-    )
+    ..define('the enabled texts plugin {string}', (ctx, args) {
+      _world(ctx).addTextPlugin(args[0]! as String);
+    })
     ..define('the item {string} is dropped', (ctx, args) {
       final title = args[0]! as String;
       expect(_offeredTitles(ctx), contains(title));
@@ -900,11 +956,18 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         expect(w.sectionOf(name).status, SourceStatus.rateLimited);
       },
     )
-    ..define(
-      'the plugin {string} receives the query {string}',
-      (ctx, args) =>
-          _pending('the plugin {string} receives the query {string}'),
-    )
+    ..define('the plugin {string} receives the query {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = _world(ctx);
+      await w.pass(searchSourceDeadline);
+      expect(
+        w.source(args[0]! as String).calls.map((c) => c.query),
+        contains(args[1]),
+      );
+      w.queriedPlugin = args[0]! as String;
+    })
     ..define(
       'the plugin {string} returns the item {string} by {string} with the availability {string}',
       (ctx, args) => _offerItems(ctx, args[0]! as String, [
@@ -1270,12 +1333,18 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       expect(args[0], 'Include in search');
       final w = _world(ctx);
       final prefs = await w.prefs();
-      expect(prefs.isIncluded(w.source(args[1]! as String).source.id), isFalse);
+      expect(
+        prefs.isIncluded(w.source(args[1]! as String).source.pluginId),
+        isFalse,
+      );
     })
     ..define('{string} is switched off for {string}', (ctx, args) async {
       expect(args[0], 'Include in search');
       final w = _world(ctx);
       final prefs = await w.prefs();
-      await prefs.setIncluded(w.source(args[1]! as String).source.id, false);
+      await prefs.setIncluded(
+        w.source(args[1]! as String).source.pluginId,
+        false,
+      );
     });
 }

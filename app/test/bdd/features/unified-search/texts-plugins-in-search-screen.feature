@@ -3,9 +3,8 @@
 Feature: Texts plugins in search screen
   A text result is read out with its source, its "free text" label and formats.
 
-  @wip
   Scenario: Text result is labelled
     Given a screen reader is on
-    And the Search tab shows the text result "Dracula" by "Bram Stoker" from "Project Gutenberg" in the formats "EPUB and HTML"
+    And the Search tab shows the text result "Dracula" by "Bram Stoker" from "Project Gutenberg" in the formats "EPUB and TXT"
     When the screen reader focuses the result "Dracula"
-    Then it reads "Dracula, Bram Stoker, Project Gutenberg, free text, EPUB and HTML"
+    Then it reads "Dracula, Bram Stoker, Project Gutenberg, free text, EPUB and TXT"

@@ -74,6 +74,58 @@ class ScriptedSearchPort implements PagedPluginSearchPort {
   }
 }
 
+/// One call the scripted text port received.
+class TextSearchCall {
+  TextSearchCall(this.pluginId, this.query, this.page, this.cancel);
+
+  final String pluginId;
+  final String query;
+  final String? page;
+  final CancelToken cancel;
+}
+
+/// A texts search port the scenario scripts per plugin id (the fake texts
+/// source: no plugin host, no network). A plugin answers at once with one
+/// "Dracula" text unless [handlers] says otherwise.
+class ScriptedTextPort implements TextSearchPort {
+  final calls = <TextSearchCall>[];
+  final handlers =
+      <String, Future<TextSearchAnswer> Function(TextSearchCall)>{};
+
+  @override
+  Future<TextSearchAnswer> searchTexts(
+    String pluginId,
+    String query,
+    String? page,
+    CancelToken cancel,
+  ) {
+    final call = TextSearchCall(pluginId, query, page, cancel);
+    calls.add(call);
+    final handler = handlers[pluginId];
+    if (handler != null) return handler(call);
+    return Future.value(
+      textPageOf([textItem('$pluginId-0', title: 'Dracula')]),
+    );
+  }
+}
+
+/// A valid text item offered in [formats].
+TextItem textItem(
+  String id, {
+  String title = 'Dracula',
+  List<String> authors = const ['Bram Stoker'],
+  List<TextFormat> formats = const [TextFormat.epub, TextFormat.txt],
+}) => TextItem(
+  id: id,
+  title: title,
+  authors: authors,
+  formats: [for (final f in formats) TextFormatOffer(format: f)],
+);
+
+/// A text page answer of [items].
+TextSearchPageAnswer textPageOf(List<TextItem> items, {String? nextPage}) =>
+    TextSearchPageAnswer(TextSearchPage(items: items, nextPage: nextPage));
+
 /// A page of [count] free books named after [pluginId].
 PluginSearchPageAnswer pageOf(
   int count,
@@ -166,6 +218,7 @@ class RecordingAccountLauncher implements PluginAccountLauncher {
 class SearchScenario {
   final clock = FakeClock();
   final port = ScriptedSearchPort();
+  final textPort = ScriptedTextPort();
   final connectivity = FakeSearchConnectivity();
   final covers = FakeCoverLoader();
   final launcher = RecordingAccountLauncher();
@@ -175,6 +228,9 @@ class SearchScenario {
 
   /// The results the user opened (plugin results go to the detail hook).
   final opened = <SearchResultVm>[];
+
+  /// The text results the user opened (they go to the text hook).
+  final openedTexts = <SearchResultVm>[];
 
   /// The title of the row the last "shows the result" step put on screen.
   String? shownTitle;
@@ -194,11 +250,14 @@ class SearchScenario {
   List<Override> overrides({bool recordOpened = true}) => [
     pluginHostPortProvider.overrideWithValue(pluginScenario.host),
     searchPluginPortProvider.overrideWithValue(port),
+    searchTextPortProvider.overrideWithValue(textPort),
     searchClockProvider.overrideWithValue(clock),
     searchConnectivityProvider.overrideWithValue(connectivity),
     searchLogProvider.overrideWithValue(null),
     searchCoverLoaderProvider.overrideWithValue(covers),
     if (recordOpened) pluginResultOpenerProvider.overrideWithValue(opened.add),
+    if (recordOpened)
+      textResultOpenerProvider.overrideWithValue(openedTexts.add),
     pluginAccountLauncherProvider.overrideWithValue(launcher),
   ];
 }
@@ -281,6 +340,32 @@ bool sectionHolds(WidgetTester tester, String sourceId, String text) {
 
 /// Puts [name] among the plugins that search, once.
 void addSearchPlugin(String name) => pluginScenario.plugin(name);
+
+/// Puts [name] among the plugins as a texts plugin (and not a searching one),
+/// or with both capabilities when [alsoSearches].
+void addTextsPlugin(String name, {bool alsoSearches = false}) {
+  pluginScenario.plugin(name).capabilities = {
+    PluginCapability.texts,
+    if (alsoSearches) PluginCapability.search,
+  };
+}
+
+/// The texts plugin [name] answering exactly [items]; the Search tab is
+/// opened over it and searches "dracula". The first item becomes the
+/// scenario's shown row.
+Future<void> showTextItems(
+  WidgetTester tester,
+  List<TextItem> items, {
+  String source = 'Project Gutenberg',
+}) async {
+  addTextsPlugin(source);
+  searchScenario.textPort.handlers[pluginScenario.plugin(source).id] = (
+    _,
+  ) async => textPageOf(items);
+  searchScenario.shownTitle = items.first.title;
+  await openSearchTab(tester);
+  await typeQuery(tester, 'dracula');
+}
 
 /// Seeds [count] library books titled "Dracula N" so a library search for
 /// "dracula" has rows to scroll.
