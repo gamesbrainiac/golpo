@@ -419,6 +419,7 @@ agents:
   srd-303: { model: sonnet, role: builder }
   txt-112: { model: sonnet, role: builder }
   srd-112: { model: sonnet, role: builder }
+  srd-209: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7959,12 +7960,12 @@ Log:
 ### SRD-112 Build source filter chips, the sources sheet with privacy note and include toggles, and wire sign-in actions to plugin account orchestration
 status: doing
 agent: srd-112
-lease: 2026-12-21T20:25:03Z
+lease: 2026-12-21T21:49:04Z
 depends: SRD-110, PLG-407, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-21T19:40:03Z
+updated: 2026-12-21T21:04:04Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.12. Model tier: sonnet.
 
@@ -7975,6 +7976,9 @@ Acceptance:
 Log:
 - 2026-12-21T19:40:03Z srd-112: claimed
 - 2026-12-21T19:40:03Z srd-112: heartbeat
+- 2026-12-21T19:57:20Z srd-112: heartbeat
+- 2026-12-21T20:46:05Z srd-112: heartbeat
+- 2026-12-21T21:04:04Z srd-112: heartbeat
 
 ### SRD-113 Accessibility pass on the Search tab: labels, headings, polite announcements, 44 pt targets, 200% text scale and 320 pt width goldens in dark and light
 status: backlog
@@ -8313,17 +8317,25 @@ Log:
 - 2026-12-20T04:01:00Z srd-208: done
 
 ### SRD-209 Build the book detail screen for plugin results (not library audiobooks) in `app/lib/features/book_detail/` with instant header, details, `sizeBytes`, chapters list, balance, primary and secondary actions and loading, error and offline states
-status: backlog
+status: doing
+agent: srd-209
+lease: 2026-12-21T21:04:36Z
 depends: SRD-204, SRD-111, PLG-420
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-21T20:19:36Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/book_detail/detail_screen_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T19:54:04Z srd-209: claimed
+- 2026-12-21T19:54:04Z srd-209: heartbeat
+- 2026-12-21T20:19:36Z srd-209: heartbeat
 
 ### SRD-210 Wire the host confirmation sheet into the screen, with a test that no skip-confirmation setting or one-tap mode exists
 status: backlog
@@ -8467,25 +8479,31 @@ Log:
 - 2026-12-21T18:55:09Z srd-302: done
 
 ### SRD-303 Define entry and file state machines, the `TransferEngine` interface, the hand-off handler registry keyed by entry `kind`, and descriptor limit validation (500 files, 4 GB file, 20 GB total) in `packages/golpo_core/lib/src/downloads/`
-status: doing
+status: done
 agent: srd-303
-lease: 2026-12-21T20:09:33Z
 depends: SRD-302, PLG-403
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-21T19:24:33Z
+updated: 2026-12-21T21:17:20Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/state_machine_test.dart test/downloads/handoff_registry_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/state_machine_test.dart test/downloads/handoff_registry_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T19:10:40Z srd-303: claimed
 - 2026-12-21T19:10:45Z srd-303: heartbeat
 - 2026-12-21T19:24:33Z srd-303: heartbeat
+- 2026-12-21T19:58:23Z srd-303: heartbeat
+- 2026-12-21T20:15:06Z srd-303: heartbeat
+- 2026-12-21T20:45:55Z srd-303: heartbeat
+- 2026-12-21T21:16:59Z lead: Lead gate lead-gate-1221-c green at 5a025804 (913 passing); agent's own gates failed only on the Gutenberg search timing test while the Mac was on low battery; closed by lead
+- 2026-12-21T21:17:20Z srd-303: checked acceptance item 1
+- 2026-12-21T21:17:20Z srd-303: checked acceptance item 2
+- 2026-12-21T21:17:20Z srd-303: done
 
 ### SRD-304 Implement `DownloadManager` enqueue with persist-first, `bookId` assigned at enqueue, entry `kind`, duplicate merge, FIFO scheduling, 2-title concurrency, sequential files and slot release on pause
 status: backlog
