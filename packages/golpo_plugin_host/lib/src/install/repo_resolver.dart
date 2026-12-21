@@ -36,6 +36,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/net_io.dart';
 
 import '../policy.dart';
 import '../services/secure_http_client.dart';

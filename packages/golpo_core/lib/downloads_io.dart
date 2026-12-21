@@ -5,4 +5,5 @@
 /// one (HTTPS only, allowlist, private-address refusal) is task 3.7.
 library;
 
+export 'net_io.dart';
 export 'src/downloads/io/http_range_engine.dart';
