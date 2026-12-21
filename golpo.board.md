@@ -417,6 +417,7 @@ agents:
   srd-111: { model: sonnet, role: builder }
   txt-109: { model: sonnet, role: builder }
   srd-303: { model: sonnet, role: builder }
+  txt-112: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7929,26 +7930,30 @@ Log:
 - 2026-12-21T18:36:03Z srd-110: done
 
 ### SRD-111 Build result rows with host-loaded allowlisted covers, placeholder, badges, duplicate hints and plain-text rendering of plugin strings
-status: doing
+status: done
 agent: srd-111
-lease: 2026-12-21T19:52:54Z
 depends: SRD-106, SRD-110
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-21T19:07:54Z
+updated: 2026-12-21T19:38:51Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/search/result_row_test.dart` passes including hostile markup and off-allowlist cover
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/search/result_row_test.dart` passes including hostile markup and off-allowlist cover
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T18:37:15Z srd-111: claimed
 - 2026-12-21T18:37:16Z srd-111: heartbeat
 - 2026-12-21T18:55:07Z srd-111: heartbeat
 - 2026-12-21T19:07:54Z srd-111: heartbeat
+- 2026-12-21T19:27:22Z srd-111: heartbeat
+- 2026-12-21T19:38:51Z srd-111: checked acceptance item 1
+- 2026-12-21T19:38:51Z srd-111: checked acceptance item 2
+- 2026-12-21T19:38:51Z srd-111: Result rows with host-loaded covers, badges, duplicate hints, plain text; 3 scenarios green
+- 2026-12-21T19:38:51Z srd-111: done
 
 ### SRD-112 Build source filter chips, the sources sheet with privacy note and include toggles, and wire sign-in actions to plugin account orchestration
 status: backlog
@@ -8456,12 +8461,12 @@ Log:
 ### SRD-303 Define entry and file state machines, the `TransferEngine` interface, the hand-off handler registry keyed by entry `kind`, and descriptor limit validation (500 files, 4 GB file, 20 GB total) in `packages/golpo_core/lib/src/downloads/`
 status: doing
 agent: srd-303
-lease: 2026-12-21T19:55:45Z
+lease: 2026-12-21T20:09:33Z
 depends: SRD-302, PLG-403
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-21T19:10:45Z
+updated: 2026-12-21T19:24:33Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.3. Model tier: sonnet.
 
@@ -8472,6 +8477,7 @@ Acceptance:
 Log:
 - 2026-12-21T19:10:40Z srd-303: claimed
 - 2026-12-21T19:10:45Z srd-303: heartbeat
+- 2026-12-21T19:24:33Z srd-303: heartbeat
 
 ### SRD-304 Implement `DownloadManager` enqueue with persist-first, `bookId` assigned at enqueue, entry `kind`, duplicate merge, FIFO scheduling, 2-title concurrency, sequential files and slot release on pause
 status: backlog
@@ -11574,17 +11580,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-112 Extend the library delete flow with the "Also delete its text" option, removing link, matches and position in the same transaction and keeping the file as unlinked by default
-status: backlog
+status: doing
+agent: txt-112
+lease: 2026-12-21T20:15:54Z
 depends: TXT-108, LIB-312
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-21T19:30:54Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/delete_integration_test.dart passes for keep and delete choices
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T19:14:47Z txt-112: claimed
+- 2026-12-21T19:14:53Z txt-112: heartbeat
+- 2026-12-21T19:30:54Z txt-112: heartbeat
 
 ### TXT-113 Create the library-audiobook mode of the book detail screen in `app/lib/features/book_detail/` (header, chapters, actions), a new screen separate from the plugin-result screen of `add-search-and-downloads`, exposing a slot for the Companion text card
 status: backlog
