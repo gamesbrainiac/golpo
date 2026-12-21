@@ -7,10 +7,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_core/library_import_io.dart' show createIoZipInflater;
+import 'package:golpo_core/library_import_io.dart'
+    show IoImportFileSystem, createIoZipInflater;
 import 'package:test/test.dart';
 
 import '../bdd/runner.dart' show findRepoRoot;
+import '../support/drm_fixtures.dart';
 import '../support/epub_hostile_corpus.dart';
 import '../support/import_test_file_systems.dart';
 import 'registry.dart';
@@ -80,6 +82,50 @@ EpubArchiveRefused _guardRefused(ScenarioContext ctx) {
   final result = _guardWorld(ctx)?.result;
   expect(result, isA<EpubArchiveRefused>(), reason: 'the EPUB was accepted');
   return result! as EpubArchiveRefused;
+}
+
+/// Per-scenario state of the DRM steps (TXT-106). The linking flow is a
+/// later task (TXT-108), so these steps drive the DRM check directly: an
+/// EPUB goes through the archive guard on a temporary directory first (the
+/// in-memory file system keeps no written bytes), a MOBI is checked in
+/// memory.
+final class _DrmWorld {
+  DrmCheckResult? result;
+  List<String> stagedNames = const [];
+}
+
+_DrmWorld? _drmWorld(ScenarioContext ctx) =>
+    ctx.state['companion.drm'] as _DrmWorld?;
+
+DrmRejected _drmRejected(ScenarioContext ctx) {
+  final result = _drmWorld(ctx)?.result;
+  expect(result, isA<DrmRejected>(), reason: 'the book was accepted');
+  return result! as DrmRejected;
+}
+
+Future<void> _drmEpub(ScenarioContext ctx, String encryptionXml) async {
+  final w = _DrmWorld();
+  ctx.state['companion.drm'] = w;
+  final dir = Directory.systemTemp.createTempSync('golpo_drm_step');
+  try {
+    File('${dir.path}/book.epub')
+        .writeAsBytesSync(epubWithEncryptionXml(encryptionXml));
+    const fs = IoImportFileSystem();
+    final staged =
+        await const EpubArchiveGuard(
+          fileSystem: fs,
+          inflater: createIoZipInflater,
+        ).extract(
+          archivePath: '${dir.path}/book.epub',
+          stagingDirectory: '${dir.path}/staging',
+        );
+    expect(staged, isA<EpubArchiveStaged>(), reason: 'guard refused: $staged');
+    final files = (staged as EpubArchiveStaged).files;
+    w.stagedNames = [for (final f in files) f.name];
+    w.result = await checkStagedEpubDrm(fs, staged);
+  } finally {
+    dir.deleteSync(recursive: true);
+  }
 }
 
 /// Registers the steps of `features/companion-texts` tagged `@domain`.
@@ -329,10 +375,19 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       'the new text is the link of {string}',
       (ctx, args) => _pending('the new text is the link of {string}'),
     )
-    ..define(
-      'the obfuscated fonts are ignored',
-      (ctx, args) => _pending('the obfuscated fonts are ignored'),
-    )
+    ..define('the obfuscated fonts are ignored', (ctx, args) {
+      final w = _drmWorld(ctx);
+      expect(w?.result, isA<DrmClear>(), reason: 'the book was refused');
+      // The guard never stages fonts, so none is read or kept.
+      expect(
+        w!.stagedNames.where(
+          (n) => obfuscatableFontExtensions.contains(
+            n.split('.').last.toLowerCase(),
+          ),
+        ),
+        isEmpty,
+      );
+    })
     ..define(
       'the old text appears under unlinked texts',
       (ctx, args) => _pending('the old text appears under unlinked texts'),
@@ -395,7 +450,9 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     ..define('the text is rejected with {string}', (ctx, args) {
       final decoded = _decoded(ctx);
       expect(
-        _guardWorld(ctx) != null
+        _drmWorld(ctx) != null
+            ? _drmRejected(ctx).message
+            : _guardWorld(ctx) != null
             ? _guardRefused(ctx).message
             : decoded is TextDecodeRefused
             ? decoded.message
@@ -457,9 +514,13 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'the user links a MOBI whose header marks encryption to {string}',
-      (ctx, args) => _pending(
-        'the user links a MOBI whose header marks encryption to {string}',
-      ),
+      (ctx, args) async {
+        final w = _DrmWorld();
+        ctx.state['companion.drm'] = w;
+        final fs = MemoryImportFileSystem()
+          ..addFile('/picked/book.mobi', mobiFile(encryption: 1));
+        w.result = await checkMobiDrm(fs, '/picked/book.mobi');
+      },
     )
     ..define(
       'the user links a binary file with no recognised signature to {string}',
@@ -505,15 +566,11 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'the user links an EPUB whose encryption file declares content encryption other than font obfuscation to {string}',
-      (ctx, args) => _pending(
-        'the user links an EPUB whose encryption file declares content encryption other than font obfuscation to {string}',
-      ),
+      (ctx, args) => _drmEpub(ctx, adeptXml()),
     )
     ..define(
       'the user links an EPUB whose encryption file lists only font obfuscation to {string}',
-      (ctx, args) => _pending(
-        'the user links an EPUB whose encryption file lists only font obfuscation to {string}',
-      ),
+      (ctx, args) => _drmEpub(ctx, obfuscationOnlyXml()),
     )
     ..define(
       'the user links an EPUB whose only chapter declares recursive XML entities to {string}',

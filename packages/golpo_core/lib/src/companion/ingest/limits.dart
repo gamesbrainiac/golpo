@@ -37,6 +37,16 @@ abstract final class CompanionTextLimits {
   /// Wall-clock budget of one parse (design D3: "parse wall-clock 60 s").
   static const parseTimeout = Duration(seconds: 60);
 
+  /// Largest `META-INF/encryption.xml` the DRM check reads: 1 MiB. Not a
+  /// design number: a font-obfuscation file lists a handful of fonts (a few
+  /// hundred bytes each), so a larger file is hostile or protected, and is
+  /// refused rather than read.
+  static const maxEncryptionXmlBytes = 1024 * 1024;
+
+  /// Deepest element nesting the `encryption.xml` reader follows. Not a
+  /// design number: the real file nests five levels.
+  static const maxEncryptionXmlDepth = 16;
+
   /// A text file that needs more than this share of replacement characters
   /// to decode is rejected as unreadable: 1 percent (design D6, spec "TXT
   /// decoding").

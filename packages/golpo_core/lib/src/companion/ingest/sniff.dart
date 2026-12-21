@@ -59,6 +59,14 @@ enum TextRefusal {
     'This file does not look like readable text',
   ),
 
+  /// A book protected by DRM: an EPUB whose `encryption.xml` declares
+  /// anything but font obfuscation, or a MOBI whose header marks encryption
+  /// (spec "DRM-protected files are rejected"). Golpo never removes DRM.
+  drmProtected(
+    'companionText.drmProtected',
+    'This book is protected by DRM and cannot be used in Golpo',
+  ),
+
   /// No supported format recognised.
   unknown(
     'companionText.unsupportedFormat',
