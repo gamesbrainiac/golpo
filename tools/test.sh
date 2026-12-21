@@ -162,4 +162,12 @@ else
   status=1
 fi
 
+# Fake range server (SRD-301): in-process unit tests, no podman needed.
+if node --test "$REPO_ROOT/tools/fake-range-server/test/server.test.mjs"; then
+  echo "fake range server (node --test): PASS"
+else
+  echo "fake range server (node --test): FAIL"
+  status=1
+fi
+
 exit "$status"

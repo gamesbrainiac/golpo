@@ -78,3 +78,13 @@ mock-store-kube: ## Build the image and start the mock store with podman kube pl
 mock-store-down: ## Stop and remove the mock store container or pod (whichever runs)
 	sh tools/mock-store/container.sh down
 # --- mock store containers (REF-403, podman only) END ---
+
+# --- fake range server container (SRD-301, podman only) BEGIN ---
+.PHONY: fake-range-server-up fake-range-server-down
+
+fake-range-server-up: ## Build the fake range server image and run it with podman on http://127.0.0.1:8080
+	sh tools/fake-range-server/container.sh up
+
+fake-range-server-down: ## Stop and remove the fake range server container
+	sh tools/fake-range-server/container.sh down
+# --- fake range server container (SRD-301, podman only) END ---

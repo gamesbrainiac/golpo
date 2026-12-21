@@ -1,0 +1,12 @@
+{
+  "name": "golpo-fake-range-server",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Golpo test fixture: a plain HTTP file server with range requests, validators, throttling and fault injection for the download engine tests",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node --test test/server.test.mjs"
+  }
+}

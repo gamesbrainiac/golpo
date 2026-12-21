@@ -23,3 +23,6 @@ add-playback:sleep-timer
 add-search-and-downloads:unified-search
 add-search-and-downloads:book-acquisition
 add-companion-texts:companion-texts
+# add-search-and-downloads:downloads is fully written (SRD-301) but cannot be enforced yet: the spec repeats the
+# scenario names "Cancel asks first" and "Permission denied", which trace reports as duplicates. Enable this line once
+# the spec names are made unique.

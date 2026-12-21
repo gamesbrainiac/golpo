@@ -1,0 +1,27 @@
+# Golpo fake range server image (task SRD-301). Built and run with podman only:
+#
+#   podman build -f tools/fake-range-server/Containerfile -t localhost/golpo-fake-range-server:latest tools/fake-range-server
+#
+# The base is the same official Node image as the mock store: pinned by version AND by the index digest
+# (NODE_VERSION in tools/versions.env). The server uses only node:http, so no dependencies are installed
+# and no secret is baked in.
+
+ARG NODE_IMAGE=docker.io/library/node:24.8.0-alpine@sha256:3e843c608bb5232f39ecb2b25e41214b958b0795914707374c8acc28487dea17
+FROM ${NODE_IMAGE}
+
+# Bind to every interface inside the container; `container.sh` publishes the port on 127.0.0.1 only.
+ENV NODE_ENV=production \
+    FAKE_RANGE_HOST=0.0.0.0 \
+    FAKE_RANGE_PORT=8080
+
+WORKDIR /app
+COPY package.json ./
+COPY src ./src
+
+# Non-root: the official image's unprivileged `node` user (uid 1000). Nothing here is writable by it.
+USER 1000:1000
+
+EXPOSE 8080
+
+# Exec form: the Node process is PID 1 and receives SIGTERM for a graceful stop.
+CMD ["node", "src/main.mjs"]

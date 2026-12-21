@@ -1,0 +1,10 @@
+@downloads @widget
+Feature: Dynamic Island presentations
+  The Live Activity is rebuilt when the app returns after the system stopped it.
+
+  @wip @SRD-332
+  Scenario: Update budget exhausted or time limit reached
+    Given the system stopped updating or ended the activity
+    When the app is opened again
+    Then the Downloads tab shows true progress
+    And a new activity starts if the queue is active
