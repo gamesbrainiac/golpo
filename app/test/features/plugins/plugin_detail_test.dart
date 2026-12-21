@@ -273,8 +273,7 @@ Future<DetailHost> _open(
       pluginHostPortProvider.overrideWithValue(host),
       pluginLogPortProvider.overrideWithValue(_EmptyLogPort()),
       pluginDetailNowProvider.overrideWithValue(() => _now),
-      if (launcher != null)
-        pluginAccountLauncherProvider.overrideWithValue(launcher),
+      pluginAccountLauncherProvider.overrideWithValue(launcher),
     ],
     settle: settle,
   );

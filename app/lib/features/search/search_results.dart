@@ -15,6 +15,10 @@ ValueKey<String> searchSectionHeaderKey(String sourceId) =>
 ValueKey<String> searchRetryKey(String sourceId) =>
     ValueKey('search-retry:$sourceId');
 
+/// Key of a section's sign-in control.
+ValueKey<String> searchSignInKey(String sourceId) =>
+    ValueKey('search-sign-in:$sourceId');
+
 /// Key of a section's footer control ("Show more" or its retry).
 ValueKey<String> searchFooterActionKey(String sourceId) =>
     ValueKey('search-footer:$sourceId');
@@ -37,6 +41,8 @@ class SearchResultsList extends StatelessWidget {
     required this.onLoadMore,
     required this.onOpen,
     required this.onAddPlugin,
+    this.onSignIn,
+    this.onlySourceId,
     super.key,
   });
 
@@ -46,10 +52,17 @@ class SearchResultsList extends StatelessWidget {
   final void Function(SearchResultVm result) onOpen;
   final VoidCallback onAddPlugin;
 
+  /// Starts the sign-in of a plugin whose section needs it.
+  final void Function(String sourceId)? onSignIn;
+
+  /// When set, only the section of this source is shown (a filter chip).
+  final String? onlySourceId;
+
   @override
   Widget build(BuildContext context) {
     final entries = <Widget>[];
     for (final section in state.sections) {
+      if (onlySourceId != null && section.source.id != onlySourceId) continue;
       final source = section.source;
       final s = section.state;
       entries.add(_SectionHeader(source: source, state: s));
@@ -70,7 +83,11 @@ class SearchResultsList extends StatelessWidget {
           }
           entries.addAll(_footer(source, s));
         case _:
-          entries.add(_Problem(source: source, state: s, onRetry: onRetry));
+          entries.add(
+            s.status == SourceStatus.needsSignIn
+                ? _SignIn(source: source, onSignIn: onSignIn)
+                : _Problem(source: source, state: s, onRetry: onRetry),
+          );
       }
     }
     final libraryOnly = state.sections.every(
@@ -160,6 +177,29 @@ class _Message extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: Text(text),
   );
+}
+
+/// A section that needs an account: its one control is the sign-in action,
+/// worded "Sign in to search" plus the name.
+class _SignIn extends StatelessWidget {
+  const _SignIn({required this.source, required this.onSignIn});
+
+  final SearchSource source;
+  final void Function(String sourceId)? onSignIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = SearchStrings.signInTo(source.displayName);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: FilledButton.tonal(
+        key: searchSignInKey(source.id),
+        style: FilledButton.styleFrom(minimumSize: const Size(44, 44)),
+        onPressed: onSignIn == null ? null : () => onSignIn!(source.id),
+        child: Text(label),
+      ),
+    );
+  }
 }
 
 class _Problem extends ConsumerWidget {

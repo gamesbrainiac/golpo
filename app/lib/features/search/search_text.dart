@@ -69,6 +69,34 @@ abstract final class SearchScreenText {
   /// Spoken label of a section's "Show more" control.
   static String showMoreFrom(String name) => 'Show more results from $name';
 
+  /// Chip that shows every source's section.
+  static const allChip = 'All';
+
+  /// Spoken label of a source chip whose section has a problem.
+  static String chipProblem(String name) => '$name, problem';
+
+  /// Tooltip and label of the control that opens the sources sheet.
+  static const sourcesButton = 'Choose search sources';
+
+  /// Title of the sources sheet.
+  static const sourcesTitle = 'Search sources';
+
+  /// The privacy note of the sources sheet (the feature file's wording; the
+  /// spec only requires that the sheet say the query text goes to the
+  /// declared domains).
+  static const privacyNote =
+      'Your query text is sent to the domains each included plugin declares.';
+
+  /// Spoken label of an include toggle: "Include Mock Store in search".
+  static String includeLabel(String name) => 'Include $name in search';
+
+  /// The sources sheet when no plugin can search.
+  static const noSearchPlugins = 'No plugin can search yet.';
+
+  /// The domains line of a source in the sheet.
+  static String domainsLine(List<String> domains) =>
+      domains.isEmpty ? 'No domains declared' : domains.join(', ');
+
   /// Joins the pieces of a result row's second line.
   static const lineSeparator = ' · ';
 
