@@ -15,6 +15,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/book_detail/plugin_book_text.dart';
+import 'package:golpo/features/book_detail/plugin_sample_control.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/search/search_covers.dart';
 import 'package:golpo/features/search/search_text.dart';
@@ -127,6 +128,10 @@ class _SessionViewState extends ConsumerState<_SessionView> {
   Timer? _backoff;
   bool _retryBlocked = false;
   bool _allChapters = false;
+
+  /// Asked once: the sample control re-checks `sampleUrl` against it.
+  late final Future<DomainAllowlist?> _allowlist = widget.session.services.ports
+      .allowlistOf(widget.request.pluginId);
 
   AcquisitionController get _controller => widget.session.controller;
 
@@ -349,6 +354,11 @@ class _SessionViewState extends ConsumerState<_SessionView> {
       for (final f in facts) Text(f, style: theme.textTheme.bodyMedium),
       ..._account(s),
       if (s.message != null) _Message(s.message!, live: true),
+      PluginSampleControl(
+        title: full?.item.title ?? widget.request.title,
+        url: full?.sampleUrl,
+        allowlist: _allowlist,
+      ),
       const SizedBox(height: 8),
       if (action.isButton)
         _ActionButton(

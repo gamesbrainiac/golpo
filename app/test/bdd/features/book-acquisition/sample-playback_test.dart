@@ -32,7 +32,7 @@ void main() {
       await theUserTaps(tester, 'Play sample');
       await theSampleStreamsWithTheControlsAndPlay(tester, 'Pause sample');
       await theCurrentBookIsPaused(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Off-allowlist sample hidden''', (tester) async {
       await theBookDetailScreenOfFromIsOpenWithTheSample(
         tester,
@@ -41,7 +41,7 @@ void main() {
         'https://elsewhere.example/dracula.mp3',
       );
       await noSampleControlIsShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Sample failure''', (tester) async {
       await theBookDetailScreenOfFromIsOpenWithASampleThatCannotLoad(
         tester,
@@ -51,7 +51,7 @@ void main() {
       await theUserTaps(tester, 'Play sample');
       await theSampleControlShows(tester, 'Sample unavailable');
       await theRestOfTheScreenIsUnaffected(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Sample is accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theBookDetailScreenOfFromIsOpenWithTheSample(
@@ -63,6 +63,6 @@ void main() {
       await aScreenReaderFocusesTheSampleControl(tester);
       await itReads(tester, 'Play sample of Dracula');
       await theSampleControlHasATargetOfAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

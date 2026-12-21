@@ -23,6 +23,10 @@ abstract interface class PluginBookPorts {
 
   /// The last full details fetched for [title], or null.
   PluginBookDetails? fullDetails(PluginTitle title);
+
+  /// The plugin's network allowlist, or null when unknown. The sample
+  /// preview checks the gateway-validated `sampleUrl` against it again.
+  Future<DomainAllowlist?> allowlistOf(String pluginId);
 }
 
 String _key(PluginTitle t) => '${t.pluginId}\u0000${t.sourceId}';
@@ -70,6 +74,18 @@ final class HostPluginBookPorts implements PluginBookPorts {
 
   @override
   PluginBookDetails? fullDetails(PluginTitle title) => _full[_key(title)];
+
+  @override
+  Future<DomainAllowlist?> allowlistOf(String pluginId) async {
+    try {
+      final record = await _host.installed.byId(pluginId);
+      return record == null
+          ? null
+          : DomainAllowlist.fromManifest(record.manifest);
+    } on Object {
+      return null;
+    }
+  }
 
   Future<PluginBookDetails> _fetch(PluginTitle title, CancelToken cancel) {
     final key = _key(title);
@@ -217,6 +233,8 @@ final class UnavailablePluginBookPorts implements PluginBookPorts {
   AcquisitionTextRedactor get auditRedactor => _redactor.redactText;
   @override
   PluginBookDetails? fullDetails(PluginTitle title) => null;
+  @override
+  Future<DomainAllowlist?> allowlistOf(String pluginId) async => null;
 }
 
 final class _UnavailableDetails implements DetailsPort {
