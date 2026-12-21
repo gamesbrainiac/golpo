@@ -2,6 +2,7 @@
 library;
 
 export 'download_limits.dart';
+export 'download_manager.dart' hide internalPauseDownload;
 export 'download_models.dart';
 export 'download_state_machine.dart';
 export 'download_store.dart';

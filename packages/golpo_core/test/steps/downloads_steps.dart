@@ -1,12 +1,66 @@
-/// Step definitions for the `downloads` domain features. Every step throws
-/// until the task named by its scenario's `@wip` tag (SRD-303 to SRD-315, SRD-328
-/// and SRD-331 for the owner-run ones) implements it. Scenario steps use the
-/// fake range server (`tools/fake-range-server`) for transfers.
+/// Step definitions for the `downloads` domain features. A step that still
+/// throws waits for the task named by its scenario's `@wip` tag (SRD-305 to
+/// SRD-315, SRD-328 and SRD-331 for the owner-run ones). The scenarios run
+/// on `DownloadManagerRig` (`test/support/download_manager_rig.dart`): a real
+/// manager and store over the fake transfer engine and a fake clock; the
+/// range-engine scenarios add the fake range server
+/// (`tools/fake-range-server`).
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
+import '../support/download_manager_rig.dart';
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
+
+/// Where the scenario's [DownloadManagerRig] lives in the context.
+const downloadsRigKey = 'downloads.rig';
+const _firstStartKey = 'downloads.first-start';
+const _titlesKey = 'downloads.titles';
+const _beforeStartKey = 'downloads.before-start';
+const _expectedNextKey = 'downloads.expected-next';
+const _leftKey = 'downloads.left-slot';
+
+DownloadManagerRig _rig(ScenarioContext ctx) =>
+    ctx[downloadsRigKey] as DownloadManagerRig? ??
+    (throw StateError('No download manager in this scenario'));
+
+/// Whether the scenario runs a download manager (the shared "nothing is
+/// stored" step dispatches on it).
+bool hasDownloadManager(ScenarioContext ctx) => ctx[downloadsRigKey] != null;
+
+/// "nothing is stored" for downloads: something was enqueued, yet no row
+/// exists and no transfer was asked for.
+Future<void> expectNoDownloadStored(ScenarioContext ctx) async {
+  final rig = _rig(ctx);
+  expect(rig.outcomes, isNotEmpty, reason: 'nothing was enqueued');
+  expect(await rig.store.queue(), isEmpty);
+  expect(rig.engine.started, isEmpty);
+}
+
+/// Enqueues filler titles until every slot is taken.
+Future<void> _fillSlots(DownloadManagerRig rig) async {
+  var n = 0;
+  while ((await rig.titlesIn(DownloadEntryState.active)).length <
+      DownloadLimits.maxActiveEntries) {
+    await rig.enqueue('Filler ${++n}');
+  }
+}
+
+/// The title that left its slot is out, and the oldest queued one took it.
+Future<void> _expectNextStarted(ScenarioContext ctx) async {
+  final rig = _rig(ctx);
+  final next = ctx[_expectedNextKey]! as String;
+  final left = ctx[_leftKey]! as String;
+  final active = await rig.titlesIn(DownloadEntryState.active);
+  expect(active, contains(next));
+  expect(active, isNot(contains(left)));
+  expect(active, hasLength(DownloadLimits.maxActiveEntries));
+  expect(rig.transferringTitles, unorderedEquals(active));
+  expect(rig.startOrder.last, next);
+}
 
 /// Registers the steps of `features/downloads` tagged `@domain`.
 void registerDownloadsSteps(StepRegistry registry) {
@@ -40,20 +94,50 @@ void registerDownloadsSteps(StepRegistry registry) {
       'a descriptor with a content key',
       (ctx, args) => _pending('a descriptor with a content key'),
     )
-    ..define(
-      'a descriptor with a file of {int} bytes is enqueued',
-      (ctx, args) =>
-          _pending('a descriptor with a file of {int} bytes is enqueued'),
-    )
-    ..define(
-      'a descriptor with a total of {int} bytes is enqueued',
-      (ctx, args) =>
-          _pending('a descriptor with a total of {int} bytes is enqueued'),
-    )
-    ..define(
-      'a descriptor with {int} files is enqueued',
-      (ctx, args) => _pending('a descriptor with {int} files is enqueued'),
-    )
+    ..define('a descriptor with a file of {int} bytes is enqueued', (
+      ctx,
+      args,
+    ) async {
+      final rig = _rig(ctx);
+      await rig.enqueue(
+        'Descriptor ${rig.outcomes.length + 1}',
+        descriptor: DownloadManagerRig.descriptor(sizes: [args[0]! as int]),
+      );
+    })
+    ..define('a descriptor with a total of {int} bytes is enqueued', (
+      ctx,
+      args,
+    ) async {
+      final rig = _rig(ctx);
+      // Files of at most the per-file limit, so only the total breaks one.
+      final sizes = <int>[];
+      for (var left = args[0]! as int; left > 0;) {
+        final size = left < DownloadLimits.maxFileBytes
+            ? left
+            : DownloadLimits.maxFileBytes;
+        sizes.add(size);
+        left -= size;
+      }
+      await rig.enqueue(
+        'Descriptor ${rig.outcomes.length + 1}',
+        descriptor: DownloadManagerRig.descriptor(sizes: sizes),
+      );
+    })
+    ..define('a descriptor with {int} files is enqueued', (ctx, args) async {
+      final rig = _rig(ctx);
+      final seen = <DownloadRecord>[];
+      rig.engine.beforeStart = (r) async {
+        if (seen.isEmpty) seen.add((await rig.store.find(r.entryId))!);
+      };
+      ctx[_firstStartKey] = seen;
+      await rig.enqueue(
+        'Descriptor ${rig.outcomes.length + 1}',
+        descriptor: DownloadManagerRig.descriptor(
+          files: args[0]! as int,
+          sizeBytes: 1,
+        ),
+      );
+    })
     ..define(
       'a descriptor with {string}, a valid key and IV and the fixture ciphertext',
       (ctx, args) => _pending(
@@ -90,10 +174,11 @@ void registerDownloadsSteps(StepRegistry registry) {
       'a download is shown in the activity',
       (ctx, args) => _pending('a download is shown in the activity'),
     )
-    ..define(
-      'a download manager with a fake transfer engine',
-      (ctx, args) => _pending('a download manager with a fake transfer engine'),
-    )
+    ..define('a download manager with a fake transfer engine', (ctx, args) {
+      final rig = DownloadManagerRig();
+      ctx[downloadsRigKey] = rig;
+      addTearDown(rig.close);
+    })
     ..define(
       'a download of that plugin is enqueued on cellular',
       (ctx, args) =>
@@ -180,11 +265,20 @@ void registerDownloadsSteps(StepRegistry registry) {
       'a search for the same title shows {string}',
       (ctx, args) => _pending('a search for the same title shows {string}'),
     )
-    ..define(
-      'a title with {int} files is enqueued and started',
-      (ctx, args) =>
-          _pending('a title with {int} files is enqueued and started'),
-    )
+    ..define('a title with {int} files is enqueued and started', (
+      ctx,
+      args,
+    ) async {
+      final rig = _rig(ctx);
+      final before = <String, List<DownloadFileState>>{};
+      rig.engine.beforeStart = (r) async {
+        final files = await rig.store.files(r.entryId);
+        before[r.id] = [for (final f in files.take(r.ordinal)) f.state];
+      };
+      ctx[_beforeStartKey] = before;
+      await rig.enqueue('Book', files: args[0]! as int);
+      expect(await rig.titlesIn(DownloadEntryState.active), ['Book']);
+    })
     ..define(
       'a write fails because the disk is full',
       (ctx, args) => _pending('a write fails because the disk is full'),
@@ -203,14 +297,27 @@ void registerDownloadsSteps(StepRegistry registry) {
         'addCompletedDownload is called once with the files in order, chapter titles and the source recorded',
       ),
     )
-    ..define(
-      'an active title finishes',
-      (ctx, args) => _pending('an active title finishes'),
-    )
-    ..define(
-      'an active title is paused',
-      (ctx, args) => _pending('an active title is paused'),
-    )
+    ..define('an active title finishes', (ctx, args) async {
+      final rig = _rig(ctx);
+      final active = await rig.titlesIn(DownloadEntryState.active);
+      ctx[_expectedNextKey] = (await rig.titlesIn(DownloadEntryState.queued))
+          .first;
+      ctx[_leftKey] = active.first;
+      await rig.finishTitle(active.first);
+      expect(
+        await rig.titlesIn(DownloadEntryState.finished),
+        contains(active.first),
+      );
+    })
+    ..define('an active title is paused', (ctx, args) async {
+      final rig = _rig(ctx);
+      final active = await rig.titlesIn(DownloadEntryState.active);
+      ctx[_expectedNextKey] = (await rig.titlesIn(DownloadEntryState.queued))
+          .first;
+      ctx[_leftKey] = active.first;
+      expect(await rig.pause(active.first), isTrue);
+      expect(await rig.titlesIn(DownloadEntryState.paused), [active.first]);
+    })
     ..define(
       'an allowlisted host name resolves to a private address',
       (ctx, args) =>
@@ -252,20 +359,49 @@ void registerDownloadsSteps(StepRegistry registry) {
       'data is deleted only after the user confirms',
       (ctx, args) => _pending('data is deleted only after the user confirms'),
     )
-    ..define(
-      'each descriptor is rejected as {string}',
-      (ctx, args) => _pending('each descriptor is rejected as {string}'),
-    )
+    ..define('each descriptor is rejected as {string}', (ctx, args) {
+      final outcomes = _rig(ctx).outcomes;
+      expect(outcomes, isNotEmpty);
+      for (final o in outcomes) {
+        expect(o, isA<EnqueueRejected>());
+        expect((o as EnqueueRejected).code, args[0]);
+      }
+    })
     ..define(
       'every request fails with a transient network error',
       (ctx, args) =>
           _pending('every request fails with a transient network error'),
     )
-    ..define(
-      'file {int} starts only after file {int} is complete',
-      (ctx, args) =>
-          _pending('file {int} starts only after file {int} is complete'),
-    )
+    ..define('file {int} starts only after file {int} is complete', (
+      ctx,
+      args,
+    ) async {
+      final rig = _rig(ctx);
+      final later = (args[0]! as int) - 1;
+      final earlier = (args[1]! as int) - 1;
+      final before =
+          ctx[_beforeStartKey]! as Map<String, List<DownloadFileState>>;
+      expect(rig.engine.started.map((r) => r.ordinal), [0]);
+      for (var i = 0; i < earlier; i++) {
+        await rig.completeFile('Book', i);
+      }
+      expect(
+        rig.engine.started.map((r) => r.ordinal),
+        isNot(contains(later)),
+        reason: 'file ${later + 1} started before file ${earlier + 1} was done',
+      );
+      await rig.finishTitle('Book');
+      final order = [for (final r in rig.engine.started) r.ordinal];
+      expect(order, List.generate(order.length, (i) => i));
+      expect(
+        before[rig.transferOf('Book', later)],
+        everyElement(DownloadFileState.complete),
+      );
+      for (final states in before.values) {
+        expect(states, everyElement(DownloadFileState.complete));
+      }
+      expect(await rig.titlesIn(DownloadEntryState.finished), ['Book']);
+    })
     ..define(
       'getDownload is called first',
       (ctx, args) => _pending('getDownload is called first'),
@@ -317,7 +453,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'its slot is given to the next waiting title',
-      (ctx, args) => _pending('its slot is given to the next waiting title'),
+      (ctx, args) => _expectNextStarted(ctx),
     )
     ..define(
       'its source shows the plugin name {string}',
@@ -340,10 +476,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       'no plugin call is made',
       (ctx, args) => _pending('no plugin call is made'),
     )
-    ..define(
-      'no second entry is created',
-      (ctx, args) => _pending('no second entry is created'),
-    )
+    ..define('no second entry is created', (ctx, args) async {
+      final rig = _rig(ctx);
+      final title = rig.entryIds.keys.lastWhere((t) => !t.startsWith('Filler'));
+      final rows = await rig.store.queue();
+      expect(rows.where((e) => e.title == title), hasLength(1));
+      expect(rig.outcomes.last, isA<EnqueueMerged>());
+      expect((rig.outcomes.last as EnqueueMerged).existing.id, rig.idOf(title));
+    })
     ..define(
       'no transfer starts',
       (ctx, args) => _pending('no transfer starts'),
@@ -504,9 +644,16 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the entry and its {int} file rows are stored before the first byte is requested',
-      (ctx, args) => _pending(
-        'the entry and its {int} file rows are stored before the first byte is requested',
-      ),
+      (ctx, args) {
+        final rig = _rig(ctx);
+        final seen = ctx[_firstStartKey]! as List<DownloadRecord>;
+        expect(rig.engine.started, isNotEmpty, reason: 'no transfer started');
+        expect(seen, hasLength(1), reason: 'the entry was not stored at start');
+        expect(seen.single.files, hasLength(args[0]! as int));
+        expect(seen.single.entry.state, DownloadEntryState.active);
+        expect(seen.single.files.first.state, DownloadFileState.transferring);
+        expect(rig.engine.started.single.ordinal, 0);
+      },
     )
     ..define(
       'the entry does not fail',
@@ -732,7 +879,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the oldest queued title starts',
-      (ctx, args) => _pending('the oldest queued title starts'),
+      (ctx, args) => _expectNextStarted(ctx),
     )
     ..define(
       'the output is deleted',
@@ -777,7 +924,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the process dies at {int} MB of a file',
       (ctx, args) => _pending('the process dies at {int} MB of a file'),
     )
-    ..define('the queue is full', (ctx, args) => _pending('the queue is full'))
+    ..define('the queue is full', (ctx, args) async {
+      final rig = _rig(ctx);
+      await _fillSlots(rig);
+      expect(
+        await rig.titlesIn(DownloadEntryState.active),
+        hasLength(DownloadLimits.maxActiveEntries),
+      );
+    })
     ..define(
       'the redirect is not followed',
       (ctx, args) => _pending('the redirect is not followed'),
@@ -817,23 +971,31 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the title {string} is enqueued again',
-      (ctx, args) => _pending('the title {string} is enqueued again'),
+      (ctx, args) => _rig(ctx).enqueue(args[0]! as String),
     )
-    ..define(
-      'the title {string} is queued',
-      (ctx, args) => _pending('the title {string} is queued'),
-    )
+    ..define('the title {string} is queued', (ctx, args) async {
+      final rig = _rig(ctx);
+      await _fillSlots(rig);
+      await rig.enqueue(args[0]! as String);
+      expect(await rig.titlesIn(DownloadEntryState.queued), contains(args[0]));
+    })
     ..define(
       'the title, queued count, progress bar, bytes, time left, Pause and Cancel are shown',
       (ctx, args) => _pending(
         'the title, queued count, progress bar, bytes, time left, Pause and Cancel are shown',
       ),
     )
-    ..define(
-      'the titles {string}, {string} and {string} are enqueued',
-      (ctx, args) =>
-          _pending('the titles {string}, {string} and {string} are enqueued'),
-    )
+    ..define('the titles {string}, {string} and {string} are enqueued', (
+      ctx,
+      args,
+    ) async {
+      final rig = _rig(ctx);
+      final titles = args.cast<String>();
+      ctx[_titlesKey] = titles;
+      for (final t in titles) {
+        await rig.enqueue(t);
+      }
+    })
     ..define(
       'the transfer continues from the saved offset with the new URL',
       (ctx, args) => _pending(
@@ -875,10 +1037,11 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the user frees space and returns to the app',
       (ctx, args) => _pending('the user frees space and returns to the app'),
     )
-    ..define(
-      'the user is told {string}',
-      (ctx, args) => _pending('the user is told {string}'),
-    )
+    ..define('the user is told {string}', (ctx, args) {
+      final last = _rig(ctx).outcomes.last;
+      expect(last, isA<EnqueueMerged>());
+      expect((last as EnqueueMerged).userMessage, args[0]);
+    })
     ..define(
       'the user leaves the app',
       (ctx, args) => _pending('the user leaves the app'),
@@ -915,11 +1078,20 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the verified file is moved into place',
       (ctx, args) => _pending('the verified file is moved into place'),
     )
-    ..define(
-      'they start in the order they were added as slots free',
-      (ctx, args) =>
-          _pending('they start in the order they were added as slots free'),
-    )
+    ..define('they start in the order they were added as slots free', (
+      ctx,
+      args,
+    ) async {
+      final rig = _rig(ctx);
+      final titles = ctx[_titlesKey]! as List<String>;
+      expect(await rig.titlesIn(DownloadEntryState.queued), titles);
+      // Free one slot at a time by finishing the oldest active title.
+      while ((await rig.titlesIn(DownloadEntryState.queued)).isNotEmpty) {
+        final active = await rig.titlesIn(DownloadEntryState.active);
+        await rig.finishTitle(active.first);
+      }
+      expect(rig.startOrder.where(titles.contains).toList(), titles);
+    })
     ..define(
       'transfer continues',
       (ctx, args) => _pending('transfer continues'),
@@ -929,13 +1101,27 @@ void registerDownloadsSteps(StepRegistry registry) {
       'waiting entries start without user action',
       (ctx, args) => _pending('waiting entries start without user action'),
     )
-    ..define(
-      '{int} titles are active and {int} titles are queued',
-      (ctx, args) =>
-          _pending('{int} titles are active and {int} titles are queued'),
-    )
-    ..define(
-      '{int} titles are enqueued',
-      (ctx, args) => _pending('{int} titles are enqueued'),
-    );
+    ..define('{int} titles are active and {int} titles are queued', (
+      ctx,
+      args,
+    ) async {
+      final rig = _rig(ctx);
+      final active = args[0]! as int;
+      final queued = args[1]! as int;
+      if (rig.entryIds.isEmpty) {
+        // As a Given: make it so.
+        for (var i = 1; i <= active + queued; i++) {
+          await rig.enqueue('Title $i');
+        }
+      }
+      expect(await rig.titlesIn(DownloadEntryState.active), hasLength(active));
+      expect(await rig.titlesIn(DownloadEntryState.queued), hasLength(queued));
+      expect(rig.engine.running, hasLength(active));
+    })
+    ..define('{int} titles are enqueued', (ctx, args) async {
+      final rig = _rig(ctx);
+      for (var i = 1; i <= (args[0]! as int); i++) {
+        await rig.enqueue('Title $i');
+      }
+    });
 }

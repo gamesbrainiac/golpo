@@ -1,0 +1,873 @@
+/// The download manager: enqueue and scheduling (add-search-and-downloads
+/// design D8, spec "Persistent download queue" and "Concurrency limit").
+///
+/// How it stays consistent:
+/// * One serial lane. Every enqueue, engine event and finishing result runs
+///   one after another through it, so an engine that emits synchronously from
+///   `start`, a duplicate event or an enqueue during scheduling cannot
+///   interleave with a half-done change.
+/// * Persist, then act. Each state change goes through `entryTransition` /
+///   `fileTransition` and is written with one `DownloadStore.update` (one
+///   transaction) before the engine is told; a crash at any point leaves an
+///   entry and its files in a state the machines allow.
+/// * The store is the truth for slots: the scheduler counts `active` rows, so
+///   no more than [DownloadLimits.maxActiveEntries] are ever active, even
+///   with rows left over from a previous run (the reconciler, task 3.13,
+///   sends those back in line).
+/// * In memory there is only what is in flight: which transfer id or finishing
+///   step belongs to which entry. An event or result for anything not in
+///   flight (unknown id, second completion, late event after a pause) is
+///   ignored, so a slot cannot leak and a file cannot start twice.
+///
+/// Seams for later tasks, each narrow and named:
+/// * [FileFinisher]: size/SHA-256 verification (3.8) and decryption (3.9).
+/// * [DescriptorLookup]: re-requesting a descriptor after a restart (D10,
+///   task 3.10); nothing secret is stored, so an entry without a descriptor
+///   in memory asks it, and needs attention when it has none.
+/// * [HandoffRegistry]: the per-kind hand-off handlers (3.14, companion texts).
+/// * Pause, resume, cancel and retry controls are task 3.5. The only pause
+///   here is the package-internal [internalPauseDownload], hidden from the
+///   barrel; task 3.5 replaces it with the public control.
+/// * Retry with backoff (3.6), network and storage holds (3.11, 3.12) and
+///   restart recovery (3.13) are not here: a failed transfer moves the entry
+///   to needs-attention with fix [DownloadManager.retryFix].
+///
+/// Progress is throttled: a file's `bytes_done` is written at most once per
+/// [DownloadLimits.progressFlushInterval] (and whenever the validators
+/// change), and always on completion, failure, restart and pause.
+library;
+
+import 'dart:async';
+
+import '../../library/db/tables.dart'
+    show DownloadEntryState, DownloadFileState, DownloadKind;
+import '../../library/drift_library_repository.dart'
+    show IdGenerator, generateUuidV4;
+import '../../playback/clock.dart';
+import '../plugins/contracts/download_descriptor.dart';
+import '../plugins/domain_allowlist.dart';
+import 'download_limits.dart';
+import 'download_models.dart';
+import 'download_state_machine.dart';
+import 'download_store.dart';
+import 'handoff_registry.dart';
+import 'transfer_engine.dart';
+
+/// A title to download.
+final class DownloadRequest {
+  const DownloadRequest({
+    required this.pluginId,
+    required this.itemId,
+    required this.title,
+    required this.descriptor,
+    this.kind = DownloadKind.audiobook,
+    this.author,
+    this.targetBookId,
+    this.metadataJson,
+  });
+
+  /// The plugin that supplied the title.
+  final String pluginId;
+
+  /// The title's id at the plugin; with [pluginId], what a duplicate is.
+  final String itemId;
+
+  /// Display title and author.
+  final String title;
+  final String? author;
+
+  /// Audiobook or text.
+  final DownloadKind kind;
+
+  /// The existing book a text entry is for; null for an audiobook.
+  final String? targetBookId;
+
+  /// The validated descriptor. Kept in memory only (it holds URLs, headers
+  /// and keys); the store gets sizes, hashes and MIME types.
+  final DownloadDescriptor descriptor;
+
+  /// Hand-off data (chapters, metadata) stored with the entry.
+  final String? metadataJson;
+}
+
+/// What [DownloadManager.enqueue] did.
+sealed class EnqueueOutcome {
+  const EnqueueOutcome();
+}
+
+/// A new entry was stored (as it was stored: `queued`; the scheduler may
+/// have started it since).
+final class EnqueueAccepted extends EnqueueOutcome {
+  const EnqueueAccepted(this.record);
+
+  final DownloadRecord record;
+}
+
+/// The title already has an open entry; nothing was stored.
+final class EnqueueMerged extends EnqueueOutcome {
+  const EnqueueMerged(this.existing);
+
+  /// The text the user is shown.
+  static const message = 'Already in downloads';
+
+  /// The open entry the request was merged into.
+  final DownloadEntry existing;
+
+  String get userMessage => message;
+}
+
+/// The descriptor broke a [DownloadLimits] limit; nothing was stored.
+final class EnqueueRejected extends EnqueueOutcome {
+  const EnqueueRejected(this.violation);
+
+  final DownloadLimitViolation violation;
+
+  /// Always [DownloadLimits.rejectionCode] (`invalid-descriptor`).
+  String get code => violation.code;
+}
+
+/// The result of one finishing step of a file.
+sealed class FileStepResult {
+  const FileStepResult();
+}
+
+/// The step succeeded.
+final class FileStepPassed extends FileStepResult {
+  const FileStepPassed();
+}
+
+/// Verification found the bytes wrong and they were discarded: the file is
+/// transferred again. Only [FileFinisher.verify] may return it; from
+/// [FileFinisher.decrypt] it fails the file with `decrypt-failed`.
+final class FileStepDiscard extends FileStepResult {
+  const FileStepDiscard();
+}
+
+/// The file cannot go on; the entry needs attention with [errorCode].
+final class FileStepFailed extends FileStepResult {
+  const FileStepFailed(this.errorCode);
+
+  final String errorCode;
+}
+
+/// What happens to a file after its bytes are transferred. Verification
+/// (task 3.8) and decryption (task 3.9) implement it; both write their output
+/// so that [DownloadPaths.stagedFile] holds the plain file once decryption
+/// (or, for plain files, verification) passes. A thrown error counts as
+/// [FileStepFailed] (`verify-failed`, `decrypt-failed`).
+abstract interface class FileFinisher {
+  /// Checks [file] (state `verifying`) of [entry].
+  Future<FileStepResult> verify(DownloadEntry entry, DownloadFileEntry file);
+
+  /// Decrypts [file] (state `decrypting`) of an encrypted [entry].
+  Future<FileStepResult> decrypt(DownloadEntry entry, DownloadFileEntry file);
+}
+
+/// Gives the descriptor of an [entry] the manager has none for in memory
+/// (after a restart), or null when there is none.
+typedef DescriptorLookup = Future<DownloadDescriptor?> Function(
+  DownloadEntry entry,
+);
+
+/// Where an entry's files live under the downloads directory (design D9).
+/// Entry ids are host-generated, so no name comes from a plugin.
+final class DownloadPaths {
+  DownloadPaths(String root)
+    : root = root.endsWith('/') ? root.substring(0, root.length - 1) : root;
+
+  /// The downloads directory.
+  final String root;
+
+  /// Everything of one entry.
+  String entryDirectory(String entryId) => '$root/$entryId';
+
+  /// The part file the engine appends to.
+  String partFile(String entryId, int ordinal) =>
+      '${entryDirectory(entryId)}/$ordinal.part';
+
+  /// The verified, plain file handed off.
+  String stagedFile(String entryId, int ordinal) =>
+      '${entryDirectory(entryId)}/staged/$ordinal';
+}
+
+/// The stable `error_code` / `state_reason` for a failed transfer.
+String transferFailureCode(TransferFailureKind kind) => switch (kind) {
+  TransferFailureKind.network => 'network',
+  TransferFailureKind.server => 'server-error',
+  TransferFailureKind.linkRejected => 'link-rejected',
+  TransferFailureKind.notFound => 'not-found',
+  TransferFailureKind.unsafeLink => 'unsafe-link',
+  TransferFailureKind.tooMuchData => 'too-much-data',
+  TransferFailureKind.storageFull => 'storage-full',
+  TransferFailureKind.unknown => 'transfer-failed',
+};
+
+/// Package-internal pause used by the scheduler tests ("Paused titles do not
+/// hold slots"). Hidden from the `golpo_core` barrel: task 3.5 owns the user
+/// controls and replaces this. Pauses [entryId] if the entry machine allows
+/// it (queued, waiting or active): stops its transfer keeping the bytes,
+/// frees its slot and starts the next queued entry. False when refused or
+/// unknown.
+Future<bool> internalPauseDownload(DownloadManager manager, String entryId) =>
+    manager._pause(entryId);
+
+/// Owns the download queue: stores entries and runs them.
+final class DownloadManager {
+  /// Starts listening to [engine]. [allowlistFor] gives a plugin's network
+  /// allowlist (from its manifest) for each transfer. [idGenerator] makes
+  /// entry and book ids (default UUID v4). [descriptorLookup] defaults to
+  /// none (an entry whose descriptor is not in memory needs attention).
+  DownloadManager({
+    required this._store,
+    required TransferEngine engine,
+    required this._clock,
+    required this._paths,
+    required this._finisher,
+    required this._handoff,
+    required this._allowlistFor,
+    DescriptorLookup? descriptorLookup,
+    IdGenerator? idGenerator,
+  }) : _engine = engine,
+       _lookup = descriptorLookup,
+       _newId = idGenerator ?? generateUuidV4 {
+    _events = engine.events.listen(
+      (event) => unawaited(_serial(() => _onEvent(event))),
+    );
+  }
+
+  /// The fix offered with every needs-attention state set here.
+  static const retryFix = 'retry';
+
+  /// Reason when no descriptor is known for an entry about to start.
+  static const descriptorUnavailable = 'descriptor-unavailable';
+
+  /// Reason when the descriptor has no file for a stored ordinal.
+  static const descriptorMismatch = 'descriptor-changed';
+
+  /// Reason when the hand-off handler refused or none is registered.
+  static const handoffFailed = 'handoff-failed';
+
+  final DownloadStore _store;
+  final TransferEngine _engine;
+  final Clock _clock;
+  final DownloadPaths _paths;
+  final FileFinisher _finisher;
+  final HandoffRegistry _handoff;
+  final DomainAllowlist Function(String pluginId) _allowlistFor;
+  final DescriptorLookup? _lookup;
+  final IdGenerator _newId;
+  late final StreamSubscription<TransferEvent> _events;
+
+  /// Descriptors of this run, by entry id. Never persisted (D10, D12).
+  final Map<String, DownloadDescriptor> _descriptors = {};
+
+  /// What is in flight, by entry id, and transfers by transfer id.
+  final Map<String, _Work> _work = {};
+  final Map<String, _Transfer> _transfers = {};
+
+  /// Finishing and hand-off jobs running outside the lane.
+  final Set<Future<void>> _side = {};
+
+  Future<void> _tail = Future.value();
+  bool _closed = false;
+
+  /// Validates, merges or stores [request], then lets the scheduler start
+  /// what fits. Limits are checked first: a violation stores nothing. The
+  /// entry and its files are stored (one transaction) before any transfer
+  /// is requested. A title with an open entry (queued, waiting, active,
+  /// paused or needing attention) is merged into it.
+  Future<EnqueueOutcome> enqueue(DownloadRequest request) {
+    if (_closed) throw StateError('DownloadManager is disposed');
+    final violation = checkDownloadDescriptor(request.descriptor);
+    if (violation != null) return Future.value(EnqueueRejected(violation));
+    return _serial(() async {
+      final open = await _store.findOpenByTitle(
+        request.pluginId,
+        request.itemId,
+      );
+      if (open.isNotEmpty) return EnqueueMerged(open.first);
+      final descriptor = request.descriptor;
+      final id = _newId();
+      final record = await _store.enqueue(
+        id: id,
+        kind: request.kind,
+        bookId: _newId(),
+        targetBookId: request.targetBookId,
+        pluginId: request.pluginId,
+        itemId: request.itemId,
+        title: request.title,
+        author: request.author,
+        encryptionScheme: descriptor.contentKey?.scheme.wireName,
+        metadataJson: request.metadataJson,
+        files: [
+          for (final f in descriptor.files)
+            NewDownloadFile(
+              sizeBytes: f.sizeBytes,
+              mimeType: f.mimeType,
+              sha256: f.sha256,
+            ),
+        ],
+      );
+      _descriptors[id] = descriptor;
+      await _fill();
+      return EnqueueAccepted(record);
+    });
+  }
+
+  /// Completes once nothing is queued in the lane and no finishing or
+  /// hand-off job is running.
+  Future<void> get idle async {
+    while (true) {
+      final tail = _tail;
+      final side = List.of(_side);
+      await tail;
+      await Future.wait([
+        for (final f in side) f.then<void>((_) {}, onError: (Object _) {}),
+      ]);
+      if (identical(tail, _tail) && _side.isEmpty) return;
+    }
+  }
+
+  /// Stops listening to the engine and waits for the lane to drain. Never
+  /// waits on a finishing or hand-off job: one that completes later is
+  /// dropped (its file stays in its step, as after a crash). Transfers are
+  /// not stopped.
+  Future<void> dispose() async {
+    if (_closed) return;
+    _closed = true;
+    await _events.cancel();
+    while (true) {
+      final tail = _tail;
+      await tail;
+      if (identical(tail, _tail)) return;
+    }
+  }
+
+  // ------------------------------------------------------------- the lane
+
+  Future<T> _serial<T>(Future<T> Function() op) {
+    final result = _tail.then((_) => op());
+    _tail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  void _launch(Future<void> Function() job) {
+    late final Future<void> f;
+    f = job().whenComplete(() => _side.remove(f));
+    _side.add(f);
+    unawaited(f);
+  }
+
+  // ------------------------------------------------------------ scheduler
+
+  /// Starts queued entries, oldest first, while slots are free.
+  Future<void> _fill() async {
+    while (true) {
+      final active = await _store.queue(states: {DownloadEntryState.active});
+      if (active.length >= DownloadLimits.maxActiveEntries) return;
+      final queued = await _store.queue(states: {DownloadEntryState.queued});
+      if (queued.isEmpty) return;
+      // Moves the entry out of `queued` (active or needs attention) or throws,
+      // so the loop always makes progress.
+      await _start(queued.first);
+    }
+  }
+
+  Future<void> _start(DownloadEntry entry) async {
+    final descriptor = _descriptors[entry.id] ?? await _lookup?.call(entry);
+    if (descriptor == null) {
+      await _needAttention(entry.id, entry.state, descriptorUnavailable);
+      return;
+    }
+    _descriptors[entry.id] = descriptor;
+    await _advance(entry, start: _entryMove(entry.state, EntryEvent.start));
+  }
+
+  /// Moves [entry] on to its first file that is not complete; [start] is the
+  /// entry's own move, written together with the file's.
+  Future<void> _advance(DownloadEntry entry, {EntryMoved? start}) async {
+    final entryPatch = start == null ? null : _entryPatch(start);
+    final files = await _store.files(entry.id);
+    DownloadFileEntry? next;
+    for (final f in files) {
+      if (f.state != DownloadFileState.complete) {
+        next = f;
+        break;
+      }
+    }
+    if (next == null) {
+      final record = entryPatch == null
+          ? DownloadRecord(entry, files)
+          : await _store.update(entry.id, entry: entryPatch);
+      _beginHandoff(record);
+      return;
+    }
+    // Nothing of this entry is in flight, so a file left mid-step (by a
+    // crash or a pause during finishing) goes back to its last durable step.
+    var state = next.state;
+    final recovered = fileTransition(state, FileEvent.recover);
+    if (recovered is FileMoved) state = recovered.state;
+    switch (state) {
+      case DownloadFileState.pending:
+        await _beginTransfer(entry, next, entryPatch);
+      case DownloadFileState.downloaded:
+        await _beginVerify(entry.id, next.ordinal, state, entryPatch);
+      case DownloadFileState.failed:
+        await _needAttention(
+          entry.id,
+          entry.state,
+          next.errorCode ?? 'file-failed',
+        );
+      case DownloadFileState.transferring ||
+          DownloadFileState.verifying ||
+          DownloadFileState.decrypting ||
+          DownloadFileState.complete:
+        throw StateError('Unreachable file state $state');
+    }
+  }
+
+  Future<void> _beginTransfer(
+    DownloadEntry entry,
+    DownloadFileEntry file,
+    DownloadEntryPatch? entryPatch,
+  ) async {
+    final descriptor = _descriptors[entry.id];
+    if (descriptor == null || file.ordinal >= descriptor.files.length) {
+      await _needAttention(
+        entry.id,
+        entry.state,
+        descriptor == null ? descriptorUnavailable : descriptorMismatch,
+      );
+      return;
+    }
+    final source = descriptor.files[file.ordinal];
+    // Built before anything is written, so a failing allowlist lookup leaves
+    // the rows untouched.
+    final request = TransferRequest(
+      entryId: entry.id,
+      ordinal: file.ordinal,
+      url: source.url,
+      partFile: _paths.partFile(entry.id, file.ordinal),
+      expectedBytes: file.sizeBytes,
+      allowlist: _allowlistFor(entry.pluginId),
+      offset: file.bytesDone,
+      headers: source.headers,
+      etag: file.etag,
+      lastModified: file.lastModified,
+    );
+    final begin = _fileMove(DownloadFileState.pending, FileEvent.begin);
+    await _store.update(
+      entry.id,
+      entry: entryPatch,
+      files: [
+        DownloadFilePatch(
+          file.ordinal,
+          state: begin.state,
+          attempts: file.attempts + 1,
+          errorCode: const Patch.set(null),
+        ),
+      ],
+    );
+    final transfer = _Transfer(
+      entry.id,
+      file.ordinal,
+      request.id,
+      bytesDone: file.bytesDone,
+      etag: file.etag,
+      lastModified: file.lastModified,
+      lastFlush: _clock.now(),
+    );
+    // Registered before the engine is called: an event it emits from inside
+    // `start` runs after this step in the lane and finds the transfer.
+    _work[entry.id] = transfer;
+    _transfers[request.id] = transfer;
+    try {
+      await _engine.start(request);
+    } on Object {
+      if (_transfers[request.id] != transfer) rethrow;
+      await _failTransfer(transfer, 'transfer-failed');
+    }
+  }
+
+  // --------------------------------------------------------------- events
+
+  Future<void> _onEvent(TransferEvent event) async {
+    final transfer = _transfers[event.id];
+    if (transfer == null) return;
+    switch (event) {
+      case TransferProgress():
+        // New validators are written at once: `If-Range` needs them.
+        final validatorsChanged =
+            (event.etag != null && event.etag != transfer.etag) ||
+            (event.lastModified != null &&
+                event.lastModified != transfer.lastModified);
+        transfer
+          ..bytesDone = event.bytesDone
+          ..etag = event.etag ?? transfer.etag
+          ..lastModified = event.lastModified ?? transfer.lastModified;
+        final now = _clock.now();
+        final due =
+            now.difference(transfer.lastFlush) >=
+            DownloadLimits.progressFlushInterval;
+        if (!due && !validatorsChanged) return;
+        transfer.lastFlush = now;
+        await _store.update(
+          transfer.entryId,
+          files: [
+            DownloadFilePatch(
+              transfer.ordinal,
+              bytesDone: transfer.bytesDone,
+              etag: Patch.set(transfer.etag),
+              lastModified: Patch.set(transfer.lastModified),
+            ),
+          ],
+        );
+      case TransferRestarted():
+        transfer
+          ..bytesDone = 0
+          ..etag = null
+          ..lastModified = null
+          ..lastFlush = _clock.now();
+        await _store.update(
+          transfer.entryId,
+          files: [
+            DownloadFilePatch(
+              transfer.ordinal,
+              bytesDone: 0,
+              etag: const Patch.set(null),
+              lastModified: const Patch.set(null),
+            ),
+          ],
+        );
+      case TransferCompleted():
+        final moved = _fileMove(
+          DownloadFileState.transferring,
+          FileEvent.transferred,
+        );
+        await _store.update(
+          transfer.entryId,
+          files: [
+            DownloadFilePatch(
+              transfer.ordinal,
+              state: moved.state,
+              bytesDone: event.bytes,
+              etag: Patch.set(transfer.etag),
+              lastModified: Patch.set(transfer.lastModified),
+            ),
+          ],
+        );
+        _forget(transfer.entryId);
+        await _beginVerify(
+          transfer.entryId,
+          transfer.ordinal,
+          moved.state,
+          null,
+        );
+        await _fill();
+      case TransferFailed():
+        await _failTransfer(transfer, transferFailureCode(event.kind));
+        await _fill();
+    }
+  }
+
+  Future<void> _failTransfer(_Transfer transfer, String code) async {
+    final record = await _store.find(transfer.entryId);
+    if (record == null) {
+      _forget(transfer.entryId);
+      return;
+    }
+    final file = _fileMove(
+      DownloadFileState.transferring,
+      FileEvent.fail,
+      errorCode: code,
+    );
+    await _needAttention(
+      transfer.entryId,
+      record.entry.state,
+      code,
+      files: [
+        DownloadFilePatch(
+          transfer.ordinal,
+          state: file.state,
+          errorCode: Patch.set(file.errorCode),
+          bytesDone:
+              code == transferFailureCode(TransferFailureKind.tooMuchData)
+              ? 0
+              : transfer.bytesDone,
+        ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------ finishing
+
+  Future<void> _beginVerify(
+    String entryId,
+    int ordinal,
+    DownloadFileState from,
+    DownloadEntryPatch? entryPatch,
+  ) async {
+    final moved = _fileMove(from, FileEvent.verify);
+    final record = await _store.update(
+      entryId,
+      entry: entryPatch,
+      files: [DownloadFilePatch(ordinal, state: moved.state)],
+    );
+    _runStep(record, ordinal, decrypt: false);
+  }
+
+  void _runStep(DownloadRecord record, int ordinal, {required bool decrypt}) {
+    final work = _Finishing(record.entry.id, ordinal);
+    _work[record.entry.id] = work;
+    final file = record.files.firstWhere((f) => f.ordinal == ordinal);
+    _launch(() async {
+      FileStepResult result;
+      try {
+        result = decrypt
+            ? await _finisher.decrypt(record.entry, file)
+            : await _finisher.verify(record.entry, file);
+      } on Object {
+        result = FileStepFailed(decrypt ? 'decrypt-failed' : 'verify-failed');
+      }
+      if (_closed) return;
+      await _serial(() => _onStep(work, result, decrypt: decrypt));
+    });
+  }
+
+  Future<void> _onStep(
+    _Finishing work,
+    FileStepResult result, {
+    required bool decrypt,
+  }) async {
+    if (_work[work.entryId] != work) return;
+    _forget(work.entryId);
+    final record = await _store.find(work.entryId);
+    if (record == null || record.entry.state != DownloadEntryState.active) {
+      return;
+    }
+    final file = record.files.firstWhere((f) => f.ordinal == work.ordinal);
+    final expected = decrypt
+        ? DownloadFileState.decrypting
+        : DownloadFileState.verifying;
+    if (file.state != expected) return;
+    if (decrypt && result is FileStepDiscard) {
+      result = const FileStepFailed('decrypt-failed');
+    }
+    switch (result) {
+      case FileStepPassed():
+        final event = decrypt
+            ? FileEvent.decrypted
+            : record.entry.encryptionScheme == null
+            ? FileEvent.verifiedPlain
+            : FileEvent.verifiedEncrypted;
+        final moved = _fileMove(file.state, event);
+        final updated = await _store.update(
+          work.entryId,
+          files: [DownloadFilePatch(work.ordinal, state: moved.state)],
+        );
+        if (moved.state == DownloadFileState.decrypting) {
+          _runStep(updated, work.ordinal, decrypt: true);
+        } else {
+          await _advance(updated.entry);
+        }
+      case FileStepDiscard():
+        final moved = _fileMove(file.state, FileEvent.discard);
+        final updated = await _store.update(
+          work.entryId,
+          files: [
+            DownloadFilePatch(work.ordinal, state: moved.state, bytesDone: 0),
+          ],
+        );
+        await _advance(updated.entry);
+      case FileStepFailed(:final errorCode):
+        final moved = _fileMove(
+          file.state,
+          FileEvent.fail,
+          errorCode: errorCode,
+        );
+        await _needAttention(
+          work.entryId,
+          record.entry.state,
+          errorCode,
+          files: [
+            DownloadFilePatch(
+              work.ordinal,
+              state: moved.state,
+              errorCode: Patch.set(moved.errorCode),
+            ),
+          ],
+        );
+    }
+    await _fill();
+  }
+
+  void _beginHandoff(DownloadRecord record) {
+    final entry = record.entry;
+    final work = _HandingOff(entry.id);
+    _work[entry.id] = work;
+    final request = HandoffRequest(
+      entry: entry,
+      files: [
+        for (final f in record.files)
+          HandoffFile(
+            ordinal: f.ordinal,
+            path: _paths.stagedFile(entry.id, f.ordinal),
+            mimeType: f.mimeType,
+          ),
+      ],
+    );
+    _launch(() async {
+      var ok = true;
+      try {
+        await _handoff.handOff(request);
+      } on Object {
+        ok = false;
+      }
+      if (_closed) return;
+      await _serial(() => _onHandedOff(work, ok: ok));
+    });
+  }
+
+  Future<void> _onHandedOff(_HandingOff work, {required bool ok}) async {
+    if (_work[work.entryId] != work) return;
+    _forget(work.entryId);
+    final record = await _store.find(work.entryId);
+    if (record == null || record.entry.state != DownloadEntryState.active) {
+      return;
+    }
+    if (ok) {
+      final moved = _entryMove(record.entry.state, EntryEvent.finish);
+      await _store.update(
+        work.entryId,
+        entry: DownloadEntryPatch(
+          state: moved.state,
+          stateReason: const Patch.set(null),
+          attentionFix: const Patch.set(null),
+          finishedAt: Patch.set(_clock.now().toUtc()),
+        ),
+      );
+      _descriptors.remove(work.entryId);
+    } else {
+      await _needAttention(work.entryId, record.entry.state, handoffFailed);
+    }
+    await _fill();
+  }
+
+  // ---------------------------------------------------------------- pause
+
+  Future<bool> _pause(String entryId) => _serial(() async {
+    final record = await _store.find(entryId);
+    if (record == null) return false;
+    final moved = entryTransition(record.entry.state, EntryEvent.pause);
+    if (moved is! EntryMoved) return false;
+    final work = _work[entryId];
+    final files = <DownloadFilePatch>[];
+    if (work is _Transfer) {
+      final file = record.files.firstWhere((f) => f.ordinal == work.ordinal);
+      final interrupted = _fileMove(file.state, FileEvent.interrupt);
+      files.add(
+        DownloadFilePatch(
+          work.ordinal,
+          state: interrupted.state,
+          bytesDone: work.bytesDone,
+          etag: Patch.set(work.etag),
+          lastModified: Patch.set(work.lastModified),
+        ),
+      );
+    }
+    await _store.update(entryId, entry: _entryPatch(moved), files: files);
+    _forget(entryId);
+    if (work is _Transfer) await _engine.pause(work.transferId);
+    await _fill();
+    return true;
+  });
+
+  // -------------------------------------------------------------- helpers
+
+  Future<void> _needAttention(
+    String entryId,
+    DownloadEntryState from,
+    String reason, {
+    List<DownloadFilePatch> files = const [],
+  }) async {
+    final moved = _entryMove(
+      from,
+      EntryEvent.needAttention,
+      reason: reason,
+      fix: retryFix,
+    );
+    await _store.update(entryId, entry: _entryPatch(moved), files: files);
+    _forget(entryId);
+  }
+
+  void _forget(String entryId) {
+    final work = _work.remove(entryId);
+    if (work is _Transfer) _transfers.remove(work.transferId);
+  }
+
+  static DownloadEntryPatch _entryPatch(EntryMoved m) => DownloadEntryPatch(
+    state: m.state,
+    stateReason: Patch.set(m.stateReason),
+    attentionFix: Patch.set(m.attentionFix),
+  );
+
+  static EntryMoved _entryMove(
+    DownloadEntryState from,
+    EntryEvent event, {
+    String? reason,
+    String? fix,
+  }) {
+    final t = entryTransition(from, event, reason: reason, fix: fix);
+    if (t is EntryMoved) return t;
+    throw StateError('Download entry machine refused: $t');
+  }
+
+  static FileMoved _fileMove(
+    DownloadFileState from,
+    FileEvent event, {
+    String? errorCode,
+  }) {
+    final t = fileTransition(from, event, errorCode: errorCode);
+    if (t is FileMoved) return t;
+    throw StateError('Download file machine refused: $t');
+  }
+}
+
+/// Something of one entry in flight.
+sealed class _Work {
+  _Work(this.entryId);
+
+  final String entryId;
+}
+
+/// A file transfer the engine is running.
+final class _Transfer extends _Work {
+  _Transfer(
+    super.entryId,
+    this.ordinal,
+    this.transferId, {
+    required this.bytesDone,
+    required this.etag,
+    required this.lastModified,
+    required this.lastFlush,
+  });
+
+  final int ordinal;
+  final String transferId;
+  int bytesDone;
+  String? etag;
+  String? lastModified;
+  DateTime lastFlush;
+}
+
+/// A verification or decryption step running.
+final class _Finishing extends _Work {
+  _Finishing(super.entryId, this.ordinal);
+
+  final int ordinal;
+}
+
+/// The hand-off handler running.
+final class _HandingOff extends _Work {
+  _HandingOff(super.entryId);
+}

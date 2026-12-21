@@ -24,6 +24,14 @@ abstract final class DownloadLimits {
 
   /// The stable code every limit breach is rejected with.
   static const rejectionCode = 'invalid-descriptor';
+
+  /// Titles transferring at once (spec "Concurrency limit").
+  static const maxActiveEntries = 2;
+
+  /// Shortest time between two writes of a file's progress (`bytes_done`) to
+  /// the database. The part file's length is the truth (design D9), so a
+  /// crash loses at most this much advisory progress, never bytes.
+  static const progressFlushInterval = Duration(seconds: 1);
 }
 
 /// Which limit a descriptor broke.

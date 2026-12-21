@@ -17,6 +17,11 @@ final class FakeTransferEngine implements TransferEngine {
   /// Every request given to [start], in order.
   final List<TransferRequest> started = [];
 
+  /// Runs inside every [start] once the request is recorded and before
+  /// `start` returns (a test reads the store here, or emits an event from
+  /// inside `start`).
+  FutureOr<void> Function(TransferRequest request)? beforeStart;
+
   /// Ids paused, in order.
   final List<String> paused = [];
 
@@ -38,6 +43,7 @@ final class FakeTransferEngine implements TransferEngine {
     }
     started.add(request);
     _running[request.id] = request;
+    await beforeStart?.call(request);
     if (autoComplete) {
       scheduleMicrotask(() => complete(request.id));
     }

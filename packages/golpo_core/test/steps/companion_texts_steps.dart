@@ -18,6 +18,7 @@ import '../support/drm_fixtures.dart';
 import '../support/epub_hostile_corpus.dart';
 import '../support/fake_text_converter.dart';
 import '../support/import_test_file_systems.dart';
+import 'downloads_steps.dart' show expectNoDownloadStored, hasDownloadManager;
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -328,6 +329,8 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       (ctx, args) => _pending('linking is refused with the amount needed'),
     )
     ..define('nothing is stored', (ctx, args) {
+      // Shared with the downloads "Descriptor limits" scenario.
+      if (hasDownloadManager(ctx)) return expectNoDownloadStored(ctx);
       final w = _sniffWorld(ctx);
       expect(
         w.result,
