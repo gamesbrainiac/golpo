@@ -150,6 +150,7 @@ final class CoverWorld {
   static Future<CoverWorld> start({
     List<String> allowlist = const [coverHost],
     Duration timeout = enrichmentCoverTimeout,
+    int maxBytes = enrichmentCoverMaxBytes,
   }) async {
     final https = await HttpsHarness.start();
     final root = Directory.systemTemp.createTempSync('golpo-enrich-covers-');
@@ -164,6 +165,7 @@ final class CoverWorld {
         trustedRootsForTesting: testCaContext(),
       ),
       timeout: timeout,
+      maxBytes: maxBytes,
     );
     return CoverWorld._(https, root, fetcher);
   }

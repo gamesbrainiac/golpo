@@ -3,7 +3,6 @@
 Feature: Hostile plugin text on screen
   Plugin-supplied text is drawn as plain text.
 
-  @wip
   Scenario: Markup is shown as text
     Given the Search tab shows a result titled "<b>Free</b> https://evil.example" from "Mock Store"
     Then the row shows the literal text "<b>Free</b> https://evil.example"

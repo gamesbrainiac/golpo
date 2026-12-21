@@ -4,11 +4,14 @@
 // fake clock (the debounce and the deadlines never use real timers) and a
 // fake connectivity.
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
+import 'package:golpo/features/search/search_covers.dart';
 import 'package:golpo/features/search/search_providers.dart';
+import 'package:golpo/features/search/search_result_row.dart';
 import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo/features/search/search_screen.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -89,11 +92,68 @@ PluginSearchPageAnswer pageOf(
   ),
 );
 
+/// A 1x1 PNG, the "image" a fake cover answers with.
+final Uint8List tinyPng = Uint8List.fromList(const [
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, //
+  0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+  0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0xF0,
+  0x1F, 0x00, 0x05, 0x00, 0x01, 0xFF, 0x89, 0x99, 0x3D, 0x1D, 0x00, 0x00,
+  0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+]);
+
+/// The plugin host's cover download, faked. It keeps the host's contract: a
+/// plugin may reach only its own allowlist (the real [DomainAllowlist]), and
+/// every failure (refused, failed, over 2 MB, not an image) is null. What it
+/// records is what a real network would have been asked.
+class FakeCoverLoader implements SearchCoverLoader {
+  /// The allowlist of each plugin id; a plugin without one reaches nothing.
+  final allowlists = <String, DomainAllowlist>{};
+
+  /// Covers the fake can serve, by address.
+  final images = <Uri, Uint8List>{};
+
+  /// Addresses whose body is over the 2 MB cap.
+  final tooLarge = <Uri>{};
+
+  /// Every address the host would have requested (inside the allowlist).
+  final reached = <Uri>[];
+
+  /// Every address the host refused before any request.
+  final refused = <Uri>[];
+
+  /// Every call, allowed or not.
+  final calls = <(String, Uri)>[];
+
+  @override
+  Future<Uint8List?> load(String pluginId, Uri url) async {
+    calls.add((pluginId, url));
+    final allow = allowlists[pluginId];
+    if (allow == null || !allow.allowsUri(url)) {
+      refused.add(url);
+      return null;
+    }
+    reached.add(url);
+    if (tooLarge.contains(url)) return null;
+    return images[url];
+  }
+
+  /// Whether any request went to [host].
+  bool requestedHost(String host) => reached.any((u) => u.host == host);
+}
+
 /// The state of one Search tab scenario.
 class SearchScenario {
   final clock = FakeClock();
   final port = ScriptedSearchPort();
   final connectivity = FakeSearchConnectivity();
+  final covers = FakeCoverLoader();
+
+  /// The results the user opened (plugin results go to the detail hook).
+  final opened = <SearchResultVm>[];
+
+  /// The title of the row the last "shows the result" step put on screen.
+  String? shownTitle;
 
   /// Pending answers of plugins scripted to wait, by plugin id.
   final gates = <String, Completer<PluginSearchAnswer>>{};
@@ -113,6 +173,8 @@ class SearchScenario {
     searchClockProvider.overrideWithValue(clock),
     searchConnectivityProvider.overrideWithValue(connectivity),
     searchLogProvider.overrideWithValue(null),
+    searchCoverLoaderProvider.overrideWithValue(covers),
+    pluginResultOpenerProvider.overrideWithValue(opened.add),
   ];
 }
 
@@ -201,4 +263,61 @@ Future<void> seedDraculaBooks(int count) async {
   for (var i = 0; i < count; i++) {
     await testLibrary.addBook('Dracula part $i');
   }
+}
+
+/// The row of the result titled [title] (of [sourceId] when given: a library
+/// book and a plugin result may share a title).
+Finder searchRowFinder(String title, {String? sourceId}) =>
+    find.byWidgetPredicate(
+      (w) =>
+          w is SearchResultRow &&
+          w.result.title == title &&
+          (sourceId == null || w.result.source.id == sourceId),
+    );
+
+/// The row the scenario last put on screen.
+Finder get shownSearchRow => searchRowFinder(searchScenario.shownTitle!);
+
+/// Opens the Search tab over [source] answering exactly [items], and
+/// searches. [title] of the first item becomes the scenario's shown row.
+Future<void> showSearchItems(
+  WidgetTester tester,
+  List<PluginBookItem> items, {
+  String source = 'Mock Store',
+}) async {
+  final id = pluginScenario.plugin(source).id;
+  searchScenario.port.handlers[id] = (_) async =>
+      PluginSearchPageAnswer(PluginSearchPage(items: items));
+  searchScenario.shownTitle = items.first.title;
+  await openSearchTab(tester);
+  await typeQuery(tester, 'dracula');
+}
+
+/// [showSearchItems] for one item from [source].
+Future<void> showSearchItem(
+  WidgetTester tester, {
+  required String title,
+  String source = 'Mock Store',
+  String id = 'item-1',
+  List<String> authors = const ['Bram Stoker'],
+  List<String> narrators = const [],
+  int? durationSeconds,
+  Uri? coverUrl,
+  PluginAvailability availability = const FreeAvailability(),
+}) => showSearchItems(tester, [
+  PluginBookItem(
+    id: id,
+    title: title,
+    authors: authors,
+    narrators: narrators,
+    durationSeconds: durationSeconds,
+    coverUrl: coverUrl,
+    availability: availability,
+  ),
+], source: source);
+
+/// Lets [pluginName] reach only [domains] for covers.
+void allowCoverDomains(String pluginName, List<String> domains) {
+  searchScenario.covers.allowlists[pluginScenario.plugin(pluginName).id] =
+      DomainAllowlist.parse(domains);
 }

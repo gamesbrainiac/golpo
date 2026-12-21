@@ -3,6 +3,8 @@
 /// are the strings of the screen itself, which the core has no use for.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+
 abstract final class SearchScreenText {
   /// Label of the search field (spoken and shown).
   static const fieldLabel = 'Search books';
@@ -69,4 +71,17 @@ abstract final class SearchScreenText {
 
   /// Joins the pieces of a result row's second line.
   static const lineSeparator = ' · ';
+
+  /// A narrator line: "Narrated by Alan Smith".
+  static String narratedBy(List<String> names) =>
+      'Narrated by ${SearchStrings.people(names)}';
+
+  /// A duration: "11 h 30 min", "45 min", "1 h".
+  static String duration(int seconds) {
+    final minutes = (seconds / 60).round();
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    if (h == 0) return '${m < 1 ? 1 : m} min';
+    return m == 0 ? '$h h' : '$h h $m min';
+  }
 }

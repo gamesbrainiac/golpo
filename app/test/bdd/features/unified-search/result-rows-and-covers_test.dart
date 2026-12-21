@@ -35,7 +35,7 @@ void main() {
       );
       await theRowOfShowsThePlaceholder(tester, 'Dracula');
       await noRequestIsMadeTo(tester, 'other.example.net');
-    }, tags: ['wip']);
+    });
     testWidgets('''Missing optional fields''', (tester) async {
       await theSearchTabShowsTheResultWithNoNarratorAndNoDuration(
         tester,
@@ -43,12 +43,12 @@ void main() {
       );
       await theRowOfShowsNoNarratorAndNoDuration(tester, 'Dracula');
       await theRowLeavesNoGap(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Cover loading failure''', (tester) async {
       await theCoverRequestOfTheResultExceedsMb(tester, 'Dracula', 2);
       await theRowOfShowsThePlaceholder(tester, 'Dracula');
       await theRowOfCanStillBeTapped(tester, 'Dracula');
-    }, tags: ['wip']);
+    });
     testWidgets('''Rows scale with text''', (tester) async {
       await theSearchTabShowsAResultWithALongTitle(tester);
       await theSystemTextScaleIs(tester, 200);

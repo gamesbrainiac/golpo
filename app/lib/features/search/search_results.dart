@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/search/search_providers.dart';
+import 'package:golpo/features/search/search_result_row.dart';
 import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,7 +61,11 @@ class SearchResultsList extends StatelessWidget {
         case SourceStatus.results:
           for (final result in s.results) {
             entries.add(
-              _ResultRow(result: result, onTap: () => onOpen(result)),
+              SearchResultRow(
+                result: result,
+                onTap: () => onOpen(result),
+                inkKey: searchResultKey(result.source.id, result.itemId),
+              ),
             );
           }
           entries.addAll(_footer(source, s));
@@ -259,56 +264,6 @@ class _CooldownState extends ConsumerState<_Cooldown> {
   @override
   Widget build(BuildContext context) =>
       widget.builder(context, !widget.blocked || _elapsed);
-}
-
-class _ResultRow extends StatelessWidget {
-  const _ResultRow({required this.result, required this.onTap});
-
-  final SearchResultVm result;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final second = [
-      if (result.authors.isNotEmpty) SearchStrings.people(result.authors),
-      result.source.displayName,
-    ].join(SearchScreenText.lineSeparator);
-    // Plugin text is plain Text and nothing else: never parsed or linked.
-    return Semantics(
-      button: true,
-      label: result.spokenLabel,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: InkWell(
-        key: searchResultKey(result.source.id, result.itemId),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  result.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                Text(
-                  second,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _AddPluginNote extends StatelessWidget {

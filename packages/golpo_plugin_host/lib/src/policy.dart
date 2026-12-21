@@ -873,3 +873,12 @@ const int enrichmentCoverMaxBytes = 5 * 1024 * 1024;
 /// lookup to the last body byte: 15 seconds (design W11, task 8.8). Expiry
 /// aborts the request and the book keeps no cover.
 const Duration enrichmentCoverTimeout = Duration(seconds: 15);
+
+/// Limits of the search result covers (add-search-and-downloads, "Result
+/// rows and covers"). They bind the app only, no plugin sees them, so they
+/// are not part of the plugin-facing table that the SDK mirrors.
+abstract final class SearchCoverLimits {
+  /// Largest cover image the host downloads for a result row: 2 MB, counted
+  /// after decompression. A larger cover shows the placeholder.
+  static const int maxBytes = 2 * 1024 * 1024;
+}

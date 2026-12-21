@@ -297,6 +297,17 @@ final class PluginHost implements EnrichmentPlugins {
   /// built without a library repository (tests).
   BookEnrichmentService? get enrichment => _p.enrichment;
 
+  /// A search result's cover, downloaded by the host under [pluginId]'s own
+  /// allowlist (HTTPS, no cookies, at most [SearchCoverLimits.maxBytes]) and
+  /// re-encoded; null for anything else (off the allowlist, failed, too
+  /// large, not an image, host not running or built without a storage
+  /// root). Never throws, and never requests a host outside the allowlist.
+  Future<CoverImage?> downloadResultCover(String pluginId, Uri url) async {
+    final p = _parts;
+    if (!_ready || p == null || _disposed) return null;
+    return p.resultCovers?.download(pluginId, url);
+  }
+
   /// Ids of the installed plugins that declare `metadata` and are enabled and
   /// not suspended now, in display-name order; empty before the host runs.
   @override
@@ -664,6 +675,9 @@ final class PluginHost implements EnrichmentPlugins {
             onError: (e, s) => _report('Metadata lookup failed', e, s),
           );
     return _Parts(
+      resultCovers: storageRoot == null
+          ? null
+          : _coverFetcher(installed, storageRoot, SearchCoverLimits.maxBytes),
       enrichment: enrichment,
       secrets: secrets,
       logs: logs,
@@ -690,8 +704,9 @@ final class PluginHost implements EnrichmentPlugins {
 extension on PluginHost {
   EnrichmentCoverFetcher _coverFetcher(
     InstalledPluginStore installed,
-    StorageRoot storageRoot,
-  ) {
+    StorageRoot storageRoot, [
+    int maxBytes = enrichmentCoverMaxBytes,
+  ]) {
     Future<DomainAllowlist?> allowlistOf(String id) async {
       final record = await installed.byId(id);
       return record == null
@@ -704,11 +719,13 @@ extension on PluginHost {
         ? EnrichmentCoverFetcher(
             allowlistOf: allowlistOf,
             storageRoot: storageRoot,
+            maxBytes: maxBytes,
           )
         : EnrichmentCoverFetcher(
             allowlistOf: allowlistOf,
             storageRoot: storageRoot,
             clientFor: clientFor,
+            maxBytes: maxBytes,
           );
   }
 }
@@ -738,6 +755,7 @@ final class _ForwardingDispatcher implements HostDispatcher {
 /// Every object of one running host.
 final class _Parts {
   _Parts({
+    required this.resultCovers,
     required this.enrichment,
     required this.secrets,
     required this.logs,
@@ -758,6 +776,7 @@ final class _Parts {
     required this.enforcer,
   });
 
+  final EnrichmentCoverFetcher? resultCovers;
   final BookEnrichmentService? enrichment;
   final SecretRegistry secrets;
   final PluginLogStore logs;

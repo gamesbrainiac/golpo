@@ -75,6 +75,9 @@ void main() {
     await typeQuery(tester, 'dracula');
     expect(find.text('Mock Store could not be searched'), findsOneWidget);
     expect(find.text('Fast Store, 5 results'), findsOneWidget);
+    // The rows above the retry control are taller now (cover and badge).
+    await tester.ensureVisible(find.byKey(searchRetryKey('mock-store')));
+    await tester.pump();
     await tester.tap(find.byKey(searchRetryKey('mock-store')));
     await settleSearch(tester);
     final retried = searchScenario.port.calls

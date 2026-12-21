@@ -118,20 +118,31 @@ final searchCoordinatorProvider = Provider<SearchCoordinator>((ref) {
               .searchLibrary(query, limit: limit),
     ),
   );
-  final cache = <String, ({String name, PluginSearchSource source})>{};
-  PluginSearchSource sourceOf(InstalledPluginView plugin, bool textsOnly) {
+  // One library snapshot per query, shared by every plugin section, so the
+  // duplicate hints cost one read of the library, not one per result.
+  final snapshots = LibraryIndexSnapshots(
+    loadBooks: () async =>
+        allLibraryBooks(await ref.read(libraryRepositoryProvider.future)),
+    clock: ref.read(searchClockProvider),
+  );
+  final cache = <String, ({String name, SourceSearcher source})>{};
+  SourceSearcher sourceOf(InstalledPluginView plugin, bool textsOnly) {
     final cached = cache[plugin.pluginId];
     if (cached != null && cached.name == plugin.name) return cached.source;
     final id = plugin.pluginId;
     final searchSource = textsOnly
         ? SearchSource.text(id: id, displayName: plugin.name)
         : SearchSource.plugin(id: id, displayName: plugin.name);
-    final source = PluginSearchSource(
+    final plain = PluginSearchSource(
       source: searchSource,
       port: ref.read(searchPluginPortProvider),
       clock: ref.read(searchClockProvider),
       log: ref.read(searchLogProvider),
     );
+    // Text results are not audiobooks: no library duplicate hints for them.
+    final SourceSearcher source = textsOnly
+        ? plain
+        : DuplicateHintingSearcher(plain, snapshots);
     cache[id] = (name: plugin.name, source: source);
     return source;
   }

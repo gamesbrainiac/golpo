@@ -24,6 +24,6 @@ void main() {
       );
       await theTextIsNotBold(tester);
       await theRowContainsNoLink(tester);
-    }, tags: ['wip']);
+    });
   });
 }
