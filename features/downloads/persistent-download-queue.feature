@@ -23,7 +23,7 @@ Feature: Persistent download queue
     When the titles "Dracula", "Carmilla" and "Emma" are enqueued
     Then they start in the order they were added as slots free
 
-  @wip @SRD-303
+  @wip @SRD-304
   Scenario: Descriptor limits
     Given a download manager with a fake transfer engine
     When a descriptor with 501 files is enqueued

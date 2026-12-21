@@ -1,5 +1,9 @@
 /// Download queue persistence (add-search-and-downloads design D8).
 library;
 
+export 'download_limits.dart';
 export 'download_models.dart';
+export 'download_state_machine.dart';
 export 'download_store.dart';
+export 'handoff_registry.dart';
+export 'transfer_engine.dart';
