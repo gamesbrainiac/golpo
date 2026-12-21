@@ -413,6 +413,7 @@ agents:
   txt-107: { model: opus, role: builder }
   srd-110: { model: sonnet, role: builder }
   srd-302: { model: sonnet, role: builder }
+  txt-108: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7900,24 +7901,29 @@ Log:
 - 2026-12-21T17:47:01Z srd-109: done
 
 ### SRD-110 Build the Search tab screen in `app/lib/features/search/` with field, clear control, recent searches, grouped sections, per-source loading, error, auth-required and rate-limit states, and show-more footers
-status: doing
+status: done
 agent: srd-110
-lease: 2026-12-21T18:33:04Z
 depends: SRD-107, SRD-108, SRD-109, FND-404, FND-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-21T17:48:04Z
+updated: 2026-12-21T18:36:03Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/search/search_screen_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/search/search_screen_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T17:48:00Z srd-110: claimed
 - 2026-12-21T17:48:04Z srd-110: heartbeat
+- 2026-12-21T18:05:03Z srd-110: heartbeat
+- 2026-12-21T18:17:48Z srd-110: heartbeat
+- 2026-12-21T18:36:03Z srd-110: checked acceptance item 1
+- 2026-12-21T18:36:03Z srd-110: checked acceptance item 2
+- 2026-12-21T18:36:03Z srd-110: Search tab screen built; gate green
+- 2026-12-21T18:36:03Z srd-110: done
 
 ### SRD-111 Build result rows with host-loaded allowlisted covers, placeholder, badges, duplicate hints and plain-text rendering of plugin strings
 status: backlog
@@ -8412,12 +8418,12 @@ Log:
 ### SRD-302 Add `downloads` and `download_files` Drift tables with a `kind` column (`audiobook` or `text`), the `book_id` assigned at enqueue and a target-book column for text entries, their migration and `DownloadStore` with transactional updates
 status: doing
 agent: srd-302
-lease: 2026-12-21T18:45:36Z
+lease: 2026-12-21T19:14:47Z
 depends: SRD-301, LIB-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-21T18:00:36Z
+updated: 2026-12-21T18:29:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.2. Model tier: sonnet.
 
@@ -8428,6 +8434,8 @@ Acceptance:
 Log:
 - 2026-12-21T18:00:36Z srd-302: claimed
 - 2026-12-21T18:00:36Z srd-302: heartbeat
+- 2026-12-21T18:13:41Z srd-302: heartbeat
+- 2026-12-21T18:29:47Z srd-302: heartbeat
 
 ### SRD-303 Define entry and file state machines, the `TransferEngine` interface, the hand-off handler registry keyed by entry `kind`, and descriptor limit validation (500 files, 4 GB file, 20 GB total) in `packages/golpo_core/lib/src/downloads/`
 status: backlog
@@ -11470,17 +11478,25 @@ Log:
 - 2026-12-21T18:03:49Z txt-107: done
 
 ### TXT-108 Implement `CompanionTextService` link, replace (validate first, keep the old link on failure, matches recomputed hook), unlink with keep or delete, and the unlinked texts query
-status: backlog
+status: doing
+agent: txt-108
+lease: 2026-12-21T19:18:59Z
 depends: TXT-107
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-21T18:33:59Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/link_service_test.dart passes for first link, replace, failed replace, unlink keep and unlink delete
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T18:19:13Z txt-108: claimed
+- 2026-12-21T18:19:18Z txt-108: heartbeat
+- 2026-12-21T18:33:59Z txt-108: heartbeat
 
 ### TXT-109 Add the hostile-file security suite for linking: zip slip, zip bomb, recursive entities, DRM EPUB and MOBI, binary file named .txt, oversize file, wrong extension, truncated archive
 status: backlog
