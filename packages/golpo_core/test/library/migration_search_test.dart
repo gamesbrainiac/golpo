@@ -29,72 +29,75 @@ void main() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
-  test('v5 migrates to v6 keeping all data and matching a new v6', () async {
-    File(v1FixturePath).copySync(path);
-    final v5 = await testRunner(
-      migrations: LibraryMigrations(
-        targetVersion: 5,
-        steps: [
-          m0002LinkedFiles,
-          m0003AuthorSearch,
-          m0004AcquisitionAttempts,
-          m0005CompanionTexts,
-        ],
-      ),
-    ).prepare(path);
-    expect((v5 as LibraryOpened).toVersion, 5);
-
-    final raw = sqlite3.open(path);
-    final tables = [
-      for (final r in raw.select(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT "
-        "LIKE 'sqlite_%'",
-      ))
-        r['name'] as String,
-    ];
-    final before = <String, List<Map<String, Object?>>>{};
-    try {
-      raw.execute("INSERT INTO settings (key, value) VALUES ('k', 'v')");
-      for (final t in tables) {
-        before[t] = _rows(raw, t);
-      }
-      expect(before['items'], isNotEmpty);
-      expect(
-        raw.select(
-          "SELECT name FROM sqlite_master WHERE name = 'recent_searches'",
+  test(
+    'v5 migrates to the current schema keeping all data and matching a new one',
+    () async {
+      File(v1FixturePath).copySync(path);
+      final v5 = await testRunner(
+        migrations: LibraryMigrations(
+          targetVersion: 5,
+          steps: [
+            m0002LinkedFiles,
+            m0003AuthorSearch,
+            m0004AcquisitionAttempts,
+            m0005CompanionTexts,
+          ],
         ),
-        isEmpty,
-      );
-    } finally {
-      raw.close();
-    }
+      ).prepare(path);
+      expect((v5 as LibraryOpened).toVersion, 5);
 
-    final outcome = await testRunner(migrations: coreLibraryMigrations())
-        .prepare(path);
-    final opened = outcome as LibraryOpened;
-    expect(
-      (opened.fromVersion, opened.toVersion, opened.migrated),
-      (5, 6, true),
-    );
-    expect(userVersionOf(path), 6);
-
-    final db = sqlite3.open(path);
-    try {
-      for (final t in tables) {
-        expect(_rows(db, t), before[t], reason: '$t is unchanged');
+      final raw = sqlite3.open(path);
+      final tables = [
+        for (final r in raw.select(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT "
+          "LIKE 'sqlite_%'",
+        ))
+          r['name'] as String,
+      ];
+      final before = <String, List<Map<String, Object?>>>{};
+      try {
+        raw.execute("INSERT INTO settings (key, value) VALUES ('k', 'v')");
+        for (final t in tables) {
+          before[t] = _rows(raw, t);
+        }
+        expect(before['items'], isNotEmpty);
+        expect(
+          raw.select(
+            "SELECT name FROM sqlite_master WHERE name = 'recent_searches'",
+          ),
+          isEmpty,
+        );
+      } finally {
+        raw.close();
       }
-      expect(_rows(db, 'recent_searches'), isEmpty);
-      expect(db.select('PRAGMA integrity_check').single.values.single, 'ok');
-    } finally {
-      db.close();
-    }
 
-    final fresh = '${dir.path}/fresh.sqlite';
-    final freshDb = LibraryDatabase(NativeDatabase(File(fresh)));
-    await freshDb.customSelect('SELECT 1').get();
-    await freshDb.close();
-    expect(schemaOf(path), schemaOf(fresh));
-  });
+      final outcome = await testRunner(migrations: coreLibraryMigrations())
+          .prepare(path);
+      final opened = outcome as LibraryOpened;
+      expect(
+        (opened.fromVersion, opened.toVersion, opened.migrated),
+        (5, LibraryDatabase.currentSchemaVersion, true),
+      );
+      expect(userVersionOf(path), LibraryDatabase.currentSchemaVersion);
+
+      final db = sqlite3.open(path);
+      try {
+        for (final t in tables) {
+          expect(_rows(db, t), before[t], reason: '$t is unchanged');
+        }
+        expect(_rows(db, 'recent_searches'), isEmpty);
+        expect(db.select('PRAGMA integrity_check').single.values.single, 'ok');
+      } finally {
+        db.close();
+      }
+
+      final fresh = '${dir.path}/fresh.sqlite';
+      final freshDb = LibraryDatabase(NativeDatabase(File(fresh)));
+      await freshDb.customSelect('SELECT 1').get();
+      await freshDb.close();
+      expect(schemaOf(path), schemaOf(fresh));
+    },
+  );
 
   test('the table holds exactly the query, its key and its time', () async {
     final db = LibraryDatabase(NativeDatabase.memory());
