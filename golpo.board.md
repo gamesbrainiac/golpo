@@ -412,6 +412,7 @@ agents:
   srd-109: { model: sonnet, role: builder }
   txt-107: { model: opus, role: builder }
   srd-110: { model: sonnet, role: builder }
+  srd-302: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8409,17 +8410,24 @@ Log:
 - 2026-12-21T17:58:53Z srd-301: done
 
 ### SRD-302 Add `downloads` and `download_files` Drift tables with a `kind` column (`audiobook` or `text`), the `book_id` assigned at enqueue and a target-book column for text entries, their migration and `DownloadStore` with transactional updates
-status: backlog
+status: doing
+agent: srd-302
+lease: 2026-12-21T18:45:36Z
 depends: SRD-301, LIB-102
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-21T18:00:36Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/store_test.dart test/library/migration_downloads_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T18:00:36Z srd-302: claimed
+- 2026-12-21T18:00:36Z srd-302: heartbeat
 
 ### SRD-303 Define entry and file state machines, the `TransferEngine` interface, the hand-off handler registry keyed by entry `kind`, and descriptor limit validation (500 files, 4 GB file, 20 GB total) in `packages/golpo_core/lib/src/downloads/`
 status: backlog
@@ -11438,25 +11446,28 @@ Log:
 - 2026-12-21T17:26:08Z txt-106: done
 
 ### TXT-107 Implement the cancellable ingestion pipeline in a worker isolate: copy or download into staging, sniff, validate, call the `TextConverter` interface, free-space check, progress stream, and an atomic commit that leaves staging empty on any failure
-status: doing
+status: done
 agent: txt-107
-lease: 2026-12-21T18:36:57Z
 depends: TXT-104, TXT-105, TXT-106, LIB-103, LIB-104
 group: add-companion-texts
 priority: low
 tags: model:opus, companion text linking
-updated: 2026-12-21T17:51:57Z
+updated: 2026-12-21T18:03:49Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.7. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/ingest_pipeline_test.dart passes with a fake converter including cancel, failure and no-space cases
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/ingest_pipeline_test.dart passes with a fake converter including cancel, failure and no-space cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T17:27:26Z txt-107: claimed
 - 2026-12-21T17:40:49Z txt-107: heartbeat
 - 2026-12-21T17:51:57Z txt-107: heartbeat
+- 2026-12-21T18:03:48Z txt-107: checked acceptance item 1
+- 2026-12-21T18:03:48Z txt-107: checked acceptance item 2
+- 2026-12-21T18:03:49Z txt-107: Ingest pipeline + TextConverter interface + isolate worker; 40 pipeline tests; commit 825156bc
+- 2026-12-21T18:03:49Z txt-107: done
 
 ### TXT-108 Implement `CompanionTextService` link, replace (validate first, keep the old link on failure, matches recomputed hook), unlink with keep or delete, and the unlinked texts query
 status: backlog
