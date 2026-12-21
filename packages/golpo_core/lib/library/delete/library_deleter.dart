@@ -2,9 +2,9 @@
 /// 14: delete always removes the files).
 library;
 
+import '../../src/companion/ingest/ingest_pipeline.dart' show TextIngestLayout;
 import '../book_launcher.dart';
 import '../import/import_file_system.dart';
-import '../../src/companion/ingest/ingest_pipeline.dart' show TextIngestLayout;
 import '../import/import_pipeline.dart';
 import '../library_repository.dart';
 import '../linked/document_access.dart';

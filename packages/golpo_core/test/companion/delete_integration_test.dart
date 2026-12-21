@@ -1,7 +1,6 @@
 // Tests of deleting an audiobook that has a companion text (add-companion-texts
 // task 1.12): keep (default) and delete choices, the same transaction, a
 // failing transaction and a failing file removal.
-import 'dart:io';
 
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
