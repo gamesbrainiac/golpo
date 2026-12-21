@@ -416,6 +416,7 @@ agents:
   txt-108: { model: sonnet, role: builder }
   srd-111: { model: sonnet, role: builder }
   txt-109: { model: sonnet, role: builder }
+  srd-303: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7930,12 +7931,12 @@ Log:
 ### SRD-111 Build result rows with host-loaded allowlisted covers, placeholder, badges, duplicate hints and plain-text rendering of plugin strings
 status: doing
 agent: srd-111
-lease: 2026-12-21T19:40:07Z
+lease: 2026-12-21T19:52:54Z
 depends: SRD-106, SRD-110
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-21T18:55:07Z
+updated: 2026-12-21T19:07:54Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.11. Model tier: sonnet.
 
@@ -7947,6 +7948,7 @@ Log:
 - 2026-12-21T18:37:15Z srd-111: claimed
 - 2026-12-21T18:37:16Z srd-111: heartbeat
 - 2026-12-21T18:55:07Z srd-111: heartbeat
+- 2026-12-21T19:07:54Z srd-111: heartbeat
 
 ### SRD-112 Build source filter chips, the sources sheet with privacy note and include toggles, and wire sign-in actions to plugin account orchestration
 status: backlog
@@ -8452,17 +8454,24 @@ Log:
 - 2026-12-21T18:55:09Z srd-302: done
 
 ### SRD-303 Define entry and file state machines, the `TransferEngine` interface, the hand-off handler registry keyed by entry `kind`, and descriptor limit validation (500 files, 4 GB file, 20 GB total) in `packages/golpo_core/lib/src/downloads/`
-status: backlog
+status: doing
+agent: srd-303
+lease: 2026-12-21T19:55:45Z
 depends: SRD-302, PLG-403
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-21T19:10:45Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/state_machine_test.dart test/downloads/handoff_registry_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T19:10:40Z srd-303: claimed
+- 2026-12-21T19:10:45Z srd-303: heartbeat
 
 ### SRD-304 Implement `DownloadManager` enqueue with persist-first, `bookId` assigned at enqueue, entry `kind`, duplicate merge, FIFO scheduling, 2-title concurrency, sequential files and slot release on pause
 status: backlog
@@ -11516,23 +11525,27 @@ Log:
 - 2026-12-21T18:46:19Z txt-108: done
 
 ### TXT-109 Add the hostile-file security suite for linking: zip slip, zip bomb, recursive entities, DRM EPUB and MOBI, binary file named .txt, oversize file, wrong extension, truncated archive
-status: doing
+status: done
 agent: txt-109
-lease: 2026-12-21T19:32:46Z
 depends: TXT-108
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-21T18:47:46Z
+updated: 2026-12-21T19:13:42Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test --tags security test/companion/hostile_corpus_test.dart passes and every case ends with nothing linked and staging empty
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test --tags security test/companion/hostile_corpus_test.dart passes and every case ends with nothing linked and staging empty
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T18:47:46Z txt-109: claimed
+- 2026-12-21T19:00:56Z txt-109: heartbeat
+- 2026-12-21T19:13:41Z txt-109: checked acceptance item 1
+- 2026-12-21T19:13:41Z txt-109: checked acceptance item 2
+- 2026-12-21T19:13:42Z txt-109: hostile-file suite 161 tests green, entity scenario green
+- 2026-12-21T19:13:42Z txt-109: done
 
 ### TXT-110 Add the Companion text line to per-book and total storage usage, including the converted cache, and the free-space estimate used before linking
 status: backlog
