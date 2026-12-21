@@ -427,6 +427,10 @@ agents:
   srd-115: { model: sonnet, role: builder }
   srd-306: { model: opus, role: builder }
   srd-305: { model: sonnet, role: builder }
+  srd-116: { model: haiku, role: builder }
+  srd-211: { model: sonnet, role: builder }
+  txt-127: { model: haiku, role: builder }
+  srd-307: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -8051,17 +8055,23 @@ Log:
 - 2026-12-21T23:16:07Z srd-115: done
 
 ### SRD-116 Add the "Include in search" switch to each search-capable or texts-capable plugin's settings screen, sharing state with the sources sheet
-status: backlog
+status: doing
+agent: srd-116
+lease: 2026-12-22T00:10:31Z
 depends: SRD-112, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, unified search
+updated: 2026-12-21T23:25:31Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.16. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/plugins/include_in_search_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T23:25:31Z srd-116: claimed
 
 ### SRD-201 Write `features/book-acquisition/*.feature` for every book-acquisition spec scenario (tagged @book-acquisition) with failing step definitions using a fake account plugin, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -8396,17 +8406,24 @@ Log:
 - 2026-12-21T21:57:23Z srd-210: done
 
 ### SRD-211 Add the sample preview player in `app/lib/features/book_detail/` for allowlisted `sampleUrl` values, pausing book playback and stopping on leave
-status: backlog
+status: doing
+agent: srd-211
+lease: 2026-12-22T00:10:35Z
 depends: SRD-209, PLY-102, PLG-420
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-21T23:25:35Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/book_detail/sample_test.dart` passes with a fake audio backend
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T23:25:34Z srd-211: claimed
+- 2026-12-21T23:25:35Z srd-211: heartbeat
 
 ### SRD-212 Add the acquisition history list to the plugin detail screen with accessible record sentences
 status: backlog
@@ -8623,17 +8640,23 @@ Log:
 - 2026-12-21T23:05:33Z srd-306: done
 
 ### SRD-307 Enforce transfer network security in the Dart engine: allowlist, HTTPS only, redirect re-check, private-address refusal, header scoping to the file host and host-generated file names
-status: backlog
+status: doing
+agent: srd-307
+lease: 2026-12-22T00:10:43Z
 depends: SRD-306, PLG-303
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-21T23:25:43Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.7. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/security_test.dart` passes redirect, rebinding, header and `../` name cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T23:25:43Z srd-307: claimed
 
 ### SRD-308 Implement size and SHA-256 verification in an isolate with one retry then failure
 status: backlog
@@ -14349,14 +14372,18 @@ Log:
 - 2026-12-21T22:38:28Z txt-126: done
 
 ### TXT-127 Sweep orphaned `Texts/<id>` folders at start-up in `CompanionTextService.start()`
-status: backlog
+status: doing
+agent: txt-127
+lease: 2026-12-22T00:12:35Z
 depends: TXT-108
 group: add-companion-texts
-updated: 2026-12-21T21:58:57Z
+updated: 2026-12-21T23:27:35Z
 
 Log:
 - 2026-12-21T21:58:57Z lead: added by lead
 - 2026-12-21T21:58:57Z lead: tasks.md 1.27 is binding; verify: cd packages/golpo_core && dart test test/companion/orphan_sweep_test.dart; model haiku; owner decision 2026-12-21
+- 2026-12-21T23:25:42Z txt-127: claimed
+- 2026-12-21T23:27:35Z txt-127: heartbeat
 
 ### PLG-620 Ask for confirmation before signing out of a plugin account on the plugin detail screen
 status: backlog
