@@ -11,8 +11,6 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
-import 'package:golpo_core/src/downloads/download_manager.dart'
-    show internalPauseDownload;
 
 import 'fake_transfer_engine.dart';
 
@@ -68,6 +66,18 @@ final class RecordingHandoffHandler implements HandoffHandler {
   }
 }
 
+/// A [DownloadFileRemover] that records what it was asked to delete.
+final class RecordingFileRemover implements DownloadFileRemover {
+  final List<String> files = [];
+  final List<String> directories = [];
+
+  @override
+  Future<void> deleteFile(String path) async => files.add(path);
+
+  @override
+  Future<void> deleteDirectory(String path) async => directories.add(path);
+}
+
 /// The manager and its fakes. [DownloadManagerRig.new]'s `transferEngine`
 /// replaces the [FakeTransferEngine] (which then stays idle) with a real one,
 /// such as `HttpRangeEngine` against the fake range server, and
@@ -98,6 +108,13 @@ final class DownloadManagerRig {
       handoff: registry,
       allowlistFor: (_) => DomainAllowlist.parse([rigFileHost]),
       descriptorLookup: descriptorLookup,
+      confirmCancel: (entry) {
+        cancelPrompts.add(entry.title);
+        final pending = cancelAnswer;
+        if (pending != null) return pending.future;
+        return Future.value(autoConfirmCancel);
+      },
+      fileRemover: remover,
       idGenerator: () => 'id-${++_ids}',
     );
   }
@@ -108,6 +125,16 @@ final class DownloadManagerRig {
   final HandoffRegistry registry = HandoffRegistry();
   final RecordingHandoffHandler audiobooks = RecordingHandoffHandler();
   final RecordingHandoffHandler texts = RecordingHandoffHandler();
+  final RecordingFileRemover remover = RecordingFileRemover();
+
+  /// Titles the cancel confirmation was asked about, in order.
+  final List<String> cancelPrompts = [];
+
+  /// The answer to give at once; ignored while [cancelAnswer] is set.
+  bool autoConfirmCancel = true;
+
+  /// When set, the confirmation stays open until this completes.
+  Completer<bool>? cancelAnswer;
   late final LibraryDatabase db;
   late final DownloadStore store;
   late final DownloadManager manager;
@@ -226,12 +253,11 @@ final class DownloadManagerRig {
     }
   }
 
-  /// Pauses [title] through the package-internal pause (task 3.5 owns the
-  /// public control) and settles.
+  /// Pauses [title] and settles; true when the pause was applied.
   Future<bool> pause(String title) async {
-    final paused = await internalPauseDownload(manager, idOf(title));
+    final outcome = await manager.pause(idOf(title));
     await settle();
-    return paused;
+    return outcome is ControlDone;
   }
 
   /// Every row of the downloads tables (entries, then files) as text, for

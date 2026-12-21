@@ -25,9 +25,13 @@
 ///   task 3.10); nothing secret is stored, so an entry without a descriptor
 ///   in memory asks it, and needs attention when it has none.
 /// * [HandoffRegistry]: the per-kind hand-off handlers (3.14, companion texts).
-/// * Pause, resume, cancel and retry controls are task 3.5. The only pause
-///   here is the package-internal [internalPauseDownload], hidden from the
-///   barrel; task 3.5 replaces it with the public control.
+/// * [DownloadFileRemover]: deleting part files, staged files and an entry's
+///   directory (cancel, retry of a file that failed after its transfer).
+/// * Controls (task 3.5): [DownloadManager.pause], `resume`, `cancel` and
+///   `retry`. Each runs in the lane, so a control racing a completion ends in
+///   exactly one persisted state; a refused one changes nothing. Cancel asks
+///   the [CancelConfirmation] hook OUTSIDE the lane (a user may take minutes)
+///   and re-checks the entry afterwards.
 /// * Retry with backoff (3.6), network and storage holds (3.11, 3.12) and
 ///   restart recovery (3.13) are not here: a failed transfer moves the entry
 ///   to needs-attention with fix [DownloadManager.retryFix].
@@ -46,6 +50,7 @@ import '../../library/drift_library_repository.dart'
 import '../../playback/clock.dart';
 import '../plugins/contracts/download_descriptor.dart';
 import '../plugins/domain_allowlist.dart';
+import 'download_file_remover.dart';
 import 'download_limits.dart';
 import 'download_models.dart';
 import 'download_state_machine.dart';
@@ -202,14 +207,45 @@ String transferFailureCode(TransferFailureKind kind) => switch (kind) {
   TransferFailureKind.unknown => 'transfer-failed',
 };
 
-/// Package-internal pause used by the scheduler tests ("Paused titles do not
-/// hold slots"). Hidden from the `golpo_core` barrel: task 3.5 owns the user
-/// controls and replaces this. Pauses [entryId] if the entry machine allows
-/// it (queued, waiting or active): stops its transfer keeping the bytes,
-/// frees its slot and starts the next queued entry. False when refused or
-/// unknown.
-Future<bool> internalPauseDownload(DownloadManager manager, String entryId) =>
-    manager._pause(entryId);
+/// Asks the user whether to cancel [entry] (the UI shows its title). True
+/// confirms; anything else, or a thrown error, declines.
+typedef CancelConfirmation = Future<bool> Function(DownloadEntry entry);
+
+/// What a control (pause, resume, cancel, retry) did.
+sealed class ControlOutcome {
+  const ControlOutcome();
+}
+
+/// The control was applied and persisted.
+final class ControlDone extends ControlOutcome {
+  const ControlDone();
+}
+
+/// The entry machine refused the event in the entry's [state]; nothing
+/// changed.
+final class ControlRefused extends ControlOutcome {
+  const ControlRefused(this.state, this.rejection);
+
+  final DownloadEntryState state;
+  final TransitionRejection rejection;
+}
+
+/// There is no such entry (never existed, or already cancelled).
+final class ControlNotFound extends ControlOutcome {
+  const ControlNotFound();
+}
+
+/// Cancel only: the user declined, or no confirmation hook is set; nothing
+/// changed.
+final class ControlDeclined extends ControlOutcome {
+  const ControlDeclined();
+}
+
+/// Cancel only: a confirmation for the entry is already open; this call did
+/// nothing.
+final class ControlBusy extends ControlOutcome {
+  const ControlBusy();
+}
 
 /// Owns the download queue: stores entries and runs them.
 final class DownloadManager {
@@ -217,6 +253,8 @@ final class DownloadManager {
   /// allowlist (from its manifest) for each transfer. [idGenerator] makes
   /// entry and book ids (default UUID v4). [descriptorLookup] defaults to
   /// none (an entry whose descriptor is not in memory needs attention).
+  /// [confirmCancel] is the user's confirmation before a cancel deletes
+  /// anything; without it every cancel is declined.
   DownloadManager({
     required this._store,
     required TransferEngine engine,
@@ -227,7 +265,10 @@ final class DownloadManager {
     required this._allowlistFor,
     DescriptorLookup? descriptorLookup,
     IdGenerator? idGenerator,
+    this._confirmCancel,
+    DownloadFileRemover fileRemover = const IoDownloadFileRemover(),
   }) : _engine = engine,
+       _files = fileRemover,
        _lookup = descriptorLookup,
        _newId = idGenerator ?? generateUuidV4 {
     _events = engine.events.listen(
@@ -256,6 +297,9 @@ final class DownloadManager {
   final DomainAllowlist Function(String pluginId) _allowlistFor;
   final DescriptorLookup? _lookup;
   final IdGenerator _newId;
+  final CancelConfirmation? _confirmCancel;
+  final DownloadFileRemover _files;
+  final Set<String> _asking = {};
   late final StreamSubscription<TransferEvent> _events;
 
   /// Descriptors of this run, by entry id. Never persisted (D10, D12).
@@ -753,13 +797,16 @@ final class DownloadManager {
     await _fill();
   }
 
-  // ---------------------------------------------------------------- pause
+  // ------------------------------------------------------------- controls
 
-  Future<bool> _pause(String entryId) => _serial(() async {
+  /// Pauses a queued, waiting or active entry: persists, then stops its
+  /// transfer keeping the part file, frees the slot and starts the next
+  /// title. A late event of the stopped transfer is ignored.
+  Future<ControlOutcome> pause(String entryId) => _serial(() async {
     final record = await _store.find(entryId);
-    if (record == null) return false;
+    if (record == null) return const ControlNotFound();
     final moved = entryTransition(record.entry.state, EntryEvent.pause);
-    if (moved is! EntryMoved) return false;
+    if (moved is! EntryMoved) return _refused(record.entry.state, moved);
     final work = _work[entryId];
     final files = <DownloadFilePatch>[];
     if (work is _Transfer) {
@@ -779,8 +826,114 @@ final class DownloadManager {
     _forget(entryId);
     if (work is _Transfer) await _engine.pause(work.transferId);
     await _fill();
-    return true;
+    return const ControlDone();
   });
+
+  /// Puts a paused entry back in line. It keeps its place by enqueue order
+  /// ("process entries in the order added"), so it starts before titles
+  /// added after it, and continues from its saved offset.
+  Future<ControlOutcome> resume(String entryId) =>
+      _reenter(entryId, EntryEvent.resume, retryFiles: false);
+
+  /// Retries an entry that needs attention from its last verified file:
+  /// complete files stay complete, failed files go back to pending (a file
+  /// that failed after its transfer starts again from zero, its part and
+  /// staged files deleted), the reason is cleared and the entry is queued.
+  Future<ControlOutcome> retry(String entryId) =>
+      _reenter(entryId, EntryEvent.retry, retryFiles: true);
+
+  Future<ControlOutcome> _reenter(
+    String entryId,
+    EntryEvent event, {
+    required bool retryFiles,
+  }) => _serial(() async {
+    final record = await _store.find(entryId);
+    if (record == null) return const ControlNotFound();
+    final moved = entryTransition(record.entry.state, event);
+    if (moved is! EntryMoved) return _refused(record.entry.state, moved);
+    final patches = <DownloadFilePatch>[];
+    final restarted = <int>[];
+    if (retryFiles) {
+      final transferCodes = {
+        for (final k in TransferFailureKind.values) transferFailureCode(k),
+      };
+      for (final f in record.files) {
+        if (f.state != DownloadFileState.failed) continue;
+        final again = _fileMove(f.state, FileEvent.retry);
+        // A transfer failure keeps its bytes; a verify or decrypt failure
+        // means the bytes are suspect.
+        final fresh = !transferCodes.contains(f.errorCode);
+        if (fresh) restarted.add(f.ordinal);
+        patches.add(
+          DownloadFilePatch(
+            f.ordinal,
+            state: again.state,
+            errorCode: const Patch.set(null),
+            bytesDone: fresh ? 0 : null,
+            etag: fresh ? const Patch.set(null) : null,
+            lastModified: fresh ? const Patch.set(null) : null,
+          ),
+        );
+      }
+    }
+    await _store.update(entryId, entry: _entryPatch(moved), files: patches);
+    for (final ordinal in restarted) {
+      await _files.deleteFile(_paths.partFile(entryId, ordinal));
+      await _files.deleteFile(_paths.stagedFile(entryId, ordinal));
+    }
+    await _fill();
+    return const ControlDone();
+  });
+
+  /// Cancels an entry after the user confirms it: the rows are removed
+  /// first, then the transfer is cancelled and the entry's part files,
+  /// staged files and directory are deleted (a failing delete leaves an
+  /// orphan directory but never a row). Declining, or no hook, changes
+  /// nothing. Plugin-held keys are not here; the gateway deletes them when
+  /// it hears the entry is gone.
+  Future<ControlOutcome> cancel(String entryId) async {
+    if (_closed) throw StateError('DownloadManager is disposed');
+    if (!_asking.add(entryId)) return const ControlBusy();
+    try {
+      final first = await _store.find(entryId);
+      if (first == null) return const ControlNotFound();
+      final probe = entryTransition(first.entry.state, EntryEvent.cancel);
+      if (probe is! EntryRemoved) return _refused(first.entry.state, probe);
+      var confirmed = false;
+      try {
+        confirmed = await (_confirmCancel?.call(first.entry) ?? false);
+      } on Object {
+        confirmed = false;
+      }
+      if (!confirmed) return const ControlDeclined();
+      return await _serial(() async {
+        final record = await _store.find(entryId);
+        if (record == null) return const ControlNotFound();
+        final t = entryTransition(record.entry.state, EntryEvent.cancel);
+        if (t is! EntryRemoved) return _refused(record.entry.state, t);
+        final work = _work[entryId];
+        await _store.delete(entryId);
+        _forget(entryId);
+        _descriptors.remove(entryId);
+        if (work is _Transfer) await _engine.cancel(work.transferId);
+        try {
+          await _files.deleteDirectory(_paths.entryDirectory(entryId));
+        } on Object {
+          // Rows are gone; an orphan directory is all that can remain.
+        }
+        await _fill();
+        return const ControlDone();
+      });
+    } finally {
+      _asking.remove(entryId);
+    }
+  }
+
+  static ControlRefused _refused(DownloadEntryState state, EntryTransition t) =>
+      ControlRefused(
+        state,
+        t is EntryRefused ? t.rejection : TransitionRejection.notAllowed,
+      );
 
   // -------------------------------------------------------------- helpers
 

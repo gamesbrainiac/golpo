@@ -1,8 +1,9 @@
 /// Download queue persistence (add-search-and-downloads design D8).
 library;
 
+export 'download_file_remover.dart';
 export 'download_limits.dart';
-export 'download_manager.dart' hide internalPauseDownload;
+export 'download_manager.dart';
 export 'download_models.dart';
 export 'download_state_machine.dart';
 export 'download_store.dart';
