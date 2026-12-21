@@ -410,6 +410,7 @@ agents:
   srd-208: { model: sonnet, role: builder }
   txt-106: { model: sonnet, role: builder }
   srd-109: { model: sonnet, role: builder }
+  txt-107: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -7872,25 +7873,29 @@ Log:
 - 2026-12-20T03:40:47Z srd-108: done
 
 ### SRD-109 Add the connectivity interface and offline handling: library-only queries, offline section states and automatic re-query on reconnect
-status: doing
+status: done
 agent: srd-109
-lease: 2026-12-21T18:08:01Z
 depends: SRD-104
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-21T17:23:01Z
+updated: 2026-12-21T17:47:01Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/search/offline_test.dart` passes with a fake connectivity source
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/search/offline_test.dart` passes with a fake connectivity source
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T17:08:07Z srd-109: claimed
 - 2026-12-21T17:08:07Z srd-109: heartbeat
 - 2026-12-21T17:23:01Z srd-109: heartbeat
+- 2026-12-21T17:35:07Z srd-109: heartbeat
+- 2026-12-21T17:47:00Z srd-109: checked acceptance item 1
+- 2026-12-21T17:47:00Z srd-109: checked acceptance item 2
+- 2026-12-21T17:47:00Z srd-109: connectivity port + offline handling; 2 scenarios green
+- 2026-12-21T17:47:01Z srd-109: done
 
 ### SRD-110 Build the Search tab screen in `app/lib/features/search/` with field, clear control, recent searches, grouped sections, per-source loading, error, auth-required and rate-limit states, and show-more footers
 status: backlog
@@ -11417,17 +11422,24 @@ Log:
 - 2026-12-21T17:26:08Z txt-106: done
 
 ### TXT-107 Implement the cancellable ingestion pipeline in a worker isolate: copy or download into staging, sniff, validate, call the `TextConverter` interface, free-space check, progress stream, and an atomic commit that leaves staging empty on any failure
-status: backlog
+status: doing
+agent: txt-107
+lease: 2026-12-21T18:25:49Z
 depends: TXT-104, TXT-105, TXT-106, LIB-103, LIB-104
 group: add-companion-texts
 priority: low
 tags: model:opus, companion text linking
+updated: 2026-12-21T17:40:49Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.7. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/ingest_pipeline_test.dart passes with a fake converter including cancel, failure and no-space cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T17:27:26Z txt-107: claimed
+- 2026-12-21T17:40:49Z txt-107: heartbeat
 
 ### TXT-108 Implement `CompanionTextService` link, replace (validate first, keep the old link on failure, matches recomputed hook), unlink with keep or delete, and the unlinked texts query
 status: backlog
