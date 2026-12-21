@@ -418,6 +418,7 @@ agents:
   txt-109: { model: sonnet, role: builder }
   srd-303: { model: sonnet, role: builder }
   txt-112: { model: sonnet, role: builder }
+  srd-112: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7956,17 +7957,24 @@ Log:
 - 2026-12-21T19:38:51Z srd-111: done
 
 ### SRD-112 Build source filter chips, the sources sheet with privacy note and include toggles, and wire sign-in actions to plugin account orchestration
-status: backlog
+status: doing
+agent: srd-112
+lease: 2026-12-21T20:25:03Z
 depends: SRD-110, PLG-407, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-21T19:40:03Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/search/filters_sources_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T19:40:03Z srd-112: claimed
+- 2026-12-21T19:40:03Z srd-112: heartbeat
 
 ### SRD-113 Accessibility pass on the Search tab: labels, headings, polite announcements, 44 pt targets, 200% text scale and 320 pt width goldens in dark and light
 status: backlog
@@ -11580,25 +11588,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-112 Extend the library delete flow with the "Also delete its text" option, removing link, matches and position in the same transaction and keeping the file as unlinked by default
-status: doing
+status: done
 agent: txt-112
-lease: 2026-12-21T20:15:54Z
 depends: TXT-108, LIB-312
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-21T19:30:54Z
+updated: 2026-12-21T19:52:38Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/delete_integration_test.dart passes for keep and delete choices
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/delete_integration_test.dart passes for keep and delete choices
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T19:14:47Z txt-112: claimed
 - 2026-12-21T19:14:53Z txt-112: heartbeat
 - 2026-12-21T19:30:54Z txt-112: heartbeat
+- 2026-12-21T19:40:59Z txt-112: heartbeat
+- 2026-12-21T19:52:37Z txt-112: checked acceptance item 1
+- 2026-12-21T19:52:38Z txt-112: checked acceptance item 2
+- 2026-12-21T19:52:38Z txt-112: delete flow keeps/deletes companion text; gate 5 PASS
+- 2026-12-21T19:52:38Z txt-112: done
 
 ### TXT-113 Create the library-audiobook mode of the book detail screen in `app/lib/features/book_detail/` (header, chapters, actions), a new screen separate from the plugin-result screen of `add-search-and-downloads`, exposing a slot for the Companion text card
 status: backlog
