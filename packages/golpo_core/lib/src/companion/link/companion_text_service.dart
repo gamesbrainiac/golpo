@@ -24,6 +24,7 @@ import 'package:drift/drift.dart';
 
 import '../../../library/db/library_database.dart';
 import '../../../library/db/tables.dart' show ItemKind;
+import '../../../library/delete/library_deleter.dart';
 import '../../../library/import/import_cancel_token.dart';
 import '../../../library/import/import_file_system.dart';
 import '../../../library/relative_path.dart';
@@ -216,15 +217,82 @@ class CompanionTextService {
   final ChapterMatchRecomputer? onLinked;
 
   /// Removes what a crash left (staging directories, text directories whose
-  /// rows never committed). Call once when the app starts, before any link.
-  Future<TextStaleReport> start() => _pipeline.cleanUpStale(
-    isCommitted: (textId) async {
-      final row = await (_db.select(
-        _db.companionTexts,
-      )..where((t) => t.id.equals(textId))).getSingleOrNull();
-      return row != null;
-    },
-  );
+  /// rows never committed) and the text folders no row refers to (any
+  /// unlinked or linked text keeps its folder). A failed removal leaves the
+  /// library's `PendingDelete/text-<id>` marker and never throws; the next
+  /// start retries it. Call once when the app starts, before any link.
+  Future<TextStaleReport> start() async {
+    final report = await _pipeline.cleanUpStale(isCommitted: _isCommitted);
+    await _sweepOrphans();
+    return report;
+  }
+
+  Future<bool> _isCommitted(String textId) async {
+    final row = await (_db.select(
+      _db.companionTexts,
+    )..where((t) => t.id.equals(textId))).getSingleOrNull();
+    return row != null;
+  }
+
+  /// Removes the text folders no row refers to, and retries the removals an
+  /// earlier start could not finish (markers `PendingDelete/text-<id>`).
+  Future<void> _sweepOrphans() async {
+    final orphans = await _pipeline.unreferencedTextDirectories(
+      isReferenced: _isCommitted,
+    );
+    for (final textId in orphans) {
+      await _removeTextFolder(textId);
+    }
+    for (final textId in await _pendingTextIds()) {
+      if (await _isCommitted(textId)) continue;
+      await _removeTextFolder(textId);
+    }
+  }
+
+  /// Deletes `Texts/<textId>` under the library's marker, so a failure
+  /// leaves the marker for the next start.
+  Future<void> _removeTextFolder(String textId) async {
+    final marker = _resolver.resolve(
+      RelativePath.parse(
+        '${LibraryDeleter.pendingDirectory}/${LibraryDeleter.textMarkerPrefix}$textId',
+      ),
+    );
+    try {
+      await _writeMarker(marker);
+      await _pipeline.removeTextDirectory(textId);
+      await _fs.delete(marker);
+    } on Object {
+      // The marker stays; the next start retries.
+    }
+  }
+
+  Future<void> _writeMarker(String path) async {
+    await _fs.createDirectory(
+      _resolver.resolve(RelativePath.parse(LibraryDeleter.pendingDirectory)),
+      recursive: true,
+    );
+    try {
+      await (await _fs.createWrite(path)).close();
+    } on ImportIoException catch (e) {
+      if (e.kind != ImportIoErrorKind.alreadyExists) rethrow;
+    }
+  }
+
+  Future<List<String>> _pendingTextIds() async {
+    final dir = _resolver.resolve(
+      RelativePath.parse(LibraryDeleter.pendingDirectory),
+    );
+    final ids = <String>[];
+    for (final name in await _fs.list(dir)) {
+      if (!name.startsWith(LibraryDeleter.textMarkerPrefix)) continue;
+      final id = name.substring(LibraryDeleter.textMarkerPrefix.length);
+      if (RelativePath.tryParse('${TextIngestLayout.textsDirectory}/$id') !=
+          null) {
+        ids.add(id);
+      }
+    }
+    return ids;
+  }
 
   /// The text linked to [bookId], or null.
   Future<CompanionTextLink?> linkOf(String bookId) async {

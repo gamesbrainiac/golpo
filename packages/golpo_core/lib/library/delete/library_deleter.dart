@@ -153,7 +153,7 @@ final class LibraryDeleter {
 
   /// Marker names starting with this stand for the deleted text whose id
   /// follows; the sweep removes `Texts/<id>`.
-  static const _textMarkerPrefix = 'text-';
+  static const textMarkerPrefix = 'text-';
 
   /// What deleting [id] would remove (for the confirmation).
   Future<DeletionImpact> impact(String id) => _repo.deletionImpact(id);
@@ -275,9 +275,9 @@ final class LibraryDeleter {
   Future<bool> _removeText(String textId) async {
     try {
       final dir = TextIngestLayout.textDirectory(textId);
-      await _writeMarker('$_textMarkerPrefix$textId');
+      await _writeMarker('$textMarkerPrefix$textId');
       await _fs.delete(_resolver.resolve(dir));
-      await _fs.delete(_resolver.resolve(_marker('$_textMarkerPrefix$textId')));
+      await _fs.delete(_resolver.resolve(_marker('$textMarkerPrefix$textId')));
       return true;
     } on Object {
       return false;
@@ -350,9 +350,9 @@ final class LibraryDeleter {
       );
     }
     for (final id in names) {
-      if (id.startsWith(_textMarkerPrefix)) {
+      if (id.startsWith(textMarkerPrefix)) {
         try {
-          final textId = id.substring(_textMarkerPrefix.length);
+          final textId = id.substring(textMarkerPrefix.length);
           await _fs.delete(
             _resolver.resolve(TextIngestLayout.textDirectory(textId)),
           );

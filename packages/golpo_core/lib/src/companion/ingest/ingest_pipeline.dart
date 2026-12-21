@@ -570,6 +570,54 @@ class TextIngestPipeline {
       completedTexts: completed,
     );
   }
+
+  /// The direct child folders of `Texts/` that no running ingest owns and
+  /// that [isReferenced] says no `companion_texts` row refers to, by name
+  /// (the text id). Loose files and symbolic links (to a folder, to a file or
+  /// anywhere outside `Texts/`) are never listed; a missing `Texts/` lists
+  /// nothing. Used by the start-up sweep (add-companion-texts 1.27).
+  Future<List<String>> unreferencedTextDirectories({
+    required FutureOr<bool> Function(String textId) isReferenced,
+  }) async {
+    final texts = _resolver.resolve(
+      RelativePath.parse(TextIngestLayout.textsDirectory),
+    );
+    if (await _fs.stat(texts) == null) return const [];
+    final root = await _fs.resolveLinks(_resolver.root.path);
+    final realTexts = await _fs.resolveLinks(texts);
+    if (!realTexts.startsWith('$root/')) return const [];
+    final orphans = <String>[];
+    for (final name in await _fs.list(texts)) {
+      if (_active.contains(name)) continue;
+      final rel = RelativePath.tryParse(
+        '${TextIngestLayout.textsDirectory}/$name',
+      );
+      if (rel == null) continue;
+      final dir = _resolver.resolve(rel);
+      try {
+        final info = await _fs.stat(dir);
+        if (info == null || info.isFile) continue;
+        if (await _fs.resolveLinks(dir) != '$realTexts/$name') continue;
+        if (await isReferenced(name)) continue;
+      } on Object {
+        continue;
+      }
+      orphans.add(name);
+    }
+    return orphans;
+  }
+
+  /// Deletes `Texts/<textId>` (a direct child, as listed by
+  /// [unreferencedTextDirectories]). Throws when it cannot be removed.
+  Future<void> removeTextDirectory(String textId) async {
+    final rel = RelativePath.tryParse(
+      '${TextIngestLayout.textsDirectory}/$textId',
+    );
+    if (rel == null) {
+      throw ArgumentError.value(textId, 'textId', 'not a safe folder name');
+    }
+    await _fs.delete(_resolver.resolve(rel));
+  }
 }
 
 String? _nonEmpty(String? s) {
