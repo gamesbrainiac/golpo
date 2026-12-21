@@ -408,6 +408,8 @@ agents:
   srd-207: { model: sonnet, role: builder }
   txt-104: { model: opus, role: builder }
   srd-208: { model: sonnet, role: builder }
+  txt-106: { model: sonnet, role: builder }
+  srd-109: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7870,17 +7872,25 @@ Log:
 - 2026-12-20T03:40:47Z srd-108: done
 
 ### SRD-109 Add the connectivity interface and offline handling: library-only queries, offline section states and automatic re-query on reconnect
-status: backlog
+status: doing
+agent: srd-109
+lease: 2026-12-21T18:08:01Z
 depends: SRD-104
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-21T17:23:01Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/search/offline_test.dart` passes with a fake connectivity source
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T17:08:07Z srd-109: claimed
+- 2026-12-21T17:08:07Z srd-109: heartbeat
+- 2026-12-21T17:23:01Z srd-109: heartbeat
 
 ### SRD-110 Build the Search tab screen in `app/lib/features/search/` with field, clear control, recent searches, grouped sections, per-source loading, error, auth-required and rate-limit states, and show-more footers
 status: backlog
@@ -8362,17 +8372,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-301 Write `features/downloads/*.feature` for every downloads spec scenario (tagged @downloads) with failing step definitions, and add `tools/fake-range-server/` (range, validators, throttling, fault injection) run in podman
-status: backlog
+status: doing
+agent: srd-301
+lease: 2026-12-21T18:08:04Z
 depends: FND-208, PLG-411
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-21T17:23:04Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` shows the new scenarios red or tagged `@wip`, `make trace` reports downloads covered and `podman run` of the fake server answers a range request
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T17:09:03Z srd-301: claimed
+- 2026-12-21T17:09:04Z srd-301: heartbeat
+- 2026-12-21T17:23:04Z srd-301: heartbeat
 
 ### SRD-302 Add `downloads` and `download_files` Drift tables with a `kind` column (`audiobook` or `text`), the `book_id` assigned at enqueue and a target-book column for text entries, their migration and `DownloadStore` with transactional updates
 status: backlog
@@ -11375,17 +11393,28 @@ Log:
 - 2026-12-20T03:31:23Z txt-105: done
 
 ### TXT-106 Implement DRM detection that rejects EPUB with non-obfuscation `encryption.xml` entries and MOBI with a non-zero encryption type, with the user-facing message, and no key handling anywhere
-status: backlog
+status: done
+agent: txt-106
 depends: TXT-104
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-21T17:26:08Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/drm_rejection_test.dart passes including the font-obfuscation-only EPUB that is accepted
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/drm_rejection_test.dart passes including the font-obfuscation-only EPUB that is accepted
+- [x] `make check` passes
+
+Log:
+- 2026-12-21T17:07:57Z txt-106: claimed
+- 2026-12-21T17:08:03Z txt-106: heartbeat
+- 2026-12-21T17:14:28Z txt-106: heartbeat
+- 2026-12-21T17:26:07Z txt-106: checked acceptance item 1
+- 2026-12-21T17:26:07Z txt-106: checked acceptance item 2
+- 2026-12-21T17:26:07Z txt-106: DRM detection for EPUB encryption.xml and MOBI encryption type
+- 2026-12-21T17:26:08Z txt-106: done
 
 ### TXT-107 Implement the cancellable ingestion pipeline in a worker isolate: copy or download into staging, sniff, validate, call the `TextConverter` interface, free-space check, progress stream, and an atomic commit that leaves staging empty on any failure
 status: backlog
