@@ -423,6 +423,7 @@ agents:
   srd-304: { model: opus, role: builder }
   srd-210: { model: sonnet, role: builder }
   srd-113: { model: sonnet, role: builder }
+  txt-126: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7987,25 +7988,28 @@ Log:
 - 2026-12-21T21:20:50Z srd-112: done
 
 ### SRD-113 Accessibility pass on the Search tab: labels, headings, polite announcements, 44 pt targets, 200% text scale and 320 pt width goldens in dark and light
-status: doing
+status: done
 agent: srd-113
-lease: 2026-12-21T22:44:28Z
 depends: SRD-111, SRD-112
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-21T21:59:28Z
+updated: 2026-12-21T22:13:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/search/a11y_test.dart` and golden tests pass
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/search/a11y_test.dart` and golden tests pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T21:36:48Z srd-113: claimed
 - 2026-12-21T21:36:52Z srd-113: heartbeat
 - 2026-12-21T21:59:28Z srd-113: heartbeat
+- 2026-12-21T22:13:47Z srd-113: checked acceptance item 1
+- 2026-12-21T22:13:47Z srd-113: checked acceptance item 2
+- 2026-12-21T22:13:47Z srd-113: a11y pass done, 8 scenarios green, 16 goldens, gate green
+- 2026-12-21T22:13:47Z srd-113: done
 
 ### SRD-114 Turn every @unified-search step definition green and document the search architecture in `docs/search.md`
 status: backlog
@@ -14289,14 +14293,18 @@ Log:
 - 2026-12-17T14:59:52Z ply-606: done
 
 ### TXT-126 Preserve matches, manual match rows, correction points and reading position on unlink with "Keep file" and restore them on relinking the same text to the same audiobook
-status: backlog
+status: doing
+agent: txt-126
+lease: 2026-12-21T22:58:48Z
 depends: TXT-108,TXT-112
 group: add-companion-texts
-updated: 2026-12-21T21:58:56Z
+updated: 2026-12-21T22:13:48Z
 
 Log:
 - 2026-12-21T21:58:56Z lead: added by lead
 - 2026-12-21T21:58:56Z lead: tasks.md 1.26 is binding; verify: cd packages/golpo_core && dart test test/companion/unlink_preserve_test.dart; model sonnet; owner decision 2026-12-21
+- 2026-12-21T22:13:43Z txt-126: claimed
+- 2026-12-21T22:13:48Z txt-126: heartbeat
 
 ### TXT-127 Sweep orphaned `Texts/<id>` folders at start-up in `CompanionTextService.start()`
 status: backlog
