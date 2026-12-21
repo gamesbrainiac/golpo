@@ -17,7 +17,6 @@ Feature: Archive safety for EPUB files
     When the user links an EPUB with a compression ratio above 200 to 1 to "Dracula"
     Then the text is rejected with "This file looks unsafe"
 
-  @wip @TXT-109
   Scenario: Entity expansion
     Given the library contains the book "Dracula"
     When the user links an EPUB whose only chapter declares recursive XML entities to "Dracula"

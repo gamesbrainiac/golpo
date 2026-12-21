@@ -28,6 +28,14 @@ final class FakeTextConverter implements TextConverter {
   /// Every request, in order.
   final requests = <TextConversionRequest>[];
 
+  /// Looks at a request first; a non-null answer is returned instead of
+  /// converting (the security suite stands in for a strict XML parser).
+  Future<TextConversionResult?> Function(
+    TextConversionRequest request,
+    ImportFileSystem fileSystem,
+  )?
+  before;
+
   @override
   Future<TextConversionResult> convert(
     TextConversionRequest request, {
@@ -36,6 +44,8 @@ final class FakeTextConverter implements TextConverter {
     void Function(double fraction)? onProgress,
   }) async {
     requests.add(request);
+    final early = await before?.call(request, fileSystem);
+    if (early != null) return early;
     for (var i = 0; i < chapters; i++) {
       final bytes = Uint8List.fromList(utf8.encode('[]'));
       final w = await fileSystem.createWrite(
@@ -53,4 +63,40 @@ final class FakeTextConverter implements TextConverter {
       language: 'en',
     );
   }
+}
+
+/// A stand-in for the strict XML parser of the real EPUB converter (design
+/// D3: DTD and external entities disabled): refuses a book whose container,
+/// package, navigation or content documents declare a DOCTYPE or an entity,
+/// as unreadable, without parsing or expanding anything.
+Future<TextConversionResult?> refuseXmlDeclarations(
+  TextConversionRequest request,
+  ImportFileSystem fileSystem,
+) async {
+  for (final file in request.epub?.files ?? const <StagedEpubFile>[]) {
+    final name = file.name.toLowerCase();
+    if (!RegExp(r'\.(xml|opf|ncx|x?html?)$').hasMatch(name)) continue;
+    final reader = await fileSystem.openRead(file.path);
+    try {
+      final bytes = Uint8List(file.sizeBytes);
+      var filled = 0;
+      while (filled < bytes.length) {
+        final chunk = Uint8List(bytes.length - filled);
+        final n = await reader.readInto(chunk, chunk.length);
+        if (n <= 0) break;
+        bytes.setRange(filled, filled + n, chunk);
+        filled += n;
+      }
+      final text = latin1.decode(Uint8List.sublistView(bytes, 0, filled));
+      if (text.contains('<!DOCTYPE') || text.contains('<!ENTITY')) {
+        return TextConversionRefused(
+          TextRefusal.corrupt,
+          '${file.name} declares a DOCTYPE or entities',
+        );
+      }
+    } finally {
+      await reader.close();
+    }
+  }
+  return null;
 }

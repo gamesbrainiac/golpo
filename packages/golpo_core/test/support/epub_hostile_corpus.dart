@@ -95,6 +95,28 @@ List<ZipFixtureEntry> minimalEpubEntries({int flags = 0}) => [
 Uint8List minimalEpub([List<ZipFixtureEntry> extra = const []]) =>
     buildZip([...minimalEpubEntries(), ...extra]);
 
+/// A minimal EPUB whose entry [index] of [minimalEpubEntries] (2 is the
+/// container, 4 the package document, 6 the chapter) holds [xml] instead.
+Uint8List epubWithEntryReplaced(int index, String xml) {
+  final entries = minimalEpubEntries();
+  final name = String.fromCharCodes(entries[index].nameBytes);
+  entries[index] = ZipFixtureEntry(name, utf8.encode(xml));
+  return buildZip(entries);
+}
+
+/// A chapter declaring recursive (billion laughs) XML entities.
+const recursiveEntitiesChapter = '''
+<?xml version="1.0"?>
+<!DOCTYPE html [
+  <!ENTITY a "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa">
+  <!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">
+  <!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">
+  <!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;">
+  <!ENTITY e "&d;&d;&d;&d;&d;&d;&d;&d;&d;&d;">
+]>
+<html xmlns="http://www.w3.org/1999/xhtml"><body><p>&e;&e;&e;&e;</p></body></html>
+''';
+
 /// One hostile archive and the problem the guard must report.
 final class HostileEpub {
   const HostileEpub(this.label, this.bytes, this.problem);

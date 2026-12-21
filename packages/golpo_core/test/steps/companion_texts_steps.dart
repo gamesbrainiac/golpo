@@ -15,6 +15,7 @@ import '../bdd/runner.dart' show findRepoRoot;
 import '../support/companion_link_world.dart';
 import '../support/drm_fixtures.dart';
 import '../support/epub_hostile_corpus.dart';
+import '../support/fake_text_converter.dart';
 import '../support/import_test_file_systems.dart';
 import 'registry.dart';
 
@@ -334,9 +335,17 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'parsing is refused for that file without expanding the entities',
-      (ctx, args) => _pending(
-        'parsing is refused for that file without expanding the entities',
-      ),
+      (ctx, args) async {
+        final s = _link(ctx);
+        final refused = _linkRefused(s);
+        expect(refused.reason, TextRefusal.corrupt);
+        expect(refused.detail, contains('declares a DOCTYPE or entities'));
+        // The stand-in refused on the declaration alone; nothing was
+        // expanded, converted or kept.
+        expect(s.w.converter.requests, hasLength(1));
+        expect(s.w.stagingEmpty, isTrue);
+        expect(await s.w.allTextRows(), isEmpty);
+      },
     )
     ..define('reading stops at the limit', (ctx, args) async {
       final refused = _guardRefused(ctx);
@@ -605,9 +614,17 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'the user links an EPUB whose only chapter declares recursive XML entities to {string}',
-      (ctx, args) => _pending(
-        'the user links an EPUB whose only chapter declares recursive XML entities to {string}',
-      ),
+      (ctx, args) async {
+        // The real XML parser is the converter's (text-reader 2.3); the
+        // stand-in refuses any DOCTYPE or entity declaration.
+        _link(ctx).w.converter.before = refuseXmlDeclarations;
+        await _linkFile(
+          ctx,
+          args[0]! as String,
+          'entities.epub',
+          epubWithEntryReplaced(6, recursiveEntitiesChapter),
+        );
+      },
     )
     ..define(
       'the user links an EPUB with a compression ratio above {int} to {int} to {string}',
