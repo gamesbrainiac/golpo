@@ -11769,17 +11769,22 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-125 Add the "Also delete its text" checkbox (off by default) to the library delete confirmation dialog and pass it to the delete flow
-status: backlog
+status: done
 depends: TXT-112, LIB-312
 group: add-companion-texts
 priority: low
 tags: model:haiku, companion text linking
+updated: 2026-12-21T19:53:12Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.25. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library/delete_text_option_test.dart` passes with label and 44 pt assertions
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T19:53:12Z lead: Closed by lead 2026-12-21: built by TXT-112 (commit 768f1533); delete_text_option_test.dart passes on main with label and 44 pt assertions
+- 2026-12-21T19:53:12Z lead: moved to done
 
 ### TXT-201 Write `features/text-reader/*.feature` mirroring every text-reader spec scenario (tagged `@text-reader`, widget and domain layers) with failing step definitions and sample EPUB, MOBI and TXT fixtures, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
