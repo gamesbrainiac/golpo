@@ -6088,6 +6088,1835 @@ class RecentSearchesCompanion extends UpdateCompanion<RecentSearchRow> {
   }
 }
 
+class $DownloadsTable extends Downloads
+    with TableInfo<$DownloadsTable, DownloadRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DownloadsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DownloadKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DownloadKind>($DownloadsTable.$converterkind);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _targetBookIdMeta = const VerificationMeta(
+    'targetBookId',
+  );
+  @override
+  late final GeneratedColumn<String> targetBookId = GeneratedColumn<String>(
+    'target_book_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _pluginIdMeta = const VerificationMeta(
+    'pluginId',
+  );
+  @override
+  late final GeneratedColumn<String> pluginId = GeneratedColumn<String>(
+    'plugin_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<String> itemId = GeneratedColumn<String>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _authorMeta = const VerificationMeta('author');
+  @override
+  late final GeneratedColumn<String> author = GeneratedColumn<String>(
+    'author',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DownloadEntryState, String>
+  state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<DownloadEntryState>($DownloadsTable.$converterstate);
+  static const VerificationMeta _stateReasonMeta = const VerificationMeta(
+    'stateReason',
+  );
+  @override
+  late final GeneratedColumn<String> stateReason = GeneratedColumn<String>(
+    'state_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _attentionFixMeta = const VerificationMeta(
+    'attentionFix',
+  );
+  @override
+  late final GeneratedColumn<String> attentionFix = GeneratedColumn<String>(
+    'attention_fix',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _queueOrderMeta = const VerificationMeta(
+    'queueOrder',
+  );
+  @override
+  late final GeneratedColumn<int> queueOrder = GeneratedColumn<int>(
+    'queue_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cellularOnceMeta = const VerificationMeta(
+    'cellularOnce',
+  );
+  @override
+  late final GeneratedColumn<bool> cellularOnce = GeneratedColumn<bool>(
+    'cellular_once',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("cellular_once" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _encryptionSchemeMeta = const VerificationMeta(
+    'encryptionScheme',
+  );
+  @override
+  late final GeneratedColumn<String> encryptionScheme = GeneratedColumn<String>(
+    'encryption_scheme',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _metadataJsonMeta = const VerificationMeta(
+    'metadataJson',
+  );
+  @override
+  late final GeneratedColumn<String> metadataJson = GeneratedColumn<String>(
+    'metadata_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _enqueuedAtMeta = const VerificationMeta(
+    'enqueuedAt',
+  );
+  @override
+  late final GeneratedColumn<int> enqueuedAt = GeneratedColumn<int>(
+    'enqueued_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _finishedAtMeta = const VerificationMeta(
+    'finishedAt',
+  );
+  @override
+  late final GeneratedColumn<int> finishedAt = GeneratedColumn<int>(
+    'finished_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    bookId,
+    targetBookId,
+    pluginId,
+    itemId,
+    title,
+    author,
+    state,
+    stateReason,
+    attentionFix,
+    queueOrder,
+    cellularOnce,
+    encryptionScheme,
+    metadataJson,
+    enqueuedAt,
+    updatedAt,
+    finishedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'downloads';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DownloadRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('target_book_id')) {
+      context.handle(
+        _targetBookIdMeta,
+        targetBookId.isAcceptableOrUnknown(
+          data['target_book_id']!,
+          _targetBookIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('plugin_id')) {
+      context.handle(
+        _pluginIdMeta,
+        pluginId.isAcceptableOrUnknown(data['plugin_id']!, _pluginIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pluginIdMeta);
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('author')) {
+      context.handle(
+        _authorMeta,
+        author.isAcceptableOrUnknown(data['author']!, _authorMeta),
+      );
+    }
+    if (data.containsKey('state_reason')) {
+      context.handle(
+        _stateReasonMeta,
+        stateReason.isAcceptableOrUnknown(
+          data['state_reason']!,
+          _stateReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attention_fix')) {
+      context.handle(
+        _attentionFixMeta,
+        attentionFix.isAcceptableOrUnknown(
+          data['attention_fix']!,
+          _attentionFixMeta,
+        ),
+      );
+    }
+    if (data.containsKey('queue_order')) {
+      context.handle(
+        _queueOrderMeta,
+        queueOrder.isAcceptableOrUnknown(data['queue_order']!, _queueOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_queueOrderMeta);
+    }
+    if (data.containsKey('cellular_once')) {
+      context.handle(
+        _cellularOnceMeta,
+        cellularOnce.isAcceptableOrUnknown(
+          data['cellular_once']!,
+          _cellularOnceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('encryption_scheme')) {
+      context.handle(
+        _encryptionSchemeMeta,
+        encryptionScheme.isAcceptableOrUnknown(
+          data['encryption_scheme']!,
+          _encryptionSchemeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('metadata_json')) {
+      context.handle(
+        _metadataJsonMeta,
+        metadataJson.isAcceptableOrUnknown(
+          data['metadata_json']!,
+          _metadataJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('enqueued_at')) {
+      context.handle(
+        _enqueuedAtMeta,
+        enqueuedAt.isAcceptableOrUnknown(data['enqueued_at']!, _enqueuedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enqueuedAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('finished_at')) {
+      context.handle(
+        _finishedAtMeta,
+        finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DownloadRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DownloadRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: $DownloadsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      targetBookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_book_id'],
+      ),
+      pluginId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plugin_id'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      author: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author'],
+      ),
+      state: $DownloadsTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      stateReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state_reason'],
+      ),
+      attentionFix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attention_fix'],
+      ),
+      queueOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}queue_order'],
+      )!,
+      cellularOnce: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}cellular_once'],
+      )!,
+      encryptionScheme: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}encryption_scheme'],
+      ),
+      metadataJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}metadata_json'],
+      ),
+      enqueuedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}enqueued_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      finishedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}finished_at'],
+      ),
+    );
+  }
+
+  @override
+  $DownloadsTable createAlias(String alias) {
+    return $DownloadsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<DownloadKind, String, String> $converterkind =
+      const EnumNameConverter<DownloadKind>(DownloadKind.values);
+  static JsonTypeConverter2<DownloadEntryState, String, String>
+  $converterstate = const EnumNameConverter<DownloadEntryState>(
+    DownloadEntryState.values,
+  );
+}
+
+class DownloadRow extends DataClass implements Insertable<DownloadRow> {
+  /// Entry id (UUID); names the entry's part-file directory.
+  final String id;
+
+  /// `audiobook` or `text`.
+  final DownloadKind kind;
+
+  /// The book id assigned at enqueue; the library keeps it at hand-off so
+  /// positions and bookmarks made while downloading survive. Unique.
+  final String bookId;
+
+  /// The existing book a `text` entry is for; null for an `audiobook`.
+  final String? targetBookId;
+
+  /// The plugin that supplied the title. Plain text: not a reference.
+  final String pluginId;
+
+  /// The title's id at the plugin.
+  final String itemId;
+
+  /// Display title when enqueued.
+  final String title;
+
+  /// Display author when enqueued.
+  final String? author;
+
+  /// The entry state.
+  final DownloadEntryState state;
+
+  /// Why the entry is waiting or needs attention (a stable code).
+  final String? stateReason;
+
+  /// The fix offered for `needsAttention` (a stable code, for example
+  /// `sign-in`).
+  final String? attentionFix;
+
+  /// Position in the queue: first in, first out; unique per enqueue, never
+  /// reused.
+  final int queueOrder;
+
+  /// One-time "Download now on cellular" for this entry.
+  final bool cellularOnce;
+
+  /// The descriptor's content-key scheme name; the key itself is in secure
+  /// storage. Null when the files are not encrypted.
+  final String? encryptionScheme;
+
+  /// JSON the hand-off needs after a restart (chapters, metadata); never a
+  /// URL, header or key.
+  final String? metadataJson;
+
+  /// When the entry was enqueued, epoch milliseconds (UTC).
+  final int enqueuedAt;
+
+  /// When the entry last changed, epoch milliseconds (UTC).
+  final int updatedAt;
+
+  /// When the entry was handed off; null before.
+  final int? finishedAt;
+  const DownloadRow({
+    required this.id,
+    required this.kind,
+    required this.bookId,
+    this.targetBookId,
+    required this.pluginId,
+    required this.itemId,
+    required this.title,
+    this.author,
+    required this.state,
+    this.stateReason,
+    this.attentionFix,
+    required this.queueOrder,
+    required this.cellularOnce,
+    this.encryptionScheme,
+    this.metadataJson,
+    required this.enqueuedAt,
+    required this.updatedAt,
+    this.finishedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['kind'] = Variable<String>(
+        $DownloadsTable.$converterkind.toSql(kind),
+      );
+    }
+    map['book_id'] = Variable<String>(bookId);
+    if (!nullToAbsent || targetBookId != null) {
+      map['target_book_id'] = Variable<String>(targetBookId);
+    }
+    map['plugin_id'] = Variable<String>(pluginId);
+    map['item_id'] = Variable<String>(itemId);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || author != null) {
+      map['author'] = Variable<String>(author);
+    }
+    {
+      map['state'] = Variable<String>(
+        $DownloadsTable.$converterstate.toSql(state),
+      );
+    }
+    if (!nullToAbsent || stateReason != null) {
+      map['state_reason'] = Variable<String>(stateReason);
+    }
+    if (!nullToAbsent || attentionFix != null) {
+      map['attention_fix'] = Variable<String>(attentionFix);
+    }
+    map['queue_order'] = Variable<int>(queueOrder);
+    map['cellular_once'] = Variable<bool>(cellularOnce);
+    if (!nullToAbsent || encryptionScheme != null) {
+      map['encryption_scheme'] = Variable<String>(encryptionScheme);
+    }
+    if (!nullToAbsent || metadataJson != null) {
+      map['metadata_json'] = Variable<String>(metadataJson);
+    }
+    map['enqueued_at'] = Variable<int>(enqueuedAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || finishedAt != null) {
+      map['finished_at'] = Variable<int>(finishedAt);
+    }
+    return map;
+  }
+
+  DownloadsCompanion toCompanion(bool nullToAbsent) {
+    return DownloadsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      bookId: Value(bookId),
+      targetBookId: targetBookId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetBookId),
+      pluginId: Value(pluginId),
+      itemId: Value(itemId),
+      title: Value(title),
+      author: author == null && nullToAbsent
+          ? const Value.absent()
+          : Value(author),
+      state: Value(state),
+      stateReason: stateReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stateReason),
+      attentionFix: attentionFix == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attentionFix),
+      queueOrder: Value(queueOrder),
+      cellularOnce: Value(cellularOnce),
+      encryptionScheme: encryptionScheme == null && nullToAbsent
+          ? const Value.absent()
+          : Value(encryptionScheme),
+      metadataJson: metadataJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(metadataJson),
+      enqueuedAt: Value(enqueuedAt),
+      updatedAt: Value(updatedAt),
+      finishedAt: finishedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(finishedAt),
+    );
+  }
+
+  factory DownloadRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DownloadRow(
+      id: serializer.fromJson<String>(json['id']),
+      kind: $DownloadsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      bookId: serializer.fromJson<String>(json['bookId']),
+      targetBookId: serializer.fromJson<String?>(json['targetBookId']),
+      pluginId: serializer.fromJson<String>(json['pluginId']),
+      itemId: serializer.fromJson<String>(json['itemId']),
+      title: serializer.fromJson<String>(json['title']),
+      author: serializer.fromJson<String?>(json['author']),
+      state: $DownloadsTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
+      stateReason: serializer.fromJson<String?>(json['stateReason']),
+      attentionFix: serializer.fromJson<String?>(json['attentionFix']),
+      queueOrder: serializer.fromJson<int>(json['queueOrder']),
+      cellularOnce: serializer.fromJson<bool>(json['cellularOnce']),
+      encryptionScheme: serializer.fromJson<String?>(json['encryptionScheme']),
+      metadataJson: serializer.fromJson<String?>(json['metadataJson']),
+      enqueuedAt: serializer.fromJson<int>(json['enqueuedAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      finishedAt: serializer.fromJson<int?>(json['finishedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(
+        $DownloadsTable.$converterkind.toJson(kind),
+      ),
+      'bookId': serializer.toJson<String>(bookId),
+      'targetBookId': serializer.toJson<String?>(targetBookId),
+      'pluginId': serializer.toJson<String>(pluginId),
+      'itemId': serializer.toJson<String>(itemId),
+      'title': serializer.toJson<String>(title),
+      'author': serializer.toJson<String?>(author),
+      'state': serializer.toJson<String>(
+        $DownloadsTable.$converterstate.toJson(state),
+      ),
+      'stateReason': serializer.toJson<String?>(stateReason),
+      'attentionFix': serializer.toJson<String?>(attentionFix),
+      'queueOrder': serializer.toJson<int>(queueOrder),
+      'cellularOnce': serializer.toJson<bool>(cellularOnce),
+      'encryptionScheme': serializer.toJson<String?>(encryptionScheme),
+      'metadataJson': serializer.toJson<String?>(metadataJson),
+      'enqueuedAt': serializer.toJson<int>(enqueuedAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'finishedAt': serializer.toJson<int?>(finishedAt),
+    };
+  }
+
+  DownloadRow copyWith({
+    String? id,
+    DownloadKind? kind,
+    String? bookId,
+    Value<String?> targetBookId = const Value.absent(),
+    String? pluginId,
+    String? itemId,
+    String? title,
+    Value<String?> author = const Value.absent(),
+    DownloadEntryState? state,
+    Value<String?> stateReason = const Value.absent(),
+    Value<String?> attentionFix = const Value.absent(),
+    int? queueOrder,
+    bool? cellularOnce,
+    Value<String?> encryptionScheme = const Value.absent(),
+    Value<String?> metadataJson = const Value.absent(),
+    int? enqueuedAt,
+    int? updatedAt,
+    Value<int?> finishedAt = const Value.absent(),
+  }) => DownloadRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    bookId: bookId ?? this.bookId,
+    targetBookId: targetBookId.present ? targetBookId.value : this.targetBookId,
+    pluginId: pluginId ?? this.pluginId,
+    itemId: itemId ?? this.itemId,
+    title: title ?? this.title,
+    author: author.present ? author.value : this.author,
+    state: state ?? this.state,
+    stateReason: stateReason.present ? stateReason.value : this.stateReason,
+    attentionFix: attentionFix.present ? attentionFix.value : this.attentionFix,
+    queueOrder: queueOrder ?? this.queueOrder,
+    cellularOnce: cellularOnce ?? this.cellularOnce,
+    encryptionScheme: encryptionScheme.present
+        ? encryptionScheme.value
+        : this.encryptionScheme,
+    metadataJson: metadataJson.present ? metadataJson.value : this.metadataJson,
+    enqueuedAt: enqueuedAt ?? this.enqueuedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+  );
+  DownloadRow copyWithCompanion(DownloadsCompanion data) {
+    return DownloadRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      targetBookId: data.targetBookId.present
+          ? data.targetBookId.value
+          : this.targetBookId,
+      pluginId: data.pluginId.present ? data.pluginId.value : this.pluginId,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      title: data.title.present ? data.title.value : this.title,
+      author: data.author.present ? data.author.value : this.author,
+      state: data.state.present ? data.state.value : this.state,
+      stateReason: data.stateReason.present
+          ? data.stateReason.value
+          : this.stateReason,
+      attentionFix: data.attentionFix.present
+          ? data.attentionFix.value
+          : this.attentionFix,
+      queueOrder: data.queueOrder.present
+          ? data.queueOrder.value
+          : this.queueOrder,
+      cellularOnce: data.cellularOnce.present
+          ? data.cellularOnce.value
+          : this.cellularOnce,
+      encryptionScheme: data.encryptionScheme.present
+          ? data.encryptionScheme.value
+          : this.encryptionScheme,
+      metadataJson: data.metadataJson.present
+          ? data.metadataJson.value
+          : this.metadataJson,
+      enqueuedAt: data.enqueuedAt.present
+          ? data.enqueuedAt.value
+          : this.enqueuedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      finishedAt: data.finishedAt.present
+          ? data.finishedAt.value
+          : this.finishedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('bookId: $bookId, ')
+          ..write('targetBookId: $targetBookId, ')
+          ..write('pluginId: $pluginId, ')
+          ..write('itemId: $itemId, ')
+          ..write('title: $title, ')
+          ..write('author: $author, ')
+          ..write('state: $state, ')
+          ..write('stateReason: $stateReason, ')
+          ..write('attentionFix: $attentionFix, ')
+          ..write('queueOrder: $queueOrder, ')
+          ..write('cellularOnce: $cellularOnce, ')
+          ..write('encryptionScheme: $encryptionScheme, ')
+          ..write('metadataJson: $metadataJson, ')
+          ..write('enqueuedAt: $enqueuedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('finishedAt: $finishedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    bookId,
+    targetBookId,
+    pluginId,
+    itemId,
+    title,
+    author,
+    state,
+    stateReason,
+    attentionFix,
+    queueOrder,
+    cellularOnce,
+    encryptionScheme,
+    metadataJson,
+    enqueuedAt,
+    updatedAt,
+    finishedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DownloadRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.bookId == this.bookId &&
+          other.targetBookId == this.targetBookId &&
+          other.pluginId == this.pluginId &&
+          other.itemId == this.itemId &&
+          other.title == this.title &&
+          other.author == this.author &&
+          other.state == this.state &&
+          other.stateReason == this.stateReason &&
+          other.attentionFix == this.attentionFix &&
+          other.queueOrder == this.queueOrder &&
+          other.cellularOnce == this.cellularOnce &&
+          other.encryptionScheme == this.encryptionScheme &&
+          other.metadataJson == this.metadataJson &&
+          other.enqueuedAt == this.enqueuedAt &&
+          other.updatedAt == this.updatedAt &&
+          other.finishedAt == this.finishedAt);
+}
+
+class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
+  final Value<String> id;
+  final Value<DownloadKind> kind;
+  final Value<String> bookId;
+  final Value<String?> targetBookId;
+  final Value<String> pluginId;
+  final Value<String> itemId;
+  final Value<String> title;
+  final Value<String?> author;
+  final Value<DownloadEntryState> state;
+  final Value<String?> stateReason;
+  final Value<String?> attentionFix;
+  final Value<int> queueOrder;
+  final Value<bool> cellularOnce;
+  final Value<String?> encryptionScheme;
+  final Value<String?> metadataJson;
+  final Value<int> enqueuedAt;
+  final Value<int> updatedAt;
+  final Value<int?> finishedAt;
+  final Value<int> rowid;
+  const DownloadsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.targetBookId = const Value.absent(),
+    this.pluginId = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.author = const Value.absent(),
+    this.state = const Value.absent(),
+    this.stateReason = const Value.absent(),
+    this.attentionFix = const Value.absent(),
+    this.queueOrder = const Value.absent(),
+    this.cellularOnce = const Value.absent(),
+    this.encryptionScheme = const Value.absent(),
+    this.metadataJson = const Value.absent(),
+    this.enqueuedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DownloadsCompanion.insert({
+    required String id,
+    required DownloadKind kind,
+    required String bookId,
+    this.targetBookId = const Value.absent(),
+    required String pluginId,
+    required String itemId,
+    required String title,
+    this.author = const Value.absent(),
+    required DownloadEntryState state,
+    this.stateReason = const Value.absent(),
+    this.attentionFix = const Value.absent(),
+    required int queueOrder,
+    this.cellularOnce = const Value.absent(),
+    this.encryptionScheme = const Value.absent(),
+    this.metadataJson = const Value.absent(),
+    required int enqueuedAt,
+    required int updatedAt,
+    this.finishedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       bookId = Value(bookId),
+       pluginId = Value(pluginId),
+       itemId = Value(itemId),
+       title = Value(title),
+       state = Value(state),
+       queueOrder = Value(queueOrder),
+       enqueuedAt = Value(enqueuedAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<DownloadRow> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? bookId,
+    Expression<String>? targetBookId,
+    Expression<String>? pluginId,
+    Expression<String>? itemId,
+    Expression<String>? title,
+    Expression<String>? author,
+    Expression<String>? state,
+    Expression<String>? stateReason,
+    Expression<String>? attentionFix,
+    Expression<int>? queueOrder,
+    Expression<bool>? cellularOnce,
+    Expression<String>? encryptionScheme,
+    Expression<String>? metadataJson,
+    Expression<int>? enqueuedAt,
+    Expression<int>? updatedAt,
+    Expression<int>? finishedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (bookId != null) 'book_id': bookId,
+      if (targetBookId != null) 'target_book_id': targetBookId,
+      if (pluginId != null) 'plugin_id': pluginId,
+      if (itemId != null) 'item_id': itemId,
+      if (title != null) 'title': title,
+      if (author != null) 'author': author,
+      if (state != null) 'state': state,
+      if (stateReason != null) 'state_reason': stateReason,
+      if (attentionFix != null) 'attention_fix': attentionFix,
+      if (queueOrder != null) 'queue_order': queueOrder,
+      if (cellularOnce != null) 'cellular_once': cellularOnce,
+      if (encryptionScheme != null) 'encryption_scheme': encryptionScheme,
+      if (metadataJson != null) 'metadata_json': metadataJson,
+      if (enqueuedAt != null) 'enqueued_at': enqueuedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (finishedAt != null) 'finished_at': finishedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DownloadsCompanion copyWith({
+    Value<String>? id,
+    Value<DownloadKind>? kind,
+    Value<String>? bookId,
+    Value<String?>? targetBookId,
+    Value<String>? pluginId,
+    Value<String>? itemId,
+    Value<String>? title,
+    Value<String?>? author,
+    Value<DownloadEntryState>? state,
+    Value<String?>? stateReason,
+    Value<String?>? attentionFix,
+    Value<int>? queueOrder,
+    Value<bool>? cellularOnce,
+    Value<String?>? encryptionScheme,
+    Value<String?>? metadataJson,
+    Value<int>? enqueuedAt,
+    Value<int>? updatedAt,
+    Value<int?>? finishedAt,
+    Value<int>? rowid,
+  }) {
+    return DownloadsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      bookId: bookId ?? this.bookId,
+      targetBookId: targetBookId ?? this.targetBookId,
+      pluginId: pluginId ?? this.pluginId,
+      itemId: itemId ?? this.itemId,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      state: state ?? this.state,
+      stateReason: stateReason ?? this.stateReason,
+      attentionFix: attentionFix ?? this.attentionFix,
+      queueOrder: queueOrder ?? this.queueOrder,
+      cellularOnce: cellularOnce ?? this.cellularOnce,
+      encryptionScheme: encryptionScheme ?? this.encryptionScheme,
+      metadataJson: metadataJson ?? this.metadataJson,
+      enqueuedAt: enqueuedAt ?? this.enqueuedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      finishedAt: finishedAt ?? this.finishedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $DownloadsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (targetBookId.present) {
+      map['target_book_id'] = Variable<String>(targetBookId.value);
+    }
+    if (pluginId.present) {
+      map['plugin_id'] = Variable<String>(pluginId.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<String>(itemId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (author.present) {
+      map['author'] = Variable<String>(author.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $DownloadsTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (stateReason.present) {
+      map['state_reason'] = Variable<String>(stateReason.value);
+    }
+    if (attentionFix.present) {
+      map['attention_fix'] = Variable<String>(attentionFix.value);
+    }
+    if (queueOrder.present) {
+      map['queue_order'] = Variable<int>(queueOrder.value);
+    }
+    if (cellularOnce.present) {
+      map['cellular_once'] = Variable<bool>(cellularOnce.value);
+    }
+    if (encryptionScheme.present) {
+      map['encryption_scheme'] = Variable<String>(encryptionScheme.value);
+    }
+    if (metadataJson.present) {
+      map['metadata_json'] = Variable<String>(metadataJson.value);
+    }
+    if (enqueuedAt.present) {
+      map['enqueued_at'] = Variable<int>(enqueuedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (finishedAt.present) {
+      map['finished_at'] = Variable<int>(finishedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('bookId: $bookId, ')
+          ..write('targetBookId: $targetBookId, ')
+          ..write('pluginId: $pluginId, ')
+          ..write('itemId: $itemId, ')
+          ..write('title: $title, ')
+          ..write('author: $author, ')
+          ..write('state: $state, ')
+          ..write('stateReason: $stateReason, ')
+          ..write('attentionFix: $attentionFix, ')
+          ..write('queueOrder: $queueOrder, ')
+          ..write('cellularOnce: $cellularOnce, ')
+          ..write('encryptionScheme: $encryptionScheme, ')
+          ..write('metadataJson: $metadataJson, ')
+          ..write('enqueuedAt: $enqueuedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DownloadFilesTable extends DownloadFiles
+    with TableInfo<$DownloadFilesTable, DownloadFileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DownloadFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES downloads (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _ordinalMeta = const VerificationMeta(
+    'ordinal',
+  );
+  @override
+  late final GeneratedColumn<int> ordinal = GeneratedColumn<int>(
+    'ordinal',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"ordinal" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DownloadFileState, String> state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DownloadFileState>($DownloadFilesTable.$converterstate);
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"size_bytes" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
+    'mimeType',
+  );
+  @override
+  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
+    'mime_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bytesDoneMeta = const VerificationMeta(
+    'bytesDone',
+  );
+  @override
+  late final GeneratedColumn<int> bytesDone = GeneratedColumn<int>(
+    'bytes_done',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"bytes_done" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _etagMeta = const VerificationMeta('etag');
+  @override
+  late final GeneratedColumn<String> etag = GeneratedColumn<String>(
+    'etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastModifiedMeta = const VerificationMeta(
+    'lastModified',
+  );
+  @override
+  late final GeneratedColumn<String> lastModified = GeneratedColumn<String>(
+    'last_modified',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _errorCodeMeta = const VerificationMeta(
+    'errorCode',
+  );
+  @override
+  late final GeneratedColumn<String> errorCode = GeneratedColumn<String>(
+    'error_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    entryId,
+    ordinal,
+    state,
+    sizeBytes,
+    sha256,
+    mimeType,
+    bytesDone,
+    etag,
+    lastModified,
+    attempts,
+    errorCode,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'download_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DownloadFileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('ordinal')) {
+      context.handle(
+        _ordinalMeta,
+        ordinal.isAcceptableOrUnknown(data['ordinal']!, _ordinalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ordinalMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mimeTypeMeta);
+    }
+    if (data.containsKey('bytes_done')) {
+      context.handle(
+        _bytesDoneMeta,
+        bytesDone.isAcceptableOrUnknown(data['bytes_done']!, _bytesDoneMeta),
+      );
+    }
+    if (data.containsKey('etag')) {
+      context.handle(
+        _etagMeta,
+        etag.isAcceptableOrUnknown(data['etag']!, _etagMeta),
+      );
+    }
+    if (data.containsKey('last_modified')) {
+      context.handle(
+        _lastModifiedMeta,
+        lastModified.isAcceptableOrUnknown(
+          data['last_modified']!,
+          _lastModifiedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('error_code')) {
+      context.handle(
+        _errorCodeMeta,
+        errorCode.isAcceptableOrUnknown(data['error_code']!, _errorCodeMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entryId, ordinal};
+  @override
+  DownloadFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DownloadFileRow(
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      ordinal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ordinal'],
+      )!,
+      state: $DownloadFilesTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      ),
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      )!,
+      bytesDone: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bytes_done'],
+      )!,
+      etag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}etag'],
+      ),
+      lastModified: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_modified'],
+      ),
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      errorCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error_code'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DownloadFilesTable createAlias(String alias) {
+    return $DownloadFilesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<DownloadFileState, String, String> $converterstate =
+      const EnumNameConverter<DownloadFileState>(DownloadFileState.values);
+}
+
+class DownloadFileRow extends DataClass implements Insertable<DownloadFileRow> {
+  /// The owning entry.
+  final String entryId;
+
+  /// Position among the entry's files, from 0 (play and hand-off order).
+  final int ordinal;
+
+  /// The file state.
+  final DownloadFileState state;
+
+  /// Expected size of the transferred bytes (ciphertext when encrypted).
+  final int sizeBytes;
+
+  /// Expected SHA-256 of the transferred bytes, lower-case hex; null when the
+  /// descriptor has none.
+  final String? sha256;
+
+  /// The descriptor's MIME type.
+  final String mimeType;
+
+  /// Bytes written to the part file at the last flush. Advisory: the part
+  /// file's length on disk is the truth (design D9).
+  final int bytesDone;
+
+  /// `ETag` of the last response, sent back as `If-Range`.
+  final String? etag;
+
+  /// `Last-Modified` of the last response, the `If-Range` fallback.
+  final String? lastModified;
+
+  /// Transfer or verification attempts so far.
+  final int attempts;
+
+  /// Stable code of the last failure, without secrets.
+  final String? errorCode;
+
+  /// When the file last changed, epoch milliseconds (UTC).
+  final int updatedAt;
+  const DownloadFileRow({
+    required this.entryId,
+    required this.ordinal,
+    required this.state,
+    required this.sizeBytes,
+    this.sha256,
+    required this.mimeType,
+    required this.bytesDone,
+    this.etag,
+    this.lastModified,
+    required this.attempts,
+    this.errorCode,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entry_id'] = Variable<String>(entryId);
+    map['ordinal'] = Variable<int>(ordinal);
+    {
+      map['state'] = Variable<String>(
+        $DownloadFilesTable.$converterstate.toSql(state),
+      );
+    }
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    if (!nullToAbsent || sha256 != null) {
+      map['sha256'] = Variable<String>(sha256);
+    }
+    map['mime_type'] = Variable<String>(mimeType);
+    map['bytes_done'] = Variable<int>(bytesDone);
+    if (!nullToAbsent || etag != null) {
+      map['etag'] = Variable<String>(etag);
+    }
+    if (!nullToAbsent || lastModified != null) {
+      map['last_modified'] = Variable<String>(lastModified);
+    }
+    map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || errorCode != null) {
+      map['error_code'] = Variable<String>(errorCode);
+    }
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  DownloadFilesCompanion toCompanion(bool nullToAbsent) {
+    return DownloadFilesCompanion(
+      entryId: Value(entryId),
+      ordinal: Value(ordinal),
+      state: Value(state),
+      sizeBytes: Value(sizeBytes),
+      sha256: sha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sha256),
+      mimeType: Value(mimeType),
+      bytesDone: Value(bytesDone),
+      etag: etag == null && nullToAbsent ? const Value.absent() : Value(etag),
+      lastModified: lastModified == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastModified),
+      attempts: Value(attempts),
+      errorCode: errorCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(errorCode),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DownloadFileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DownloadFileRow(
+      entryId: serializer.fromJson<String>(json['entryId']),
+      ordinal: serializer.fromJson<int>(json['ordinal']),
+      state: $DownloadFilesTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      sha256: serializer.fromJson<String?>(json['sha256']),
+      mimeType: serializer.fromJson<String>(json['mimeType']),
+      bytesDone: serializer.fromJson<int>(json['bytesDone']),
+      etag: serializer.fromJson<String?>(json['etag']),
+      lastModified: serializer.fromJson<String?>(json['lastModified']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      errorCode: serializer.fromJson<String?>(json['errorCode']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entryId': serializer.toJson<String>(entryId),
+      'ordinal': serializer.toJson<int>(ordinal),
+      'state': serializer.toJson<String>(
+        $DownloadFilesTable.$converterstate.toJson(state),
+      ),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'sha256': serializer.toJson<String?>(sha256),
+      'mimeType': serializer.toJson<String>(mimeType),
+      'bytesDone': serializer.toJson<int>(bytesDone),
+      'etag': serializer.toJson<String?>(etag),
+      'lastModified': serializer.toJson<String?>(lastModified),
+      'attempts': serializer.toJson<int>(attempts),
+      'errorCode': serializer.toJson<String?>(errorCode),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  DownloadFileRow copyWith({
+    String? entryId,
+    int? ordinal,
+    DownloadFileState? state,
+    int? sizeBytes,
+    Value<String?> sha256 = const Value.absent(),
+    String? mimeType,
+    int? bytesDone,
+    Value<String?> etag = const Value.absent(),
+    Value<String?> lastModified = const Value.absent(),
+    int? attempts,
+    Value<String?> errorCode = const Value.absent(),
+    int? updatedAt,
+  }) => DownloadFileRow(
+    entryId: entryId ?? this.entryId,
+    ordinal: ordinal ?? this.ordinal,
+    state: state ?? this.state,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    sha256: sha256.present ? sha256.value : this.sha256,
+    mimeType: mimeType ?? this.mimeType,
+    bytesDone: bytesDone ?? this.bytesDone,
+    etag: etag.present ? etag.value : this.etag,
+    lastModified: lastModified.present ? lastModified.value : this.lastModified,
+    attempts: attempts ?? this.attempts,
+    errorCode: errorCode.present ? errorCode.value : this.errorCode,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  DownloadFileRow copyWithCompanion(DownloadFilesCompanion data) {
+    return DownloadFileRow(
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      ordinal: data.ordinal.present ? data.ordinal.value : this.ordinal,
+      state: data.state.present ? data.state.value : this.state,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      bytesDone: data.bytesDone.present ? data.bytesDone.value : this.bytesDone,
+      etag: data.etag.present ? data.etag.value : this.etag,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      errorCode: data.errorCode.present ? data.errorCode.value : this.errorCode,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadFileRow(')
+          ..write('entryId: $entryId, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('state: $state, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('sha256: $sha256, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('bytesDone: $bytesDone, ')
+          ..write('etag: $etag, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('attempts: $attempts, ')
+          ..write('errorCode: $errorCode, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    entryId,
+    ordinal,
+    state,
+    sizeBytes,
+    sha256,
+    mimeType,
+    bytesDone,
+    etag,
+    lastModified,
+    attempts,
+    errorCode,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DownloadFileRow &&
+          other.entryId == this.entryId &&
+          other.ordinal == this.ordinal &&
+          other.state == this.state &&
+          other.sizeBytes == this.sizeBytes &&
+          other.sha256 == this.sha256 &&
+          other.mimeType == this.mimeType &&
+          other.bytesDone == this.bytesDone &&
+          other.etag == this.etag &&
+          other.lastModified == this.lastModified &&
+          other.attempts == this.attempts &&
+          other.errorCode == this.errorCode &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DownloadFilesCompanion extends UpdateCompanion<DownloadFileRow> {
+  final Value<String> entryId;
+  final Value<int> ordinal;
+  final Value<DownloadFileState> state;
+  final Value<int> sizeBytes;
+  final Value<String?> sha256;
+  final Value<String> mimeType;
+  final Value<int> bytesDone;
+  final Value<String?> etag;
+  final Value<String?> lastModified;
+  final Value<int> attempts;
+  final Value<String?> errorCode;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const DownloadFilesCompanion({
+    this.entryId = const Value.absent(),
+    this.ordinal = const Value.absent(),
+    this.state = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.bytesDone = const Value.absent(),
+    this.etag = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.errorCode = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DownloadFilesCompanion.insert({
+    required String entryId,
+    required int ordinal,
+    required DownloadFileState state,
+    required int sizeBytes,
+    this.sha256 = const Value.absent(),
+    required String mimeType,
+    this.bytesDone = const Value.absent(),
+    this.etag = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.errorCode = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : entryId = Value(entryId),
+       ordinal = Value(ordinal),
+       state = Value(state),
+       sizeBytes = Value(sizeBytes),
+       mimeType = Value(mimeType),
+       updatedAt = Value(updatedAt);
+  static Insertable<DownloadFileRow> custom({
+    Expression<String>? entryId,
+    Expression<int>? ordinal,
+    Expression<String>? state,
+    Expression<int>? sizeBytes,
+    Expression<String>? sha256,
+    Expression<String>? mimeType,
+    Expression<int>? bytesDone,
+    Expression<String>? etag,
+    Expression<String>? lastModified,
+    Expression<int>? attempts,
+    Expression<String>? errorCode,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entryId != null) 'entry_id': entryId,
+      if (ordinal != null) 'ordinal': ordinal,
+      if (state != null) 'state': state,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (sha256 != null) 'sha256': sha256,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (bytesDone != null) 'bytes_done': bytesDone,
+      if (etag != null) 'etag': etag,
+      if (lastModified != null) 'last_modified': lastModified,
+      if (attempts != null) 'attempts': attempts,
+      if (errorCode != null) 'error_code': errorCode,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DownloadFilesCompanion copyWith({
+    Value<String>? entryId,
+    Value<int>? ordinal,
+    Value<DownloadFileState>? state,
+    Value<int>? sizeBytes,
+    Value<String?>? sha256,
+    Value<String>? mimeType,
+    Value<int>? bytesDone,
+    Value<String?>? etag,
+    Value<String?>? lastModified,
+    Value<int>? attempts,
+    Value<String?>? errorCode,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DownloadFilesCompanion(
+      entryId: entryId ?? this.entryId,
+      ordinal: ordinal ?? this.ordinal,
+      state: state ?? this.state,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      sha256: sha256 ?? this.sha256,
+      mimeType: mimeType ?? this.mimeType,
+      bytesDone: bytesDone ?? this.bytesDone,
+      etag: etag ?? this.etag,
+      lastModified: lastModified ?? this.lastModified,
+      attempts: attempts ?? this.attempts,
+      errorCode: errorCode ?? this.errorCode,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (ordinal.present) {
+      map['ordinal'] = Variable<int>(ordinal.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $DownloadFilesTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (bytesDone.present) {
+      map['bytes_done'] = Variable<int>(bytesDone.value);
+    }
+    if (etag.present) {
+      map['etag'] = Variable<String>(etag.value);
+    }
+    if (lastModified.present) {
+      map['last_modified'] = Variable<String>(lastModified.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (errorCode.present) {
+      map['error_code'] = Variable<String>(errorCode.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadFilesCompanion(')
+          ..write('entryId: $entryId, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('state: $state, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('sha256: $sha256, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('bytesDone: $bytesDone, ')
+          ..write('etag: $etag, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('attempts: $attempts, ')
+          ..write('errorCode: $errorCode, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -6107,6 +7936,8 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $TextCorrectionPointsTable textCorrectionPoints =
       $TextCorrectionPointsTable(this);
   late final $RecentSearchesTable recentSearches = $RecentSearchesTable(this);
+  late final $DownloadsTable downloads = $DownloadsTable(this);
+  late final $DownloadFilesTable downloadFiles = $DownloadFilesTable(this);
   late final Index itemsParentOrder = Index(
     'items_parent_order',
     'CREATE INDEX items_parent_order ON items (parent_id, sort_order)',
@@ -6151,6 +7982,14 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     'recent_searches_last_used',
     'CREATE INDEX recent_searches_last_used ON recent_searches (last_used)',
   );
+  late final Index downloadsQueueOrder = Index(
+    'downloads_queue_order',
+    'CREATE INDEX downloads_queue_order ON downloads (queue_order)',
+  );
+  late final Index downloadsPluginItem = Index(
+    'downloads_plugin_item',
+    'CREATE INDEX downloads_plugin_item ON downloads (plugin_id, item_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6168,6 +8007,8 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     textReadingPositions,
     textCorrectionPoints,
     recentSearches,
+    downloads,
+    downloadFiles,
     itemsParentOrder,
     itemsTitleNormalized,
     itemsContentHash,
@@ -6179,6 +8020,8 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     acquisitionAttemptsPluginStarted,
     textCorrectionPointsChapter,
     recentSearchesLastUsed,
+    downloadsQueueOrder,
+    downloadsPluginItem,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -6237,6 +8080,20 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('text_correction_points', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('downloads', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'downloads',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('download_files', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -6438,6 +8295,24 @@ final class $$ItemsTableReferences
     final cache = $_typedResult.readTableOrNull(
       _textCorrectionPointsRefsTable($_db),
     );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$DownloadsTable, List<DownloadRow>>
+  _downloadsRefsTable(_$LibraryDatabase db) => MultiTypedResultKey.fromTable(
+    db.downloads,
+    aliasName: 'items__id__downloads__target_book_id',
+  );
+
+  $$DownloadsTableProcessedTableManager get downloadsRefs {
+    final manager = $$DownloadsTableTableManager(
+      $_db,
+      $_db.downloads,
+    ).filter((f) => f.targetBookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_downloadsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -6703,6 +8578,31 @@ class $$ItemsTableFilterComposer
           }) => $$TextCorrectionPointsTableFilterComposer(
             $db: $db,
             $table: $db.textCorrectionPoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> downloadsRefs(
+    Expression<bool> Function($$DownloadsTableFilterComposer f) f,
+  ) {
+    final $$DownloadsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.downloads,
+      getReferencedColumn: (t) => t.targetBookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DownloadsTableFilterComposer(
+            $db: $db,
+            $table: $db.downloads,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7057,6 +8957,31 @@ class $$ItemsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> downloadsRefs<T extends Object>(
+    Expression<T> Function($$DownloadsTableAnnotationComposer a) f,
+  ) {
+    final $$DownloadsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.downloads,
+      getReferencedColumn: (t) => t.targetBookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DownloadsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.downloads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ItemsTableTableManager
@@ -7081,6 +9006,7 @@ class $$ItemsTableTableManager
             bool textChapterMatchesRefs,
             bool textReadingPositionsRefs,
             bool textCorrectionPointsRefs,
+            bool downloadsRefs,
           })
         > {
   $$ItemsTableTableManager(_$LibraryDatabase db, $ItemsTable table)
@@ -7176,6 +9102,7 @@ class $$ItemsTableTableManager
                 textChapterMatchesRefs = false,
                 textReadingPositionsRefs = false,
                 textCorrectionPointsRefs = false,
+                downloadsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -7187,6 +9114,7 @@ class $$ItemsTableTableManager
                     if (textChapterMatchesRefs) db.textChapterMatches,
                     if (textReadingPositionsRefs) db.textReadingPositions,
                     if (textCorrectionPointsRefs) db.textCorrectionPoints,
+                    if (downloadsRefs) db.downloads,
                   ],
                   addJoins:
                       <
@@ -7360,6 +9288,26 @@ class $$ItemsTableTableManager
                           referencedColumn: 'book_id',
                           typedResults: items,
                         ),
+                      if (downloadsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          DownloadRow,
+                          $DownloadsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._downloadsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).downloadsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'target_book_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7389,6 +9337,7 @@ typedef $$ItemsTableProcessedTableManager =
         bool textChapterMatchesRefs,
         bool textReadingPositionsRefs,
         bool textCorrectionPointsRefs,
+        bool downloadsRefs,
       })
     >;
 typedef $$BookPartsTableCreateCompanionBuilder = BookPartsCompanion Function({
@@ -10946,6 +12895,1139 @@ typedef $$RecentSearchesTableProcessedTableManager =
       RecentSearchRow,
       PrefetchHooks Function()
     >;
+typedef $$DownloadsTableCreateCompanionBuilder = DownloadsCompanion Function({
+  required String id,
+  required DownloadKind kind,
+  required String bookId,
+  Value<String?> targetBookId,
+  required String pluginId,
+  required String itemId,
+  required String title,
+  Value<String?> author,
+  required DownloadEntryState state,
+  Value<String?> stateReason,
+  Value<String?> attentionFix,
+  required int queueOrder,
+  Value<bool> cellularOnce,
+  Value<String?> encryptionScheme,
+  Value<String?> metadataJson,
+  required int enqueuedAt,
+  required int updatedAt,
+  Value<int?> finishedAt,
+  Value<int> rowid,
+});
+typedef $$DownloadsTableUpdateCompanionBuilder = DownloadsCompanion Function({
+  Value<String> id,
+  Value<DownloadKind> kind,
+  Value<String> bookId,
+  Value<String?> targetBookId,
+  Value<String> pluginId,
+  Value<String> itemId,
+  Value<String> title,
+  Value<String?> author,
+  Value<DownloadEntryState> state,
+  Value<String?> stateReason,
+  Value<String?> attentionFix,
+  Value<int> queueOrder,
+  Value<bool> cellularOnce,
+  Value<String?> encryptionScheme,
+  Value<String?> metadataJson,
+  Value<int> enqueuedAt,
+  Value<int> updatedAt,
+  Value<int?> finishedAt,
+  Value<int> rowid,
+});
+
+final class $$DownloadsTableReferences
+    extends BaseReferences<_$LibraryDatabase, $DownloadsTable, DownloadRow> {
+  $$DownloadsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ItemsTable _targetBookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('downloads__target_book_id__items__id');
+
+  $$ItemsTableProcessedTableManager? get targetBookId {
+    final $_column = $_itemColumn<String>('target_book_id');
+    if ($_column == null) return null;
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_targetBookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$DownloadFilesTable, List<DownloadFileRow>>
+  _downloadFilesRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.downloadFiles,
+        aliasName: 'downloads__id__download_files__entry_id',
+      );
+
+  $$DownloadFilesTableProcessedTableManager get downloadFilesRefs {
+    final manager = $$DownloadFilesTableTableManager(
+      $_db,
+      $_db.downloadFiles,
+    ).filter((f) => f.entryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_downloadFilesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$DownloadsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $DownloadsTable> {
+  $$DownloadsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DownloadKind, DownloadKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DownloadEntryState, DownloadEntryState, String>
+  get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get stateReason => $composableBuilder(
+    column: $table.stateReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attentionFix => $composableBuilder(
+    column: $table.attentionFix,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get queueOrder => $composableBuilder(
+    column: $table.queueOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get cellularOnce => $composableBuilder(
+    column: $table.cellularOnce,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get encryptionScheme => $composableBuilder(
+    column: $table.encryptionScheme,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metadataJson => $composableBuilder(
+    column: $table.metadataJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get enqueuedAt => $composableBuilder(
+    column: $table.enqueuedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get targetBookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetBookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> downloadFilesRefs(
+    Expression<bool> Function($$DownloadFilesTableFilterComposer f) f,
+  ) {
+    final $$DownloadFilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.downloadFiles,
+      getReferencedColumn: (t) => t.entryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DownloadFilesTableFilterComposer(
+            $db: $db,
+            $table: $db.downloadFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$DownloadsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $DownloadsTable> {
+  $$DownloadsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stateReason => $composableBuilder(
+    column: $table.stateReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attentionFix => $composableBuilder(
+    column: $table.attentionFix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get queueOrder => $composableBuilder(
+    column: $table.queueOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get cellularOnce => $composableBuilder(
+    column: $table.cellularOnce,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get encryptionScheme => $composableBuilder(
+    column: $table.encryptionScheme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metadataJson => $composableBuilder(
+    column: $table.metadataJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get enqueuedAt => $composableBuilder(
+    column: $table.enqueuedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get targetBookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetBookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DownloadsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $DownloadsTable> {
+  $$DownloadsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DownloadKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get bookId =>
+      $composableBuilder(column: $table.bookId, builder: (column) => column);
+
+  GeneratedColumn<String> get pluginId =>
+      $composableBuilder(column: $table.pluginId, builder: (column) => column);
+
+  GeneratedColumn<String> get itemId =>
+      $composableBuilder(column: $table.itemId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get author =>
+      $composableBuilder(column: $table.author, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DownloadEntryState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get stateReason => $composableBuilder(
+    column: $table.stateReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get attentionFix => $composableBuilder(
+    column: $table.attentionFix,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get queueOrder => $composableBuilder(
+    column: $table.queueOrder,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get cellularOnce => $composableBuilder(
+    column: $table.cellularOnce,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get encryptionScheme => $composableBuilder(
+    column: $table.encryptionScheme,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get metadataJson => $composableBuilder(
+    column: $table.metadataJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get enqueuedAt => $composableBuilder(
+    column: $table.enqueuedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => column,
+  );
+
+  $$ItemsTableAnnotationComposer get targetBookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetBookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> downloadFilesRefs<T extends Object>(
+    Expression<T> Function($$DownloadFilesTableAnnotationComposer a) f,
+  ) {
+    final $$DownloadFilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.downloadFiles,
+      getReferencedColumn: (t) => t.entryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DownloadFilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.downloadFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$DownloadsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $DownloadsTable,
+          DownloadRow,
+          $$DownloadsTableFilterComposer,
+          $$DownloadsTableOrderingComposer,
+          $$DownloadsTableAnnotationComposer,
+          $$DownloadsTableCreateCompanionBuilder,
+          $$DownloadsTableUpdateCompanionBuilder,
+          (DownloadRow, $$DownloadsTableReferences),
+          DownloadRow,
+          PrefetchHooks Function({bool targetBookId, bool downloadFilesRefs})
+        > {
+  $$DownloadsTableTableManager(_$LibraryDatabase db, $DownloadsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DownloadsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DownloadsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DownloadsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DownloadKind> kind = const Value.absent(),
+                Value<String> bookId = const Value.absent(),
+                Value<String?> targetBookId = const Value.absent(),
+                Value<String> pluginId = const Value.absent(),
+                Value<String> itemId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> author = const Value.absent(),
+                Value<DownloadEntryState> state = const Value.absent(),
+                Value<String?> stateReason = const Value.absent(),
+                Value<String?> attentionFix = const Value.absent(),
+                Value<int> queueOrder = const Value.absent(),
+                Value<bool> cellularOnce = const Value.absent(),
+                Value<String?> encryptionScheme = const Value.absent(),
+                Value<String?> metadataJson = const Value.absent(),
+                Value<int> enqueuedAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> finishedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DownloadsCompanion(
+                id: id,
+                kind: kind,
+                bookId: bookId,
+                targetBookId: targetBookId,
+                pluginId: pluginId,
+                itemId: itemId,
+                title: title,
+                author: author,
+                state: state,
+                stateReason: stateReason,
+                attentionFix: attentionFix,
+                queueOrder: queueOrder,
+                cellularOnce: cellularOnce,
+                encryptionScheme: encryptionScheme,
+                metadataJson: metadataJson,
+                enqueuedAt: enqueuedAt,
+                updatedAt: updatedAt,
+                finishedAt: finishedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DownloadKind kind,
+                required String bookId,
+                Value<String?> targetBookId = const Value.absent(),
+                required String pluginId,
+                required String itemId,
+                required String title,
+                Value<String?> author = const Value.absent(),
+                required DownloadEntryState state,
+                Value<String?> stateReason = const Value.absent(),
+                Value<String?> attentionFix = const Value.absent(),
+                required int queueOrder,
+                Value<bool> cellularOnce = const Value.absent(),
+                Value<String?> encryptionScheme = const Value.absent(),
+                Value<String?> metadataJson = const Value.absent(),
+                required int enqueuedAt,
+                required int updatedAt,
+                Value<int?> finishedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DownloadsCompanion.insert(
+                id: id,
+                kind: kind,
+                bookId: bookId,
+                targetBookId: targetBookId,
+                pluginId: pluginId,
+                itemId: itemId,
+                title: title,
+                author: author,
+                state: state,
+                stateReason: stateReason,
+                attentionFix: attentionFix,
+                queueOrder: queueOrder,
+                cellularOnce: cellularOnce,
+                encryptionScheme: encryptionScheme,
+                metadataJson: metadataJson,
+                enqueuedAt: enqueuedAt,
+                updatedAt: updatedAt,
+                finishedAt: finishedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DownloadsTable, DownloadRow>(table),
+                  $$DownloadsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({targetBookId = false, downloadFilesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (downloadFilesRefs) db.downloadFiles,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (targetBookId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.targetBookId,
+                            referencedTable: $$DownloadsTableReferences
+                                ._targetBookIdTable(db),
+                            referencedColumn: $$DownloadsTableReferences
+                                ._targetBookIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (downloadFilesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DownloadRow,
+                          $DownloadsTable,
+                          DownloadFileRow,
+                          $DownloadFilesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DownloadsTableReferences
+                              ._downloadFilesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DownloadsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).downloadFilesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'entry_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$DownloadsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $DownloadsTable,
+      DownloadRow,
+      $$DownloadsTableFilterComposer,
+      $$DownloadsTableOrderingComposer,
+      $$DownloadsTableAnnotationComposer,
+      $$DownloadsTableCreateCompanionBuilder,
+      $$DownloadsTableUpdateCompanionBuilder,
+      (DownloadRow, $$DownloadsTableReferences),
+      DownloadRow,
+      PrefetchHooks Function({bool targetBookId, bool downloadFilesRefs})
+    >;
+typedef $$DownloadFilesTableCreateCompanionBuilder =
+    DownloadFilesCompanion Function({
+      required String entryId,
+      required int ordinal,
+      required DownloadFileState state,
+      required int sizeBytes,
+      Value<String?> sha256,
+      required String mimeType,
+      Value<int> bytesDone,
+      Value<String?> etag,
+      Value<String?> lastModified,
+      Value<int> attempts,
+      Value<String?> errorCode,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$DownloadFilesTableUpdateCompanionBuilder =
+    DownloadFilesCompanion Function({
+      Value<String> entryId,
+      Value<int> ordinal,
+      Value<DownloadFileState> state,
+      Value<int> sizeBytes,
+      Value<String?> sha256,
+      Value<String> mimeType,
+      Value<int> bytesDone,
+      Value<String?> etag,
+      Value<String?> lastModified,
+      Value<int> attempts,
+      Value<String?> errorCode,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$DownloadFilesTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $DownloadFilesTable,
+          DownloadFileRow
+        > {
+  $$DownloadFilesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DownloadsTable _entryIdTable(_$LibraryDatabase db) =>
+      db.downloads.createAlias('download_files__entry_id__downloads__id');
+
+  $$DownloadsTableProcessedTableManager get entryId {
+    final $_column = $_itemColumn<String>('entry_id')!;
+
+    final manager = $$DownloadsTableTableManager(
+      $_db,
+      $_db.downloads,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_entryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DownloadFilesTableFilterComposer
+    extends Composer<_$LibraryDatabase, $DownloadFilesTable> {
+  $$DownloadFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DownloadFileState, DownloadFileState, String>
+  get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bytesDone => $composableBuilder(
+    column: $table.bytesDone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastModified => $composableBuilder(
+    column: $table.lastModified,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get errorCode => $composableBuilder(
+    column: $table.errorCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DownloadsTableFilterComposer get entryId {
+    final $$DownloadsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.downloads,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DownloadsTableFilterComposer(
+            $db: $db,
+            $table: $db.downloads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DownloadFilesTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $DownloadFilesTable> {
+  $$DownloadFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bytesDone => $composableBuilder(
+    column: $table.bytesDone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastModified => $composableBuilder(
+    column: $table.lastModified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get errorCode => $composableBuilder(
+    column: $table.errorCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DownloadsTableOrderingComposer get entryId {
+    final $$DownloadsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.downloads,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DownloadsTableOrderingComposer(
+            $db: $db,
+            $table: $db.downloads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DownloadFilesTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $DownloadFilesTable> {
+  $$DownloadFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get ordinal =>
+      $composableBuilder(column: $table.ordinal, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DownloadFileState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<int> get bytesDone =>
+      $composableBuilder(column: $table.bytesDone, builder: (column) => column);
+
+  GeneratedColumn<String> get etag =>
+      $composableBuilder(column: $table.etag, builder: (column) => column);
+
+  GeneratedColumn<String> get lastModified => $composableBuilder(
+    column: $table.lastModified,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<String> get errorCode =>
+      $composableBuilder(column: $table.errorCode, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$DownloadsTableAnnotationComposer get entryId {
+    final $$DownloadsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.downloads,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DownloadsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.downloads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DownloadFilesTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $DownloadFilesTable,
+          DownloadFileRow,
+          $$DownloadFilesTableFilterComposer,
+          $$DownloadFilesTableOrderingComposer,
+          $$DownloadFilesTableAnnotationComposer,
+          $$DownloadFilesTableCreateCompanionBuilder,
+          $$DownloadFilesTableUpdateCompanionBuilder,
+          (DownloadFileRow, $$DownloadFilesTableReferences),
+          DownloadFileRow,
+          PrefetchHooks Function({bool entryId})
+        > {
+  $$DownloadFilesTableTableManager(
+    _$LibraryDatabase db,
+    $DownloadFilesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DownloadFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DownloadFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DownloadFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> entryId = const Value.absent(),
+                Value<int> ordinal = const Value.absent(),
+                Value<DownloadFileState> state = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String?> sha256 = const Value.absent(),
+                Value<String> mimeType = const Value.absent(),
+                Value<int> bytesDone = const Value.absent(),
+                Value<String?> etag = const Value.absent(),
+                Value<String?> lastModified = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> errorCode = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DownloadFilesCompanion(
+                entryId: entryId,
+                ordinal: ordinal,
+                state: state,
+                sizeBytes: sizeBytes,
+                sha256: sha256,
+                mimeType: mimeType,
+                bytesDone: bytesDone,
+                etag: etag,
+                lastModified: lastModified,
+                attempts: attempts,
+                errorCode: errorCode,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entryId,
+                required int ordinal,
+                required DownloadFileState state,
+                required int sizeBytes,
+                Value<String?> sha256 = const Value.absent(),
+                required String mimeType,
+                Value<int> bytesDone = const Value.absent(),
+                Value<String?> etag = const Value.absent(),
+                Value<String?> lastModified = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> errorCode = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DownloadFilesCompanion.insert(
+                entryId: entryId,
+                ordinal: ordinal,
+                state: state,
+                sizeBytes: sizeBytes,
+                sha256: sha256,
+                mimeType: mimeType,
+                bytesDone: bytesDone,
+                etag: etag,
+                lastModified: lastModified,
+                attempts: attempts,
+                errorCode: errorCode,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DownloadFilesTable, DownloadFileRow>(table),
+                  $$DownloadFilesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({entryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (entryId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.entryId,
+                        referencedTable: $$DownloadFilesTableReferences
+                            ._entryIdTable(db),
+                        referencedColumn: $$DownloadFilesTableReferences
+                            ._entryIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DownloadFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $DownloadFilesTable,
+      DownloadFileRow,
+      $$DownloadFilesTableFilterComposer,
+      $$DownloadFilesTableOrderingComposer,
+      $$DownloadFilesTableAnnotationComposer,
+      $$DownloadFilesTableCreateCompanionBuilder,
+      $$DownloadFilesTableUpdateCompanionBuilder,
+      (DownloadFileRow, $$DownloadFilesTableReferences),
+      DownloadFileRow,
+      PrefetchHooks Function({bool entryId})
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -10974,4 +14056,8 @@ class $LibraryDatabaseManager {
       $$TextCorrectionPointsTableTableManager(_db, _db.textCorrectionPoints);
   $$RecentSearchesTableTableManager get recentSearches =>
       $$RecentSearchesTableTableManager(_db, _db.recentSearches);
+  $$DownloadsTableTableManager get downloads =>
+      $$DownloadsTableTableManager(_db, _db.downloads);
+  $$DownloadFilesTableTableManager get downloadFiles =>
+      $$DownloadFilesTableTableManager(_db, _db.downloadFiles);
 }

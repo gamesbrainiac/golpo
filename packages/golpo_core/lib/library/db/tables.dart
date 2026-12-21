@@ -460,3 +460,189 @@ class RecentSearches extends Table {
   @override
   Set<Column<Object>> get primaryKey => {foldKey};
 }
+
+/// What a download entry brings in (add-search-and-downloads design D8).
+enum DownloadKind {
+  /// An audiobook; handed to the library at completion.
+  audiobook,
+
+  /// A companion text for an existing book (add-companion-texts).
+  text,
+}
+
+/// Where an entry stands in the queue (design D8). The transitions belong to
+/// the download manager; the store only keeps the value.
+enum DownloadEntryState {
+  /// Added, waiting for a slot.
+  queued,
+
+  /// Held back by a policy (network, storage); `state_reason` says which.
+  waiting,
+
+  /// Transferring or finishing a file.
+  active,
+
+  /// Paused by the user; partial data is kept.
+  paused,
+
+  /// Stopped until the user acts; `state_reason` and `attention_fix` say why.
+  needsAttention,
+
+  /// Handed off to its handler.
+  finished,
+}
+
+/// Where one file stands (design D8).
+enum DownloadFileState {
+  /// Not started.
+  pending,
+
+  /// Bytes are moving.
+  transferring,
+
+  /// All bytes are on disk, not yet checked.
+  downloaded,
+
+  /// Length and SHA-256 are being checked.
+  verifying,
+
+  /// Being decrypted.
+  decrypting,
+
+  /// Verified (and decrypted) in the staging directory.
+  complete,
+
+  /// Failed; `error_code` says why.
+  failed,
+}
+
+/// The persistent download queue (schema v7, add-search-and-downloads design
+/// D8). One row per title. Holds no URL, header, key or token: the manager
+/// asks the plugin for a fresh descriptor on resume (design D10) and keys and
+/// headers live in secure storage (design D9, D12).
+///
+/// [bookId] has no foreign key: for an audiobook the library book does not
+/// exist until hand-off (design D14). [targetBookId] does, so deleting the
+/// book a text was meant for removes the entry (and its files) with it.
+@DataClassName('DownloadRow')
+@TableIndex(name: 'downloads_queue_order', columns: {#queueOrder})
+@TableIndex(name: 'downloads_plugin_item', columns: {#pluginId, #itemId})
+class Downloads extends Table {
+  /// Entry id (UUID); names the entry's part-file directory.
+  TextColumn get id => text()();
+
+  /// `audiobook` or `text`.
+  TextColumn get kind => textEnum<DownloadKind>()();
+
+  /// The book id assigned at enqueue; the library keeps it at hand-off so
+  /// positions and bookmarks made while downloading survive. Unique.
+  TextColumn get bookId => text().unique()();
+
+  /// The existing book a `text` entry is for; null for an `audiobook`.
+  TextColumn get targetBookId =>
+      text().nullable().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// The plugin that supplied the title. Plain text: not a reference.
+  TextColumn get pluginId => text()();
+
+  /// The title's id at the plugin.
+  TextColumn get itemId => text()();
+
+  /// Display title when enqueued.
+  TextColumn get title => text()();
+
+  /// Display author when enqueued.
+  TextColumn get author => text().nullable()();
+
+  /// The entry state.
+  TextColumn get state => textEnum<DownloadEntryState>()();
+
+  /// Why the entry is waiting or needs attention (a stable code).
+  TextColumn get stateReason => text().nullable()();
+
+  /// The fix offered for `needsAttention` (a stable code, for example
+  /// `sign-in`).
+  TextColumn get attentionFix => text().nullable()();
+
+  /// Position in the queue: first in, first out; one above the highest live
+  /// entry at enqueue.
+  IntColumn get queueOrder => integer()();
+
+  /// One-time "Download now on cellular" for this entry.
+  BoolColumn get cellularOnce => boolean().withDefault(const Constant(false))();
+
+  /// The descriptor's content-key scheme name; the key itself is in secure
+  /// storage. Null when the files are not encrypted.
+  TextColumn get encryptionScheme => text().nullable()();
+
+  /// JSON the hand-off needs after a restart (chapters, metadata); never a
+  /// URL, header or key.
+  TextColumn get metadataJson => text().nullable()();
+
+  /// When the entry was enqueued, epoch milliseconds (UTC).
+  IntColumn get enqueuedAt => integer()();
+
+  /// When the entry last changed, epoch milliseconds (UTC).
+  IntColumn get updatedAt => integer()();
+
+  /// When the entry was handed off; null before.
+  IntColumn get finishedAt => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK ("kind" = \'text\' OR "target_book_id" IS NULL)',
+  ];
+}
+
+/// One file of a download entry (schema v7). Deleted with its entry.
+@DataClassName('DownloadFileRow')
+class DownloadFiles extends Table {
+  /// The owning entry.
+  TextColumn get entryId =>
+      text().references(Downloads, #id, onDelete: KeyAction.cascade)();
+
+  /// Position among the entry's files, from 0 (play and hand-off order).
+  IntColumn get ordinal =>
+      integer().check(const CustomExpression<bool>('"ordinal" >= 0'))();
+
+  /// The file state.
+  TextColumn get state => textEnum<DownloadFileState>()();
+
+  /// Expected size of the transferred bytes (ciphertext when encrypted).
+  IntColumn get sizeBytes =>
+      integer().check(const CustomExpression<bool>('"size_bytes" >= 0'))();
+
+  /// Expected SHA-256 of the transferred bytes, lower-case hex; null when the
+  /// descriptor has none.
+  TextColumn get sha256 => text().nullable()();
+
+  /// The descriptor's MIME type.
+  TextColumn get mimeType => text()();
+
+  /// Bytes written to the part file at the last flush. Advisory: the part
+  /// file's length on disk is the truth (design D9).
+  IntColumn get bytesDone => integer()
+      .withDefault(const Constant(0))
+      .check(const CustomExpression<bool>('"bytes_done" >= 0'))();
+
+  /// `ETag` of the last response, sent back as `If-Range`.
+  TextColumn get etag => text().nullable()();
+
+  /// `Last-Modified` of the last response, the `If-Range` fallback.
+  TextColumn get lastModified => text().nullable()();
+
+  /// Transfer or verification attempts so far.
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+
+  /// Stable code of the last failure, without secrets.
+  TextColumn get errorCode => text().nullable()();
+
+  /// When the file last changed, epoch milliseconds (UTC).
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {entryId, ordinal};
+}
