@@ -12,6 +12,7 @@ import 'package:golpo_core/library_import_io.dart'
 import 'package:test/test.dart';
 
 import '../bdd/runner.dart' show findRepoRoot;
+import '../support/companion_link_world.dart';
 import '../support/drm_fixtures.dart';
 import '../support/epub_hostile_corpus.dart';
 import '../support/import_test_file_systems.dart';
@@ -128,6 +129,134 @@ Future<void> _drmEpub(ScenarioContext ctx, String encryptionXml) async {
   }
 }
 
+/// Per-scenario state of the linking steps (TXT-108): the real service over a
+/// temporary storage root, an in-memory library and the fake converter.
+final class _LinkScenario {
+  _LinkScenario(this.w);
+
+  final CompanionLinkWorld w;
+  final books = <String, String>{};
+
+  /// What the last link or unlink ended with.
+  CompanionLinkOutcome? outcome;
+
+  /// The text linked to the book before the step under test.
+  CompanionTextLink? before;
+
+  /// The derived rows of the book before the step under test.
+  BookDataCounts? dataBefore;
+
+  /// The audiobook's rows before the first link or unlink.
+  List<Object?>? facts;
+
+  /// Bytes stored under `Texts/` before the step under test.
+  int? bytesBefore;
+
+  /// Ingests that had reached the worker before the step under test.
+  int? preparesBefore;
+
+  /// An unlinked text a Given put on the device.
+  String? unlinkedTextId;
+
+  /// A link or unlink was done in this scenario.
+  var acted = false;
+
+  /// Gets or makes the book [title]; makes it with the given facts.
+  Future<String> book(
+    String title, {
+    String? author,
+    String? coverPath,
+    int chapters = 0,
+  }) async => books[title] ??= await w.addBook(
+    title,
+    author: author,
+    coverPath: coverPath,
+    chapters: chapters,
+  );
+
+  /// Takes the audiobook's rows once, before the first change.
+  Future<void> act(String bookId) async {
+    facts ??= await w.audiobookFacts(bookId);
+    acted = true;
+  }
+}
+
+_LinkScenario _link(ScenarioContext ctx) {
+  final existing = ctx.state['companion.link'] as _LinkScenario?;
+  if (existing != null) return existing;
+  final scenario = _LinkScenario(CompanionLinkWorld.create());
+  addTearDown(scenario.w.dispose);
+  return ctx.state['companion.link'] = scenario;
+}
+
+_LinkScenario? _linkIfAny(ScenarioContext ctx) =>
+    ctx.state['companion.link'] as _LinkScenario?;
+
+/// The refusal the last link ended with.
+TextIngestRefused _linkRefused(_LinkScenario s) {
+  final outcome = s.outcome;
+  expect(outcome, isA<CompanionLinkNotStored>(), reason: '$outcome');
+  final ingest = (outcome! as CompanionLinkNotStored).ingest;
+  expect(ingest, isA<TextIngestRefused>(), reason: '$ingest');
+  return ingest as TextIngestRefused;
+}
+
+/// Links [bytes] picked as [name] to the book [title]; a confirmed
+/// replacement when [replace]. The state before is kept for the Then steps.
+Future<void> _linkFile(
+  ScenarioContext ctx,
+  String title,
+  String name,
+  List<int> bytes, {
+  bool replace = false,
+}) async {
+  final s = _link(ctx);
+  final bookId = await s.book(title);
+  await s.act(bookId);
+  s.before = await s.w.service.linkOf(bookId);
+  s.dataBefore = await s.w.bookData(bookId);
+  final source = await s.w.pick(name, bytes);
+  s.outcome = await s.w.service
+      .link(source, bookId: bookId, replace: replace)
+      .outcome;
+}
+
+/// A book linked to the sample EPUB, with matches when [withMatches].
+Future<void> _givenLinked(
+  ScenarioContext ctx,
+  String title, {
+  bool withMatches = false,
+  List<int>? bytes,
+  String name = 'sample-book.epub',
+}) async {
+  final s = _link(ctx);
+  final bookId = await s.book(title, chapters: 2);
+  final source = await s.w.pick(name, bytes ?? s.w.fixture('sample-book.epub'));
+  final outcome = await s.w.service.link(source, bookId: bookId).outcome;
+  expect(outcome, isA<CompanionLinked>(), reason: '$outcome');
+  if (withMatches) await s.w.seedBookData(bookId);
+  s.before = await s.w.service.linkOf(bookId);
+  s.dataBefore = await s.w.bookData(bookId);
+  s.bytesBefore = s.w.storedTextBytes();
+}
+
+Future<void> _unlink(
+  ScenarioContext ctx,
+  String title,
+  UnlinkChoice choice,
+) async {
+  final s = _link(ctx);
+  final bookId = await s.book(title);
+  await s.act(bookId);
+  s.before = await s.w.service.linkOf(bookId);
+  await s.w.service.unlink(bookId, choice: choice);
+}
+
+CompanionLinked _linked(_LinkScenario s) {
+  expect(s.outcome, isA<CompanionLinked>(), reason: '${s.outcome}');
+  return s.outcome! as CompanionLinked;
+}
+
 /// Registers the steps of `features/companion-texts` tagged `@domain`.
 void registerCompanionTextsSteps(StepRegistry registry) {
   registry
@@ -157,11 +286,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       (ctx, args) => _pending('a library with {int} linked texts'),
     )
     ..define(
-      'an unlinked text {string} is stored on the device',
-      (ctx, args) =>
-          _pending('an unlinked text {string} is stored on the device'),
-    )
-    ..define(
       'connectivity is lost during the transfer',
       (ctx, args) => _pending('connectivity is lost during the transfer'),
     )
@@ -179,10 +303,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     ..define(
       'linking is refused with the amount needed',
       (ctx, args) => _pending('linking is refused with the amount needed'),
-    )
-    ..define(
-      'no download or copy was started',
-      (ctx, args) => _pending('no download or copy was started'),
     )
     ..define('nothing is stored', (ctx, args) {
       final w = _sniffWorld(ctx);
@@ -252,34 +372,8 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       (ctx, args) => _pending('the backup lists {int} links'),
     )
     ..define(
-      'the book {string} has exactly {int} linked text',
-      (ctx, args) =>
-          _pending('the book {string} has exactly {int} linked text'),
-    )
-    ..define(
-      'the book {string} has no companion text',
-      (ctx, args) => _pending('the book {string} has no companion text'),
-    )
-    ..define(
-      'the book {string} has no linked text',
-      (ctx, args) => _pending('the book {string} has no linked text'),
-    )
-    ..define(
       'the book {string} is deleted',
       (ctx, args) => _pending('the book {string} is deleted'),
-    )
-    ..define(
-      'the chapter matches of {string} are recomputed',
-      (ctx, args) => _pending('the chapter matches of {string} are recomputed'),
-    )
-    ..define(
-      'the chapter matches of {string} are unchanged',
-      (ctx, args) => _pending('the chapter matches of {string} are unchanged'),
-    )
-    ..define(
-      'the companion card state of {string} is {string}',
-      (ctx, args) =>
-          _pending('the companion card state of {string} is {string}'),
     )
     ..define(
       'the companion card state of {string} is {string} with the action {string}',
@@ -325,16 +419,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'the file is treated as {string}',
-      (ctx, args) => _pending('the file is treated as {string}'),
-    )
-    ..define(
-      'the file, the converted cache, the matches and the reading position are removed',
-      (ctx, args) => _pending(
-        'the file, the converted cache, the matches and the reading position are removed',
-      ),
-    )
-    ..define(
       'the free space is {int} MB',
       (ctx, args) => _pending('the free space is {int} MB'),
     )
@@ -343,60 +427,27 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       (ctx, args) => _pending('the host downloads and validates the file'),
     )
     ..define(
-      'the library contains the book {string} linked to a text',
-      (ctx, args) =>
-          _pending('the library contains the book {string} linked to a text'),
-    )
-    ..define(
-      'the library contains the book {string} linked to a text of {int} MB',
-      (ctx, args) => _pending(
-        'the library contains the book {string} linked to a text of {int} MB',
-      ),
-    )
-    ..define(
-      'the library contains the book {string} linked to a text with chapter matches',
-      (ctx, args) => _pending(
-        'the library contains the book {string} linked to a text with chapter matches',
-      ),
-    )
-    ..define(
-      'the library contains the book {string} with edited metadata and {int} chapters',
-      (ctx, args) => _pending(
-        'the library contains the book {string} with edited metadata and {int} chapters',
-      ),
-    )
-    ..define(
       'the library holds the book {string} with {int} MB of audio and a linked text of {int} MB',
       (ctx, args) => _pending(
         'the library holds the book {string} with {int} MB of audio and a linked text of {int} MB',
       ),
     )
-    ..define(
-      'the new text is the link of {string}',
-      (ctx, args) => _pending('the new text is the link of {string}'),
-    )
     ..define('the obfuscated fonts are ignored', (ctx, args) {
-      final w = _drmWorld(ctx);
-      expect(w?.result, isA<DrmClear>(), reason: 'the book was refused');
-      // The guard never stages fonts, so none is read or kept.
+      final s = _link(ctx);
+      _linked(s);
+      // The converter was handed only what the archive guard staged, which
+      // never includes fonts, so none is read or kept.
+      final epub = s.w.converter.requests.single.epub;
+      expect(epub, isNotNull);
       expect(
-        w!.stagedNames.where(
-          (n) => obfuscatableFontExtensions.contains(
-            n.split('.').last.toLowerCase(),
+        epub!.files.where(
+          (f) => obfuscatableFontExtensions.contains(
+            f.name.split('.').last.toLowerCase(),
           ),
         ),
         isEmpty,
       );
     })
-    ..define(
-      'the old text appears under unlinked texts',
-      (ctx, args) => _pending('the old text appears under unlinked texts'),
-    )
-    ..define(
-      'the playback position of {string} is {int} seconds',
-      (ctx, args) =>
-          _pending('the playback position of {string} is {int} seconds'),
-    )
     ..define(
       'the plugin {string} is installed on a new device',
       (ctx, args) =>
@@ -406,10 +457,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       'the plugin {string} is removed during the transfer',
       (ctx, args) =>
           _pending('the plugin {string} is removed during the transfer'),
-    )
-    ..define(
-      'the previous link of {string} is unchanged',
-      (ctx, args) => _pending('the previous link of {string} is unchanged'),
     )
     ..define(
       'the results are in {int} sections named {string} and {string} in plugin management order',
@@ -429,11 +476,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
           _pending('the section {string} comes after the section of {string}'),
     )
     ..define(
-      'the storage usage of companion texts drops by {int} MB',
-      (ctx, args) =>
-          _pending('the storage usage of companion texts drops by {int} MB'),
-    )
-    ..define(
       'the text file and the derived data are removed',
       (ctx, args) => _pending('the text file and the derived data are removed'),
     )
@@ -449,8 +491,11 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define('the text is rejected with {string}', (ctx, args) {
       final decoded = _decoded(ctx);
+      final linking = _linkIfAny(ctx);
       expect(
-        _drmWorld(ctx) != null
+        linking?.outcome != null
+            ? _linkRefused(linking!).message
+            : _drmWorld(ctx) != null
             ? _drmRejected(ctx).message
             : _guardWorld(ctx) != null
             ? _guardRefused(ctx).message
@@ -469,12 +514,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       'the text {string} of {string} is downloading for {string}',
       (ctx, args) =>
           _pending('the text {string} of {string} is downloading for {string}'),
-    )
-    ..define(
-      'the title, author, cover, chapters and position of {string} are exactly as before',
-      (ctx, args) => _pending(
-        'the title, author, cover, chapters and position of {string} are exactly as before',
-      ),
     )
     ..define(
       'the transfer is cancelled and the partial files are deleted',
@@ -507,20 +546,13 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       (ctx, args) => _pending('the user exports a backup'),
     )
     ..define(
-      'the user links a DRM-protected file over the existing text and confirms the replacement',
-      (ctx, args) => _pending(
-        'the user links a DRM-protected file over the existing text and confirms the replacement',
-      ),
-    )
-    ..define(
       'the user links a MOBI whose header marks encryption to {string}',
-      (ctx, args) async {
-        final w = _DrmWorld();
-        ctx.state['companion.drm'] = w;
-        final fs = MemoryImportFileSystem()
-          ..addFile('/picked/book.mobi', mobiFile(encryption: 1));
-        w.result = await checkMobiDrm(fs, '/picked/book.mobi');
-      },
+      (ctx, args) => _linkFile(
+        ctx,
+        args[0]! as String,
+        'book.mobi',
+        mobiFile(encryption: 1),
+      ),
     )
     ..define(
       'the user links a binary file with no recognised signature to {string}',
@@ -545,12 +577,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       await _sniffPath(ctx, '/picked/big.epub');
     })
     ..define(
-      'the user links a new valid text over the existing one and confirms the replacement',
-      (ctx, args) => _pending(
-        'the user links a new valid text over the existing one and confirms the replacement',
-      ),
-    )
-    ..define(
       'the user links a valid text of {int} MB to {string}',
       (ctx, args) =>
           _pending('the user links a valid text of {int} MB to {string}'),
@@ -570,7 +596,12 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'the user links an EPUB whose encryption file lists only font obfuscation to {string}',
-      (ctx, args) => _drmEpub(ctx, obfuscationOnlyXml()),
+      (ctx, args) => _linkFile(
+        ctx,
+        args[0]! as String,
+        'obfuscated.epub',
+        epubWithEncryptionXml(obfuscationOnlyXml()),
+      ),
     )
     ..define(
       'the user links an EPUB whose only chapter declares recursive XML entities to {string}',
@@ -589,12 +620,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         await _guardArchive(ctx, bytes);
       },
     )
-    ..define(
-      'the user links an EPUB with no readable chapters to {string}',
-      (ctx, args) => _pending(
-        'the user links an EPUB with no readable chapters to {string}',
-      ),
-    )
     ..define('the user links the TXT fixture {string} to {string}', (
       ctx,
       args,
@@ -608,27 +633,9 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       ctx.state['companion.decoded'] = await decodeTextFile(fs, '/in/$name');
     })
     ..define(
-      'the user links the fixture {string} renamed to {string} to {string}',
-      (ctx, args) => _pending(
-        'the user links the fixture {string} renamed to {string} to {string}',
-      ),
-    )
-    ..define(
       'the user links the text {string} of {string} to {string}',
       (ctx, args) =>
           _pending('the user links the text {string} of {string} to {string}'),
-    )
-    ..define(
-      'the user links the unlinked text {string} to {string} from the Link a text screen',
-      (ctx, args) => _pending(
-        'the user links the unlinked text {string} to {string} from the Link a text screen',
-      ),
-    )
-    ..define(
-      'the user links the valid EPUB fixture {string} to {string}',
-      (ctx, args) => _pending(
-        'the user links the valid EPUB fixture {string} to {string}',
-      ),
     )
     ..define(
       'the user opens the storage view of {string}',
@@ -638,15 +645,291 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       'the user selects the format filter {string}',
       (ctx, args) => _pending('the user selects the format filter {string}'),
     )
+    ..define('the book {string} has no companion text', (ctx, args) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      expect(await s.w.service.linkOf(bookId), isNull);
+    })
+    ..define('the playback position of {string} is {int} seconds', (
+      ctx,
+      args,
+    ) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      final seconds = args[1]! as int;
+      if (!s.acted) {
+        // A Given: the book was listened to this far.
+        await s.w.db.customStatement(
+          'UPDATE progress SET position_ms = ? WHERE book_id = ?',
+          [seconds * 1000, bookId],
+        );
+      }
+      expect(await s.w.positionSeconds(bookId), seconds);
+    })
+    ..define(
+      'the library contains the book {string} with edited metadata and {int} chapters',
+      (ctx, args) async {
+        await _link(ctx).book(
+          args[0]! as String,
+          author: 'Bram Stoker (edited)',
+          coverPath: 'Covers/dracula-edited.jpg',
+          chapters: args[1]! as int,
+        );
+      },
+    )
+    ..define('the user links the valid EPUB fixture {string} to {string}', (
+      ctx,
+      args,
+    ) async {
+      final name = args[0]! as String;
+      await _linkFile(
+        ctx,
+        args[1]! as String,
+        name,
+        _link(ctx).w.fixture(name),
+      );
+    })
+    ..define('the book {string} has exactly {int} linked text', (
+      ctx,
+      args,
+    ) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      _linked(s);
+      final rows = [
+        for (final r in await s.w.allTextRows())
+          if (r.bookId == bookId) r,
+      ];
+      expect(rows, hasLength(args[1]! as int));
+    })
+    ..define('the book {string} has no linked text', (ctx, args) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      expect(await s.w.service.linkOf(bookId), isNull);
+      expect(s.w.textDirectories(), isEmpty);
+    })
+    ..define(
+      'the user unlinks the text of {string} and keeps the file',
+      (ctx, args) => _unlink(ctx, args[0]! as String, UnlinkChoice.keepFile),
+    )
     ..define(
       'the user unlinks the text of {string} and deletes the file',
-      (ctx, args) => _pending(
-        'the user unlinks the text of {string} and deletes the file',
+      (ctx, args) => _unlink(ctx, args[0]! as String, UnlinkChoice.deleteFile),
+    )
+    ..define(
+      'the title, author, cover, chapters and position of {string} are exactly as before',
+      (ctx, args) async {
+        final s = _link(ctx);
+        final bookId = await s.book(args[0]! as String);
+        expect(s.facts, isNotNull, reason: 'nothing was linked');
+        expect(await s.w.audiobookFacts(bookId), s.facts);
+      },
+    )
+    ..define('the file is treated as {string}', (ctx, args) {
+      expect(
+        _linked(_link(ctx)).link.format.wireName.toUpperCase(),
+        args[0]! as String,
+      );
+    })
+    ..define(
+      'the user links the fixture {string} renamed to {string} to {string}',
+      (ctx, args) => _linkFile(
+        ctx,
+        args[2]! as String,
+        args[1]! as String,
+        _link(ctx).w.fixture(args[0]! as String),
       ),
     )
     ..define(
-      'the user unlinks the text of {string} and keeps the file',
-      (ctx, args) =>
-          _pending('the user unlinks the text of {string} and keeps the file'),
-    );
+      'the library contains the book {string} linked to a text',
+      (ctx, args) => _givenLinked(ctx, args[0]! as String),
+    )
+    ..define(
+      'the library contains the book {string} linked to a text with chapter matches',
+      (ctx, args) => _givenLinked(ctx, args[0]! as String, withMatches: true),
+    )
+    ..define(
+      'the library contains the book {string} linked to a text of {int} MB',
+      (ctx, args) async {
+        final bytes = List<int>.filled((args[1]! as int) * 1024 * 1024, 0x61);
+        for (var i = 79; i < bytes.length; i += 80) {
+          bytes[i] = 0x0A;
+        }
+        await _givenLinked(
+          ctx,
+          args[0]! as String,
+          withMatches: true,
+          bytes: bytes,
+          name: 'big.txt',
+        );
+      },
+    )
+    ..define('the user links an EPUB with no readable chapters to {string}', (
+      ctx,
+      args,
+    ) async {
+      final s = _link(ctx);
+      // The converter finds no chapter in a book that is otherwise valid.
+      // Replacing is confirmed in the UI; the domain answers the validation.
+      s.w.converter.chapters = 0;
+      await _linkFile(
+        ctx,
+        args[0]! as String,
+        'empty.epub',
+        s.w.fixture('sample-book.epub'),
+        replace: true,
+      );
+    })
+    ..define(
+      'the user links a new valid text over the existing one and confirms the replacement',
+      (ctx, args) async {
+        final s = _link(ctx);
+        s.w.converter.title = 'A new edition';
+        await _linkFile(
+          ctx,
+          s.books.keys.single,
+          'new.epub',
+          s.w.fixture('sample-book.epub'),
+          replace: true,
+        );
+      },
+    )
+    ..define(
+      'the user links a DRM-protected file over the existing text and confirms the replacement',
+      (ctx, args) async {
+        final s = _link(ctx);
+        await _linkFile(
+          ctx,
+          s.books.keys.single,
+          'protected.epub',
+          epubWithEncryptionXml(adeptXml()),
+          replace: true,
+        );
+      },
+    )
+    ..define('the new text is the link of {string}', (ctx, args) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      final linked = _linked(s);
+      expect(linked.link.id, isNot(s.before!.id));
+      expect(await s.w.service.linkOf(bookId), linked.link);
+    })
+    ..define('the chapter matches of {string} are recomputed', (
+      ctx,
+      args,
+    ) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      final linked = _linked(s);
+      // The old matches are gone and the matcher hook ran for the new text;
+      // computing the matches is chapter matching (group 3).
+      expect(await s.w.bookData(bookId), (
+        matches: 0,
+        positions: 0,
+        corrections: 0,
+      ));
+      expect(s.w.hookCalls.last, (bookId, linked.link));
+    })
+    ..define('the chapter matches of {string} are unchanged', (
+      ctx,
+      args,
+    ) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      expect(s.dataBefore!.matches, greaterThan(0));
+      expect(await s.w.bookData(bookId), s.dataBefore);
+      expect(s.w.hookCalls.where((c) => c.$2.id != s.before!.id), isEmpty);
+    })
+    ..define('the old text appears under unlinked texts', (ctx, args) async {
+      final s = _link(ctx);
+      final unlinked = await s.w.service.unlinkedTexts();
+      expect(unlinked.map((t) => t.id), contains(s.before!.id));
+      expect(
+        s.w.filesBelow('${s.w.textsDirectory}/${s.before!.id}'),
+        contains('original.epub'),
+      );
+    })
+    ..define('the previous link of {string} is unchanged', (ctx, args) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      expect(s.before, isNotNull);
+      expect(await s.w.service.linkOf(bookId), s.before);
+      expect(s.w.textDirectories(), [s.before!.id]);
+      expect(s.w.stagingEmpty, isTrue);
+    })
+    ..define('the companion card state of {string} is {string}', (
+      ctx,
+      args,
+    ) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      final state = args[1]! as String;
+      final link = await s.w.service.linkOf(bookId);
+      switch (state) {
+        case 'unlinked':
+          expect(link, isNull);
+        default:
+          _pending('the companion card state of {string} is "$state"');
+      }
+    })
+    ..define(
+      'the file, the converted cache, the matches and the reading position are removed',
+      (ctx, args) async {
+        final s = _link(ctx);
+        final bookId = await s.book(s.books.keys.single);
+        expect(s.w.textDirectories(), isEmpty);
+        expect(s.w.filesBelow(s.w.textsDirectory), isEmpty);
+        expect(await s.w.allTextRows(), isEmpty);
+        expect(await s.w.bookData(bookId), (
+          matches: 0,
+          positions: 0,
+          corrections: 0,
+        ));
+      },
+    )
+    ..define('the storage usage of companion texts drops by {int} MB', (
+      ctx,
+      args,
+    ) {
+      final s = _link(ctx);
+      // What the storage views add up is what is stored under Texts/.
+      final drop = s.bytesBefore! - s.w.storedTextBytes();
+      expect(drop, greaterThanOrEqualTo((args[0]! as int) * 1024 * 1024));
+      expect(s.w.storedTextBytes(), 0);
+    })
+    ..define('an unlinked text {string} is stored on the device', (
+      ctx,
+      args,
+    ) async {
+      final s = _link(ctx);
+      final bookId = await s.w.addBook('An earlier audiobook');
+      s.w.converter.title = args[0]! as String;
+      final source = await s.w.pick(
+        'old.epub',
+        s.w.fixture('sample-book.epub'),
+      );
+      final outcome = await s.w.service.link(source, bookId: bookId).outcome;
+      expect(outcome, isA<CompanionLinked>(), reason: '$outcome');
+      await s.w.service.unlink(bookId, choice: UnlinkChoice.keepFile);
+      s.unlinkedTextId = (outcome as CompanionLinked).link.id;
+      s.preparesBefore = s.w.worker.prepares;
+      s.bytesBefore = s.w.storedTextBytes();
+    })
+    ..define(
+      'the user links the unlinked text {string} to {string} from the Link a text screen',
+      (ctx, args) async {
+        final s = _link(ctx);
+        final bookId = await s.book(args[1]! as String);
+        await s.act(bookId);
+        final unlinked = await s.w.service.unlinkedTexts();
+        final text = unlinked.singleWhere((t) => t.title == args[0]! as String);
+        s.outcome = await s.w.service.linkUnlinkedText(text.id, bookId: bookId);
+      },
+    )
+    ..define('no download or copy was started', (ctx, args) {
+      final s = _link(ctx);
+      expect(_linked(s).link.id, s.unlinkedTextId);
+      expect(s.w.worker.prepares, s.preparesBefore);
+      expect(s.w.storedTextBytes(), s.bytesBefore);
+    });
 }

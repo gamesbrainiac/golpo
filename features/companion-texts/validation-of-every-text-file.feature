@@ -3,7 +3,6 @@ Feature: Validation of every text file
   Before linking, the host identifies the format by content, rejects oversize,
   unreadable and unknown files, and reports a specific reason.
 
-  @wip @TXT-108
   Scenario: Format sniffed by content
     Given the library contains the book "Dracula"
     When the user links the fixture "sample-book.epub" renamed to "book.txt" to "Dracula"
@@ -16,7 +15,6 @@ Feature: Validation of every text file
     Then the text is rejected with "This file is too large to link (limit 100 MB)"
     And nothing is stored
 
-  @wip @TXT-108
   Scenario: Corrupt or empty book
     Given the library contains the book "Dracula" linked to a text
     When the user links an EPUB with no readable chapters to "Dracula"
