@@ -40,7 +40,7 @@ void main() {
       await everyChipHasATargetOfAtLeastPoints(tester, 44);
       await noChipIsClipped(tester);
       await theSelectedChipIsAnnouncedAsSelected(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Selection resets on new query''', (tester) async {
       await theSearchTabShowsResultsWithTheChipSelected(tester, 'Mock Store');
       await theUserChangesTheQueryTextTo(tester, 'stoker');

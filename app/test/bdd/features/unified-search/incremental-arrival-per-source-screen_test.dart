@@ -29,6 +29,6 @@ void main() {
       await theSectionOfArrivesWithResults(tester, 'Mock Store', 20);
       await aPoliteAnnouncementReads(tester, 'Mock Store, 20 results');
       await focusDoesNotMove(tester);
-    }, tags: ['wip']);
+    });
   });
 }

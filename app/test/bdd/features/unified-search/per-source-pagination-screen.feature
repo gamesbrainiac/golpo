@@ -3,7 +3,6 @@
 Feature: Per-source pagination screen
   The "Show more" control is named after its source and is large enough to hit.
 
-  @wip
   Scenario: Show more is accessible
     Given a screen reader is on
     And the Search tab shows a "Show more" control in the section of "Mock Store"

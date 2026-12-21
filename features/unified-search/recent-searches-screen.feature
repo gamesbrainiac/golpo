@@ -8,7 +8,6 @@ Feature: Recent searches screen
     Then the search field shows "dracula"
     And every source is queried at once
 
-  @wip @SRD-113
   Scenario: Recent entries are accessible
     Given a screen reader is on
     And the Search tab shows the recent search "dracula"

@@ -48,12 +48,12 @@ void main() {
         tester,
         44,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Keyboard does not hide results''', (tester) async {
       await aPhonePointsWideAtTextScale(tester, 320, 200);
       await theOnscreenKeyboardIsVisible(tester);
       await theSearchFieldAndTheFirstResultRemainVisible(tester);
       await theResultsCanBeScrolled(tester);
-    }, tags: ['wip']);
+    });
   });
 }

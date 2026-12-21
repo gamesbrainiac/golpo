@@ -36,24 +36,43 @@ class SearchFilterChips extends StatelessWidget {
   final void Function(String? sourceId) onSelected;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    key: searchChipRowKey,
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      children: [
-        _chip(SearchScreenText.allChip, null, problem: false),
-        for (final s in sections)
+  Widget build(BuildContext context) => LayoutBuilder(
+    // A chip never grows past the row: at large text a long name wraps onto
+    // a second line instead of running off the screen.
+    builder: (context, box) => SingleChildScrollView(
+      key: searchChipRowKey,
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
           _chip(
-            s.source.displayName,
-            s.source.id,
-            problem: isSourceProblem(s.state.status),
+            context,
+            SearchScreenText.allChip,
+            null,
+            box.maxWidth,
+            problem: false,
           ),
-      ],
+          for (final s in sections)
+            _chip(
+              context,
+              s.source.displayName,
+              s.source.id,
+              box.maxWidth,
+              problem: isSourceProblem(s.state.status),
+            ),
+        ],
+      ),
     ),
   );
 
-  Widget _chip(String label, String? id, {required bool problem}) {
+  Widget _chip(
+    BuildContext context,
+    String label,
+    String? id,
+    double rowWidth, {
+    required bool problem,
+  }) {
     final isSelected = selected == id;
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Semantics(
@@ -64,12 +83,22 @@ class SearchFilterChips extends StatelessWidget {
         excludeSemantics: true,
         onTap: () => onSelected(id),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          constraints: BoxConstraints(
+            minHeight: 44,
+            minWidth: 44,
+            maxWidth: rowWidth - 8,
+          ),
           child: ChoiceChip(
             selected: isSelected,
             showCheckmark: false,
+            // The default selected fill leaves the label hard to read.
+            selectedColor: scheme.primary,
+            labelStyle: isSelected
+                ? Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(color: scheme.onPrimary)
+                : null,
             avatar: problem ? const Icon(Icons.warning_amber, size: 18) : null,
-            label: Text(label),
+            label: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
             onSelected: (_) => onSelected(id),
           ),
         ),

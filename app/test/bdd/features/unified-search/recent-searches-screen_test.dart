@@ -33,6 +33,6 @@ void main() {
         'Remove',
       );
       await eachActionHasATargetOfAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

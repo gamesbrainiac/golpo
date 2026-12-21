@@ -1,4 +1,8 @@
+import 'dart:ui' show Size;
+
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/device_fixtures.dart';
 
 /// Usage: a phone {320} points wide at {200}% text scale
 Future<void> aPhonePointsWideAtTextScale(
@@ -6,7 +10,10 @@ Future<void> aPhonePointsWideAtTextScale(
   num param1,
   num param2,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: a phone 320 points wide at 200% text scale',
+  useDevice(
+    tester,
+    phone,
+    textScale: param2 / 100,
+    size: Size(param1.toDouble(), 640),
   );
 }

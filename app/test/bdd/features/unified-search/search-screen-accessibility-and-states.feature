@@ -16,14 +16,12 @@ Feature: Search screen accessibility and states
     And the in-flight queries are cancelled
     And the recent searches are shown
 
-  @wip
   Scenario: Field labelled and sized
     Given a screen reader is on
     When a screen reader focuses the search field
     Then it reads "Search books"
     And the search field and the clear button have targets of at least 44 points
 
-  @wip
   Scenario: Keyboard does not hide results
     Given a phone 320 points wide at 200% text scale
     And the on-screen keyboard is visible

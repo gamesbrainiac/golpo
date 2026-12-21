@@ -13,7 +13,6 @@ Feature: Source filter chips
     Then the chip "Mock Store" shows a warning mark
     And its label reads "Mock Store, problem"
 
-  @wip
   Scenario: Chips are accessible
     Given a screen reader is on
     And a phone 320 points wide at 200% text scale

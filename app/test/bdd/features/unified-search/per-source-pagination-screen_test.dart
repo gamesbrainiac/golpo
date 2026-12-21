@@ -23,6 +23,6 @@ void main() {
       await aScreenReaderFocusesTheControlOf(tester, 'Show more', 'Mock Store');
       await itReads(tester, 'Show more results from Mock Store');
       await theTargetIsAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

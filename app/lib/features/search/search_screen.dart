@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/open_book.dart';
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/features/search/search_announcements.dart';
 import 'package:golpo/features/search/search_filters.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/features/search/search_recents.dart';
@@ -53,6 +55,7 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _text = TextEditingController();
+  final _announcements = SearchAnnouncementPolicy();
 
   /// The chip choice: a source id, or null for "All". Reset whenever the
   /// query text changes.
@@ -135,9 +138,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(searchStateProvider);
+    // Polite announcements, once per change (see SearchAnnouncementPolicy).
+    ref.listen(searchStateProvider, (_, next) {
+      for (final line in _announcements.update(next)) {
+        announceToScreenReader(context, line);
+      }
+    });
     final theme = Theme.of(context);
     return PlaceholderScreen(
       title: 'Search',
+      // With the keyboard up the field and the results need the room more
+      // than the title does.
+      showTitle: MediaQuery.viewInsetsOf(context).bottom == 0,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -186,7 +198,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   );
 
   Widget _banner(ThemeData theme, String text) => Semantics(
-    liveRegion: true,
+    container: true,
     child: Container(
       key: searchOfflineBannerKey,
       width: double.infinity,
@@ -245,11 +257,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
     return Column(
       children: [
-        SearchFilterChips(
-          sections: state.sections,
-          selected: filter,
-          onSelected: (id) => setState(() => _filter = id),
-        ),
+        // The chips make room for the results while the keyboard is up.
+        if (MediaQuery.viewInsetsOf(context).bottom == 0)
+          SearchFilterChips(
+            sections: state.sections,
+            selected: filter,
+            onSelected: (id) => setState(() => _filter = id),
+          ),
         Expanded(child: list),
       ],
     );

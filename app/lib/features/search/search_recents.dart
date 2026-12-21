@@ -116,6 +116,7 @@ class _RecentRow extends StatelessWidget {
             label: SearchScreenText.recentLabel(query),
             excludeSemantics: true,
             onTap: onRerun,
+            onTapHint: SearchScreenText.searchAgain,
             child: InkWell(
               key: recentSearchKey(query),
               onTap: onRerun,
@@ -140,7 +141,7 @@ class _RecentRow extends StatelessWidget {
         ),
         IconButton(
           key: recentRemoveKey(query),
-          tooltip: '${SearchScreenText.remove} $query',
+          tooltip: SearchScreenText.removeLabel(query),
           constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           icon: const Icon(Icons.close),
           onPressed: onRemove,

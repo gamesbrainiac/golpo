@@ -41,6 +41,6 @@ void main() {
         'In your library, 2 results',
         'Mock Store, 20 results',
       );
-    }, tags: ['wip']);
+    });
   });
 }

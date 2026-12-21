@@ -53,11 +53,19 @@ class SearchResultRow extends ConsumerWidget {
       if (result.durationSeconds != null)
         SearchScreenText.duration(result.durationSeconds!),
     ].join(SearchScreenText.lineSeparator);
+    // The core's spoken label has no narrator or length; the row adds them.
+    final spoken = [
+      result.spokenLabel,
+      if (result.narrators.isNotEmpty)
+        SearchScreenText.narratedBy(result.narrators),
+      if (result.durationSeconds != null)
+        SearchScreenText.durationSpoken(result.durationSeconds!),
+    ].join(SearchStrings.spokenSeparator);
     final badge = result.badge;
     final hint = result.libraryHint;
     return Semantics(
       button: true,
-      label: result.spokenLabel,
+      label: spoken,
       excludeSemantics: true,
       onTap: onTap,
       child: InkWell(

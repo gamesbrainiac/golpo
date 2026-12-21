@@ -70,7 +70,9 @@ class AppShell extends StatelessWidget {
                 ),
               ),
             ),
-            if (!rail)
+            // The bar would ride up above the on-screen keyboard and take the
+            // room the content needs (search with 200% text on a 320 pt phone).
+            if (!rail && MediaQuery.viewInsetsOf(context).bottom == 0)
               GolpoNavigationBar(
                 key: const ValueKey('shell-bar'),
                 selectedIndex: navigationShell.currentIndex,

@@ -55,6 +55,6 @@ void main() {
       await theTitleWrapsUpToLines(tester, 3);
       await nothingOverlaps(tester);
       await theRowTargetIsAtLeastPointsTall(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

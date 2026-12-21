@@ -19,7 +19,6 @@ Feature: Result rows and covers
     Then the row of "Dracula" shows the placeholder
     And the row of "Dracula" can still be tapped
 
-  @wip @SRD-113
   Scenario: Rows scale with text
     Given the Search tab shows a result with a long title
     When the system text scale is 200%

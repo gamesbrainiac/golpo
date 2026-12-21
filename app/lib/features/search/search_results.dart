@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/features/search/search_announcements.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/features/search/search_result_row.dart';
 import 'package:golpo/features/search/search_text.dart';
@@ -81,7 +83,7 @@ class SearchResultsList extends StatelessWidget {
               ),
             );
           }
-          entries.addAll(_footer(source, s));
+          entries.addAll(_footer(context, source, s));
         case _:
           entries.add(
             s.status == SourceStatus.needsSignIn
@@ -102,7 +104,11 @@ class SearchResultsList extends StatelessWidget {
     );
   }
 
-  List<Widget> _footer(SearchSource source, SourceState s) {
+  List<Widget> _footer(
+    BuildContext context,
+    SearchSource source,
+    SourceState s,
+  ) {
     final message = sectionFooterMessage(s);
     final action = sectionFooterAction(s);
     return [
@@ -114,6 +120,10 @@ class SearchResultsList extends StatelessWidget {
               ? s.retryAfterSeconds
               : null,
           blocked: !sectionFooterActionEnabled(s),
+          onElapsed: () => announceToScreenReader(
+            context,
+            SearchAnnouncementPolicy.rateLimitLifted(source.displayName),
+          ),
           builder: (context, enabled) => Align(
             alignment: Alignment.centerLeft,
             child: Semantics(
@@ -123,6 +133,7 @@ class SearchResultsList extends StatelessWidget {
                   ? SearchScreenText.showMoreFrom(source.displayName)
                   : action,
               excludeSemantics: true,
+              onTap: enabled ? () => onLoadMore(source.id) : null,
               child: TextButton(
                 key: searchFooterActionKey(source.id),
                 style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
@@ -148,19 +159,19 @@ class _SectionHeader extends StatelessWidget {
     final note = state.status == SourceStatus.results
         ? SearchScreenText.sectionNote(source.displayName, state.results.length)
         : null;
-    return MergeSemantics(
-      child: Semantics(
-        header: true,
-        child: Padding(
-          key: searchSectionHeaderKey(source.id),
-          padding: const EdgeInsets.only(top: 16, bottom: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(source.displayName, style: theme.textTheme.titleMedium),
-              if (note != null) Text(note, style: theme.textTheme.bodySmall),
-            ],
-          ),
+    return Semantics(
+      header: true,
+      label: note ?? source.displayName,
+      excludeSemantics: true,
+      child: Padding(
+        key: searchSectionHeaderKey(source.id),
+        padding: const EdgeInsets.only(top: 16, bottom: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(source.displayName, style: theme.textTheme.titleMedium),
+            if (note != null) Text(note, style: theme.textTheme.bodySmall),
+          ],
         ),
       ),
     );
@@ -220,14 +231,17 @@ class _Problem extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (message != null)
-          Semantics(liveRegion: true, child: _Message(message)),
+        if (message != null) _Message(message),
         if (action != null)
           _Cooldown(
             wait: state.status == SourceStatus.rateLimited
                 ? state.retryAfterSeconds
                 : null,
             blocked: !sectionActionEnabled(state),
+            onElapsed: () => announceToScreenReader(
+              context,
+              SearchAnnouncementPolicy.rateLimitLifted(source.displayName),
+            ),
             builder: (context, enabled) => Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.tonal(
@@ -253,7 +267,11 @@ class _Cooldown extends ConsumerStatefulWidget {
     required this.wait,
     required this.blocked,
     required this.builder,
+    this.onElapsed,
   });
+
+  /// Called once when the wait is over (it announces that the control works).
+  final VoidCallback? onElapsed;
 
   /// The plugin's retry hint, in seconds (a minute when it gave none).
   final int? wait;
@@ -290,7 +308,9 @@ class _CooldownState extends ConsumerState<_Cooldown> {
     _timer = ref.read(searchClockProvider).schedule(
       Duration(seconds: seconds < 1 ? 1 : seconds),
       () {
-        if (mounted) setState(() => _elapsed = true);
+        if (!mounted) return;
+        setState(() => _elapsed = true);
+        widget.onElapsed?.call();
       },
     );
   }

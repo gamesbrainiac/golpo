@@ -8,7 +8,6 @@ Feature: Incremental arrival per source screen
     When the section of "Mock Store" arrives
     Then the items already on screen keep their position
 
-  @wip @SRD-113
   Scenario: Arrival is announced politely
     Given a screen reader is on
     And the Search tab is waiting for "Mock Store"

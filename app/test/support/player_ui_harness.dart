@@ -265,6 +265,8 @@ void ensureScreenReader(WidgetTester tester) {
   final scenario = playerScenario;
   if (scenario.screenReader != null) return;
   scenario.screenReader = tester.ensureSemantics();
+  // A scenario that forgets to turn it off must not fail the test.
+  addTearDown(releaseScreenReader);
 }
 
 /// Turns the screen reader off again. The last step of a scenario that turned

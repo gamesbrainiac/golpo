@@ -97,6 +97,22 @@ abstract final class SearchScreenText {
   static String domainsLine(List<String> domains) =>
       domains.isEmpty ? 'No domains declared' : domains.join(', ');
 
+  /// What a section's control says when its rate-limit wait is over.
+  static String rateLimitLifted(String name) => 'You can try $name again';
+
+  /// Spoken form of [duration]: "11 hours 30 minutes".
+  static String durationSpoken(int seconds) {
+    final minutes = (seconds / 60).round();
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    String unit(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
+    if (h == 0) return unit(m < 1 ? 1 : m, 'minute');
+    return m == 0 ? unit(h, 'hour') : '${unit(h, 'hour')} ${unit(m, 'minute')}';
+  }
+
+  /// Spoken label of a recent entry's remove control.
+  static String removeLabel(String query) => 'Remove $query';
+
   /// Joins the pieces of a result row's second line.
   static const lineSeparator = ' · ';
 

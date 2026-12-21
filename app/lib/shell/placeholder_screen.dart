@@ -10,6 +10,7 @@ class PlaceholderScreen extends StatelessWidget {
     this.leading,
     this.trailing,
     this.titleMaxLines,
+    this.showTitle = true,
   });
 
   final String title;
@@ -23,6 +24,10 @@ class PlaceholderScreen extends StatelessWidget {
   /// Lines the title may take before it is cut with an ellipsis; any number
   /// of lines when null.
   final int? titleMaxLines;
+
+  /// Whether the title row shows; a screen that needs the room (search with
+  /// the on-screen keyboard up) turns it off.
+  final bool showTitle;
   final List<Widget> children;
 
   @override
@@ -33,25 +38,26 @@ class PlaceholderScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                ?leading,
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      maxLines: titleMaxLines,
-                      overflow: titleMaxLines == null
-                          ? null
-                          : TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.headlineMedium,
+            if (showTitle)
+              Row(
+                children: [
+                  ?leading,
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        maxLines: titleMaxLines,
+                        overflow: titleMaxLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
                     ),
                   ),
-                ),
-                ?trailing,
-              ],
-            ),
+                  ?trailing,
+                ],
+              ),
             ...children,
           ],
         ),

@@ -12,7 +12,6 @@ Feature: Results grouped by source screen
     Given the Search tab shows "Mock Store" finished with no results
     Then the section of "Mock Store" shows "No matches"
 
-  @wip @SRD-113
   Scenario: Section headers are navigable
     Given a screen reader is on
     And the Search tab shows 2 results in "In your library" and 20 results from "Mock Store"
