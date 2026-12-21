@@ -7,6 +7,8 @@
 /// (`tools/fake-range-server`).
 library;
 
+import 'dart:async';
+
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -22,6 +24,43 @@ const _titlesKey = 'downloads.titles';
 const _beforeStartKey = 'downloads.before-start';
 const _expectedNextKey = 'downloads.expected-next';
 const _leftKey = 'downloads.left-slot';
+const _controlsKey = 'downloads.controls';
+
+/// What the pause/resume/cancel/retry scenarios remember.
+final class _Controls {
+  _Controls(this.title);
+
+  final String title;
+
+  /// A cancel left waiting for its confirmation.
+  Future<ControlOutcome>? cancelling;
+
+  /// Engine starts seen before the control under test.
+  int startedBefore = 0;
+}
+
+_Controls _controls(ScenarioContext ctx) =>
+    ctx[_controlsKey] as _Controls? ??
+    (throw StateError('No entry under control in this scenario'));
+
+const _bytesPerMb = 1024 * 1024;
+
+/// Enqueues [title] with one file of [size] bytes and reports [done] bytes.
+Future<void> _titleAtBytes(
+  ScenarioContext ctx,
+  String title,
+  int size,
+  int done,
+) async {
+  final rig = _rig(ctx);
+  await rig.enqueue(
+    title,
+    descriptor: DownloadManagerRig.descriptor(slug: title, sizes: [size]),
+  );
+  rig.engine.progress(rig.transferOf(title, 0), done);
+  await rig.settle();
+  ctx[_controlsKey] = _Controls(title);
+}
 
 DownloadManagerRig _rig(ScenarioContext ctx) =>
     ctx[downloadsRigKey] as DownloadManagerRig? ??
@@ -82,10 +121,10 @@ void registerDownloadsSteps(StepRegistry registry) {
       'a book was handed off from the plugin {string}',
       (ctx, args) => _pending('a book was handed off from the plugin {string}'),
     )
-    ..define(
-      'a confirmation names {string}',
-      (ctx, args) => _pending('a confirmation names {string}'),
-    )
+    ..define('a confirmation names {string}', (ctx, args) async {
+      await pumpEventQueue();
+      expect(_rig(ctx).cancelPrompts, [args[0]]);
+    })
     ..define(
       'a descriptor suggests the file name {string}',
       (ctx, args) => _pending('a descriptor suggests the file name {string}'),
@@ -185,11 +224,26 @@ void registerDownloadsSteps(StepRegistry registry) {
           _pending('a download of that plugin is enqueued on cellular'),
     )
     ..define('a download runs', (ctx, args) => _pending('a download runs'))
-    ..define(
-      'a failed entry whose first {int} files are verified',
-      (ctx, args) =>
-          _pending('a failed entry whose first {int} files are verified'),
-    )
+    ..define('a failed entry whose first {int} files are verified', (
+      ctx,
+      args,
+    ) async {
+      final rig = _rig(ctx);
+      final verified = args[0]! as int;
+      await rig.enqueue('Dracula', files: verified + 2);
+      for (var i = 0; i < verified; i++) {
+        await rig.completeFile('Dracula', i);
+      }
+      rig.engine.fail(
+        rig.transferOf('Dracula', verified),
+        TransferFailureKind.network,
+      );
+      await rig.settle();
+      expect(await rig.titlesIn(DownloadEntryState.needsAttention), [
+        'Dracula',
+      ]);
+      ctx[_controlsKey] = _Controls('Dracula');
+    })
     ..define(
       'a fake import service',
       (ctx, args) => _pending('a fake import service'),
@@ -355,10 +409,20 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define('both are active', (ctx, args) => _pending('both are active'))
     ..define('cleanup runs', (ctx, args) => _pending('cleanup runs'))
-    ..define(
-      'data is deleted only after the user confirms',
-      (ctx, args) => _pending('data is deleted only after the user confirms'),
-    )
+    ..define('data is deleted only after the user confirms', (ctx, args) async {
+      final rig = _rig(ctx);
+      final c = _controls(ctx);
+      final id = rig.idOf(c.title);
+      expect(await rig.store.find(id), isNotNull, reason: 'before confirming');
+      expect(rig.engine.cancelled, isEmpty);
+      expect(rig.remover.directories, isEmpty);
+      rig.cancelAnswer!.complete(true);
+      expect(await c.cancelling, isA<ControlDone>());
+      await rig.settle();
+      expect(await rig.store.find(id), isNull);
+      expect(rig.engine.cancelled, [rig.transferOf(c.title, 0)]);
+      expect(rig.remover.directories, ['/downloads/$id']);
+    })
     ..define('each descriptor is rejected as {string}', (ctx, args) {
       final outcomes = _rig(ctx).outcomes;
       expect(outcomes, isNotEmpty);
@@ -432,11 +496,15 @@ void registerDownloadsSteps(StepRegistry registry) {
         'it announces the title, percent complete and the available actions',
       ),
     )
-    ..define(
-      'it continues from the saved offset, not from zero',
-      (ctx, args) =>
-          _pending('it continues from the saved offset, not from zero'),
-    )
+    ..define('it continues from the saved offset, not from zero', (ctx, args) {
+      final rig = _rig(ctx);
+      final saved = _controls(ctx).startedBefore;
+      expect(rig.engine.started.length, greaterThan(saved));
+      final request = rig.engine.started.last;
+      expect(request.entryId, rig.idOf(_controls(ctx).title));
+      expect(request.offset, 40 * _bytesPerMb);
+      expect(rig.engine.running, contains(request.id));
+    })
     ..define(
       'it is marked verified',
       (ctx, args) => _pending('it is marked verified'),
@@ -496,10 +564,17 @@ void registerDownloadsSteps(StepRegistry registry) {
       'nothing is cancelled before the user confirms',
       (ctx, args) => _pending('nothing is cancelled before the user confirms'),
     )
-    ..define(
-      'only file {int} onward is transferred',
-      (ctx, args) => _pending('only file {int} onward is transferred'),
-    )
+    ..define('only file {int} onward is transferred', (ctx, args) async {
+      final rig = _rig(ctx);
+      final c = _controls(ctx);
+      final first = (args[0]! as int) - 1;
+      final after = rig.engine.started.skip(c.startedBefore);
+      expect(after.map((r) => r.ordinal), [first]);
+      // The rest then runs on without going back to a verified file.
+      await rig.finishTitle(c.title);
+      final all = rig.engine.started.map((r) => r.ordinal).toList();
+      expect(all, [0, 1, 2, first, first, first + 1]);
+    })
     ..define(
       'only the lock screen presentation is used',
       (ctx, args) => _pending('only the lock screen presentation is used'),
@@ -628,15 +703,20 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the download is handed off to the library',
       (ctx, args) => _pending('the download is handed off to the library'),
     )
-    ..define(
-      'the download of {string} is at {int} percent',
-      (ctx, args) => _pending('the download of {string} is at {int} percent'),
-    )
+    ..define('the download of {string} is at {int} percent', (ctx, args) async {
+      final percent = args[1]! as int;
+      await _titleAtBytes(ctx, args[0]! as String, 1000, percent * 10);
+    })
     ..define(
       'the download of {string} is paused at a saved offset of {int} MB',
-      (ctx, args) => _pending(
-        'the download of {string} is paused at a saved offset of {int} MB',
-      ),
+      (ctx, args) async {
+        final title = args[0]! as String;
+        final saved = (args[1]! as int) * _bytesPerMb;
+        await _titleAtBytes(ctx, title, 100 * _bytesPerMb, saved);
+        final rig = _rig(ctx);
+        expect(await rig.pause(title), isTrue);
+        _controls(ctx).startedBefore = rig.engine.started.length;
+      },
     )
     ..define(
       'the download proceeds on cellular',
@@ -667,10 +747,13 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the entry is removed',
       (ctx, args) => _pending('the entry is removed'),
     )
-    ..define(
-      'the entry is retried',
-      (ctx, args) => _pending('the entry is retried'),
-    )
+    ..define('the entry is retried', (ctx, args) async {
+      final rig = _rig(ctx);
+      final c = _controls(ctx);
+      c.startedBefore = rig.engine.started.length;
+      expect(await rig.manager.retry(rig.idOf(c.title)), isA<ControlDone>());
+      await rig.settle();
+    })
     ..define(
       'the entry is still removed',
       (ctx, args) => _pending('the entry is still removed'),
@@ -698,9 +781,25 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the entry shows {string} at {int} percent with the action {string}',
-      (ctx, args) => _pending(
-        'the entry shows {string} at {int} percent with the action {string}',
-      ),
+      (ctx, args) async {
+        final rig = _rig(ctx);
+        final record = (await rig.store.find(rig.idOf(_controls(ctx).title)))!;
+        // The Downloads tab labels (a later task) map one-to-one onto these.
+        final (state, event) = switch (args[0]) {
+          'Paused' => (DownloadEntryState.paused, EntryEvent.resume),
+          _ => throw UnimplementedError('label ${args[0]}'),
+        };
+        expect(record.entry.state, state);
+        final done = record.files.fold<int>(0, (n, f) => n + f.bytesDone);
+        final total = record.files.fold<int>(0, (n, f) => n + f.sizeBytes);
+        expect(done * 100 ~/ total, args[1]);
+        final action = switch (args[2]) {
+          'Resume' => EntryEvent.resume,
+          _ => throw UnimplementedError('action ${args[2]}'),
+        };
+        expect(action, event);
+        expect(entryTransition(record.entry.state, action), isA<EntryMoved>());
+      },
     )
     ..define(
       'the entry shows {string} if the refresh also fails',
@@ -1050,14 +1149,15 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the user leaves the app during the download',
       (ctx, args) => _pending('the user leaves the app during the download'),
     )
-    ..define(
-      'the user pauses the download of {string}',
-      (ctx, args) => _pending('the user pauses the download of {string}'),
-    )
-    ..define(
-      'the user resumes the download of {string}',
-      (ctx, args) => _pending('the user resumes the download of {string}'),
-    )
+    ..define('the user pauses the download of {string}', (ctx, args) async {
+      expect(await _rig(ctx).pause(args[0]! as String), isTrue);
+    })
+    ..define('the user resumes the download of {string}', (ctx, args) async {
+      final rig = _rig(ctx);
+      final outcome = await rig.manager.resume(rig.idOf(args[0]! as String));
+      expect(outcome, isA<ControlDone>());
+      await rig.settle();
+    })
     ..define(
       'the user taps Cancel in the expanded island',
       (ctx, args) => _pending('the user taps Cancel in the expanded island'),
@@ -1066,10 +1166,17 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the user taps {string} on that entry',
       (ctx, args) => _pending('the user taps {string} on that entry'),
     )
-    ..define(
-      'the user taps {string} on {string}',
-      (ctx, args) => _pending('the user taps {string} on {string}'),
-    )
+    ..define('the user taps {string} on {string}', (ctx, args) {
+      if (args[0] != 'Cancel download') {
+        _pending('the user taps {string} on {string}');
+      }
+      final rig = _rig(ctx);
+      // The confirmation stays open until the scenario answers it.
+      rig.cancelAnswer = Completer<bool>();
+      _controls(ctx).cancelling = rig.manager.cancel(
+        rig.idOf(args[1]! as String),
+      );
+    })
     ..define(
       'the user touches and holds the island',
       (ctx, args) => _pending('the user touches and holds the island'),
@@ -1096,7 +1203,12 @@ void registerDownloadsSteps(StepRegistry registry) {
       'transfer continues',
       (ctx, args) => _pending('transfer continues'),
     )
-    ..define('transfer stops', (ctx, args) => _pending('transfer stops'))
+    ..define('transfer stops', (ctx, args) {
+      final rig = _rig(ctx);
+      final id = rig.transferOf(_controls(ctx).title, 0);
+      expect(rig.engine.paused, [id]);
+      expect(rig.engine.running, isEmpty);
+    })
     ..define(
       'waiting entries start without user action',
       (ctx, args) => _pending('waiting entries start without user action'),

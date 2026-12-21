@@ -4,8 +4,6 @@ library;
 import 'dart:async';
 
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_core/src/downloads/download_manager.dart'
-    show internalPauseDownload;
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
@@ -495,7 +493,7 @@ void main() {
       await pumpEventQueue();
       expect(await fileState('A', 0), DownloadFileState.verifying);
       // Not rig.pause: it settles, and the held verification never would.
-      expect(await internalPauseDownload(rig.manager, rig.idOf('A')), isTrue);
+      expect(await rig.manager.pause(rig.idOf('A')), isA<ControlDone>());
       gate.complete(const FileStepPassed());
       await rig.settle();
       expect(await fileState('A', 0), DownloadFileState.verifying);
