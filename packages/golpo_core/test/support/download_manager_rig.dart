@@ -68,13 +68,18 @@ final class RecordingHandoffHandler implements HandoffHandler {
   }
 }
 
-/// The manager and its fakes.
+/// The manager and its fakes. [DownloadManagerRig.new]'s `transferEngine`
+/// replaces the [FakeTransferEngine] (which then stays idle) with a real one,
+/// such as `HttpRangeEngine` against the fake range server, and
+/// `downloadsRoot` puts the part files in a real directory.
 final class DownloadManagerRig {
   DownloadManagerRig({
     FakeClock? clock,
     FileFinisher? finisher,
     DescriptorLookup? descriptorLookup,
     DownloadStore Function(DownloadStore store)? wrapStore,
+    TransferEngine? transferEngine,
+    String downloadsRoot = '/downloads',
   }) : clock = clock ?? FakeClock(DateTime.utc(2026, 12, 1)),
        finisher = finisher ?? StubFileFinisher() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -86,9 +91,9 @@ final class DownloadManagerRig {
       ..register(DownloadKind.text, texts);
     manager = DownloadManager(
       store: store,
-      engine: engine,
+      engine: transferEngine ?? engine,
       clock: this.clock,
-      paths: DownloadPaths('/downloads'),
+      paths: DownloadPaths(downloadsRoot),
       finisher: this.finisher,
       handoff: registry,
       allowlistFor: (_) => DomainAllowlist.parse([rigFileHost]),

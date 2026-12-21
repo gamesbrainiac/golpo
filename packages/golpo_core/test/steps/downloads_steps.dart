@@ -3,14 +3,18 @@
 /// SRD-315, SRD-328 and SRD-331 for the owner-run ones). The scenarios run
 /// on `DownloadManagerRig` (`test/support/download_manager_rig.dart`): a real
 /// manager and store over the fake transfer engine and a fake clock; the
-/// range-engine scenarios add the fake range server
-/// (`tools/fake-range-server`).
+/// range-engine scenarios run the real `HttpRangeEngine` against the fake
+/// range server (`tools/fake-range-server`, `RangeEngineRig`), on its own or
+/// under a manager.
 library;
+
+import 'dart:io';
 
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
+import '../support/range_engine_rig.dart';
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -60,6 +64,169 @@ Future<void> _expectNextStarted(ScenarioContext ctx) async {
   expect(active, hasLength(DownloadLimits.maxActiveEntries));
   expect(rig.transferringTitles, unorderedEquals(active));
   expect(rig.startOrder.last, next);
+}
+
+// ------------------------------------------------- range-engine scenarios
+
+const _rangeKey = 'downloads.range';
+const _title = 'Range';
+
+/// A range-engine scenario: one virtual file on its own fake range server,
+/// the real `HttpRangeEngine` and, for "the transfer runs", a manager over
+/// that engine. "MB" in these steps is MiB.
+final class _RangeScenario {
+  _RangeScenario(this.rig, this.size);
+
+  static const name = 'book.bin';
+
+  final RangeEngineRig rig;
+
+  /// The server's file size and what the descriptor declares.
+  final int size;
+  int? declared;
+  int get expected => declared ?? size;
+
+  /// Fault parameters of the file URL (tools/fake-range-server/README.md).
+  final Map<String, Object> params = {};
+
+  /// Bytes in the part file before the transfer, and their validators.
+  int seeded = 0;
+  String? etag;
+  String? lastModified;
+
+  /// Validator labels of the scenario ("v1") to the ETags they stand for
+  /// (null: changed on the server, not known here).
+  final Map<String, String?> validators = {};
+
+  /// The transfer that ran, its part file, its last event and the manager
+  /// it ran under (null when it ran on the engine directly).
+  String? id;
+  String partFile = '';
+  TransferEvent? last;
+  DownloadManagerRig? manager;
+
+  Uri get url => rig.server.file(name, {'size': size, ...params});
+
+  List<TransferEvent> get events =>
+      rig.eventsOf(id ?? (throw StateError('No transfer ran')));
+
+  Future<List<Map<String, Object?>>> get requests =>
+      rig.server.requestsFor(name);
+}
+
+Future<_RangeScenario> _startRange(ScenarioContext ctx, int sizeMb) async {
+  final scenario = _RangeScenario(await RangeEngineRig.start(), sizeMb * mib);
+  scenario.partFile = scenario.rig.partFile(_RangeScenario.name);
+  ctx[_rangeKey] = scenario;
+  return scenario;
+}
+
+_RangeScenario _range(ScenarioContext ctx) =>
+    ctx[_rangeKey] as _RangeScenario? ??
+    (throw StateError('No fake range server in this scenario'));
+
+/// Puts the first [mb] MB of the (fault-free) file in the part file.
+Future<_RangeScenario> _seedPart(ScenarioContext ctx, int mb) async {
+  final s = _range(ctx);
+  final seeded = await s.rig.seedPartFile(
+    _RangeScenario.name,
+    size: s.size,
+    length: mb * mib,
+  );
+  s
+    ..seeded = mb * mib
+    ..etag = seeded.etag
+    ..lastModified = seeded.lastModified;
+  return s;
+}
+
+/// Runs the transfer on the engine, resuming from the part file (if any)
+/// with its stored validators, until its last event.
+Future<void> _transferOnEngine(_RangeScenario s) async {
+  final request = s.rig.request(
+    _RangeScenario.name,
+    size: s.size,
+    expected: s.expected,
+    url: s.url,
+    offset: s.seeded,
+    etag: s.etag,
+    lastModified: s.lastModified,
+  );
+  s.id = request.id;
+  s.last = await s.rig.run(request);
+}
+
+/// Enqueues the file with a manager over the real engine and waits until
+/// the manager has handled the engine's last event.
+Future<void> _transferThroughManager(_RangeScenario s) async {
+  final manager = DownloadManagerRig(
+    transferEngine: s.rig.engine,
+    downloadsRoot: s.rig.directory.path,
+  );
+  addTearDown(manager.close);
+  s.manager = manager;
+  final last = s.rig.engine.events.firstWhere(
+    (e) => e is TransferCompleted || e is TransferFailed,
+  );
+  await manager.enqueue(
+    _title,
+    descriptor: DownloadDescriptor(
+      files: [
+        DownloadFile(url: s.url, sizeBytes: s.expected, mimeType: 'audio/mpeg'),
+      ],
+    ),
+  );
+  s.last = await last;
+  await manager.settle();
+  final entryId = manager.idOf(_title);
+  s
+    ..id = '$entryId/0'
+    ..partFile = DownloadPaths(s.rig.directory.path).partFile(entryId, 0);
+}
+
+/// The part file holds exactly the server's file of [size] bytes.
+Future<void> _expectWholeFile(_RangeScenario s, int size) async {
+  expect(File(s.partFile).lengthSync(), size);
+  expect(
+    await RangeEngineRig.sha256OfFile(s.partFile),
+    await s.rig.server.sha256Of(size),
+  );
+}
+
+/// The seeded bytes were dropped: a restart came before any progress, and
+/// the first progress after it counts from zero.
+void _expectTruncated(ScenarioContext ctx) {
+  final s = _range(ctx);
+  expect(s.seeded, greaterThan(0), reason: 'no part file was seeded');
+  final events = s.events;
+  final restart = events.indexWhere((e) => e is TransferRestarted);
+  expect(restart, isNonNegative, reason: 'no restart was reported');
+  expect(events.take(restart).whereType<TransferProgress>(), isEmpty);
+  final after = events.skip(restart).whereType<TransferProgress>();
+  expect(after.first.bytesDone, 0);
+  for (final label in s.validators.keys.where((k) => s.validators[k] != null)) {
+    // The old validator is not the one reported for the new bytes.
+    expect(after.first.etag, isNot(s.validators[label]));
+  }
+}
+
+/// The transfer took the whole file from byte zero and completed. Without
+/// a fake range server (the manager over the fake engine), the file's
+/// transfer was last started from offset zero.
+Future<void> _expectRestartedFromZero(ScenarioContext ctx) async {
+  final s = ctx[_rangeKey] as _RangeScenario?;
+  if (s == null) {
+    final rig = _rig(ctx);
+    expect(rig.engine.started, isNotEmpty, reason: 'no transfer started');
+    expect(rig.engine.started.last.offset, 0);
+    return;
+  }
+  expect(s.events.whereType<TransferRestarted>(), isNotEmpty);
+  expect(s.last, isA<TransferCompleted>());
+  expect((s.last! as TransferCompleted).bytes, s.size);
+  final log = await s.requests;
+  expect(log.where((r) => r['status'] == 200), hasLength(1));
+  await _expectWholeFile(s, s.size);
 }
 
 /// Registers the steps of `features/downloads` tagged `@domain`.
@@ -232,14 +399,15 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'a part file of {int} MB exists',
-      (ctx, args) => _pending('a part file of {int} MB exists'),
+      (ctx, args) => _seedPart(ctx, args[0]! as int),
     )
-    ..define(
-      'a part file of {int} MB exists with the validator {string}',
-      (ctx, args) => _pending(
-        'a part file of {int} MB exists with the validator {string}',
-      ),
-    )
+    ..define('a part file of {int} MB exists with the validator {string}', (
+      ctx,
+      args,
+    ) async {
+      final s = await _seedPart(ctx, args[0]! as int);
+      s.validators[args[1]! as String] = s.etag;
+    })
     ..define(
       'a position is saved while downloading',
       (ctx, args) => _pending('a position is saved while downloading'),
@@ -367,11 +535,10 @@ void registerDownloadsSteps(StepRegistry registry) {
         expect((o as EnqueueRejected).code, args[0]);
       }
     })
-    ..define(
-      'every request fails with a transient network error',
-      (ctx, args) =>
-          _pending('every request fails with a transient network error'),
-    )
+    ..define('every request fails with a transient network error', (ctx, args) {
+      // Headers, then the connection is cut before the first body byte.
+      _range(ctx).params['dropAfter'] = 0;
+    })
     ..define('file {int} starts only after file {int} is complete', (
       ctx,
       args,
@@ -568,10 +735,11 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the book is handed off with files only',
       (ctx, args) => _pending('the book is handed off with files only'),
     )
-    ..define(
-      'the connection drops after {int} MB',
-      (ctx, args) => _pending('the connection drops after {int} MB'),
-    )
+    ..define('the connection drops after {int} MB', (ctx, args) {
+      _range(ctx).params
+        ..['dropAfter'] = (args[0]! as int) * mib
+        ..['times'] = 1;
+    })
     ..define(
       'the database says a file is partial but its part file is gone',
       (ctx, args) => _pending(
@@ -712,38 +880,49 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the entry shows {string} with the action {string}'),
     )
-    ..define(
-      'the entry then shows {string}',
-      (ctx, args) => _pending('the entry then shows {string}'),
-    )
+    ..define('the entry then shows {string}', (ctx, args) async {
+      final s = _range(ctx);
+      final manager = s.manager ?? (throw StateError('No manager ran'));
+      expect(args[0], 'Needs attention');
+      final record = (await manager.store.find(manager.idOf(_title)))!;
+      expect(record.entry.state, DownloadEntryState.needsAttention);
+      expect(record.entry.attentionFix, DownloadManager.retryFix);
+    })
     ..define(
       'the fake range server serves a file of {int} MB',
-      (ctx, args) =>
-          _pending('the fake range server serves a file of {int} MB'),
+      (ctx, args) => _startRange(ctx, args[0]! as int),
     )
     ..define(
       'the fake range server serves a file of {int} MB and closes cleanly after {int} MB',
-      (ctx, args) => _pending(
-        'the fake range server serves a file of {int} MB and closes cleanly after {int} MB',
-      ),
+      (ctx, args) async {
+        // The server sends that many bytes of the body and closes the
+        // connection; the resume request is served in full.
+        (await _startRange(ctx, args[0]! as int)).params
+          ..['dropAfter'] = (args[1]! as int) * mib
+          ..['times'] = 1;
+      },
     )
     ..define(
       'the fake range server serves a file of {int} MB and ignores range requests',
-      (ctx, args) => _pending(
-        'the fake range server serves a file of {int} MB and ignores range requests',
-      ),
+      (ctx, args) async {
+        (await _startRange(ctx, args[0]! as int)).params['ignoreRange'] = 1;
+      },
     )
     ..define(
       'the fake range server serves a file of {int} MB declared as {int} MB',
-      (ctx, args) => _pending(
-        'the fake range server serves a file of {int} MB declared as {int} MB',
-      ),
+      (ctx, args) async {
+        (await _startRange(ctx, args[0]! as int)).declared =
+            (args[1]! as int) * mib;
+      },
     )
-    ..define(
-      'the file changes on the server to the validator {string}',
-      (ctx, args) =>
-          _pending('the file changes on the server to the validator {string}'),
-    )
+    ..define('the file changes on the server to the validator {string}', (
+      ctx,
+      args,
+    ) async {
+      final s = _range(ctx);
+      await s.rig.server.bump(_RangeScenario.name);
+      s.validators[args[0]! as String] = null; // a new, unknown ETag
+    })
     ..define(
       'the file completes',
       (ctx, args) => _pending('the file completes'),
@@ -752,36 +931,63 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the file completes both times',
       (ctx, args) => _pending('the file completes both times'),
     )
-    ..define(
-      'the file completes with {int} MB',
-      (ctx, args) => _pending('the file completes with {int} MB'),
-    )
+    ..define('the file completes with {int} MB', (ctx, args) async {
+      final s = _range(ctx);
+      final size = (args[0]! as int) * mib;
+      expect(s.last, isA<TransferCompleted>());
+      expect((s.last! as TransferCompleted).bytes, size);
+      await _expectWholeFile(s, size);
+    })
     ..define(
       'the file is deleted',
       (ctx, args) => _pending('the file is deleted'),
     )
-    ..define(
-      'the file is discarded',
-      (ctx, args) => _pending('the file is discarded'),
-    )
+    ..define('the file is discarded', (ctx, args) async {
+      final s = _range(ctx);
+      expect(File(s.partFile).existsSync(), isFalse);
+      final manager = s.manager;
+      if (manager != null) {
+        final record = (await manager.store.find(manager.idOf(_title)))!;
+        expect(record.entry.state, DownloadEntryState.needsAttention);
+        expect(record.files.single.bytesDone, 0);
+      }
+    })
     ..define(
       'the file is downloaded',
       (ctx, args) => _pending('the file is downloaded'),
     )
-    ..define(
-      'the file is not marked complete',
-      (ctx, args) => _pending('the file is not marked complete'),
-    )
+    ..define('the file is not marked complete', (ctx, args) async {
+      // Not at the short length: the only completion is the full file.
+      final s = _range(ctx);
+      final completions = s.events.whereType<TransferCompleted>().toList();
+      expect(completions, hasLength(1));
+      expect(completions.single.bytes, s.expected);
+      expect(File(s.partFile).lengthSync(), s.expected);
+      final drop = s.params['dropAfter']! as int;
+      final progressAtDrop = s.events.whereType<TransferProgress>().where(
+        (p) => p.bytesDone == drop,
+      );
+      expect(progressAtDrop, isNotEmpty, reason: 'the cut was not seen');
+    })
     ..define(
       'the file is stored under a host-generated name inside the downloads directory',
       (ctx, args) => _pending(
         'the file is stored under a host-generated name inside the downloads directory',
       ),
     )
-    ..define(
-      'the file is treated as interrupted and resumed',
-      (ctx, args) => _pending('the file is treated as interrupted and resumed'),
-    )
+    ..define('the file is treated as interrupted and resumed', (
+      ctx,
+      args,
+    ) async {
+      final s = _range(ctx);
+      final drop = s.params['dropAfter']! as int;
+      final log = await s.requests;
+      expect(log, hasLength(2));
+      expect(log[1]['range'], 'bytes=$drop-');
+      expect(log[1]['ifRange'], isNotNull);
+      expect(log[1]['status'], 206);
+      expect(s.rig.clock.delays, [DownloadLimits.transferRetryBase]);
+    })
     ..define(
       'the file is verified, decrypted and recorded exactly once',
       (ctx, args) =>
@@ -789,7 +995,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the file restarts from zero',
-      (ctx, args) => _pending('the file restarts from zero'),
+      (ctx, args) => _expectRestartedFromZero(ctx),
     )
     ..define(
       'the files are kept',
@@ -860,19 +1066,39 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the manager refreshes once and retries',
       (ctx, args) => _pending('the manager refreshes once and retries'),
     )
-    ..define(
-      'the manager retries {int} times with exponential backoff',
-      (ctx, args) =>
-          _pending('the manager retries {int} times with exponential backoff'),
-    )
+    ..define('the manager retries {int} times with exponential backoff', (
+      ctx,
+      args,
+    ) async {
+      final s = _range(ctx);
+      final retries = args[0]! as int;
+      expect(await s.requests, hasLength(retries + 1));
+      final delays = s.rig.clock.delays;
+      expect(delays, hasLength(retries));
+      expect(delays.first, DownloadLimits.transferRetryBase);
+      for (var i = 1; i < delays.length; i++) {
+        expect(delays[i], delays[i - 1] * 2);
+      }
+      expect(s.last, isA<TransferFailed>());
+      expect((s.last! as TransferFailed).kind, TransferFailureKind.network);
+    })
     ..define(
       'the network returns and the transfer resumes',
-      (ctx, args) => _pending('the network returns and the transfer resumes'),
+      (ctx, args) => _transferOnEngine(_range(ctx)),
     )
-    ..define(
-      'the next request asks for bytes from {int} MB',
-      (ctx, args) => _pending('the next request asks for bytes from {int} MB'),
-    )
+    ..define('the next request asks for bytes from {int} MB', (
+      ctx,
+      args,
+    ) async {
+      final s = _range(ctx);
+      final from = (args[0]! as int) * mib;
+      final log = await s.requests;
+      expect(log, hasLength(2));
+      expect(log[0]['range'], isNull);
+      expect(log[1]['range'], 'bytes=$from-');
+      expect(log[1]['ifRange'], isNotNull);
+      expect(log[1]['status'], 206);
+    })
     ..define(
       'the notification shows percent and title',
       (ctx, args) => _pending('the notification shows percent and title'),
@@ -889,18 +1115,12 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the part file is deleted',
       (ctx, args) => _pending('the part file is deleted'),
     )
-    ..define(
-      'the part file is discarded',
-      (ctx, args) => _pending('the part file is discarded'),
-    )
+    ..define('the part file is discarded', (ctx, args) => _expectTruncated(ctx))
     ..define(
       'the part file is retried at next launch',
       (ctx, args) => _pending('the part file is retried at next launch'),
     )
-    ..define(
-      'the part file is truncated',
-      (ctx, args) => _pending('the part file is truncated'),
-    )
+    ..define('the part file is truncated', (ctx, args) => _expectTruncated(ctx))
     ..define(
       'the partial data is kept',
       (ctx, args) => _pending('the partial data is kept'),
@@ -954,11 +1174,18 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the saved position is kept',
       (ctx, args) => _pending('the saved position is kept'),
     )
-    ..define(
-      'the server answers with status {int} and the whole body',
-      (ctx, args) =>
-          _pending('the server answers with status {int} and the whole body'),
-    )
+    ..define('the server answers with status {int} and the whole body', (
+      ctx,
+      args,
+    ) async {
+      final s = _range(ctx);
+      final log = await s.requests;
+      expect(log, hasLength(1));
+      expect(log.single['range'], 'bytes=${s.seeded}-');
+      expect(log.single['status'], args[0]);
+      expect(s.last, isA<TransferCompleted>());
+      expect((s.last! as TransferCompleted).bytes, s.size);
+    })
     ..define(
       'the settings are unchanged',
       (ctx, args) => _pending('the settings are unchanged'),
@@ -1010,21 +1237,36 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the transfer follows the redirect',
       (ctx, args) => _pending('the transfer follows the redirect'),
     )
-    ..define(
-      'the transfer is aborted at the declared size plus one byte',
-      (ctx, args) => _pending(
-        'the transfer is aborted at the declared size plus one byte',
-      ),
-    )
+    ..define('the transfer is aborted at the declared size plus one byte', (
+      ctx,
+      args,
+    ) {
+      final s = _range(ctx);
+      expect(s.last, isA<TransferFailed>());
+      final failed = s.last! as TransferFailed;
+      expect(failed.kind, TransferFailureKind.tooMuchData);
+      expect(failed.detail, contains('at byte ${s.expected + 1} '));
+      expect(
+        s.rig.files.maxLength[s.partFile] ?? 0,
+        lessThanOrEqualTo(s.expected),
+      );
+    })
     ..define(
       'the transfer restarts from zero',
-      (ctx, args) => _pending('the transfer restarts from zero'),
+      (ctx, args) => _expectRestartedFromZero(ctx),
     )
     ..define(
       'the transfer resumes',
-      (ctx, args) => _pending('the transfer resumes'),
+      (ctx, args) => _transferOnEngine(_range(ctx)),
     )
-    ..define('the transfer runs', (ctx, args) => _pending('the transfer runs'))
+    ..define('the transfer runs', (ctx, args) async {
+      final s = ctx[_rangeKey] as _RangeScenario?;
+      if (s == null) {
+        await _rig(ctx).settle();
+      } else {
+        await _transferThroughManager(s);
+      }
+    })
     ..define(
       'the user cancels it',
       (ctx, args) => _pending('the user cancels it'),

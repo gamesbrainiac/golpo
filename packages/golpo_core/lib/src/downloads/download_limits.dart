@@ -32,6 +32,45 @@ abstract final class DownloadLimits {
   /// the database. The part file's length is the truth (design D9), so a
   /// crash loses at most this much advisory progress, never bytes.
   static const progressFlushInterval = Duration(seconds: 1);
+
+  // Range transfers (task 3.6, `HttpRangeEngine`, `transferRetryDelay`).
+  // The design names only "up to 5 retries with exponential backoff"; the
+  // rest are this task's choices.
+
+  /// Retries of one file after transient failures (network, 5xx, 408,
+  /// 429) before it fails; the count starts again when an attempt wrote
+  /// bytes.
+  static const maxTransferRetries = 5;
+
+  /// The first retry's wait; each further retry doubles it (2, 4, 8, 16,
+  /// 32 s).
+  static const transferRetryBase = Duration(seconds: 2);
+
+  /// The longest backoff wait.
+  static const transferRetryMaxDelay = Duration(seconds: 60);
+
+  /// The longest `Retry-After` (429, 503) waited for; a longer one fails
+  /// the file at once instead of parking it.
+  static const maxRetryAfter = Duration(minutes: 5);
+
+  /// Restarts from zero (range ignored, validator changed, 416) of one file
+  /// per start before it fails as a server error.
+  static const maxTransferRestarts = 3;
+
+  /// Redirect hops of one request.
+  static const maxTransferRedirects = 5;
+
+  /// Longest wait for a connection.
+  static const transferConnectTimeout = Duration(seconds: 30);
+
+  /// Longest silence while a body is arriving before the connection counts
+  /// as dropped.
+  static const transferIdleTimeout = Duration(seconds: 60);
+
+  /// Progress events of a transfer: at most one per this many bytes or this
+  /// much time, whichever comes first (and at every response and the end).
+  static const transferProgressBytes = 4 * 1024 * 1024;
+  static const transferProgressInterval = Duration(milliseconds: 500);
 }
 
 /// Which limit a descriptor broke.

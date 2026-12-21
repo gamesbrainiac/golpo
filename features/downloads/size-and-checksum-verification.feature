@@ -18,14 +18,12 @@ Feature: Size and checksum verification
     Then the file is deleted
     And the entry shows "Needs attention: File failed verification" with the action "Retry"
 
-  @wip @SRD-306
   Scenario: Server sends too much
     Given the fake range server serves a file of 100 MB declared as 90 MB
     When the transfer runs
     Then the transfer is aborted at the declared size plus one byte
     And the file is discarded
 
-  @wip @SRD-306
   Scenario: Server sends too little
     Given the fake range server serves a file of 100 MB and closes cleanly after 80 MB
     When the transfer runs
