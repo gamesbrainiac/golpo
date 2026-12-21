@@ -2,6 +2,7 @@
 // spend confirmation sheet, opened by a button over a core sheet. No host.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
+import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,8 +58,11 @@ Future<void> pumpSpendSheetHost(
           builder: (context) => Center(
             child: TextButton(
               key: _openKey,
-              onPressed: () =>
-                  showSpendConfirmationSheet(context, sheet: sheet),
+              onPressed: () => showSpendConfirmationSheet(
+                context,
+                sheet: sheet,
+                trust: PluginTrust.unverified,
+              ),
               child: const Text('Get'),
             ),
           ),

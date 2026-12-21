@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/features/plugins/list/plugin_list_text.dart';
+import 'package:golpo/features/plugins/list/plugin_row.dart' show TrustBadge;
+import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,6 +43,7 @@ const double _minTarget = 48;
 Future<bool> showSpendConfirmationSheet(
   BuildContext context, {
   required ConfirmationSheet sheet,
+  required PluginTrust trust,
   Stream<AcquisitionState>? states,
   Duration armDelay = spendConfirmArmDelay,
 }) async {
@@ -50,6 +54,7 @@ Future<bool> showSpendConfirmationSheet(
     useSafeArea: true,
     builder: (_) => SpendConfirmationSheet(
       sheet: sheet,
+      trust: trust,
       states: states,
       armDelay: armDelay,
     ),
@@ -70,11 +75,16 @@ class SpendConfirmationSheet extends StatefulWidget {
   const SpendConfirmationSheet({
     super.key,
     required this.sheet,
+    required this.trust,
     this.states,
     this.armDelay = spendConfirmArmDelay,
   });
 
   final ConfirmationSheet sheet;
+
+  /// The host's own trust level for the installed plugin (never a plugin
+  /// string): first-party or unverified, as the Plugins screens show it.
+  final PluginTrust trust;
 
   /// The controller's changes; the sheet closes (spending nothing) as soon
   /// as the state is no longer the confirming one.
@@ -155,6 +165,7 @@ class _SpendConfirmationSheetState extends State<SpendConfirmationSheet>
 
   String get _summary => [
     widget.sheet.question,
+    'Plugin: ${trustBadgeLabel(widget.trust)}.',
     if (widget.sheet.notice case final notice?) '$notice.',
     ?widget.sheet.warning,
     widget.sheet.balanceText,
@@ -196,6 +207,11 @@ class _SpendConfirmationSheetState extends State<SpendConfirmationSheet>
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleLarge,
                         ),
+                      ),
+                      const SizedBox(height: GolpoSpacing.sm),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TrustBadge(trust: widget.trust),
                       ),
                       if (sheet.notice case final notice?) ...[
                         const SizedBox(height: GolpoSpacing.md),

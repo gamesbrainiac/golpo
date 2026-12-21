@@ -25,12 +25,23 @@ library;
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
+import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 /// The production [PluginBookActions]: the spend is real, downloads and
 /// opening a library book are still the hand-offs of SRD-214 (no-ops).
 class HostPluginBookActions implements PluginBookActions {
-  HostPluginBookActions({this.armDelay = spendConfirmArmDelay});
+  HostPluginBookActions({
+    this.armDelay = spendConfirmArmDelay,
+    this.trustOf = _unverified,
+  });
+
+  /// The host's trust level of the installed plugin [pluginId]; unknown
+  /// plugins count as unverified.
+  final Future<PluginTrust> Function(String pluginId) trustOf;
+
+  static Future<PluginTrust> _unverified(String _) async =>
+      PluginTrust.unverified;
 
   /// How long Confirm stays disabled after the sheet opens.
   final Duration armDelay;
@@ -99,9 +110,20 @@ class HostPluginBookActions implements PluginBookActions {
         await controller.cancelConfirmation();
         return;
       }
+      PluginTrust trust;
+      try {
+        trust = await trustOf(t.title.pluginId);
+      } on Object {
+        trust = PluginTrust.unverified;
+      }
+      if (!context.mounted || controller.state is! AcquisitionConfirming) {
+        await controller.cancelConfirmation();
+        return;
+      }
       final confirmed = await showSpendConfirmationSheet(
         context,
         sheet: state.sheet,
+        trust: trust,
         states: controller.changes,
         armDelay: armDelay,
       );

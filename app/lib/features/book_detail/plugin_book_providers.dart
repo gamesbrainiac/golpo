@@ -22,6 +22,8 @@ import 'package:golpo/features/book_detail/plugin_book_ports.dart';
 import 'package:golpo/features/book_detail/plugin_book_spend.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/features/plugins/providers/plugin_models.dart';
+import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -274,5 +276,13 @@ final class NoPluginBookActions implements PluginBookActions {
 }
 
 final pluginBookActionsProvider = Provider<PluginBookActions>(
-  (ref) => HostPluginBookActions(),
+  (ref) => HostPluginBookActions(
+    trustOf: (pluginId) async {
+      final plugins = await ref.read(installedPluginsProvider.future);
+      for (final p in plugins) {
+        if (p.pluginId == pluginId) return p.trust;
+      }
+      return PluginTrust.unverified;
+    },
+  ),
 );

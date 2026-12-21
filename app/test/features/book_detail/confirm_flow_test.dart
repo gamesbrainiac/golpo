@@ -11,10 +11,12 @@ import 'package:golpo/features/book_detail/plugin_book_detail_screen.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/book_detail/plugin_book_spend.dart';
 import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
+import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/book_detail_harness.dart';
+import '../../support/plugin_ui_harness.dart';
 
 const _question = 'Use 1 credit for Dracula from Mock Store?';
 
@@ -33,12 +35,17 @@ Future<_Actions> _open(
   WidgetTester tester, {
   int balance = 5,
   int cost = 1,
+  bool productionActions = false,
 }) async {
   final actions = _Actions();
   bookScenario
     ..details = draculaDetails(availability: CreditAvailability(cost))
-    ..account = AcquisitionAccount.signedIn(balance: balance)
-    ..extraOverrides.add(pluginBookActionsProvider.overrideWithValue(actions));
+    ..account = AcquisitionAccount.signedIn(balance: balance);
+  if (!productionActions) {
+    bookScenario.extraOverrides.add(
+      pluginBookActionsProvider.overrideWithValue(actions),
+    );
+  }
   await openBookFromSearch(tester);
   return actions;
 }
@@ -100,6 +107,26 @@ void main() {
       expect(bookScenario.ports.acquire.calls, isEmpty);
       semantics.dispose();
     });
+
+    for (final (trust, badge) in [
+      (PluginTrust.unverified, 'Unverified'),
+      (PluginTrust.firstParty, 'Golpo'),
+    ]) {
+      testWidgets('shows the host trust badge "$badge" of the installed '
+          'plugin', (tester) async {
+        pluginScenario.plugin('Mock Store').trust = trust;
+        // The production actions: the trust comes from the installed plugin.
+        await _open(tester, productionActions: true);
+        await _tapUse(tester);
+        expect(
+          find.descendant(
+            of: find.byKey(spendSheetKey),
+            matching: find.text(badge),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
 
     testWidgets('plugin text is plain text, never markup', (tester) async {
       bookScenario.details = draculaDetails(title: '<b>Dracula</b>');

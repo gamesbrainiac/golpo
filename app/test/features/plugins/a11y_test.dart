@@ -926,7 +926,11 @@ void main() {
         await _pumpHome(
           tester,
           _opener(
-            (context) => showSpendConfirmationSheet(context, sheet: sheet),
+            (context) => showSpendConfirmationSheet(
+              context,
+              sheet: sheet,
+              trust: PluginTrust.unverified,
+            ),
           ),
           dark: dark,
         );
@@ -938,7 +942,7 @@ void main() {
           'spend',
           dark,
           order: const [
-            'Use 1 credit for Dracula from Mock Store?',
+            'Use 1 credit for Dracula from Mock Store? Plugin: Unverified.',
             'Cancel',
             'Confirm',
           ],

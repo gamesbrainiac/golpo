@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
+import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,7 @@ ConfirmationSheet _sheet({
 Future<List<bool>> _pump(
   WidgetTester tester, {
   ConfirmationSheet? sheet,
+  PluginTrust trust = PluginTrust.unverified,
   Stream<AcquisitionState>? states,
   double textScale = 1,
   Size size = const Size(390, 844),
@@ -59,6 +61,7 @@ Future<List<bool>> _pump(
                 await showSpendConfirmationSheet(
                   context,
                   sheet: sheet ?? _sheet(),
+                  trust: trust,
                   states: states,
                 ),
               ),
@@ -217,6 +220,35 @@ void main() {
       expect(find.textContaining('remember', findRichText: true), findsNothing);
     });
 
+    for (final (trust, badge) in [
+      (PluginTrust.unverified, 'Unverified'),
+      (PluginTrust.firstParty, 'Golpo'),
+    ]) {
+      testWidgets('shows the host trust badge "$badge" and reads it', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await _pump(tester, trust: trust);
+        await _openArmed(tester);
+        expect(
+          find.descendant(
+            of: find.byKey(spendSheetKey),
+            matching: find.text(badge),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.getSemantics(find.byKey(spendSummaryKey)).label,
+          contains('Plugin: $badge.'),
+        );
+        expect(
+          tester.getRect(find.text(badge)).top,
+          lessThan(tester.getRect(find.byKey(spendCancelKey)).top),
+        );
+        semantics.dispose();
+      });
+    }
+
     testWidgets('a changed cost says so; an earlier uncertain spend warns', (
       tester,
     ) async {
@@ -245,7 +277,7 @@ void main() {
       await _pump(tester);
       await _openArmed(tester);
       const spoken =
-          'Use 1 credit for Dracula from Mock Store? '
+          'Use 1 credit for Dracula from Mock Store? Plugin: Unverified. '
           'Your balance: 3 credits. After this: 2 credits.';
       expect(tester.takeAnnouncements().map((a) => a.message), [spoken]);
       expect(
