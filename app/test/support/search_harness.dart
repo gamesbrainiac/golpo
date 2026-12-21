@@ -8,12 +8,15 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/search/search_covers.dart';
+import 'package:golpo/features/search/search_filters.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/features/search/search_result_row.dart';
 import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo/features/search/search_screen.dart';
+import 'package:golpo/features/search/search_sources_sheet.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
@@ -142,12 +145,33 @@ class FakeCoverLoader implements SearchCoverLoader {
   bool requestedHost(String host) => reached.any((u) => u.host == host);
 }
 
+/// A launcher that records the sign-ins the Search tab asked for.
+class RecordingAccountLauncher implements PluginAccountLauncher {
+  final signIns = <String>[];
+
+  /// What a successful sign-in changes (nothing: a cancelled one).
+  void Function()? onSignIn;
+
+  @override
+  Future<void> signIn(String pluginId) async {
+    signIns.add(pluginId);
+    onSignIn?.call();
+  }
+
+  @override
+  Future<void> signOut(String pluginId) async {}
+}
+
 /// The state of one Search tab scenario.
 class SearchScenario {
   final clock = FakeClock();
   final port = ScriptedSearchPort();
   final connectivity = FakeSearchConnectivity();
   final covers = FakeCoverLoader();
+  final launcher = RecordingAccountLauncher();
+
+  /// The name of the chip the last chip step spoke of.
+  String? chipName;
 
   /// The results the user opened (plugin results go to the detail hook).
   final opened = <SearchResultVm>[];
@@ -175,6 +199,7 @@ class SearchScenario {
     searchLogProvider.overrideWithValue(null),
     searchCoverLoaderProvider.overrideWithValue(covers),
     pluginResultOpenerProvider.overrideWithValue(opened.add),
+    pluginAccountLauncherProvider.overrideWithValue(launcher),
   ];
 }
 
@@ -320,4 +345,47 @@ Future<void> showSearchItem(
 void allowCoverDomains(String pluginName, List<String> domains) {
   searchScenario.covers.allowlists[pluginScenario.plugin(pluginName).id] =
       DomainAllowlist.parse(domains);
+}
+
+/// The id a chip of [name] carries: null for "All".
+String? chipSourceId(String name) => name == 'All' ? null : sourceIdOf(name);
+
+/// Taps the chip called [name].
+Future<void> tapChip(WidgetTester tester, String name) async {
+  searchScenario.chipName = name;
+  final chip = find.byKey(searchChipKey(chipSourceId(name)));
+  await tester.ensureVisible(chip);
+  await tester.pump();
+  await tester.tap(chip);
+  await settleSearch(tester);
+}
+
+/// Whether the chip called [name] is the selected one.
+bool chipIsSelected(WidgetTester tester, String name) => tester
+    .widget<ChoiceChip>(
+      find.descendant(
+        of: find.byKey(searchChipKey(chipSourceId(name))),
+        matching: find.byType(ChoiceChip),
+      ),
+    )
+    .selected;
+
+/// Opens the Search tab (when not open yet) and the sources sheet.
+Future<void> openSourcesSheet(WidgetTester tester) async {
+  if (!golpoAppPumped) await openSearchTab(tester);
+  await tester.tap(find.byKey(searchSourcesButtonKey));
+  await settleSearch(tester);
+  expect(find.byKey(searchSourcesSheetKey), findsOneWidget);
+}
+
+/// Opens the Search tab over one library book and the plugin [name] (five
+/// results) and searches "dracula".
+Future<void> showLibraryAndPluginResults(
+  WidgetTester tester,
+  String name,
+) async {
+  await testLibrary.addBook('Dracula', author: 'Bram Stoker');
+  addSearchPlugin(name);
+  await openSearchTab(tester);
+  await typeQuery(tester, 'dracula');
 }

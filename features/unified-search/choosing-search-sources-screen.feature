@@ -3,7 +3,6 @@ Feature: Choosing search sources screen
   The sources sheet lists each searchable plugin with its domains, states the
   privacy note, and offers an accessible include toggle.
 
-  @wip @SRD-112
   Scenario: Privacy note shown
     Given the search plugin "Mock Store" declares the domain "catalogue.example.org"
     And the texts plugin "Project Gutenberg" declares the domain "gutenberg.example.org"
@@ -12,7 +11,6 @@ Feature: Choosing search sources screen
     And it lists "Project Gutenberg" with the domain "gutenberg.example.org"
     And it shows the note "Your query text is sent to the domains each included plugin declares."
 
-  @wip @SRD-112
   Scenario: Toggle is accessible
     Given a screen reader is on
     And the sources sheet is open with "Mock Store" included
