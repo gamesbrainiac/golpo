@@ -424,6 +424,7 @@ agents:
   srd-210: { model: sonnet, role: builder }
   srd-113: { model: sonnet, role: builder }
   txt-126: { model: sonnet, role: builder }
+  srd-115: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8025,17 +8026,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-115 Include `texts`-capability plugins as search sources: eligibility, a per-plugin text section with the "Free text" badge and formats rendered from a fake texts source, default-on queries, and the sources-sheet entries with the privacy note
-status: backlog
+status: doing
+agent: srd-115
+lease: 2026-12-21T23:16:10Z
 depends: SRD-112, PLG-416
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-21T22:31:10Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/search/text_sources_test.dart` and `cd app && flutter test test/features/search/text_section_test.dart` pass
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T22:31:10Z srd-115: claimed
 
 ### SRD-116 Add the "Include in search" switch to each search-capable or texts-capable plugin's settings screen, sharing state with the sources sheet
 status: backlog
@@ -8538,25 +8545,28 @@ Log:
 - 2026-12-21T21:17:20Z srd-303: done
 
 ### SRD-304 Implement `DownloadManager` enqueue with persist-first, `bookId` assigned at enqueue, entry `kind`, duplicate merge, FIFO scheduling, 2-title concurrency, sequential files and slot release on pause
-status: doing
+status: done
 agent: srd-304
-lease: 2026-12-21T23:05:00Z
 depends: SRD-303
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-21T22:20:00Z
+updated: 2026-12-21T22:34:01Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.4. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/scheduler_test.dart` passes with a fake engine and fake clock
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/scheduler_test.dart` passes with a fake engine and fake clock
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T21:18:35Z srd-304: claimed
 - 2026-12-21T22:18:49Z srd-304: heartbeat
 - 2026-12-21T22:20:00Z srd-304: heartbeat
+- 2026-12-21T22:34:00Z srd-304: checked acceptance item 1
+- 2026-12-21T22:34:00Z srd-304: checked acceptance item 2
+- 2026-12-21T22:34:00Z srd-304: DownloadManager enqueue + 2-slot FIFO scheduler; 8 @SRD-304 scenarios green; commit 89b92efa, merge 343a0fba
+- 2026-12-21T22:34:01Z srd-304: done
 
 ### SRD-305 Implement pause, resume, cancel and retry-from-last-verified-file with confirmation hook
 status: backlog
