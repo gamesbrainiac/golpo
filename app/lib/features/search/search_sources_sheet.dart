@@ -22,6 +22,10 @@ ValueKey<String> searchSourceToggleKey(String pluginId) =>
 ValueKey<String> searchSourceDomainsKey(String pluginId) =>
     ValueKey('search-source-domains:$pluginId');
 
+/// Key of the "Searches free texts" line of [pluginId].
+ValueKey<String> searchSourceTextsKey(String pluginId) =>
+    ValueKey('search-source-texts:$pluginId');
+
 /// Opens the sources sheet over the Search tab.
 Future<void> showSearchSourcesSheet(BuildContext context) =>
     showModalBottomSheet<void>(
@@ -126,6 +130,12 @@ class _SourceRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(plugin.name, style: theme.textTheme.titleMedium),
+                if (plugin.capabilities.contains(PluginCapability.texts))
+                  Text(
+                    SearchScreenText.textsLine,
+                    key: searchSourceTextsKey(plugin.pluginId),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 Text(
                   SearchScreenText.domainsLine(plugin.networkDomains),
                   key: searchSourceDomainsKey(plugin.pluginId),

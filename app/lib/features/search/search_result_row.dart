@@ -52,6 +52,8 @@ class SearchResultRow extends ConsumerWidget {
         SearchScreenText.narratedBy(result.narrators),
       if (result.durationSeconds != null)
         SearchScreenText.duration(result.durationSeconds!),
+      // A text result shows the formats it is offered in, as plain text.
+      if (result.formats.isNotEmpty) SearchStrings.people(result.formats),
     ].join(SearchScreenText.lineSeparator);
     // The core's spoken label has no narrator or length; the row adds them.
     final spoken = [

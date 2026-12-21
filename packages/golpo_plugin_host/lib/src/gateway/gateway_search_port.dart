@@ -100,6 +100,45 @@ final class GatewaySearchPort implements PagedPluginSearchPort {
   }
 }
 
+/// Calls `PluginGateway.searchTexts` (the `texts` capability) for the first
+/// page or, with a token, a later one; failures map with the same table as
+/// [GatewaySearchPort] ([searchStatusForGatewayError]). A cancelled token
+/// cancels the gateway call.
+final class GatewayTextSearchPort implements TextSearchPort {
+  GatewayTextSearchPort(this._gateway);
+
+  final PluginGateway _gateway;
+
+  @override
+  Future<TextSearchAnswer> searchTexts(
+    String pluginId,
+    String query,
+    String? page,
+    CancelToken cancel,
+  ) async {
+    final cancellation = CallCancellation();
+    if (cancel.isCancelled) cancellation.cancel();
+    cancel.onCancel(cancellation.cancel);
+    final result = await _gateway.searchTexts(
+      pluginId,
+      PluginTextQuery(text: query),
+      page: page,
+      cancellation: cancellation,
+    );
+    return switch (result) {
+      GatewaySuccess(:final value, :final issueCount) => TextSearchPageAnswer(
+        value,
+        droppedCount: issueCount,
+      ),
+      GatewayFailure(:final error) => TextSearchRefusal(
+        searchStatusForGatewayError(error),
+        retryAfterSeconds: error.retryAfterSeconds,
+        reason: error.reason,
+      ),
+    };
+  }
+}
+
 /// Writes the source's events to the plugin's own log as host entries.
 final class PluginLogSearchLog implements PluginSearchLog {
   PluginLogSearchLog(this._sink, {DateTime Function()? now})

@@ -20,3 +20,4 @@ export 'search_strings.dart';
 export 'section_text.dart';
 export 'source_searcher.dart';
 export 'source_state.dart';
+export 'text_search_source.dart';

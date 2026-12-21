@@ -93,6 +93,9 @@ abstract final class SearchScreenText {
   /// The sources sheet when no plugin can search.
   static const noSearchPlugins = 'No plugin can search yet.';
 
+  /// The line of a texts plugin in the sources sheet.
+  static const textsLine = 'Searches free texts';
+
   /// The domains line of a source in the sheet.
   static String domainsLine(List<String> domains) =>
       domains.isEmpty ? 'No domains declared' : domains.join(', ');

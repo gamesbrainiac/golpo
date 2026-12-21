@@ -105,7 +105,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   /// Starts the plugin's sign-in through the account orchestration (the same
   /// launcher the plugin screens use). When it signed in, the section asks
   /// again; a cancel or a failure leaves the section as it is.
-  Future<void> _signIn(String pluginId, int generation) async {
+  Future<void> _signIn(String pluginId, int generation, String sourceId) async {
     final launcher = ref.read(pluginAccountLauncherProvider);
     if (launcher == null) return;
     final port = ref.read(pluginHostPortProvider);
@@ -116,7 +116,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         after.state == PluginAccountState.signedIn ||
         (after != before && after.state == PluginAccountState.unknown);
     if (!signedIn || !mounted) return;
-    ref.read(searchCoordinatorProvider).retry(pluginId, generation: generation);
+    ref.read(searchCoordinatorProvider).retry(sourceId, generation: generation);
   }
 
   void _openPlugins() => context.go('${AppRoutes.settings}/$pluginsRoutePath');
@@ -130,6 +130,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       final details = await repository.getBook(bookId);
       if (details == null || !mounted) return;
       await openBook(context, ref, details.book);
+      return;
+    }
+    if (result.isText) {
+      ref.read(textResultOpenerProvider)(result);
       return;
     }
     ref.read(pluginResultOpenerProvider)(result);
@@ -245,7 +249,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final list = SearchResultsList(
       state: state,
       onlySourceId: filter,
-      onSignIn: (id) => unawaited(_signIn(id, state.generation)),
+      onSignIn: (id) => unawaited(
+        _signIn(
+          // A text section of a searching plugin has its own section id.
+          state.sections.firstWhere((s) => s.source.id == id).source.pluginId,
+          state.generation,
+          id,
+        ),
+      ),
       onRetry: (id) => ref
           .read(searchCoordinatorProvider)
           .retry(id, generation: state.generation),

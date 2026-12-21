@@ -19,13 +19,13 @@ void main() {
         'Dracula',
         'Bram Stoker',
         'Project Gutenberg',
-        'EPUB and HTML',
+        'EPUB and TXT',
       );
       await theScreenReaderFocusesTheResult(tester, 'Dracula');
       await itReads(
         tester,
-        'Dracula, Bram Stoker, Project Gutenberg, free text, EPUB and HTML',
+        'Dracula, Bram Stoker, Project Gutenberg, free text, EPUB and TXT',
       );
-    }, tags: ['wip']);
+    });
   });
 }

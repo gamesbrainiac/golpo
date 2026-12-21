@@ -1,6 +1,8 @@
 /// Every user-facing string of the search domain, in one place.
 library;
 
+import '../plugins/contracts/contracts.dart';
+
 /// The words the Search tab shows and speaks for the domain types. No string
 /// here ever contains a currency amount: prices are never displayed.
 abstract final class SearchStrings {
@@ -18,6 +20,17 @@ abstract final class SearchStrings {
 
   /// How a screen reader says [freeText].
   static const freeTextSpoken = 'free text';
+
+  /// Format names of a text result, in the words of the row.
+  static String formatName(TextFormat format) => switch (format) {
+    TextFormat.epub => 'EPUB',
+    TextFormat.mobi => 'MOBI',
+    TextFormat.txt => 'TXT',
+  };
+
+  /// The name of the text section of a plugin that also has an audiobook
+  /// section: "Project Gutenberg texts".
+  static String textSection(String pluginName) => '$pluginName texts';
 
   /// Name of the library section and source.
   static const libraryName = 'In your library';

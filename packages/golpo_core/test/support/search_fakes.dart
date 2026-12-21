@@ -293,6 +293,91 @@ final class _Port implements PagedPluginSearchPort {
   }
 }
 
+/// A fake texts plugin whose answers go through the real [TextSearchSource]
+/// over a scripted [TextSearchPort], as the plugin host adapter does for a
+/// real plugin. [calls] records what reached the port.
+final class TextBackedSearcher extends FakeSearcher
+    implements PagedSourceSearcher {
+  TextBackedSearcher(
+    super.source, {
+    required super.clock,
+    required this._answer,
+    PluginSearchLog? log,
+    super.sequence,
+    super.latency,
+  }) {
+    _inner = TextSearchSource(
+      source: source,
+      port: _TextPort(this),
+      clock: clock,
+      log: log,
+    );
+  }
+
+  final TextSearchAnswer Function(String query, String? page) _answer;
+  late final TextSearchSource _inner;
+
+  /// The plugin id each call reached the port with.
+  final List<String> pluginIds = [];
+
+  @override
+  Future<SourceResults> search(String query, CancelToken cancel) =>
+      _inner.search(query, cancel);
+
+  @override
+  Future<SourceResults> searchPage(
+    String query,
+    String page,
+    CancelToken cancel,
+  ) => _inner.searchPage(query, page, cancel);
+}
+
+final class _TextPort implements TextSearchPort {
+  _TextPort(this.owner);
+  final TextBackedSearcher owner;
+
+  @override
+  Future<TextSearchAnswer> searchTexts(
+    String pluginId,
+    String query,
+    String? page,
+    CancelToken cancel,
+  ) {
+    owner.pluginIds.add(pluginId);
+    final call = FakeCall(query, cancel, owner.sequence.next(), page: page);
+    owner.calls.add(call);
+    cancel.onCancel(() {
+      if (!call.finished) {
+        call
+          ..cancelledWhilePending = true
+          ..hostOperationsAborted = true;
+      }
+    });
+    final done = Completer<TextSearchAnswer>();
+    owner.clock.schedule(owner.latency, () {
+      call.finishSeq = owner.sequence.next();
+      done.complete(owner._answer(query, page));
+    });
+    return done.future;
+  }
+}
+
+/// A valid text item offered in [formats].
+TextItem testTextItem(
+  String id, {
+  String? title,
+  List<TextFormat> formats = const [TextFormat.epub],
+}) => TextItem(
+  id: id,
+  title: title ?? 'Text $id',
+  authors: const ['Author'],
+  formats: [for (final f in formats) TextFormatOffer(format: f)],
+);
+
+/// A text page answer of [items].
+TextSearchPageAnswer textPageOf(List<TextItem> items, {String? nextPage}) =>
+    TextSearchPageAnswer(TextSearchPage(items: items, nextPage: nextPage));
+
 /// The refusal a plugin's `error` object (the plugin API's codes) becomes at
 /// the port; the real table is the plugin host's `searchStatusForGatewayError`.
 PluginSearchRefusal refusalForError(Map<dynamic, dynamic>? error) {

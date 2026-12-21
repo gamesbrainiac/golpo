@@ -12,7 +12,8 @@ final class SearchSource {
     required this.id,
     required this.displayName,
     required this.kind,
-  });
+    String? pluginId,
+  }) : pluginId = pluginId ?? id;
 
   /// The built-in library source.
   static const library = SearchSource(
@@ -23,14 +24,31 @@ final class SearchSource {
 
   /// A search-capable plugin.
   const SearchSource.plugin({required this.id, required this.displayName})
-    : kind = SearchSourceKind.plugin;
+    : kind = SearchSourceKind.plugin,
+      pluginId = id;
 
-  /// A `texts`-capability plugin.
-  const SearchSource.text({required this.id, required this.displayName})
-    : kind = SearchSourceKind.text;
+  /// A `texts`-capability plugin. [id] is the plugin id, unless the plugin
+  /// also has the `search` capability: then its text section is [id]
+  /// `textSourceIdOf(pluginId)` (the two sections of one plugin need two ids)
+  /// and [pluginId] names the plugin for the calls and the preferences.
+  const SearchSource.text({
+    required this.id,
+    required this.displayName,
+    String? pluginId,
+  }) : kind = SearchSourceKind.text,
+       pluginId = pluginId ?? id;
 
-  /// `library` or the plugin id.
+  /// The section id of the text section of a plugin that also has the
+  /// `search` capability (its audiobook section keeps the plugin id).
+  static String textSourceIdOf(String pluginId) => '$pluginId#texts';
+
+  /// `library` or the plugin id; unique per section.
   final String id;
+
+  /// The plugin this section belongs to (the calls, the "Include in search"
+  /// choice and the sign-in go by it); the same as [id] except for the text
+  /// section of a plugin that also searches audiobooks.
+  final String pluginId;
   final String displayName;
   final SearchSourceKind kind;
 
@@ -38,11 +56,12 @@ final class SearchSource {
   bool operator ==(Object other) =>
       other is SearchSource &&
       other.id == id &&
+      other.pluginId == pluginId &&
       other.displayName == displayName &&
       other.kind == kind;
 
   @override
-  int get hashCode => Object.hash(id, displayName, kind);
+  int get hashCode => Object.hash(id, pluginId, displayName, kind);
 
   @override
   String toString() => 'SearchSource($id, ${kind.name})';
