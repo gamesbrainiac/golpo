@@ -32,15 +32,25 @@ import '../../plugins/contracts/text_item.dart' show TextFormat;
 import '../ingest/ingest_pipeline.dart';
 import '../ingest/ingest_prepare.dart';
 import 'link_types.dart';
+import 'preserved_book_data.dart';
 
 /// Called after a text was linked to [bookId] (first link, replace or a link
-/// of an unlinked text) so the chapter matches can be recomputed (group 3
-/// of add-companion-texts). The old matches, reading position and
-/// correction points of the book are already gone when it runs. A throw is
-/// reported as [CompanionLinked.matchHookFailed] and never undoes the link.
+/// of an unlinked text) so the chapter matches can be computed (group 3 of
+/// add-companion-texts). A throw is reported as
+/// [CompanionLinked.matchHookFailed] and never undoes the link.
+///
+/// [restored] is false for a fresh link: the book has no matches, reading
+/// position or correction points then. It is true when the same text was
+/// linked again to the audiobook it was unlinked from with "Keep file": the
+/// preserved matches (manual ones too), correction points and reading
+/// position are back in place. The caller must then NOT wipe or recompute
+/// the book's data: it keeps every `manual` match row and every correction
+/// point, and may only (re)compute `auto` rows for audio chapters that have
+/// no row, or refresh the `auto` rows when the audio chapters changed.
 typedef ChapterMatchRecomputer = FutureOr<void> Function(
   String bookId,
   CompanionTextLink text,
+  bool restored,
 );
 
 /// What a link ended with.
@@ -54,6 +64,7 @@ final class CompanionLinked extends CompanionLinkOutcome {
     required this.link,
     this.replaced,
     this.matchHookFailed = false,
+    this.restored = false,
   });
 
   /// The new link (as stored).
@@ -65,6 +76,10 @@ final class CompanionLinked extends CompanionLinkOutcome {
 
   /// The [ChapterMatchRecomputer] threw; the link stands.
   final bool matchHookFailed;
+
+  /// The text was linked again to the audiobook it was kept from, and its
+  /// preserved matches, correction points and reading position are back.
+  final bool restored;
 
   @override
   String toString() => 'CompanionLinked(${link.id}, replaced: ${replaced?.id})';
@@ -171,8 +186,13 @@ final class CompanionUnlinked extends CompanionUnlinkOutcome {
 ///   link needs `replace: true`.
 /// - Linking never touches the book's items, chapters or progress rows.
 /// - Chapter matches, reading position and correction points belong to the
-///   (book, text) pair: they are deleted when the link is replaced or
-///   removed, in the transaction that changes the link.
+///   (book, text) pair. Unlinking with [UnlinkChoice.keepFile] PRESERVES
+///   them for that pair (see `preserved_book_data.dart`); linking the same
+///   text to the same book restores them. They are deleted when the file is
+///   deleted, when the book is deleted (library delete flow), and when
+///   another text takes the book's link (link or replace), in the
+///   transaction that changes the link. Linking the kept text to a
+///   different book starts fresh for that pair.
 class CompanionTextService {
   CompanionTextService({
     required LibraryDatabase database,
@@ -292,10 +312,12 @@ class CompanionTextService {
     return _finishLink(bookId, swap);
   }
 
-  /// Removes the link of [bookId]. Chapter matches, the reading position
-  /// and correction points of the book are removed with it; the audiobook
-  /// itself is untouched. With [UnlinkChoice.deleteFile] the row and the
-  /// text directory (original and converted cache) go too.
+  /// Removes the link of [bookId]; the audiobook itself is untouched. With
+  /// [UnlinkChoice.keepFile] the book's chapter matches, correction points
+  /// and reading position are preserved for this (book, text) pair. With
+  /// [UnlinkChoice.deleteFile] the row, the text directory (original and
+  /// converted cache) and all derived data go, including what other books
+  /// had preserved for this text.
   Future<CompanionUnlinkOutcome> unlink(
     String bookId, {
     required UnlinkChoice choice,
@@ -305,12 +327,14 @@ class CompanionTextService {
         _db.companionTexts,
       )..where((t) => t.bookId.equals(bookId))).getSingleOrNull();
       if (row == null) return null;
-      await _deleteBookData(bookId);
       if (choice == UnlinkChoice.deleteFile) {
+        await _db.dropBookDerivedData(bookId);
+        await _db.dropPreservedOfText(row.id);
         await (_db.delete(
           _db.companionTexts,
         )..where((t) => t.id.equals(row.id))).go();
       } else {
+        await _db.markPreserved(bookId, row.id);
         await (_db.update(_db.companionTexts)
               ..where((t) => t.id.equals(row.id)))
             .write(const CompanionTextsCompanion(bookId: Value(null)));
@@ -335,13 +359,17 @@ class CompanionTextService {
     );
   }
 
-  /// Deletes the unlinked text [textId]: its row, file and converted
-  /// cache (spec "Delete unlinked texts"). Returns false, changing nothing,
+  /// Deletes the unlinked text [textId]: its row, file, converted cache and
+  /// the matches, positions and correction points preserved for it (spec "Delete unlinked texts"). Returns false, changing nothing,
   /// when there is no such text or it is linked.
   Future<bool> deleteUnlinkedText(String textId) async {
-    final deleted = await (_db.delete(
-      _db.companionTexts,
-    )..where((t) => t.id.equals(textId) & t.bookId.isNull())).go();
+    final deleted = await _db.transaction(() async {
+      final n = await (_db.delete(
+        _db.companionTexts,
+      )..where((t) => t.id.equals(textId) & t.bookId.isNull())).go();
+      if (n > 0) await _db.dropPreservedOfText(textId);
+      return n;
+    });
     if (deleted == 0) return false;
     try {
       await _fs.delete(
@@ -421,7 +449,8 @@ class CompanionTextService {
   }
 
   /// Inside a transaction: moves the book's current text (if any) to the
-  /// unlinked texts, drops the book's derived data and links the new text,
+  /// unlinked texts, drops the book's derived data (unless the same text is
+  /// relinked to the book it was kept from: then it is restored) and links the new text,
   /// either [newText] (inserted) or the stored [existingTextId].
   Future<_Swap> _swapIn(
     String bookId, {
@@ -444,7 +473,17 @@ class CompanionTextService {
       }
       await (_db.update(_db.companionTexts)..where((t) => t.id.equals(old.id)))
           .write(const CompanionTextsCompanion(bookId: Value(null)));
-      await _deleteBookData(bookId);
+    }
+    // Preserved rows survive only a relink of the very same text; any other
+    // text taking the link removes them (the replaced text's own too).
+    final restored =
+        existingTextId != null &&
+        old == null &&
+        await _db.preservedTextOf(bookId) == existingTextId;
+    if (restored) {
+      await _db.clearPreservedMarker(bookId);
+    } else {
+      await _db.dropBookDerivedData(bookId);
     }
     final String linkedId;
     if (newText != null) {
@@ -478,19 +517,7 @@ class CompanionTextService {
         throw _SwapRefused(CompanionLinkTextUnavailable(linkedId));
       }
     }
-    return _Swap(linkedId: linkedId, replacedId: old?.id);
-  }
-
-  Future<void> _deleteBookData(String bookId) async {
-    await (_db.delete(
-      _db.textChapterMatches,
-    )..where((t) => t.bookId.equals(bookId))).go();
-    await (_db.delete(
-      _db.textReadingPositions,
-    )..where((t) => t.bookId.equals(bookId))).go();
-    await (_db.delete(
-      _db.textCorrectionPoints,
-    )..where((t) => t.bookId.equals(bookId))).go();
+    return _Swap(linkedId: linkedId, replacedId: old?.id, restored: restored);
   }
 
   Future<CompanionLinkOutcome> _finishLink(String bookId, _Swap swap) async {
@@ -499,7 +526,7 @@ class CompanionTextService {
     final replaced = replacedId == null ? null : await textById(replacedId);
     var hookFailed = false;
     try {
-      await onLinked?.call(bookId, link);
+      await onLinked?.call(bookId, link, swap.restored);
     } on Object {
       hookFailed = true;
     }
@@ -507,6 +534,7 @@ class CompanionTextService {
       link: link,
       replaced: replaced,
       matchHookFailed: hookFailed,
+      restored: swap.restored,
     );
   }
 
@@ -533,10 +561,15 @@ class CompanionTextService {
 }
 
 final class _Swap {
-  const _Swap({required this.linkedId, required this.replacedId});
+  const _Swap({
+    required this.linkedId,
+    required this.replacedId,
+    required this.restored,
+  });
 
   final String linkedId;
   final String? replacedId;
+  final bool restored;
 }
 
 /// Thrown inside the link transaction to roll it back with a typed outcome.

@@ -754,6 +754,71 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       ];
       expect(rows, hasLength(args[1]! as int));
     })
+    ..define('the library also contains the book {string}', (ctx, args) async {
+      await _link(ctx).book(args[0]! as String, chapters: 2);
+    })
+    ..define('the user links the kept text of {string} to {string}', (
+      ctx,
+      args,
+    ) async {
+      final s = _link(ctx);
+      final from = await s.book(args[0]! as String);
+      final to = await s.book(args[1]! as String);
+      final kept = (await s.w.service.unlinkedTexts()).singleWhere(
+        (t) => t.id == s.before!.id,
+      );
+      expect(from, isNotEmpty);
+      s.outcome = await s.w.service.linkUnlinkedText(kept.id, bookId: to);
+    })
+    ..define('the user deletes the kept text of {string}', (ctx, args) async {
+      final s = _link(ctx);
+      expect(await s.w.service.deleteUnlinkedText(s.before!.id), isTrue);
+    })
+    ..define('the user links a new valid text to {string}', (ctx, args) async {
+      final s = _link(ctx);
+      s.w.converter.title = 'A new edition';
+      await _linkFile(
+        ctx,
+        args[0]! as String,
+        'new.epub',
+        s.w.fixture('sample-book.epub'),
+      );
+    })
+    ..define(
+      'the chapter matches, correction points and reading position of {string} are restored',
+      (ctx, args) async {
+        final s = _link(ctx);
+        final bookId = await s.book(args[0]! as String);
+        expect(_linked(s).restored, isTrue);
+        expect(s.w.hookRestored.last, isTrue);
+        expect(s.dataBefore!.matches, greaterThan(0));
+        expect(await s.w.bookData(bookId), s.dataBefore);
+        expect(await s.w.manualMatches(bookId), greaterThan(0));
+      },
+    )
+    ..define(
+      'the book {string} has no chapter matches, correction points or reading position',
+      (ctx, args) async {
+        final s = _link(ctx);
+        final bookId = await s.book(args[0]! as String);
+        expect(_linked(s).restored, isFalse);
+        expect(await s.w.bookData(bookId), (
+          matches: 0,
+          positions: 0,
+          corrections: 0,
+        ));
+      },
+    )
+    ..define('the preserved data of {string} is removed', (ctx, args) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      expect(await s.w.bookData(bookId), (
+        matches: 0,
+        positions: 0,
+        corrections: 0,
+      ));
+      expect(await s.w.db.preservedTextOf(bookId), isNull);
+    })
     ..define('the book {string} has no linked text', (ctx, args) async {
       final s = _link(ctx);
       final bookId = await s.book(args[0]! as String);

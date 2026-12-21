@@ -3,3 +3,5 @@ library;
 
 export 'companion_text_service.dart';
 export 'link_types.dart';
+export 'preserved_book_data.dart'
+    show PreservedBookData, preservedMarkerKey, preservedMarkerPrefix;

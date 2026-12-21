@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
+import '../src/companion/link/preserved_book_data.dart';
 import 'db/library_database.dart';
 import 'db/library_feature.dart';
 import 'db/tables.dart';
@@ -712,9 +713,14 @@ class DriftLibraryRepository implements LibraryRepository {
         if (alsoDeleteText) {
           // Before the items go: the foreign key would only unlink the text.
           for (final bookId in await _bookIdsUnder(id)) {
+            final textRow = await (_db.select(
+              _db.companionTexts,
+            )..where((t) => t.bookId.equals(bookId))).getSingleOrNull();
             await (_db.delete(
               _db.companionTexts,
             )..where((t) => t.bookId.equals(bookId))).go();
+            // What other books had preserved for that text goes with it.
+            if (textRow != null) await _db.dropPreservedOfText(textRow.id);
           }
         }
         final features = _features;
@@ -735,6 +741,12 @@ class DriftLibraryRepository implements LibraryRepository {
         await _db.customStatement(
           "DELETE FROM settings WHERE key LIKE 'book.%.bound' AND "
           'substr(key, 6, length(key) - 11) NOT IN (SELECT id FROM items)',
+        );
+        // The preserved-matches marker of the books that went (the rows went
+        // through the foreign key cascade; see `preserved_book_data.dart`).
+        await _db.customStatement(
+          "DELETE FROM settings WHERE key LIKE 'companion.preserved.%' AND "
+          'substr(key, 21) NOT IN (SELECT id FROM items)',
         );
         await _step('item-deleted');
         await _closeUp(row.parentId);

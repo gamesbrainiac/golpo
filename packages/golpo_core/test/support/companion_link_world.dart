@@ -6,7 +6,8 @@ library;
 
 import 'dart:io';
 
-import 'package:drift/drift.dart' show OrderingTerm, Value, driftRuntimeOptions;
+import 'package:drift/drift.dart'
+    show BooleanExpressionOperators, OrderingTerm, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
@@ -57,6 +58,7 @@ final class CompanionLinkWorld {
     this.worker,
     this.service,
     this.hookCalls,
+    this.hookRestored,
   );
 
   /// Creates the world; call [dispose] when done.
@@ -76,6 +78,7 @@ final class CompanionLinkWorld {
       ),
     );
     final hookCalls = <(String, CompanionTextLink)>[];
+    final hookRestored = <bool>[];
     final service = CompanionTextService(
       database: db,
       pipeline: TextIngestPipeline(
@@ -85,7 +88,10 @@ final class CompanionLinkWorld {
       ),
       fileSystem: fs,
       storageRoot: FixedStorageRoot('$root/storage'),
-      onLinked: (bookId, text) => hookCalls.add((bookId, text)),
+      onLinked: (bookId, text, restored) {
+        hookCalls.add((bookId, text));
+        hookRestored.add(restored);
+      },
     );
     return CompanionLinkWorld._(
       tmp,
@@ -95,6 +101,7 @@ final class CompanionLinkWorld {
       worker,
       service,
       hookCalls,
+      hookRestored,
     );
   }
 
@@ -124,6 +131,9 @@ final class CompanionLinkWorld {
 
   /// Every call of the matching hook, in order.
   final List<(String, CompanionTextLink)> hookCalls;
+
+  /// The `restored` flag of every hook call, in order.
+  final List<bool> hookRestored;
 
   /// The storage root the service writes into.
   String get storage => '$root/storage';
@@ -263,6 +273,14 @@ final class CompanionLinkWorld {
       db.textCorrectionPoints,
     )..where((t) => t.bookId.equals(bookId))).get()).length,
   );
+
+  /// How many `manual` match rows a book has.
+  Future<int> manualMatches(String bookId) async =>
+      (await (db.select(db.textChapterMatches)..where(
+                (t) => t.bookId.equals(bookId) & t.origin.equals('manual'),
+              ))
+              .get())
+          .length;
 
   /// A file "picked" on the device.
   Future<TextFileSource> pick(String name, List<int> bytes) async {

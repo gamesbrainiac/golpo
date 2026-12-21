@@ -274,7 +274,7 @@ void main() {
     test('a failing match hook is reported and the link stands', () async {
       final book = await _w.addBook('Dracula');
       final failing = _w.newService(
-        onLinked: (_, _) => throw StateError('matcher broke'),
+        onLinked: (_, _, _) => throw StateError('matcher broke'),
       );
       final source = await _w.pick('b.epub', _w.fixture('sample-book.epub'));
       final outcome = await failing.link(source, bookId: book).outcome;
@@ -309,10 +309,11 @@ void main() {
         _w.filesBelow('${_w.textsDirectory}/${linked.link.id}'),
         contains('original.epub'),
       );
+      // Kept for a relink of the same text (task 1.26).
       expect(await _w.bookData(book), (
-        matches: 0,
-        positions: 0,
-        corrections: 0,
+        matches: 2,
+        positions: 1,
+        corrections: 1,
       ));
       expect(await _w.audiobookFacts(book), before);
     });

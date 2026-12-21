@@ -227,7 +227,7 @@ Linking a text to an audiobook that already has one SHALL require confirmation n
 - **THEN** no download or copy starts
 
 ### Requirement: Unlinking keeps or deletes the file
-Unlink SHALL ask the user to choose "Keep file" (the text becomes an unlinked text) or "Delete file" (file, converted cache, matches and reading position are removed), with Cancel. The audiobook SHALL be unaffected, and the player SHALL return to the Cover view.
+Unlink SHALL ask the user to choose "Keep file" or "Delete file", with Cancel. "Keep file" turns the text into an unlinked text and PRESERVES, for that audiobook and that text, the chapter matches (manual match rows included), the correction points and the reading position, so that linking the same text to the same audiobook again restores them. "Delete file" removes the file, the converted cache and all of that data. Preserved data SHALL be removed when the file is deleted, when the audiobook is deleted, and when another text takes the audiobook's link. Linking the kept text to a different audiobook SHALL start fresh for that pair and carry nothing over. The audiobook SHALL be unaffected, and the player SHALL return to the Cover view.
 
 #### Scenario: Unlink and keep
 - **WHEN** the user unlinks and chooses Keep file
@@ -236,6 +236,31 @@ Unlink SHALL ask the user to choose "Keep file" (the text becomes an unlinked te
 #### Scenario: Unlink and delete
 - **WHEN** the user unlinks and chooses Delete file
 - **THEN** the file and all derived data are removed and storage usage drops accordingly
+
+#### Scenario: Relinking the kept text restores its data
+- **GIVEN** an audiobook linked to a text with chapter matches, correction points and a reading position
+- **WHEN** the user unlinks and keeps the file, then links the same text to the same audiobook again
+- **THEN** the chapter matches, correction points and reading position are restored
+
+#### Scenario: Relinking the kept text to another audiobook starts fresh
+- **GIVEN** an audiobook whose text was unlinked with Keep file
+- **WHEN** the user links that text to a different audiobook
+- **THEN** the different audiobook has no chapter matches, correction points or reading position
+
+#### Scenario: Deleting the kept file removes its preserved data
+- **GIVEN** an audiobook whose text was unlinked with Keep file
+- **WHEN** the user deletes the unlinked text
+- **THEN** the preserved data of the audiobook is removed
+
+#### Scenario: Deleting the audiobook removes its preserved data
+- **GIVEN** an audiobook whose text was unlinked with Keep file
+- **WHEN** the user deletes the audiobook
+- **THEN** the preserved data of the audiobook is removed
+
+#### Scenario: Another text taking the link removes preserved data
+- **GIVEN** an audiobook whose text was unlinked with Keep file
+- **WHEN** the user links a different text to the audiobook
+- **THEN** the preserved data of the audiobook is removed
 
 #### Scenario: Unlink while the Text tab is open
 - **GIVEN** the player shows the Text tab
