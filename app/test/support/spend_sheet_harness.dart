@@ -1,11 +1,9 @@
 // Shared by the "Confirmation sheet is accessible" widget steps: the real
-// spend confirmation sheet, opened by a button over a fake offer. No host.
+// spend confirmation sheet, opened by a button over a core sheet. No host.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/plugins/confirm/spend_confirmation_controller.dart';
 import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _openKey = ValueKey('spend-sheet-open');
@@ -36,26 +34,17 @@ Future<void> pumpSpendSheetHost(
   required String pluginName,
   required int credits,
 }) async {
-  final scenario = spendSheetScenario = SpendSheetScenario(
+  spendSheetScenario = SpendSheetScenario(
     title: title,
     pluginName: pluginName,
     credits: credits,
   );
-  final controller = SpendConfirmationController(
-    SpendConfirmationIssuer(now: () => DateTime.utc(2026, 12, 10, 12)),
+  final sheet = ConfirmationSheet(
+    title: title,
+    pluginName: pluginName,
+    credits: credits,
+    balanceBefore: 3,
   );
-  final offer = SpendOffer.fromDetails(
-    'mock.store',
-    PluginBookDetails(
-      item: PluginBookItem(
-        id: 'B001',
-        title: scenario.title,
-        authors: const ['Bram Stoker'],
-        availability: CreditAvailability(scenario.credits),
-      ),
-      acquireMethods: const [AcquireMethod.credit],
-    ),
-  )!;
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -68,13 +57,8 @@ Future<void> pumpSpendSheetHost(
           builder: (context) => Center(
             child: TextButton(
               key: _openKey,
-              onPressed: () => controller.confirm(
-                context,
-                offer: offer,
-                pluginName: scenario.pluginName,
-                trustLabel: 'Unverified',
-                creditBalance: 3,
-              ),
+              onPressed: () =>
+                  showSpendConfirmationSheet(context, sheet: sheet),
               child: const Text('Get'),
             ),
           ),

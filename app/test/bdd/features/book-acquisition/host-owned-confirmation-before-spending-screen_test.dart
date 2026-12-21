@@ -30,7 +30,7 @@ void main() {
         'Confirm',
         'Cancel',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Sheet is accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await aConfirmationSheetForFromCostingCredit(
@@ -50,6 +50,6 @@ void main() {
         tester,
         44,
       );
-    }, tags: ['wip']);
+    });
   });
 }

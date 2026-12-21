@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/book_detail/plugin_book_detail_screen.dart';
+import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -149,15 +150,14 @@ void main() {
     expect(retry().onPressed, isNotNull);
   });
 
-  testWidgets('tapping the credit action opens nothing and spends nothing', (
-    tester,
-  ) async {
+  testWidgets('tapping the credit action opens the confirmation and spends '
+      'nothing', (tester) async {
     bookScenario.details = draculaDetails();
     await openBookFromSearch(tester);
     await tester.tap(find.byKey(pluginBookPrimaryKey));
     await tester.pumpAndSettle();
+    expect(find.byKey(spendSheetKey), findsOneWidget);
     expect(bookScenario.ports.acquire.calls, isEmpty);
-    expect(find.text('Use 1 credit'), findsOneWidget);
   });
 
   testWidgets('actions are labelled and at least 44 points', (tester) async {

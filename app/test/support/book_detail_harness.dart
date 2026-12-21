@@ -90,6 +90,17 @@ class BookScenario {
 
   final connectivity = FakeConnectivity();
 
+  /// The audit store of the scenario; every attempt of the screen lands here.
+  late final InMemoryAcquisitionAuditStore audit =
+      InMemoryAcquisitionAuditStore(
+        redact: (_, text) => text,
+        newId: () => 'attempt-${++_attempts}',
+      );
+  int _attempts = 0;
+
+  /// Added after the scenario's own overrides (for example the actions).
+  final extraOverrides = <Override>[];
+
   /// Holds the details call until [releaseDetails].
   void holdDetails() => detailsGate = Completer<void>();
 
@@ -103,10 +114,6 @@ class BookScenario {
       (ref) => openPluginResultOnRouter(ref.watch(rootNavigatorKeyProvider)),
     ),
     acquisitionServicesProvider.overrideWith((ref) async {
-      final audit = InMemoryAcquisitionAuditStore(
-        redact: (_, text) => text,
-        newId: () => 'attempt-${DateTime.now().microsecondsSinceEpoch}',
-      );
       return AcquisitionServices(
         audit: audit,
         ports: ports,
@@ -121,6 +128,7 @@ class BookScenario {
         clock: clock,
       );
     }),
+    ...extraOverrides,
   ];
 }
 

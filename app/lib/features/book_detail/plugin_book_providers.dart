@@ -19,8 +19,8 @@ import 'dart:math';
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/book_detail/plugin_book_ports.dart';
+import 'package:golpo/features/book_detail/plugin_book_spend.dart';
 import 'package:golpo/features/library/library_providers.dart';
-import 'package:golpo/features/plugins/confirm/spend_confirmation_controller.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -80,6 +80,13 @@ String _newAttemptId() {
       random.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ].join();
 }
+
+/// The app's one [SpendConfirmationIssuer]: it remembers every redeemed
+/// token for the life of the process. It mints only from a redeemed core
+/// approval (`GatewayAcquirePort`); the old confirm-and-mint path is gone.
+final spendConfirmationIssuerProvider = Provider<SpendConfirmationIssuer>(
+  (ref) => SpendConfirmationIssuer(),
+);
 
 /// The services, built once the library database and the plugin host are
 /// settled. Never an error state: a host that did not start yields ports
@@ -223,6 +230,13 @@ abstract interface class PluginBookActions {
   /// `tapPrimaryAction`, the sheet, `confirm`, `acquire`).
   Future<void> spendCredits(BuildContext context, PluginBookActionTarget t);
 
+  /// A "Try again" put the controller in the confirming state: show the
+  /// sheet again (the same flow as [spendCredits] from its second step).
+  Future<void> resumeConfirmation(
+    BuildContext context,
+    PluginBookActionTarget t,
+  );
+
   /// SRD-214: the title is free, owned or verified: enqueue the download.
   Future<void> startDownload(BuildContext context, PluginBookActionTarget t);
 
@@ -241,6 +255,12 @@ final class NoPluginBookActions implements PluginBookActions {
   ) async {}
 
   @override
+  Future<void> resumeConfirmation(
+    BuildContext context,
+    PluginBookActionTarget t,
+  ) async {}
+
+  @override
   Future<void> startDownload(
     BuildContext context,
     PluginBookActionTarget t,
@@ -254,5 +274,5 @@ final class NoPluginBookActions implements PluginBookActions {
 }
 
 final pluginBookActionsProvider = Provider<PluginBookActions>(
-  (ref) => const NoPluginBookActions(),
+  (ref) => HostPluginBookActions(),
 );

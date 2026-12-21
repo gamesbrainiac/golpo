@@ -189,8 +189,8 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     if (action is SignInAction) {
       await _controller.startSignIn();
     } else if (action is UseCreditsAction) {
-      // The confirmation and the spend are SRD-210's hook; nothing here
-      // opens a sheet, mints an approval or calls the plugin.
+      // The confirmation sheet and the spend live behind the hook; nothing
+      // here mints an approval or calls the plugin.
       await actions.spendCredits(context, target);
     } else {
       final gate = await _controller.tapPrimaryAction();
@@ -204,6 +204,25 @@ class _SessionViewState extends ConsumerState<_SessionView> {
           break;
       }
     }
+  }
+
+  /// "Try again": after a failed or uncertain spend the controller asks for
+  /// a NEW confirmation, which the host sheet then shows; otherwise it just
+  /// loads again.
+  Future<void> _retryTap() async {
+    await _controller.retry();
+    final state = _controller.state;
+    if (!mounted || state is! AcquisitionConfirming) return;
+    await ref
+        .read(pluginBookActionsProvider)
+        .resumeConfirmation(
+          context,
+          PluginBookActionTarget(
+            controller: _controller,
+            title: _title,
+            action: UseCreditsAction(state.sheet.credits),
+          ),
+        );
   }
 
   @override
@@ -308,7 +327,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
       _Message(SearchStrings.tryAgainIn(s.failure.retryAfterSeconds)),
     if (s.canRetry)
       _RetryButton(
-        onPressed: _retryBlocked ? null : () => unawaited(_controller.retry()),
+        onPressed: _retryBlocked ? null : () => unawaited(_retryTap()),
       ),
   ];
 
@@ -339,8 +358,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
         )
       else
         _Message(action.label),
-      if (s.canRetry)
-        _RetryButton(onPressed: () => unawaited(_controller.retry())),
+      if (s.canRetry) _RetryButton(onPressed: () => unawaited(_retryTap())),
       if (description != null && description.isNotEmpty) ...[
         const SizedBox(height: 16),
         Semantics(

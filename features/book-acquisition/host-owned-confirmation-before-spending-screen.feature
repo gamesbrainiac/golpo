@@ -3,13 +3,11 @@ Feature: Host-owned confirmation before spending screen
   The confirmation sheet is rendered by the host and read out with title, plugin and
   cost.
 
-  @wip @SRD-210
   Scenario: Confirmation names everything
     Given the book detail screen of "Dracula" from "Mock Store" is open with a balance of 3 credits
     When the user taps "Use 1 credit"
     Then the sheet reads "Use 1 credit for Dracula from Mock Store?" with the buttons "Confirm" and "Cancel"
 
-  @wip @SRD-210
   Scenario: Sheet is accessible
     Given a screen reader is on
     And a confirmation sheet for "Dracula" from "Mock Store" costing 1 credit
