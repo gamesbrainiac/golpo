@@ -8028,24 +8028,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-115 Include `texts`-capability plugins as search sources: eligibility, a per-plugin text section with the "Free text" badge and formats rendered from a fake texts source, default-on queries, and the sources-sheet entries with the privacy note
-status: doing
+status: done
 agent: srd-115
-lease: 2026-12-21T23:36:45Z
 depends: SRD-112, PLG-416
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-21T22:51:45Z
+updated: 2026-12-21T23:16:07Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/search/text_sources_test.dart` and `cd app && flutter test test/features/search/text_section_test.dart` pass
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/search/text_sources_test.dart` and `cd app && flutter test test/features/search/text_section_test.dart` pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T22:31:10Z srd-115: claimed
 - 2026-12-21T22:51:45Z srd-115: heartbeat
+- 2026-12-21T23:16:06Z srd-115: checked acceptance item 1
+- 2026-12-21T23:16:07Z srd-115: checked acceptance item 2
+- 2026-12-21T23:16:07Z srd-115: texts plugins as search sources, text section, sources sheet; gates green
+- 2026-12-21T23:16:07Z srd-115: done
 
 ### SRD-116 Add the "Include in search" switch to each search-capable or texts-capable plugin's settings screen, sharing state with the sources sheet
 status: backlog
@@ -8572,25 +8575,28 @@ Log:
 - 2026-12-21T22:34:01Z srd-304: done
 
 ### SRD-305 Implement pause, resume, cancel and retry-from-last-verified-file with confirmation hook
-status: doing
+status: done
 agent: srd-305
-lease: 2026-12-21T23:39:07Z
 depends: SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-21T22:54:07Z
+updated: 2026-12-21T23:06:49Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/controls_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/controls_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T22:39:58Z srd-305: claimed
 - 2026-12-21T22:40:02Z srd-305: heartbeat
 - 2026-12-21T22:54:07Z srd-305: heartbeat
+- 2026-12-21T23:06:48Z srd-305: checked acceptance item 1
+- 2026-12-21T23:06:49Z srd-305: checked acceptance item 2
+- 2026-12-21T23:06:49Z srd-305: pause/resume/cancel/retry done, commit 22f47681
+- 2026-12-21T23:06:49Z srd-305: done
 
 ### SRD-306 Implement the Dart range transfer engine with part files, `Range` and `If-Range` resume, ignored-range and changed-validator restarts, overrun abort and exponential retry
 status: done
