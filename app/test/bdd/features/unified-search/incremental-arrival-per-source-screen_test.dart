@@ -22,7 +22,7 @@ void main() {
       await theUserHasScrolledTheResultsByPoints(tester, 120);
       await theSectionOfArrives(tester, 'Mock Store');
       await theItemsAlreadyOnScreenKeepTheirPosition(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Arrival is announced politely''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theSearchTabIsWaitingFor(tester, 'Mock Store');

@@ -3,7 +3,6 @@
 Feature: Recent searches screen
   Tapping a recent search runs it at once; each entry is spoken with its actions.
 
-  @wip
   Scenario: Recent query reruns
     Given the Search tab shows the recent search "dracula"
     When the user taps the recent search "dracula"

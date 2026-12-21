@@ -21,7 +21,7 @@ void main() {
       await theUserTapsTheRecentSearch(tester, 'dracula');
       await theSearchFieldShows(tester, 'dracula');
       await everySourceIsQueriedAtOnce(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Recent entries are accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theSearchTabShowsTheRecentSearch(tester, 'dracula');

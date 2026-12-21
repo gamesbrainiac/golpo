@@ -6,7 +6,6 @@ Future<void> theSuggestionsAndAreShown(
   String param1,
   String param2,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the suggestions "Check the spelling" and "Add a plugin" are shown',
-  );
+  expect(find.text(param1), findsOneWidget);
+  expect(find.text(param2), findsOneWidget);
 }

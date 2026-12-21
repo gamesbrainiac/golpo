@@ -4,13 +4,11 @@ Feature: Search screen accessibility and states
   The field is labelled, results change without moving focus, and an empty
   state explains what to do when no source returns results.
 
-  @wip
   Scenario: No results anywhere
     Given every source finished with no results for "dracula"
     Then the screen shows "No results for dracula"
     And the suggestions "Check the spelling" and "Add a plugin" are shown
 
-  @wip
   Scenario: Clear control
     Given the search field holds "dracula" with a search in flight
     When the user activates "Clear search"

@@ -4,13 +4,11 @@ Feature: Results grouped by source screen
   Each section has a header with the source name and a note, shows "No matches"
   when empty and is navigable by heading.
 
-  @wip
   Scenario: Section header names the source
     Given the Search tab shows 20 results from "Mock Store"
     Then the section header shows "Mock Store"
     And its note reads "Mock Store, 20 results"
 
-  @wip
   Scenario: Empty section is explained
     Given the Search tab shows "Mock Store" finished with no results
     Then the section of "Mock Store" shows "No matches"

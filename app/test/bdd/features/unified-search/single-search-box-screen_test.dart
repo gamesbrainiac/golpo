@@ -21,6 +21,6 @@ void main() {
       await theSectionShows(tester, 'In your library', 'Dracula');
       await theNoteIsShown(tester, 'Add a plugin to search catalogues');
       await theNoteLinksToThePluginList(tester);
-    }, tags: ['wip']);
+    });
   });
 }

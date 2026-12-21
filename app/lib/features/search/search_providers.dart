@@ -1,0 +1,224 @@
+/// The Search tab's services (task 1.10 of add-search-and-downloads; design
+/// D1, D2, D4 and D15).
+///
+/// One [SearchCoordinator] per provider scope over the REAL sources: the
+/// library, and every installed plugin that is enabled, searchable and not
+/// excluded in the search preferences. The query controller (debounce,
+/// generations, cancellation) feeds it; [searchStateProvider] republishes its
+/// states. Tests override the plugin port, the connectivity and the clock.
+library;
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/features/plugins/providers/plugin_models.dart';
+import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+
+/// The connectivity the search reads.
+///
+/// Nothing supplies real connectivity yet (no package and no platform
+/// channel in this task), so the default is always online and the offline
+/// states are reachable only through an override (tests use
+/// `FakeSearchConnectivity`). A later task replaces this provider.
+final searchConnectivityProvider = Provider<SearchConnectivity>(
+  (ref) => const AlwaysOnlineConnectivity(),
+);
+
+/// A connectivity that never reports a loss.
+final class AlwaysOnlineConnectivity implements SearchConnectivity {
+  const AlwaysOnlineConnectivity();
+
+  @override
+  bool get isOnline => true;
+
+  @override
+  Stream<bool> get changes => const Stream<bool>.empty();
+}
+
+/// The clock of the debounce, the deadlines and the rate-limit countdown.
+final searchClockProvider = Provider<Clock>(
+  (ref) => ref.watch(playbackClockProvider),
+);
+
+/// How plugin search calls reach the plugins: the host's gateway once the
+/// host is ready, a refusal while it is not. Tests override it.
+final searchPluginPortProvider = Provider<PluginSearchPort>((ref) {
+  final handle = ref.watch(pluginHostProvider).value;
+  return handle is PluginHostReady
+      ? GatewaySearchPort(handle.host.gateway)
+      : const _UnavailablePluginSearchPort();
+});
+
+final class _UnavailablePluginSearchPort implements PagedPluginSearchPort {
+  const _UnavailablePluginSearchPort();
+
+  static const _refusal = PluginSearchRefusal(SourceStatus.failed);
+
+  @override
+  Future<PluginSearchAnswer> search(
+    String pluginId,
+    String query,
+    CancelToken cancel,
+  ) async => _refusal;
+
+  @override
+  Future<PluginSearchAnswer> searchPage(
+    String pluginId,
+    String query,
+    String page,
+    CancelToken cancel,
+  ) async => _refusal;
+}
+
+/// Where the host's search notes (truncation, repeats) go: the plugin's log.
+/// Nothing when the host is not ready.
+final searchLogProvider = Provider<PluginSearchLog?>((ref) {
+  final handle = ref.watch(pluginHostProvider).value;
+  return handle is PluginHostReady
+      ? PluginLogSearchLog(handle.host.logs)
+      : null;
+});
+
+/// The per-plugin "Include in search" choices, from the library settings.
+final searchPreferencesProvider = FutureProvider<SearchPreferences>(
+  (ref) async => SearchPreferences.load(
+    DriftSettingsStore(await ref.watch(libraryDatabaseProvider.future)),
+  ),
+);
+
+/// The recent-search store, over the library database.
+final searchHistoryStoreProvider = FutureProvider<SearchHistoryStore>((
+  ref,
+) async {
+  final db = await ref.watch(libraryDatabaseProvider.future);
+  return DriftSearchHistoryStore(
+    db,
+    settings: DriftSettingsStore(db),
+    clock: ref.watch(searchClockProvider),
+  );
+});
+
+/// The coordinator, built once per scope. It reads the installed plugins and
+/// the preferences when a query is issued (never earlier), so enabling,
+/// disabling or excluding a plugin applies to the next query.
+final searchCoordinatorProvider = Provider<SearchCoordinator>((ref) {
+  // Keep both alive without rebuilding the coordinator when they change.
+  ref
+    ..listen(installedPluginsProvider, (_, _) {})
+    ..listen(searchPreferencesProvider, (_, _) {});
+  final library = SearchCandidate.library(
+    LibrarySearchSource(
+      (query, {limit}) async =>
+          (await ref.read(libraryRepositoryProvider.future))
+              .searchLibrary(query, limit: limit),
+    ),
+  );
+  final cache = <String, ({String name, PluginSearchSource source})>{};
+  PluginSearchSource sourceOf(InstalledPluginView plugin, bool textsOnly) {
+    final cached = cache[plugin.pluginId];
+    if (cached != null && cached.name == plugin.name) return cached.source;
+    final id = plugin.pluginId;
+    final searchSource = textsOnly
+        ? SearchSource.text(id: id, displayName: plugin.name)
+        : SearchSource.plugin(id: id, displayName: plugin.name);
+    final source = PluginSearchSource(
+      source: searchSource,
+      port: ref.read(searchPluginPortProvider),
+      clock: ref.read(searchClockProvider),
+      log: ref.read(searchLogProvider),
+    );
+    cache[id] = (name: plugin.name, source: source);
+    return source;
+  }
+
+  final coordinator = SearchCoordinator(
+    clock: ref.read(searchClockProvider),
+    connectivity: ref.read(searchConnectivityProvider),
+    fallbackLibrary: library,
+    candidates: () {
+      final plugins = ref.read(installedPluginsProvider).value ?? const [];
+      final prefs = ref.read(searchPreferencesProvider).value;
+      // Preferences not read yet: the query goes to the library only, never
+      // to a plugin the user may have excluded.
+      if (prefs == null) return [library];
+      return [
+        library,
+        ...applyIncludePreferences([
+          for (final p in plugins)
+            if (p.capabilities.contains(PluginCapability.search) ||
+                p.capabilities.contains(PluginCapability.texts))
+              SearchCandidate.plugin(
+                sourceOf(p, !p.capabilities.contains(PluginCapability.search)),
+                enabled: p.state.isEnabled && p.suspension == null,
+                capabilities: p.capabilities,
+              ),
+        ], prefs),
+      ];
+    },
+  );
+  ref.onDispose(coordinator.dispose);
+  return coordinator;
+});
+
+/// The query controller feeding the coordinator.
+final searchQueryControllerProvider = Provider<QueryController>((ref) {
+  final controller = QueryController(
+    clock: ref.read(searchClockProvider),
+    listener: ref.read(searchCoordinatorProvider).onQueryEvent,
+  );
+  ref.onDispose(controller.dispose);
+  return controller;
+});
+
+/// The coordinator's state, republished.
+final searchStateProvider = NotifierProvider<SearchStateNotifier, SearchState>(
+  SearchStateNotifier.new,
+);
+
+class SearchStateNotifier extends Notifier<SearchState> {
+  @override
+  SearchState build() {
+    final coordinator = ref.watch(searchCoordinatorProvider);
+    final sub = coordinator.states.listen((s) => state = s);
+    ref.onDispose(() => unawaited(sub.cancel()));
+    return coordinator.state;
+  }
+}
+
+/// The recent searches, newest first, with the operations of the list.
+final recentSearchesProvider =
+    AsyncNotifierProvider<RecentSearches, List<String>>(RecentSearches.new);
+
+class RecentSearches extends AsyncNotifier<List<String>> {
+  @override
+  Future<List<String>> build() async =>
+      (await ref.watch(searchHistoryStoreProvider.future)).list();
+
+  Future<void> _then(Future<Object?> Function(SearchHistoryStore s) op) async {
+    final store = await ref.read(searchHistoryStoreProvider.future);
+    await op(store);
+    if (ref.mounted) state = AsyncData(await store.list());
+  }
+
+  /// Records [query] as run (a no-op while history is off).
+  Future<void> record(String query) => _then((s) => s.record(query));
+
+  Future<void> remove(String query) => _then((s) => s.remove(query));
+
+  Future<void> clear() => _then((s) => s.clear());
+}
+
+/// What choosing a PLUGIN result does. The detail screen belongs to a later
+/// task (SRD-209), so until it exists the default does nothing; that task
+/// overrides or replaces this hook with the navigation to the book detail.
+typedef PluginResultOpener = void Function(SearchResultVm result);
+
+/// The navigation hook for plugin results. Today: no navigation.
+final pluginResultOpenerProvider = Provider<PluginResultOpener>(
+  (ref) => (result) {},
+);

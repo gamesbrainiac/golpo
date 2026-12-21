@@ -32,14 +32,14 @@ void main() {
         'Check the spelling',
         'Add a plugin',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Clear control''', (tester) async {
       await theSearchFieldHoldsWithASearchInFlight(tester, 'dracula');
       await theUserActivates(tester, 'Clear search');
       await theSearchFieldIsEmpty(tester);
       await theInflightQueriesAreCancelled(tester);
       await theRecentSearchesAreShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Field labelled and sized''', (tester) async {
       await aScreenReaderIsOn(tester);
       await aScreenReaderFocusesTheSearchField(tester);

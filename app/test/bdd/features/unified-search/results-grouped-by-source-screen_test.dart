@@ -21,11 +21,11 @@ void main() {
       await theSearchTabShowsResultsFrom(tester, 20, 'Mock Store');
       await theSectionHeaderShows(tester, 'Mock Store');
       await itsNoteReads(tester, 'Mock Store, 20 results');
-    }, tags: ['wip']);
+    });
     testWidgets('''Empty section is explained''', (tester) async {
       await theSearchTabShowsFinishedWithNoResults(tester, 'Mock Store');
       await theSectionOfShows(tester, 'Mock Store', 'No matches');
-    }, tags: ['wip']);
+    });
     testWidgets('''Section headers are navigable''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theSearchTabShowsResultsInAndResultsFrom(

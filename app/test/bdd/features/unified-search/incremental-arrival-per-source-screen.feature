@@ -3,7 +3,6 @@
 Feature: Incremental arrival per source screen
   Late sections do not move content on screen and are announced politely.
 
-  @wip
   Scenario: Late arrival does not move content
     Given the Search tab shows the library results for "dracula"
     And the user has scrolled the results by 120 points
