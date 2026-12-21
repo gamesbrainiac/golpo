@@ -8540,12 +8540,12 @@ Log:
 ### SRD-304 Implement `DownloadManager` enqueue with persist-first, `bookId` assigned at enqueue, entry `kind`, duplicate merge, FIFO scheduling, 2-title concurrency, sequential files and slot release on pause
 status: doing
 agent: srd-304
-lease: 2026-12-21T22:03:35Z
+lease: 2026-12-21T23:05:00Z
 depends: SRD-303
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-21T21:18:35Z
+updated: 2026-12-21T22:20:00Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.4. Model tier: opus.
 
@@ -8555,6 +8555,8 @@ Acceptance:
 
 Log:
 - 2026-12-21T21:18:35Z srd-304: claimed
+- 2026-12-21T22:18:49Z srd-304: heartbeat
+- 2026-12-21T22:20:00Z srd-304: heartbeat
 
 ### SRD-305 Implement pause, resume, cancel and retry-from-last-verified-file with confirmation hook
 status: backlog
@@ -14295,16 +14297,17 @@ Log:
 ### TXT-126 Preserve matches, manual match rows, correction points and reading position on unlink with "Keep file" and restore them on relinking the same text to the same audiobook
 status: doing
 agent: txt-126
-lease: 2026-12-21T22:58:48Z
+lease: 2026-12-21T23:11:25Z
 depends: TXT-108,TXT-112
 group: add-companion-texts
-updated: 2026-12-21T22:13:48Z
+updated: 2026-12-21T22:26:25Z
 
 Log:
 - 2026-12-21T21:58:56Z lead: added by lead
 - 2026-12-21T21:58:56Z lead: tasks.md 1.26 is binding; verify: cd packages/golpo_core && dart test test/companion/unlink_preserve_test.dart; model sonnet; owner decision 2026-12-21
 - 2026-12-21T22:13:43Z txt-126: claimed
 - 2026-12-21T22:13:48Z txt-126: heartbeat
+- 2026-12-21T22:26:25Z txt-126: heartbeat
 
 ### TXT-127 Sweep orphaned `Texts/<id>` folders at start-up in `CompanionTextService.start()`
 status: backlog
