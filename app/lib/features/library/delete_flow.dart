@@ -13,6 +13,13 @@ const deleteCancelKey = ValueKey('delete-cancel');
 /// Key of the confirmation's destructive Delete action.
 const deleteConfirmKey = ValueKey('delete-confirm');
 
+/// Key of the "Also delete its text" option, shown only when a book that goes
+/// has a linked companion text.
+const deleteTextOptionKey = ValueKey('delete-text-option');
+
+/// Label of the option (add-companion-texts spec, "Deleting an audiobook").
+const deleteTextOptionLabel = 'Also delete its text';
+
 /// Key of the snack bar that reports a failed or incomplete delete.
 const deleteFailureKey = ValueKey('delete-failure');
 
@@ -98,14 +105,22 @@ Future<void> confirmAndDelete(
   // Read before the delete: the row (and its context) is gone afterwards.
   final messenger = ScaffoldMessenger.maybeOf(context);
   final closeColor = Theme.of(context).colorScheme.onInverseSurface;
+  final alsoDeleteText = ValueNotifier<bool>(false);
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => _DeleteDialog(item: item, impact: impact),
+    builder: (dialogContext) => _DeleteDialog(
+      item: item,
+      impact: impact,
+      alsoDeleteText: alsoDeleteText,
+    ),
   );
   if (confirmed != true) return;
   String? message;
   try {
-    final result = await ref.read(deleteBookProvider)(item.id);
+    final result = await ref.read(deleteBookProvider)(
+      item.id,
+      alsoDeleteText: alsoDeleteText.value,
+    );
     message = deleteResultMessage(result, item.title);
   } on Object {
     message = 'Could not delete "${item.title}". It is still in your library.';
@@ -123,10 +138,17 @@ Future<void> confirmAndDelete(
 }
 
 class _DeleteDialog extends StatelessWidget {
-  const _DeleteDialog({required this.item, required this.impact});
+  const _DeleteDialog({
+    required this.item,
+    required this.impact,
+    required this.alsoDeleteText,
+  });
 
   final LibraryItem item;
   final DeletionImpact impact;
+
+  /// Holds the option's value for the caller; off when the dialog opens.
+  final ValueNotifier<bool> alsoDeleteText;
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +172,29 @@ class _DeleteDialog extends StatelessWidget {
               : 'Delete $kind "${item.title}"?',
         ),
       ),
-      content: Text(deleteConfirmationMessage(item, impact)),
+      content: impact.textIds.isEmpty
+          ? Text(deleteConfirmationMessage(item, impact))
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(deleteConfirmationMessage(item, impact)),
+                ValueListenableBuilder<bool>(
+                  valueListenable: alsoDeleteText,
+                  builder: (context, value, _) => ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: CheckboxListTile(
+                      key: deleteTextOptionKey,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: value,
+                      onChanged: (v) => alsoDeleteText.value = v ?? false,
+                      title: const Text(deleteTextOptionLabel),
+                    ),
+                  ),
+                ),
+              ],
+            ),
       actions: [
         TextButton(
           key: deleteCancelKey,
