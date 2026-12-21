@@ -8708,17 +8708,22 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-325 Tag the notification, Live Activity, Dynamic Island, notification-settings and text-kind scenarios written in 3.1 with `@wip <task-id>` of their implementing tasks (3.26 to 3.32) so the main branch stays green
-status: backlog
+status: done
 depends: SRD-301
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-21T17:59:55Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.25. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` lists every one of those scenarios with a task id and `make bdd` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T17:59:55Z lead: Closed by lead 2026-12-21: redundant, SRD-301 tagged every downloads scenario with its implementing task (trace: 0 wip errors)
+- 2026-12-21T17:59:55Z lead: moved to done
 
 ### SRD-326 Add the three download notification type switches, the Android channels "Download progress", "Download finished" and "Needs attention" and the iOS permission request at first download behind a `DownloadNotifier` interface
 status: backlog
