@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/host/host_plugin_port.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Keys of the account card's parts, for tests.
@@ -32,21 +34,43 @@ final pluginDetailNowProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
 
-/// The seam for signing in and out from the account card.
+/// The seam for signing in and out of a plugin account: the account card and
+/// the Search tab's sign-in action both go through it.
 ///
-/// Signing in and out are owned by the task that wires the sign-in sheet and
-/// the host's `signOut` to the app (`app/lib/features/plugins/sign_in/` has
-/// the sheet; the port has no sign-out yet). Until a handler is provided, the
-/// card shows both buttons (the spec lists them) and they tell the user the
-/// action is not available yet. Nothing here calls the host.
+/// The default is [HostAccountLauncher], which runs the host's account
+/// orchestration (`PluginAccountService`); a test overrides it.
 abstract interface class PluginAccountLauncher {
   Future<void> signIn(String pluginId);
   Future<void> signOut(String pluginId);
 }
 
-/// The handler of the Sign in and Sign out buttons; null until wired.
+/// The launcher over the started plugin host. Does nothing while the host is
+/// not running (the callers read the account afterwards and see no change).
+final class HostAccountLauncher implements PluginAccountLauncher {
+  HostAccountLauncher(this._ref);
+
+  final Ref _ref;
+
+  Future<PluginAccountService?> _accounts() async {
+    final handle = await _ref.read(pluginHostProvider.future);
+    return handle is PluginHostReady ? handle.host.accounts : null;
+  }
+
+  @override
+  Future<void> signIn(String pluginId) async {
+    await (await _accounts())?.signIn(pluginId);
+  }
+
+  @override
+  Future<void> signOut(String pluginId) async {
+    await (await _accounts())?.signOut(pluginId);
+  }
+}
+
+/// The handler of the Sign in and Sign out buttons; null shows the
+/// "not available" message (tests).
 final pluginAccountLauncherProvider = Provider<PluginAccountLauncher?>(
-  (ref) => null,
+  HostAccountLauncher.new,
 );
 
 /// The account card of a plugin with the `account` capability: sign-in state,

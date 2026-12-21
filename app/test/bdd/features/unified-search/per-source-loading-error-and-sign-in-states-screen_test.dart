@@ -25,6 +25,6 @@ void main() {
       );
       await theUserTaps(tester, 'Sign in to search Mock Store');
       await theSigninFlowOfOpens(tester, 'Mock Store');
-    }, tags: ['wip']);
+    });
   });
 }

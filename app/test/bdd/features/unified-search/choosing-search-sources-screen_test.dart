@@ -40,13 +40,13 @@ void main() {
         tester,
         'Your query text is sent to the domains each included plugin declares.',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Toggle is accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theSourcesSheetIsOpenWithIncluded(tester, 'Mock Store');
       await aScreenReaderFocusesTheToggleOf(tester, 'Mock Store');
       await itReads(tester, 'Include Mock Store in search, on');
       await theTargetIsAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

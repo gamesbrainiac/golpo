@@ -4,19 +4,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/open_book.dart';
+import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
+import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
+import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/features/search/search_filters.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/features/search/search_recents.dart';
 import 'package:golpo/features/search/search_results.dart';
+import 'package:golpo/features/search/search_sources_sheet.dart';
 import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Key of the search text field.
 const searchFieldKey = ValueKey('search-field');
+
+/// Key of the control that opens the sources sheet.
+const searchSourcesButtonKey = ValueKey('search-sources-button');
 
 /// Key of the clear control; shown only while the field has text.
 const searchClearKey = ValueKey('search-clear');
@@ -45,6 +54,10 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _text = TextEditingController();
 
+  /// The chip choice: a source id, or null for "All". Reset whenever the
+  /// query text changes.
+  String? _filter;
+
   @override
   void dispose() {
     _text.dispose();
@@ -54,12 +67,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   bool get _queryable => isQueryable(normalizeQuery(_text.text));
 
   void _changed(String text) {
+    _filter = null;
     ref.read(searchQueryControllerProvider).onChanged(text);
     setState(() {});
   }
 
   /// Runs [text] now (the keyboard action or a recent entry) and remembers it.
   void _submit(String text) {
+    if (normalizeQuery(text) != ref.read(searchStateProvider).query) {
+      _filter = null;
+    }
     ref.read(searchQueryControllerProvider).submit(text);
     if (isQueryable(normalizeQuery(text))) {
       unawaited(ref.read(recentSearchesProvider.notifier).record(text));
@@ -76,9 +93,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   void _clear() {
+    _filter = null;
     _text.clear();
     ref.read(searchQueryControllerProvider).submit('');
     setState(() {});
+  }
+
+  /// Starts the plugin's sign-in through the account orchestration (the same
+  /// launcher the plugin screens use). When it signed in, the section asks
+  /// again; a cancel or a failure leaves the section as it is.
+  Future<void> _signIn(String pluginId, int generation) async {
+    final launcher = ref.read(pluginAccountLauncherProvider);
+    if (launcher == null) return;
+    final port = ref.read(pluginHostPortProvider);
+    final before = await port.account(pluginId);
+    await launcher.signIn(pluginId);
+    final after = await port.account(pluginId);
+    final signedIn =
+        after.state == PluginAccountState.signedIn ||
+        (after != before && after.state == PluginAccountState.unknown);
+    if (!signedIn || !mounted) return;
+    ref.read(searchCoordinatorProvider).retry(pluginId, generation: generation);
   }
 
   void _openPlugins() => context.go('${AppRoutes.settings}/$pluginsRoutePath');
@@ -106,7 +141,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: _field(),
+          child: Row(
+            children: [
+              Expanded(child: _field()),
+              IconButton(
+                key: searchSourcesButtonKey,
+                tooltip: SearchScreenText.sourcesButton,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                icon: const Icon(Icons.tune),
+                onPressed: () => unawaited(showSearchSourcesSheet(context)),
+              ),
+            ],
+          ),
         ),
         if (state.banner case final banner?) _banner(theme, banner),
         Expanded(child: _body(state)),
@@ -181,8 +227,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (allEmpty) {
       return _noResults(state.query);
     }
-    return SearchResultsList(
+    final filter = state.sections.any((s) => s.source.id == _filter)
+        ? _filter
+        : null;
+    final list = SearchResultsList(
       state: state,
+      onlySourceId: filter,
+      onSignIn: (id) => unawaited(_signIn(id, state.generation)),
       onRetry: (id) => ref
           .read(searchCoordinatorProvider)
           .retry(id, generation: state.generation),
@@ -191,6 +242,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           .loadMore(id, generation: state.generation),
       onOpen: (result) => unawaited(_open(result, state.query)),
       onAddPlugin: _openPlugins,
+    );
+    return Column(
+      children: [
+        SearchFilterChips(
+          sections: state.sections,
+          selected: filter,
+          onSelected: (id) => setState(() => _filter = id),
+        ),
+        Expanded(child: list),
+      ],
     );
   }
 

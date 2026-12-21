@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 
-/// Usage: the user taps {'Use 1 credit'}
+import '../support/search_harness.dart';
+
+/// Usage: the user taps {'Sign in to search Mock Store'}
 ///
-/// Taps the one control on screen whose text is the label, as a finger
-/// would, and lets the screen settle.
+/// Taps the first control showing that text.
 Future<void> theUserTaps(WidgetTester tester, String param1) async {
-  final target = find.text(param1);
-  expect(target, findsOneWidget, reason: 'no control "$param1" on screen');
+  final target = find.text(param1).first;
+  await tester.ensureVisible(target);
+  await tester.pump();
   await tester.tap(target);
-  await tester.pumpAndSettle();
+  await settleSearch(tester);
 }

@@ -420,6 +420,8 @@ agents:
   txt-112: { model: sonnet, role: builder }
   srd-112: { model: sonnet, role: builder }
   srd-209: { model: sonnet, role: builder }
+  srd-304: { model: opus, role: builder }
+  srd-210: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7958,20 +7960,19 @@ Log:
 - 2026-12-21T19:38:51Z srd-111: done
 
 ### SRD-112 Build source filter chips, the sources sheet with privacy note and include toggles, and wire sign-in actions to plugin account orchestration
-status: doing
+status: done
 agent: srd-112
-lease: 2026-12-21T21:49:04Z
 depends: SRD-110, PLG-407, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
-updated: 2026-12-21T21:04:04Z
+updated: 2026-12-21T21:20:50Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/search/filters_sources_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/search/filters_sources_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T19:40:03Z srd-112: claimed
@@ -7979,6 +7980,10 @@ Log:
 - 2026-12-21T19:57:20Z srd-112: heartbeat
 - 2026-12-21T20:46:05Z srd-112: heartbeat
 - 2026-12-21T21:04:04Z srd-112: heartbeat
+- 2026-12-21T21:20:49Z srd-112: checked acceptance item 1
+- 2026-12-21T21:20:50Z srd-112: checked acceptance item 2
+- 2026-12-21T21:20:50Z srd-112: filter chips, sources sheet, sign-in via account launcher; make check green
+- 2026-12-21T21:20:50Z srd-112: done
 
 ### SRD-113 Accessibility pass on the Search tab: labels, headings, polite announcements, 44 pt targets, 200% text scale and 320 pt width goldens in dark and light
 status: backlog
@@ -8341,17 +8346,24 @@ Log:
 - 2026-12-21T21:17:47Z srd-209: done
 
 ### SRD-210 Wire the host confirmation sheet into the screen, with a test that no skip-confirmation setting or one-tap mode exists
-status: backlog
+status: doing
+agent: srd-210
+lease: 2026-12-21T22:04:11Z
 depends: SRD-205, SRD-209
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-21T21:19:11Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/book_detail/confirm_flow_test.dart` passes with 44 pt and label assertions
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T21:18:51Z srd-210: claimed
+- 2026-12-21T21:19:11Z srd-210: heartbeat
 
 ### SRD-211 Add the sample preview player in `app/lib/features/book_detail/` for allowlisted `sampleUrl` values, pausing book playback and stopping on leave
 status: backlog
@@ -8509,17 +8521,23 @@ Log:
 - 2026-12-21T21:17:20Z srd-303: done
 
 ### SRD-304 Implement `DownloadManager` enqueue with persist-first, `bookId` assigned at enqueue, entry `kind`, duplicate merge, FIFO scheduling, 2-title concurrency, sequential files and slot release on pause
-status: backlog
+status: doing
+agent: srd-304
+lease: 2026-12-21T22:03:35Z
 depends: SRD-303
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-21T21:18:35Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.4. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/scheduler_test.dart` passes with a fake engine and fake clock
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T21:18:35Z srd-304: claimed
 
 ### SRD-305 Implement pause, resume, cancel and retry-from-last-verified-file with confirmation hook
 status: backlog

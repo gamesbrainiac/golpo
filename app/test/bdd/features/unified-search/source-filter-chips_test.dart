@@ -27,12 +27,12 @@ void main() {
       await theSearchTabShowsResultsFromTheLibraryAndFrom(tester, 'Mock Store');
       await theUserSelectsTheChip(tester, 'Mock Store');
       await onlyTheSectionOfIsShown(tester, 'Mock Store');
-    }, tags: ['wip']);
+    });
     testWidgets('''Chip shows source problems''', (tester) async {
       await theSearchTabShowsInAnErrorState(tester, 'Mock Store');
       await theChipShowsAWarningMark(tester, 'Mock Store');
       await itsLabelReads(tester, 'Mock Store, problem');
-    }, tags: ['wip']);
+    });
     testWidgets('''Chips are accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await aPhonePointsWideAtTextScale(tester, 320, 200);
@@ -45,6 +45,6 @@ void main() {
       await theSearchTabShowsResultsWithTheChipSelected(tester, 'Mock Store');
       await theUserChangesTheQueryTextTo(tester, 'stoker');
       await theChipIsSelected(tester, 'All');
-    }, tags: ['wip']);
+    });
   });
 }

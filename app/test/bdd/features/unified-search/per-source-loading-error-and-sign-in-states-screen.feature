@@ -3,7 +3,6 @@
 Feature: Per-source sign-in state screen
   A source that needs an account offers sign-in from its own section.
 
-  @wip
   Scenario: Auth required offers sign-in
     Given the Search tab shows "Mock Store" rejected with "auth-required"
     Then the section of "Mock Store" shows "Sign in to search Mock Store"

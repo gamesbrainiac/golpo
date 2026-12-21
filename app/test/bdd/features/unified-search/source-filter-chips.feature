@@ -3,13 +3,11 @@
 Feature: Source filter chips
   One chip per source, exactly one selected, resetting to "All" on a new query.
 
-  @wip
   Scenario: Filter to one source
     Given the Search tab shows results from the library and from "Mock Store"
     When the user selects the chip "Mock Store"
     Then only the section of "Mock Store" is shown
 
-  @wip
   Scenario: Chip shows source problems
     Given the Search tab shows "Mock Store" in an error state
     Then the chip "Mock Store" shows a warning mark
@@ -24,7 +22,6 @@ Feature: Source filter chips
     And no chip is clipped
     And the selected chip is announced as selected
 
-  @wip
   Scenario: Selection resets on new query
     Given the Search tab shows results with the chip "Mock Store" selected
     When the user changes the query text to "stoker"
