@@ -422,6 +422,7 @@ agents:
   srd-209: { model: sonnet, role: builder }
   srd-304: { model: opus, role: builder }
   srd-210: { model: sonnet, role: builder }
+  srd-113: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7986,17 +7987,24 @@ Log:
 - 2026-12-21T21:20:50Z srd-112: done
 
 ### SRD-113 Accessibility pass on the Search tab: labels, headings, polite announcements, 44 pt targets, 200% text scale and 320 pt width goldens in dark and light
-status: backlog
+status: doing
+agent: srd-113
+lease: 2026-12-21T22:21:52Z
 depends: SRD-111, SRD-112
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-21T21:36:52Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/search/a11y_test.dart` and golden tests pass
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T21:36:48Z srd-113: claimed
+- 2026-12-21T21:36:52Z srd-113: heartbeat
 
 ### SRD-114 Turn every @unified-search step definition green and document the search architecture in `docs/search.md`
 status: backlog
@@ -8346,24 +8354,28 @@ Log:
 - 2026-12-21T21:17:47Z srd-209: done
 
 ### SRD-210 Wire the host confirmation sheet into the screen, with a test that no skip-confirmation setting or one-tap mode exists
-status: doing
+status: done
 agent: srd-210
-lease: 2026-12-21T22:04:11Z
 depends: SRD-205, SRD-209
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-21T21:19:11Z
+updated: 2026-12-21T21:57:23Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/book_detail/confirm_flow_test.dart` passes with 44 pt and label assertions
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/book_detail/confirm_flow_test.dart` passes with 44 pt and label assertions
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T21:18:51Z srd-210: claimed
 - 2026-12-21T21:19:11Z srd-210: heartbeat
+- 2026-12-21T21:41:16Z srd-210: heartbeat
+- 2026-12-21T21:57:23Z srd-210: checked acceptance item 1
+- 2026-12-21T21:57:23Z srd-210: checked acceptance item 2
+- 2026-12-21T21:57:23Z srd-210: host confirmation sheet wired; old mint retired; gates green
+- 2026-12-21T21:57:23Z srd-210: done
 
 ### SRD-211 Add the sample preview player in `app/lib/features/book_detail/` for allowlisted `sampleUrl` values, pausing book playback and stopping on leave
 status: backlog
@@ -14274,4 +14286,44 @@ Log:
 - 2026-12-17T14:49:16Z ply-606: heartbeat
 - 2026-12-17T14:59:52Z ply-606: 76a1f08: system volume + output switcher on every engine; permission channels answer unavailable without an activity; headless first play no longer burns the notification-permission asked flag; emulator verified from the resume card
 - 2026-12-17T14:59:52Z ply-606: done
+
+### TXT-126 Preserve matches, manual match rows, correction points and reading position on unlink with "Keep file" and restore them on relinking the same text to the same audiobook
+status: backlog
+depends: TXT-108,TXT-112
+group: add-companion-texts
+updated: 2026-12-21T21:58:56Z
+
+Log:
+- 2026-12-21T21:58:56Z lead: added by lead
+- 2026-12-21T21:58:56Z lead: tasks.md 1.26 is binding; verify: cd packages/golpo_core && dart test test/companion/unlink_preserve_test.dart; model sonnet; owner decision 2026-12-21
+
+### TXT-127 Sweep orphaned `Texts/<id>` folders at start-up in `CompanionTextService.start()`
+status: backlog
+depends: TXT-108
+group: add-companion-texts
+updated: 2026-12-21T21:58:57Z
+
+Log:
+- 2026-12-21T21:58:57Z lead: added by lead
+- 2026-12-21T21:58:57Z lead: tasks.md 1.27 is binding; verify: cd packages/golpo_core && dart test test/companion/orphan_sweep_test.dart; model haiku; owner decision 2026-12-21
+
+### PLG-620 Ask for confirmation before signing out of a plugin account on the plugin detail screen
+status: backlog
+depends: PLG-602
+group: add-plugin-runtime
+updated: 2026-12-21T21:58:57Z
+
+Log:
+- 2026-12-21T21:58:57Z lead: added by lead
+- 2026-12-21T21:58:57Z lead: tasks.md 6.20 is binding; verify: cd app && flutter test test/features/plugins/sign_out_confirm_test.dart; model haiku; owner decision 2026-12-21
+
+### SRD-117 Add a "Clear search history" button with confirmation to Settings; no on/off switch; reword the "History off" scenario
+status: backlog
+depends: SRD-108,SRD-110
+group: add-search-and-downloads
+updated: 2026-12-21T21:58:58Z
+
+Log:
+- 2026-12-21T21:58:57Z lead: added by lead
+- 2026-12-21T21:58:58Z lead: tasks.md 1.17 is binding; verify: cd app && flutter test test/features/settings/clear_search_history_test.dart; model haiku; owner decision 2026-12-21
 

@@ -309,6 +309,21 @@ context: |
     run on CircleCI is expensive for a multi-platform app, so the replan must keep cost in
     view: do not assume the whole suite runs on every push.
 
+  Owner decisions of 2026-12-21, binding:
+  - Unlinking a companion text with "Keep file" preserves that text's chapter matches, manual
+    match rows, correction points and reading position for the audiobook it was linked to, so
+    that linking the same text to the same audiobook again restores them. They are removed
+    when the file is deleted, when the audiobook is deleted, or when the audiobook is linked
+    to a different text and the user does not go back. "Delete file" still removes everything.
+    (TXT-108 dropped them on every unlink; add-companion-texts 1.26 changes that.)
+  - Signing out of a plugin account from the plugin detail screen asks for confirmation first
+    (add-plugin-runtime 6.20).
+  - Text folders under `Texts/` that no row refers to are swept at start-up, not only the ones
+    with an in-progress marker (add-companion-texts 1.27).
+  - Search history has no on/off switch in the UI. Settings gets a "Clear search history"
+    button (add-search-and-downloads 1.17). The spec scenario "History off" is reworded by
+    that task; the stored preference stays at its default (history saved).
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports
