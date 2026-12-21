@@ -24,7 +24,7 @@ Feature: Android download progress notification
     And the action becomes "Resume"
 
   @wip
-  Scenario: Cancel asks first
+  Scenario: Cancel from the notification asks first
     Given the progress notification is shown
     When the user taps "Cancel" on the notification
     Then the app opens a confirmation before anything is cancelled

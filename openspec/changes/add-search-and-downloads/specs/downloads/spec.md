@@ -249,7 +249,7 @@ On Android an ongoing notification SHALL show one summary of the whole queue, ne
 - **WHEN** the user taps "Pause"
 - **THEN** all active transfers pause and the action becomes "Resume"
 
-#### Scenario: Cancel asks first
+#### Scenario: Cancel from the notification asks first
 - **GIVEN** the notification is shown
 - **WHEN** the user taps "Cancel"
 - **THEN** the app opens a confirmation before anything is cancelled
@@ -393,7 +393,7 @@ The system SHALL own three notification types, "Download progress", "Download fi
 - **WHEN** the user starts the first download
 - **THEN** the permission prompt is shown once and not at launch
 
-#### Scenario: Permission denied
+#### Scenario: Permission denied shows the settings link
 - **GIVEN** notification permission is denied
 - **WHEN** the Downloads tab opens
 - **THEN** the "Notifications are off" hint is shown with a link to system settings

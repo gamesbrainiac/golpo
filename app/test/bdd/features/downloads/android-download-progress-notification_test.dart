@@ -57,7 +57,7 @@ void main() {
       await allActiveTransfersPause(tester);
       await theActionBecomes(tester, 'Resume');
     }, tags: ['wip']);
-    testWidgets('''Cancel asks first''', (tester) async {
+    testWidgets('''Cancel from the notification asks first''', (tester) async {
       await theProgressNotificationIsShown(tester);
       await theUserTapsOnTheNotification(tester, 'Cancel');
       await theAppOpensAConfirmationBeforeAnythingIsCancelled(tester);

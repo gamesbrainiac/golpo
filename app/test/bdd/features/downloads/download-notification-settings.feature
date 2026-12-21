@@ -38,7 +38,7 @@ Feature: Download notification settings
     And no permission prompt was shown at launch
 
   @wip
-  Scenario: Permission denied
+  Scenario: Permission denied shows the settings link
     Given notification permission is denied
     When the Downloads tab opens
     Then the "Notifications are off" hint is shown with a link to system settings

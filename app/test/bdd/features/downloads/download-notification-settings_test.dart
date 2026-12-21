@@ -74,7 +74,9 @@ void main() {
       await thePermissionPromptIsShownOnce(tester);
       await noPermissionPromptWasShownAtLaunch(tester);
     }, tags: ['wip']);
-    testWidgets('''Permission denied''', (tester) async {
+    testWidgets('''Permission denied shows the settings link''', (
+      tester,
+    ) async {
       await notificationPermissionIsDenied(tester);
       await theDownloadsTabOpens(tester);
       await theHintIsShownWithALinkToSystemSettings(
