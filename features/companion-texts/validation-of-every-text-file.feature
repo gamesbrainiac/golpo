@@ -16,7 +16,7 @@ Feature: Validation of every text file
     Then the text is rejected with "This file is too large to link (limit 100 MB)"
     And nothing is stored
 
-  @wip @TXT-107
+  @wip @TXT-108
   Scenario: Corrupt or empty book
     Given the library contains the book "Dracula" linked to a text
     When the user links an EPUB with no readable chapters to "Dracula"

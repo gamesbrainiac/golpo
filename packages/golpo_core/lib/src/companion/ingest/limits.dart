@@ -52,6 +52,18 @@ abstract final class CompanionTextLimits {
   /// decoding").
   static const maxReplacementPercent = 1;
 
+  /// Free space an ingest asks for beyond the file itself, as a multiple of
+  /// the file size: 3. Not a design number (the spec asks for "the file size
+  /// plus cache estimate", scenario "Not enough space"): it covers the
+  /// converted cache and, for an EPUB, the entries extracted into staging
+  /// while converting. Task 1.10 may refine the estimate.
+  static const ingestSpaceFactor = 3;
+
+  /// The free bytes an ingest of a file of [fileBytes] needs: the staged
+  /// copy plus [ingestSpaceFactor] times its size.
+  static int ingestSpaceEstimateBytes(int fileBytes) =>
+      fileBytes * (1 + ingestSpaceFactor);
+
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep
   /// the reader's defaults).
