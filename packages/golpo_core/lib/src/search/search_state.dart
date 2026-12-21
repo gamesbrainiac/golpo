@@ -2,6 +2,7 @@
 library;
 
 import 'search_source.dart';
+import 'search_strings.dart';
 import 'source_state.dart';
 
 /// A source and its state, in the section order.
@@ -30,6 +31,7 @@ final class SearchState {
     required this.query,
     required this.generation,
     required List<SearchSection> sections,
+    this.offline = false,
   }) : sections = List.unmodifiable(sections);
 
   /// Nothing searched yet.
@@ -40,6 +42,13 @@ final class SearchState {
   /// Increases with every issued query; results of an older one are stale.
   final int generation;
   final List<SearchSection> sections;
+
+  /// Whether the query ran without connectivity: only the library was
+  /// searched and the offline banner shows.
+  final bool offline;
+
+  /// The banner text while [offline], else null.
+  String? get banner => offline ? SearchStrings.offlineBanner : null;
 
   /// The state of [source], or null when it is not part of this search.
   SourceState? stateOf(String sourceId) {
@@ -54,11 +63,20 @@ final class SearchState {
       SearchState(
         query: query,
         generation: generation,
+        offline: offline,
         sections: [
           for (final s in sections)
             s.source.id == sourceId ? SearchSection(s.source, state) : s,
         ],
       );
+
+  /// A copy with the offline flag set to [value].
+  SearchState withOffline({required bool value}) => SearchState(
+    query: query,
+    generation: generation,
+    sections: sections,
+    offline: value,
+  );
 
   /// Whether every source has finished (none is idle or searching).
   bool get isComplete => sections.every(
@@ -72,6 +90,7 @@ final class SearchState {
       other is SearchState &&
       other.query == query &&
       other.generation == generation &&
+      other.offline == offline &&
       other.sections.length == sections.length &&
       [
         for (var i = 0; i < sections.length; i++)
@@ -79,7 +98,8 @@ final class SearchState {
       ].every((same) => same);
 
   @override
-  int get hashCode => Object.hash(query, generation, Object.hashAll(sections));
+  int get hashCode =>
+      Object.hash(query, generation, offline, Object.hashAll(sections));
 
   @override
   String toString() => 'SearchState("$query", gen $generation, $sections)';

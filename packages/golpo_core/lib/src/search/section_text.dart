@@ -22,11 +22,12 @@ String? sectionMessage(SourceState state, {String? sourceName}) {
   };
 }
 
-/// The action a section offers for [state]: "Try again" after a failure, a
-/// timeout, an unreadable answer or a rate limit (disabled, see
+/// The action a section offers for [state]: "Try again" after a failure, an
+/// offline section (it re-checks connectivity), a timeout, an unreadable answer or a rate limit (disabled, see
 /// [sectionActionEnabled]), otherwise none.
 String? sectionAction(SourceState state) => switch (state.status) {
   SourceStatus.failed ||
+  SourceStatus.offline ||
   SourceStatus.timedOut ||
   SourceStatus.invalidResponse ||
   SourceStatus.rateLimited => SearchStrings.tryAgain,

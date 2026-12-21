@@ -56,6 +56,9 @@ abstract final class SearchStrings {
   /// The footer message after a failed page load.
   static const couldNotLoadMore = 'Could not load more';
 
+  /// The banner shown while the device is offline.
+  static const offlineBanner = 'You are offline. Showing your library only.';
+
   /// Message of an offline section.
   static const offline = 'Offline';
 

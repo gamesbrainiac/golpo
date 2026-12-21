@@ -3,7 +3,6 @@ Feature: Offline behaviour
   Without connectivity only the library is searched; plugins are queried again
   when connectivity returns.
 
-  @wip @SRD-109
   Scenario: Offline search is library only
     Given the library contains the book "Dracula"
     And the enabled search plugin "Mock Store"
@@ -13,7 +12,6 @@ Feature: Offline behaviour
     And no plugin receives a search call
     And the offline banner reads "You are offline. Showing your library only."
 
-  @wip @SRD-109
   Scenario: Plugins resume on reconnect
     Given the enabled search plugin "Mock Store"
     And the device is offline

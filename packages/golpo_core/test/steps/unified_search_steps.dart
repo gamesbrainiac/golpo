@@ -3,6 +3,7 @@
 /// to SRD-109 and SRD-115).
 library;
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:drift/native.dart';
@@ -12,6 +13,7 @@ import 'package:test/test.dart';
 
 import '../support/fake_plugin_port.dart';
 import '../support/search_fakes.dart';
+import 'library_storage_steps.dart' show deviceOfflineKey;
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -25,7 +27,8 @@ const _typedKey = 'unified-search.typed';
 /// is always a source (a fake over the books the scenario adds); the real
 /// library and plugin adapters are later tasks.
 final class _QueryWorld {
-  _QueryWorld() {
+  _QueryWorld(ScenarioContext ctx) {
+    connectivity = _StepConnectivity(ctx);
     library = FakeSearcher(
       SearchSource.library,
       clock: clock,
@@ -40,6 +43,7 @@ final class _QueryWorld {
     candidates.add(SearchCandidate.library(library));
     coordinator = SearchCoordinator(
       clock: clock,
+      connectivity: connectivity,
       candidates: () => preferences == null
           ? candidates
           : applyIncludePreferences(candidates, preferences!),
@@ -58,6 +62,9 @@ final class _QueryWorld {
       loadFakePluginFixtures();
 
   final FakeClock clock = FakeClock();
+
+  /// The device's connectivity; online until a scenario says otherwise.
+  late final _StepConnectivity connectivity;
 
   /// The device's database (in memory); "restarting the app" reopens the
   /// stores on it, so what survives is what was really written.
@@ -322,7 +329,24 @@ final class _QueryWorld {
 }
 
 _QueryWorld _world(ScenarioContext ctx) =>
-    (ctx[_worldKey] as _QueryWorld?) ?? (ctx[_worldKey] = _QueryWorld());
+    (ctx[_worldKey] as _QueryWorld?) ?? (ctx[_worldKey] = _QueryWorld(ctx));
+
+/// Offline once the shared `the device is offline` step ran (it sets
+/// [deviceOfflineKey]), checked at every read so the order of steps is free.
+final class _StepConnectivity implements SearchConnectivity {
+  _StepConnectivity(this.ctx);
+  final ScenarioContext ctx;
+  final _changes = StreamController<bool>.broadcast(sync: true);
+
+  @override
+  bool get isOnline => ctx.state[deviceOfflineKey] != true;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
+
+  /// Publishes that connectivity returned.
+  void announceOnline() => _changes.add(true);
+}
 
 /// One item a fake plugin offers: the availability is the scenario's wording,
 /// `owned`, `free`, `credits N` or `price`.
@@ -415,10 +439,11 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
         );
       },
     )
-    ..define(
-      'connectivity returns',
-      (ctx, args) => _pending('connectivity returns'),
-    )
+    ..define('connectivity returns', (ctx, args) async {
+      ctx.state[deviceOfflineKey] = false;
+      _world(ctx).connectivity.announceOnline();
+      await settle();
+    })
     ..define(
       'each source is queried once for {string} {int} ms after the last keystroke',
       (ctx, args) {
@@ -457,10 +482,13 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('its section holds results with the badge {string}'),
     )
-    ..define(
-      'no plugin receives a search call',
-      (ctx, args) => _pending('no plugin receives a search call'),
-    )
+    ..define('no plugin receives a search call', (ctx, args) async {
+      final w = _world(ctx);
+      await w.pass(searchSourceDeadline);
+      for (final plugin in w.plugins.values) {
+        expect(plugin.calls, isEmpty, reason: plugin.source.id);
+      }
+    })
     ..define('no price text appears in any row', (ctx, args) {
       final currency = RegExp(
         r'[\$€£¥]|\d\s?(usd|eur|gbp|dollars?|euros?|pounds?)|price',
@@ -504,10 +532,18 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     ..define('no source is queried', (ctx, args) {
       expect(_world(ctx).issued, isEmpty);
     })
-    ..define(
-      'only library results are shown',
-      (ctx, args) => _pending('only library results are shown'),
-    )
+    ..define('only library results are shown', (ctx, args) async {
+      final w = _world(ctx);
+      await w.allFinished();
+      for (final section in w.state.sections) {
+        if (section.source.kind == SearchSourceKind.library) {
+          expect(section.state.status, SourceStatus.results);
+        } else {
+          expect(section.state.results, isEmpty);
+          expect(section.state.status, SourceStatus.offline);
+        }
+      }
+    })
     ..define('only the plugin {string} is queried again', (ctx, args) {
       final w = _world(ctx);
       final again = w.source(args[0]! as String);
@@ -761,10 +797,9 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       expect(ids.length, greaterThan(existing));
       expect(ids.toSet(), hasLength(ids.length));
     })
-    ..define(
-      'the offline banner reads {string}',
-      (ctx, args) => _pending('the offline banner reads {string}'),
-    )
+    ..define('the offline banner reads {string}', (ctx, args) {
+      expect(_world(ctx).state.banner, args[0]);
+    })
     ..define('the pending call of {string} for {string} is cancelled', (
       ctx,
       args,
@@ -834,9 +869,15 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     })
     ..define(
       'the plugin {string} is queried for {string} without user action',
-      (ctx, args) => _pending(
-        'the plugin {string} is queried for {string} without user action',
-      ),
+      (ctx, args) async {
+        final w = _world(ctx);
+        await w.pass(searchSourceDeadline);
+        expect(
+          w.source(args[0]! as String).callsFor(args[1]! as String),
+          hasLength(1),
+        );
+        expect(w.issued, hasLength(1));
+      },
     )
     ..define('the plugin {string} receives no search call', (ctx, args) async {
       final w = _world(ctx);

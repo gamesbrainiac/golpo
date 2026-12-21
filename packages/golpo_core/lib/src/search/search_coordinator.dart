@@ -8,6 +8,7 @@ import '../plugins/contracts/contracts.dart';
 import 'cancel_token.dart';
 import 'plugin_search_port.dart';
 import 'query_controller.dart';
+import 'search_connectivity.dart';
 import 'search_result_vm.dart';
 import 'search_source.dart';
 import 'search_state.dart';
@@ -54,7 +55,10 @@ final class SearchCoordinator {
     this.sourceDeadline = searchSourceDeadline,
     this._fallbackLibrary,
     this._log,
-  });
+    this._connectivity,
+  }) {
+    _connectivitySub = _connectivity?.changes.listen(_onConnectivity);
+  }
 
   final Clock _clock;
   final List<SearchCandidate> Function() _candidates;
@@ -65,6 +69,11 @@ final class SearchCoordinator {
 
   /// Where cross-page duplicates are logged (counts only); optional.
   final PluginSearchLog? _log;
+
+  /// Where connectivity comes from; null means always online (nothing
+  /// supplies a real one until the app does).
+  final SearchConnectivity? _connectivity;
+  StreamSubscription<bool>? _connectivitySub;
 
   /// The per-source deadline.
   final Duration sourceDeadline;
@@ -102,13 +111,20 @@ final class SearchCoordinator {
       _searchers.putIfAbsent(c.searcher.source.id, () => c.searcher);
     }
     final generation = query.generation;
+    final offline = !_isOnline;
     _emit(
       SearchState(
         query: query.text,
         generation: generation,
+        offline: offline,
         sections: [
           for (final s in _searchers.values)
-            SearchSection(s.source, const SourceState.searching()),
+            SearchSection(
+              s.source,
+              offline && _needsNetwork(s)
+                  ? const SourceState.offline()
+                  : const SourceState.searching(),
+            ),
         ],
       ),
     );
@@ -119,6 +135,7 @@ final class SearchCoordinator {
     });
     for (final searcher in _searchers.values.toList()) {
       if (_disposed || _state.generation != generation) return;
+      if (offline && _needsNetwork(searcher)) continue;
       _start(searcher, query.text, generation);
     }
   }
@@ -141,6 +158,15 @@ final class SearchCoordinator {
     if (_disposed || generation != _state.generation) return false;
     final searcher = _searchers[sourceId];
     if (searcher == null || _running.containsKey(sourceId)) return false;
+    if (_state.stateOf(sourceId)?.status == SourceStatus.offline &&
+        _needsNetwork(searcher)) {
+      // An offline section re-checks connectivity before anything else.
+      if (!_isOnline) return false;
+      if (_state.offline) {
+        _resumeOnline();
+        return true;
+      }
+    }
     _tokens.remove(sourceId);
     _emit(_state.withSourceState(sourceId, const SourceState.searching()));
     _start(searcher, _state.query, generation);
@@ -180,10 +206,45 @@ final class SearchCoordinator {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    unawaited(_connectivitySub?.cancel());
     _cancelAll();
     _searchers.clear();
     _tokens.clear();
     unawaited(_states.close());
+  }
+
+  bool get _isOnline => _connectivity?.isOnline ?? true;
+
+  /// Whether [searcher] needs the network (everything but the library).
+  static bool _needsNetwork(SourceSearcher searcher) =>
+      searcher.source.kind != SearchSourceKind.library;
+
+  void _onConnectivity(bool online) {
+    if (_disposed || !online || !_state.offline) return;
+    _resumeOnline();
+  }
+
+  /// Connectivity is back for an offline query: drop the banner and query
+  /// every section that was skipped, without user action.
+  void _resumeOnline() {
+    final generation = _state.generation;
+    final query = _state.query;
+    final skipped = [
+      for (final section in _state.sections)
+        if (section.state.status == SourceStatus.offline &&
+            _needsNetwork(_searchers[section.source.id]!) &&
+            !_running.containsKey(section.source.id))
+          _searchers[section.source.id]!,
+    ];
+    var next = _state.withOffline(value: false);
+    for (final s in skipped) {
+      next = next.withSourceState(s.source.id, const SourceState.searching());
+    }
+    _emit(next);
+    for (final s in skipped) {
+      if (_disposed || _state.generation != generation) return;
+      _start(s, query, generation);
+    }
   }
 
   List<SearchCandidate> _safeCandidates() {

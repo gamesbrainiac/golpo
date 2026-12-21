@@ -9,6 +9,7 @@ export 'plugin_search_source.dart';
 export 'query_controller.dart';
 export 'query_normalizer.dart';
 export 'search_badge.dart';
+export 'search_connectivity.dart';
 export 'search_coordinator.dart';
 export 'search_history.dart';
 export 'search_preferences.dart';
