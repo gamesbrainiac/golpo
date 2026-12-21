@@ -36,7 +36,7 @@ void main() {
         '12 h',
         'Use 1 credit',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Optional fields absent''', (tester) async {
       await theBookDetailScreenOfFromIsOpenWithNoNarratorNoChaptersAndNoDescription(
         tester,
@@ -45,7 +45,7 @@ void main() {
       );
       await theNarratorChaptersAndDescriptionAreasAreNotRendered(tester);
       await theScreenHasNoEmptyHeading(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Chapters are bounded''', (tester) async {
       await theBookDetailScreenOfFromIsOpenWithChaptersOneTitled(
         tester,
@@ -60,7 +60,7 @@ void main() {
         'Show all chapters',
       );
       await theChapterTitleIsDisplayedAsPlainText(tester, '<b>Book One</b>');
-    }, tags: ['wip']);
+    });
     testWidgets('''Large text''', (tester) async {
       await aPhonePointsWideAtTextScale(tester, 320, 200);
       await theBookDetailScreenOfFromIsOpenWithANarratorChaptersADescriptionAndALengthOfHours(

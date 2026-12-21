@@ -24,7 +24,7 @@ void main() {
       );
       await andAreVisible(tester, 'Dracula', 'Bram Stoker');
       await aLoadingStateIsShownForTheDetails(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Network failure offers retry''', (tester) async {
       await theDetailsCallOfRejectsWith(tester, 'Mock Store', 'network');
       await theUserTapsTheSearchResultByFrom(
@@ -39,6 +39,6 @@ void main() {
         'Try again',
       );
       await andAreVisible(tester, 'Dracula', 'Bram Stoker');
-    }, tags: ['wip']);
+    });
   });
 }

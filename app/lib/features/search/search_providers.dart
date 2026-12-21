@@ -11,13 +11,17 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:golpo/features/book_detail/plugin_book_route.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:material_ui/material_ui.dart' show GlobalKey, NavigatorState;
 
 /// The connectivity the search reads.
 ///
@@ -224,12 +228,30 @@ class RecentSearches extends AsyncNotifier<List<String>> {
   Future<void> clear() => _then((s) => s.clear());
 }
 
-/// What choosing a PLUGIN result does. The detail screen belongs to a later
-/// task (SRD-209), so until it exists the default does nothing; that task
-/// overrides or replaces this hook with the navigation to the book detail.
+/// What choosing a PLUGIN result does: opens the book detail screen of
+/// `features/book_detail/` (task SRD-209) with the result as its instant
+/// header. Tests override it with a recorder.
 typedef PluginResultOpener = void Function(SearchResultVm result);
 
-/// The navigation hook for plugin results. Today: no navigation.
+/// Opens the plugin book detail route on the app router whose root
+/// navigator is [navigator].
+PluginResultOpener openPluginResultOnRouter(
+  GlobalKey<NavigatorState> navigator,
+) {
+  return (result) {
+    final context = navigator.currentContext;
+    if (context == null) return;
+    unawaited(
+      GoRouter.of(context).pushNamed<void>(
+        pluginBookRouteName,
+        pathParameters: {'pluginId': result.source.id, 'itemId': result.itemId},
+        extra: result,
+      ),
+    );
+  };
+}
+
+/// The navigation hook for plugin results: the book detail route.
 final pluginResultOpenerProvider = Provider<PluginResultOpener>(
-  (ref) => (result) {},
+  (ref) => openPluginResultOnRouter(ref.watch(rootNavigatorKeyProvider)),
 );

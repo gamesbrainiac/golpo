@@ -1,4 +1,6 @@
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/book_detail/plugin_book_detail_screen.dart';
+import 'package:golpo/features/book_detail/plugin_book_route.dart';
 import 'package:golpo/features/downloads/downloads_screen.dart';
 import 'package:golpo/features/library/library_folder_screen.dart';
 import 'package:golpo/features/library/library_list.dart';
@@ -14,6 +16,7 @@ import 'package:golpo/features/search/search_screen.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/shell/app_shell.dart';
 import 'package:golpo/shell/destinations.dart';
+import 'package:golpo_core/golpo_core.dart' show SearchResultVm;
 import 'package:material_ui/material_ui.dart';
 
 export 'package:golpo/shell/destinations.dart' show AppRoutes;
@@ -59,7 +62,25 @@ GoRouter buildRouter({
               ),
             ],
           ),
-          _branch('search', AppRoutes.search, const SearchScreen()),
+          _branch(
+            'search',
+            AppRoutes.search,
+            const SearchScreen(),
+            routes: [
+              GoRoute(
+                path: pluginBookRoutePattern,
+                name: pluginBookRouteName,
+                builder: (context, state) {
+                  final extra = state.extra;
+                  return PluginBookDetailScreen(
+                    pluginId: state.pathParameters['pluginId'] ?? '',
+                    itemId: state.pathParameters['itemId'] ?? '',
+                    result: extra is SearchResultVm ? extra : null,
+                  );
+                },
+              ),
+            ],
+          ),
           _branch('downloads', AppRoutes.downloads, const DownloadsScreen()),
           _branch(
             'settings',

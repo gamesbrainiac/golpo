@@ -24,7 +24,7 @@ void main() {
         2,
       );
       await theScreenShowsAndTheTimeItWasUpdated(tester, '2 credits');
-    }, tags: ['wip']);
+    });
     testWidgets('''Signed out''', (tester) async {
       await theBookDetailScreenOfFromIsOpenWhileTheAccountIsSignedOut(
         tester,
@@ -33,7 +33,7 @@ void main() {
       );
       await theScreenShowsInsteadOfABalance(tester, 'Sign in to Mock Store');
       await theCreditActionIsNotOffered(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Plugin without account''', (tester) async {
       await theBookDetailScreenOfFromIsOpenAndThePluginHasNoAccountCapability(
         tester,
@@ -42,6 +42,6 @@ void main() {
       );
       await noAccountAreaIsShown(tester);
       await noBalanceIsShown(tester);
-    }, tags: ['wip']);
+    });
   });
 }

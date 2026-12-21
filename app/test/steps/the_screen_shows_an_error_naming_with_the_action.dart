@@ -6,7 +6,6 @@ Future<void> theScreenShowsAnErrorNamingWithTheAction(
   String param1,
   String param2,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the screen shows an error naming "Mock Store" with the action "Try again"',
-  );
+  expect(find.textContaining(param1), findsWidgets);
+  expect(find.text(param2), findsOneWidget);
 }

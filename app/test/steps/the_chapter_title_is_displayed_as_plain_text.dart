@@ -5,7 +5,5 @@ Future<void> theChapterTitleIsDisplayedAsPlainText(
   WidgetTester tester,
   String param1,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the chapter title "<b>Book One</b>" is displayed as plain text',
-  );
+  expect(find.text(param1), findsOneWidget);
 }

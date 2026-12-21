@@ -6,7 +6,6 @@ Future<void> andAreVisible(
   String param1,
   String param2,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: "Dracula" and "Bram Stoker" are visible',
-  );
+  expect(find.text(param1), findsWidgets);
+  expect(find.text(param2), findsWidgets);
 }

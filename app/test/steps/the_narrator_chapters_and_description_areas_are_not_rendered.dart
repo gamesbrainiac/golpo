@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> theNarratorChaptersAndDescriptionAreasAreNotRendered(
   WidgetTester tester,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the narrator, chapters and description areas are not rendered',
-  );
+  expect(find.textContaining('Narrated'), findsNothing);
+  expect(find.textContaining('Chapters'), findsNothing);
+  expect(find.text('Description'), findsNothing);
 }
