@@ -8317,25 +8317,28 @@ Log:
 - 2026-12-20T04:01:00Z srd-208: done
 
 ### SRD-209 Build the book detail screen for plugin results (not library audiobooks) in `app/lib/features/book_detail/` with instant header, details, `sizeBytes`, chapters list, balance, primary and secondary actions and loading, error and offline states
-status: doing
+status: done
 agent: srd-209
-lease: 2026-12-21T21:04:36Z
 depends: SRD-204, SRD-111, PLG-420
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-21T20:19:36Z
+updated: 2026-12-21T21:17:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/book_detail/detail_screen_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/book_detail/detail_screen_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T19:54:04Z srd-209: claimed
 - 2026-12-21T19:54:04Z srd-209: heartbeat
 - 2026-12-21T20:19:36Z srd-209: heartbeat
+- 2026-12-21T21:17:46Z srd-209: checked acceptance item 1
+- 2026-12-21T21:17:46Z srd-209: checked acceptance item 2
+- 2026-12-21T21:17:46Z srd-209: plugin book detail screen, acquisition wiring, 8 scenarios green
+- 2026-12-21T21:17:47Z srd-209: done
 
 ### SRD-210 Wire the host confirmation sheet into the screen, with a test that no skip-confirmation setting or one-tap mode exists
 status: backlog
