@@ -411,6 +411,7 @@ agents:
   txt-106: { model: sonnet, role: builder }
   srd-109: { model: sonnet, role: builder }
   txt-107: { model: opus, role: builder }
+  srd-110: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -7898,17 +7899,24 @@ Log:
 - 2026-12-21T17:47:01Z srd-109: done
 
 ### SRD-110 Build the Search tab screen in `app/lib/features/search/` with field, clear control, recent searches, grouped sections, per-source loading, error, auth-required and rate-limit states, and show-more footers
-status: backlog
+status: doing
+agent: srd-110
+lease: 2026-12-21T18:33:04Z
 depends: SRD-107, SRD-108, SRD-109, FND-404, FND-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, unified search
+updated: 2026-12-21T17:48:04Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/search/search_screen_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T17:48:00Z srd-110: claimed
+- 2026-12-21T17:48:04Z srd-110: heartbeat
 
 ### SRD-111 Build result rows with host-loaded allowlisted covers, placeholder, badges, duplicate hints and plain-text rendering of plugin strings
 status: backlog
@@ -8377,25 +8385,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-301 Write `features/downloads/*.feature` for every downloads spec scenario (tagged @downloads) with failing step definitions, and add `tools/fake-range-server/` (range, validators, throttling, fault injection) run in podman
-status: doing
+status: done
 agent: srd-301
-lease: 2026-12-21T18:08:04Z
 depends: FND-208, PLG-411
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-21T17:23:04Z
+updated: 2026-12-21T17:58:53Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` shows the new scenarios red or tagged `@wip`, `make trace` reports downloads covered and `podman run` of the fake server answers a range request
-- [ ] `make check` passes
+- [x] `make check` shows the new scenarios red or tagged `@wip`, `make trace` reports downloads covered and `podman run` of the fake server answers a range request
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T17:09:03Z srd-301: claimed
 - 2026-12-21T17:09:04Z srd-301: heartbeat
 - 2026-12-21T17:23:04Z srd-301: heartbeat
+- 2026-12-21T17:58:53Z srd-301: checked acceptance item 1
+- 2026-12-21T17:58:53Z srd-301: checked acceptance item 2
+- 2026-12-21T17:58:53Z srd-301: 119 downloads scenarios + fake range server written; commit 55072098
+- 2026-12-21T17:58:53Z srd-301: done
 
 ### SRD-302 Add `downloads` and `download_files` Drift tables with a `kind` column (`audiobook` or `text`), the `book_id` assigned at enqueue and a target-book column for text entries, their migration and `DownloadStore` with transactional updates
 status: backlog
@@ -11424,12 +11435,12 @@ Log:
 ### TXT-107 Implement the cancellable ingestion pipeline in a worker isolate: copy or download into staging, sniff, validate, call the `TextConverter` interface, free-space check, progress stream, and an atomic commit that leaves staging empty on any failure
 status: doing
 agent: txt-107
-lease: 2026-12-21T18:25:49Z
+lease: 2026-12-21T18:36:57Z
 depends: TXT-104, TXT-105, TXT-106, LIB-103, LIB-104
 group: add-companion-texts
 priority: low
 tags: model:opus, companion text linking
-updated: 2026-12-21T17:40:49Z
+updated: 2026-12-21T17:51:57Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.7. Model tier: opus.
 
@@ -11440,6 +11451,7 @@ Acceptance:
 Log:
 - 2026-12-21T17:27:26Z txt-107: claimed
 - 2026-12-21T17:40:49Z txt-107: heartbeat
+- 2026-12-21T17:51:57Z txt-107: heartbeat
 
 ### TXT-108 Implement `CompanionTextService` link, replace (validate first, keep the old link on failure, matches recomputed hook), unlink with keep or delete, and the unlinked texts query
 status: backlog
