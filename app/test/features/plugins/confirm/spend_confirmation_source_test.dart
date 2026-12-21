@@ -5,9 +5,10 @@
 // implemented elsewhere; these checks pin what Dart cannot: that the
 // library has exactly one constructor, calls it only from the issuer's two
 // mints, and that each mint has exactly one caller: the confirmation
-// controller, and (design D6 of add-search-and-downloads, SRD-206) the
 // gateway acquire port, which mints only from the core controller's
-// redeemed approval.
+// redeemed approval (design D6 of add-search-and-downloads, SRD-206). The
+// old `issueAfterUserConfirmed` mint has no caller any more (SRD-210): the
+// host sheet over the core approval is the one way a spend is confirmed.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,9 +16,6 @@ import 'package:flutter_test/flutter_test.dart';
 const _library =
     '../packages/golpo_plugin_host/lib/src/gateway/'
     'spend_confirmation.dart';
-const _controller =
-    'lib/features/plugins/confirm/'
-    'spend_confirmation_controller.dart';
 const _acquirePort =
     '../packages/golpo_plugin_host/lib/src/gateway/'
     'gateway_acquire_port.dart';
@@ -199,9 +197,15 @@ void main() {
     expect(_counts(code, _extensionType), isEmpty);
   });
 
-  test('only the confirmation controller mints a confirmation', () {
-    // The definition and the controller's one call.
-    expect(_counts(code, _mint), {_library: 1, _controller: 1});
+  test('nothing calls the old mint: no second way to confirm a spend', () {
+    // Only its definition remains; the app has no caller at all.
+    expect(_counts(code, _mint), {_library: 1});
+    expect(
+      code.keys
+          .where((k) => k.startsWith('lib/'))
+          .where((k) => _mint.hasMatch(code[k]!)),
+      isEmpty,
+    );
   });
 
   test('only the gateway acquire port mints from a redeemed approval', () {

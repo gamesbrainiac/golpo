@@ -18,7 +18,6 @@ import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
 import 'package:golpo/features/plugins/add/install_source_controls.dart';
 import 'package:golpo/features/plugins/add/install_sources.dart';
-import 'package:golpo/features/plugins/confirm/spend_confirmation_controller.dart';
 import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
@@ -918,30 +917,19 @@ void main() {
       }
 
       testWidgets('spend confirmation sheet', tags: ['golden'], (tester) async {
-        final controller = SpendConfirmationController(
-          SpendConfirmationIssuer(now: () => _now),
+        const sheet = ConfirmationSheet(
+          title: 'Dracula',
+          pluginName: 'Mock Store',
+          credits: 1,
+          balanceBefore: 3,
         );
-        final offer = SpendOffer.fromDetails(
-          'mock.store',
-          const PluginBookDetails(
-            item: PluginBookItem(
-              id: 'B001',
-              title: 'Dracula',
-              authors: ['Bram Stoker'],
-              availability: CreditAvailability(1),
-            ),
-            acquireMethods: [AcquireMethod.credit],
-          ),
-        )!;
         await _pumpHome(
           tester,
           _opener(
-            (context) => controller.confirm(
+            (context) => showSpendConfirmationSheet(
               context,
-              offer: offer,
-              pluginName: 'Mock Store',
-              trustLabel: 'Unverified',
-              creditBalance: 3,
+              sheet: sheet,
+              trust: PluginTrust.unverified,
             ),
           ),
           dark: dark,
@@ -953,7 +941,11 @@ void main() {
           tester,
           'spend',
           dark,
-          order: const ['Mock Store', 'Dracula'],
+          order: const [
+            'Use 1 credit for Dracula from Mock Store? Plugin: Unverified.',
+            'Cancel',
+            'Confirm',
+          ],
         );
       });
 

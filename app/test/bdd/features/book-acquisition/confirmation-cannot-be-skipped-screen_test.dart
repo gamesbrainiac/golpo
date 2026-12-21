@@ -15,6 +15,6 @@ void main() {
       await thePluginHasAnEnumSetting(tester, 'Mock Store', 'region');
       await theUserOpensTheSettingsOfAndTheAppSettings(tester, 'Mock Store');
       await noOptionToSkipOrReduceSpendConfirmationIsPresent(tester);
-    }, tags: ['wip']);
+    });
   });
 }
