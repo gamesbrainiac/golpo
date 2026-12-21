@@ -706,30 +706,39 @@ class DriftLibraryRepository implements LibraryRepository {
       });
 
   @override
-  Future<void> delete(String id) => _db.transaction(() async {
-    final row = await _requireRow(id);
-    final features = _features;
-    if (features != null && features.hasDeleteHooks) {
-      // Feature hooks run for every book that goes with the item (a folder
-      // takes its books), inside this transaction and before the rows go.
-      for (final bookId in await _bookIdsUnder(id)) {
-        await features.runBookDeleted(_db, bookId);
-      }
-    }
-    await (_db.delete(_db.items)..where((t) => t.id.equals(id))).go();
-    // The remembered user edits of the books that went.
-    await _db.customStatement(
-      "DELETE FROM settings WHERE key LIKE 'book.%.edited' AND "
-      'substr(key, 6, length(key) - 12) NOT IN (SELECT id FROM items)',
-    );
-    // The unbind memory of the bound books that went (see `LibraryBinder`).
-    await _db.customStatement(
-      "DELETE FROM settings WHERE key LIKE 'book.%.bound' AND "
-      'substr(key, 6, length(key) - 11) NOT IN (SELECT id FROM items)',
-    );
-    await _step('item-deleted');
-    await _closeUp(row.parentId);
-  });
+  Future<void> delete(String id, {bool alsoDeleteText = false}) =>
+      _db.transaction(() async {
+        final row = await _requireRow(id);
+        if (alsoDeleteText) {
+          // Before the items go: the foreign key would only unlink the text.
+          for (final bookId in await _bookIdsUnder(id)) {
+            await (_db.delete(
+              _db.companionTexts,
+            )..where((t) => t.bookId.equals(bookId))).go();
+          }
+        }
+        final features = _features;
+        if (features != null && features.hasDeleteHooks) {
+          // Feature hooks run for every book that goes with the item (a folder
+          // takes its books), inside this transaction and before the rows go.
+          for (final bookId in await _bookIdsUnder(id)) {
+            await features.runBookDeleted(_db, bookId);
+          }
+        }
+        await (_db.delete(_db.items)..where((t) => t.id.equals(id))).go();
+        // The remembered user edits of the books that went.
+        await _db.customStatement(
+          "DELETE FROM settings WHERE key LIKE 'book.%.edited' AND "
+          'substr(key, 6, length(key) - 12) NOT IN (SELECT id FROM items)',
+        );
+        // The unbind memory of the bound books that went (see `LibraryBinder`).
+        await _db.customStatement(
+          "DELETE FROM settings WHERE key LIKE 'book.%.bound' AND "
+          'substr(key, 6, length(key) - 11) NOT IN (SELECT id FROM items)',
+        );
+        await _step('item-deleted');
+        await _closeUp(row.parentId);
+      });
 
   @override
   Future<DeletionImpact> deletionImpact(String id) async {
@@ -752,7 +761,18 @@ class DriftLibraryRepository implements LibraryRepository {
       bookIds: bookIds,
       folderCount: folders.read<int>('n'),
       linkedBookCount: (await _linkedAmong(bookIds)).length,
+      textIds: await _textIdsOf(bookIds),
     );
+  }
+
+  Future<List<String>> _textIdsOf(List<String> bookIds) async {
+    if (bookIds.isEmpty) return const [];
+    final rows =
+        await (_db.select(_db.companionTexts)
+              ..where((t) => t.bookId.isIn(bookIds))
+              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+            .get();
+    return [for (final r in rows) r.id];
   }
 
   @override

@@ -4,6 +4,7 @@ library;
 
 import '../book_launcher.dart';
 import '../import/import_file_system.dart';
+import '../../src/companion/ingest/ingest_pipeline.dart' show TextIngestLayout;
 import '../import/import_pipeline.dart';
 import '../library_repository.dart';
 import '../linked/document_access.dart';
@@ -104,6 +105,16 @@ final class DeleteSweepReport {
 ///    stays and the result is [DeleteCompletedWithLeftovers]; otherwise the
 ///    marker is removed.
 ///
+/// A book's companion text (add-companion-texts D12) is handled in step 4:
+/// its link, chapter matches, reading position and correction points go with
+/// the book's row in that transaction, and the text stays on the device as an
+/// unlinked text, unless the caller asks for [delete] with `alsoDeleteText`:
+/// then the text's row goes in the same transaction too and, after the
+/// commit, its directory `Texts/<text id>` is removed. A directory that
+/// cannot be removed is reported as a leftover (`Texts/<text id>`) and a
+/// marker `PendingDelete/text-<text id>` lets [sweepLeftovers] retry; the
+/// row is gone, so nothing refers to the directory.
+///
 /// A folder is deleted book by book, then the folder row (with its subfolders)
 /// goes. A failure part way leaves the books not yet processed, and the
 /// folder, in the library.
@@ -140,12 +151,19 @@ final class LibraryDeleter {
   /// whose files or cover may still be on the device after a delete.
   static const pendingDirectory = 'PendingDelete';
 
+  /// Marker names starting with this stand for the deleted text whose id
+  /// follows; the sweep removes `Texts/<id>`.
+  static const _textMarkerPrefix = 'text-';
+
   /// What deleting [id] would remove (for the confirmation).
   Future<DeletionImpact> impact(String id) => _repo.deletionImpact(id);
 
   /// Deletes the book or folder [id] with its files. Never throws for
   /// file-system or player problems; they come back as [DeleteFailed].
-  Future<DeleteResult> delete(String id) async {
+  ///
+  /// [alsoDeleteText] applies to every book removed: its companion text is
+  /// deleted instead of being kept as an unlinked text.
+  Future<DeleteResult> delete(String id, {bool alsoDeleteText = false}) async {
     final impact = await _repo.deletionImpact(id);
     if (!impact.exists) return const DeleteCompleted([]);
     // Details first: a folder delete must not look books up after rows go.
@@ -168,7 +186,7 @@ final class LibraryDeleter {
     final deleted = <String>[];
     final leftovers = <String>[];
     for (final d in details) {
-      final failure = await _deleteBook(d, leftovers);
+      final failure = await _deleteBook(d, leftovers, alsoDeleteText);
       if (failure != null) {
         return DeleteFailed(
           bookId: d.book.id,
@@ -198,7 +216,11 @@ final class LibraryDeleter {
   }
 
   /// Returns null on success, or the reason the book could not be deleted.
-  Future<String?> _deleteBook(BookDetails d, List<String> leftovers) async {
+  Future<String?> _deleteBook(
+    BookDetails d,
+    List<String> leftovers,
+    bool alsoDeleteText,
+  ) async {
     final id = d.book.id;
     final dir = _tryRelative('${ImportLayout.booksDirectory}/$id');
     if (dir == null) return 'The book id is not a safe directory name: $id';
@@ -212,13 +234,21 @@ final class LibraryDeleter {
       // clears it for a book that still exists.
       return '$e';
     }
+    final textIds = alsoDeleteText
+        ? (await _repo.deletionImpact(id)).textIds
+        : const <String>[];
     try {
-      await _repo.delete(id);
+      await _repo.delete(id, alsoDeleteText: alsoDeleteText);
     } on Object catch (e) {
       return 'The files are gone but the library entry could not be '
           'removed: $e';
     }
     await _releaseGrantsOf(d);
+    for (final textId in textIds) {
+      if (!await _removeText(textId)) {
+        leftovers.add('${TextIngestLayout.textsDirectory}/$textId');
+      }
+    }
     final coverLeftovers = <String>[];
     for (final cover in _coverPaths(d.book)) {
       try {
@@ -236,6 +266,22 @@ final class LibraryDeleter {
       }
     }
     return null;
+  }
+
+  /// Removes the directory of the deleted text [textId]; true when it is
+  /// gone. A marker `PendingDelete/text-<id>` stays when it is not, so
+  /// [sweepLeftovers] retries (the text's row is already gone, so nothing
+  /// refers to the directory).
+  Future<bool> _removeText(String textId) async {
+    try {
+      final dir = TextIngestLayout.textDirectory(textId);
+      await _writeMarker('$_textMarkerPrefix$textId');
+      await _fs.delete(_resolver.resolve(dir));
+      await _fs.delete(_resolver.resolve(_marker('$_textMarkerPrefix$textId')));
+      return true;
+    } on Object {
+      return false;
+    }
   }
 
   /// Releases the grants [d]'s parts held that no remaining part uses. Never
@@ -304,6 +350,19 @@ final class LibraryDeleter {
       );
     }
     for (final id in names) {
+      if (id.startsWith(_textMarkerPrefix)) {
+        try {
+          final textId = id.substring(_textMarkerPrefix.length);
+          await _fs.delete(
+            _resolver.resolve(TextIngestLayout.textDirectory(textId)),
+          );
+          await _fs.delete('$pending/$id');
+          cleaned.add(id);
+        } on Object {
+          remaining.add(id);
+        }
+        continue;
+      }
       final dir = _tryRelative('${ImportLayout.booksDirectory}/$id');
       final cover = _tryRelative('${ImportLayout.coversDirectory}/$id.jpg');
       final marker = _marker(id);

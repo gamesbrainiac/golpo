@@ -43,24 +43,29 @@ final libraryDeleterProvider = FutureProvider<LibraryDeleter>((ref) async {
 /// the failure message are `confirmAndDelete` in `delete_flow.dart`. The
 /// missing-file dialog's "Remove from library" (add-library task 1.10) calls
 /// this with the book id.
-final deleteBookProvider = Provider<Future<DeleteResult> Function(String id)>((
-  ref,
-) {
-  return (id) async {
-    final deleter = await ref.read(libraryDeleterProvider.future);
-    final result = await deleter.delete(id);
-    final gone = switch (result) {
-      DeleteCompleted(:final deletedBookIds) => deletedBookIds,
-      DeleteCompletedWithLeftovers(:final deletedBookIds) => deletedBookIds,
-      DeleteFailed(:final deletedBookIds) => deletedBookIds,
-    };
-    final availability = await ref.read(libraryAvailabilityProvider.future);
-    for (final bookId in gone) {
-      availability.forget(bookId);
-    }
-    return result;
-  };
-});
+///
+/// [alsoDeleteText] (add-companion-texts D12, off by default) deletes the
+/// companion text of every removed book too; otherwise the text stays on the
+/// device as an unlinked text.
+final deleteBookProvider =
+    Provider<Future<DeleteResult> Function(String id, {bool alsoDeleteText})>((
+      ref,
+    ) {
+      return (id, {bool alsoDeleteText = false}) async {
+        final deleter = await ref.read(libraryDeleterProvider.future);
+        final result = await deleter.delete(id, alsoDeleteText: alsoDeleteText);
+        final gone = switch (result) {
+          DeleteCompleted(:final deletedBookIds) => deletedBookIds,
+          DeleteCompletedWithLeftovers(:final deletedBookIds) => deletedBookIds,
+          DeleteFailed(:final deletedBookIds) => deletedBookIds,
+        };
+        final availability = await ref.read(libraryAvailabilityProvider.future);
+        for (final bookId in gone) {
+          availability.forget(bookId);
+        }
+        return result;
+      };
+    });
 
 /// The same path for a folder (a folder and everything in it).
 final deleteFolderProvider = deleteBookProvider;

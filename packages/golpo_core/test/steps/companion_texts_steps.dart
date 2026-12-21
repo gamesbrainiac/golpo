@@ -13,6 +13,7 @@ import 'package:test/test.dart';
 
 import '../bdd/runner.dart' show findRepoRoot;
 import '../support/companion_link_world.dart';
+import '../support/delete_test_world.dart' show RecordingBookLauncher;
 import '../support/drm_fixtures.dart';
 import '../support/epub_hostile_corpus.dart';
 import '../support/fake_text_converter.dart';
@@ -162,6 +163,15 @@ final class _LinkScenario {
   /// A link or unlink was done in this scenario.
   var acted = false;
 
+  /// The library over the scenario's database and its delete flow.
+  late final DriftLibraryRepository repository = DriftLibraryRepository(w.db);
+  late final LibraryDeleter deleter = LibraryDeleter(
+    repository: repository,
+    resolver: StorageResolver(FixedStorageRoot(w.storage)),
+    fileSystem: const IoImportFileSystem(),
+    launcher: RecordingBookLauncher([]),
+  );
+
   /// Gets or makes the book [title]; makes it with the given facts.
   Future<String> book(
     String title, {
@@ -251,6 +261,18 @@ Future<void> _unlink(
   await s.act(bookId);
   s.before = await s.w.service.linkOf(bookId);
   await s.w.service.unlink(bookId, choice: choice);
+}
+
+/// Deletes the book [title] through the library delete flow.
+Future<void> _deleteBook(
+  ScenarioContext ctx,
+  String title, {
+  required bool alsoDeleteText,
+}) async {
+  final s = _link(ctx);
+  final bookId = await s.book(title);
+  final result = await s.deleter.delete(bookId, alsoDeleteText: alsoDeleteText);
+  expect(result, isA<DeleteCompleted>(), reason: '$result');
 }
 
 CompanionLinked _linked(_LinkScenario s) {
@@ -380,10 +402,16 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       'the backup lists {int} links',
       (ctx, args) => _pending('the backup lists {int} links'),
     )
-    ..define(
-      'the book {string} is deleted',
-      (ctx, args) => _pending('the book {string} is deleted'),
-    )
+    ..define('the book {string} is deleted', (ctx, args) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      expect(await s.repository.getItem(bookId), isNull);
+      expect(await s.w.bookData(bookId), (
+        matches: 0,
+        positions: 0,
+        corrections: 0,
+      ));
+    })
     ..define(
       'the companion card state of {string} is {string} with the action {string}',
       (ctx, args) => _pending(
@@ -484,10 +512,15 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the section {string} comes after the section of {string}'),
     )
-    ..define(
-      'the text file and the derived data are removed',
-      (ctx, args) => _pending('the text file and the derived data are removed'),
-    )
+    ..define('the text file and the derived data are removed', (
+      ctx,
+      args,
+    ) async {
+      final s = _link(ctx);
+      expect(await s.w.allTextRows(), isEmpty);
+      expect(await s.w.service.unlinkedTexts(), isEmpty);
+      expect(s.w.textDirectories(), isEmpty);
+    })
     ..define(
       'the text is rejected as unsafe',
       (ctx, args) =>
@@ -543,12 +576,11 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     ..define(
       'the user deletes {string} with the option {string} off',
       (ctx, args) =>
-          _pending('the user deletes {string} with the option {string} off'),
+          _deleteBook(ctx, args[0]! as String, alsoDeleteText: false),
     )
     ..define(
       'the user deletes {string} with the option {string} on',
-      (ctx, args) =>
-          _pending('the user deletes {string} with the option {string} on'),
+      (ctx, args) => _deleteBook(ctx, args[0]! as String, alsoDeleteText: true),
     )
     ..define(
       'the user exports a backup',

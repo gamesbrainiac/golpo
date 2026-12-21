@@ -178,7 +178,12 @@ abstract interface class LibraryRepository {
 
   /// Deletes a book or folder; a folder takes everything inside it along, and
   /// the siblings close up. Progress, files and chapters cascade.
-  Future<void> delete(String id);
+  ///
+  /// A companion text linked to a deleted book is unlinked (it stays as an
+  /// unlinked text) unless [alsoDeleteText] is true, which removes its row
+  /// in the same transaction. Its files are the caller's to remove (see
+  /// [DeletionImpact.textIds]).
+  Future<void> delete(String id, {bool alsoDeleteText = false});
 
   /// Every grant URI that at least one book part refers to (add-library
   /// design L2, L5): a grant outside this set covers no book, so it may be
@@ -288,6 +293,7 @@ final class DeletionImpact {
     this.bookIds = const [],
     this.folderCount = 0,
     this.linkedBookCount = 0,
+    this.textIds = const [],
   });
 
   /// Whether the item exists at all.
@@ -302,6 +308,10 @@ final class DeletionImpact {
   /// How many of [bookIds] are linked: removed from the library, with the
   /// user's file left alone.
   final int linkedBookCount;
+
+  /// Ids of the companion texts linked to [bookIds], ordered by id. They
+  /// stay as unlinked texts unless the delete asks to remove them too.
+  final List<String> textIds;
 
   /// Number of books that would go.
   int get bookCount => bookIds.length;
