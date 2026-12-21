@@ -425,6 +425,7 @@ agents:
   srd-113: { model: sonnet, role: builder }
   txt-126: { model: sonnet, role: builder }
   srd-115: { model: sonnet, role: builder }
+  srd-306: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -8582,17 +8583,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-306 Implement the Dart range transfer engine with part files, `Range` and `If-Range` resume, ignored-range and changed-validator restarts, overrun abort and exponential retry
-status: backlog
+status: doing
+agent: srd-306
+lease: 2026-12-21T23:20:36Z
 depends: SRD-304, SRD-301
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-21T22:35:36Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.6. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/range_engine_test.dart` passes against the fake range server including drops mid-file
 - [ ] `make check` passes
+
+Log:
+- 2026-12-21T22:35:36Z srd-306: claimed
 
 ### SRD-307 Enforce transfer network security in the Dart engine: allowlist, HTTPS only, redirect re-check, private-address refusal, header scoping to the file host and host-generated file names
 status: backlog
@@ -14305,12 +14312,11 @@ Log:
 - 2026-12-17T14:59:52Z ply-606: done
 
 ### TXT-126 Preserve matches, manual match rows, correction points and reading position on unlink with "Keep file" and restore them on relinking the same text to the same audiobook
-status: doing
+status: done
 agent: txt-126
-lease: 2026-12-21T23:11:25Z
 depends: TXT-108,TXT-112
 group: add-companion-texts
-updated: 2026-12-21T22:26:25Z
+updated: 2026-12-21T22:38:28Z
 
 Log:
 - 2026-12-21T21:58:56Z lead: added by lead
@@ -14318,6 +14324,8 @@ Log:
 - 2026-12-21T22:13:43Z txt-126: claimed
 - 2026-12-21T22:13:48Z txt-126: heartbeat
 - 2026-12-21T22:26:25Z txt-126: heartbeat
+- 2026-12-21T22:38:28Z txt-126: keep-file unlink preserves matches via settings marker
+- 2026-12-21T22:38:28Z txt-126: done
 
 ### TXT-127 Sweep orphaned `Texts/<id>` folders at start-up in `CompanionTextService.start()`
 status: backlog
