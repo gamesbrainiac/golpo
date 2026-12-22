@@ -126,6 +126,14 @@ abstract final class DownloadsText {
     'handoff-duplicate':
         'This book is already in your library, so it was not added again.',
     'network': 'The connection was lost. Try again.',
+    'text-book-gone':
+        'The audiobook this text was for is no longer in '
+        'your library.',
+    'text-drm': 'This text is protected and cannot be opened.',
+    'text-unsupported': 'This text is not an EPUB, MOBI or plain text file.',
+    'text-too-large': 'This text is too large to open.',
+    'text-unsafe': 'This text file looks unsafe, so it was not kept.',
+    'text-unreadable': 'This text file is damaged or empty.',
     'verify-stopped': 'The check of the file was interrupted. Try again.',
     'decrypt-stopped': 'Unlocking the file was interrupted. Try again.',
     'refresh-failed': 'The download link could not be renewed. Try again.',

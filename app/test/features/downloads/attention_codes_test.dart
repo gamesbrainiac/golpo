@@ -29,6 +29,12 @@ final _attentionCodes = <String>{
   handoffConflictCode,
   handoffStorageFullCode,
   handoffDuplicateCode,
+  textBookGoneCode,
+  textDrmCode,
+  textUnsupportedCode,
+  textTooLargeCode,
+  textUnsafeCode,
+  textUnreadableCode,
   // The manager's fallback for a failed file without a code.
   'file-failed',
 };
