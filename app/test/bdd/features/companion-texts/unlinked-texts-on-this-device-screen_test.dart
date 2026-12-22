@@ -27,7 +27,7 @@ void main() {
       );
       await theFileAndRecordsOfAreRemoved(tester, 'Dracula');
       await theTotalSizeOfTheListUpdates(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Empty unlinked list''', (tester) async {
       await theSettingsStorageUnlinkedTextsListHasNoTexts(tester);
       await theUnlinkedTextsListOpens(tester);
@@ -35,6 +35,6 @@ void main() {
         tester,
         'Keep file',
       );
-    }, tags: ['wip']);
+    });
   });
 }

@@ -287,6 +287,11 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(acquisitionHistoryRowKey)),
+      alignment: 0.2,
+    );
+    await tester.pump();
     await tester.tap(find.byKey(acquisitionHistoryRowKey));
     await tester.pumpAndSettle();
     expect(find.byKey(acquisitionHistoryEmptyKey), findsOneWidget);

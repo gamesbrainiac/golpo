@@ -18,6 +18,7 @@ import 'package:golpo/features/plugins/log/plugin_log_screen.dart';
 import 'package:golpo/features/search/search_screen.dart';
 import 'package:golpo/features/settings/acquisition_history_screen.dart';
 import 'package:golpo/features/settings/settings_screen.dart';
+import 'package:golpo/features/settings/unlinked_texts_screen.dart';
 import 'package:golpo/shell/app_shell.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart' show SearchResultVm;
@@ -107,6 +108,11 @@ GoRouter buildRouter({
                 path: playbackSettingsRoutePath,
                 name: playbackSettingsRouteName,
                 builder: (context, state) => const PlaybackSettingsScreen(),
+              ),
+              GoRoute(
+                path: unlinkedTextsRoutePath,
+                name: unlinkedTextsRouteName,
+                builder: (context, state) => const UnlinkedTextsScreen(),
               ),
               GoRoute(
                 path: acquisitionHistoryRoutePath,

@@ -96,7 +96,12 @@ void main() {
     await _open(tester);
     final gate = Completer<void>();
     gateway.gate = gate.future;
-    await tester.ensureVisible(find.byKey(backupExportKey));
+    // Near the top: the bottom bar must not cover the row (a row above is new).
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(backupExportKey)),
+      alignment: 0.2,
+    );
+    await tester.pump();
     await tester.tap(find.byKey(backupExportKey));
     await tester.pump();
     await tester.tap(find.byKey(backupExportKey), warnIfMissed: false);
