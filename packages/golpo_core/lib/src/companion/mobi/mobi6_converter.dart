@@ -45,6 +45,7 @@ library;
 
 import 'dart:typed_data';
 
+import '../epub/css_subset.dart' show CssBook;
 import '../epub/xhtml_converter.dart';
 import '../epub/xml_reader.dart';
 import '../ingest/limits.dart';
@@ -60,7 +61,7 @@ import 'mobi_result.dart';
 
 /// The version of the MOBI converter (column `converted_version`, design
 /// D7): raise it when the output for the same book changes.
-const mobiConverterVersion = 1;
+const mobiConverterVersion = 2;
 
 /// Title of the chapter that holds what comes before the first contents
 /// entry (the same words the TXT converter uses).
@@ -593,6 +594,7 @@ final class _Segmenter {
     path: 'text.html',
     chapterId: _placeholder,
     imageOfPath: imageOfPath,
+    styles: CssBook(),
   );
 
   /// False when cancelled.

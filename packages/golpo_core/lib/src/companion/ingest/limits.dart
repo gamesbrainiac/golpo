@@ -400,6 +400,68 @@ abstract final class CompanionTextLimits {
   static const mobiMaxSectionBlocks = 50000;
   static const mobiMaxSectionNodes = 250000;
 
+  /// CSS subset (task 2.23). None of these are design numbers; they bound a
+  /// hostile style sheet and the cost of applying it.
+  ///
+  /// Largest style sheet read: 1 MiB; a larger one is ignored (and reported).
+  static const maxStylesheetBytes = 1024 * 1024;
+
+  /// Most style sheet bytes read for one book, `<style>` elements and
+  /// `@import`ed sheets included: 4 MiB. Later sheets are ignored.
+  static const maxCssBytesPerBook = 4 * 1024 * 1024;
+
+  /// Most rules kept for one book (a rule with a selector list counts once).
+  static const maxCssRulesPerBook = 20000;
+
+  /// Most selectors in one rule's list; a rule with more is ignored.
+  static const maxCssSelectorsPerRule = 32;
+
+  /// Most compound selectors (parts joined by combinators) in one selector;
+  /// a longer selector makes its rule ignored.
+  static const maxCssSelectorParts = 8;
+
+  /// Deepest `@import` chain followed.
+  static const maxCssImportDepth = 3;
+
+  /// Most `@import` rules followed from one style sheet.
+  static const maxCssImportsPerSheet = 8;
+
+  /// Most declarations kept in one rule or `style` attribute.
+  static const maxCssDeclarationsPerRule = 64;
+
+  /// Deepest `@media` nesting parsed; deeper blocks are skipped.
+  static const maxCssAtRuleDepth = 4;
+
+  /// Most simple selectors (type, class, id) in one selector.
+  static const maxCssSimpleSelectors = 16;
+
+  /// Most style sources (`<link>` and `<style>`) one content document
+  /// uses; later ones are ignored.
+  static const maxCssSourcesPerDocument = 16;
+
+  /// Longest `style` attribute read, in characters.
+  static const maxStyleAttributeChars = 4096;
+
+  /// Most selector match steps (candidate rules tried plus ancestors
+  /// visited) one chapter may spend; past it the chapter converts with no
+  /// styles and a warning.
+  static const maxCssMatchSteps = 20000000;
+
+  /// How many CSS pixels one em and one rem are taken to be.
+  static const cssEmPixels = 16;
+
+  /// The width, in CSS pixels, 100 percent of a margin or indent is taken
+  /// to be.
+  static const cssPercentBasePixels = 600;
+
+  /// One indent step, in CSS pixels, and the most steps a block can have.
+  static const cssIndentStepPixels = 16;
+  static const maxCssIndentSteps = 8;
+
+  /// One vertical spacing step, in CSS pixels, and the most steps.
+  static const cssSpacingStepPixels = 8;
+  static const maxCssSpacingSteps = 4;
+
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep
   /// the reader's defaults).

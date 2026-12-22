@@ -9,7 +9,6 @@ Feature: EPUB rendering
     Then the chapters are in spine order
     And they contain headings, paragraphs and italic spans
 
-  @wip @TXT-223
   Scenario: Unsupported styling
     Given an EPUB whose style sheet uses CSS floats and absolute positioning
     When the EPUB is converted

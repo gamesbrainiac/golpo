@@ -273,14 +273,33 @@ void registerTextReaderSteps(StepRegistry registry) {
     })
     ..define(
       'an EPUB whose style sheet uses CSS floats and absolute positioning',
-      (ctx, args) => _pending(
-        'an EPUB whose style sheet uses CSS floats and absolute positioning',
-      ),
+      (ctx, args) {
+        ctx.state[_epubBytesKey] = epubWithChapters(
+          {
+            'c1':
+                '<html xmlns="http://www.w3.org/1999/xhtml"><head>'
+                '<link rel="stylesheet" type="text/css" href="style.css"/>'
+                '</head><body><p class="side">First paragraph.</p>'
+                '<p class="pinned">Second paragraph.</p>'
+                '<p>Third paragraph.</p></body></html>',
+          },
+          stylesheets: {
+            'style.css':
+                '.side { float: left; width: 40%; } '
+                '.pinned { position: absolute; top: 0; left: 0; }',
+          },
+        );
+      },
     )
-    ..define(
-      'its text is a single column of ordinary blocks',
-      (ctx, args) => _pending('its text is a single column of ordinary blocks'),
-    )
+    ..define('its text is a single column of ordinary blocks', (ctx, args) {
+      final blocks = _chapters(ctx).single.blocks;
+      expect(blocks.every((b) => b is ParagraphBlock), isTrue);
+      expect(blocks.map((b) => b.plainText).toList(), [
+        'First paragraph.',
+        'Second paragraph.',
+        'Third paragraph.',
+      ]);
+    })
     ..define(
       'an EPUB whose chapter has an inline illustration with alternative text {string}',
       (ctx, args) {

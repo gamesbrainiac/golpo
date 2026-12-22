@@ -139,7 +139,154 @@ void _expectNoMarker(List<TextBlock> blocks) {
   }
 }
 
+/// Any attempt to open an HTTP client fails the test.
+final class _NoNetwork extends HttpOverrides {
+  int attempts = 0;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    attempts++;
+    throw StateError('network access attempted');
+  }
+}
+
+String _xmlAttribute(String v) => v
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;');
+
+/// Hostile style sheets (task 2.23): every one carries EVIL markers and a
+/// `url(http://...)` beacon.
+Map<String, String> _hostileSheets() {
+  const props = [
+    'background',
+    'background-image',
+    'list-style-image',
+    'content',
+    'cursor',
+    'border-image',
+    'src',
+    'font-style',
+    'font-weight',
+    'text-align',
+    'text-indent',
+    'margin',
+    'margin-left',
+    'margin-top',
+    'vertical-align',
+    'display',
+    'visibility',
+    'width',
+    'behavior',
+    '-moz-binding',
+  ];
+  final beacon = StringBuffer();
+  for (final p in props) {
+    beacon.write('.p{$p:url(http://EVIL_BEACON.example/$p.png)} ');
+    beacon.write('.p{$p:url("https://EVIL_BEACON.example/$p.png") italic} ');
+  }
+  final nested = '${'@media screen{' * 5000}.p{font-style:italic}';
+  return {
+    'url beacons in every property': beacon.toString(),
+    'remote import':
+        '@import url(http://EVIL_IMPORT.example/a.css); '
+        '@import "https://EVIL_IMPORT.example/b.css"; '
+        '@import "//EVIL_IMPORT.example/c.css"; '
+        '@import "file:///EVIL_FILE.css"; .p{font-weight:bold}',
+    'expression': '.p{width:expression(EVIL_EXPR()); font-style:italic}',
+    'content':
+        '.p::before{content:"EVIL_CONTENT"} .p{content:"EVIL_CONTENT2"} '
+        '.p:after{content:url(http://EVIL_CONTENT.example/x)}',
+    'font-face': '@font-face{font-family:EVIL_FONT;src:url(http://EVIL_FONT.example/f.woff)}',
+    'escapes':
+        r'.p{background:\75rl(http://EVIL_ESC.example/x)} .p{color:\72ed}',
+    'unterminated string': '.p{font-family:"EVIL_STRING; font-style:italic}',
+    'unterminated comment': '.p{font-style:italic} /* EVIL_COMMENT',
+    'unterminated url': '.p{background:url(http://EVIL_URL.example/x',
+    '5 MiB sheet': '.p{font-style:italic}${' ' * (5 * 1024 * 1024)}',
+    '100000 selectors':
+        '${List.generate(100000, (i) => '.s$i').join(',')}{font-weight:bold}',
+    '100000 rules': List.generate(100000, (i) => '.s$i{margin:0}').join(),
+    'deeply nested blocks': nested,
+    'deeply nested braces': '{' * 200000,
+  };
+}
+
 void main() {
+  group('hostile style sheets', () {
+    final sheets = _hostileSheets();
+    for (final MapEntry(key: what, value: css) in sheets.entries) {
+      for (final where in ['linked', 'style element', 'style attribute']) {
+        test('$what, $where: nothing survives and nothing is fetched', () {
+          final net = _NoNetwork();
+          final read = <String>[];
+          final book = CssBook(
+            readSheet: (path) {
+              read.add(path);
+              return path == 'OEBPS/hostile.css' ? css : null;
+            },
+          );
+          final head = switch (where) {
+            'linked' => '<link rel="stylesheet" href="hostile.css"/>',
+            'style element' => '<style>$css</style>',
+            _ => '',
+          };
+          final attr = where == 'style attribute'
+              ? ' style="${_xmlAttribute(css.length > 4000 ? css.substring(0, 4000) : css)}"'
+              : '';
+          final source =
+              '<html xmlns="http://www.w3.org/1999/xhtml"><head>$head</head>'
+              '<body><p class="p"$attr>Visible text</p>'
+              '<p><a href="https://example.org/ok">link</a></p></body></html>';
+          final r = HttpOverrides.runWithHttpOverrides(
+            () => convertXhtml(
+              source,
+              XhtmlDocumentContext(
+                path: 'OEBPS/c1.xhtml',
+                chapterId: 'c1',
+                styles: book,
+              ),
+            ),
+            net,
+          );
+          expect(net.attempts, 0);
+          // Only the one local sheet was ever asked for.
+          expect(read.toSet().difference({'OEBPS/hostile.css'}), isEmpty);
+          _expectNoMarker(r.blocks);
+          _expectOnlyAllowedUrls(r.blocks);
+          expect(
+            modelStrings(r.blocks).any((s) => s.contains('EVIL')),
+            isFalse,
+          );
+          expect(r.blocks.first.plainText, 'Visible text');
+        });
+      }
+    }
+
+    test('an EPUB with a hostile linked sheet converts and reads only its '
+        'staging directory', () async {
+      final epub = await convertEpubBytes(
+        epubWithChapters(
+          {
+            'c1':
+                '<html xmlns="http://www.w3.org/1999/xhtml"><head>'
+                '<link rel="stylesheet" href="s.css"/>'
+                '<link rel="stylesheet" href="https://EVIL_LINK.example/x.css"/>'
+                '</head><body><p class="p">Visible text</p></body></html>',
+          },
+          stylesheets: {'s.css': _hostileSheets().values.first},
+        ),
+      );
+      final chapter = convertedChapters(epub).single;
+      _expectNoMarker(chapter.blocks);
+      _expectOnlyAllowedUrls(chapter.blocks);
+      expect(chapter.blocks.single.plainText, 'Visible text');
+      for (final r in epub.contentReads) {
+        expect(r.startsWith(epub.stagingDirectory), isTrue, reason: r);
+      }
+    });
+  });
+
   group('a hostile content document', () {
     late XhtmlConversion result;
     setUpAll(() => result = convertXhtml(_document(), _context));
