@@ -173,6 +173,13 @@ const logLinkLabel = 'Activity log';
 const logLinkHint = 'What this plugin did and any errors';
 const signInLabel = 'Sign in';
 const signOutLabel = 'Sign out';
+
+/// The sign-out confirmation: "Sign out of NAME?", one line of body, Cancel
+/// as the safe default.
+String signOutDialogTitle(String name) => 'Sign out of $name?';
+const signOutDialogBody =
+    'You will need to sign in again to use your account with this plugin.';
+const signOutCancelLabel = 'Cancel';
 const refreshLabel = 'Refresh';
 const retryLabel = 'Try again';
 const acknowledgeLabel = 'Got it';

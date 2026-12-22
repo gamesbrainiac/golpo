@@ -387,7 +387,11 @@ class _Loaded extends ConsumerWidget {
         ),
         if (p.hasAccount) ...[
           heading(accountHeading),
-          PluginAccountCard(pluginId: p.pluginId, onMessage: state._message),
+          PluginAccountCard(
+            pluginId: p.pluginId,
+            pluginName: p.name,
+            onMessage: state._message,
+          ),
         ],
         if (alerts.isNotEmpty) ...[
           heading(alertsHeading),
