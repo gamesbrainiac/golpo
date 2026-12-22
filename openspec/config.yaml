@@ -323,6 +323,11 @@ context: |
   - Search history has no on/off switch in the UI. Settings gets a "Clear search history"
     button (add-search-and-downloads 1.17). The spec scenario "History off" is reworded by
     that task; the stored preference stays at its default (history saved).
+  Owner decision of 2026-12-22, binding:
+  - Host-side AES-GCM decryption of downloads (add-search-and-downloads 3.9) uses the pure-Dart
+    `pointycastle` package (^4) in `golpo_core`, for GCM only, because the existing `cryptography`
+    package can only decrypt GCM with the whole file in memory. AES-CTR stays on `cryptography`,
+    promoted to a direct dependency of `golpo_core`. No hand-written cipher or GHASH code.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
