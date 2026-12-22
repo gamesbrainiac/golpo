@@ -448,6 +448,8 @@ agents:
   lib-113: { model: sonnet, role: builder }
   txt-113: { model: sonnet, role: builder }
   txt-203: { model: sonnet, role: builder }
+  srd-319: { model: sonnet, role: builder }
+  txt-209: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3963,12 +3965,12 @@ Log:
 ### PLY-409 Add the "Sleep timer" notification setting, the Android "Sleep timer" channel and the iOS permission request at first timer start behind a `LocalNotifier` interface
 status: doing
 agent: ply-409
-lease: 2026-12-22T03:54:54Z
+lease: 2026-12-22T04:39:20Z
 depends: PLY-408, PLY-207
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-22T03:09:54Z
+updated: 2026-12-22T03:54:20Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.9. Model tier: sonnet.
 
@@ -3979,6 +3981,8 @@ Acceptance:
 Log:
 - 2026-12-22T03:09:34Z ply-409: claimed
 - 2026-12-22T03:09:54Z ply-409: heartbeat
+- 2026-12-22T03:48:30Z ply-409: heartbeat
+- 2026-12-22T03:54:20Z ply-409: heartbeat
 
 ### PLY-410 Implement the Android countdown notification in the final 5 minutes with Add 10 min and Turn off handled from the background in the audio handler
 status: backlog
@@ -8820,24 +8824,29 @@ Log:
 - 2026-12-22T03:04:44Z srd-311: done
 
 ### SRD-312 Implement storage handling: start check with 10% margin, per-file re-check, disk-full pause with partial data kept, automatic resume, orphan sweep at launch and cleanup on cancel
-status: doing
+status: done
 agent: srd-312
-lease: 2026-12-22T03:54:53Z
 depends: SRD-311, LIB-103
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T03:09:53Z
+updated: 2026-12-22T04:14:12Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/storage_cleanup_test.dart` passes using a fake file system and a path guard test that library files are untouched
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/storage_cleanup_test.dart` passes using a fake file system and a path guard test that library files are untouched
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T03:09:49Z srd-312: claimed
 - 2026-12-22T03:09:53Z srd-312: heartbeat
+- 2026-12-22T03:44:22Z srd-312: heartbeat
+- 2026-12-22T03:45:31Z srd-312: heartbeat
+- 2026-12-22T04:14:11Z srd-312: checked acceptance item 1
+- 2026-12-22T04:14:12Z srd-312: checked acceptance item 2
+- 2026-12-22T04:14:12Z srd-312: storage re-checks, disk-full pause, guarded cleanup and orphan sweep
+- 2026-12-22T04:14:12Z srd-312: done
 
 ### SRD-313 Implement `DownloadReconciler` for restart, process death and reboot, including missing part files and natively finished files processed exactly once
 status: backlog
@@ -8918,17 +8927,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-319 Build the Downloads tab in `app/lib/features/downloads/` with Active, Waiting, Needs attention and Finished sections, throttled progress, time-left estimate with "Calculating", empty state and per-row controls
-status: backlog
+status: doing
+agent: srd-319
+lease: 2026-12-22T04:32:34Z
 depends: SRD-305, SRD-311, FND-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T03:47:34Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.19. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/downloads_screen_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T03:47:30Z srd-319: claimed
+- 2026-12-22T03:47:34Z srd-319: heartbeat
 
 ### SRD-320 Build the Needs attention fix actions (sign-in resuming all entries of a plugin, manage storage, retry, remove) and plain-text attributed plugin messages
 status: backlog
@@ -12086,12 +12102,12 @@ Log:
 ### TXT-203 Implement the EPUB package reader: container, package document, spine, manifest, navigation document and NCX table of contents with spine fallback, XML parsing with DTD and external entities disabled
 status: doing
 agent: txt-203
-lease: 2026-12-22T04:00:58Z
+lease: 2026-12-22T04:34:23Z
 depends: TXT-202, TXT-104
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T03:15:58Z
+updated: 2026-12-22T03:49:23Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.3. Model tier: sonnet.
 
@@ -12102,6 +12118,7 @@ Acceptance:
 Log:
 - 2026-12-22T03:15:54Z txt-203: claimed
 - 2026-12-22T03:15:58Z txt-203: heartbeat
+- 2026-12-22T03:49:23Z txt-203: heartbeat
 
 ### TXT-204 Implement the XHTML to model converter for structure and inline spans, dropping scripts, frames, objects, forms, event attributes and remote URLs so the model cannot express them
 status: backlog

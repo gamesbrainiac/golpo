@@ -209,9 +209,13 @@ final class DownloadManagerRig {
     DownloadFileRemover? fileRemover,
     DownloadKeyVault? keyVault,
     int? freeBytes,
+    ImportFileSystem? fileSystem,
   }) : clock = clock ?? FakeClock(DateTime.utc(2026, 12, 1)),
        finisher = finisher ?? StubFileFinisher(),
-       freeSpace = freeBytes == null ? null : FakeFreeSpace(freeBytes) {
+       freeSpace = freeBytes == null ? null : FakeFreeSpace(freeBytes),
+       cleanup = fileSystem == null
+           ? null
+           : DownloadCleanup(fileSystem, DownloadPaths(downloadsRoot)) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = LibraryDatabase(NativeDatabase.memory());
     final drift = DriftDownloadStore(db, clock: this.clock);
@@ -237,7 +241,8 @@ final class DownloadManagerRig {
         if (pending != null) return pending.future;
         return Future.value(autoConfirmCancel);
       },
-      fileRemover: fileRemover ?? remover,
+      fileRemover: cleanup == null ? (fileRemover ?? remover) : null,
+      cleanup: cleanup,
       keyVault: keyVault,
       connectivity: connectivity,
       networkSettings: networkSettings,
@@ -269,6 +274,10 @@ final class DownloadManagerRig {
 
   /// The free-space probe; null unless `freeBytes` was given.
   final FakeFreeSpace? freeSpace;
+
+  /// The guarded cleanup over the `fileSystem` given to the constructor (the
+  /// manager then deletes through it instead of [remover]); else null.
+  final DownloadCleanup? cleanup;
 
   /// Titles the cancel confirmation was asked about, in order.
   final List<String> cancelPrompts = [];
@@ -398,6 +407,10 @@ final class DownloadManagerRig {
       await settle();
     }
   }
+
+  /// The entry of [title].
+  Future<DownloadEntry> entryOf(String title) async =>
+      (await store.find(idOf(title)))!.entry;
 
   /// Pauses [title] and settles; true when the pause was applied.
   Future<bool> pause(String title) async {
