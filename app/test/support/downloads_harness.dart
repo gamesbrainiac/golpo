@@ -1,0 +1,234 @@
+// Shared by the Downloads tab test and the downloads-tab-content steps (task
+// 3.19 of add-search-and-downloads): a fake DownloadsController the scenario
+// scripts, a fake clock for the throttle and the time-left estimate, and a
+// helper that pumps the real app on the Downloads tab.
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/downloads/downloads_models.dart';
+import 'package:golpo/features/downloads/downloads_policy.dart';
+import 'package:golpo/features/downloads/downloads_providers.dart';
+import 'package:golpo/features/downloads/downloads_screen.dart';
+import 'package:golpo/shell/destinations.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing/fake_clock.dart';
+
+import 'shell_harness.dart';
+
+/// A scripted [DownloadsController]: the queue is whatever the scenario set,
+/// and every action is recorded.
+class FakeDownloadsController implements DownloadsController {
+  final _changes = StreamController<List<DownloadItem>>.broadcast(sync: true);
+  List<DownloadItem> _items = const [];
+
+  /// The actions called, as `action:entryId`.
+  final calls = <String>[];
+
+  /// When set, actions wait for it (to test a double tap).
+  Completer<void>? hold;
+
+  List<DownloadItem> get current => _items;
+
+  /// Replaces the queue and tells the listeners.
+  void set(List<DownloadItem> items) {
+    _items = List.unmodifiable(items);
+    _changes.add(_items);
+  }
+
+  @override
+  Stream<List<DownloadItem>> get items => Stream.multi((out) {
+    out.add(_items);
+    final sub = _changes.stream.listen(out.add);
+    out.onCancel = sub.cancel;
+  });
+
+  Future<void> _record(String call) async {
+    calls.add(call);
+    await hold?.future;
+  }
+
+  @override
+  Future<void> pause(String entryId) => _record('pause:$entryId');
+
+  @override
+  Future<void> resume(String entryId) => _record('resume:$entryId');
+
+  @override
+  Future<void> retry(String entryId) => _record('retry:$entryId');
+
+  @override
+  Future<void> cancel(String entryId) => _record('cancel:$entryId');
+
+  @override
+  Future<void> downloadNowOnCellular(String entryId) =>
+      _record('cellular:$entryId');
+
+  @override
+  Future<void> clearFinished(String entryId) async {
+    await _record('clear:$entryId');
+    set([
+      for (final i in _items)
+        if (i.id != entryId) i,
+    ]);
+  }
+
+  @override
+  Future<void> openInLibrary(String bookId) => _record('open:$bookId');
+}
+
+/// What the Downloads scenarios share: the fake controller and clock.
+class DownloadsScenario {
+  final controller = FakeDownloadsController();
+  final clock = FakeClock();
+  int _n = 0;
+
+  /// The title the scenario is about.
+  String? titleOnScreen;
+
+  /// What the scenario does once the tab is open (streaming bytes).
+  final afterOpen = <Future<void> Function(WidgetTester)>[];
+
+  /// How many times the tab was given new rows since [countVisibleUpdates].
+  int visibleUpdates = 0;
+
+  /// Starts counting the rows the tab is given to draw.
+  void countVisibleUpdates(WidgetTester tester) {
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DownloadsScreen)),
+    );
+    visibleUpdates = 0;
+    final sub = container.listen(downloadRowsProvider, (_, _) {
+      visibleUpdates++;
+    });
+    addTearDown(sub.close);
+  }
+
+  /// An item of the queue. [percent] of [totalMb] megabytes (decimal) is done.
+  DownloadItem item(
+    String title, {
+    DownloadEntryState state = DownloadEntryState.active,
+    int percent = 0,
+    int totalMb = 300,
+    String? reason,
+    String? errorCode,
+    DownloadKind kind = DownloadKind.audiobook,
+    String? source = 'LibriVox',
+    int? bytesDone,
+  }) {
+    final n = _n++;
+    final total = totalMb * 1000000;
+    return DownloadItem(
+      entry: DownloadEntry(
+        id: 'e$n',
+        kind: kind,
+        bookId: 'b$n',
+        pluginId: 'librivox',
+        itemId: 'i$n',
+        title: title,
+        state: state,
+        stateReason: reason,
+        queueOrder: n,
+        cellularOnce: false,
+        enqueuedAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026, 1, 1, 0, n),
+        finishedAt: state == DownloadEntryState.finished
+            ? DateTime.utc(2026, 1, 1, 0, n)
+            : null,
+      ),
+      bytesDone: bytesDone ?? total * percent ~/ 100,
+      totalBytes: total,
+      sampledAt: clock.now(),
+      sourceName: source,
+      errorCode: errorCode,
+    );
+  }
+
+  /// [base] (same entry id) in another [state].
+  DownloadItem inState(DownloadItem base, DownloadEntryState state) {
+    final e = base.entry;
+    return DownloadItem(
+      entry: DownloadEntry(
+        id: e.id,
+        kind: e.kind,
+        bookId: e.bookId,
+        pluginId: e.pluginId,
+        itemId: e.itemId,
+        title: e.title,
+        state: state,
+        queueOrder: e.queueOrder,
+        cellularOnce: false,
+        enqueuedAt: e.enqueuedAt,
+        updatedAt: e.updatedAt,
+      ),
+      bytesDone: base.bytesDone,
+      totalBytes: base.totalBytes,
+      sampledAt: clock.now(),
+      sourceName: base.sourceName,
+    );
+  }
+
+  /// [base] read again at the clock's time with [bytesDone].
+  DownloadItem moved(DownloadItem base, int bytesDone) => DownloadItem(
+    entry: base.entry,
+    bytesDone: bytesDone,
+    totalBytes: base.totalBytes,
+    sampledAt: clock.now(),
+    sourceName: base.sourceName,
+    errorCode: base.errorCode,
+  );
+
+  /// Streams [base] for [seconds] one second at a time at [bytesPerSecond],
+  /// ending at [base]'s own byte count, pumping a frame after each second.
+  Future<void> stream(
+    WidgetTester tester,
+    DownloadItem base, {
+    required int seconds,
+    required int bytesPerSecond,
+  }) async {
+    final start = base.bytesDone - seconds * bytesPerSecond;
+    for (var s = 0; s <= seconds; s++) {
+      controller.set([moved(base, start + s * bytesPerSecond)]);
+      await tester.pump();
+      if (s < seconds) {
+        clock.advance(const Duration(seconds: 1));
+        await tester.pump();
+      }
+    }
+    // Let the throttle show the last value.
+    clock.advance(DownloadsPolicy.progressInterval);
+    await tester.pump();
+  }
+}
+
+DownloadsScenario? _scenario;
+
+/// The scenario of the current test; reset after it.
+DownloadsScenario get downloadsScenario {
+  if (_scenario == null) {
+    _scenario = DownloadsScenario();
+    addTearDown(() => _scenario = null);
+  }
+  return _scenario!;
+}
+
+/// Pumps the real app on the Downloads tab over the scenario's controller and
+/// clock.
+Future<void> openDownloadsTab(WidgetTester tester) async {
+  if (golpoAppPumped) return;
+  final s = downloadsScenario;
+  await pumpGolpoApp(
+    tester,
+    location: AppRoutes.downloads,
+    overrides: [
+      downloadsControllerProvider.overrideWithValue(s.controller),
+      downloadsClockProvider.overrideWithValue(s.clock),
+    ],
+  );
+  for (final step in [...s.afterOpen]) {
+    await step(tester);
+  }
+}
+
+/// One item of a scripted queue, built when the scenario seeds it.
+typedef DownloadItemSpec = DownloadItem Function(DownloadsScenario s);

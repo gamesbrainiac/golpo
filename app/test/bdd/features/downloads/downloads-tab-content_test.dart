@@ -33,7 +33,7 @@ void main() {
         '126 MB of 300 MB',
         '12 min left',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Time left is not guessed early''', (tester) async {
       await theDownloadsTabShowsWithLessThanSecondsOfTransferMeasured(
         tester,
@@ -42,22 +42,22 @@ void main() {
       );
       await theDownloadsTabIsDisplayed(tester);
       await theRowShowsInsteadOfATime(tester, 'Calculating');
-    }, tags: ['wip']);
+    });
     testWidgets('''Finished history''', (tester) async {
       await aBookIsAddedToTheLibrary(tester);
       await theDownloadsTabIsDisplayed(tester);
       await theBookIsInFinishedWith(tester, 'Added to library');
       await itCanBeRemovedFromTheListWithoutDeletingTheBook(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Empty tab''', (tester) async {
       await nothingHasBeenDownloaded(tester);
       await theDownloadsTabIsDisplayed(tester);
       await theEmptyStateExplainsHowToFindBooksInSearch(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Progress updates are throttled''', (tester) async {
       await bytesArriveContinuouslyFor(tester, 'Dracula');
       await theDownloadsTabIsDisplayed(tester);
       await theVisibleProgressUpdatesAtMostTimesPerSecond(tester, 2);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -1,0 +1,120 @@
+/// What the Downloads tab reads and does (task 3.19 of
+/// add-search-and-downloads; design D15).
+///
+/// The tab never touches the core `DownloadManager` or store directly. It
+/// reads [DownloadItem] snapshots and calls a [DownloadsController]; the
+/// adapter that builds those from the manager and the store is a later wiring
+/// task (see [UnwiredDownloadsController]).
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo_core/golpo_core.dart';
+
+/// One title of the queue at one moment: the persisted entry plus the byte
+/// counts of its files and when they were read.
+final class DownloadItem {
+  const DownloadItem({
+    required this.entry,
+    required this.bytesDone,
+    required this.totalBytes,
+    required this.sampledAt,
+    this.sourceName,
+    this.errorCode,
+  });
+
+  /// The persisted entry (state, reason, title, kind, book id).
+  final DownloadEntry entry;
+
+  /// Bytes of all files transferred so far.
+  final int bytesDone;
+
+  /// Bytes of all files (the descriptor's sizes).
+  final int totalBytes;
+
+  /// When [bytesDone] was read, on the app clock. The rate is measured on
+  /// these times, not on when the tab happens to rebuild.
+  final DateTime sampledAt;
+
+  /// The plugin's display name; the plugin id is shown when null.
+  final String? sourceName;
+
+  /// The stable error code of the failing file of a needs-attention entry.
+  final String? errorCode;
+
+  String get id => entry.id;
+
+  /// Percent done, 0 to 100, rounded down; 0 when the total is unknown.
+  int get percent {
+    if (totalBytes <= 0) return 0;
+    final p = bytesDone * 100 ~/ totalBytes;
+    return p < 0 ? 0 : (p > 100 ? 100 : p);
+  }
+}
+
+/// What the Downloads tab needs from the download manager. Every action is
+/// for one entry by id; each returns when the manager has handled it. The
+/// cancel confirmation is the tab's own dialog: [cancel] is called only after
+/// the user confirmed.
+abstract interface class DownloadsController {
+  /// The queue, newest state first on listen and again on every change; a
+  /// broadcast or single-subscription stream the tab listens to once.
+  Stream<List<DownloadItem>> get items;
+
+  Future<void> pause(String entryId);
+  Future<void> resume(String entryId);
+  Future<void> retry(String entryId);
+
+  /// Stops the entry and deletes its partial data (already confirmed).
+  Future<void> cancel(String entryId);
+
+  /// One-time permission to use the mobile network for a Wi-Fi-only entry.
+  Future<void> downloadNowOnCellular(String entryId);
+
+  /// Removes a finished entry from the list; the book stays in the library.
+  Future<void> clearFinished(String entryId);
+
+  /// Opens the library entry of a finished audiobook.
+  Future<void> openInLibrary(String bookId);
+}
+
+/// The controller until a later task wires the real manager: an empty queue
+/// and actions that do nothing.
+///
+/// TODO(wiring): the task that constructs the `DownloadManager`, store and
+/// engines must override [downloadsControllerProvider] with an adapter that
+/// maps `DownloadStore.queue()` and `files()` (plus the engine's progress
+/// events) to [DownloadItem]s, calls the manager's `pause`, `resume`,
+/// `retry`, `cancel` and `downloadNowOnCellular`, deletes finished entries
+/// from the store, and opens the library book.
+final class UnwiredDownloadsController implements DownloadsController {
+  const UnwiredDownloadsController();
+
+  @override
+  Stream<List<DownloadItem>> get items => Stream.value(const []);
+
+  @override
+  Future<void> pause(String entryId) async {}
+
+  @override
+  Future<void> resume(String entryId) async {}
+
+  @override
+  Future<void> retry(String entryId) async {}
+
+  @override
+  Future<void> cancel(String entryId) async {}
+
+  @override
+  Future<void> downloadNowOnCellular(String entryId) async {}
+
+  @override
+  Future<void> clearFinished(String entryId) async {}
+
+  @override
+  Future<void> openInLibrary(String bookId) async {}
+}
+
+/// The controller of the Downloads tab. Tests override it with a fake.
+final downloadsControllerProvider = Provider<DownloadsController>(
+  (ref) => const UnwiredDownloadsController(),
+);

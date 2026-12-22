@@ -4,5 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> theEmptyStateExplainsHowToFindBooksInSearch(
   WidgetTester tester,
 ) async {
-  throw UnimplementedError();
+  expect(find.text('No downloads yet'), findsOneWidget);
+  expect(find.textContaining('Search'), findsWidgets);
+  expect(find.textContaining('Find a book in Search'), findsOneWidget);
 }

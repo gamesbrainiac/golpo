@@ -1,0 +1,32 @@
+/// The numbers of the Downloads tab (task 3.19 of add-search-and-downloads;
+/// design D15). Kept here so the tests and the code name one value.
+library;
+
+abstract final class DownloadsPolicy {
+  /// Longest time between two visible progress updates: the design's "2
+  /// updates per second" (D15, spec "Progress updates are throttled").
+  static const progressInterval = Duration(milliseconds: 500);
+
+  /// Transfer time that must be measured before a time left is shown (spec
+  /// "Time left is not guessed early").
+  static const minMeasuredForEstimate = Duration(seconds: 10);
+
+  /// Weight of the newest rate sample in the smoothed rate (exponential
+  /// moving average); the rest is the previous smoothed rate.
+  static const rateSmoothing = 0.3;
+
+  /// Samples closer together than this are folded into the next one, so a
+  /// burst of events does not produce a wild instant rate.
+  static const minSampleSpan = Duration(milliseconds: 250);
+
+  /// Progress is spoken at every step of this many percent (spec "Progress
+  /// is not noisy").
+  static const announceStepPercent = 25;
+
+  /// Most characters of a plugin- or book-supplied title or source name the
+  /// row keeps (the rest is cut with an ellipsis, as plain text).
+  static const maxTextChars = 200;
+
+  /// Bytes in a megabyte as the row shows sizes (decimal, as stores quote).
+  static const bytesPerMegabyte = 1000000;
+}

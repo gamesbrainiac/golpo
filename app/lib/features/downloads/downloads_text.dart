@@ -1,0 +1,151 @@
+/// The words of the Downloads tab. Plugin- and book-supplied text (titles,
+/// source names) is never put through these as markup: callers pass it to a
+/// plain `Text` after [DownloadsText.clip].
+library;
+
+import 'package:golpo/features/downloads/downloads_models.dart';
+import 'package:golpo/features/downloads/downloads_policy.dart';
+import 'package:golpo_core/golpo_core.dart';
+
+abstract final class DownloadsText {
+  static const screenTitle = 'Downloads';
+
+  // Section headings, in screen order.
+  static const activeHeading = 'Active';
+  static const waitingHeading = 'Waiting';
+  static const attentionHeading = 'Needs attention';
+  static const finishedHeading = 'Finished';
+
+  // Empty state.
+  static const emptyTitle = 'No downloads yet';
+  static const emptyMessage =
+      'Find a book in Search and choose Download. It will show up here.';
+  static const emptyAction = 'Go to Search';
+
+  // State words.
+  static const downloading = 'Downloading';
+  static const paused = 'Paused';
+  static const needsAttention = 'Needs attention';
+  static const addedToLibrary = 'Added to library';
+  static const waitingInLine = 'Waiting in line';
+  static const calculating = 'Calculating';
+
+  // Control words (the visible text; the spoken label adds the title).
+  static const pause = 'Pause';
+  static const resume = 'Resume';
+  static const cancel = 'Cancel';
+  static const retry = 'Retry';
+  static const downloadNowOnCellular = 'Download now on cellular';
+  static const openInLibrary = 'Open in library';
+  static const removeFromList = 'Remove from list';
+
+  // Cancel confirmation.
+  static const keepDownloading = 'Keep downloading';
+  static const cancelDownload = 'Cancel download';
+  static String cancelTitle(String title) => 'Cancel $title?';
+  static const cancelBody = 'The part already downloaded will be deleted.';
+
+  /// "Pause Dracula".
+  static String label(String action, String title) => '$action $title';
+
+  /// The sentence of a needs-attention code the host knows.
+  static const _attention = <String, String>{
+    'verify-failed':
+        'The file did not match what the source promised, so it was not kept.',
+    'verify-io-error': 'The file could not be read to check it.',
+    'decrypt-failed': 'The file could not be unlocked.',
+    'decrypt-io-error':
+        'The file could not be read or written while it was '
+        'being unlocked.',
+    'storage-full':
+        'There is not enough storage left. Free some space, then '
+        'retry.',
+    'low-storage':
+        'There is not enough storage left. Free some space, then '
+        'retry.',
+    'server-error': 'The source had a problem. Try again later.',
+    'link-rejected': 'The source refused the download link.',
+    'not-found': 'The source no longer has this file.',
+    'unsafe-link': 'The download link was blocked because it was not safe.',
+    'too-much-data': 'The source sent more data than it promised.',
+    'transfer-failed': 'The transfer was interrupted.',
+    'file-failed': 'A file of this book could not be downloaded.',
+    'descriptor-unavailable':
+        'The source did not give a download link. Try again.',
+    'descriptor-changed':
+        'The source changed this book while it was '
+        'downloading.',
+    'handoff-failed': 'The book could not be added to your library.',
+    'auth-required': 'Sign in to the source to continue.',
+    'not-entitled': 'You no longer have access to this title.',
+  };
+
+  /// What went wrong: a sentence for [item]'s code; codes the app does not
+  /// know (or none) get the generic sentence, never the raw code.
+  static String attention(DownloadItem item) {
+    final code = item.entry.stateReason ?? item.errorCode;
+    return _attention[code] ?? _genericAttention;
+  }
+
+  static const _genericAttention =
+      'Something went wrong with this download. Try again.';
+
+  /// Why an entry waits.
+  static String waiting(DownloadEntry entry) {
+    if (entry.state == DownloadEntryState.queued) return waitingInLine;
+    return switch (WaitingReason.fromCode(entry.stateReason)) {
+      WaitingReason.wifi => 'Waiting for Wi-Fi',
+      WaitingReason.network => 'Waiting for network',
+      WaitingReason.storage => 'Not enough storage',
+      null => waitingInLine,
+    };
+  }
+
+  /// "126 MB of 300 MB".
+  static String bytesOf(int done, int total) =>
+      '${size(done)} of ${size(total)}';
+
+  /// "126 MB", "1.5 GB", "12.5 MB", "800 KB" (decimal units).
+  static String size(int bytes) {
+    const kb = 1000;
+    const mb = DownloadsPolicy.bytesPerMegabyte;
+    const gb = 1000 * mb;
+    String trim(double v) => v >= 100
+        ? v.round().toString()
+        : v.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
+    if (bytes >= gb) return '${trim(bytes / gb)} GB';
+    if (bytes >= mb) return '${trim(bytes / mb)} MB';
+    return '${(bytes / kb).ceil()} KB';
+  }
+
+  /// "12 min left", "1 h 5 min left", "Less than a minute left".
+  static String timeLeft(Duration d) {
+    final minutes = (d.inSeconds / 60).ceil();
+    if (minutes < 1) return 'Less than a minute left';
+    if (minutes < 60) return '$minutes min left';
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    return m == 0 ? '$h h left' : '$h h $m min left';
+  }
+
+  /// "12 minutes left", "1 hour 5 minutes left", spelled out for speech.
+  static String timeLeftSpoken(Duration d) {
+    final minutes = (d.inSeconds / 60).ceil();
+    String unit(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
+    if (minutes < 1) return 'less than a minute left';
+    if (minutes < 60) return '${unit(minutes, 'minute')} left';
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    return m == 0
+        ? '${unit(h, 'hour')} left'
+        : '${unit(h, 'hour')} ${unit(m, 'minute')} left';
+  }
+
+  /// [text] cut to [DownloadsPolicy.maxTextChars] characters with an
+  /// ellipsis (by code point, so no character is split).
+  static String clip(String text) {
+    final runes = text.runes;
+    if (runes.length <= DownloadsPolicy.maxTextChars) return text;
+    return '${String.fromCharCodes(runes.take(DownloadsPolicy.maxTextChars - 1)).trimRight()}…';
+  }
+}
