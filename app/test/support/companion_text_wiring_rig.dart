@@ -230,7 +230,10 @@ final class CompanionWiringRig {
 
   /// Builds a provider scope like the app's. With [awaitLaunch] it waits for
   /// the start-up sweep.
-  Future<void> launch({bool awaitLaunch = true}) async {
+  Future<void> launch({
+    bool awaitLaunch = true,
+    bool realConfirmations = false,
+  }) async {
     _container = ProviderContainer(
       overrides: [
         storageRootProvider.overrideWith((ref) async => AppStorageRoot(root)),
@@ -240,7 +243,8 @@ final class CompanionWiringRig {
         ),
         quietConnectivityOverride(),
         textFilePickerProvider.overrideWithValue(picker),
-        companionTextConfirmationsProvider.overrideWithValue(confirmations),
+        if (!realConfirmations)
+          companionTextConfirmationsProvider.overrideWithValue(confirmations),
         companionTextOptionsProvider.overrideWithValue(
           CompanionTextOptions(freeSpaceBytes: () async => freeBytes),
         ),

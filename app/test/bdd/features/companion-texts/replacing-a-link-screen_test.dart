@@ -27,6 +27,6 @@ void main() {
       );
       await theUserCancelsTheReplaceConfirmation(tester);
       await noDownloadOrCopyStarts(tester);
-    }, tags: ['wip']);
+    });
   });
 }

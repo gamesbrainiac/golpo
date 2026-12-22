@@ -13,9 +13,17 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
+import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
 import 'package:material_ui/material_ui.dart';
+
+export 'package:golpo/features/companion_text/companion_text_confirmations.dart'
+    show
+        companionUnlinkCancelKey,
+        companionUnlinkDeleteKey,
+        companionUnlinkDialogKey,
+        companionUnlinkKeepKey;
 
 const companionCardKey = ValueKey('companion-card');
 const companionFindKey = ValueKey('companion-find');
@@ -27,10 +35,6 @@ const companionFixKey = ValueKey('companion-fix');
 const companionCancelKey = ValueKey('companion-cancel');
 const companionDismissKey = ValueKey('companion-dismiss');
 const companionProgressKey = ValueKey('companion-progress');
-const companionUnlinkDialogKey = ValueKey('companion-unlink-dialog');
-const companionUnlinkCancelKey = ValueKey('companion-unlink-cancel');
-const companionUnlinkKeepKey = ValueKey('companion-unlink-keep');
-const companionUnlinkDeleteKey = ValueKey('companion-unlink-delete');
 
 const double _minTarget = 48;
 
@@ -47,6 +51,18 @@ class CompanionTextCard extends ConsumerStatefulWidget {
 class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
   /// An action is running: a second tap on any action is ignored.
   bool _busy = false;
+
+  /// The Unlink and Change actions: focus returns to the one that opened a
+  /// dialog when the dialog closes.
+  final _unlinkFocus = FocusNode(debugLabel: 'companion-unlink');
+  final _changeFocus = FocusNode(debugLabel: 'companion-change');
+
+  @override
+  void dispose() {
+    _unlinkFocus.dispose();
+    _changeFocus.dispose();
+    super.dispose();
+  }
 
   CompanionTextCardPort get _port => ref.read(companionTextCardPortProvider);
 
@@ -79,10 +95,13 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
   }
 
   Future<void> _unlink(LinkedTextView text) => _run(() async {
-    final choice = await showDialog<UnlinkChoice>(
-      context: context,
-      builder: (_) => _UnlinkDialog(title: text.title),
+    final choice = await showUnlinkDialog(
+      context,
+      title: text.title,
+      format: text.formatLabel,
+      sizeLabel: text.sizeLabel,
     );
+    if (mounted) _unlinkFocus.requestFocus();
     if (choice == null) return CardActionResult.cancelled;
     final result = await _port.unlink(widget.bookId, choice);
     if (result == CardActionResult.done && mounted) {
@@ -199,7 +218,12 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
               label: CompanionCardText.change,
               spoken: 'Change the text ${CompanionCardText.clip(text.title)}',
               filled: false,
-              onPressed: () => _run(() => _port.change(widget.bookId)),
+              focusNode: _changeFocus,
+              onPressed: () => _run(() async {
+                final result = await _port.change(widget.bookId);
+                if (mounted) _changeFocus.requestFocus();
+                return result;
+              }),
             ),
             _Action(
               key: companionUnlinkKey,
@@ -209,6 +233,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
                 CompanionCardText.clip(text.title),
               ),
               filled: false,
+              focusNode: _unlinkFocus,
               onPressed: () => _unlink(text),
             ),
           ]),
@@ -235,6 +260,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
                 CompanionCardText.clip(text.title),
               ),
               filled: false,
+              focusNode: _unlinkFocus,
               onPressed: () => _unlink(text),
             ),
           ]),
@@ -337,8 +363,11 @@ class _Action extends StatelessWidget {
     required this.onPressed,
     this.spoken,
     this.filled = true,
+    this.focusNode,
     super.key,
   });
+
+  final FocusNode? focusNode;
 
   final String label;
   final String? spoken;
@@ -351,8 +380,18 @@ class _Action extends StatelessWidget {
       minimumSize: WidgetStatePropertyAll(Size(_minTarget, _minTarget)),
     );
     final button = filled
-        ? FilledButton(onPressed: onPressed, style: style, child: Text(label))
-        : TextButton(onPressed: onPressed, style: style, child: Text(label));
+        ? FilledButton(
+            focusNode: focusNode,
+            onPressed: onPressed,
+            style: style,
+            child: Text(label),
+          )
+        : TextButton(
+            focusNode: focusNode,
+            onPressed: onPressed,
+            style: style,
+            child: Text(label),
+          );
     return Semantics(
       container: true,
       button: true,
@@ -361,49 +400,6 @@ class _Action extends StatelessWidget {
       excludeSemantics: true,
       onTap: onPressed,
       child: button,
-    );
-  }
-}
-
-class _UnlinkDialog extends StatelessWidget {
-  const _UnlinkDialog({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    const style = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(_minTarget, _minTarget)),
-    );
-    return AlertDialog(
-      key: companionUnlinkDialogKey,
-      scrollable: true,
-      title: Semantics(
-        header: true,
-        child: Text('Unlink "${CompanionCardText.clip(title)}"?'),
-      ),
-      content: const Text(CompanionCardText.unlinkBody),
-      actions: [
-        TextButton(
-          key: companionUnlinkCancelKey,
-          autofocus: true,
-          style: style,
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text(CompanionCardText.cancel),
-        ),
-        TextButton(
-          key: companionUnlinkKeepKey,
-          style: style,
-          onPressed: () => Navigator.of(context).pop(UnlinkChoice.keepFile),
-          child: const Text(CompanionCardText.keepFile),
-        ),
-        FilledButton(
-          key: companionUnlinkDeleteKey,
-          style: style,
-          onPressed: () => Navigator.of(context).pop(UnlinkChoice.deleteFile),
-          child: const Text(CompanionCardText.deleteFile),
-        ),
-      ],
     );
   }
 }
