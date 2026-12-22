@@ -1,4 +1,6 @@
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
 // Every word the plugin detail screen shows or announces. Host-supplied text
 // (a plugin's name, publisher, account display name, a revocation message,
@@ -12,6 +14,11 @@ const alertsHeading = 'Credit alerts';
 const accessHeading = 'What this plugin can access';
 const aboutHeading = 'About this plugin';
 const activityHeading = 'Activity';
+const acquisitionHeading = 'Acquisition history';
+
+/// Shown under the heading when the history holds more records than the list.
+String acquisitionMoreText(int shown, int total) =>
+    'Showing the $shown most recent of $total records.';
 
 /// "5 minutes ago", "yesterday", "3 days ago"; older than 30 days "on 3 Nov
 /// 2026". [now] is passed in so tests do not depend on the clock.
@@ -184,3 +191,65 @@ const refreshLabel = 'Refresh';
 const retryLabel = 'Try again';
 const acknowledgeLabel = 'Got it';
 const accountSeamMessage = "Signing in and out isn't available yet.";
+
+/// Cuts [text] to [max] characters, ending with an ellipsis when it was cut.
+/// Plugin text is only ever shown as plain text; this only limits its length.
+String shortenShown(String text, int max) =>
+    text.length <= max ? text : '${text.substring(0, max - 1)}\u2026';
+
+const _monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// "5 March", or "5 March 2025" when [when] is in an earlier year than [now]
+/// (local time). The spec's example reads "5 March, Dracula, ..."; the app's
+/// relative-age helper does not produce that, so records use this one.
+String acquisitionDateText(DateTime when, DateTime now) {
+  final w = when.toLocal();
+  final n = now.toLocal();
+  final day = '${w.day} ${_monthNames[w.month - 1]}';
+  return w.year == n.year ? day : '$day ${w.year}';
+}
+
+String _attemptCost(int credits) => switch (credits) {
+  <= 0 => 'free',
+  1 => '1 credit',
+  _ => '$credits credits',
+};
+
+String _attemptOutcome(AcquisitionOutcome o) => switch (o) {
+  AcquisitionOutcome.pending => 'pending',
+  AcquisitionOutcome.completed => 'completed',
+  AcquisitionOutcome.failed => 'failed',
+  AcquisitionOutcome.cancelled => 'cancelled',
+  AcquisitionOutcome.unknown => 'result unknown',
+  AcquisitionOutcome.unverified => 'not verified',
+};
+
+/// One record as one sentence, also what a screen reader says: "5 March,
+/// Dracula, 1 credit, completed", with the error code when there is one.
+/// [now] is passed in so tests do not depend on the clock.
+String acquisitionRecordSentence(AcquisitionAttempt a, DateTime now) {
+  final title = shortenShown(
+    a.title,
+    AcquisitionHistoryLimits.maxShownTitleChars,
+  );
+  final code = a.errorCode;
+  final error = code == null || code.isEmpty
+      ? ''
+      : ', error ${shortenShown(code, AcquisitionHistoryLimits.maxShownCodeChars)}';
+  return '${acquisitionDateText(a.startedAt, now)}, $title, '
+      '${_attemptCost(a.creditCost)}, '
+      '${_attemptOutcome(a.outcome)}$error';
+}
