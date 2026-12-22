@@ -1,16 +1,17 @@
-/// The production [FileFinisher] (add-search-and-downloads task 3.8):
-/// verification in a worker isolate. Decryption is task 3.9; until then
-/// [decrypt] passes.
+/// The production [FileFinisher]: verification (add-search-and-downloads
+/// task 3.8) and decryption (task 3.9), each in a worker isolate.
 library;
 
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import '../download_keys.dart';
 import '../download_limits.dart';
 import '../download_manager.dart';
 import '../download_models.dart';
 import '../file_verification.dart';
+import 'file_decryptor.dart';
 
 /// A [FileVerifier] that checks each file in its own short-lived isolate.
 ///
@@ -135,10 +136,30 @@ Stream<List<int>> _chunks(RandomAccessFile file, int chunkBytes) async* {
 /// * unreadable file or failed move: fails with [ioErrorCode], not as a
 ///   mismatch.
 /// * [abandon] stops the worker; the files are left as they are.
+/// * a part file that is gone while its staged file exists was moved (or
+///   decrypted) into place by an earlier run that was paused or stopped
+///   before the manager recorded it: it passes as it is (the staged file
+///   only ever appears by a rename after its check).
+///
+/// [decrypt] reads the file's key from the [DownloadKeyVault], decrypts the part file in
+/// a worker isolate into `DownloadPaths.decryptTempFile`, flushes it, and
+/// only then renames it to `DownloadPaths.stagedFile`; the part file is
+/// deleted after the rename, and the file's key after that
+/// ([DownloadKeyVault.deleteFile]). Any failure deletes the temporary
+/// output, so no plain byte is left outside the staged file; the part file
+/// stays (the manager decides: retry downloads again).
+/// * tag mismatch (GCM), no key, or a key for another scheme: fails with
+///   [decryptFailedCode] (shown as "Could not unlock this file").
+/// * unreadable input, unwritable output, an unreadable key store: fails
+///   with [decryptIoErrorCode].
+/// * [abandon] while decrypting: fails with [decryptStoppedCode], the
+///   output is deleted and the part file kept for resume.
 final class VerifyingFileFinisher implements FileFinisher {
   VerifyingFileFinisher({
     required this._paths,
     this._verifier = const IsolateFileVerifier(),
+    this._keys,
+    this._decryptor = const IsolateFileDecryptor(),
   });
 
   /// `error_code` after the last allowed mismatch.
@@ -150,8 +171,21 @@ final class VerifyingFileFinisher implements FileFinisher {
   /// `error_code` of a verification stopped by [abandon].
   static const stoppedCode = 'verify-stopped';
 
+  /// `error_code` when the file could not be unlocked: the tag did not
+  /// verify, or there is no usable key.
+  static const decryptFailedCode = 'decrypt-failed';
+
+  /// `error_code` when decryption could not read or write a file or the
+  /// key store.
+  static const decryptIoErrorCode = 'decrypt-io-error';
+
+  /// `error_code` of a decryption stopped by [abandon].
+  static const decryptStoppedCode = 'decrypt-stopped';
+
   final DownloadPaths _paths;
   final FileVerifier _verifier;
+  final DownloadKeyVault? _keys;
+  final FileDecryptor _decryptor;
   final Map<String, Completer<void>> _stops = {};
 
   @override
@@ -160,8 +194,10 @@ final class VerifyingFileFinisher implements FileFinisher {
     DownloadFileEntry file,
   ) async {
     final key = '${entry.id}/${file.ordinal}';
-    final stop = _stops[key] = Completer<void>();
     final part = _paths.partFile(entry.id, file.ordinal);
+    final staged = _paths.stagedFile(entry.id, file.ordinal);
+    if (await _alreadyStaged(part, staged)) return const FileStepPassed();
+    final stop = _stops[key] = Completer<void>();
     final VerifyOutcome outcome;
     try {
       outcome = await _verifier.check(
@@ -192,7 +228,6 @@ final class VerifyingFileFinisher implements FileFinisher {
               : const FileStepFailed(mismatchCode);
         case VerifyOutcome.match:
           if (entry.encryptionScheme == null) {
-            final staged = _paths.stagedFile(entry.id, file.ordinal);
             await Directory(File(staged).parent.path).create(recursive: true);
             await File(part).rename(staged);
           }
@@ -211,12 +246,95 @@ final class VerifyingFileFinisher implements FileFinisher {
     }
   }
 
-  /// Pass-through until task 3.9 decrypts.
+  /// Whether an earlier run already put the file in place: no part file,
+  /// but a staged one.
+  static Future<bool> _alreadyStaged(String part, String staged) async =>
+      !await File(part).exists() && await File(staged).exists();
+
   @override
   Future<FileStepResult> decrypt(
     DownloadEntry entry,
     DownloadFileEntry file,
-  ) async => const FileStepPassed();
+  ) async {
+    final ordinal = file.ordinal;
+    final part = _paths.partFile(entry.id, ordinal);
+    final staged = _paths.stagedFile(entry.id, ordinal);
+    final temp = _paths.decryptTempFile(entry.id, ordinal);
+    if (await _alreadyStaged(part, staged)) {
+      await _forgetKey(entry, ordinal);
+      return const FileStepPassed();
+    }
+    final id = '${entry.id}/$ordinal';
+    final stop = _stops[id] = Completer<void>();
+    FileKeyMaterial? material;
+    DecryptOutcome outcome;
+    try {
+      try {
+        material = await _keys?.read(entry, ordinal);
+      } on Object {
+        return const FileStepFailed(decryptIoErrorCode);
+      }
+      if (material == null ||
+          material.scheme.wireName != entry.encryptionScheme) {
+        return const FileStepFailed(decryptFailedCode);
+      }
+      if (stop.isCompleted) return const FileStepFailed(decryptStoppedCode);
+      await Directory(File(staged).parent.path).create(recursive: true);
+      outcome = await _decryptor.decrypt(
+        DecryptJob(inputPath: part, outputPath: temp, material: material),
+        stop: stop.future,
+      );
+    } on FileSystemException {
+      outcome = DecryptOutcome.unreadable;
+    } finally {
+      material?.wipe();
+      if (identical(_stops[id], stop)) _stops.remove(id);
+    }
+    // Abandoned after the worker finished: the manager drops this result,
+    // so nothing may move; the part file stays for the next run.
+    if (stop.isCompleted) outcome = DecryptOutcome.stopped;
+    switch (outcome) {
+      case DecryptOutcome.decrypted:
+        try {
+          await File(temp).rename(staged);
+        } on FileSystemException {
+          await _deleteQuietly(temp);
+          return const FileStepFailed(decryptIoErrorCode);
+        }
+        try {
+          await _delete(part);
+        } on FileSystemException {
+          // The plain file is in place; a left-over part file is cleanup's.
+        }
+        await _forgetKey(entry, ordinal);
+        return const FileStepPassed();
+      case DecryptOutcome.notAuthentic:
+        await _deleteQuietly(temp);
+        return const FileStepFailed(decryptFailedCode);
+      case DecryptOutcome.unreadable:
+        await _deleteQuietly(temp);
+        return const FileStepFailed(decryptIoErrorCode);
+      case DecryptOutcome.stopped:
+        await _deleteQuietly(temp);
+        return const FileStepFailed(decryptStoppedCode);
+    }
+  }
+
+  Future<void> _forgetKey(DownloadEntry entry, int ordinal) async {
+    try {
+      await _keys?.deleteFile(entry, ordinal);
+    } on Object {
+      // The entry's keys go at hand-off anyway (`DownloadManager`).
+    }
+  }
+
+  Future<void> _deleteQuietly(String path) async {
+    try {
+      await _delete(path);
+    } on FileSystemException {
+      // Nothing to remove, or the directory is already gone (cancel).
+    }
+  }
 
   @override
   void abandon(String entryId, int ordinal) {
