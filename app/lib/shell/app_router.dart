@@ -7,6 +7,7 @@ import 'package:golpo/features/downloads/downloads_screen.dart';
 import 'package:golpo/features/library/library_folder_screen.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_screen.dart';
+import 'package:golpo/features/library/library_storage_screen.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/player/player_transition.dart';
@@ -68,6 +69,11 @@ GoRouter buildRouter({
                 builder: (context, state) => LibraryFolderScreen(
                   folderId: state.pathParameters['id'] ?? '',
                 ),
+              ),
+              GoRoute(
+                path: libraryStorageRoutePath,
+                name: libraryStorageRouteName,
+                builder: (context, state) => const LibraryStorageScreen(),
               ),
             ],
           ),

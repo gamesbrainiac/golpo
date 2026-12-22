@@ -175,6 +175,19 @@ abstract final class DownloadsText {
     };
   }
 
+  /// The footer, one sentence: "500 MB in progress, 4 GB downloaded, 12 GB
+  /// free". Unknown free space says so instead of "0 B".
+  static String storageSummary(DownloadStorageSummary s) {
+    final free = s.freeBytes == null
+        ? 'free space unknown'
+        : '${formatDownloadBytes(s.freeBytes!)} free';
+    return '${formatDownloadBytes(s.inProgressBytes)} in progress, '
+        '${formatDownloadBytes(s.downloadedBytes)} downloaded, $free';
+  }
+
+  /// The footer's link to the library storage view.
+  static const manageDownloadedBooks = 'Manage downloaded books';
+
   /// "126 MB of 300 MB".
   static String bytesOf(int done, int total) =>
       '${size(done)} of ${size(total)}';

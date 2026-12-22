@@ -14,6 +14,9 @@ abstract final class AppRoutes {
   static const search = '/search';
   static const downloads = '/downloads';
   static const settings = '/settings';
+
+  /// The library storage view, a page of the Library branch.
+  static const libraryStorage = '/library/storage';
 }
 
 /// One primary destination: its label, icons and route path.

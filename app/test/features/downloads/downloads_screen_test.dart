@@ -522,6 +522,12 @@ void main() {
           ),
           findsOneWidget,
         );
+        // The footer takes room at 200%, so the last row scrolls into view.
+        await tester.scrollUntilVisible(
+          find.text('Persuasion'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.bySemanticsLabel('Retry Persuasion'), findsOneWidget);
         expect(find.bySemanticsLabel('Cancel Dracula'), findsOneWidget);
         expect(
