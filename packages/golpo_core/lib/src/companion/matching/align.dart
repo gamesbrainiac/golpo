@@ -101,9 +101,9 @@ class AlignmentSummary {
 }
 
 /// The result of [alignChapters].
-class Alignment {
+class ChapterAlignment {
   /// Creates an alignment of [audioCount] audio and [textCount] text chapters.
-  Alignment({
+  ChapterAlignment({
     required this.audioCount,
     required this.textCount,
     required List<AlignedPair> pairs,
@@ -165,7 +165,7 @@ class Alignment {
 
   @override
   bool operator ==(Object other) =>
-      other is Alignment &&
+      other is ChapterAlignment &&
       other.audioCount == audioCount &&
       other.textCount == textCount &&
       other.orderOnly == orderOnly &&
@@ -178,7 +178,7 @@ class Alignment {
       Object.hash(audioCount, textCount, orderOnly, Object.hashAll(pairs));
 
   @override
-  String toString() => 'Alignment(${summary.text}, $pairs)';
+  String toString() => 'ChapterAlignment(${summary.text}, $pairs)';
 }
 
 bool _samePairs(List<AlignedPair> a, List<AlignedPair> b) {
@@ -201,11 +201,11 @@ bool _samePairs(List<AlignedPair> a, List<AlignedPair> b) {
 /// When no body pair scores above [kOrderOnlyCeiling], both sides hold the
 /// same number of body (non front and back matter) chapters and no pair at
 /// the same body rank has contradicting numbers, the body chapters are paired
-/// by rank and [Alignment.orderOnly] is set.
+/// by rank and [ChapterAlignment.orderOnly] is set.
 ///
 /// [singleFileWithoutChapters] is for a one-file audiobook without chapter
-/// metadata: nothing is matched and [Alignment.noChapters] is set.
-Alignment alignChapters(
+/// metadata: nothing is matched and [ChapterAlignment.noChapters] is set.
+ChapterAlignment alignChapters(
   List<String> audioTitles,
   List<String> textTitles, {
   bool singleFileWithoutChapters = false,
@@ -213,7 +213,7 @@ Alignment alignChapters(
   final n = audioTitles.length;
   final m = textTitles.length;
   if (singleFileWithoutChapters) {
-    return Alignment(
+    return ChapterAlignment(
       audioCount: n,
       textCount: m,
       pairs: const [],
@@ -221,13 +221,13 @@ Alignment alignChapters(
     );
   }
   if (n == 0 || m == 0) {
-    return Alignment(audioCount: n, textCount: m, pairs: const []);
+    return ChapterAlignment(audioCount: n, textCount: m, pairs: const []);
   }
   if (n > kMaxAlignChapters || m > kMaxAlignChapters) {
     final k = (n < m ? n : m) < kMaxAlignChapters
         ? (n < m ? n : m)
         : kMaxAlignChapters;
-    return Alignment(
+    return ChapterAlignment(
       audioCount: n,
       textCount: m,
       pairs: [
@@ -347,7 +347,7 @@ Alignment alignChapters(
       ),
     );
   }
-  return Alignment(
+  return ChapterAlignment(
     audioCount: n,
     textCount: m,
     pairs: pairs,

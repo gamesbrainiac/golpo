@@ -12,7 +12,7 @@ List<String> numbered(int n, {String prefix = 'Chapter'}) => [
 ];
 
 /// The text chapter each audio chapter is matched to (null when unmatched).
-List<int?> mapping(Alignment a) => [
+List<int?> mapping(ChapterAlignment a) => [
   for (var i = 0; i < a.audioCount; i++) a.textFor(i),
 ];
 

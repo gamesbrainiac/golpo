@@ -123,7 +123,7 @@ String _toRoman(int n) {
 }
 
 /// Runs the alignment on the chapter lists the Given steps stored.
-Alignment _align(ScenarioContext ctx, String step) {
+ChapterAlignment _align(ScenarioContext ctx, String step) {
   final audio = ctx.state[_audioKey] as List<String>?;
   final text = ctx.state[_textKey] as List<String>?;
   if (audio == null || text == null) _pending(step);
@@ -132,8 +132,8 @@ Alignment _align(ScenarioContext ctx, String step) {
   return result;
 }
 
-Alignment _aligned(ScenarioContext ctx, String step) {
-  final result = ctx.state[_alignmentKey] as Alignment?;
+ChapterAlignment _aligned(ScenarioContext ctx, String step) {
+  final result = ctx.state[_alignmentKey] as ChapterAlignment?;
   if (result == null) _pending(step);
   return result;
 }
