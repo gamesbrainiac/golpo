@@ -15364,3 +15364,21 @@ Log:
 - 2026-12-22T21:14:26Z txt-327: aligner: stave/canto, range start, name containment; known disagreements empty; algo v2
 - 2026-12-22T21:14:27Z txt-327: done
 
+### TXT-227 Bound per-paragraph spans, links and unbroken runs in converters and reader semantics (security findings TXT-220-1 and -2)
+status: backlog
+depends: TXT-220
+group: add-companion-texts
+updated: 2026-12-22T23:14:26Z
+
+Log:
+- 2026-12-22T23:14:26Z lead: added by lead
+
+### TXT-228 Show the ASCII host the browser will open in the external link sheet (security finding TXT-220-3)
+status: backlog
+depends: TXT-220
+group: add-companion-texts
+updated: 2026-12-22T23:14:27Z
+
+Log:
+- 2026-12-22T23:14:27Z lead: added by lead
+
