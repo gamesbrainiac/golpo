@@ -19,15 +19,15 @@ void main() {
     testWidgets('''Correct a mismatch''', (tester) async {
       await theUserSetsAudioChapterToTextChapterAndReturns(tester, 5, 6);
       await thePairIsSavedAsManualAndTheSummaryUpdates(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Set no match''', (tester) async {
       await theUserChoosesForTheRow(tester, 'No match', 'Opening credits');
       await thatChapterIsUnmatchedAndStaysUnmatchedOnRematching(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Reset to automatic''', (tester) async {
       await theUserTapsAndConfirms(tester, 'Reset to automatic');
       await allManualEditsAreDiscardedAndTheAutomaticMatchIsRestored(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Correction screen is accessible''', (tester) async {
       await aScreenReaderUserEditsARow(tester);
       await eachRowAnnouncesAndThePickerIsOperableWithoutDragGesturesAtPtTargets(

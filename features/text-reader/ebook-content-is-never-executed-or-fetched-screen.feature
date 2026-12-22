@@ -8,7 +8,6 @@ Feature: Ebook content in the reader is never executed or fetched
     Then a confirmation shows the full address "https://example.org/page"
     And the page opens in the system browser only after the user confirms
 
-  @wip @TXT-220
   Scenario: Offline reading makes no requests
     Given network monitoring is on
     When a book is read in the Text tab

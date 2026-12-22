@@ -31,6 +31,6 @@ void main() {
       await networkMonitoringIsOn(tester);
       await aBookIsReadInTheTextTab(tester);
       await theReaderMakesNoNetworkRequest(tester);
-    }, tags: ['wip']);
+    });
   });
 }

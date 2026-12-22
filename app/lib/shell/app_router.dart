@@ -5,6 +5,8 @@ import 'package:golpo/features/book_detail/plugin_book_detail_screen.dart';
 import 'package:golpo/features/book_detail/plugin_book_route.dart';
 import 'package:golpo/features/companion_text/link/link_text_route.dart';
 import 'package:golpo/features/companion_text/link/link_text_screen.dart';
+import 'package:golpo/features/companion_text/review/chapter_matches_route.dart';
+import 'package:golpo/features/companion_text/review/chapter_matches_screen.dart';
 import 'package:golpo/features/downloads/downloads_screen.dart';
 import 'package:golpo/features/library/library_folder_screen.dart';
 import 'package:golpo/features/library/library_list.dart';
@@ -67,6 +69,13 @@ GoRouter buildRouter({
                   bookId: state.pathParameters['id'] ?? '',
                 ),
                 routes: [
+                  GoRoute(
+                    path: chapterMatchesRoutePath,
+                    name: chapterMatchesRouteName,
+                    builder: (context, state) => ChapterMatchesScreen(
+                      bookId: state.pathParameters['id'] ?? '',
+                    ),
+                  ),
                   GoRoute(
                     path: linkTextRoutePath,
                     name: linkTextRouteName,

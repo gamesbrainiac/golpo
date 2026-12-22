@@ -511,6 +511,7 @@ agents:
   txt-220: { model: opus, role: builder }
   fnd-303: { model: sonnet, role: builder }
   txt-309: { model: sonnet, role: builder }
+  txt-311: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -888,12 +889,12 @@ Acceptance:
 ### FND-303 Write the `Containerfile` with the pinned Flutter, Android SDK, JDK, Node, lefthook and gitleaks, running as a non-root user
 status: doing
 agent: fnd-303
-lease: 2026-12-22T22:23:52Z
+lease: 2026-12-22T23:24:37Z
 depends: FND-102
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
-updated: 2026-12-22T21:38:52Z
+updated: 2026-12-22T22:39:37Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.3. Model tier: sonnet.
 
@@ -903,6 +904,8 @@ Acceptance:
 Log:
 - 2026-12-22T21:38:12Z fnd-303: claimed
 - 2026-12-22T21:38:52Z fnd-303: heartbeat
+- 2026-12-22T22:37:54Z fnd-303: heartbeat
+- 2026-12-22T22:39:37Z fnd-303: heartbeat
 
 ### FND-304 Add `container-build`, `container-check` and generic `container-%` make targets using podman with the working tree mounted and `GOLPO_IN_CONTAINER=1` set so `@host` scenarios are skipped
 status: backlog
@@ -12304,24 +12307,28 @@ Log:
 - 2026-12-22T19:58:38Z txt-119: done
 
 ### TXT-120 Open the Choose an audiobook sheet from text results of the Search tab (sections and "Free text" badge come from add-search-and-downloads 1.15), with the sheet ranking library books by title and author similarity, with the empty-library and already-linked cases
-status: doing
+status: done
 agent: txt-120
-lease: 2026-12-22T22:45:25Z
 depends: TXT-116, TXT-118, SRD-110, SRD-111, SRD-115
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T22:00:25Z
+updated: 2026-12-22T22:24:43Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.20. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/search/text_results_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/search/text_results_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T21:17:15Z txt-120: claimed
 - 2026-12-22T22:00:25Z txt-120: heartbeat
+- 2026-12-22T22:24:42Z txt-120: claimed
+- 2026-12-22T22:24:43Z txt-120: checked acceptance item 1
+- 2026-12-22T22:24:43Z txt-120: checked acceptance item 2
+- 2026-12-22T22:24:43Z txt-120: Choose an audiobook sheet from Search text results, ranked, 3 scenarios green; gate 5 PASS
+- 2026-12-22T22:24:43Z txt-120: done
 
 ### TXT-121 Build the replace confirmation and the Unlink dialog (Keep file, Delete file, Cancel) and return the player to Cover when the link disappears
 status: done
@@ -12833,24 +12840,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-220 Add reader security tests: script and handler never run, no network request for remote images or stylesheets, external links need confirmation, file and custom-scheme links ignored
-status: doing
+status: done
 agent: txt-220
-lease: 2026-12-22T22:46:31Z
 depends: TXT-213
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
-updated: 2026-12-22T22:01:31Z
+updated: 2026-12-22T23:07:20Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.20. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/security_test.dart passes with a recording network stub reporting zero requests
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/security_test.dart passes with a recording network stub reporting zero requests
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T21:17:19Z txt-220: claimed
 - 2026-12-22T22:01:31Z txt-220: heartbeat
+- 2026-12-22T22:22:31Z txt-220: heartbeat
+- 2026-12-22T23:07:15Z txt-220: security tests green; 3 findings (2 layout DoS medium, 1 IDN host low) skipped for lead; site-line escape fix
+- 2026-12-22T23:07:19Z txt-220: checked acceptance item 1
+- 2026-12-22T23:07:19Z txt-220: checked acceptance item 2
+- 2026-12-22T23:07:20Z txt-220: done
 
 ### TXT-221 Add a nightly fuzz job for the EPUB, MOBI and TXT parsers failing on any uncaught exception, timeout or memory-limit breach
 status: backlog
@@ -13107,24 +13118,29 @@ Log:
 - 2026-12-22T21:47:46Z txt-308: done
 
 ### TXT-309 Build the Review chapter matches screen: per-row chapter picker, No match, uncertain highlighting, Reset to automatic with confirmation, drag-free operation
-status: doing
+status: done
 agent: txt-309
-lease: 2026-12-22T22:35:41Z
 depends: TXT-307, TXT-308
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-22T21:50:41Z
+updated: 2026-12-22T23:12:59Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/match_review_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/match_review_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T21:50:41Z txt-309: claimed
 - 2026-12-22T21:50:41Z txt-309: heartbeat
+- 2026-12-22T22:21:54Z txt-309: heartbeat
+- 2026-12-22T22:26:00Z txt-309: heartbeat
+- 2026-12-22T23:12:58Z txt-309: checked acceptance item 1
+- 2026-12-22T23:12:59Z txt-309: checked acceptance item 2
+- 2026-12-22T23:12:59Z txt-309: Review chapter matches screen, picker, reset, card action; gate green (gutenberg search flake passed alone)
+- 2026-12-22T23:12:59Z txt-309: done
 
 ### TXT-310 Implement `TextFollowController` as a pure state machine over audio chapter changes, reader scroll and user actions, including the open-tab rule, the rule that any manual scroll sets free and that free never moves on audio chapter changes, and re-engaging on Cover-to-Text switch
 status: done
@@ -15347,4 +15363,22 @@ Log:
 - 2026-12-22T20:53:32Z txt-327: heartbeat
 - 2026-12-22T21:14:26Z txt-327: aligner: stave/canto, range start, name containment; known disagreements empty; algo v2
 - 2026-12-22T21:14:27Z txt-327: done
+
+### TXT-227 Bound per-paragraph spans, links and unbroken runs in converters and reader semantics (security findings TXT-220-1 and -2)
+status: backlog
+depends: TXT-220
+group: add-companion-texts
+updated: 2026-12-22T23:14:26Z
+
+Log:
+- 2026-12-22T23:14:26Z lead: added by lead
+
+### TXT-228 Show the ASCII host the browser will open in the external link sheet (security finding TXT-220-3)
+status: backlog
+depends: TXT-220
+group: add-companion-texts
+updated: 2026-12-22T23:14:27Z
+
+Log:
+- 2026-12-22T23:14:27Z lead: added by lead
 

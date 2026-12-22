@@ -90,7 +90,13 @@ void main() {
       card,
       greaterThan(tester.getTopLeft(find.byKey(libraryBookPlayKey)).dy),
     );
-    expect(card, lessThan(tester.getTopLeft(find.text('Chapters (3)')).dy));
+    // The linked card is taller with its review action: the chapters list
+    // is built lazily below it.
+    await tester.scrollUntilVisible(find.text('Chapters (3)'), 200);
+    expect(
+      tester.getTopLeft(find.byKey(companionCardKey)).dy,
+      lessThan(tester.getTopLeft(find.text('Chapters (3)')).dy),
+    );
   });
 
   group('unlinked', () {

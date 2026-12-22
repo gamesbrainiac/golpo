@@ -11,9 +11,11 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
+import 'package:golpo/features/companion_text/review/chapter_matches_route.dart';
 import 'package:golpo/features/companion_text/text_download_card.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
@@ -30,6 +32,7 @@ const companionCardKey = ValueKey('companion-card');
 const companionFindKey = ValueKey('companion-find');
 const companionAddFileKey = ValueKey('companion-add-file');
 const companionReadKey = ValueKey('companion-read');
+const companionReviewKey = ValueKey('companion-review');
 const companionChangeKey = ValueKey('companion-change');
 const companionUnlinkKey = ValueKey('companion-unlink');
 const companionFixKey = ValueKey('companion-fix');
@@ -249,6 +252,19 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
           ),
           onPressed: _read,
         ),
+        if (text.matchSummary != null)
+          _Action(
+            key: companionReviewKey,
+            label: CompanionCardText.reviewMatches,
+            spoken: text.matchToCheck > 0
+                ? '${CompanionCardText.reviewMatches}, '
+                      '${text.matchToCheck} to check'
+                : CompanionCardText.reviewMatches,
+            filled: text.matchNeedsReview,
+            onPressed: () => unawaited(
+              context.push<void>(chapterMatchesLocation(widget.bookId)),
+            ),
+          ),
         _Action(
           key: companionChangeKey,
           label: CompanionCardText.change,

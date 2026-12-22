@@ -14,6 +14,7 @@ abstract final class CompanionCardText {
   static const findText = 'Find a text';
   static const addFile = 'Add a file';
   static const read = 'Read';
+  static const reviewMatches = 'Review chapter matches';
   static const change = 'Change';
   static const unlink = 'Unlink';
   static const cancel = 'Cancel';
@@ -69,6 +70,8 @@ final class LinkedTextView {
     required this.sizeLabel,
     this.matchSummary,
     this.matchNotes = const [],
+    this.matchToCheck = 0,
+    this.matchNeedsReview = false,
   });
 
   /// The view of [link]; [pluginName] names its plugin source.
@@ -104,6 +107,12 @@ final class LinkedTextView {
   /// manual matches notice.
   final List<String> matchNotes;
 
+  /// Matches to check (the count the review action names).
+  final int matchToCheck;
+
+  /// Some chapter is unmatched or to check: the review action is emphasised.
+  final bool matchNeedsReview;
+
   /// This view with [summary] (and its notes) in place of the match part.
   LinkedTextView withMatch(ChapterMatchSummary? summary) => summary == null
       ? this
@@ -114,6 +123,8 @@ final class LinkedTextView {
           sizeLabel: sizeLabel,
           matchSummary: summary.line,
           matchNotes: summary.notes,
+          matchToCheck: summary.toCheck,
+          matchNeedsReview: summary.needsReview,
         );
 
   /// "Dracula, Project Gutenberg, 1.1 MB, 24 of 24 audio chapters matched".
@@ -132,7 +143,12 @@ final class LinkedTextView {
 /// [line] is "N of M audio chapters matched[, K to check][ (matched by
 /// order)]"; [notes] are further sentences (no chapters, dropped matches).
 final class ChapterMatchSummary {
-  const ChapterMatchSummary({required this.line, this.notes = const []});
+  const ChapterMatchSummary({
+    required this.line,
+    this.notes = const [],
+    this.toCheck = 0,
+    this.needsReview = false,
+  });
 
   /// Builds the summary of [snapshot]; [droppedCount] manual matches were
   /// dropped by the re-match that produced it (0: no notice).
@@ -142,6 +158,8 @@ final class ChapterMatchSummary {
   }) {
     final summary = snapshot.summary;
     return ChapterMatchSummary(
+      toCheck: summary.toCheck,
+      needsReview: summary.toCheck > 0 || summary.matched < summary.total,
       line: summary.orderOnly
           ? '${summary.text}${CompanionCardText.matchedByOrder}'
           : summary.text,
@@ -160,6 +178,12 @@ final class ChapterMatchSummary {
 
   /// Sentences after [line].
   final List<String> notes;
+
+  /// Matches to check.
+  final int toCheck;
+
+  /// Some chapter is unmatched or to check.
+  final bool needsReview;
 }
 
 /// Why a link failed, as a class the card words in one plain sentence.

@@ -67,6 +67,21 @@ void main() {
       },
     );
 
+    test(
+      'linkedTexts lists every linked text by book id, no unlinked',
+      () async {
+        final a = await _w.addBook('Dracula');
+        final b = await _w.addBook('Dune');
+        await _w.addBook('Emma');
+        final first = await _link(a);
+        await _link(b);
+        await _service.unlink(b, choice: UnlinkChoice.keepFile);
+        final linked = await _service.linkedTexts();
+        expect(linked.keys, [a]);
+        expect(linked[a], first.link);
+      },
+    );
+
     test('is sniffed by content, not by the file name', () async {
       final book = await _w.addBook('Dracula');
       final linked = await _link(book, name: 'book.txt');
