@@ -3165,12 +3165,12 @@ Log:
 ### PLY-112 Implement play-while-downloading with the waiting state driven by `BookSource`
 status: doing
 agent: ply-112
-lease: 2026-12-22T11:01:35Z
+lease: 2026-12-22T11:46:28Z
 depends: PLY-104, PLY-115, PLY-114
 group: add-playback
 priority: low
 tags: model:opus, playback engine
-updated: 2026-12-22T10:16:35Z
+updated: 2026-12-22T11:01:28Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.12. Model tier: opus.
 
@@ -3181,6 +3181,7 @@ Acceptance:
 Log:
 - 2026-12-22T10:16:27Z ply-112: claimed
 - 2026-12-22T10:16:35Z ply-112: heartbeat
+- 2026-12-22T11:01:28Z ply-112: heartbeat
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
 status: done
@@ -9251,17 +9252,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-333 Add the Settings controls for "Download over Wi-Fi only", the per-plugin network override and the "Download now on cellular" row action
-status: backlog
+status: done
+agent: srd-333
 depends: SRD-311, SRD-319
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T11:01:40Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.33. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/network_settings_test.dart` passes with 44 pt and label assertions
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/network_settings_test.dart` passes with 44 pt and label assertions
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T11:01:29Z srd-333: claimed
+- 2026-12-22T11:01:39Z srd-333: checked acceptance item 1
+- 2026-12-22T11:01:39Z srd-333: checked acceptance item 2
+- 2026-12-22T11:01:40Z srd-333: Settings Downloads section, per-plugin network override, uninstall clears it; cellular row action already present; gate green
+- 2026-12-22T11:01:40Z srd-333: done
 
 ### SRD-334 Show pending acquisitions as "Waiting for confirmation" entries in the Downloads tab and hand them to the download manager once verified
 status: backlog
@@ -12447,12 +12457,12 @@ Acceptance:
 ### TXT-211 Implement the reading position store (chapter, block, offset) with debounced saves on scroll end, tab leave, background and close, and the font-size-stable restore
 status: doing
 agent: txt-211
-lease: 2026-12-22T11:12:18Z
+lease: 2026-12-22T11:46:45Z
 depends: TXT-102, TXT-202
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T10:27:18Z
+updated: 2026-12-22T11:01:45Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.11. Model tier: sonnet.
 
@@ -12462,6 +12472,7 @@ Acceptance:
 
 Log:
 - 2026-12-22T10:27:18Z txt-211: claimed
+- 2026-12-22T11:01:45Z txt-211: heartbeat
 
 ### TXT-212 Implement appearance settings (font size steps, serif or sans, line spacing, margins) in the settings store and the theme mapping with 4.5 to 1 contrast checks
 status: backlog
