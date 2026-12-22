@@ -12199,17 +12199,25 @@ Log:
 - 2026-12-22T12:43:41Z txt-116: done
 
 ### TXT-117 Build the Link a text screen: prefilled query, format filter, results grouped by plugin, Already on this device section, no-texts-plugin state, offline state, and 200 percent text layout
-status: backlog
+status: done
+agent: lead
 depends: TXT-116, TXT-115
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T18:30:26Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/link_screen_test.dart passes including semantics for result rows
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/link_screen_test.dart passes including semantics for result rows
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T18:30:25Z lead: claimed
+- 2026-12-22T18:30:25Z lead: checked acceptance item 1
+- 2026-12-22T18:30:25Z lead: checked acceptance item 2
+- 2026-12-22T18:30:26Z lead: done
 
 ### TXT-118 Register the `text` hand-off handler in the download manager's kind registry (defined in add-search-and-downloads) so a finished text entry goes to `CompanionTextService.ingest` with the target book id, with descriptor refresh and checksum verification reused and no notification, Live Activity or Play action posted
 status: done
