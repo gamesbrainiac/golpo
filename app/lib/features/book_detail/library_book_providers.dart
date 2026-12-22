@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/widgets.dart' show Widget;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/companion_text/companion_text_card.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -30,9 +31,9 @@ final libraryBookProgressProvider = StreamProvider.autoDispose
       yield* store.watchProgress(bookId);
     });
 
-/// The Companion text card of [bookId] (add-companion-texts task 1.14
-/// overrides this); null shows nothing. The screen's own `companionTextSlot`
-/// parameter wins when it is given.
+/// The Companion text card of [bookId] (add-companion-texts task 1.14); null
+/// shows nothing. The screen's own `companionTextSlot` parameter wins when it
+/// is given.
 final libraryBookCompanionSlotProvider = Provider.family<Widget?, String>(
-  (ref, bookId) => null,
+  (ref, bookId) => CompanionTextCard(bookId: bookId),
 );
