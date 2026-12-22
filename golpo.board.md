@@ -439,6 +439,7 @@ agents:
   srd-308: { model: sonnet, role: builder }
   txt-110: { model: haiku, role: builder }
   txt-202: { model: sonnet, role: builder }
+  srd-311: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -11734,26 +11735,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-111 Add the optional `companionTexts` backup section, which add-library accepts as a forward-extensible optional section (links, manual match rows, correction points, whole-book flag, reading positions, no file bytes) to export and import with the `fileMissing` restore state
-status: doing
+status: done
 agent: txt-111
-lease: 2026-12-22T02:07:02Z
 depends: TXT-108, LIB-111, LIB-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T01:22:02Z
+updated: 2026-12-22T01:51:31Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/backup_section_test.dart passes with a golden backup and a backup read by a build without the section
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/backup_section_test.dart passes with a golden backup and a backup read by a build without the section
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T00:42:55Z txt-111: claimed
 - 2026-12-22T00:42:56Z txt-111: heartbeat
 - 2026-12-22T01:21:34Z txt-111: heartbeat
 - 2026-12-22T01:22:02Z txt-111: heartbeat
+- 2026-12-22T01:51:29Z txt-111: checked acceptance item 1
+- 2026-12-22T01:51:30Z txt-111: checked acceptance item 2
+- 2026-12-22T01:51:31Z txt-111: companionTexts backup section, reattachFile, 3 scenarios green
+- 2026-12-22T01:51:31Z txt-111: done
 
 ### TXT-112 Extend the library delete flow with the "Also delete its text" option, removing link, matches and position in the same transaction and keeping the file as unlinked by default
 status: done
