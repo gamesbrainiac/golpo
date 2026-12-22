@@ -75,7 +75,7 @@ void main() {
     });
 
     test('an encrypted descriptor saves its key under the book id', () async {
-      descriptors.handler = (_) async => DescriptorFetched(
+      descriptors.handler = (_) async => StartDescriptorFetched(
         DownloadManagerRig.descriptor(sizes: [1000], encrypted: true),
       );
       await start();
@@ -90,11 +90,11 @@ void main() {
 
   group('double tap and retry', () {
     test('two taps at once share one call and one entry', () async {
-      final gate = Completer<DescriptorFetch>();
+      final gate = Completer<StartDescriptorResult>();
       descriptors.handler = (_) => gate.future;
       final a = start();
       final b = start();
-      gate.complete(DescriptorFetched(_valid()));
+      gate.complete(StartDescriptorFetched(_valid()));
       expect(await a, same(await b));
       expect(descriptors.calls, 1);
       expect(sink.entries, hasLength(1));
@@ -136,13 +136,13 @@ void main() {
       'a descriptor call failure will retry and keeps the pending',
       () async {
         descriptors.handler = (_) async =>
-            const DescriptorFetchFailed('network');
+            const StartDescriptorFailed('network');
         final out = await start();
         expect(out, isA<DownloadWillRetry>());
         expect((out as DownloadWillRetry).code, 'network');
         expect(sink.requests, isEmpty);
         expect(enqueued, isEmpty);
-        descriptors.handler = (_) async => DescriptorFetched(_valid());
+        descriptors.handler = (_) async => StartDescriptorFetched(_valid());
         expect(await start(), isA<DownloadStarted>());
         expect(enqueued, [_title]);
       },
@@ -154,7 +154,7 @@ void main() {
     });
 
     test('a key that cannot be saved retries and saves it on merge', () async {
-      descriptors.handler = (_) async => DescriptorFetched(
+      descriptors.handler = (_) async => StartDescriptorFetched(
         DownloadManagerRig.descriptor(sizes: [1000], encrypted: true),
       );
       keys.failures.add(StateError('locked'));
@@ -181,7 +181,7 @@ void main() {
     for (final reason in ['invalid-descriptor', 'unsupported-cipher']) {
       test('the contract refused it ($reason)', () async {
         descriptors.handler = (_) async =>
-            DescriptorFetchFailed('plugin-fault', reason: reason);
+            StartDescriptorFailed('plugin-fault', reason: reason);
         final out = await start();
         expect(out, isA<DownloadDescriptorRejected>());
         expect((out as DownloadDescriptorRejected).code, reason);
@@ -194,7 +194,7 @@ void main() {
 
     test('a plugin fault of another kind is retryable', () async {
       descriptors.handler = (_) async =>
-          const DescriptorFetchFailed('plugin-fault', reason: 'timeout');
+          const StartDescriptorFailed('plugin-fault', reason: 'timeout');
       expect(await start(), isA<DownloadWillRetry>());
     });
 
@@ -227,7 +227,7 @@ void main() {
     };
     cases.forEach((name, descriptor) {
       test('limits: $name, nothing stored before the manager', () async {
-        descriptors.handler = (_) async => DescriptorFetched(descriptor);
+        descriptors.handler = (_) async => StartDescriptorFetched(descriptor);
         final out = await start();
         expect(out, isA<DownloadDescriptorRejected>());
         expect(
@@ -375,12 +375,12 @@ void _controllerTests() {
 
     test('download start fails: owned, retry, never respent', () async {
       w.descriptors.handler = (_) async =>
-          const DescriptorFetchFailed('network');
+          const StartDescriptorFailed('network');
       final s = await w.spend();
       expect(s.message, 'You own this title. Download will retry.');
       expect(s.actionLabel, 'Download now');
       expect(await w.controller.tapPrimaryAction(), ActionGate.unavailable);
-      w.descriptors.handler = (_) async => DescriptorFetched(_valid());
+      w.descriptors.handler = (_) async => StartDescriptorFetched(_valid());
       await w.controller.startDownload();
       expect(w.controller.state.message, 'Added to downloads');
       expect(w.acquirer.calls, hasLength(1), reason: 'no second spend');
@@ -390,7 +390,7 @@ void _controllerTests() {
     test(
       'invalid descriptor: attributed, none enqueued, spend recorded',
       () async {
-        w.descriptors.handler = (_) async => const DescriptorFetchFailed(
+        w.descriptors.handler = (_) async => const StartDescriptorFailed(
           'plugin-fault',
           reason: 'invalid-descriptor',
         );
@@ -407,7 +407,7 @@ void _controllerTests() {
       w.acquirer.handler = (_) async => const AcquireAccepted(pending: true);
       w.entitled = const EntitlementDenied();
       w.descriptors.handler = (_) async =>
-          const DescriptorFetchFailed('network');
+          const StartDescriptorFailed('network');
       await w.spend();
       expect(w.pending.find(_title), isNotNull);
       w.entitled = const EntitlementVerified();
@@ -421,7 +421,7 @@ void _controllerTests() {
         w.controller.state.message,
         'You own this title. Download will retry.',
       );
-      w.descriptors.handler = (_) async => DescriptorFetched(_valid());
+      w.descriptors.handler = (_) async => StartDescriptorFetched(_valid());
       await w.controller.startDownload();
       expect(w.sink.entries, hasLength(1));
       expect(w.pending.find(_title), isNull, reason: 'forgotten after success');

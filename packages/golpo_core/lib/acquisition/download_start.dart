@@ -89,22 +89,22 @@ final class DownloadDescriptorRejected extends DownloadStartOutcome {
 }
 
 /// What the descriptor call said.
-sealed class DescriptorFetch {
-  const DescriptorFetch();
+sealed class StartDescriptorResult {
+  const StartDescriptorResult();
 }
 
 /// The plugin returned a descriptor the host's contract check accepted.
 /// Nothing was stored: no content key either.
-final class DescriptorFetched extends DescriptorFetch {
-  const DescriptorFetched(this.descriptor);
+final class StartDescriptorFetched extends StartDescriptorResult {
+  const StartDescriptorFetched(this.descriptor);
 
   final DownloadDescriptor descriptor;
 }
 
 /// The call failed. [code] and [reason] are the plugin error taxonomy; see
 /// [isDescriptorRejection].
-final class DescriptorFetchFailed extends DescriptorFetch {
-  const DescriptorFetchFailed(this.code, {this.reason});
+final class StartDescriptorFailed extends StartDescriptorResult {
+  const StartDescriptorFailed(this.code, {this.reason});
 
   final String code;
   final String? reason;
@@ -123,7 +123,7 @@ bool isDescriptorRejection(String code, String? reason) =>
 /// [DownloadKeyWriter] once the entry (and so its book id) exists.
 abstract interface class DownloadDescriptorPort {
   /// Must not throw; anything thrown counts as a retryable failure.
-  Future<DescriptorFetch> fetch(PluginTitle title, CancelToken cancel);
+  Future<StartDescriptorResult> fetch(PluginTitle title, CancelToken cancel);
 }
 
 /// Stores the content key of an accepted, queued descriptor under the
@@ -243,22 +243,22 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     String bookTitle,
     List<String> authors,
   ) async {
-    DescriptorFetch fetched;
+    StartDescriptorResult fetched;
     try {
       fetched = await _descriptors.fetch(title, CancelToken());
     } on Object {
-      fetched = const DescriptorFetchFailed('exception');
+      fetched = const StartDescriptorFailed('exception');
     }
     final DownloadDescriptor descriptor;
     switch (fetched) {
-      case DescriptorFetchFailed(:final code, :final reason):
+      case StartDescriptorFailed(:final code, :final reason):
         return isDescriptorRejection(code, reason)
             ? DownloadDescriptorRejected(
                 reason ?? DownloadLimits.rejectionCode,
                 DownloadStartStrings.rejected,
               )
             : DownloadWillRetry(code, reason: reason);
-      case DescriptorFetched(descriptor: final d):
+      case StartDescriptorFetched(descriptor: final d):
         descriptor = d;
     }
     // Before anything is stored: a refused descriptor leaves no entry and no

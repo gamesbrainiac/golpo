@@ -298,7 +298,7 @@ final class _CostWorld {
   /// What the download step's `getDownload` answers by plugin name when a
   /// scenario scripts a failure of that call (the entitlement probe of the
   /// spend was fine: the title is owned); otherwise a valid descriptor.
-  final descriptorAnswers = <String, DescriptorFetch>{};
+  final descriptorAnswers = <String, StartDescriptorResult>{};
 
   /// A `getDownload` that says `not-entitled` until this long after the
   /// scenario started, by plugin name.
@@ -383,7 +383,8 @@ final class _CostWorld {
     });
     descriptorPort = FakeDownloadDescriptorPort((t) async {
       events.add('getDownload:${t.sourceId}');
-      return descriptorAnswers[plugin] ?? DescriptorFetched(validDescriptor);
+      return descriptorAnswers[plugin] ??
+          StartDescriptorFetched(validDescriptor);
     });
     final connectivity = _StepConnectivity(ctx);
     final signIn = signInPort = FakeSignInPort((_) async {
@@ -1008,7 +1009,7 @@ void _registerAcquireSteps(StepRegistry registry) {
       } else {
         // A failure of the download request itself: the spend's entitlement
         // check (an earlier call) is not scripted to fail.
-        world.descriptorAnswers[plugin] = DescriptorFetchFailed(code);
+        world.descriptorAnswers[plugin] = StartDescriptorFailed(code);
       }
     })
     ..define(
@@ -1024,7 +1025,7 @@ void _registerAcquireSteps(StepRegistry registry) {
       'the getDownload call of {string} returns an invalid descriptor',
       (ctx, args) =>
           _CostWorld.of(ctx).descriptorAnswers[args.single!
-              as String] = const DescriptorFetchFailed(
+              as String] = const StartDescriptorFailed(
             'plugin-fault',
             reason: 'invalid-descriptor',
           ),

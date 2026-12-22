@@ -61,11 +61,11 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    descriptors.handler = (_) async => const DescriptorFetchFailed('network');
+    descriptors.handler = (_) async => const StartDescriptorFailed('network');
     await _spend(tester);
     expect(find.text('You own this title. Download will retry.'), findsOne);
     expect(find.text('Download now'), findsOneWidget);
-    descriptors.handler = (_) async => DescriptorFetched(_valid());
+    descriptors.handler = (_) async => StartDescriptorFetched(_valid());
     await tester.tap(find.text('Download now'));
     await tester.pumpAndSettle();
     expect(find.text('Added to downloads'), findsOneWidget);
@@ -77,7 +77,7 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    descriptors.handler = (_) async => const DescriptorFetchFailed(
+    descriptors.handler = (_) async => const StartDescriptorFailed(
       'plugin-fault',
       reason: 'invalid-descriptor',
     );

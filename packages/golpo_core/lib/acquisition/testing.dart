@@ -175,13 +175,13 @@ final class FakeDownloadDescriptorPort implements DownloadDescriptorPort {
   FakeDownloadDescriptorPort(this.handler);
 
   FakeDownloadDescriptorPort.returning(DownloadDescriptor descriptor)
-    : handler = ((_) async => DescriptorFetched(descriptor));
+    : handler = ((_) async => StartDescriptorFetched(descriptor));
 
-  Future<DescriptorFetch> Function(PluginTitle title) handler;
+  Future<StartDescriptorResult> Function(PluginTitle title) handler;
   int calls = 0;
 
   @override
-  Future<DescriptorFetch> fetch(PluginTitle title, CancelToken cancel) {
+  Future<StartDescriptorResult> fetch(PluginTitle title, CancelToken cancel) {
     calls++;
     return handler(title);
   }
