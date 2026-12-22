@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,6 +15,11 @@ Future<void> itReads(WidgetTester tester, String param1) async {
   if (node == null) throw UnimplementedError('it reads "$param1"');
   expect(spokenText(node), param1);
   final data = node.getSemanticsData();
-  expect(data.hasAction(SemanticsAction.tap), isTrue);
+  // A control (switch, button) must be tappable; a plain sentence, such as an
+  // acquisition record, is one node with no action.
+  if (data.flagsCollection.isButton ||
+      data.flagsCollection.isToggled != Tristate.none) {
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+  }
   releaseScreenReader();
 }

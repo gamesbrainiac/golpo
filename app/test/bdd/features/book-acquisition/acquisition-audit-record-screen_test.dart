@@ -22,6 +22,6 @@ void main() {
       );
       await aScreenReaderFocusesTheHistoryRecordOf(tester, 'Dracula');
       await itReads(tester, '5 March, Dracula, 1 credit, completed');
-    }, tags: ['wip']);
+    });
   });
 }
