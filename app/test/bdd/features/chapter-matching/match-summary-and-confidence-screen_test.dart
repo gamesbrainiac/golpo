@@ -20,7 +20,7 @@ void main() {
         tester,
         '24 of 24 audio chapters matched',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Partial match''', (tester) async {
       await ofAudioChaptersAreMatchedAndMatchesAreUncertain(tester, 20, 24, 3);
       await theSummaryReadsWithAAction(
@@ -28,7 +28,7 @@ void main() {
         '20 of 24 audio chapters matched, 3 to check',
         'Review chapter matches',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Summary is read by screen readers''', (tester) async {
       await aScreenReaderFocusesTheSummary(tester);
       await itReadsTheWholeSentenceIncludingTheNumberToCheck(tester);

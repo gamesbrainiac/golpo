@@ -27,6 +27,6 @@ void main() {
     testWidgets('''No alignment claims''', (tester) async {
       await theMatchSummaryAndTheCorrectionScreenAreDisplayed(tester);
       await theyMentionChaptersOnlyAndNoTimestamptotextMappingIsShown(tester);
-    }, tags: ['wip']);
+    });
   });
 }
