@@ -15014,18 +15014,19 @@ Log:
 - 2026-12-22T13:00:37Z txt-225: done
 
 ### SRD-338 Supply real connectivity with connectivity_plus behind the core interface for downloads and Search
-status: doing
+status: done
 agent: srd-338
-lease: 2026-12-22T15:48:58Z
 depends: SRD-337
 group: add-search-and-downloads
-updated: 2026-12-22T15:03:58Z
+updated: 2026-12-22T15:30:30Z
 
 Log:
 - 2026-12-22T13:14:26Z lead: added by lead
 - 2026-12-22T13:16:25Z srd-338: claimed
 - 2026-12-22T14:14:33Z srd-338: heartbeat
 - 2026-12-22T15:03:58Z srd-338: heartbeat
+- 2026-12-22T15:30:30Z srd-338: connectivity_plus behind AppConnectivity; downloads, Search, acquisition share it
+- 2026-12-22T15:30:30Z srd-338: done
 
 ### SRD-339 Free-space platform channel wired into downloads, the footer and the companion text space check
 status: done
