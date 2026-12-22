@@ -15057,3 +15057,12 @@ Log:
 - 2026-12-22T15:31:41Z srd-340: four download follow-ups done, final gate green
 - 2026-12-22T15:31:41Z srd-340: done
 
+### TXT-128 Construct CompanionTextService in the app and supply the real card, add-file, unlinked-texts, free-space and text hand-off ports
+status: backlog
+depends: TXT-114,TXT-115,TXT-122,TXT-210
+group: add-companion-texts
+updated: 2026-12-22T15:47:24Z
+
+Log:
+- 2026-12-22T15:47:24Z lead: added by lead
+
