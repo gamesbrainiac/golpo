@@ -17,6 +17,7 @@ binary is committed); the TXT files are committed here.
 | `floatingStylesEpub()` | EPUB 3 whose style sheet uses `float` and `position: absolute` |
 | `scriptedEpub()` | EPUB 3 chapter with a script element, an `onclick` handler, a remote image and an external link |
 | `sampleMobi()` | Non-DRM MOBI 6, uncompressed, two chapters separated by a page break, no INDX table of contents; `compression: unsupportedMobiCompression` gives the undecodable case |
+| `buildMobi()` (`test/support/mobi_fixtures.dart`) | Generated MOBI 6 for the container reader (task 2.7): no, PalmDOC or HUFF/CDIC compression, UTF-8 or Windows-1252, trailing entries, EXTH metadata, PNG/JPEG/GIF image records, INDX/FLIS/FCIS/EOF records, a KF8 part after a boundary or KF8 only; `palmDocBook()` is a bare `TEXtREAd` book |
 | `chapterHeadingsTxt()` | TXT with 27 chapters headed "CHAPTER I." to "CHAPTER XXVII.", wrapped at 72 columns |
 | `hardWrappedTxt()` | TXT of two paragraphs wrapped at 72 columns |
 | `noHeadingsTxt()` | TXT of three loose paragraphs, no headings |

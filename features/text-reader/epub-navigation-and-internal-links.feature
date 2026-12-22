@@ -8,7 +8,6 @@ Feature: EPUB navigation and internal links
     When the EPUB is converted
     Then the contents list has those 24 entries in order
 
-  @wip @TXT-206
   Scenario: Broken internal link
     Given an EPUB with a link to a missing anchor
     When the link is resolved

@@ -101,10 +101,10 @@ final class DownloadNetworkSettings {
 
   /// The global key; a missing row means on.
   static const wifiOnlyKey = 'downloads.wifiOnly';
-  static const _pluginPrefix = 'downloads.network.';
+  static const pluginKeyPrefix = 'downloads.network.';
 
   /// The key of [pluginId]'s override; a missing row means inherit.
-  static String pluginKey(String pluginId) => '$_pluginPrefix$pluginId';
+  static String pluginKey(String pluginId) => '$pluginKeyPrefix$pluginId';
 
   /// The spec defaults without a store: Wi-Fi only on, every plugin inherits.
   /// Changes are kept in memory only.
@@ -116,8 +116,8 @@ final class DownloadNetworkSettings {
     final all = await store.readAll();
     return DownloadNetworkSettings._(store, all[wifiOnlyKey] != 'false', {
       for (final e in all.entries)
-        if (e.key.startsWith(_pluginPrefix) && _parse(e.value) != null)
-          e.key.substring(_pluginPrefix.length): _parse(e.value)!,
+        if (e.key.startsWith(pluginKeyPrefix) && _parse(e.value) != null)
+          e.key.substring(pluginKeyPrefix.length): _parse(e.value)!,
     });
   }
 

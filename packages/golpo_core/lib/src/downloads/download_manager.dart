@@ -54,7 +54,9 @@
 ///   an expiring descriptor is refreshed before a file starts, a 401, 403
 ///   or 410 refreshes and resumes; [DownloadManager.resumeAfterSignIn]
 ///   retries a plugin's entries that wait for sign-in.
-/// * Retry with backoff (3.6) and restart recovery (3.13) are not here: a failed transfer moves the entry
+/// * [DownloadReconciler] (3.13): restart recovery, run by
+///   [DownloadManager.launch] before the sweep and the first scheduling.
+/// * Retry with backoff (3.6) is not here: a failed transfer moves the entry
 ///   to needs-attention with fix [DownloadManager.retryFix].
 ///
 /// Progress is throttled: a file's `bytes_done` is written at most once per
@@ -78,6 +80,7 @@ import 'download_keys.dart';
 import 'download_limits.dart';
 import 'download_models.dart';
 import 'download_policy.dart';
+import 'download_reconciler.dart';
 import 'download_state_machine.dart';
 import 'download_store.dart';
 import 'handoff_registry.dart';
@@ -273,6 +276,14 @@ String transferFailureCode(TransferFailureKind kind) => switch (kind) {
 /// confirms; anything else, or a thrown error, declines.
 typedef CancelConfirmation = Future<bool> Function(DownloadEntry entry);
 
+/// What [DownloadManager.launch] did.
+final class DownloadLaunchReport {
+  const DownloadLaunchReport({required this.reconciled, required this.swept});
+
+  final ReconcileReport reconciled;
+  final DownloadSweepReport swept;
+}
+
 /// What a control (pause, resume, cancel, retry) did.
 sealed class ControlOutcome {
   const ControlOutcome();
@@ -301,6 +312,13 @@ final class ControlNotFound extends ControlOutcome {
 /// changed.
 final class ControlDeclined extends ControlOutcome {
   const ControlDeclined();
+}
+
+/// Cancel only: the finished book is being handed to the library, or was
+/// already; the hand-off is not undone, the book stays in the library and
+/// nothing is deleted (owner decision of 2026-12-22).
+final class ControlAlreadyFinished extends ControlOutcome {
+  const ControlAlreadyFinished();
 }
 
 /// Cancel only: a confirmation for the entry is already open; this call did
@@ -728,13 +746,37 @@ final class DownloadManager {
   bool _endOverride(String entryId) => _cellularOnce.remove(entryId);
 
   Future<void> _start(DownloadEntry entry) async {
-    final descriptor = _descriptors[entry.id] ?? await _lookup?.call(entry);
-    if (descriptor == null) {
-      await _needAttention(entry.id, entry.state, descriptorUnavailable);
+    // An entry recovered at launch (task 3.13) whose bytes are all in only
+    // verifies, decrypts or hands off: it needs no descriptor.
+    final needsBytes = (await _store.files(entry.id)).any(
+      (f) =>
+          f.state == DownloadFileState.pending ||
+          f.state == DownloadFileState.transferring,
+    );
+    final missing = needsBytes ? await _ensureDescriptor(entry) : null;
+    if (missing != null) {
+      await _needAttention(entry.id, entry.state, missing);
       return;
     }
-    _descriptors[entry.id] = descriptor;
     await _advance(entry, start: _entryMove(entry.state, EntryEvent.start));
+  }
+
+  /// Makes sure [_descriptors] holds [entry]'s descriptor: the one in
+  /// memory, or the [DescriptorLookup]'s (after a restart) once it matches
+  /// the stored files structurally (file count, sizes, hashes, MIME types,
+  /// scheme; `compareRefreshedDescriptor`). Null when it is there, else the
+  /// needs-attention reason ([descriptorUnavailable], [descriptorMismatch]).
+  Future<String?> _ensureDescriptor(DownloadEntry entry) async {
+    if (_descriptors.containsKey(entry.id)) return null;
+    final looked = await _lookup?.call(entry);
+    if (looked == null) return descriptorUnavailable;
+    final stored = await _store.find(entry.id);
+    if (stored == null ||
+        compareRefreshedDescriptor(stored, looked, looked) != null) {
+      return descriptorMismatch;
+    }
+    _descriptors[entry.id] = looked;
+    return null;
   }
 
   /// Moves [entry] on to its first file that is not complete; [start] is the
@@ -795,12 +837,15 @@ final class DownloadManager {
     DownloadFileEntry file,
     DownloadEntryPatch? entryPatch,
   ) async {
+    final missing = await _ensureDescriptor(entry);
     final descriptor = _descriptors[entry.id];
-    if (descriptor == null || file.ordinal >= descriptor.files.length) {
+    if (missing != null ||
+        descriptor == null ||
+        file.ordinal >= descriptor.files.length) {
       await _needAttention(
         entry.id,
         entry.state,
-        descriptor == null ? descriptorUnavailable : descriptorMismatch,
+        missing ?? descriptorMismatch,
       );
       return;
     }
@@ -1136,26 +1181,40 @@ final class DownloadManager {
       ],
     );
     _launch(() async {
-      var ok = true;
+      HandoffRefused? failure;
       try {
         await _handoff.handOff(request);
+      } on HandoffRefused catch (e) {
+        failure = e;
       } on Object {
-        ok = false;
+        failure = const HandoffRefused(handoffFailed);
       }
-      if (_closed) return;
-      await _serial(() => _onHandedOff(work, ok: ok));
+      try {
+        if (_closed) return;
+        await _serial(() => _onHandedOff(work, failure: failure));
+      } finally {
+        work.done.complete();
+      }
     });
   }
 
-  Future<void> _onHandedOff(_HandingOff work, {required bool ok}) async {
+  Future<void> _onHandedOff(
+    _HandingOff work, {
+    required HandoffRefused? failure,
+  }) async {
     if (_work[work.entryId] != work) return;
     _forget(work.entryId);
     final record = await _store.find(work.entryId);
     if (record == null || record.entry.state != DownloadEntryState.active) {
       return;
     }
-    if (ok) {
+    if (failure == null) {
       final moved = _entryMove(record.entry.state, EntryEvent.finish);
+      // Keys go BEFORE `finished` is written: the destination holds the
+      // files now, and a death in between only repeats the idempotent
+      // hand-off at the next launch (task 3.13), so no key outlives a
+      // finished entry. Its folder goes at the next launch's sweep.
+      await _deleteKeys(record.entry);
       await _store.update(
         work.entryId,
         entry: DownloadEntryPatch(
@@ -1169,9 +1228,13 @@ final class DownloadManager {
       _descriptors.remove(work.entryId);
       _refresher?.forget(work.entryId);
       _endOverride(work.entryId);
-      await _deleteKeys(record.entry);
     } else {
-      await _needAttention(work.entryId, record.entry.state, handoffFailed);
+      await _needAttention(
+        work.entryId,
+        record.entry.state,
+        failure.code,
+        fix: failure.fix ?? retryFix,
+      );
     }
     await _fill();
   }
@@ -1181,7 +1244,17 @@ final class DownloadManager {
   /// Pauses a queued, waiting or active entry: persists, then stops its
   /// transfer keeping the part file, frees the slot and starts the next
   /// title. A late event of the stopped transfer is ignored.
-  Future<ControlOutcome> pause(String entryId) => _serial(() async {
+  ///
+  /// While the entry is being handed to the library the pause waits for the
+  /// hand-off's result, then meets the entry as it is (finished or needing
+  /// attention: refused by the machine).
+  Future<ControlOutcome> pause(String entryId) async {
+    final handing = _work[entryId];
+    if (handing is _HandingOff) await handing.done.future;
+    return _pause(entryId);
+  }
+
+  Future<ControlOutcome> _pause(String entryId) => _serial(() async {
     final record = await _store.find(entryId);
     if (record == null) return const ControlNotFound();
     final moved = entryTransition(record.entry.state, EntryEvent.pause);
@@ -1290,6 +1363,7 @@ final class DownloadManager {
     if (_closed) throw StateError('DownloadManager is disposed');
     if (!_asking.add(entryId)) return const ControlBusy();
     try {
+      if (_work[entryId] is _HandingOff) return const ControlAlreadyFinished();
       final first = await _store.find(entryId);
       if (first == null) return const ControlNotFound();
       final probe = entryTransition(first.entry.state, EntryEvent.cancel);
@@ -1303,6 +1377,10 @@ final class DownloadManager {
       }
       if (!confirmed) return const ControlDeclined();
       return await _serial(() async {
+        // The hand-off may have begun while the user was confirming.
+        if (_work[entryId] is _HandingOff) {
+          return const ControlAlreadyFinished();
+        }
         final record = await _store.find(entryId);
         if (record == null) return const ControlNotFound();
         final t = entryTransition(record.entry.state, EntryEvent.cancel);
@@ -1332,6 +1410,24 @@ final class DownloadManager {
     }
   }
 
+  /// The launch sequence (task 3.13), in this order: [reconciler] brings
+  /// the stored queue back in line with the disk and the engine, then
+  /// [sweepOrphans] removes what no entry refers to (so it never removes a
+  /// file the reconciler adopts), then the scheduler starts what fits. Call
+  /// once at launch, before anything is enqueued; each step runs in the
+  /// lane, and entries with work of this process in flight are left alone.
+  Future<DownloadLaunchReport> launch(DownloadReconciler reconciler) async {
+    if (_closed) throw StateError('DownloadManager is disposed');
+    final reconciled = await _serial(
+      () => reconciler.reconcile(
+        isBusy: (id) => _work.containsKey(id) || _cellularOnce.contains(id),
+      ),
+    );
+    final swept = await sweepOrphans();
+    await _serial(_fill);
+    return DownloadLaunchReport(reconciled: reconciled, swept: swept);
+  }
+
   /// Removes, under the downloads directory only, what no entry refers to
   /// (see [DownloadCleanup.sweep]). Call once at launch; it runs in the lane,
   /// so it never overlaps a transfer or finishing step of the same entry. A
@@ -1347,6 +1443,7 @@ final class DownloadManager {
           id: e.id,
           fileCount: (await _store.files(e.id)).length,
           isActive: e.state == DownloadEntryState.active,
+          isFinished: e.state == DownloadEntryState.finished,
         ),
       );
     }
@@ -1507,4 +1604,7 @@ final class _Finishing extends _Work {
 /// The hand-off handler running.
 final class _HandingOff extends _Work {
   _HandingOff(super.entryId);
+
+  /// Completes when the hand-off's result is applied (or dropped).
+  final Completer<void> done = Completer<void>();
 }

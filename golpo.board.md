@@ -462,6 +462,13 @@ agents:
   txt-205: { model: sonnet, role: builder }
   txt-207: { model: opus, role: builder }
   srd-320: { model: sonnet, role: builder }
+  srd-314: { model: sonnet, role: builder }
+  txt-208: { model: opus, role: builder }
+  txt-206: { model: sonnet, role: builder }
+  txt-115: { model: sonnet, role: builder }
+  srd-333: { model: sonnet, role: builder }
+  srd-322: { model: haiku, role: builder }
+  ply-112: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -8567,12 +8574,12 @@ Log:
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
 status: doing
 agent: srd-214
-lease: 2026-12-22T08:14:36Z
+lease: 2026-12-22T10:03:17Z
 depends: SRD-208, SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-22T07:29:36Z
+updated: 2026-12-22T09:18:17Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.14. Model tier: sonnet.
 
@@ -8586,6 +8593,8 @@ Log:
 - 2026-12-22T06:37:51Z srd-214: heartbeat
 - 2026-12-22T06:38:53Z srd-214: heartbeat
 - 2026-12-22T07:29:36Z srd-214: heartbeat
+- 2026-12-22T08:17:54Z srd-214: heartbeat
+- 2026-12-22T09:18:17Z srd-214: heartbeat
 
 ### SRD-215 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md`
 status: backlog
@@ -8932,17 +8941,24 @@ Log:
 - 2026-12-22T07:40:22Z srd-313: done
 
 ### SRD-314 Implement the `audiobook` hand-off handler: call `addCompletedDownload` with the `bookId` assigned at enqueue and an idempotency key (entry id), record source id and source URL, and handle failure and retry
-status: backlog
+status: done
 depends: SRD-313, LIB-209
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T09:44:42Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/handoff_test.dart` passes against a fake `ImportService` including crash-before-confirmation and a position saved while downloading surviving hand-off
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/handoff_test.dart` passes against a fake `ImportService` including crash-before-confirmation and a position saved while downloading surviving hand-off
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T09:44:41Z srd-314: checked acceptance item 1
+- 2026-12-22T09:44:42Z srd-314: checked acceptance item 2
+- 2026-12-22T09:44:42Z srd-314: hand-off handler, retry, conflict, cancel-during-handoff; 6 scenarios green
+- 2026-12-22T09:44:42Z srd-314: done
 
 ### SRD-315 Implement `DownloadBookSource` exposing complete staged files and a completeness stream, and the staging-to-library source switch at hand-off
 status: backlog
@@ -9021,24 +9037,35 @@ Log:
 - 2026-12-22T04:54:00Z srd-319: done
 
 ### SRD-320 Build the Needs attention fix actions (sign-in resuming all entries of a plugin, manage storage, retry, remove) and plain-text attributed plugin messages
-status: doing
+status: done
 agent: srd-320
-lease: 2026-12-22T08:25:37Z
 depends: SRD-319, SRD-310, PLG-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T07:40:37Z
+updated: 2026-12-22T09:01:54Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.20. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/fix_actions_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/fix_actions_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T07:40:33Z srd-320: claimed
 - 2026-12-22T07:40:37Z srd-320: heartbeat
+- 2026-12-22T07:58:31Z srd-320: heartbeat
+- 2026-12-22T08:18:05Z srd-320: heartbeat
+- 2026-12-22T08:23:41Z srd-320: heartbeat
+- 2026-12-22T08:31:04Z srd-320: heartbeat
+- 2026-12-22T08:37:59Z srd-320: heartbeat
+- 2026-12-22T08:45:07Z srd-320: heartbeat
+- 2026-12-22T08:52:15Z srd-320: heartbeat
+- 2026-12-22T08:59:20Z srd-320: heartbeat
+- 2026-12-22T09:01:53Z srd-320: checked acceptance item 1
+- 2026-12-22T09:01:53Z srd-320: checked acceptance item 2
+- 2026-12-22T09:01:54Z srd-320: fix actions + plain-text plugin messages; gate green except known verify_test flake (bdd rerun PASS)
+- 2026-12-22T09:01:54Z srd-320: done
 
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
 status: backlog
@@ -11994,30 +12021,45 @@ Log:
 - 2026-12-22T05:07:47Z txt-113: done
 
 ### TXT-114 Build the Companion text card with unlinked, linked, converting, downloading, file-missing and error states and the Read, Change and Unlink actions, with accessible labels
-status: backlog
+status: done
+agent: txt-114
 depends: TXT-113, TXT-108
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T09:07:26Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/card_test.dart passes with goldens in dark and light
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/card_test.dart passes with goldens in dark and light
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T09:07:22Z txt-114: claimed
+- 2026-12-22T09:07:25Z txt-114: checked acceptance item 1
+- 2026-12-22T09:07:25Z txt-114: checked acceptance item 2
+- 2026-12-22T09:07:26Z txt-114: Companion text card, 6 states, fake port, goldens; gate green (5 PASS), Read scenarios deferred to TXT-215
+- 2026-12-22T09:07:26Z txt-114: done
 
 ### TXT-115 Implement Add a file: the system picker for EPUB, MOBI and TXT in `app/lib/platform/text_picker/`, cancellable copy with progress, and the unsupported-file message
-status: backlog
+status: doing
+agent: txt-115
+lease: 2026-12-22T09:57:21Z
 depends: TXT-114
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T09:12:21Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/companion_text/add_file_test.dart passes for valid, cancelled and PDF picks
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T09:12:21Z txt-115: claimed
 
 ### TXT-116 Add `TextSearchSource` over `PluginGateway.searchTexts`, the real source behind the text sections of unified search, with per-plugin sections, format filter, offline and error states, and the dedupe of texts already on the device
 status: backlog
@@ -12245,64 +12287,98 @@ Log:
 - 2026-12-22T06:58:58Z txt-204: done
 
 ### TXT-205 Implement image extraction for chapters: bounded decode (40 megapixels), downscaling, alternative text carry-over and omission of remote images
-status: doing
+status: done
 agent: txt-205
-lease: 2026-12-22T08:23:32Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T07:38:32Z
+updated: 2026-12-22T09:03:45Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/images_test.dart passes with an oversized and a remote image
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/images_test.dart passes with an oversized and a remote image
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T07:02:04Z txt-205: claimed
 - 2026-12-22T07:02:08Z txt-205: heartbeat
 - 2026-12-22T07:38:32Z txt-205: heartbeat
+- 2026-12-22T08:09:26Z txt-205: heartbeat
+- 2026-12-22T08:35:48Z txt-205: heartbeat
+- 2026-12-22T09:03:43Z txt-205: claimed
+- 2026-12-22T09:03:44Z txt-205: checked acceptance item 1
+- 2026-12-22T09:03:44Z txt-205: checked acceptance item 2
+- 2026-12-22T09:03:44Z txt-205: bounded EPUB image extraction (reuses image package), 6ab88e6c
+- 2026-12-22T09:03:45Z txt-205: done
 
 ### TXT-206 Implement internal link and footnote resolution to model anchors, broken-link tolerance and external link classification
-status: backlog
+status: done
+agent: txt-206
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T09:50:16Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/links_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/links_test.dart passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T09:12:20Z txt-206: claimed
+- 2026-12-22T09:12:24Z txt-206: heartbeat
+- 2026-12-22T09:16:03Z txt-206: heartbeat
+- 2026-12-22T09:20:16Z txt-206: heartbeat
+- 2026-12-22T09:50:14Z txt-206: checked acceptance item 1
+- 2026-12-22T09:50:15Z txt-206: checked acceptance item 2
+- 2026-12-22T09:50:15Z txt-206: resolveBookLinks, TextAnchorIndex, noteBody, classifyExternalLink; scenario green
+- 2026-12-22T09:50:16Z txt-206: done
 
 ### TXT-207 Implement the MOBI container reader: PalmDB and MOBI headers, PalmDOC and HUFF/CDIC decompression, EXTH metadata, image records, with link-time rejection of unsupported compression
-status: backlog
+status: done
+agent: txt-207
 depends: TXT-202, TXT-106
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
+updated: 2026-12-22T08:44:18Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.7. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/mobi_container_test.dart passes with generated and sample files
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/mobi_container_test.dart passes with generated and sample files
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T08:15:21Z txt-207: claimed
+- 2026-12-22T08:44:17Z txt-207: checked acceptance item 1
+- 2026-12-22T08:44:17Z txt-207: checked acceptance item 2
+- 2026-12-22T08:44:18Z txt-207: MOBI container reader (PalmDB/MOBI/EXTH, PalmDOC + HUFF/CDIC, KF8 parts, images), link-time unsupported-format refusal; commit b29171d1
+- 2026-12-22T08:44:18Z txt-207: done
 
 ### TXT-208 Implement MOBI 6 to model conversion: MOBI 6 markup, INDX table of contents and heading fallback
-status: backlog
+status: doing
+agent: txt-208
+lease: 2026-12-22T10:10:05Z
 depends: TXT-207, TXT-204
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
+updated: 2026-12-22T09:25:05Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.8. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/mobi_convert_test.dart passes comparing chapter lists with golden files
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T08:46:59Z txt-208: claimed
+- 2026-12-22T09:25:05Z txt-208: heartbeat
 
 ### TXT-209 Implement TXT conversion: paragraph splitting, hard-wrap reflow detection, scored chapter heading detection, Gutenberg START and END markers and the single-chapter fallback
 status: done
@@ -14728,11 +14804,13 @@ Log:
 - 2026-12-22T06:56:27Z srd-335: done
 
 ### SRD-336 Apply owner decisions of 2026-12-22: exclude download network settings from backups, label the plugin book cover, AES-CTR note in plugin docs (tasks.md 3.36)
-status: backlog
+status: done
 depends: SRD-311,SRD-213
 group: add-search-and-downloads
-updated: 2026-12-22T05:50:03Z
+updated: 2026-12-22T08:23:30Z
 
 Log:
 - 2026-12-22T05:50:03Z lead: added by lead
+- 2026-12-22T08:23:30Z srd-336: backup excludes download network settings; cover labelled; AES-CTR guidance; gate green on merged tree
+- 2026-12-22T08:23:30Z srd-336: done
 

@@ -24,7 +24,7 @@ void main() {
       );
       await theBookDetailScreenOpens(tester);
       await theCardShowsAndAndNoReadAction(tester, 'Find a text', 'Add a file');
-    }, tags: ['wip']);
+    });
     testWidgets('''Linked card''', (tester) async {
       await theBookDetailScreenOfTheLibraryBookIsLinkedToTheEpubOfFromWithOfChaptersMatched(
         tester,
@@ -43,7 +43,7 @@ void main() {
         '1.1 MB',
         '24 of 24 audio chapters matched',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Card is accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theBookDetailScreenOfTheLibraryBookIsLinkedToTheEpubOfFromWithOfChaptersMatched(
@@ -65,6 +65,6 @@ void main() {
         44,
         'Dracula',
       );
-    }, tags: ['wip']);
+    });
   });
 }

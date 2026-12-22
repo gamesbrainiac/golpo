@@ -31,6 +31,9 @@ abstract final class PluginBookText {
   /// "By Bram Stoker".
   static String authors(List<String> names) => names.join(', ');
 
+  /// "Cover of Dracula": the screen reader label of the cover image.
+  static String coverLabel(String title) => 'Cover of $title';
+
   /// "Sign in to Mock Store".
   static String signInTo(String pluginName) => 'Sign in to $pluginName';
 

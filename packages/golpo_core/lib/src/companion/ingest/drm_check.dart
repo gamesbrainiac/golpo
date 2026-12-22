@@ -19,8 +19,9 @@
 ///   values) makes the book DRM.
 /// * MOBI: the PalmDOC header at the start of record 0 has an encryption
 ///   type at byte 12; any non-zero value is DRM. Only the PalmDB header,
-///   the first record-list entry and those 16 bytes are read, every offset
-///   checked against the file size; a file too short for them is
+///   the first record-list entry and the start of record 0 are read (by the
+///   MOBI reader's [probeMobiHeader], task 2.7), every offset checked
+///   against the file size; a file too short for them is
 ///   [TextRefusal.corrupt].
 library;
 
@@ -28,6 +29,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../../library/import/import_file_system.dart';
+import '../mobi/mobi_result.dart' show MobiError, MobiProblem;
+import '../mobi/palm_database.dart' show MobiFileSource, probeMobiHeader;
 import 'epub_archive_guard.dart';
 import 'limits.dart';
 import 'sniff.dart' show TextRefusal;
@@ -190,43 +193,22 @@ Future<DrmCheckResult> checkMobiDrm(
     if (info == null || !info.isFile) {
       return const DrmRejected(DrmProblem.unreadable, 'file missing');
     }
-    final size = info.sizeBytes;
     reader = await fileSystem.openRead(path);
-    // PalmDB header (78 bytes) plus the first record-list entry (8 bytes).
-    if (size < 86) {
-      return DrmRejected(DrmProblem.mobiTruncated, 'only $size bytes');
-    }
-    final head = await _readExactly(reader, 86);
-    if (head == null) {
-      return const DrmRejected(DrmProblem.mobiTruncated, 'header cut off');
-    }
-    final data = ByteData.sublistView(head);
-    final records = data.getUint16(76);
-    if (records < 1) {
-      return const DrmRejected(DrmProblem.mobiTruncated, 'no records');
-    }
-    final record0 = data.getUint32(78);
-    // Record 0 follows the record list and holds at least the 16 bytes of
-    // the PalmDOC header.
-    if (record0 < 78 + 8 * records || record0 + 16 > size) {
-      return DrmRejected(
-        DrmProblem.mobiTruncated,
-        'record 0 at $record0 of $size bytes',
-      );
-    }
-    await reader.setPosition(record0);
-    final palmDoc = await _readExactly(reader, 16);
-    if (palmDoc == null) {
-      return const DrmRejected(DrmProblem.mobiTruncated, 'record 0 cut off');
-    }
-    final encryption = ByteData.sublistView(palmDoc).getUint16(12);
-    if (encryption != 0) {
+    final probe = await probeMobiHeader(MobiFileSource(reader, info.sizeBytes));
+    if (probe.encryption != 0) {
       return DrmRejected(
         DrmProblem.mobiEncrypted,
-        'encryption type $encryption',
+        'encryption type ${probe.encryption}',
       );
     }
     return const DrmClear();
+  } on MobiError catch (e) {
+    return DrmRejected(
+      e.problem == MobiProblem.unreadable
+          ? DrmProblem.unreadable
+          : DrmProblem.mobiTruncated,
+      e.detail,
+    );
   } on ImportIoException catch (e) {
     return DrmRejected(DrmProblem.unreadable, e.message);
   } on Object catch (e) {

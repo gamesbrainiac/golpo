@@ -26,7 +26,7 @@ void main() {
       await theDownloadsTabShowsNeedingSignin(tester, 'Dracula');
       await theUserTapsAndCompletesSignin(tester, 'Sign in');
       await theEntryResumesAutomaticallyFromItsSavedOffset(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Plugin message is plain text''', (tester) async {
       await aPluginErrorMessageThatContainsMarkup(tester);
       await theDownloadsTabIsDisplayed(tester);
@@ -35,12 +35,12 @@ void main() {
         tester,
         200,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Several failures''', (tester) async {
       await entriesNeedAttentionForTheSamePluginSignin(tester, 3);
       await theUserCompletesOneSignin(tester);
       await allEntriesResume(tester, 3);
-    }, tags: ['wip']);
+    });
     testWidgets('''Fix actions are accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theDownloadsTabShowsNeedingSignin(tester, 'Dracula');

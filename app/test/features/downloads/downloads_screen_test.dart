@@ -249,13 +249,13 @@ void main() {
         'verify-io-error',
         'decrypt-failed',
         'decrypt-io-error',
-        'storage-full',
         'server-error',
         'not-found',
       ];
       useDevice(tester, phone, size: const Size(400, 3000));
       seed([
-        for (final c in codes) (s) => s.item(c, state: attention, errorCode: c),
+        for (final c in codes)
+          (s) => s.item(c, state: attention, errorCode: c, fix: 'retry'),
       ]);
       await open(tester);
       final sentences = {
@@ -279,9 +279,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('xyz-unknown-9'), findsNothing);
-      await tester.tap(find.text('Retry'));
-      await twice(tester);
-      expect(downloadsScenario.controller.calls.single, startsWith('retry:'));
+      // No fix identifier from the core: Remove is the only action.
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('Remove'), findsOneWidget);
     });
   });
 
@@ -504,7 +504,12 @@ void main() {
           ),
           s.item('Moby Dick', state: waiting, reason: 'waiting-wifi'),
           s.item('Emma', state: queued),
-          s.item('Persuasion', state: attention, errorCode: 'verify-failed'),
+          s.item(
+            'Persuasion',
+            state: attention,
+            errorCode: 'verify-failed',
+            fix: 'retry',
+          ),
           s.item('Walden', state: finished, percent: 100),
         ]);
         await open(tester, dark: dark);

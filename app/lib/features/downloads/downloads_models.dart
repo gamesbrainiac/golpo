@@ -20,6 +20,8 @@ final class DownloadItem {
     required this.sampledAt,
     this.sourceName,
     this.errorCode,
+    this.pluginMessage,
+    this.shortfall,
   });
 
   /// The persisted entry (state, reason, title, kind, book id).
@@ -40,6 +42,15 @@ final class DownloadItem {
 
   /// The stable error code of the failing file of a needs-attention entry.
   final String? errorCode;
+
+  /// The raw text the plugin gave for the failure, if the host kept one. It
+  /// is untrusted: the row shows it only through
+  /// `DownloadsText.pluginMessage` (plain, cleaned, cut, attributed).
+  final String? pluginMessage;
+
+  /// What a storage failure needs and what is free (the core's
+  /// `DownloadManager.storageShortfall`), or null when unknown.
+  final StorageShortfall? shortfall;
 
   String get id => entry.id;
 
@@ -75,6 +86,11 @@ abstract interface class DownloadsController {
 
   /// Opens the library entry of a finished audiobook.
   Future<void> openInLibrary(String bookId);
+
+  /// The plugin's account signed in: retries every needs-attention entry of
+  /// [pluginId] whose fix is sign-in (the core's
+  /// `DownloadManager.resumeAfterSignIn`). Returns how many resumed.
+  Future<int> resumeAfterSignIn(String pluginId);
 }
 
 /// The controller until a later task wires the real manager: an empty queue
@@ -85,7 +101,15 @@ abstract interface class DownloadsController {
 /// maps `DownloadStore.queue()` and `files()` (plus the engine's progress
 /// events) to [DownloadItem]s, calls the manager's `pause`, `resume`,
 /// `retry`, `cancel` and `downloadNowOnCellular`, deletes finished entries
-/// from the store, and opens the library book.
+/// from the store, and opens the library book. For the fix actions (task
+/// 3.20) it must also fill `DownloadEntry.attentionFix` and `stateReason`
+/// (already on the entry), set [DownloadItem.shortfall] from
+/// `manager.storageShortfall(id)` for storage entries, set
+/// [DownloadItem.pluginMessage] if it keeps a plugin message, forward
+/// [resumeAfterSignIn] to `manager.resumeAfterSignIn`, and map `cancel` to
+/// the manager's cancel that also deletes partial files. Until then the
+/// sign-in and storage buttons fall back to the plugin account launcher and
+/// the Library tab.
 final class UnwiredDownloadsController implements DownloadsController {
   const UnwiredDownloadsController();
 
@@ -112,6 +136,9 @@ final class UnwiredDownloadsController implements DownloadsController {
 
   @override
   Future<void> openInLibrary(String bookId) async {}
+
+  @override
+  Future<int> resumeAfterSignIn(String pluginId) async => 0;
 }
 
 /// The controller of the Downloads tab. Tests override it with a fake.

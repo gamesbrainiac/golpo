@@ -23,6 +23,7 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../src/downloads/download_policy.dart';
 import '../../src/plugins/canonical_json.dart';
 import '../import/import_file_system.dart';
 import '../library_repository.dart';
@@ -61,7 +62,9 @@ const List<String> backupSecretSettingMarkers = [
 /// Whether the setting [key] with [value] stays out of a backup.
 ///
 /// Excluded: keys containing one of [backupSecretSettingMarkers] (any case),
-/// and values that contain [storageRootPath] (a device-specific absolute
+/// the download network settings (exact `downloads.wifiOnly` and the
+/// `downloads.network.<pluginId>` keys; other `downloads.` keys stay), and
+/// values that contain [storageRootPath] (a device-specific absolute
 /// path; backups hold relative paths only).
 bool isBackupSettingExcluded(
   String key,
@@ -71,6 +74,11 @@ bool isBackupSettingExcluded(
   final lower = key.toLowerCase();
   // Search history switch and per-plugin search choices describe this device.
   if (lower.startsWith('search.')) return true;
+  // Download network choices (Wi-Fi only, per plugin) describe this device.
+  if (key == DownloadNetworkSettings.wifiOnlyKey ||
+      key.startsWith(DownloadNetworkSettings.pluginKeyPrefix)) {
+    return true;
+  }
   // The pairing of an unlinked text with its preserved rows travels in the
   // `companionTexts` section, together with the rows (never alone).
   if (lower.startsWith('companion.preserved.')) return true;

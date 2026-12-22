@@ -67,6 +67,14 @@ enum TextRefusal {
     'This book is protected by DRM and cannot be used in Golpo',
   ),
 
+  /// A MOBI the reader cannot decode: a compression scheme other than none,
+  /// PalmDOC or HUFF/CDIC, or a text encoding other than Windows-1252 or
+  /// UTF-8 (spec scenario "Undecodable MOBI").
+  mobiUnsupported(
+    'companionText.mobiUnsupported',
+    'This MOBI file uses an unsupported format',
+  ),
+
   /// No supported format recognised.
   unknown(
     'companionText.unsupportedFormat',

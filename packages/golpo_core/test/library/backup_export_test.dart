@@ -397,11 +397,50 @@ void main() {
       },
     );
 
+    test(
+      'download network settings stay out; other downloads keys go',
+      () async {
+        final f = fixedLibrary();
+        final (_, fs) = await _run(
+          _exporter(
+            library: f.library,
+            progress: f.progress,
+            settings: FakeSettings({
+              'downloads.wifiOnly': 'false',
+              'downloads.network.org.golpo.librivox': 'wifi',
+              'downloads.concurrent': '2',
+              'theme.mode': 'dark',
+            }),
+            source: f.source,
+          ),
+        );
+        final zip = readZip(fs.bytesOf(_dest));
+        final settings =
+            (zip['sections/settings.json']!.json! as Map)['settings']! as Map;
+        expect(settings.keys, ['downloads.concurrent', 'theme.mode']);
+        final manifest = zip['manifest.json']!.json! as Map;
+        expect(
+          manifest['excludedSettings'],
+          containsAll([
+            'downloads.network.org.golpo.librivox',
+            'downloads.wifiOnly',
+          ]),
+        );
+      },
+    );
+
     test('isBackupSettingExcluded', () {
       expect(isBackupSettingExcluded('a.Password', 'x'), isTrue);
       expect(isBackupSettingExcluded('oauth.refresh', 'x'), isTrue);
       expect(isBackupSettingExcluded('library.author_sort', 'x'), isFalse);
       expect(isBackupSettingExcluded('theme', 'x'), isFalse);
+      expect(isBackupSettingExcluded('downloads.wifiOnly', 'false'), isTrue);
+      expect(
+        isBackupSettingExcluded('downloads.network.org.golpo.x', 'wifi'),
+        isTrue,
+      );
+      expect(isBackupSettingExcluded('downloads.concurrent', '2'), isFalse);
+      expect(isBackupSettingExcluded('downloads.wifi', 'x'), isFalse);
       expect(
         isBackupSettingExcluded('p', '/root/a', storageRootPath: '/root'),
         isTrue,

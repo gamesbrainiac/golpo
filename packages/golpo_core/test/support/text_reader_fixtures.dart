@@ -8,6 +8,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
+
 import 'zip_fixtures.dart';
 
 const _container = '''
@@ -26,11 +28,10 @@ String _xhtml(String title, String body, {String head = ''}) =>
 </html>
 ''';
 
-/// A tiny 1x1 PNG used as the illustration of the sample EPUBs.
+/// A tiny 1x1 PNG used as the illustration of the sample EPUBs (a real,
+/// decodable one: the image extractor of task 2.5 decodes it).
 final Uint8List tinyPng = Uint8List.fromList(
-  base64.decode(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAHnOcQAAAAABJRU5ErkJggg==',
-  ),
+  img.encodePng(img.Image(width: 1, height: 1)..clear(img.ColorRgb8(9, 9, 9))),
 );
 
 ZipFixtureEntry _stored(String name, String text) =>
@@ -365,8 +366,8 @@ Uint8List sampleMobi({
   rec0.setUint32(24, 2); // MOBI type: book
   rec0.setUint32(28, 65001); // UTF-8
   rec0.setUint32(36, 6); // MOBI version
-  rec0.setUint32(16 + 84, 16 + mobiHeaderLength); // full name offset
-  rec0.setUint32(16 + 88, titleBytes.length);
+  rec0.setUint32(84, 16 + mobiHeaderLength); // full name offset
+  rec0.setUint32(88, titleBytes.length);
   final record0 = rec0.buffer.asUint8List();
   record0.setRange(
     16 + mobiHeaderLength,

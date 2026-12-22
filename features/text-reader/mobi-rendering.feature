@@ -16,7 +16,6 @@ Feature: MOBI rendering
     Then the chapters are detected from the headings and page breaks
     And a MOBI with neither falls back to the TXT heuristics
 
-  @wip @TXT-207
   Scenario: Undecodable MOBI
     Given a MOBI that uses an unsupported compression scheme
     When the MOBI is linked

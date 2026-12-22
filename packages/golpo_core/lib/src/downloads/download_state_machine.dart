@@ -213,6 +213,11 @@ enum FileEvent {
 
   /// The app started again and found the file mid-flight.
   recover,
+
+  /// The app started again and found the file's data gone from disk (no
+  /// part file and no staged file): it starts again from zero. Not a
+  /// failure (task 3.13).
+  lost,
 }
 
 /// The result of [fileTransition].
@@ -288,6 +293,10 @@ fileTransitions = {
     DownloadFileState.transferring: DownloadFileState.pending,
     DownloadFileState.verifying: DownloadFileState.downloaded,
     DownloadFileState.decrypting: DownloadFileState.downloaded,
+  },
+  FileEvent.lost: {
+    DownloadFileState.downloaded: DownloadFileState.pending,
+    DownloadFileState.complete: DownloadFileState.pending,
   },
 };
 

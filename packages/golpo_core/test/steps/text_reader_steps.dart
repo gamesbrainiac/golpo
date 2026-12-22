@@ -6,14 +6,17 @@ library;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import '../support/companion_link_world.dart';
 import '../support/epub_convert_support.dart';
 import '../support/model_walk.dart';
 import '../support/text_reader_fixtures.dart';
+import 'library_storage_steps.dart' show runUnderNetworkGuard;
 import 'registry.dart';
 
 const _epubBytesKey = 'textReader.epubBytes';
 const _epubPackageKey = 'textReader.epubPackage';
 const _epubChaptersKey = 'textReader.epubChapters';
+const _epubConvertedKey = 'textReader.epubConverted';
 
 /// Stages the scenario's EPUB through the archive guard on a temporary
 /// directory, reads its package (TXT-203) and converts its content
@@ -21,13 +24,46 @@ const _epubChaptersKey = 'textReader.epubChapters';
 Future<void> _convertEpub(ScenarioContext ctx) async {
   final bytes = ctx.state[_epubBytesKey] as List<int>?;
   expect(bytes, isNotNull, reason: 'no EPUB was given');
-  final epub = await convertEpubBytes(bytes!);
+  // Under the counting guard that 'no network request is made' checks.
+  final epub = await runUnderNetworkGuard(ctx, () => convertEpubBytes(bytes!));
   ctx.state[_epubPackageKey] = epub.package;
   ctx.state[_epubChaptersKey] = convertedChapters(epub);
+  ctx.state[_epubConvertedKey] = epub;
 }
 
 List<TextChapter> _chapters(ScenarioContext ctx) =>
     ctx.state[_epubChaptersKey]! as List<TextChapter>;
+
+const _mobiBytesKey = 'textReader.mobiBytes';
+const _mobiLinkKey = 'textReader.mobiLink';
+
+/// A MOBI link through the real service over a temporary storage root
+/// (TXT-207): the book it was linked to and the outcome.
+final class _MobiLink {
+  _MobiLink(this.world);
+
+  final CompanionLinkWorld world;
+  String? bookId;
+  CompanionLinkOutcome? outcome;
+}
+
+_MobiLink _mobiLink(ScenarioContext ctx) {
+  final existing = ctx.state[_mobiLinkKey] as _MobiLink?;
+  if (existing != null) return existing;
+  final link = _MobiLink(CompanionLinkWorld.create());
+  addTearDown(link.world.dispose);
+  return ctx.state[_mobiLinkKey] = link;
+}
+
+/// Links the scenario's MOBI to a new library book.
+Future<void> _linkMobi(ScenarioContext ctx) async {
+  final bytes = ctx.state[_mobiBytesKey] as List<int>?;
+  expect(bytes, isNotNull, reason: 'no MOBI was given');
+  final s = _mobiLink(ctx);
+  final bookId = s.bookId = await s.world.addBook('Tiny Novel');
+  final source = await s.world.pick('book.mobi', bytes!);
+  s.outcome = await s.world.service.link(source, bookId: bookId).outcome;
+}
 
 Never _pending(String step) => throw UnimplementedError(step);
 
@@ -67,14 +103,24 @@ void registerTextReaderSteps(StepRegistry registry) {
       final text = _chapters(ctx).single.blocks.map((b) => b.plainText);
       expect(text, contains('Visible text stays.'));
     })
-    ..define(
-      'a chapter that references {string}',
-      (ctx, args) => _pending('a chapter that references {string}'),
-    )
-    ..define(
-      'the model has no image block for it',
-      (ctx, args) => _pending('the model has no image block for it'),
-    )
+    ..define('a chapter that references {string}', (ctx, args) {
+      ctx.state[_epubBytesKey] = epubWithChapters({
+        'c1':
+            '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Text.</p>'
+            '<p><img src="${args[0]}" alt="tracker"/></p></body></html>',
+      });
+    })
+    ..define('the model has no image block for it', (ctx, args) {
+      final epub = ctx.state[_epubConvertedKey]! as ConvertedEpub;
+      expect((epub.result as EpubContentConverted).images, isEmpty);
+      // Nothing was extracted, read or written for it.
+      expect(epub.extraction!.stored, isEmpty);
+      expect(epub.imageFiles, isEmpty);
+      expect(epub.imageReads, isEmpty);
+      for (final c in _chapters(ctx)) {
+        expect(c.blocks.whereType<TextImageBlock>(), isEmpty);
+      }
+    })
     ..define('an EPUB whose navigation document has 24 entries', (ctx, args) {
       ctx.state[_epubBytesKey] = epubWithNavEntries(24);
     })
@@ -85,18 +131,28 @@ void registerTextReaderSteps(StepRegistry registry) {
         for (var i = 1; i <= 24; i++) 'Chapter $i',
       ]);
     })
-    ..define(
-      'an EPUB with a link to a missing anchor',
-      (ctx, args) => _pending('an EPUB with a link to a missing anchor'),
-    )
-    ..define(
-      'the link is resolved',
-      (ctx, args) => _pending('the link is resolved'),
-    )
-    ..define(
-      'it resolves to no target',
-      (ctx, args) => _pending('it resolves to no target'),
-    )
+    ..define('an EPUB with a link to a missing anchor', (ctx, args) {
+      ctx.state[_epubBytesKey] = epubWithChapters({
+        'c1':
+            '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>See '
+            '<a href="#missing">there</a>.</p></body></html>',
+      });
+    })
+    ..define('the link is resolved', (ctx, args) async {
+      await _convertEpub(ctx);
+    })
+    ..define('it resolves to no target', (ctx, args) {
+      final epub = ctx.state[_epubConvertedKey]! as ConvertedEpub;
+      final chapters = _chapters(ctx);
+      final converted = epub.result as EpubContentConverted;
+      expect(converted.brokenLinkCount, 1);
+      // No error: the book converted whole.
+      expect(converted.failures, isEmpty);
+      expect(TextAnchorIndex.build(chapters).resolve('c1', 'missing'), isNull);
+      // Nothing dangling is left in the model: the text stays, not the link.
+      expect(chapters.single.blocks.single.plainText, 'See there.');
+      expect(modelSpans(chapters.single.blocks).whereType<LinkSpan>(), isEmpty);
+    })
     ..define('the sample Gutenberg-style EPUB', (ctx, args) {
       ctx.state[_epubBytesKey] = sampleEpub3();
     })
@@ -139,20 +195,40 @@ void registerTextReaderSteps(StepRegistry registry) {
     )
     ..define(
       'an EPUB whose chapter has an inline illustration with alternative text {string}',
-      (ctx, args) => _pending(
-        'an EPUB whose chapter has an inline illustration with alternative text {string}',
-      ),
+      (ctx, args) {
+        ctx.state[_epubBytesKey] = epubWithChapters(
+          {
+            'c1':
+                '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Text.</p>'
+                '<p><img src="lighthouse.png" alt="${args[0]}"/></p></body></html>',
+          },
+          images: {'lighthouse.png': tinyPng},
+        );
+      },
     )
     ..define(
       'the chapter has an image block with the alternative text {string}',
-      (ctx, args) => _pending(
-        'the chapter has an image block with the alternative text {string}',
-      ),
+      (ctx, args) {
+        final images = _chapters(ctx).single.blocks.whereType<TextImageBlock>();
+        expect(images.map((b) => b.altText), [args[0]]);
+      },
     )
-    ..define(
-      'the image is scaled to fit the column width',
-      (ctx, args) => _pending('the image is scaled to fit the column width'),
-    )
+    ..define('the image is scaled to fit the column width', (ctx, args) {
+      // The model side: the stored image is at most the maximum edge, with
+      // its intrinsic size recorded; the reader fits it to the column.
+      final epub = ctx.state[_epubConvertedKey]! as ConvertedEpub;
+      final image = _chapters(ctx).single.blocks
+          .whereType<TextImageBlock>()
+          .single;
+      expect(epub.imageFiles.keys, [image.path.substring('img/'.length)]);
+      expect(image.width, isNotNull);
+      expect(image.height, isNotNull);
+      expect(image.width!, lessThanOrEqualTo(CompanionTextLimits.maxImageEdge));
+      expect(
+        image.height!,
+        lessThanOrEqualTo(CompanionTextLimits.maxImageEdge),
+      );
+    })
     ..define('an EPUB that declares a fixed layout', (ctx, args) {
       ctx.state[_epubBytesKey] = fixedLayoutEpub();
     })
@@ -230,10 +306,7 @@ void registerTextReaderSteps(StepRegistry registry) {
       'the sample non-DRM MOBI of a novel',
       (ctx, args) => _pending('the sample non-DRM MOBI of a novel'),
     )
-    ..define(
-      'the MOBI is linked',
-      (ctx, args) => _pending('the MOBI is linked'),
-    )
+    ..define('the MOBI is linked', (ctx, args) => _linkMobi(ctx))
     ..define(
       'the text has the same chapters and images in the same model as an EPUB',
       (ctx, args) => _pending(
@@ -261,16 +334,26 @@ void registerTextReaderSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('a MOBI with neither falls back to the TXT heuristics'),
     )
-    ..define(
-      'a MOBI that uses an unsupported compression scheme',
-      (ctx, args) =>
-          _pending('a MOBI that uses an unsupported compression scheme'),
-    )
-    ..define(
-      'linking fails with {string}',
-      (ctx, args) => _pending('linking fails with {string}'),
-    )
-    ..define('nothing is linked', (ctx, args) => _pending('nothing is linked'))
+    ..define('a MOBI that uses an unsupported compression scheme', (ctx, args) {
+      ctx.state[_mobiBytesKey] = sampleMobi(
+        compression: unsupportedMobiCompression,
+      );
+    })
+    ..define('linking fails with {string}', (ctx, args) {
+      final outcome = _mobiLink(ctx).outcome;
+      expect(outcome, isA<CompanionLinkNotStored>(), reason: '$outcome');
+      final ingest = (outcome! as CompanionLinkNotStored).ingest;
+      expect(ingest, isA<TextIngestRefused>(), reason: '$ingest');
+      expect((ingest as TextIngestRefused).message, args[0]! as String);
+    })
+    ..define('nothing is linked', (ctx, args) async {
+      final s = _mobiLink(ctx);
+      expect(await s.world.allTextRows(), isEmpty);
+      expect(await s.world.service.linkOf(s.bookId!), isNull);
+      expect(await s.world.service.unlinkedTexts(), isEmpty);
+      expect(s.world.stagingEmpty, isTrue, reason: 'staging is not empty');
+      expect(s.world.filesBelow(s.world.textsDirectory), isEmpty);
+    })
     ..define(
       'the user read to paragraph 40 of chapter 6 and force-quit the app',
       (ctx, args) => _pending(

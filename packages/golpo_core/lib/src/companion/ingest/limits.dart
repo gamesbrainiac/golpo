@@ -34,6 +34,32 @@ abstract final class CompanionTextLimits {
   /// (design D3: "image decode capped at 40 megapixels with downscaling").
   static const maxImageMegapixels = 40;
 
+  /// Largest edge of a stored chapter image, in pixels; larger images are
+  /// scaled down keeping the aspect ratio, smaller ones are never enlarged
+  /// (task 2.5; design D7 says "downscaled" without a number: not a design
+  /// number).
+  static const maxImageEdge = 1600;
+
+  /// JPEG quality of a stored JPEG chapter image. Not a design number.
+  static const imageJpegQuality = 85;
+
+  /// Largest encoded image file read from an EPUB: 20 MiB. Not a design
+  /// number; it is under [maxArchiveEntryBytes].
+  static const maxImageFileBytes = 20 * 1024 * 1024;
+
+  /// Largest width or height an image header may declare. Not a design
+  /// number: it keeps absurd shapes (1 by 40 million) out even when the
+  /// pixel count is small.
+  static const maxImageDimension = 32768;
+
+  /// Most images stored for one text; later ones are omitted with a
+  /// warning. Not a design number.
+  static const maxImagesPerText = 1000;
+
+  /// Most bytes of stored images for one text: 150 MiB; later images are
+  /// omitted with a warning. Not a design number.
+  static const maxImageTotalBytes = 150 * 1024 * 1024;
+
   /// Wall-clock budget of one parse (design D3: "parse wall-clock 60 s").
   static const parseTimeout = Duration(seconds: 60);
 
@@ -131,6 +157,13 @@ abstract final class CompanionTextLimits {
   /// Longest external link address kept; a longer one becomes plain text.
   /// Not a design number.
   static const maxExternalUrlChars = 2048;
+
+  /// Most blocks of a note body shown in place. Not a design number.
+  static const maxNoteBodyBlocks = 8;
+
+  /// Most characters of a note body shown in place; a longer note is
+  /// followed as a jump instead. Not a design number.
+  static const maxNoteBodyChars = 4000;
 
   /// Most warnings an EPUB package reader reports. Not a design number.
   static const maxEpubWarnings = 50;
@@ -257,6 +290,69 @@ abstract final class CompanionTextLimits {
 
   /// Title of the single chapter when the caller gives no book title.
   static const txtFallbackTitle = 'Text';
+
+  /// MOBI container reader (task 2.7). None of these are design numbers; the
+  /// design (D3) bounds the file at [maxFileBytes] and the parse at
+  /// [parseTimeout], and these bound each step inside. The file is always
+  /// read with random access, one bounded record at a time, never whole.
+  ///
+  /// Largest record 0 (PalmDOC, MOBI and EXTH headers) read: 1 MiB. A real
+  /// record 0 is a few KiB.
+  static const maxMobiHeaderRecordBytes = 1024 * 1024;
+
+  /// Largest compressed text record read: 64 KiB. A real one is at most the
+  /// 4096-byte record size plus its trailing entries.
+  static const maxMobiTextRecordBytes = 64 * 1024;
+
+  /// Hard ceiling of the uncompressed record size the PalmDOC header may
+  /// declare (4096 in every known writer): 32 KiB.
+  static const maxMobiRecordSize = 32 * 1024;
+
+  /// Bytes a decompressed text record may run past the declared record size,
+  /// for writers that let a record end inside a character.
+  static const mobiRecordSlackBytes = 64;
+
+  /// Most decompressed text one book (one MOBI 6 or KF8 part) may hold:
+  /// 64 MiB, about 100 times a long novel.
+  static const maxMobiTextBytes = 64 * 1024 * 1024;
+
+  /// Largest HUFF or CDIC record read: 256 KiB.
+  static const maxMobiHuffRecordBytes = 256 * 1024;
+
+  /// Most HUFF plus CDIC records of a book (real books have a few dozen).
+  static const maxMobiHuffRecords = 256;
+
+  /// Most phrases a HUFF/CDIC dictionary may hold.
+  static const maxMobiHuffPhrases = 1 << 20;
+
+  /// Largest `bits` value of a CDIC record (phrases per record is at most
+  /// `1 << bits`).
+  static const maxMobiCdicBits = 16;
+
+  /// Deepest chain of compressed dictionary phrases followed while decoding.
+  static const maxMobiHuffDepth = 32;
+
+  /// Most codes decoded (dictionary recursion included) for one text record.
+  static const maxMobiHuffCodesPerRecord = 1 << 20;
+
+  /// Most codes decoded for one whole book.
+  static const maxMobiHuffCodesPerBook = 1 << 26;
+
+  /// Most bytes of decoded dictionary phrases kept for reuse; past it a
+  /// phrase is decoded again each time (still within the code budgets).
+  static const maxMobiHuffCacheBytes = 16 * 1024 * 1024;
+
+  /// Most EXTH records read from one header.
+  static const maxMobiExthRecords = 1024;
+
+  /// Longest metadata string kept from the EXTH or full name, in bytes.
+  static const maxMobiMetadataBytes = 64 * 1024;
+
+  /// Largest image (or other resource) record returned: 16 MiB.
+  static const maxMobiResourceBytes = 16 * 1024 * 1024;
+
+  /// Most warnings the MOBI reader reports.
+  static const maxMobiWarnings = 50;
 
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep

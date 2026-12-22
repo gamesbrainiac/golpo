@@ -23,6 +23,7 @@ import '../support/import_test_file_systems.dart';
 import '../support/linking_file_system.dart';
 import '../support/range_engine_rig.dart';
 import '../support/secure_transfer_fakes.dart';
+import 'downloads_handoff_world.dart';
 import 'library_storage_steps.dart' show deviceOfflineKey;
 import 'registry.dart';
 
@@ -334,6 +335,117 @@ Future<void> _expectRestartedFromZero(ScenarioContext ctx) async {
   await _expectWholeFile(s, s.size);
 }
 
+// ------------------------------------------- restart and reconcile (3.13)
+
+const _restartTitle = 'Dracula';
+
+String _partOf(String entryId) =>
+    DownloadPaths('/downloads').partFile(entryId, 0);
+const _partBytesKey = 'downloads.restart.part-bytes';
+
+/// The app starts (again): after a death, a new manager over the same rows
+/// and files; then reconcile, sweep and schedule, in that order. Shared by
+/// "the app starts" and "the app launches again".
+Future<void> relaunchDownloads(ScenarioContext ctx) async {
+  await _rig(ctx).launch();
+}
+
+/// One title ([sizeBytes], one file) enqueued on a rig with files, its
+/// progress flushed at half of [partBytes], then the process dies with
+/// [partBytes] in the part file (none when 0). The plugin gives the same
+/// descriptor again after the restart.
+Future<DownloadManagerRig> _diedMidFile(
+  ScenarioContext ctx, {
+  required int sizeBytes,
+  int partBytes = 0,
+  bool encrypted = false,
+}) async {
+  final rig = await _storageRig(ctx, files: true);
+  final descriptor = DownloadManagerRig.descriptor(
+    slug: _restartTitle,
+    sizes: [sizeBytes],
+    encrypted: encrypted,
+  );
+  await rig.enqueue(_restartTitle, descriptor: descriptor);
+  final id = rig.idOf(_restartTitle);
+  rig.pluginDescriptors[id] = descriptor;
+  final transfer = rig.transferOf(_restartTitle, 0);
+  rig.clock.advance(DownloadLimits.progressFlushInterval);
+  rig.engine.progress(transfer, partBytes ~/ 2);
+  await rig.settle();
+  if (partBytes > 0) {
+    _world(ctx).memory!.addGeneratedFile(_partOf(id), partBytes);
+    rig.engine.progress(transfer, partBytes);
+    await rig.settle();
+  }
+  ctx[_partBytesKey] = partBytes;
+  await rig.kill();
+  return rig;
+}
+
+/// Three titles: "Active" transferring with a part file, "Paused" paused
+/// with one, "Queued" behind them; the device reboots onto cellular with
+/// the Wi-Fi-only default on, and "Paused" had a one-off cellular override.
+Future<void> _rebootWithPausedAndActive(ScenarioContext ctx) async {
+  final rig = await _storageRig(ctx, files: true);
+  final memory = _world(ctx).memory!;
+  for (final title in ['Active', 'Paused', 'Queued']) {
+    final descriptor = DownloadManagerRig.descriptor(slug: title);
+    await rig.enqueue(title, descriptor: descriptor);
+    rig.pluginDescriptors[rig.idOf(title)] = descriptor;
+  }
+  expect(await rig.titlesIn(DownloadEntryState.active), ['Active', 'Paused']);
+  memory
+    ..addGeneratedFile(_partOf(rig.idOf('Active')), 300)
+    ..addGeneratedFile(_partOf(rig.idOf('Paused')), 200);
+  expect(await rig.pause('Paused'), isTrue);
+  await rig.store.update(
+    rig.idOf('Paused'),
+    entry: const DownloadEntryPatch(cellularOnce: true),
+  );
+  await rig.kill();
+  rig.connectivity.kind = NetworkKind.cellular;
+}
+
+Future<void> _expectResumeWhenAllowed(ScenarioContext ctx) async {
+  final rig = _rig(ctx);
+  // On cellular with Wi-Fi only on: back in line, waiting, nothing started.
+  expect(rig.lastLaunch!.reconciled.requeued, contains(rig.idOf('Active')));
+  expect(await rig.titlesIn(DownloadEntryState.waiting), ['Active', 'Queued']);
+  expect(rig.engine.started, isEmpty);
+  expect((await rig.entryOf('Paused')).cellularOnce, isFalse);
+  rig.connectivity.kind = NetworkKind.wifi;
+  await rig.settle();
+  expect(rig.startOrder, ['Active', 'Queued']);
+  expect(rig.engine.started.first.offset, 300, reason: 'from the part file');
+  expect(await rig.titlesIn(DownloadEntryState.active), ['Active', 'Queued']);
+}
+
+Future<void> _expectNativeFinishOnce(ScenarioContext ctx) async {
+  final rig = _rig(ctx);
+  final finisher = rig.finisher as StubFileFinisher;
+  final id = rig.idOf(_restartTitle);
+  expect(rig.lastLaunch!.reconciled.adopted, ['$id/0']);
+  expect(rig.recovery.acknowledged, ['$id/0']);
+  expect(rig.engine.started, isEmpty, reason: 'nothing downloaded again');
+  expect(finisher.verified, ['$id/0']);
+  expect(finisher.decrypted, ['$id/0']);
+  final record = (await rig.store.find(id))!;
+  expect(record.files.single.state, DownloadFileState.complete);
+  expect(record.entry.state, DownloadEntryState.finished);
+  expect(rig.audiobooks.requests, hasLength(1));
+  // The engine reports it once more, and the app starts again: nothing.
+  rig.recovery.reports.add(RecoveredFinished(id, 0, bytes: 1000));
+  final before = await rig.snapshot();
+  await rig.kill();
+  await rig.launch();
+  expect(finisher.verified, ['$id/0']);
+  expect(finisher.decrypted, ['$id/0']);
+  expect(rig.audiobooks.requests, hasLength(1));
+  expect(rig.engine.started, isEmpty);
+  expect(await rig.snapshot(), before);
+}
+
 // ---------------------------------------- transfer network security (3.7)
 
 const _securityKey = 'downloads.security';
@@ -419,6 +531,7 @@ const _attentionReasons = {
   'Could not unlock this file': 'decrypt-failed',
   'The store changed this download': 'descriptor-changed',
   'Not available on this account': 'not-entitled',
+  'Could not add to library': DownloadManager.handoffFailed,
 };
 
 // ------------------------------------------- descriptor refresh scenarios
@@ -702,7 +815,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'Retry calls the import entry point again',
-      (ctx, args) => _pending('Retry calls the import entry point again'),
+      (ctx, args) => retryCallsImportAgain(ctx),
     )
     ..define('Wi-Fi drops', (ctx, args) async {
       final rig = _rig(ctx);
@@ -723,7 +836,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'a book was handed off from the plugin {string}',
-      (ctx, args) => _pending('a book was handed off from the plugin {string}'),
+      (ctx, args) => handedOffFromPlugin(ctx, args[0]! as String),
     )
     ..define('a confirmation names {string}', (ctx, args) async {
       await pumpEventQueue();
@@ -826,10 +939,7 @@ void registerDownloadsSteps(StepRegistry registry) {
       final s = await _decryptRig(ctx);
       await s.add('Plain', fixturePlaintext);
     })
-    ..define(
-      'a descriptor without chapters',
-      (ctx, args) => _pending('a descriptor without chapters'),
-    )
+    ..define('a descriptor without chapters', (ctx, args) => handoffWorld(ctx))
     ..define(
       'a download at {int} percent and no other live activity',
       (ctx, args) =>
@@ -893,13 +1003,10 @@ void registerDownloadsSteps(StepRegistry registry) {
       ]);
       ctx[_controlsKey] = _Controls('Dracula');
     })
-    ..define(
-      'a fake import service',
-      (ctx, args) => _pending('a fake import service'),
-    )
+    ..define('a fake import service', (ctx, args) => fakeImportService(ctx))
     ..define(
       'a fake import service that rejects the import',
-      (ctx, args) => _pending('a fake import service that rejects the import'),
+      (ctx, args) => fakeImportService(ctx, rejects: true),
     )
     ..define('a file URL redirects to a domain the plugin did not declare', (
       ctx,
@@ -979,7 +1086,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'a position is saved while downloading',
-      (ctx, args) => _pending('a position is saved while downloading'),
+      (ctx, args) => positionSavedWhileDownloading(ctx),
     )
     ..define(
       'a progress ring with {string} on the trailing side',
@@ -1020,7 +1127,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'a search for the same title shows {string}',
-      (ctx, args) => _pending('a search for the same title shows {string}'),
+      (ctx, args) => expectSearchShowsInLibrary(ctx),
     )
     ..define('a title with {int} files is enqueued and started', (
       ctx,
@@ -1054,13 +1161,11 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'active entries resume when allowed',
-      (ctx, args) => _pending('active entries resume when allowed'),
+      (ctx, args) => _expectResumeWhenAllowed(ctx),
     )
     ..define(
       'addCompletedDownload is called once with the files in order, chapter titles and the source recorded',
-      (ctx, args) => _pending(
-        'addCompletedDownload is called once with the files in order, chapter titles and the source recorded',
-      ),
+      (ctx, args) => expectCalledOnceWithSource(ctx),
     )
     ..define('an active title finishes', (ctx, args) async {
       final rig = _rig(ctx);
@@ -1092,10 +1197,7 @@ void registerDownloadsSteps(StepRegistry registry) {
         [InternetAddress('10.0.0.7')],
       ]);
     })
-    ..define(
-      'an audiobook is enqueued',
-      (ctx, args) => _pending('an audiobook is enqueued'),
-    )
+    ..define('an audiobook is enqueued', (ctx, args) => audiobookEnqueued(ctx))
     ..define('an entry paused for storage', (ctx, args) async {
       final rig = await _withProbe(ctx);
       await rig.enqueue(
@@ -1271,7 +1373,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'hand-off is re-run once',
-      (ctx, args) => _pending('hand-off is re-run once'),
+      (ctx, args) => expectHandoffRerunOnce(ctx),
     )
     ..define(
       'iOS and a download started in the app',
@@ -1338,7 +1440,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'its source shows the plugin name {string}',
-      (ctx, args) => _pending('its source shows the plugin name {string}'),
+      (ctx, args) => expectSourceName(ctx, args[0]! as String),
     )
     ..define('no connection is made to the private address', (ctx, args) {
       final s = _security(ctx);
@@ -1415,10 +1517,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       'only the lock screen presentation is used',
       (ctx, args) => _pending('only the lock screen presentation is used'),
     )
-    ..define(
-      'paused entries stay paused',
-      (ctx, args) => _pending('paused entries stay paused'),
-    )
+    ..define('paused entries stay paused', (ctx, args) async {
+      final rig = _rig(ctx);
+      expect(await rig.titlesIn(DownloadEntryState.paused), ['Paused']);
+      expect(
+        rig.engine.started.map((r) => r.entryId),
+        isNot(contains(rig.idOf('Paused'))),
+      );
+    })
     ..define(
       'playback continues at the same position from the library copy',
       (ctx, args) => _pending(
@@ -1468,36 +1574,38 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the app restarts between the last file finishing and hand-off confirmation',
-      (ctx, args) => _pending(
-        'the app restarts between the last file finishing and hand-off confirmation',
-      ),
+      (ctx, args) => restartBeforeConfirmation(ctx),
     )
-    ..define('the app starts', (ctx, args) async {
-      await _rig(ctx).manager.sweepOrphans();
-    })
+    ..define('the app starts', (ctx, args) => relaunchDownloads(ctx))
     ..define(
       'the audiobook is played from its first file',
-      (ctx, args) => _pending('the audiobook is played from its first file'),
+      (ctx, args) => playedFromFirstFile(ctx),
     )
     ..define(
       'the book appears in the library',
-      (ctx, args) => _pending('the book appears in the library'),
+      (ctx, args) => expectBookInLibrary(ctx),
     )
     ..define(
       'the book is handed off with files only',
-      (ctx, args) => _pending('the book is handed off with files only'),
+      (ctx, args) => expectFilesOnly(ctx),
     )
     ..define('the connection drops after {int} MB', (ctx, args) {
       _range(ctx).params
         ..['dropAfter'] = (args[0]! as int) * mib
         ..['times'] = 1;
     })
-    ..define(
-      'the database says a file is partial but its part file is gone',
-      (ctx, args) => _pending(
-        'the database says a file is partial but its part file is gone',
-      ),
-    )
+    ..define('the database says a file is partial but its part file is gone', (
+      ctx,
+      args,
+    ) async {
+      final rig = await _diedMidFile(ctx, sizeBytes: 10 * _bytesPerMb);
+      final id = rig.idOf(_restartTitle);
+      await rig.store.update(
+        id,
+        files: const [DownloadFilePatch(0, bytesDone: 4 * _bytesPerMb)],
+      );
+      expect(_world(ctx).memory!.lengthOf(_partOf(id)), isNull);
+    })
     ..define('the descriptor carries the header {string}', (ctx, args) {
       final name = args[0]! as String;
       _security(ctx).headers[name] = _SecurityScenario.secretFor(name);
@@ -1534,8 +1642,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'the device reboots with paused and active entries',
-      (ctx, args) =>
-          _pending('the device reboots with paused and active entries'),
+      (ctx, args) => _rebootWithPausedAndActive(ctx),
     )
     ..define(
       'the download completes during playback',
@@ -1567,7 +1674,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the download is handed off to the library',
-      (ctx, args) => _pending('the download is handed off to the library'),
+      (ctx, args) => downloadHandedOff(ctx),
     )
     ..define('the download of {string} is at {int} percent', (ctx, args) async {
       final percent = args[1]! as int;
@@ -1602,10 +1709,16 @@ void registerDownloadsSteps(StepRegistry registry) {
         expect(rig.engine.started.single.ordinal, 0);
       },
     )
-    ..define(
-      'the entry does not fail',
-      (ctx, args) => _pending('the entry does not fail'),
-    )
+    ..define('the entry does not fail', (ctx, args) async {
+      final rig = _rig(ctx);
+      final record = (await rig.store.find(rig.idOf(_restartTitle)))!;
+      expect(record.entry.state, DownloadEntryState.active);
+      expect(record.entry.stateReason, isNull);
+      final file = record.files.single;
+      expect(file.state, DownloadFileState.transferring);
+      expect(file.errorCode, isNull);
+      expect(file.attempts, 1, reason: 'a restart is not an attempt');
+    })
     ..define('the entry does not retry on its own', (ctx, args) async {
       final rig = _rig(ctx);
       final calls = rig.refreshSource.calls.length;
@@ -1637,10 +1750,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     ..define('the entry is still removed', (ctx, args) async {
       expect(await _rig(ctx).store.find(_world(ctx).entryId!), isNull);
     })
-    ..define(
-      'the entry moves to Finished',
-      (ctx, args) => _pending('the entry moves to Finished'),
-    )
+    ..define('the entry moves to Finished', (ctx, args) => expectFinished(ctx))
     ..define('the entry moves to {string} with the action {string}', (
       ctx,
       args,
@@ -1841,17 +1951,13 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'the file is verified, decrypted and recorded exactly once',
-      (ctx, args) =>
-          _pending('the file is verified, decrypted and recorded exactly once'),
+      (ctx, args) => _expectNativeFinishOnce(ctx),
     )
     ..define(
       'the file restarts from zero',
       (ctx, args) => _expectRestartedFromZero(ctx),
     )
-    ..define(
-      'the files are kept',
-      (ctx, args) => _pending('the files are kept'),
-    )
+    ..define('the files are kept', (ctx, args) => expectFilesKept(ctx))
     ..define('the global setting is Wi-Fi only', (ctx, args) async {
       await _rig(ctx).networkSettings.setWifiOnly(true);
     })
@@ -1891,21 +1997,17 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'the last file of a book is verified',
-      (ctx, args) => _pending('the last file of a book is verified'),
+      (ctx, args) => lastFileVerified(ctx),
     )
     ..define(
       'the library book has the book id assigned at enqueue',
-      (ctx, args) =>
-          _pending('the library book has the book id assigned at enqueue'),
+      (ctx, args) => expectBookIdFromEnqueue(ctx),
     )
     ..define(
       'the library derives chapters itself',
-      (ctx, args) => _pending('the library derives chapters itself'),
+      (ctx, args) => expectFilesOnly(ctx),
     )
-    ..define(
-      'the library holds one copy',
-      (ctx, args) => _pending('the library holds one copy'),
-    )
+    ..define('the library holds one copy', (ctx, args) => expectOneCopy(ctx))
     ..define(
       'the library receives plain audio that matches the fixture plaintext',
       (ctx, args) {
@@ -1933,10 +2035,13 @@ void registerDownloadsSteps(StepRegistry registry) {
         'the lock screen shows the title, a progress bar, percent and {string}',
       ),
     )
-    ..define(
-      'the manager reconciles the part file length',
-      (ctx, args) => _pending('the manager reconciles the part file length'),
-    )
+    ..define('the manager reconciles the part file length', (ctx, args) async {
+      final rig = _rig(ctx);
+      final id = rig.idOf(_restartTitle);
+      expect(rig.lastLaunch!.reconciled.resumed, ['$id/0']);
+      final file = (await rig.store.files(id)).single;
+      expect(file.bytesDone, ctx[_partBytesKey]);
+    })
     ..define('the manager refreshes once and retries', (ctx, args) {
       final rig = _rig(ctx);
       expect(rig.refreshSource.calls, hasLength(1));
@@ -2039,10 +2144,20 @@ void registerDownloadsSteps(StepRegistry registry) {
       ctx.state[_netPluginKey] = name;
       await _rig(ctx).networkSettings.setMode(name, mode);
     })
-    ..define(
-      'the process dies at {int} MB of a file',
-      (ctx, args) => _pending('the process dies at {int} MB of a file'),
-    )
+    ..define('the process dies at {int} MB of a file', (ctx, args) async {
+      final mb = args[0]! as int;
+      final rig = await _diedMidFile(
+        ctx,
+        sizeBytes: (mb + 40) * _bytesPerMb,
+        partBytes: mb * _bytesPerMb,
+      );
+      final stored = (await rig.store.files(rig.idOf(_restartTitle))).single;
+      expect(
+        stored.bytesDone,
+        lessThan(mb * _bytesPerMb),
+        reason: 'flushed earlier',
+      );
+    })
     ..define('the queue is full', (ctx, args) async {
       final rig = _rig(ctx);
       await _fillSlots(rig);
@@ -2079,7 +2194,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the saved position is kept',
-      (ctx, args) => _pending('the saved position is kept'),
+      (ctx, args) => expectPositionKept(ctx),
     )
     ..define('the server answers with status {int} and the whole body', (
       ctx,
@@ -2100,9 +2215,16 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'the system finished a file transfer while the app process was not running',
-      (ctx, args) => _pending(
-        'the system finished a file transfer while the app process was not running',
-      ),
+      (ctx, args) async {
+        final rig = await _diedMidFile(
+          ctx,
+          sizeBytes: 1000,
+          partBytes: 1000,
+          encrypted: true,
+        );
+        final id = rig.idOf(_restartTitle);
+        rig.recovery.reports.add(RecoveredFinished(id, 0, bytes: 1000));
+      },
     )
     ..define(
       'the title {string} is enqueued again',
@@ -2139,10 +2261,16 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(last.offset, 40 * _bytesPerMb);
       expect(last.url.path, '/Dracula-fresh/0.mp3');
     })
-    ..define(
-      'the transfer continues from there',
-      (ctx, args) => _pending('the transfer continues from there'),
-    )
+    ..define('the transfer continues from there', (ctx, args) async {
+      final rig = _rig(ctx);
+      final request = rig.engine.started.single;
+      expect(request.entryId, rig.idOf(_restartTitle));
+      expect(request.offset, ctx[_partBytesKey]);
+      expect(rig.engine.running, {request.id});
+      final file = (await rig.store.files(request.entryId)).single;
+      expect(file.state, DownloadFileState.transferring);
+      expect(file.attempts, 1, reason: 'a restart is not an attempt');
+    })
     ..define(
       'the transfer follows the redirect',
       (ctx, args) => _security(ctx).run(),

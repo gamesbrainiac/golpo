@@ -29,6 +29,36 @@ class DownloadsScreen extends ConsumerStatefulWidget {
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   final _announcements = DownloadAnnouncementPolicy();
 
+  /// One focus target per section heading, so focus has somewhere to go when
+  /// a fix takes a row out of its section.
+  final _headingFocus = {
+    for (final h in DownloadsText.sectionHeadings)
+      h: FocusNode(skipTraversal: true),
+  };
+
+  @override
+  void dispose() {
+    for (final n in _headingFocus.values) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
+  /// After a row left Needs attention: focus its heading, or the first
+  /// heading still on screen.
+  void _focusAfterRowGone() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final h in DownloadsText.sectionHeadings) {
+        final node = _headingFocus[h]!;
+        if (node.context != null) {
+          node.requestFocus();
+          return;
+        }
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     // Polite announcements, once per change (see DownloadAnnouncementPolicy).
@@ -57,7 +87,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   actionLabel: DownloadsText.emptyAction,
                   onAction: () => context.go(AppRoutes.search),
                 )
-              : _Sections(rows: rows, controller: controller),
+              : _Sections(
+                  rows: rows,
+                  controller: controller,
+                  headingFocus: _headingFocus,
+                  onRowGone: _focusAfterRowGone,
+                ),
         ),
       ],
     );
@@ -65,10 +100,17 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 }
 
 class _Sections extends StatelessWidget {
-  const _Sections({required this.rows, required this.controller});
+  const _Sections({
+    required this.rows,
+    required this.controller,
+    required this.headingFocus,
+    required this.onRowGone,
+  });
 
   final List<DownloadListRow> rows;
   final DownloadsController controller;
+  final Map<String, FocusNode> headingFocus;
+  final VoidCallback onRowGone;
 
   static List<DownloadListRow> _in(
     List<DownloadListRow> rows,
@@ -108,11 +150,15 @@ class _Sections extends StatelessWidget {
             Padding(
               key: downloadSectionKey(heading),
               padding: const EdgeInsets.only(top: 16, bottom: 4),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  heading,
-                  style: Theme.of(context).textTheme.titleMedium,
+              child: Focus(
+                focusNode: headingFocus[heading],
+                includeSemantics: false,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    heading,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
               ),
             ),
@@ -121,6 +167,7 @@ class _Sections extends StatelessWidget {
                 key: ValueKey('tile:${r.item.id}'),
                 row: r,
                 controller: controller,
+                onRowGone: onRowGone,
               ),
           ],
       ],

@@ -27,6 +27,10 @@ abstract final class DownloadsPolicy {
   /// row keeps (the rest is cut with an ellipsis, as plain text).
   static const maxTextChars = 200;
 
+  /// Most characters of a plugin-supplied message a needs-attention row
+  /// shows (spec "Needs attention fixes"; the rest is cut with an ellipsis).
+  static const maxPluginMessageChars = 200;
+
   /// Bytes in a megabyte as the row shows sizes (decimal, as stores quote).
   static const bytesPerMegabyte = 1000000;
 }

@@ -16,6 +16,14 @@ abstract final class DownloadsText {
   static const attentionHeading = 'Needs attention';
   static const finishedHeading = 'Finished';
 
+  /// The headings in screen order.
+  static const sectionHeadings = [
+    activeHeading,
+    waitingHeading,
+    attentionHeading,
+    finishedHeading,
+  ];
+
   // Empty state.
   static const emptyTitle = 'No downloads yet';
   static const emptyMessage =
@@ -38,6 +46,33 @@ abstract final class DownloadsText {
   static const downloadNowOnCellular = 'Download now on cellular';
   static const openInLibrary = 'Open in library';
   static const removeFromList = 'Remove from list';
+
+  // Fix actions of a needs-attention row.
+  static const signIn = 'Sign in';
+  static const remove = 'Remove';
+
+  /// "Sign in to continue Dracula".
+  static String signInLabel(String title) => 'Sign in to continue $title';
+
+  /// "Manage storage for Dracula".
+  static String manageStorageLabel(String title) => 'Manage storage for $title';
+
+  // Remove confirmation.
+  static const keepEntry = 'Keep';
+  static String removeTitle(String title) => 'Remove $title?';
+  static const removeBody =
+      'It will be taken off the list and the part already downloaded will '
+      'be deleted.';
+
+  /// "Dracula removed".
+  static String removed(String title) => '$title removed';
+
+  /// What a sign-in did, spoken once: "3 downloads resumed".
+  static String resumedAfterSignIn(int n) => switch (n) {
+    0 => 'Signed in. No downloads were waiting.',
+    1 => '1 download resumed',
+    _ => '$n downloads resumed',
+  };
 
   // Cancel confirmation.
   static const keepDownloading = 'Keep downloading';
@@ -81,6 +116,13 @@ abstract final class DownloadsText {
         'The source changed this book while it was '
         'downloading.',
     'handoff-failed': 'The book could not be added to your library.',
+    'verify-stopped': 'The check of the file was interrupted. Try again.',
+    'decrypt-stopped': 'Unlocking the file was interrupted. Try again.',
+    'refresh-failed': 'The download link could not be renewed. Try again.',
+    'refresh-limit': 'The download link could not be renewed. Try again.',
+    'invalid-descriptor':
+        'The source changed this book while it was '
+        'downloading.',
     'auth-required': 'Sign in to the source to continue.',
     'not-entitled': 'You no longer have access to this title.',
   };
@@ -89,7 +131,39 @@ abstract final class DownloadsText {
   /// know (or none) get the generic sentence, never the raw code.
   static String attention(DownloadItem item) {
     final code = item.entry.stateReason ?? item.errorCode;
-    return _attention[code] ?? _genericAttention;
+    final known =
+        _attention[code] ??
+        (code != null && code.startsWith(_mismatchPrefix)
+            ? _attention['verify-failed']
+            : null);
+    return known ?? _genericAttention;
+  }
+
+  /// A hash mismatch carries its discard count: `verify-mismatch:2`.
+  static const _mismatchPrefix = 'verify-mismatch:';
+
+  /// Control characters, bidi marks and overrides, and bidi isolates.
+  static final _unsafe = RegExp(
+    r'[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F'
+    r'\u202A-\u202E\u2066-\u2069]',
+  );
+
+  /// [text] as one plain line: line breaks and tabs become spaces, other
+  /// control characters and bidi overrides are removed.
+  static String plain(String text) =>
+      text.replaceAll(RegExp(r'\s+'), ' ').replaceAll(_unsafe, '').trim();
+
+  /// "LibriVox says: ..." for a plugin-supplied failure [message], or null
+  /// when nothing is left of it. The message is untrusted: it is cleaned of
+  /// control and bidi characters, cut to
+  /// [DownloadsPolicy.maxPluginMessageChars] and attributed to [pluginName];
+  /// callers show it in a plain `Text`, never as markup or a link.
+  static String? pluginMessage(String pluginName, String? message) {
+    if (message == null) return null;
+    final cleaned = plain(message);
+    if (cleaned.isEmpty) return null;
+    final name = clip(plain(pluginName));
+    return '$name says: ${_cut(cleaned, DownloadsPolicy.maxPluginMessageChars)}';
   }
 
   static const _genericAttention =
@@ -148,9 +222,11 @@ abstract final class DownloadsText {
 
   /// [text] cut to [DownloadsPolicy.maxTextChars] characters with an
   /// ellipsis (by code point, so no character is split).
-  static String clip(String text) {
+  static String clip(String text) => _cut(text, DownloadsPolicy.maxTextChars);
+
+  static String _cut(String text, int limit) {
     final runes = text.runes;
-    if (runes.length <= DownloadsPolicy.maxTextChars) return text;
-    return '${String.fromCharCodes(runes.take(DownloadsPolicy.maxTextChars - 1)).trimRight()}…';
+    if (runes.length <= limit) return text;
+    return '${String.fromCharCodes(runes.take(limit - 1)).trimRight()}…';
   }
 }

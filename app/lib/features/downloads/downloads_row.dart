@@ -1,30 +1,19 @@
 import 'dart:async';
 
+import 'package:golpo/features/downloads/download_control.dart';
+import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_providers.dart';
+import 'package:golpo/features/downloads/downloads_row_keys.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Key of a row; the value is the entry id.
-ValueKey<String> downloadRowKey(String entryId) =>
-    ValueKey('download-row:$entryId');
-
-/// Key of a row's progress bar.
-ValueKey<String> downloadProgressKey(String entryId) =>
-    ValueKey('download-progress:$entryId');
-
-/// Key of a row's control; [action] is `pause`, `resume`, `cancel`, `retry`,
-/// `cellular`, `open` or `clear`.
-ValueKey<String> downloadControlKey(String entryId, String action) =>
-    ValueKey('download-$action:$entryId');
+export 'package:golpo/features/downloads/downloads_row_keys.dart';
 
 /// Cover side of a row, in logical pixels.
 const double downloadRowCoverSize = 48;
-
-/// Smallest tap target, in logical pixels (project rule).
-const double _target = 44;
 
 /// One download: cover placeholder, title and source, the state in words,
 /// progress with bytes and time left for active rows, and the controls the
@@ -38,11 +27,16 @@ class DownloadRowTile extends StatelessWidget {
   const DownloadRowTile({
     required this.row,
     required this.controller,
+    this.onRowGone,
     super.key,
   });
 
   final DownloadListRow row;
   final DownloadsController controller;
+
+  /// Called after a fix that takes rows out of Needs attention, so the
+  /// screen can move focus somewhere sensible.
+  final VoidCallback? onRowGone;
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +84,12 @@ class DownloadRowTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                _Controls(row: row, title: title, controller: controller),
+                _Controls(
+                  row: row,
+                  title: title,
+                  controller: controller,
+                  onRowGone: onRowGone,
+                ),
               ],
             ),
           ),
@@ -124,9 +123,16 @@ class _Info {
 
   String get label => '$title, ${stateWord.toLowerCase()}';
 
+  String? get _shortfall => item.shortfall?.message;
+
+  String? get _message => DownloadsText.pluginMessage(
+    item.sourceName ?? item.entry.pluginId,
+    item.pluginMessage,
+  );
+
   String? get value {
     if (state == DownloadEntryState.needsAttention) {
-      return DownloadsText.attention(item);
+      return [DownloadsText.attention(item), ?_shortfall, ?_message].join('. ');
     }
     if (!_showsProgress) return null;
     final parts = ['${item.percent} percent'];
@@ -160,6 +166,19 @@ class _Info {
       ),
       if (state == DownloadEntryState.needsAttention)
         Text(DownloadsText.attention(item), style: small),
+      if (state == DownloadEntryState.needsAttention && _shortfall != null)
+        Text(_shortfall!, style: small),
+      if (state == DownloadEntryState.needsAttention && _message != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          // Plain text only, after the app's own sentence; never markup.
+          child: Text(
+            _message!,
+            maxLines: 8,
+            overflow: TextOverflow.ellipsis,
+            style: small,
+          ),
+        ),
       if (_showsProgress) ...[
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -198,19 +217,29 @@ class _Controls extends StatelessWidget {
     required this.row,
     required this.title,
     required this.controller,
+    this.onRowGone,
   });
 
   final DownloadListRow row;
   final String title;
   final DownloadsController controller;
+  final VoidCallback? onRowGone;
 
   @override
   Widget build(BuildContext context) {
     final item = row.item;
     final entry = item.entry;
     final id = entry.id;
+    if (entry.state == DownloadEntryState.needsAttention) {
+      return AttentionControls(
+        item: item,
+        title: title,
+        controller: controller,
+        onRowGone: onRowGone,
+      );
+    }
     Widget control(String action, String text, Future<void> Function() run) =>
-        _Control(
+        DownloadControl(
           key: downloadControlKey(id, action),
           text: text,
           label: DownloadsText.label(text, title),
@@ -240,10 +269,7 @@ class _Controls extends StatelessWidget {
           ),
         cancel(),
       ],
-      DownloadEntryState.needsAttention => [
-        control('retry', DownloadsText.retry, () => controller.retry(id)),
-        cancel(),
-      ],
+      DownloadEntryState.needsAttention => const <Widget>[],
       DownloadEntryState.finished => [
         if (entry.kind == DownloadKind.audiobook)
           control(
@@ -262,51 +288,6 @@ class _Controls extends StatelessWidget {
   }
 }
 
-/// One text button of at least 44 by 44 points, spoken as "Pause Dracula".
-class _Control extends StatefulWidget {
-  const _Control({
-    required this.text,
-    required this.label,
-    required this.onPressed,
-    super.key,
-  });
-
-  final String text;
-  final String label;
-  final Future<void> Function() onPressed;
-
-  @override
-  State<_Control> createState() => _ControlState();
-}
-
-class _ControlState extends State<_Control> {
-  bool _busy = false;
-
-  Future<void> _tap() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await widget.onPressed();
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    enabled: !_busy,
-    label: widget.label,
-    excludeSemantics: true,
-    onTap: _busy ? null : () => unawaited(_tap()),
-    child: TextButton(
-      onPressed: _busy ? null : () => unawaited(_tap()),
-      style: TextButton.styleFrom(minimumSize: const Size(_target, _target)),
-      child: Text(widget.text),
-    ),
-  );
-}
-
 /// Asks before a cancel deletes anything. Keeping the download is the
 /// default: it has the focus, and dismissing the dialog keeps it too.
 Future<bool> _confirmCancel(BuildContext context, String title) async {
@@ -320,14 +301,14 @@ Future<bool> _confirmCancel(BuildContext context, String title) async {
           autofocus: true,
           onPressed: () => Navigator.of(context).pop(false),
           style: TextButton.styleFrom(
-            minimumSize: const Size(_target, _target),
+            minimumSize: const Size(downloadTarget, downloadTarget),
           ),
           child: const Text(DownloadsText.keepDownloading),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(true),
           style: TextButton.styleFrom(
-            minimumSize: const Size(_target, _target),
+            minimumSize: const Size(downloadTarget, downloadTarget),
           ),
           child: const Text(DownloadsText.cancelDownload),
         ),
