@@ -1,0 +1,12 @@
+{
+  "title": "Flat Book",
+  "source": "singleChapter",
+  "chapters": [
+    {
+      "id": "c1",
+      "title": "Flat Book",
+      "blocks": 6,
+      "first": "Paragraph 1 tells of the harbour, the bo"
+    }
+  ]
+}

@@ -149,6 +149,19 @@ XhtmlConversion convertXhtml(String source, XhtmlDocumentContext context) {
   return _Converter(context, warnings).run(root, repairs);
 }
 
+/// Converts a document tree that is already built: the MOBI 6 reader (task
+/// 2.8) builds one from its tolerant markup tokenizer, so the same
+/// allowlist decides what the model can carry. Never throws for content.
+XhtmlConversion convertXhtmlTree(
+  XmlElement root,
+  XhtmlDocumentContext context, {
+  int repairs = 0,
+}) => _Converter(context, <String>[]).run(root, repairs);
+
+/// [block] with [anchors] as its anchor ids (everything else unchanged).
+TextBlock textBlockWithAnchors(TextBlock block, List<String> anchors) =>
+    _withAnchors(block, anchors);
+
 /// Elements whose whole subtree produces nothing.
 const _dropped = {
   'applet',

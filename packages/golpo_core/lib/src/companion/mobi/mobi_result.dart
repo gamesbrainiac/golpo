@@ -30,6 +30,10 @@ enum MobiProblem {
   /// A text encoding other than Windows-1252 (1252) or UTF-8 (65001).
   unsupportedEncoding(TextRefusal.mobiUnsupported),
 
+  /// A MOBI variant the converters do not read yet: a KF8-only file (KF8
+  /// conversion is task 2.24; a combined file converts its MOBI 6 part).
+  unsupportedVariant(TextRefusal.mobiUnsupported),
+
   /// A record, the text or a dictionary over a reader limit.
   overLimit(TextRefusal.archiveLimits),
 

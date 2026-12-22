@@ -170,12 +170,15 @@ String _limitTitle(String s, String fallback) {
 
 // --------------------------------------------------------------- paragraphs
 
-final class _Para {
+final class _Para implements TxtParagraph {
   _Para(this.lines, this.blankBefore);
 
   /// Right-trimmed original lines (indent kept) of the paragraph.
+  @override
   final List<String> lines;
+  @override
   final int blankBefore;
+  @override
   int words = 0;
 }
 
@@ -285,122 +288,8 @@ List<List<String>> _reflow(List<_Para> paras) {
 
 // ----------------------------------------------------------------- headings
 
-final class _Heading {
-  _Heading(this.paragraph, this.title, this.subHeadings) : text = title;
-  final int paragraph;
-  String title;
-
-  /// The heading line itself (the title also holds merged sub headings).
-  final String text;
-  final List<_Heading> subHeadings;
-}
-
-List<_Heading> _detectHeadings(List<_Para> paras, Set<int> tocParagraphs) {
-  final cands = <TxtHeadingCandidate>[];
-  for (var i = 0; i < paras.length; i++) {
-    final p = paras[i];
-    if (p.lines.length > 2) continue;
-    final line = _clean(p.lines[0]);
-    String? sub;
-    if (p.lines.length == 2) {
-      sub = _clean(p.lines[1]);
-      if (sub.length > 60 || sub.endsWith(',') || sub.endsWith(';')) continue;
-    }
-    final c = scoreHeading(
-      paragraph: i,
-      line: line,
-      subtitle: sub,
-      blankBefore: p.blankBefore,
-      nextWords: i + 1 < paras.length ? paras[i + 1].words : 0,
-    );
-    // A two-line paragraph is only a heading when the second line was used as
-    // a subtitle (a bare keyword or numeral); otherwise it is prose.
-    if (c != null && (sub == null || c.title.length > line.length)) {
-      cands.add(c);
-    }
-  }
-  if (cands.isEmpty) return const [];
-
-  // Repeated running headers: the same non-keyword line three or more times.
-  final counts = <String, int>{};
-  for (final c in cands) {
-    if (c.kind != TxtHeadingKind.keywordOrdinal) {
-      counts[c.key] = (counts[c.key] ?? 0) + 1;
-    }
-  }
-  final kept = [
-    for (final c in cands)
-      if (c.kind == TxtHeadingKind.keywordOrdinal || (counts[c.key] ?? 0) < 3)
-        c,
-  ];
-
-  // Words of body text between candidate i and i + 1.
-  int gap(int a, int b) {
-    var w = 0;
-    for (var i = kept[a].paragraph + 1; i < kept[b].paragraph; i++) {
-      w += paras[i].words;
-    }
-    return w;
-  }
-
-  // Table of contents: runs of close candidates; keep only the last.
-  final afterToc = <TxtHeadingCandidate>[];
-  var i = 0;
-  while (i < kept.length) {
-    var j = i;
-    while (j + 1 < kept.length &&
-        gap(j, j + 1) < CompanionTextLimits.txtMinChapterWords) {
-      j++;
-    }
-    final len = j - i + 1;
-    var repeats = false;
-    final seen = <String>{};
-    for (var k = i; k <= j; k++) {
-      final f = kept[k].family.isEmpty ? kept[k].kind.name : kept[k].family;
-      if (!seen.add(f)) repeats = true;
-    }
-    if (len >= 4 || (len == 3 && repeats)) {
-      for (var k = i; k < j; k++) {
-        tocParagraphs.add(kept[k].paragraph);
-      }
-      afterToc.add(kept[j]);
-    } else {
-      for (var k = i; k <= j; k++) {
-        afterToc.add(kept[k]);
-      }
-    }
-    i = j + 1;
-  }
-
-  // Spacing: merge a part or book heading with the one right below it; drop
-  // other candidates that come too soon after the previous one.
-  final out = <_Heading>[];
-  TxtHeadingCandidate? prev;
-  for (final c in afterToc) {
-    if (prev == null) {
-      out.add(_Heading(c.paragraph, c.title, []));
-      prev = c;
-      continue;
-    }
-    var w = 0;
-    for (var k = prev.paragraph + 1; k < c.paragraph; k++) {
-      w += paras[k].words;
-    }
-    if (w == 0 && prev.rank < c.rank) {
-      out.last.subHeadings.add(_Heading(c.paragraph, c.title, []));
-      prev = c;
-    } else if (w >= CompanionTextLimits.txtMinChapterWords) {
-      out.add(_Heading(c.paragraph, c.title, []));
-      prev = c;
-    }
-  }
-  for (final h in out) {
-    for (final s in h.subHeadings) {
-      h.title = '${h.title}: ${s.title}';
-    }
-  }
-  return out;
-}
+List<TxtHeading> _detectHeadings(List<_Para> paras, Set<int> tocParagraphs) =>
+    detectTxtHeadings(paras, tocParagraphs);
 
 // -------------------------------------------------------------------- emit
 
@@ -415,7 +304,7 @@ final class _RawChapter {
   final String title;
   final int start;
   final int end;
-  final List<_Heading> subHeadings;
+  final List<TxtHeading> subHeadings;
   final String? headingText;
 }
 
