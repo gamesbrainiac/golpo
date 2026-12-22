@@ -134,10 +134,13 @@ void main() {
     expect(find.byKey(libraryBookPlayKey), findsOneWidget);
   });
 
-  testWidgets('nothing sits in the slot by default', (tester) async {
+  testWidgets('the Companion text card sits in the slot by default', (
+    tester,
+  ) async {
     final book = await seedChapteredBook();
     await openLibraryBook(tester, book);
-    expect(find.byKey(libraryBookSlotKey), findsNothing);
+    expect(find.byKey(libraryBookSlotKey), findsOneWidget);
+    expect(find.text('Companion text'), findsOneWidget);
   });
 
   testWidgets('a supplied slot widget sits after Play, before the chapters', (

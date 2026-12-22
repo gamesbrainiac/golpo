@@ -1,0 +1,257 @@
+/// What the Companion text card shows and the port behind it (task TXT-114 of
+/// add-companion-texts). The card is a pure view of [CompanionCardState];
+/// [CompanionTextCardPort] is the one app-facing interface to the service.
+library;
+
+import 'package:golpo_core/golpo_core.dart';
+
+/// The words of the card.
+abstract final class CompanionCardText {
+  static const heading = 'Companion text';
+  static const unlinkedExplanation =
+      'Read along with this audiobook. Find a text online or add an EPUB, '
+      'MOBI or TXT file from this device.';
+  static const findText = 'Find a text';
+  static const addFile = 'Add a file';
+  static const read = 'Read';
+  static const change = 'Change';
+  static const unlink = 'Unlink';
+  static const cancel = 'Cancel';
+  static const dismiss = 'Dismiss';
+  static const keepFile = 'Keep file';
+  static const deleteFile = 'Delete file';
+  static const converting = 'Preparing the text';
+  static const downloading = 'Downloading the text';
+  static const waitingForNetwork = 'Waiting for network';
+  static const fileMissing = 'Text file missing';
+  static const unlinkTitle = 'Unlink this text?';
+  static const unlinkBody =
+      'Keep file: the text stays on this device. If you link it to this '
+      'audiobook again, its chapter matches, corrections and reading '
+      'position come back.\n\n'
+      'Delete file: the file and everything saved for it, including the '
+      'matches, corrections and reading position, is removed.\n\n'
+      'The audiobook is not changed.';
+  static const notAvailable = 'This is not available yet.';
+  static const actionFailed = 'That did not work. Try again.';
+  static const unlinkedKept = 'Text unlinked. The file is kept on this device.';
+  static const unlinkedDeleted = 'Text unlinked and its file deleted.';
+  static const sourceDevice = 'Added from this device';
+
+  /// The most characters of a title or source shown.
+  static const maxShown = 200;
+
+  /// "Read Dracula": the action's spoken name for [title].
+  static String spoken(String action, String title) => '$action $title';
+
+  /// Plain text cut to [maxShown] characters.
+  static String clip(String text) {
+    final t = text.trim();
+    return t.length <= maxShown ? t : '${t.substring(0, maxShown)}…';
+  }
+}
+
+/// A linked text as the card shows it.
+final class LinkedTextView {
+  /// A linked text.
+  const LinkedTextView({
+    required this.title,
+    required this.formatLabel,
+    required this.sourceLabel,
+    required this.sizeLabel,
+    this.matchSummary,
+  });
+
+  /// The view of [link]; [pluginName] names its plugin source.
+  factory LinkedTextView.fromLink(
+    CompanionTextLink link, {
+    String? pluginName,
+    String? matchSummary,
+  }) => LinkedTextView(
+    title: link.title,
+    formatLabel: link.format.wireName.toUpperCase(),
+    sourceLabel: link.sourceKind == TextSourceKind.plugin
+        ? (pluginName ?? 'A plugin')
+        : CompanionCardText.sourceDevice,
+    sizeLabel: formatStorageSize(link.size),
+    matchSummary: matchSummary,
+  );
+
+  final String title;
+
+  /// "EPUB".
+  final String formatLabel;
+
+  /// A plugin name or "Added from this device".
+  final String sourceLabel;
+
+  /// "1.1 MB".
+  final String sizeLabel;
+
+  /// "24 of 24 audio chapters matched", once matching has run.
+  final String? matchSummary;
+
+  /// "Dracula, Project Gutenberg, 1.1 MB, 24 of 24 audio chapters matched".
+  String get sentence => [
+    CompanionCardText.clip(title),
+    CompanionCardText.clip(sourceLabel),
+    sizeLabel,
+    ?matchSummary,
+  ].join(', ');
+}
+
+/// Why a link failed, as a class the card words in one plain sentence.
+enum CardFailureKind {
+  drm,
+  unsupported,
+  tooLarge,
+  noSpace,
+  unsafe,
+  notText,
+  unreadable,
+  damagedDownload,
+}
+
+/// A failed link.
+final class CardFailure {
+  /// A failure of [kind]; the byte amounts are for [CardFailureKind.noSpace].
+  const CardFailure(this.kind, {this.neededBytes, this.availableBytes});
+
+  /// The failure behind [outcome], or null when it is not one (success,
+  /// cancelled).
+  static CardFailure? fromOutcome(
+    TextIngestOutcome outcome,
+  ) => switch (outcome) {
+    TextIngestRefused(:final reason) => CardFailure(switch (reason) {
+      TextRefusal.drmProtected => CardFailureKind.drm,
+      TextRefusal.unknown => CardFailureKind.unsupported,
+      TextRefusal.tooLarge => CardFailureKind.tooLarge,
+      TextRefusal.unsafe || TextRefusal.archiveLimits => CardFailureKind.unsafe,
+      TextRefusal.notReadableText => CardFailureKind.notText,
+      _ => CardFailureKind.unreadable,
+    }),
+    TextIngestNoSpace(:final requiredBytes, :final freeBytes) => CardFailure(
+      CardFailureKind.noSpace,
+      neededBytes: requiredBytes,
+      availableBytes: freeBytes,
+    ),
+    TextIngestFailed() => const CardFailure(CardFailureKind.unreadable),
+    _ => null,
+  };
+
+  final CardFailureKind kind;
+  final int? neededBytes;
+  final int? availableBytes;
+
+  /// One plain sentence; never a code.
+  String get message => switch (kind) {
+    CardFailureKind.drm =>
+      'This book is protected by DRM and cannot be used in Golpo.',
+    CardFailureKind.unsupported => 'Golpo can link EPUB, MOBI and TXT files.',
+    CardFailureKind.tooLarge =>
+      'This file is too large to link (limit 100 MB).',
+    CardFailureKind.noSpace => _noSpace(),
+    CardFailureKind.unsafe => 'This file looks unsafe, so it was not added.',
+    CardFailureKind.notText => 'This file does not look like readable text.',
+    CardFailureKind.unreadable => 'This book could not be read.',
+    CardFailureKind.damagedDownload => 'The download was damaged. Try again.',
+  };
+
+  String _noSpace() {
+    final need = neededBytes;
+    final have = availableBytes;
+    if (need == null) return 'There is not enough space to add this text.';
+    final needed = formatStorageSize(need);
+    return have == null
+        ? 'There is not enough space: $needed is needed.'
+        : 'There is not enough space: $needed is needed and '
+              '${formatStorageSize(have)} is available.';
+  }
+}
+
+/// What the card shows.
+sealed class CompanionCardState {
+  const CompanionCardState();
+}
+
+/// No text is linked.
+final class CardUnlinked extends CompanionCardState {
+  const CardUnlinked();
+}
+
+/// A file is being copied and converted; [fraction] is null when unknown.
+final class CardConverting extends CompanionCardState {
+  const CardConverting({this.fraction});
+  final double? fraction;
+}
+
+/// A text is downloading; [waiting] is true while the network is away.
+final class CardDownloading extends CompanionCardState {
+  const CardDownloading({this.fraction, this.waiting = false});
+  final double? fraction;
+  final bool waiting;
+}
+
+/// A text is linked and its file is there.
+final class CardLinked extends CompanionCardState {
+  const CardLinked(this.text);
+  final LinkedTextView text;
+}
+
+/// A text is linked but its file is gone (a restored backup);
+/// [actionLabel] is the [MissingFileAction] label.
+final class CardFileMissing extends CompanionCardState {
+  const CardFileMissing(this.text, this.actionLabel);
+  final LinkedTextView text;
+  final String actionLabel;
+}
+
+/// The last link failed; [dismiss] goes back to what was there before.
+final class CardError extends CompanionCardState {
+  const CardError(this.failure);
+  final CardFailure failure;
+}
+
+/// What an action ended with.
+enum CardActionResult {
+  /// It ran (or was started; progress arrives through the state).
+  done,
+
+  /// The user backed out; nothing to say.
+  cancelled,
+
+  /// Not wired yet.
+  notAvailable,
+
+  /// It failed in a way the state does not show.
+  failed,
+}
+
+/// The app-facing interface of the card. The production implementation
+/// calls `CompanionTextService`; tests use a fake.
+abstract interface class CompanionTextCardPort {
+  /// The card's state for [bookId], live; emits the current one first.
+  Stream<CompanionCardState> watch(String bookId);
+
+  /// Opens "Link a text" (task 1.17).
+  Future<CardActionResult> findText(String bookId);
+
+  /// Picks a file and links it (task 1.15).
+  Future<CardActionResult> addFile(String bookId);
+
+  /// Replaces the link: picks the new text and asks for the replace
+  /// confirmation naming both texts (tasks 1.17, 1.21).
+  Future<CardActionResult> change(String bookId);
+
+  /// "Add the file again" or "Download again" for a missing file.
+  Future<CardActionResult> fixMissingFile(String bookId);
+
+  /// Unlinks with [choice].
+  Future<CardActionResult> unlink(String bookId, UnlinkChoice choice);
+
+  /// Cancels the running conversion or download.
+  Future<void> cancel(String bookId);
+
+  /// Leaves the error state for what was there before.
+  Future<void> dismissError(String bookId);
+}
