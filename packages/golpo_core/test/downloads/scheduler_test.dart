@@ -289,16 +289,13 @@ void main() {
     );
 
     test('paused and waiting titles are not started', () async {
+      // A title the network policy holds (SRD-311 releases a waiting entry
+      // whose reason has cleared, so the hold must be a real one).
+      rig.connectivity.kind = NetworkKind.cellular;
+      await rig.networkSettings.setMode(rigPluginId, NetworkMode.anyNetwork);
       await rig.enqueue('A');
       await rig.enqueue('B');
-      await rig.enqueue('Held');
-      await rig.store.update(
-        rig.idOf('Held'),
-        entry: const DownloadEntryPatch(
-          state: DownloadEntryState.waiting,
-          stateReason: Patch.set('wifi-required'),
-        ),
-      );
+      await rig.enqueue('Held', pluginId: 'wifi.only.plugin');
       await rig.finishTitle('A');
       expect(await rig.titlesIn(DownloadEntryState.active), ['B']);
       expect(await rig.titlesIn(DownloadEntryState.waiting), ['Held']);
