@@ -92,6 +92,7 @@ final class CompanionTextComposition {
     required this.service,
     required this.pipeline,
     required this.opener,
+    required this.chapterMatcher,
     required this.addFile,
     required this.cardPort,
     required this.unlinkedTexts,
@@ -108,6 +109,7 @@ final class CompanionTextComposition {
     required TextFilePicker picker,
     required CompanionTextConfirmations confirmations,
     required FreeSpaceProbe? freeSpaceBytes,
+    required AudioChapterSource audioChapters,
     TextIngestWorker? worker,
     PluginNameLookup? pluginName,
     Future<void> Function(String bookId)? openLinkText,
@@ -118,12 +120,22 @@ final class CompanionTextComposition {
       worker: worker ?? const IsolateTextIngestWorker.production(),
       freeSpaceBytes: freeSpaceBytes,
     );
+    final opener = CompanionTextOpener(
+      database: database,
+      pipeline: pipeline,
+      fileSystem: fileSystem,
+    );
+    final chapterMatcher = ChapterMatcher(
+      database: database,
+      audio: audioChapters,
+      texts: OpenerTextChapterTitles(opener),
+    );
     final service = CompanionTextService(
       database: database,
       pipeline: pipeline,
       fileSystem: fileSystem,
       storageRoot: storageRoot,
-      // Chapter matching (group 3) has no recomputer yet.
+      onLinked: chapterMatcher.recomputeAfterLink,
     );
     // Every write of a link row, and every book delete (the foreign key
     // unlinks a text without touching `companion_texts` in drift's eyes).
@@ -145,11 +157,8 @@ final class CompanionTextComposition {
     composition = CompanionTextComposition._(
       service: service,
       pipeline: pipeline,
-      opener: CompanionTextOpener(
-        database: database,
-        pipeline: pipeline,
-        fileSystem: fileSystem,
-      ),
+      opener: opener,
+      chapterMatcher: chapterMatcher,
       addFile: addFile,
       cardPort: ServiceCompanionTextCardPort(
         service: service,
@@ -185,6 +194,10 @@ final class CompanionTextComposition {
 
   /// The reader side: opens a linked text (rebuilding its cache when needed).
   final CompanionTextOpener opener;
+
+  /// Computes and stores the chapter matches of linked texts (the card's
+  /// match summary, the correction screen).
+  final ChapterMatcher chapterMatcher;
 
   /// "Add a file" and "Change" of the card.
   final AddTextFileUseCase addFile;
@@ -312,6 +325,11 @@ final companionTextCompositionProvider =
         picker: ref.watch(textFilePickerProvider),
         confirmations: ref.watch(companionTextConfirmationsProvider),
         worker: options.worker,
+        audioChapters: AudioChapterSource(
+          LibraryAudioChapterLibrary(
+            await ref.watch(libraryRepositoryProvider.future),
+          ),
+        ),
         freeSpaceBytes:
             options.freeSpaceBytes ??
             // Read at the first ingest, not here: the probe is a platform

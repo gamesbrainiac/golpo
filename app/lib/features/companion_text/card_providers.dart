@@ -37,6 +37,43 @@ final companionCardStateProvider = StreamProvider.autoDispose
       ),
     );
 
+/// The match summary of [bookId]'s linked text (task 3.8): computed (or
+/// brought up to date) by the composition's chapter matcher, and computed
+/// again on every change of the companion texts. Null while computing, when
+/// nothing is linked, and on any failure (logged; the card then shows no
+/// summary line). Never throws.
+final chapterMatchSummaryProvider = StreamProvider.autoDispose
+    .family<ChapterMatchSummary?, String>((ref, bookId) async* {
+      final CompanionTextComposition composition;
+      try {
+        composition = await ref.watch(companionTextCompositionProvider.future);
+      } on Object catch (e) {
+        logCompanionTextProblem('The match summary is not available', e);
+        yield null;
+        return;
+      }
+
+      Future<ChapterMatchSummary?> compute() async {
+        try {
+          final result = await composition.chapterMatcher.ensure(bookId);
+          final snapshot = result.snapshot;
+          if (snapshot == null) return null;
+          return ChapterMatchSummary.fromSnapshot(
+            snapshot,
+            droppedCount: result.droppedCount,
+          );
+        } on Object catch (e) {
+          logCompanionTextProblem('The match summary failed', e);
+          return null;
+        }
+      }
+
+      yield await compute();
+      await for (final _ in composition.changes) {
+        yield await compute();
+      }
+    });
+
 /// Where Read goes: opens the player on the Text tab (tasks 2.15 and later).
 /// Null until the reader exists; the card then says so.
 final companionTextReadProvider =

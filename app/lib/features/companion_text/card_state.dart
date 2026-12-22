@@ -36,6 +36,16 @@ abstract final class CompanionCardText {
   static const unlinkedDeleted = 'Text unlinked and its file deleted.';
   static const sourceDevice = 'Added from this device';
 
+  /// Appended to the match summary when matching used order only.
+  static const matchedByOrder = ' (matched by order)';
+
+  /// The note when the audiobook is one file without chapters.
+  static const noChapters = 'This audiobook has no chapters';
+
+  /// The notice when manual matches were dropped by a re-match.
+  static const droppedOne = '1 manual match was dropped';
+  static String droppedMany(int count) => '$count manual matches were dropped';
+
   /// The most characters of a title or source shown.
   static const maxShown = 200;
 
@@ -58,6 +68,7 @@ final class LinkedTextView {
     required this.sourceLabel,
     required this.sizeLabel,
     this.matchSummary,
+    this.matchNotes = const [],
   });
 
   /// The view of [link]; [pluginName] names its plugin source.
@@ -89,13 +100,66 @@ final class LinkedTextView {
   /// "24 of 24 audio chapters matched", once matching has run.
   final String? matchSummary;
 
+  /// Notes under the summary: "This audiobook has no chapters", the dropped
+  /// manual matches notice.
+  final List<String> matchNotes;
+
+  /// This view with [summary] (and its notes) in place of the match part.
+  LinkedTextView withMatch(ChapterMatchSummary? summary) => summary == null
+      ? this
+      : LinkedTextView(
+          title: title,
+          formatLabel: formatLabel,
+          sourceLabel: sourceLabel,
+          sizeLabel: sizeLabel,
+          matchSummary: summary.line,
+          matchNotes: summary.notes,
+        );
+
   /// "Dracula, Project Gutenberg, 1.1 MB, 24 of 24 audio chapters matched".
-  String get sentence => [
-    CompanionCardText.clip(title),
-    CompanionCardText.clip(sourceLabel),
-    sizeLabel,
-    ?matchSummary,
-  ].join(', ');
+  String get sentence {
+    final head = [
+      CompanionCardText.clip(title),
+      CompanionCardText.clip(sourceLabel),
+      sizeLabel,
+      ?matchSummary,
+    ].join(', ');
+    return [head, ...matchNotes].join('. ');
+  }
+}
+
+/// The match summary of a book's linked text, as the card shows it:
+/// [line] is "N of M audio chapters matched[, K to check][ (matched by
+/// order)]"; [notes] are further sentences (no chapters, dropped matches).
+final class ChapterMatchSummary {
+  const ChapterMatchSummary({required this.line, this.notes = const []});
+
+  /// Builds the summary of [snapshot]; [droppedCount] manual matches were
+  /// dropped by the re-match that produced it (0: no notice).
+  factory ChapterMatchSummary.fromSnapshot(
+    MatchSnapshot snapshot, {
+    int droppedCount = 0,
+  }) {
+    final summary = snapshot.summary;
+    return ChapterMatchSummary(
+      line: summary.orderOnly
+          ? '${summary.text}${CompanionCardText.matchedByOrder}'
+          : summary.text,
+      notes: [
+        if (snapshot.noChapters) CompanionCardText.noChapters,
+        if (droppedCount == 1)
+          CompanionCardText.droppedOne
+        else if (droppedCount > 1)
+          CompanionCardText.droppedMany(droppedCount),
+      ],
+    );
+  }
+
+  /// "24 of 24 audio chapters matched".
+  final String line;
+
+  /// Sentences after [line].
+  final List<String> notes;
 }
 
 /// Why a link failed, as a class the card words in one plain sentence.

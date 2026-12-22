@@ -151,9 +151,16 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       final text = _announcement(previous?.value, now);
       if (text != null) announceToScreenReader(context, text);
     });
-    final state =
+    var state =
         ref.watch(companionCardStateProvider(widget.bookId)).value ??
         const CardUnlinked();
+    // The match summary is read only while linked (task 3.8).
+    if (state case CardLinked(:final text)) {
+      final summary = ref
+          .watch(chapterMatchSummaryProvider(widget.bookId))
+          .value;
+      state = CardLinked(text.withMatch(summary));
+    }
     final theme = Theme.of(context);
     return Card(
       key: companionCardKey,
@@ -401,6 +408,7 @@ class _Summary extends StatelessWidget {
           ),
           Text('${text.formatLabel} · ${text.sizeLabel}'),
           if (text.matchSummary case final summary?) Text(summary),
+          for (final note in text.matchNotes) Text(note),
         ],
       ),
     );

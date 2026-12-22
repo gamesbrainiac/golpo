@@ -231,9 +231,13 @@ final class CompanionWiringRig {
 
   /// Builds a provider scope like the app's. With [awaitLaunch] it waits for
   /// the start-up sweep.
+  ///
+  /// The match summary is overridden with "no summary" unless
+  /// [realMatchSummary] (its database reads need real time, not fake async).
   Future<void> launch({
     bool awaitLaunch = true,
     bool realConfirmations = false,
+    bool realMatchSummary = false,
   }) async {
     _container = ProviderContainer(
       overrides: [
@@ -251,6 +255,10 @@ final class CompanionWiringRig {
           CompanionTextOptions(freeSpaceBytes: () async => freeBytes),
         ),
         bookLauncherProvider.overrideWithValue(const _IdleLauncher()),
+        if (!realMatchSummary)
+          chapterMatchSummaryProvider.overrideWith(
+            (ref, bookId) => Stream<ChapterMatchSummary?>.value(null),
+          ),
       ],
     );
     final composition = await container.read(
