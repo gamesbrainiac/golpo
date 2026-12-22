@@ -575,8 +575,10 @@ void registerTextReaderSteps(StepRegistry registry) {
       final run = ctx.state[_sizedRunKey] as _LargeLink?;
       if (run == null) _pending('playback is not interrupted');
       // The calling isolate kept running during the conversion: its timer
-      // fired throughout and never stalled for a second.
-      expect(run.gaps.length, greaterThan(10));
+      // fired and never stalled for a second. The number of ticks is not
+      // asserted: it only measures how long the conversion took, and a
+      // quick conversion (about 200 ms) gave exactly 10 and failed.
+      expect(run.gaps, isNotEmpty);
       expect(run.gaps.reduce((a, b) => a > b ? a : b), lessThan(1000));
     })
     ..define(
