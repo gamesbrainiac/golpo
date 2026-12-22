@@ -9,7 +9,6 @@ Feature: Ebook content is never executed or fetched
     Then neither the script nor the handler is in the model
     And the visible text still renders
 
-  @wip @TXT-205
   Scenario: Remote image
     Given a chapter that references "https://tracker.example/pixel.gif"
     When the EPUB is converted

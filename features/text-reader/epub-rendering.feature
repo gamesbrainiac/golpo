@@ -16,14 +16,12 @@ Feature: EPUB rendering
     Then its text is a single column of ordinary blocks
     And no error is reported
 
-  @wip @TXT-205
   Scenario: Images
     Given an EPUB whose chapter has an inline illustration with alternative text "A lighthouse"
     When the EPUB is converted
     Then the chapter has an image block with the alternative text "A lighthouse"
     And the image is scaled to fit the column width
 
-  @wip @TXT-203
   Scenario: Fixed-layout EPUB
     Given an EPUB that declares a fixed layout
     When the EPUB is converted

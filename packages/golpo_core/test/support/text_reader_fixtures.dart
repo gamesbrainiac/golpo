@@ -8,6 +8,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
+
 import 'zip_fixtures.dart';
 
 const _container = '''
@@ -26,11 +28,10 @@ String _xhtml(String title, String body, {String head = ''}) =>
 </html>
 ''';
 
-/// A tiny 1x1 PNG used as the illustration of the sample EPUBs.
+/// A tiny 1x1 PNG used as the illustration of the sample EPUBs (a real,
+/// decodable one: the image extractor of task 2.5 decodes it).
 final Uint8List tinyPng = Uint8List.fromList(
-  base64.decode(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAHnOcQAAAAABJRU5ErkJggg==',
-  ),
+  img.encodePng(img.Image(width: 1, height: 1)..clear(img.ColorRgb8(9, 9, 9))),
 );
 
 ZipFixtureEntry _stored(String name, String text) =>

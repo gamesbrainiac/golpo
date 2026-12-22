@@ -34,6 +34,32 @@ abstract final class CompanionTextLimits {
   /// (design D3: "image decode capped at 40 megapixels with downscaling").
   static const maxImageMegapixels = 40;
 
+  /// Largest edge of a stored chapter image, in pixels; larger images are
+  /// scaled down keeping the aspect ratio, smaller ones are never enlarged
+  /// (task 2.5; design D7 says "downscaled" without a number: not a design
+  /// number).
+  static const maxImageEdge = 1600;
+
+  /// JPEG quality of a stored JPEG chapter image. Not a design number.
+  static const imageJpegQuality = 85;
+
+  /// Largest encoded image file read from an EPUB: 20 MiB. Not a design
+  /// number; it is under [maxArchiveEntryBytes].
+  static const maxImageFileBytes = 20 * 1024 * 1024;
+
+  /// Largest width or height an image header may declare. Not a design
+  /// number: it keeps absurd shapes (1 by 40 million) out even when the
+  /// pixel count is small.
+  static const maxImageDimension = 32768;
+
+  /// Most images stored for one text; later ones are omitted with a
+  /// warning. Not a design number.
+  static const maxImagesPerText = 1000;
+
+  /// Most bytes of stored images for one text: 150 MiB; later images are
+  /// omitted with a warning. Not a design number.
+  static const maxImageTotalBytes = 150 * 1024 * 1024;
+
   /// Wall-clock budget of one parse (design D3: "parse wall-clock 60 s").
   static const parseTimeout = Duration(seconds: 60);
 

@@ -3,6 +3,7 @@
 library;
 
 export 'epub_content_converter.dart';
+export 'epub_image_extractor.dart';
 export 'epub_package.dart';
 export 'epub_package_reader.dart'
     show EpubHref, readEpubPackage, resolveEpubHref;

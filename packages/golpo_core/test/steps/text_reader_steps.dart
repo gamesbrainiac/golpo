@@ -10,11 +10,13 @@ import '../support/companion_link_world.dart';
 import '../support/epub_convert_support.dart';
 import '../support/model_walk.dart';
 import '../support/text_reader_fixtures.dart';
+import 'library_storage_steps.dart' show runUnderNetworkGuard;
 import 'registry.dart';
 
 const _epubBytesKey = 'textReader.epubBytes';
 const _epubPackageKey = 'textReader.epubPackage';
 const _epubChaptersKey = 'textReader.epubChapters';
+const _epubConvertedKey = 'textReader.epubConverted';
 
 /// Stages the scenario's EPUB through the archive guard on a temporary
 /// directory, reads its package (TXT-203) and converts its content
@@ -22,9 +24,11 @@ const _epubChaptersKey = 'textReader.epubChapters';
 Future<void> _convertEpub(ScenarioContext ctx) async {
   final bytes = ctx.state[_epubBytesKey] as List<int>?;
   expect(bytes, isNotNull, reason: 'no EPUB was given');
-  final epub = await convertEpubBytes(bytes!);
+  // Under the counting guard that 'no network request is made' checks.
+  final epub = await runUnderNetworkGuard(ctx, () => convertEpubBytes(bytes!));
   ctx.state[_epubPackageKey] = epub.package;
   ctx.state[_epubChaptersKey] = convertedChapters(epub);
+  ctx.state[_epubConvertedKey] = epub;
 }
 
 List<TextChapter> _chapters(ScenarioContext ctx) =>
@@ -99,14 +103,24 @@ void registerTextReaderSteps(StepRegistry registry) {
       final text = _chapters(ctx).single.blocks.map((b) => b.plainText);
       expect(text, contains('Visible text stays.'));
     })
-    ..define(
-      'a chapter that references {string}',
-      (ctx, args) => _pending('a chapter that references {string}'),
-    )
-    ..define(
-      'the model has no image block for it',
-      (ctx, args) => _pending('the model has no image block for it'),
-    )
+    ..define('a chapter that references {string}', (ctx, args) {
+      ctx.state[_epubBytesKey] = epubWithChapters({
+        'c1':
+            '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Text.</p>'
+            '<p><img src="${args[0]}" alt="tracker"/></p></body></html>',
+      });
+    })
+    ..define('the model has no image block for it', (ctx, args) {
+      final epub = ctx.state[_epubConvertedKey]! as ConvertedEpub;
+      expect((epub.result as EpubContentConverted).images, isEmpty);
+      // Nothing was extracted, read or written for it.
+      expect(epub.extraction!.stored, isEmpty);
+      expect(epub.imageFiles, isEmpty);
+      expect(epub.imageReads, isEmpty);
+      for (final c in _chapters(ctx)) {
+        expect(c.blocks.whereType<TextImageBlock>(), isEmpty);
+      }
+    })
     ..define('an EPUB whose navigation document has 24 entries', (ctx, args) {
       ctx.state[_epubBytesKey] = epubWithNavEntries(24);
     })
@@ -171,20 +185,40 @@ void registerTextReaderSteps(StepRegistry registry) {
     )
     ..define(
       'an EPUB whose chapter has an inline illustration with alternative text {string}',
-      (ctx, args) => _pending(
-        'an EPUB whose chapter has an inline illustration with alternative text {string}',
-      ),
+      (ctx, args) {
+        ctx.state[_epubBytesKey] = epubWithChapters(
+          {
+            'c1':
+                '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Text.</p>'
+                '<p><img src="lighthouse.png" alt="${args[0]}"/></p></body></html>',
+          },
+          images: {'lighthouse.png': tinyPng},
+        );
+      },
     )
     ..define(
       'the chapter has an image block with the alternative text {string}',
-      (ctx, args) => _pending(
-        'the chapter has an image block with the alternative text {string}',
-      ),
+      (ctx, args) {
+        final images = _chapters(ctx).single.blocks.whereType<TextImageBlock>();
+        expect(images.map((b) => b.altText), [args[0]]);
+      },
     )
-    ..define(
-      'the image is scaled to fit the column width',
-      (ctx, args) => _pending('the image is scaled to fit the column width'),
-    )
+    ..define('the image is scaled to fit the column width', (ctx, args) {
+      // The model side: the stored image is at most the maximum edge, with
+      // its intrinsic size recorded; the reader fits it to the column.
+      final epub = ctx.state[_epubConvertedKey]! as ConvertedEpub;
+      final image = _chapters(ctx).single.blocks
+          .whereType<TextImageBlock>()
+          .single;
+      expect(epub.imageFiles.keys, [image.path.substring('img/'.length)]);
+      expect(image.width, isNotNull);
+      expect(image.height, isNotNull);
+      expect(image.width!, lessThanOrEqualTo(CompanionTextLimits.maxImageEdge));
+      expect(
+        image.height!,
+        lessThanOrEqualTo(CompanionTextLimits.maxImageEdge),
+      );
+    })
     ..define('an EPUB that declares a fixed layout', (ctx, args) {
       ctx.state[_epubBytesKey] = fixedLayoutEpub();
     })

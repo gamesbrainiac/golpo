@@ -6,8 +6,9 @@
 ///
 /// It reads only the staged files the package names, through the given file
 /// system, and never throws for file content. It registers no converter and
-/// writes no cache (task 2.10) and extracts no image bytes (task 2.5): the
-/// [EpubImageReference]s say which archive file each `img/<name>` is.
+/// writes no cache (task 2.10) and extracts no image bytes: the
+/// [EpubImageReference]s say which archive file each `img/<name>` is, and
+/// `extractEpubImages` (task 2.5) stores them.
 library;
 
 import '../../../library/import/import_file_system.dart';
@@ -151,11 +152,11 @@ Map<String, EpubImageReference> epubImagePaths(EpubPackage package) {
     final path = item.path;
     if (path == null || out.containsKey(path)) continue;
     if (!isConvertibleEpubImageType(item.mediaType)) continue;
+    // The stored format (task 2.5): JPEG stays JPEG; PNG, GIF and WebP are
+    // all stored as PNG.
     final ext = switch (item.mediaType.toLowerCase()) {
-      'image/jpeg' => 'jpg',
-      'image/png' => 'png',
-      'image/gif' => 'gif',
-      _ => 'webp',
+      'image/jpeg' || 'image/jpg' => 'jpg',
+      _ => 'png',
     };
     var base = item.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
     if (base.length > 48) base = base.substring(0, 48);

@@ -53,10 +53,14 @@ typedef ConvertedEpub = ({
   EpubContentResult result,
   String stagingDirectory,
   List<String> contentReads,
+  EpubImageExtraction? extraction,
+  Map<String, int> imageFiles,
+  List<String> imageReads,
+  List<TextChapter> settledChapters,
 });
 
 /// Stages [bytes] in a fresh temporary directory (deleted afterwards),
-/// reads the package and converts the content. Throws a [StateError] when
+/// reads the package, converts the content and extracts its images. Throws a [StateError] when
 /// the guard or the package reader refuses the book.
 Future<ConvertedEpub> convertEpubBytes(List<int> bytes) async {
   final dir = Directory.systemTemp.createTempSync('golpo_epub_convert');
@@ -82,28 +86,58 @@ Future<ConvertedEpub> convertEpubBytes(List<int> bytes) async {
       staged: staged,
       package: read.package,
     );
+    final contentReads = List.of(fs.reads);
+    fs.reads.clear();
+    EpubImageExtraction? extraction;
+    var settled = <TextChapter>[];
+    final imageFiles = <String, int>{};
+    if (result is EpubContentConverted) {
+      final cache = '${dir.path}/cache';
+      Directory(cache).createSync();
+      extraction = await extractEpubImages(
+        fileSystem: fs,
+        staged: staged,
+        images: result.images,
+        cacheDirectory: cache,
+      );
+      settled = applyEpubImages(result.chapters, extraction);
+      final images = Directory('$cache/img');
+      if (images.existsSync()) {
+        for (final f in images.listSync().whereType<File>()) {
+          imageFiles[f.uri.pathSegments.last] = f.lengthSync();
+        }
+      }
+    }
     return (
       package: read.package,
       result: result,
       stagingDirectory: staged.stagingDirectory,
-      contentReads: List.of(fs.reads),
+      contentReads: contentReads,
+      extraction: extraction,
+      imageFiles: imageFiles,
+      imageReads: List.of(fs.reads),
+      settledChapters: settled,
     );
   } finally {
     dir.deleteSync(recursive: true);
   }
 }
 
-/// The chapters of [epub], which must have converted.
+/// The chapters of [epub], which must have converted, with their images
+/// settled by the extraction (task 2.5).
 List<TextChapter> convertedChapters(ConvertedEpub epub) {
   final r = epub.result;
   if (r is! EpubContentConverted) throw StateError('refused: $r');
-  return r.chapters;
+  return epub.settledChapters;
 }
 
 /// An EPUB 3 whose spine is one document per entry of [chapters] (manifest
 /// id to the document's full source, stored as `OEBPS/<id>.xhtml`), with no
 /// navigation document.
-Uint8List epubWithChapters(Map<String, String> chapters) => buildZip([
+Uint8List epubWithChapters(
+  Map<String, String> chapters, {
+  Map<String, List<int>> images = const {},
+}) => buildZip([
   ZipFixtureEntry('mimetype', ascii.encode('application/epub+zip'), method: 0),
   ZipFixtureEntry('META-INF/container.xml', utf8.encode(_container)),
   ZipFixtureEntry(
@@ -116,6 +150,7 @@ Uint8List epubWithChapters(Map<String, String> chapters) => buildZip([
       'golpo-chapters</dc:identifier><dc:title>Chapters</dc:title>'
       '</metadata><manifest>'
       '${[for (final id in chapters.keys) '<item id="$id" href="$id.xhtml" media-type="application/xhtml+xml"/>'].join()}'
+      '${[for (final name in images.keys) '<item id="${name.replaceAll('.', '_')}" href="$name" media-type="image/png"/>'].join()}'
       '</manifest><spine>'
       '${[for (final id in chapters.keys) '<itemref idref="$id"/>'].join()}'
       '</spine></package>',
@@ -123,6 +158,8 @@ Uint8List epubWithChapters(Map<String, String> chapters) => buildZip([
   ),
   for (final MapEntry(key: id, value: source) in chapters.entries)
     ZipFixtureEntry('OEBPS/$id.xhtml', utf8.encode(source)),
+  for (final MapEntry(key: name, value: bytes) in images.entries)
+    ZipFixtureEntry('OEBPS/$name', bytes, method: 0),
 ]);
 
 const _container =
