@@ -436,6 +436,7 @@ agents:
   plg-620: { model: haiku, role: builder }
   srd-213: { model: sonnet, role: builder }
   txt-111: { model: sonnet, role: builder }
+  srd-308: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8062,12 +8063,12 @@ Log:
 ### SRD-116 Add the "Include in search" switch to each search-capable or texts-capable plugin's settings screen, sharing state with the sources sheet
 status: doing
 agent: srd-116
-lease: 2026-12-22T01:42:55Z
+lease: 2026-12-22T01:52:20Z
 depends: SRD-112, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, unified search
-updated: 2026-12-22T00:57:55Z
+updated: 2026-12-22T01:07:20Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.16. Model tier: haiku.
 
@@ -8080,6 +8081,7 @@ Log:
 - 2026-12-22T00:02:32Z srd-116: heartbeat
 - 2026-12-22T00:03:05Z srd-116: heartbeat
 - 2026-12-22T00:57:55Z srd-116: heartbeat
+- 2026-12-22T01:07:20Z srd-116: heartbeat
 
 ### SRD-201 Write `features/book-acquisition/*.feature` for every book-acquisition spec scenario (tagged @book-acquisition) with failing step definitions using a fake account plugin, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -8686,17 +8688,24 @@ Log:
 - 2026-12-22T01:05:32Z srd-307: done
 
 ### SRD-308 Implement size and SHA-256 verification in an isolate with one retry then failure
-status: backlog
+status: doing
+agent: srd-308
+lease: 2026-12-22T01:52:32Z
 depends: SRD-306
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T01:07:32Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/verify_test.dart` passes match, mismatch, short and long cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T01:07:28Z srd-308: claimed
+- 2026-12-22T01:07:32Z srd-308: heartbeat
 
 ### SRD-309 Implement host-side decryption for `aes-128-ctr`, `aes-256-ctr` and `aes-256-gcm` (per-file key and IV, tag check, atomic output) with key lifecycle in secure storage and no key in logs
 status: backlog
@@ -14433,12 +14442,14 @@ Log:
 - 2026-12-21T21:58:57Z lead: tasks.md 6.20 is binding; verify: cd app && flutter test test/features/plugins/sign_out_confirm_test.dart; model haiku; owner decision 2026-12-21
 
 ### SRD-117 Add a "Clear search history" button with confirmation to Settings; no on/off switch; reword the "History off" scenario
-status: backlog
+status: done
 depends: SRD-108,SRD-110
 group: add-search-and-downloads
-updated: 2026-12-21T21:58:58Z
+updated: 2026-12-22T01:19:56Z
 
 Log:
 - 2026-12-21T21:58:57Z lead: added by lead
 - 2026-12-21T21:58:58Z lead: tasks.md 1.17 is binding; verify: cd app && flutter test test/features/settings/clear_search_history_test.dart; model haiku; owner decision 2026-12-21
+- 2026-12-22T01:19:55Z srd-117: Settings Search history section: Clear search history button with confirmation; no save switch; spec and feature scenario reworded (SRD-117)
+- 2026-12-22T01:19:56Z srd-117: done
 
