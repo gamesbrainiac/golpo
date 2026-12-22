@@ -442,6 +442,7 @@ agents:
   srd-311: { model: sonnet, role: builder }
   srd-114: { model: haiku, role: builder }
   srd-212: { model: haiku, role: builder }
+  srd-309: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -8476,25 +8477,28 @@ Log:
 - 2026-12-22T01:58:14Z srd-212: heartbeat
 
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
-status: doing
+status: done
 agent: srd-213
-lease: 2026-12-22T02:20:11Z
 depends: SRD-210, SRD-211
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-22T01:35:11Z
+updated: 2026-12-22T02:26:08Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/book_detail/a11y_test.dart` and goldens pass
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/book_detail/a11y_test.dart` and goldens pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T00:37:09Z srd-213: claimed
 - 2026-12-22T00:37:09Z srd-213: heartbeat
 - 2026-12-22T01:35:11Z srd-213: heartbeat
+- 2026-12-22T02:26:07Z srd-213: checked acceptance item 1
+- 2026-12-22T02:26:08Z srd-213: checked acceptance item 2
+- 2026-12-22T02:26:08Z srd-213: a11y pass: sticky bar, announcements, goldens, 6 scenarios green
+- 2026-12-22T02:26:08Z srd-213: done
 
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
 status: backlog
@@ -8735,17 +8739,23 @@ Log:
 - 2026-12-22T02:04:46Z srd-308: done
 
 ### SRD-309 Implement host-side decryption for `aes-128-ctr`, `aes-256-ctr` and `aes-256-gcm` (per-file key and IV, tag check, atomic output) with key lifecycle in secure storage and no key in logs
-status: backlog
+status: doing
+agent: srd-309
+lease: 2026-12-22T02:52:11Z
 depends: SRD-308, PLG-405, PLG-307
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-22T02:07:11Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.9. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/decrypt_test.dart` passes known-answer vectors, tag failure and log scan
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T02:07:11Z srd-309: claimed
 
 ### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
 status: backlog
