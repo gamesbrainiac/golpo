@@ -47,6 +47,51 @@ abstract final class CompanionTextLimits {
   /// design number: the real file nests five levels.
   static const maxEncryptionXmlDepth = 16;
 
+  /// Largest container, package, navigation or NCX document the EPUB package
+  /// reader parses: 4 MiB. Not a design number: a package document of a book
+  /// with thousands of items is a few hundred KiB.
+  static const maxEpubXmlBytes = 4 * 1024 * 1024;
+
+  /// Deepest element nesting the EPUB package reader's XML parser follows.
+  /// Not a design number: a navigation document nests a few dozen levels at
+  /// most.
+  static const maxEpubXmlDepth = 128;
+
+  /// Most elements one parsed EPUB package document may hold. Not a design
+  /// number.
+  static const maxEpubXmlElements = 200000;
+
+  /// Most attributes on one element of a parsed EPUB package document. Not a
+  /// design number.
+  static const maxEpubXmlAttributes = 64;
+
+  /// Most manifest items a package document may list. Not a design number.
+  static const maxEpubManifestItems = 20000;
+
+  /// Most spine items a package document may list. Not a design number: it
+  /// equals [maxTextChapters], the most chapters a converted text may have.
+  static const maxEpubSpineItems = 5000;
+
+  /// Most entries the reader keeps of a table of contents. Not a design
+  /// number.
+  static const maxEpubContentsEntries = 5000;
+
+  /// Deepest table of contents nesting kept; deeper entries are kept at this
+  /// depth. Not a design number.
+  static const maxEpubContentsDepth = 8;
+
+  /// Longest title, in characters, the EPUB package reader keeps; longer
+  /// ones are cut. Not a design number.
+  static const maxEpubTitleChars = 200;
+
+  /// How many bytes of a content document are read to find its first heading
+  /// or title when the table of contents does not name it. Not a design
+  /// number.
+  static const epubTitleProbeBytes = 16 * 1024;
+
+  /// Most warnings an EPUB package reader reports. Not a design number.
+  static const maxEpubWarnings = 50;
+
   /// A text file that needs more than this share of replacement characters
   /// to decode is rejected as unreadable: 1 percent (design D6, spec "TXT
   /// decoding").

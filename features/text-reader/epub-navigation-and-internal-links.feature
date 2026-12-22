@@ -3,7 +3,6 @@ Feature: EPUB navigation and internal links
   The text table of contents comes from the navigation document or NCX with a spine
   fallback; internal links resolve to anchors inside the book.
 
-  @wip @TXT-203
   Scenario: Table of contents from navigation document
     Given an EPUB whose navigation document has 24 entries
     When the EPUB is converted

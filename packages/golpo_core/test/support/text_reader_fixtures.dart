@@ -142,6 +142,38 @@ Uint8List sampleEpub2() => buildZip([
   ),
 ]);
 
+/// An EPUB 3 of three spine documents with neither a navigation document nor
+/// an NCX: the table of contents must come from the spine. The first two
+/// chapters start with a heading, the third has only a `title`, and a fourth
+/// document (a footnote page) is `linear="no"`.
+Uint8List epubWithoutNavigation() => buildZip([
+  _mimetype(),
+  _stored('META-INF/container.xml', _container),
+  _stored('OEBPS/content.opf', '''
+<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="id">golpo-no-nav</dc:identifier>
+    <dc:title>Unmarked</dc:title><dc:language>en</dc:language>
+  </metadata>
+  <manifest>
+    <item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/>
+    <item id="c3" href="c3.xhtml" media-type="application/xhtml+xml"/>
+    <item id="notes" href="notes.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine><itemref idref="c1"/><itemref idref="c2"/><itemref idref="c3"/><itemref idref="notes" linear="no"/></spine>
+</package>
+'''),
+  _stored('OEBPS/c1.xhtml', _xhtml('One', '<h1>The Harbour</h1><p>Text.</p>')),
+  _stored(
+    'OEBPS/c2.xhtml',
+    _xhtml('Two', '<h2>The <i>Lamp</i></h2><p>Text.</p>'),
+  ),
+  _stored('OEBPS/c3.xhtml', _xhtml('The Letter', '<p>Only a paragraph.</p>')),
+  _stored('OEBPS/notes.xhtml', _xhtml('Notes', '<p>A note.</p>')),
+]);
+
 /// An EPUB 3 with [entries] navigation entries, one spine item each.
 Uint8List epubWithNavEntries(int entries) => buildZip([
   _mimetype(),
