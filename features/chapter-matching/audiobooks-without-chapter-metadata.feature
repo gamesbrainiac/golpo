@@ -2,7 +2,6 @@
 Feature: Audiobooks without chapter metadata
   Files act as chapters; a one-file audiobook estimates only on opt-in.
 
-  @wip @TXT-306
   Scenario: Files as chapters
     Given an audiobook of 12 MP3 files without chapter metadata and a 12-chapter text
     When the text is linked

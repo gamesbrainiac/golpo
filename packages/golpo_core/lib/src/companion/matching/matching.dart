@@ -2,6 +2,7 @@
 library;
 
 export 'align.dart';
+export 'audio_chapters.dart';
 export 'matter.dart';
 export 'normalise.dart';
 export 'score.dart';

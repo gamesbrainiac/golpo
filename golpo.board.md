@@ -494,6 +494,8 @@ agents:
   txt-303: { model: haiku, role: builder }
   txt-306: { model: sonnet, role: builder }
   txt-304: { model: sonnet, role: builder }
+  txt-121: { model: sonnet, role: builder }
+  txt-117: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -9139,12 +9141,12 @@ Log:
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
 status: doing
 agent: srd-321
-lease: 2026-12-22T17:22:50Z
+lease: 2026-12-22T18:13:47Z
 depends: SRD-315, SRD-319, PLY-113
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T16:37:50Z
+updated: 2026-12-22T17:28:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.21. Model tier: sonnet.
 
@@ -9155,6 +9157,7 @@ Acceptance:
 Log:
 - 2026-12-22T15:49:58Z srd-321: claimed
 - 2026-12-22T16:37:50Z srd-321: heartbeat
+- 2026-12-22T17:28:47Z srd-321: heartbeat
 
 ### SRD-322 Add the storage summary footer, delete of partial entries and the link to the library storage view
 status: done
@@ -12253,17 +12256,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-121 Build the replace confirmation and the Unlink dialog (Keep file, Delete file, Cancel) and return the player to Cover when the link disappears
-status: backlog
+status: doing
+agent: txt-121
+lease: 2026-12-22T17:53:25Z
 depends: TXT-114, TXT-108
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T17:08:25Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.21. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/companion_text/replace_unlink_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T17:07:59Z txt-121: claimed
+- 2026-12-22T17:08:25Z txt-121: heartbeat
 
 ### TXT-122 Build the Settings, Storage, Unlinked texts list with link, delete, total size and empty state
 status: done
@@ -12615,12 +12625,12 @@ Log:
 ### TXT-213 Build the reader widget: sliver list of blocks, at most two chapters resident, headings, images, links, internal Back, external link confirmation showing the full address
 status: doing
 agent: txt-213
-lease: 2026-12-22T17:22:50Z
+lease: 2026-12-22T18:14:10Z
 depends: TXT-210, TXT-211, TXT-212
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T16:37:50Z
+updated: 2026-12-22T17:29:10Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -12632,6 +12642,8 @@ Log:
 - 2026-12-22T15:50:00Z txt-213: claimed
 - 2026-12-22T15:50:04Z txt-213: heartbeat
 - 2026-12-22T16:37:50Z txt-213: heartbeat
+- 2026-12-22T17:06:18Z txt-213: heartbeat
+- 2026-12-22T17:29:10Z txt-213: heartbeat
 
 ### TXT-214 Build reader chrome: chapter title, text contents sheet with current chapter highlight, single-entry fallback, and the appearance sheet
 status: backlog
@@ -12887,24 +12899,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-306 Implement the audio chapter source: chapter metadata, files as chapters when absent, single whole-book chapter otherwise
-status: doing
+status: done
 agent: txt-306
-lease: 2026-12-22T17:29:25Z
 depends: TXT-301, PLY-103
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-22T16:44:25Z
+updated: 2026-12-22T17:50:27Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/matching/audio_chapters_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/matching/audio_chapters_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T16:44:20Z txt-306: claimed
 - 2026-12-22T16:44:25Z txt-306: heartbeat
+- 2026-12-22T17:08:11Z txt-306: heartbeat
+- 2026-12-22T17:31:20Z txt-306: heartbeat
+- 2026-12-22T17:49:23Z lead: checked acceptance item 1
+- 2026-12-22T17:49:23Z lead: checked acceptance item 2
+- 2026-12-22T17:50:27Z txt-306: done
 
 ### TXT-307 Implement match persistence and re-matching on text, chapter or metadata change that keeps manual rows where both chapters exist and reports dropped ones
 status: backlog

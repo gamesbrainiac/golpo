@@ -6,9 +6,18 @@
 library;
 
 import 'package:golpo_core/golpo_core.dart';
-import 'package:test/test.dart' show equals, expect, isFalse, isNull, isTrue;
+import 'package:test/test.dart'
+    show equals, expect, hasLength, isFalse, isNull, isTrue;
 
 import 'registry.dart';
+
+final class _FactsLibrary implements AudioChapterLibrary {
+  _FactsLibrary(this._facts);
+  final AudioBookFacts _facts;
+
+  @override
+  Future<AudioBookFacts?> read(String bookId) async => _facts;
+}
 
 Never _pending(String step) => throw UnimplementedError(step);
 
@@ -134,18 +143,57 @@ void registerChapterMatchingSteps(StepRegistry registry) {
   registry
     ..define(
       'an audiobook of {int} MP3 files without chapter metadata and a {int}-chapter text',
-      (ctx, args) => _pending(
-        'an audiobook of {int} MP3 files without chapter metadata and a {int}-chapter text',
-      ),
+      (ctx, args) {
+        final files = args[0]! as int;
+        ctx.state['audioChapterBook'] = AudioBookFacts(
+          title: 'Twelve files',
+          files: [
+            for (var i = 0; i < files; i++)
+              AudioFileFacts(
+                index: i,
+                name: 'file${(i + 1).toString().padLeft(2, '0')}.mp3',
+                duration: Duration(minutes: 10, seconds: i + 1),
+              ),
+          ],
+        );
+        ctx.state['audioChapterTextCount'] = args[1]! as int;
+      },
     )
-    ..define('the text is linked', (ctx, args) {
-      _align(ctx, 'the text is linked');
+    ..define('the text is linked', (ctx, args) async {
+      final facts = ctx.state['audioChapterBook'] as AudioBookFacts?;
+      if (facts == null) {
+        _align(ctx, 'the text is linked');
+        return;
+      }
+      ctx.state['audioChapterList'] = await AudioChapterSource(
+        _FactsLibrary(facts),
+      ).chaptersOf('book');
     })
-    ..define(
-      'files are treated as chapters and matched in order',
-      (ctx, args) =>
-          _pending('files are treated as chapters and matched in order'),
-    )
+    ..define('files are treated as chapters and matched in order', (ctx, args) {
+      final list = ctx.state['audioChapterList'] as AudioChapterList?;
+      if (list == null) {
+        return _pending('files are treated as chapters and matched in order');
+      }
+      final texts = ctx.state['audioChapterTextCount']! as int;
+      expect(list.origin, AudioChapterOrigin.files);
+      // Synthetic titles are what makes the later stages match by order.
+      expect(list.titlesSynthetic, isTrue);
+      expect(list.chapters, hasLength(texts));
+      expect(
+        [for (final c in list.chapters) c.index],
+        [for (var i = 0; i < texts; i++) i],
+      );
+      // Real alignment: the files' synthetic titles against a text of
+      // numbered chapters match one to one, in order.
+      final result = alignChapters(
+        [for (final c in list.chapters) c.title],
+        [for (var n = 1; n <= texts; n++) 'CHAPTER ${_toRoman(n)}.'],
+      );
+      for (var i = 0; i < texts; i++) {
+        expect(result.textFor(i), i, reason: 'file ${i + 1}');
+      }
+      expect(result.summary.orderOnly, isTrue);
+    })
     ..define(
       'a one-file audiobook without chapters and a linked text',
       (ctx, args) =>
