@@ -50,6 +50,10 @@
 ///   more free space than when the disk filled and the check passes.
 /// * [DownloadCleanup] (3.12): path-guarded deletion below the downloads root
 ///   (cancel) and [DownloadManager.sweepOrphans] (launch).
+/// * [DescriptorRefresher] (3.10, part `download_manager_refresh.dart`):
+///   an expiring descriptor is refreshed before a file starts, a 401, 403
+///   or 410 refreshes and resumes; [DownloadManager.resumeAfterSignIn]
+///   retries a plugin's entries that wait for sign-in.
 /// * Retry with backoff (3.6) and restart recovery (3.13) are not here: a failed transfer moves the entry
 ///   to needs-attention with fix [DownloadManager.retryFix].
 ///
@@ -67,6 +71,7 @@ import '../../library/drift_library_repository.dart'
 import '../../playback/clock.dart';
 import '../plugins/contracts/download_descriptor.dart';
 import '../plugins/domain_allowlist.dart';
+import 'descriptor_refresher.dart';
 import 'download_cleanup.dart';
 import 'download_file_remover.dart';
 import 'download_keys.dart';
@@ -77,6 +82,8 @@ import 'download_state_machine.dart';
 import 'download_store.dart';
 import 'handoff_registry.dart';
 import 'transfer_engine.dart';
+
+part 'download_manager_refresh.dart';
 
 /// A title to download.
 final class DownloadRequest {
@@ -338,12 +345,14 @@ final class DownloadManager {
     DownloadFileRemover? fileRemover,
     DownloadCleanup? cleanup,
     DownloadKeyVault? keyVault,
+    DescriptorRefresher? descriptorRefresher,
     NetworkConnectivity? connectivity,
     DownloadNetworkSettings? networkSettings,
     DownloadFreeSpaceProbe? freeSpace,
     NetworkPolicy networkPolicy = const NetworkPolicy(),
     StoragePolicy storagePolicy = const StoragePolicy(),
   }) : _keys = keyVault,
+       _refresher = descriptorRefresher,
        _engine = engine,
        _connectivity = connectivity,
        _netSettings = networkSettings,
@@ -377,6 +386,9 @@ final class DownloadManager {
   /// Reason when the descriptor has no file for a stored ordinal.
   static const descriptorMismatch = 'descriptor-changed';
 
+  /// The fix of an entry whose plugin needs signing in (task 3.10).
+  static const signInFix = 'sign-in';
+
   /// Reason when the hand-off handler refused or none is registered.
   static const handoffFailed = 'handoff-failed';
 
@@ -397,6 +409,7 @@ final class DownloadManager {
   /// released only when more is free than then.
   final Map<String, int> _diskFull = {};
   final DownloadKeyVault? _keys;
+  final DescriptorRefresher? _refresher;
   final Set<String> _asking = {};
   late final StreamSubscription<TransferEvent> _events;
   final NetworkConnectivity? _connectivity;
@@ -490,6 +503,7 @@ final class DownloadManager {
     _closed = true;
     for (final work in _work.values.toList()) {
       if (work is _Finishing) _abandon(work);
+      if (work is _Refreshing) _abandonRefresh(work.entryId);
     }
     await _events.cancel();
     for (final s in _policyEvents) {
@@ -670,7 +684,7 @@ final class DownloadManager {
     final connectivity = _connectivity;
     if (connectivity != null) {
       for (final work in List.of(_work.values)) {
-        if (work is! _Transfer) continue;
+        if (work is! _Transfer && work is! _Refreshing) continue;
         final record = await _store.find(work.entryId);
         if (record == null || record.entry.state != DownloadEntryState.active) {
           continue;
@@ -790,6 +804,7 @@ final class DownloadManager {
       );
       return;
     }
+    if (await _refreshBeforeStart(entry, entryPatch)) return;
     final source = descriptor.files[file.ordinal];
     // Built before anything is written, so a failing allowlist lookup leaves
     // the rows untouched.
@@ -922,6 +937,9 @@ final class DownloadManager {
         if (event.kind == TransferFailureKind.storageFull &&
             _freeSpace != null) {
           await _pauseForStorage(transfer);
+        } else if (event.kind == TransferFailureKind.linkRejected &&
+            await _onLinkRejected(transfer)) {
+          // A refresh took over; the part file is kept.
         } else {
           await _failTransfer(transfer, transferFailureCode(event.kind));
         }
@@ -1149,6 +1167,7 @@ final class DownloadManager {
         ),
       );
       _descriptors.remove(work.entryId);
+      _refresher?.forget(work.entryId);
       _endOverride(work.entryId);
       await _deleteKeys(record.entry);
     } else {
@@ -1212,6 +1231,7 @@ final class DownloadManager {
     final moved = entryTransition(record.entry.state, event);
     if (moved is! EntryMoved) return _refused(record.entry.state, moved);
     _diskFull.remove(entryId);
+    if (retryFiles) _refresher?.reset(entryId);
     final patches = <DownloadFilePatch>[];
     final restarted = <int>[];
     if (retryFiles) {
@@ -1245,6 +1265,21 @@ final class DownloadManager {
     await _fill();
     return const ControlDone();
   });
+
+  /// The plugin's account orchestration reports a sign-in to [pluginId]
+  /// (design D10): every entry of that plugin that needs attention with the
+  /// [signInFix] is retried, each a new refresh run. Returns how many.
+  Future<int> resumeAfterSignIn(String pluginId) async {
+    final entries = await _store.queue(
+      states: {DownloadEntryState.needsAttention},
+    );
+    var resumed = 0;
+    for (final e in entries) {
+      if (e.pluginId != pluginId || e.attentionFix != signInFix) continue;
+      if (await retry(e.id) is ControlDone) resumed++;
+    }
+    return resumed;
+  }
 
   /// Cancels an entry after the user confirms it: the rows are removed
   /// first, then the transfer is cancelled and the entry's part files,
@@ -1280,6 +1315,7 @@ final class DownloadManager {
         _diskFull.remove(entryId);
         _forget(entryId);
         _descriptors.remove(entryId);
+        _refresher?.forget(entryId);
         if (work is _Transfer) await _engine.cancel(work.transferId);
         try {
           await _files.deleteDirectory(_paths.entryDirectory(entryId));
@@ -1354,12 +1390,13 @@ final class DownloadManager {
     DownloadEntryState from,
     String reason, {
     List<DownloadFilePatch> files = const [],
+    String fix = retryFix,
   }) async {
     final moved = _entryMove(
       from,
       EntryEvent.needAttention,
       reason: reason,
-      fix: retryFix,
+      fix: fix,
     );
     final patch = _entryPatch(moved);
     await _store.update(
@@ -1394,6 +1431,7 @@ final class DownloadManager {
     final work = _work.remove(entryId);
     if (work is _Transfer) _transfers.remove(work.transferId);
     if (work is _Finishing) _abandon(work);
+    if (work is _Refreshing) _abandonRefresh(entryId);
   }
 
   void _abandon(_Finishing work) {

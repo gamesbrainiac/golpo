@@ -1,21 +1,34 @@
-/// A small, safe XML reader for the documents of an EPUB package
-/// (add-companion-texts task 2.3; design D4 "XML parser with DTD and external
-/// entities disabled and an entity-expansion cap").
+/// The safe XML entry point for every XML document of a companion text
+/// (add-companion-texts design D4 "XML parser with DTD and external entities
+/// disabled and an entity-expansion cap"; owner decision of 2026-12-22 in
+/// `openspec/config.yaml`: parsed with the pure-Dart `xml` package).
 ///
-/// What it never does, by construction:
-/// * It never opens a file or a network connection: it reads a string.
-/// * A DOCTYPE that has an internal subset (`<!DOCTYPE x [ ... ]>`, where
-///   entities are defined) is refused with [XmlProblem.dtd]. A DOCTYPE with
-///   only an external identifier (`SYSTEM` or `PUBLIC`, as the XHTML and NCX
-///   documents of real books have) is skipped: the identifier is never
-///   looked at, so no external subset and no parameter entity is ever
-///   resolved.
-/// * No entity is ever defined, so none can expand: the five predefined
-///   entities, character references and a fixed table of common HTML names
-///   are decoded to one short string each, and any other name stays as the
+/// It is a thin, configured wrapper around the event (pull) parser of
+/// `package:xml`, which builds the small tree below while counting, so the
+/// limits apply during parsing, not after a full tree exists:
+/// * The input is a string and the package does no I/O: no file, no network
+///   connection, no external DTD subset and no external entity can be
+///   loaded.
+/// * A DOCTYPE that has an internal subset (`<!DOCTYPE x [ ... ]>`, the only
+///   place entities can be defined, an empty `[]` included) is refused with
+///   [XmlProblem.dtd]. The package reports the subset as an uninterpreted
+///   string; it is never read. A DOCTYPE with only an external identifier
+///   (`SYSTEM` or `PUBLIC`, as NCX and XHTML 1.1 documents have) is skipped:
+///   the identifier is never looked at.
+/// * References are decoded by [companionEntityMapping]: the five XML names,
+///   the fixed HTML5 table built into the package, and character references
+///   (NUL, surrogates and values past U+10FFFF become U+FFFD). An entity
+///   declared in the document is never honoured, so nothing expands beyond
+///   one short fixed string per reference; any other name stays as the
 ///   literal text `&name;`.
-/// * Depth, element count, attribute count and total size are bounded by
-///   [CompanionTextLimits].
+/// * Characters, depth, element count and attributes per element are bounded
+///   by [XmlLimits].
+///
+/// Strict parsing ([parseXml]) refuses what is not well formed (mismatched or
+/// unclosed tags, duplicate attributes, text or a second element outside the
+/// root, a DOCTYPE after the root). [parseXmlRecovering] is the bounded,
+/// HTML-tolerant mode for content documents (design D4 "an HTML5-tolerant
+/// parser for content documents").
 ///
 /// Every failure is an [XmlException]; no other exception escapes for any
 /// input.
@@ -23,6 +36,15 @@ library;
 
 import 'dart:convert';
 import 'dart:typed_data';
+
+import 'package:xml/xml.dart'
+    as pkg
+    show
+        XmlAttributeType,
+        XmlDefaultEntityMapping,
+        XmlEntityMapping,
+        XmlException;
+import 'package:xml/xml_events.dart' as ev;
 
 import '../ingest/limits.dart';
 
@@ -34,10 +56,11 @@ enum XmlProblem {
   /// A DOCTYPE with an internal subset (entity or element declarations).
   dtd,
 
-  /// Nested deeper than [CompanionTextLimits.maxEpubXmlDepth].
+  /// Nested deeper than the limit.
   tooDeep,
 
-  /// More elements or attributes than the limits allow, or too many bytes.
+  /// More elements or attributes than the limits allow, or too many
+  /// characters.
   tooLarge,
 }
 
@@ -50,6 +73,37 @@ final class XmlException implements Exception {
 
   @override
   String toString() => 'XmlException(${problem.name}: $message)';
+}
+
+/// The bounds of one parse.
+final class XmlLimits {
+  const XmlLimits({
+    required this.maxChars,
+    required this.maxDepth,
+    required this.maxElements,
+    required this.maxAttributes,
+  });
+
+  /// Container, package, navigation and NCX documents.
+  static const epubPackage = XmlLimits(
+    maxChars: CompanionTextLimits.maxEpubXmlBytes,
+    maxDepth: CompanionTextLimits.maxEpubXmlDepth,
+    maxElements: CompanionTextLimits.maxEpubXmlElements,
+    maxAttributes: CompanionTextLimits.maxEpubXmlAttributes,
+  );
+
+  /// Content (XHTML) documents.
+  static const xhtml = XmlLimits(
+    maxChars: CompanionTextLimits.maxXhtmlDocumentBytes,
+    maxDepth: CompanionTextLimits.maxXhtmlDepth,
+    maxElements: CompanionTextLimits.maxXhtmlElements,
+    maxAttributes: CompanionTextLimits.maxEpubXmlAttributes,
+  );
+
+  final int maxChars;
+  final int maxDepth;
+  final int maxElements;
+  final int maxAttributes;
 }
 
 /// A node of a parsed document.
@@ -66,10 +120,13 @@ final class XmlText extends XmlNode {
 /// An element. [name] is the local name (any namespace prefix removed) and
 /// [attributes] are keyed by their qualified name as written.
 final class XmlElement extends XmlNode {
-  XmlElement(this.name, this.attributes);
+  XmlElement(this.name, this.attributes, [this.qualifiedName = '']);
 
   final String name;
   final Map<String, String> attributes;
+
+  /// The name as written, with its prefix.
+  final String qualifiedName;
   final List<XmlNode> children = [];
 
   /// The attribute whose qualified name is [name], or failing that the first
@@ -80,6 +137,16 @@ final class XmlElement extends XmlNode {
     for (final e in attributes.entries) {
       final colon = e.key.indexOf(':');
       if (colon >= 0 && e.key.substring(colon + 1) == name) return e.value;
+    }
+    return null;
+  }
+
+  /// The value of the first prefixed attribute whose local name is [local]
+  /// (`epub:type` for `type`), ignoring an unprefixed one.
+  String? prefixedAttr(String local) {
+    for (final e in attributes.entries) {
+      final colon = e.key.indexOf(':');
+      if (colon >= 0 && e.key.substring(colon + 1) == local) return e.value;
     }
     return null;
   }
@@ -172,10 +239,77 @@ String collapseWhitespace(String value) =>
   }
 }
 
-/// Parses [source] into its root element. Throws [XmlException] only.
-XmlElement parseXml(String source) {
+/// The only entity decoding companion text XML gets: the five XML names and
+/// the HTML5 named character references from the fixed table built into
+/// `package:xml` (so `&nbsp;` and `&mdash;` in undeclared XHTML work), plus
+/// character references. Unknown names return null, which leaves them as
+/// written. Entities a document declares are never consulted.
+final class CompanionEntityMapping extends pkg.XmlEntityMapping {
+  const CompanionEntityMapping();
+
+  static const _named = pkg.XmlDefaultEntityMapping.html5();
+
+  @override
+  String? decodeEntity(String input) {
+    if (input.length > 1 && input.codeUnitAt(0) == 0x23) {
+      final hex = input.length > 2 && (input[1] == 'x' || input[1] == 'X');
+      final digits = input.substring(hex ? 2 : 1);
+      if (digits.isEmpty ||
+          digits.length > (hex ? 6 : 7) ||
+          !RegExp(hex ? r'^[0-9A-Fa-f]+$' : r'^[0-9]+$').hasMatch(digits)) {
+        return null;
+      }
+      final code = int.parse(digits, radix: hex ? 16 : 10);
+      if (code == 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) {
+        return '\uFFFD';
+      }
+      return String.fromCharCode(code);
+    }
+    return _named.entities[input];
+  }
+
+  @override
+  String encodeText(String input) => _named.encodeText(input);
+
+  @override
+  String encodeAttributeValue(String input, pkg.XmlAttributeType type) =>
+      _named.encodeAttributeValue(input, type);
+}
+
+/// The mapping every parse here uses.
+const companionEntityMapping = CompanionEntityMapping();
+
+/// Decodes the entity and character references in [value] the way the
+/// parser does; unknown names stay as written.
+String decodeXmlEntities(String value) => companionEntityMapping.decode(value);
+
+/// Parses [source] strictly into its root element. Throws [XmlException]
+/// only.
+XmlElement parseXml(
+  String source, {
+  XmlLimits limits = XmlLimits.epubPackage,
+}) => _run(() => _Builder(limits, recover: false).build(source));
+
+/// Parses [source] tolerantly: a lexical error skips one character, an end
+/// tag closes the innermost open element of its name (or is ignored), HTML
+/// void elements need no end tag, unclosed elements close at the end, and
+/// content after the root joins it. A DOCTYPE with an internal subset is
+/// still refused, and the limits still hold; more than
+/// [CompanionTextLimits.maxXmlRecoveryErrors] lexical errors, or a document
+/// over [CompanionTextLimits.maxXmlRecoveryChars], is [XmlProblem.malformed].
+/// [repairs] counts the errors and repairs made. Throws [XmlException] only.
+({XmlElement root, int repairs}) parseXmlRecovering(
+  String source, {
+  XmlLimits limits = XmlLimits.xhtml,
+}) => _run(() {
+  final b = _Builder(limits, recover: true);
+  final root = b.build(source);
+  return (root: root, repairs: b.repairs);
+});
+
+T _run<T>(T Function() body) {
   try {
-    return _Parser(source).parse();
+    return body();
   } on XmlException {
     rethrow;
   } on Object catch (e) {
@@ -183,246 +317,167 @@ XmlElement parseXml(String source) {
   }
 }
 
-/// Decodes the entity and character references in [value]; unknown names stay
-/// as written. Never expands anything beyond one short string per reference.
-String decodeXmlEntities(String value) {
-  if (!value.contains('&')) return value;
-  final out = StringBuffer();
-  var from = 0;
-  var at = value.indexOf('&');
-  while (at >= 0) {
-    final semi = value.indexOf(';', at + 1);
-    if (semi < 0 || semi - at > 12) {
-      out.write(value.substring(from, at + 1));
-      from = at + 1;
-    } else {
-      out.write(value.substring(from, at));
-      out.write(
-        _reference(value.substring(at + 1, semi)) ??
-            value.substring(at, semi + 1),
-      );
-      from = semi + 1;
-    }
-    at = value.indexOf('&', from);
-  }
-  out.write(value.substring(from));
-  return out.toString();
-}
-
-String? _reference(String name) {
-  final named = _entities[name];
-  if (named != null) return named;
-  final m = RegExp(r'^#(?:[xX]([0-9A-Fa-f]{1,6})|([0-9]{1,7}))$')
-      .firstMatch(name);
-  if (m == null) return null;
-  final code = m.group(1) != null
-      ? int.parse(m.group(1)!, radix: 16)
-      : int.parse(m.group(2)!);
-  if (code == 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) {
-    return '\uFFFD';
-  }
-  return String.fromCharCode(code);
-}
-
-const _entities = {
-  'amp': '&',
-  'lt': '<',
-  'gt': '>',
-  'quot': '"',
-  'apos': "'",
-  // The HTML names that XHTML books use without declaring them.
-  'nbsp': '\u00A0',
-  'copy': '\u00A9',
-  'reg': '\u00AE',
-  'hellip': '\u2026',
-  'mdash': '\u2014',
-  'ndash': '\u2013',
-  'lsquo': '\u2018',
-  'rsquo': '\u2019',
-  'ldquo': '\u201C',
-  'rdquo': '\u201D',
-  'laquo': '\u00AB',
-  'raquo': '\u00BB',
-  'middot': '\u00B7',
-  'times': '\u00D7',
-  'deg': '\u00B0',
-  'shy': '\u00AD',
-  'thinsp': '\u2009',
-  'ensp': '\u2002',
-  'emsp': '\u2003',
+/// HTML elements that never have content, so need no end tag in recovery.
+const _voidElements = {
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
 };
 
-final class _Parser {
-  _Parser(this._s) {
-    if (_s.length > CompanionTextLimits.maxEpubXmlBytes) {
-      throw const XmlException(XmlProblem.tooLarge, 'document too large');
-    }
-  }
+final class _Builder {
+  _Builder(this._limits, {required this._recover});
 
-  final String _s;
-  int _i = 0;
+  final XmlLimits _limits;
+  final bool _recover;
+  int repairs = 0;
   int _elements = 0;
-
-  static final _name = RegExp(r'[^\s/>=<"\x27&]+');
-  static final _space = RegExp(r'[ \t\r\n]+');
-
-  XmlElement parse() {
-    XmlElement? root;
-    final stack = <XmlElement>[];
-    while (_i < _s.length) {
-      final lt = _s.indexOf('<', _i);
-      if (lt < 0) {
-        _text(_s.substring(_i), stack);
-        _i = _s.length;
-        break;
-      }
-      if (lt > _i) _text(_s.substring(_i, lt), stack);
-      _i = lt;
-      if (_s.startsWith('<!--', _i)) {
-        final end = _s.indexOf('-->', _i + 4);
-        if (end < 0) _bad('unterminated comment');
-        _i = end + 3;
-      } else if (_s.startsWith('<?', _i)) {
-        final end = _s.indexOf('?>', _i + 2);
-        if (end < 0) _bad('unterminated processing instruction');
-        _i = end + 2;
-      } else if (_s.startsWith('<![CDATA[', _i)) {
-        final end = _s.indexOf(']]>', _i + 9);
-        if (end < 0) _bad('unterminated CDATA');
-        if (stack.isEmpty) _bad('CDATA outside the root');
-        stack.last.children.add(XmlText(_s.substring(_i + 9, end)));
-        _i = end + 3;
-      } else if (_s.startsWith('<!', _i)) {
-        if (root != null || stack.isNotEmpty) {
-          _bad('declaration inside content');
-        }
-        _doctype();
-      } else if (_s.startsWith('</', _i)) {
-        _i += 2;
-        final name = _readName();
-        _skipSpace();
-        if (_i >= _s.length || _s[_i] != '>') _bad('bad end tag');
-        _i++;
-        if (stack.isEmpty || stack.last.name != _local(name)) {
-          _bad('mismatched end tag');
-        }
-        stack.removeLast();
-      } else {
-        final (element, selfClosing) = _startTag();
-        if (stack.isEmpty) {
-          if (root != null) _bad('more than one root element');
-          root = element;
-        } else {
-          stack.last.children.add(element);
-        }
-        if (!selfClosing) {
-          if (stack.length >= CompanionTextLimits.maxEpubXmlDepth) {
-            throw const XmlException(XmlProblem.tooDeep, 'nested too deep');
-          }
-          stack.add(element);
-        }
-      }
-    }
-    if (root == null) _bad('no root element');
-    if (stack.isNotEmpty) _bad('document is not complete');
-    return root;
-  }
 
   Never _bad(String message) =>
       throw XmlException(XmlProblem.malformed, message);
-
-  void _text(String raw, List<XmlElement> stack) {
-    if (stack.isEmpty) {
-      if (raw.trim().isNotEmpty) _bad('text outside the root element');
-      return;
-    }
-    stack.last.children.add(XmlText(decodeXmlEntities(raw)));
-  }
-
-  /// Skips a DOCTYPE with no internal subset; refuses one with a subset.
-  void _doctype() {
-    if (!_s.startsWith('<!DOCTYPE', _i)) _bad('unknown declaration');
-    var j = _i + 9;
-    String? quote;
-    while (j < _s.length) {
-      final c = _s[j];
-      if (quote != null) {
-        if (c == quote) quote = null;
-      } else if (c == '"' || c == "'") {
-        quote = c;
-      } else if (c == '[') {
-        throw const XmlException(
-          XmlProblem.dtd,
-          'a DOCTYPE with an internal subset is not allowed',
-        );
-      } else if (c == '>') {
-        _i = j + 1;
-        return;
-      }
-      j++;
-    }
-    _bad('unterminated DOCTYPE');
-  }
-
-  String _readName() {
-    final m = _name.matchAsPrefix(_s, _i);
-    if (m == null) _bad('bad name');
-    _i = m.end;
-    return m.group(0)!;
-  }
-
-  void _skipSpace() {
-    final m = _space.matchAsPrefix(_s, _i);
-    if (m != null) _i = m.end;
-  }
 
   String _local(String qname) {
     final colon = qname.indexOf(':');
     return colon < 0 ? qname : qname.substring(colon + 1);
   }
 
-  (XmlElement, bool) _startTag() {
-    _i++; // '<'
-    final qname = _readName();
-    if (++_elements > CompanionTextLimits.maxEpubXmlElements) {
-      throw const XmlException(XmlProblem.tooLarge, 'too many elements');
+  void _repair(String what) {
+    if (!_recover) _bad(what);
+    if (++repairs > CompanionTextLimits.maxXmlRecoveryErrors) {
+      _bad('too many errors to recover ($what)');
     }
-    final attrs = <String, String>{};
-    var selfClosing = false;
+  }
+
+  XmlElement build(String source) {
+    if (source.length > _limits.maxChars) {
+      throw const XmlException(XmlProblem.tooLarge, 'document too large');
+    }
+    if (_recover && source.length > CompanionTextLimits.maxXmlRecoveryChars) {
+      _bad('document too large to recover');
+    }
+    XmlElement? root;
+    var rootClosed = false;
+    final stack = <XmlElement>[];
+    final iterator = ev
+        .parseEvents(source, entityMapping: companionEntityMapping)
+        .iterator;
     while (true) {
-      final before = _i;
-      _skipSpace();
-      if (_i >= _s.length) _bad('unterminated tag');
-      if (_s.startsWith('/>', _i)) {
-        selfClosing = true;
-        _i += 2;
-        break;
+      final bool more;
+      try {
+        more = iterator.moveNext();
+      } on pkg.XmlException catch (e) {
+        // The iterator has advanced past the bad character; strict mode
+        // stops here.
+        _repair(e.message);
+        continue;
       }
-      if (_s[_i] == '>') {
-        _i++;
-        break;
+      if (!more) break;
+      final event = iterator.current;
+      switch (event) {
+        case ev.XmlDoctypeEvent():
+          if (event.internalSubset != null) {
+            throw const XmlException(
+              XmlProblem.dtd,
+              'a DOCTYPE with an internal subset is not allowed',
+            );
+          }
+          // The external identifier is never looked at.
+          if (root != null) _repair('DOCTYPE inside content');
+        case ev.XmlDeclarationEvent() ||
+            ev.XmlProcessingEvent() ||
+            ev.XmlCommentEvent():
+          break;
+        case ev.XmlCDATAEvent():
+          if (stack.isEmpty) {
+            _repair('CDATA outside the root');
+          } else {
+            stack.last.children.add(XmlText(event.value));
+          }
+        case ev.XmlTextEvent():
+          final text = event.value;
+          if (stack.isEmpty) {
+            if (text.trim().isNotEmpty) _repair('text outside the root');
+          } else {
+            stack.last.children.add(XmlText(text));
+          }
+        case ev.XmlStartElementEvent():
+          if (++_elements > _limits.maxElements) {
+            throw const XmlException(XmlProblem.tooLarge, 'too many elements');
+          }
+          if (event.attributes.length > _limits.maxAttributes) {
+            throw const XmlException(
+              XmlProblem.tooLarge,
+              'too many attributes',
+            );
+          }
+          final attrs = <String, String>{};
+          for (final a in event.attributes) {
+            if (attrs.containsKey(a.name)) {
+              _repair('duplicate attribute');
+              continue;
+            }
+            attrs[a.name] = a.value;
+          }
+          final element = XmlElement(_local(event.name), attrs, event.name);
+          if (stack.isEmpty) {
+            if (root == null) {
+              root = element;
+            } else if (_recover) {
+              _repair('content after the root element');
+              // Joins the root so nothing readable is lost.
+              root.children.add(element);
+            } else {
+              _bad(rootClosed ? 'more than one root element' : 'bad nesting');
+            }
+          } else {
+            stack.last.children.add(element);
+          }
+          final empty =
+              event.isSelfClosing ||
+              (_recover && _voidElements.contains(element.name));
+          if (!empty) {
+            if (stack.length >= _limits.maxDepth) {
+              throw const XmlException(XmlProblem.tooDeep, 'nested too deep');
+            }
+            if (stack.isEmpty && root != element) {
+              // A recovered element after the root nests under it.
+              stack.add(root!);
+            }
+            stack.add(element);
+          }
+        case ev.XmlEndElementEvent():
+          if (stack.isNotEmpty && stack.last.qualifiedName == event.name) {
+            stack.removeLast();
+            if (stack.isEmpty) rootClosed = true;
+            break;
+          }
+          if (!_recover) _bad('mismatched end tag');
+          final at = stack.lastIndexWhere((e) => e.qualifiedName == event.name);
+          if (at < 0) {
+            if (!_voidElements.contains(_local(event.name))) {
+              _repair('stray end tag');
+            }
+          } else {
+            _repair('unclosed element');
+            stack.removeRange(at, stack.length);
+            if (stack.isEmpty) rootClosed = true;
+          }
+        default:
+          break;
       }
-      if (_i == before) _bad('missing space');
-      final attr = _readName();
-      _skipSpace();
-      if (_i >= _s.length || _s[_i] != '=') _bad('attribute without value');
-      _i++;
-      _skipSpace();
-      if (_i >= _s.length || (_s[_i] != '"' && _s[_i] != "'")) {
-        _bad('unquoted attribute');
-      }
-      final quote = _s[_i];
-      final end = _s.indexOf(quote, _i + 1);
-      if (end < 0) _bad('unterminated attribute');
-      final raw = _s.substring(_i + 1, end);
-      if (raw.contains('<')) _bad('< in attribute');
-      if (attrs.containsKey(attr)) _bad('duplicate attribute');
-      if (attrs.length >= CompanionTextLimits.maxEpubXmlAttributes) {
-        throw const XmlException(XmlProblem.tooLarge, 'too many attributes');
-      }
-      attrs[attr] = decodeXmlEntities(raw);
-      _i = end + 1;
     }
-    return (XmlElement(_local(qname), attrs), selfClosing);
+    if (root == null) _bad('no root element');
+    if (stack.isNotEmpty) _repair('document is not complete');
+    return root;
   }
 }

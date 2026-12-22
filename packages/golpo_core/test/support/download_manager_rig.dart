@@ -12,6 +12,7 @@ import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
 
+import 'fake_descriptor_source.dart';
 import 'fake_transfer_engine.dart';
 
 /// The host every rig descriptor's files are on.
@@ -249,6 +250,10 @@ final class DownloadManagerRig {
       fileRemover: cleanup == null ? (fileRemover ?? remover) : null,
       cleanup: cleanup,
       keyVault: keyVault,
+      descriptorRefresher: refresher = DescriptorRefresher(
+        refreshSource,
+        clock: this.clock,
+      ),
       connectivity: connectivity,
       networkSettings: networkSettings,
       freeSpace: freeSpace,
@@ -259,6 +264,13 @@ final class DownloadManagerRig {
   final FakeClock clock;
   final FileFinisher finisher;
   final FakeTransferEngine engine = FakeTransferEngine();
+
+  /// What `getDownload` answers when the manager refreshes a descriptor
+  /// (task 3.10); a transient failure unless a test sets an answer.
+  final FakeDescriptorSource refreshSource = FakeDescriptorSource();
+
+  /// The manager's descriptor refresher over [refreshSource].
+  late final DescriptorRefresher refresher;
   final HandoffRegistry registry = HandoffRegistry();
   final RecordingHandoffHandler audiobooks = RecordingHandoffHandler();
   final RecordingHandoffHandler texts = RecordingHandoffHandler();
@@ -312,6 +324,7 @@ final class DownloadManagerRig {
     List<int>? sizes,
     List<String?>? hashes,
     bool encrypted = false,
+    DateTime? expiresAt,
   }) {
     final all = sizes ?? List.filled(files, sizeBytes);
     return DownloadDescriptor(
@@ -331,6 +344,7 @@ final class DownloadManagerRig {
               iv: List.filled(16, 1),
             )
           : null,
+      expiresAt: expiresAt,
     );
   }
 
