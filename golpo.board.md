@@ -473,6 +473,8 @@ agents:
   txt-118: { model: sonnet, role: builder }
   txt-211: { model: sonnet, role: builder }
   txt-212: { model: sonnet, role: builder }
+  srd-337: { model: opus, role: builder }
+  srd-216: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -3163,25 +3165,28 @@ Log:
 - 2026-12-09T22:06:40Z ply-111: done
 
 ### PLY-112 Implement play-while-downloading with the waiting state driven by `BookSource`
-status: doing
+status: done
 agent: ply-112
-lease: 2026-12-22T11:46:28Z
 depends: PLY-104, PLY-115, PLY-114
 group: add-playback
 priority: low
 tags: model:opus, playback engine
-updated: 2026-12-22T11:01:28Z
+updated: 2026-12-22T11:32:59Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.12. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (downloading scenarios green with a fake source)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (downloading scenarios green with a fake source)
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T10:16:27Z ply-112: claimed
 - 2026-12-22T10:16:35Z ply-112: heartbeat
 - 2026-12-22T11:01:28Z ply-112: heartbeat
+- 2026-12-22T11:32:58Z ply-112: checked acceptance item 1
+- 2026-12-22T11:32:59Z ply-112: checked acceptance item 2
+- 2026-12-22T11:32:59Z ply-112: play-while-downloading: waiting state, stall, source failure, replaceSource; 4 scenarios green
+- 2026-12-22T11:32:59Z ply-112: done
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
 status: done
@@ -12620,12 +12625,12 @@ Acceptance:
 ### TXT-223 Implement the CSS subset cascade (font style and weight, alignment, indentation, margins, sub and superscript; inline and linked local stylesheets; everything else ignored) feeding the XHTML converter
 status: doing
 agent: txt-223
-lease: 2026-12-22T11:04:30Z
+lease: 2026-12-22T11:49:57Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T10:19:30Z
+updated: 2026-12-22T11:04:57Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.23. Model tier: sonnet.
 
@@ -12636,6 +12641,7 @@ Acceptance:
 Log:
 - 2026-12-22T10:19:27Z txt-223: claimed
 - 2026-12-22T10:19:30Z txt-223: heartbeat
+- 2026-12-22T11:04:57Z txt-223: heartbeat
 
 ### TXT-224 Implement KF8 skeleton and fragment reading through the XHTML converter
 status: backlog
@@ -14868,11 +14874,14 @@ Log:
 - 2026-12-22T08:23:30Z srd-336: done
 
 ### SRD-337 Wire the download pipeline into the app: construct the DownloadManager, launch at start-up, back DownloadsController and the download start wiring, map every code to a sentence
-status: backlog
+status: doing
+agent: srd-337
+lease: 2026-12-22T11:47:20Z
 depends: SRD-214,SRD-313,SRD-314,SRD-319,SRD-320,SRD-322
 group: add-search-and-downloads
-updated: 2026-12-22T11:01:11Z
+updated: 2026-12-22T11:02:20Z
 
 Log:
 - 2026-12-22T11:01:11Z lead: added by lead
+- 2026-12-22T11:02:20Z srd-337: claimed
 
