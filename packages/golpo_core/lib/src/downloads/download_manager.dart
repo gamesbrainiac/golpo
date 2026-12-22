@@ -50,7 +50,9 @@
 ///   more free space than when the disk filled and the check passes.
 /// * [DownloadCleanup] (3.12): path-guarded deletion below the downloads root
 ///   (cancel) and [DownloadManager.sweepOrphans] (launch).
-/// * Retry with backoff (3.6) and restart recovery (3.13) are not here: a failed transfer moves the entry
+/// * [DownloadReconciler] (3.13): restart recovery, run by
+///   [DownloadManager.launch] before the sweep and the first scheduling.
+/// * Retry with backoff (3.6) is not here: a failed transfer moves the entry
 ///   to needs-attention with fix [DownloadManager.retryFix].
 ///
 /// Progress is throttled: a file's `bytes_done` is written at most once per
@@ -73,6 +75,7 @@ import 'download_keys.dart';
 import 'download_limits.dart';
 import 'download_models.dart';
 import 'download_policy.dart';
+import 'download_reconciler.dart';
 import 'download_state_machine.dart';
 import 'download_store.dart';
 import 'handoff_registry.dart';
@@ -265,6 +268,14 @@ String transferFailureCode(TransferFailureKind kind) => switch (kind) {
 /// Asks the user whether to cancel [entry] (the UI shows its title). True
 /// confirms; anything else, or a thrown error, declines.
 typedef CancelConfirmation = Future<bool> Function(DownloadEntry entry);
+
+/// What [DownloadManager.launch] did.
+final class DownloadLaunchReport {
+  const DownloadLaunchReport({required this.reconciled, required this.swept});
+
+  final ReconcileReport reconciled;
+  final DownloadSweepReport swept;
+}
 
 /// What a control (pause, resume, cancel, retry) did.
 sealed class ControlOutcome {
@@ -701,13 +712,27 @@ final class DownloadManager {
   bool _endOverride(String entryId) => _cellularOnce.remove(entryId);
 
   Future<void> _start(DownloadEntry entry) async {
-    final descriptor = _descriptors[entry.id] ?? await _lookup?.call(entry);
-    if (descriptor == null) {
+    // An entry recovered at launch (task 3.13) whose bytes are all in only
+    // verifies, decrypts or hands off: it needs no descriptor.
+    final needsBytes = (await _store.files(entry.id)).any(
+      (f) =>
+          f.state == DownloadFileState.pending ||
+          f.state == DownloadFileState.transferring,
+    );
+    if (needsBytes && await _descriptorFor(entry) == null) {
       await _needAttention(entry.id, entry.state, descriptorUnavailable);
       return;
     }
-    _descriptors[entry.id] = descriptor;
     await _advance(entry, start: _entryMove(entry.state, EntryEvent.start));
+  }
+
+  /// The descriptor in memory, or the [DescriptorLookup]'s (then kept).
+  Future<DownloadDescriptor?> _descriptorFor(DownloadEntry entry) async {
+    final known = _descriptors[entry.id];
+    if (known != null) return known;
+    final looked = await _lookup?.call(entry);
+    if (looked != null) _descriptors[entry.id] = looked;
+    return looked;
   }
 
   /// Moves [entry] on to its first file that is not complete; [start] is the
@@ -768,7 +793,7 @@ final class DownloadManager {
     DownloadFileEntry file,
     DownloadEntryPatch? entryPatch,
   ) async {
-    final descriptor = _descriptors[entry.id];
+    final descriptor = await _descriptorFor(entry);
     if (descriptor == null || file.ordinal >= descriptor.files.length) {
       await _needAttention(
         entry.id,
@@ -1125,6 +1150,11 @@ final class DownloadManager {
     }
     if (ok) {
       final moved = _entryMove(record.entry.state, EntryEvent.finish);
+      // Keys go BEFORE `finished` is written: the destination holds the
+      // files now, and a death in between only repeats the idempotent
+      // hand-off at the next launch (task 3.13), so no key outlives a
+      // finished entry. Its folder goes at the next launch's sweep.
+      await _deleteKeys(record.entry);
       await _store.update(
         work.entryId,
         entry: DownloadEntryPatch(
@@ -1137,7 +1167,6 @@ final class DownloadManager {
       );
       _descriptors.remove(work.entryId);
       _endOverride(work.entryId);
-      await _deleteKeys(record.entry);
     } else {
       await _needAttention(work.entryId, record.entry.state, handoffFailed);
     }
@@ -1280,6 +1309,24 @@ final class DownloadManager {
     }
   }
 
+  /// The launch sequence (task 3.13), in this order: [reconciler] brings
+  /// the stored queue back in line with the disk and the engine, then
+  /// [sweepOrphans] removes what no entry refers to (so it never removes a
+  /// file the reconciler adopts), then the scheduler starts what fits. Call
+  /// once at launch, before anything is enqueued; each step runs in the
+  /// lane, and entries with work of this process in flight are left alone.
+  Future<DownloadLaunchReport> launch(DownloadReconciler reconciler) async {
+    if (_closed) throw StateError('DownloadManager is disposed');
+    final reconciled = await _serial(
+      () => reconciler.reconcile(
+        isBusy: (id) => _work.containsKey(id) || _cellularOnce.contains(id),
+      ),
+    );
+    final swept = await sweepOrphans();
+    await _serial(_fill);
+    return DownloadLaunchReport(reconciled: reconciled, swept: swept);
+  }
+
   /// Removes, under the downloads directory only, what no entry refers to
   /// (see [DownloadCleanup.sweep]). Call once at launch; it runs in the lane,
   /// so it never overlaps a transfer or finishing step of the same entry. A
@@ -1295,6 +1342,7 @@ final class DownloadManager {
           id: e.id,
           fileCount: (await _store.files(e.id)).length,
           isActive: e.state == DownloadEntryState.active,
+          isFinished: e.state == DownloadEntryState.finished,
         ),
       );
     }

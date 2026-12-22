@@ -13,6 +13,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library/testing.dart';
 import 'package:test/test.dart';
 
+import 'downloads_steps.dart' show hasDownloadManager, relaunchDownloads;
 import 'library_import_pipeline_steps.dart';
 import 'registry.dart';
 
@@ -139,6 +140,8 @@ void registerLibraryImportWatchSteps(StepRegistry registry) {
       await WatchWorld.of(ctx).launch();
     })
     ..define('the app launches again', (ctx, args) async {
+      // Shared with the downloads restart scenarios (task 3.13).
+      if (hasDownloadManager(ctx)) return relaunchDownloads(ctx);
       await WatchWorld.of(ctx).launch();
       await WatchWorld.of(ctx).elapse(const Duration(seconds: 10));
     })

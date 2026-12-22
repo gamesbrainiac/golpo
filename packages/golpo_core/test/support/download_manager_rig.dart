@@ -215,7 +215,9 @@ final class DownloadManagerRig {
        freeSpace = freeBytes == null ? null : FakeFreeSpace(freeBytes),
        cleanup = fileSystem == null
            ? null
-           : DownloadCleanup(fileSystem, DownloadPaths(downloadsRoot)) {
+           : DownloadCleanup(fileSystem, DownloadPaths(downloadsRoot)),
+       _fileSystem = fileSystem,
+       _paths = DownloadPaths(downloadsRoot) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = LibraryDatabase(NativeDatabase.memory());
     final drift = DriftDownloadStore(db, clock: this.clock);
@@ -223,7 +225,7 @@ final class DownloadManagerRig {
     registry
       ..register(DownloadKind.audiobook, audiobooks)
       ..register(DownloadKind.text, texts);
-    manager = DownloadManager(
+    _newManager = () => DownloadManager(
       store: store,
       engine: transferEngine ?? engine,
       clock: this.clock,
@@ -233,7 +235,8 @@ final class DownloadManagerRig {
       allowlistFor: (_) => DomainAllowlist.parse([rigFileHost]),
       descriptorLookup: (entry) async {
         descriptorLookups++;
-        return descriptorLookup?.call(entry);
+        return await descriptorLookup?.call(entry) ??
+            pluginDescriptors[entry.id];
       },
       confirmCancel: (entry) {
         cancelPrompts.add(entry.title);
@@ -249,11 +252,64 @@ final class DownloadManagerRig {
       freeSpace: freeSpace,
       idGenerator: () => 'id-${++_ids}',
     );
+    manager = _newManager();
+  }
+
+  late final DownloadManager Function() _newManager;
+  final ImportFileSystem? _fileSystem;
+  final DownloadPaths _paths;
+  bool _killed = false;
+
+  /// Descriptors the plugin gives again after a restart, by entry id (the
+  /// fallback of the descriptor lookup; empty unless a test fills it).
+  final Map<String, DownloadDescriptor> pluginDescriptors = {};
+
+  /// What the (native) engine reports at the next launch about transfers
+  /// of the killed process.
+  final FakeTransferRecovery recovery = FakeTransferRecovery();
+
+  /// The last [launch]'s report.
+  DownloadLaunchReport? lastLaunch;
+
+  /// The launch reconciler, over the rig's file system (an empty one when
+  /// the rig has none: then no part file exists).
+  DownloadReconciler get reconciler => DownloadReconciler(
+    store: store,
+    paths: _paths,
+    fileSystem: _fileSystem ?? _emptyFileSystem,
+    recovery: recovery,
+  );
+
+  static final ImportFileSystem _emptyFileSystem = _NoFiles();
+
+  /// The process dies: the manager stops (nothing in memory survives) and
+  /// the engine of the next process starts empty. The rows, the files and
+  /// the fakes standing for the library and the secure store stay.
+  Future<void> kill() async {
+    if (_killed) return;
+    _killed = true;
+    await manager.dispose();
+    final old = engine;
+    engine = FakeTransferEngine();
+    await old.dispose();
+  }
+
+  /// The app starts (again, after [kill]): a new manager runs the launch
+  /// sequence (reconcile, sweep, schedule) and settles.
+  Future<DownloadLaunchReport> launch() async {
+    if (_killed) {
+      manager = _newManager();
+      _killed = false;
+    }
+    final report = await manager.launch(reconciler);
+    lastLaunch = report;
+    await settle();
+    return report;
   }
 
   final FakeClock clock;
   final FileFinisher finisher;
-  final FakeTransferEngine engine = FakeTransferEngine();
+  FakeTransferEngine engine = FakeTransferEngine();
   final HandoffRegistry registry = HandoffRegistry();
   final RecordingHandoffHandler audiobooks = RecordingHandoffHandler();
   final RecordingHandoffHandler texts = RecordingHandoffHandler();
@@ -289,7 +345,7 @@ final class DownloadManagerRig {
   Completer<bool>? cancelAnswer;
   late final LibraryDatabase db;
   late final DownloadStore store;
-  late final DownloadManager manager;
+  late DownloadManager manager;
   int _ids = 0;
 
   /// Entry id by the title it was enqueued with (accepted ones only).
@@ -435,4 +491,54 @@ final class DownloadManagerRig {
     await networkSettings.dispose();
     await db.close();
   }
+}
+
+/// A [TransferRecoverySource] a test fills with what the system did while
+/// the app was not running.
+final class FakeTransferRecovery implements TransferRecoverySource {
+  final List<RecoveredTransfer> reports = [];
+
+  /// Ids acknowledged, in order.
+  final List<String> acknowledged = [];
+
+  @override
+  Future<List<RecoveredTransfer>> recoveredTransfers() async =>
+      List.of(reports);
+
+  @override
+  Future<void> acknowledge(String id) async {
+    acknowledged.add(id);
+    reports.removeWhere((r) => r.id == id);
+  }
+}
+
+/// A file system with nothing in it, for rigs without one.
+final class _NoFiles implements ImportFileSystem {
+  @override
+  Future<ImportEntryInfo?> stat(String path) async => null;
+
+  @override
+  Future<List<String>> list(String path) async => const [];
+
+  @override
+  Future<String> resolveLinks(String path) async => path;
+
+  @override
+  Future<ChunkReader> openRead(String path) =>
+      throw ImportIoException(ImportIoErrorKind.notFound, path);
+
+  @override
+  Future<ChunkWriter> createWrite(String path) =>
+      throw UnsupportedError('no files');
+
+  @override
+  Future<void> createDirectory(String path, {bool recursive = false}) =>
+      throw UnsupportedError('no files');
+
+  @override
+  Future<void> rename(String from, String to) =>
+      throw UnsupportedError('no files');
+
+  @override
+  Future<void> delete(String path) async {}
 }
