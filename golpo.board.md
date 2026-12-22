@@ -8743,12 +8743,12 @@ Log:
 ### SRD-309 Implement host-side decryption for `aes-128-ctr`, `aes-256-ctr` and `aes-256-gcm` (per-file key and IV, tag check, atomic output) with key lifecycle in secure storage and no key in logs
 status: doing
 agent: srd-309
-lease: 2026-12-22T02:52:11Z
+lease: 2026-12-22T03:25:47Z
 depends: SRD-308, PLG-405, PLG-307
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T02:38:06Z
+updated: 2026-12-22T02:40:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.9. Model tier: opus.
 
@@ -8759,6 +8759,7 @@ Acceptance:
 Log:
 - 2026-12-22T02:07:11Z srd-309: claimed
 - 2026-12-22T02:38:06Z srd-309: blocked after green baseline: no streaming AES-GCM in deps (cryptography 2.9.0 GCM buffers whole file); options sent to lead, no code written
+- 2026-12-22T02:40:47Z srd-309: heartbeat
 
 ### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
 status: backlog
@@ -12019,12 +12020,16 @@ depends: TXT-201, TXT-102
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T02:48:39Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/model_cache_test.dart passes for round-trip and version-mismatch rebuild
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T02:48:39Z txt-202: model + cache done, gate green
 
 ### TXT-203 Implement the EPUB package reader: container, package document, spine, manifest, navigation document and NCX table of contents with spine fallback, XML parsing with DTD and external entities disabled
 status: backlog
