@@ -7,11 +7,11 @@
 /// attributes it ever reads are `id`, `href`, `src`, `alt`, `start`,
 /// `alttext`, `class`, `role` and `epub:type`, and, only when the context
 /// carries a [CssBook] (task 2.23), `style`, `type`, `media` and `rel` for
-/// the CSS subset of `css_subset.dart`, whose output is typed flags only; the only URLs it keeps are
-/// `http` and `https` link addresses, as [ExternalLinkTarget]. Scripts,
+/// the CSS subset of `css_subset.dart`, whose output is typed flags only.
+/// The only URLs it keeps are `http` and `https` link addresses, as [ExternalLinkTarget]. Scripts,
 /// styles, frames, objects, embeds, forms and inputs, audio and video,
 /// canvases, image maps, SVG (except an `image` of the book's own) and
-/// MathML (except its `alttext`), event attributes, `style` attributes,
+/// MathML (except its `alttext`), event attributes,
 /// `javascript:`, `data:`, `file:` and every other non-web URL, remote
 /// images, `base` and `meta` produce nothing, so the model cannot express
 /// them. The text of an element it does not know is kept as plain text.
