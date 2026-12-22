@@ -32,6 +32,9 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications (sleep timer notifications, PLY-409)
+        // needs core library desugaring, as its README documents.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -71,6 +74,8 @@ kotlin {
 }
 
 dependencies {
+    // Required by flutter_local_notifications (README "Gradle setup").
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // Cast discovery (PLY-708). Pinned exactly; 22.3.1 was published
     // 2026-04-07 (23.0.0, 2026-10-19, needs compileSdk 37, which Flutter's
     // default does not reach yet). Only CastChannel.kt and CastOptionsProvider (same file) use

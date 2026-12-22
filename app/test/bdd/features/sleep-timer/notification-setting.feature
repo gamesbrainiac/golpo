@@ -4,18 +4,15 @@ Feature: Sleep timer notification setting
   The "Sleep timer" notification type has one switch in Settings, one Android
   channel, and on iOS the permission request is made the first time a timer starts.
 
-  @wip
   Scenario: Switch in settings
     When the user opens notification settings
     Then a "Sleep timer" switch is shown, on by default
 
-  @wip
   Scenario: Android channel
     Given Android 8 or later
     When the first sleep timer notification is shown
     Then it uses the "Sleep timer" channel and system channel settings can silence it
 
-  @wip
   Scenario: iOS asks at first timer
     Given iOS and permission never requested
     When the user starts a sleep timer for the first time

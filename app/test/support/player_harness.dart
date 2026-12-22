@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/audio_output/play_on_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 
@@ -28,6 +29,9 @@ class TestPlayer {
   /// open a prompt.
   final FakeNotificationPermissionPort permission =
       FakeNotificationPermissionPort(NotificationPermissionStatus.granted);
+
+  /// The local notifications: granted, nothing real is ever posted.
+  final FakeLocalNotifier notifier = FakeLocalNotifier();
 
   /// The Nearby devices permission: not required, so tests that open the
   /// picker see no explanation unless they set a status.
@@ -82,6 +86,7 @@ List<Override> playerOverrides() {
     audioBackendProvider.overrideWithValue(player.backend),
     playbackClockProvider.overrideWithValue(player.clock),
     notificationPermissionPortProvider.overrideWithValue(player.permission),
+    localNotifierProvider.overrideWithValue(player.notifier),
     outputRouteSourceProvider.overrideWithValue(player.routes),
     localOutputPortProvider.overrideWithValue(player.localOutputs),
     remoteTransportProvider.overrideWithValue(FakeRemoteTransport(player.cast)),

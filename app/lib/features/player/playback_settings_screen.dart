@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/features/player/sleep_timer_text.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
@@ -219,17 +220,20 @@ class PlaybackSettingsScreen extends ConsumerWidget {
                         onChanged: (on) =>
                             unawaited(controller.setSleepFadeOut(on: on)),
                       ),
-                      _SwitchRow(
-                        switchKey: shakeToExtendSwitchKey,
-                        title: 'Shake to extend',
-                        subtitle:
-                            'Shake the phone in the last minute, or within '
-                            '30 seconds after the timer paused playback, to '
-                            'keep listening.',
-                        value: values.shakeToExtend,
-                        onChanged: (on) =>
-                            unawaited(controller.setShakeToExtend(on: on)),
-                      ),
+                      // Hidden while the app has no shake sensor (owner
+                      // decision of 2026-12-22); the stored value is kept.
+                      if (ref.watch(shakeAvailableProvider))
+                        _SwitchRow(
+                          switchKey: shakeToExtendSwitchKey,
+                          title: 'Shake to extend',
+                          subtitle:
+                              'Shake the phone in the last minute, or within '
+                              '30 seconds after the timer paused playback, to '
+                              'keep listening.',
+                          value: values.shakeToExtend,
+                          onChanged: (on) =>
+                              unawaited(controller.setShakeToExtend(on: on)),
+                        ),
                       _SwitchRow(
                         switchKey: sleepAutoSwitchKey,
                         title: 'Start timer automatically',
