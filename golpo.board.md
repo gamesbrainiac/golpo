@@ -9025,12 +9025,12 @@ Log:
 ### SRD-320 Build the Needs attention fix actions (sign-in resuming all entries of a plugin, manage storage, retry, remove) and plain-text attributed plugin messages
 status: doing
 agent: srd-320
-lease: 2026-12-22T09:08:41Z
+lease: 2026-12-22T09:22:59Z
 depends: SRD-319, SRD-310, PLG-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T08:23:41Z
+updated: 2026-12-22T08:37:59Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.20. Model tier: sonnet.
 
@@ -9044,6 +9044,8 @@ Log:
 - 2026-12-22T07:58:31Z srd-320: heartbeat
 - 2026-12-22T08:18:05Z srd-320: heartbeat
 - 2026-12-22T08:23:41Z srd-320: heartbeat
+- 2026-12-22T08:31:04Z srd-320: heartbeat
+- 2026-12-22T08:37:59Z srd-320: heartbeat
 
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
 status: backlog
@@ -12252,12 +12254,12 @@ Log:
 ### TXT-205 Implement image extraction for chapters: bounded decode (40 megapixels), downscaling, alternative text carry-over and omission of remote images
 status: doing
 agent: txt-205
-lease: 2026-12-22T08:54:26Z
+lease: 2026-12-22T09:20:48Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T08:09:26Z
+updated: 2026-12-22T08:35:48Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.5. Model tier: sonnet.
 
@@ -12270,6 +12272,7 @@ Log:
 - 2026-12-22T07:02:08Z txt-205: heartbeat
 - 2026-12-22T07:38:32Z txt-205: heartbeat
 - 2026-12-22T08:09:26Z txt-205: heartbeat
+- 2026-12-22T08:35:48Z txt-205: heartbeat
 
 ### TXT-206 Implement internal link and footnote resolution to model anchors, broken-link tolerance and external link classification
 status: backlog
@@ -12285,23 +12288,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-207 Implement the MOBI container reader: PalmDB and MOBI headers, PalmDOC and HUFF/CDIC decompression, EXTH metadata, image records, with link-time rejection of unsupported compression
-status: doing
+status: done
 agent: txt-207
-lease: 2026-12-22T09:00:21Z
 depends: TXT-202, TXT-106
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
-updated: 2026-12-22T08:15:21Z
+updated: 2026-12-22T08:44:18Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.7. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/mobi_container_test.dart passes with generated and sample files
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/mobi_container_test.dart passes with generated and sample files
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T08:15:21Z txt-207: claimed
+- 2026-12-22T08:44:17Z txt-207: checked acceptance item 1
+- 2026-12-22T08:44:17Z txt-207: checked acceptance item 2
+- 2026-12-22T08:44:18Z txt-207: MOBI container reader (PalmDB/MOBI/EXTH, PalmDOC + HUFF/CDIC, KF8 parts, images), link-time unsupported-format refusal; commit b29171d1
+- 2026-12-22T08:44:18Z txt-207: done
 
 ### TXT-208 Implement MOBI 6 to model conversion: MOBI 6 markup, INDX table of contents and heading fallback
 status: backlog
