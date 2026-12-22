@@ -11,6 +11,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
@@ -349,7 +350,72 @@ Future<FakeRangeServer> _securityServer(_SecurityScenario s) async {
 /// Display reasons of `Needs attention: <reason>` to the entry's
 /// `state_reason`. Only the reasons whose scenarios are implemented are
 /// listed; the Downloads tab (task 3.19) owns the wording itself.
-const _attentionReasons = {'Blocked an unsafe link': 'unsafe-link'};
+const _attentionReasons = {
+  'Blocked an unsafe link': 'unsafe-link',
+  'File failed verification': 'verify-failed',
+};
+
+// ------------------------------------------------ verification scenarios
+
+const _verifyKey = 'downloads.verify';
+
+/// A manager over the real [VerifyingFileFinisher] and a temporary
+/// downloads directory; the fake engine "downloads" by the scenario writing
+/// the part file and completing the transfer.
+final class _VerifyScenario {
+  _VerifyScenario(this.rig, this.paths, this.good);
+
+  final DownloadManagerRig rig;
+  final DownloadPaths paths;
+  final List<int> good;
+
+  /// Same length as [good], different bytes.
+  List<int> get bad => [...good.take(good.length - 1), good.last ^ 0xff];
+
+  Future<void> complete(int ordinal, List<int> bytes) async {
+    final part = File(paths.partFile(rig.idOf(_title), ordinal));
+    await part.parent.create(recursive: true);
+    await part.writeAsBytes(bytes);
+    rig.engine.complete(rig.transferOf(_title, ordinal));
+    await rig.settle();
+  }
+}
+
+_VerifyScenario _verify(ScenarioContext ctx) =>
+    ctx[_verifyKey] as _VerifyScenario? ??
+    (throw StateError('No verification scenario'));
+
+Future<void> _verifyRig(ScenarioContext ctx, {required int files}) async {
+  final dir = await Directory.systemTemp.createTemp('golpo-verify-bdd');
+  final good = List<int>.generate(2000, (i) => i % 251);
+  final paths = DownloadPaths(dir.path);
+  final rig = DownloadManagerRig(
+    finisher: VerifyingFileFinisher(paths: paths),
+    downloadsRoot: dir.path,
+  );
+  addTearDown(() async {
+    await rig.close();
+    await dir.delete(recursive: true);
+  });
+  ctx[downloadsRigKey] = rig;
+  ctx[_verifyKey] = _VerifyScenario(rig, paths, good);
+  final hash = sha256.convert(good).toString();
+  await rig.enqueue(
+    _title,
+    descriptor: DownloadManagerRig.descriptor(
+      slug: _title,
+      sizes: List.filled(files, good.length),
+      hashes: List.filled(files, hash),
+    ),
+  );
+}
+
+/// "the next file starts" for a verification scenario: the engine was asked
+/// for file 1 of the entry.
+void expectDownloadNextFileStarted(ScenarioContext ctx) {
+  final v = _verify(ctx);
+  expect(v.rig.engine.started.map((r) => r.ordinal), contains(1));
+}
 
 /// The manager whose entry a scenario looks at.
 DownloadManagerRig _entryManager(ScenarioContext ctx) {
@@ -573,14 +639,13 @@ void registerDownloadsSteps(StepRegistry registry) {
       'a file is transferring',
       (ctx, args) => _pending('a file is transferring'),
     )
-    ..define(
-      'a file whose hash differs twice in a row',
-      (ctx, args) => _pending('a file whose hash differs twice in a row'),
-    )
-    ..define(
-      'a file with the expected size and hash',
-      (ctx, args) => _pending('a file with the expected size and hash'),
-    )
+    ..define('a file whose hash differs twice in a row', (ctx, args) async {
+      await _verifyRig(ctx, files: 1);
+    })
+    ..define('a file with the expected size and hash', (ctx, args) async {
+      // Two files, so that "the next file starts" has a next file.
+      await _verifyRig(ctx, files: 2);
+    })
     ..define(
       'a half-finished book with part files, temporary files and keys',
       (ctx, args) => _pending(
@@ -831,10 +896,16 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(request.offset, 40 * _bytesPerMb);
       expect(rig.engine.running, contains(request.id));
     })
-    ..define(
-      'it is marked verified',
-      (ctx, args) => _pending('it is marked verified'),
-    )
+    ..define('it is marked verified', (ctx, args) async {
+      final v = _verify(ctx);
+      final files = await v.rig.store.files(v.rig.idOf(_title));
+      expect(files.first.state, DownloadFileState.complete);
+      expect(files.first.errorCode, isNull);
+      expect(
+        File(v.paths.stagedFile(v.rig.idOf(_title), 0)).existsSync(),
+        isTrue,
+      );
+    })
     ..define('it is not started', (ctx, args) => _pending('it is not started'))
     ..define(
       'it shows {string} with the action {string}',
@@ -1137,11 +1208,18 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the entry shows {string} if the refresh also fails'),
     )
-    ..define(
-      'the entry shows {string} with the action {string}',
-      (ctx, args) =>
-          _pending('the entry shows {string} with the action {string}'),
-    )
+    ..define('the entry shows {string} with the action {string}', (
+      ctx,
+      args,
+    ) async {
+      await _expectEntryShows(ctx, args[0]! as String);
+      final entry = (await _entryManager(ctx).store.queue()).last;
+      final fix = switch (args[1]) {
+        'Retry' => DownloadManager.retryFix,
+        _ => throw UnimplementedError('action ${args[1]}'),
+      };
+      expect(entry.attentionFix, fix);
+    })
     ..define('the entry then shows {string}', (ctx, args) async {
       final s = _range(ctx);
       final manager = s.manager ?? (throw StateError('No manager ran'));
@@ -1185,14 +1263,17 @@ void registerDownloadsSteps(StepRegistry registry) {
       await s.rig.server.bump(_RangeScenario.name);
       s.validators[args[0]! as String] = null; // a new, unknown ETag
     })
-    ..define(
-      'the file completes',
-      (ctx, args) => _pending('the file completes'),
-    )
-    ..define(
-      'the file completes both times',
-      (ctx, args) => _pending('the file completes both times'),
-    )
+    ..define('the file completes', (ctx, args) async {
+      final v = _verify(ctx);
+      await v.complete(0, v.good);
+    })
+    ..define('the file completes both times', (ctx, args) async {
+      final v = _verify(ctx);
+      await v.complete(0, v.bad);
+      // The first mismatch discards the file and starts it again.
+      expect(v.rig.engine.started.where((r) => r.ordinal == 0), hasLength(2));
+      await v.complete(0, v.bad);
+    })
     ..define('the file completes with {int} MB', (ctx, args) async {
       final s = _range(ctx);
       final size = (args[0]! as int) * mib;
@@ -1200,10 +1281,12 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect((s.last! as TransferCompleted).bytes, size);
       await _expectWholeFile(s, size);
     })
-    ..define(
-      'the file is deleted',
-      (ctx, args) => _pending('the file is deleted'),
-    )
+    ..define('the file is deleted', (ctx, args) {
+      final v = _verify(ctx);
+      final id = v.rig.idOf(_title);
+      expect(File(v.paths.partFile(id, 0)).existsSync(), isFalse);
+      expect(File(v.paths.stagedFile(id, 0)).existsSync(), isFalse);
+    })
     ..define('the file is discarded', (ctx, args) async {
       final s = _range(ctx);
       expect(File(s.partFile).existsSync(), isFalse);

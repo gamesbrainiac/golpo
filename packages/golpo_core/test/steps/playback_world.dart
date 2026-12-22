@@ -8,6 +8,8 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:test/test.dart';
 
+import 'downloads_steps.dart'
+    show expectDownloadNextFileStarted, hasDownloadManager;
 import 'registry.dart';
 
 /// The engine and fakes of one scenario, created on first use.
@@ -439,6 +441,7 @@ void registerPlaybackMultiFileSteps(StepRegistry registry) {
       await world.advance(tail * 2);
     })
     ..then('the next file starts', (ctx, args) {
+      if (hasDownloadManager(ctx)) return expectDownloadNextFileStarted(ctx);
       final world = _w(ctx);
       _expectPlaying(world);
       expect(world.state.fileIndex, world.rememberedFile! + 1);

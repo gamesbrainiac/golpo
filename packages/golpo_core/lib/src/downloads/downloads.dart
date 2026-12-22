@@ -7,6 +7,7 @@ export 'download_manager.dart';
 export 'download_models.dart';
 export 'download_state_machine.dart';
 export 'download_store.dart';
+export 'file_verification.dart';
 export 'handoff_registry.dart';
 export 'transfer_connection_policy.dart';
 export 'transfer_engine.dart';

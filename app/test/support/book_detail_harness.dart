@@ -4,7 +4,7 @@
 // account, sign-in), an in-memory audit store and the scenario's fake clock.
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show SizedBox;
+import 'package:flutter/widgets.dart' show AxisDirection, Scrollable, SizedBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -217,6 +217,20 @@ Future<void> openBookFromSearch(
     overrides: bookScenario.overrides(),
   );
   await typeQuery(tester, 'dracula');
+  // On a short phone at large text the row can be below the fold.
+  if (shownSearchRow.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      shownSearchRow,
+      100,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+  }
+  await tester.ensureVisible(shownSearchRow);
+  await tester.pumpAndSettle();
   await tester.tap(shownSearchRow);
   await tester.pumpAndSettle();
 }

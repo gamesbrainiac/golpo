@@ -11,6 +11,10 @@ abstract final class PluginBookText {
   static const chaptersHeading = 'Chapters';
   static const descriptionHeading = 'Description';
   static const checking = 'Checking';
+  static const detailsLoaded = 'Details loaded';
+  static const addedToDownloads = 'Added to downloads';
+  static const spendCompleted =
+      'Credit used. This title is yours. You can download it.';
   static const entitledMessage = 'This title is yours. You can download it.';
 
   /// Chapters shown before "Show all chapters".

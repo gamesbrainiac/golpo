@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/book_detail/plugin_sample_preview.dart';
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,6 +28,7 @@ abstract final class SampleText {
   static const loading = 'Loading sample';
   static const unavailable = 'Sample unavailable';
   static const stop = 'Stop';
+  static const stopSpoken = 'Stop sample';
 
   /// "Play sample of Dracula" (the spoken label).
   static String playOf(String title) => 'Play sample of $title';
@@ -107,6 +109,20 @@ class _SampleBodyState extends ConsumerState<_SampleBody>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _preview.state.addListener(_phaseChanged);
+  }
+
+  SamplePhase _phase = SamplePhase.idle;
+
+  /// "Sample unavailable" is said once, when the sample fails (not on every
+  /// rebuild of the control).
+  void _phaseChanged() {
+    final phase = _preview.state.value.phase;
+    final failedNow = phase == SamplePhase.failed && _phase != phase;
+    _phase = phase;
+    if (failedNow && mounted) {
+      announceToScreenReader(context, SampleText.unavailable);
+    }
   }
 
   @override
@@ -122,6 +138,7 @@ class _SampleBodyState extends ConsumerState<_SampleBody>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _preview.state.removeListener(_phaseChanged);
     _preview.dispose();
     super.dispose();
   }
@@ -181,11 +198,17 @@ class _SampleBodyState extends ConsumerState<_SampleBody>
                 ),
               ),
               if (s.active)
-                TextButton(
-                  key: pluginSampleStopKey,
-                  onPressed: () => unawaited(_preview.stop()),
-                  style: style,
-                  child: const Text(SampleText.stop),
+                Semantics(
+                  button: true,
+                  label: SampleText.stopSpoken,
+                  excludeSemantics: true,
+                  onTap: () => unawaited(_preview.stop()),
+                  child: TextButton(
+                    key: pluginSampleStopKey,
+                    onPressed: () => unawaited(_preview.stop()),
+                    style: style,
+                    child: const Text(SampleText.stop),
+                  ),
                 ),
               if (s.active)
                 Text(
