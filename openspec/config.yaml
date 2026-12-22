@@ -367,6 +367,11 @@ context: |
   - Companion text layout: the text model carries block alignment, indent steps and
     spacing steps, fed from the parsed CSS subset, and the chapter cache stores them
     (task add-companion-texts 2.25). Cached chapters are rebuilt once.
+  - Connectivity: the `connectivity_plus` package (app only) behind the existing core
+    connectivity interface supplies Wi-Fi, mobile and offline to the download policy and
+    to Search. Unknown stays 'treated as metered'.
+  - Free space: read through our own small platform channel (Kotlin and Swift) behind the
+    existing free-space probe interfaces of downloads and companion texts; no package.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)

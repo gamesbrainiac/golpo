@@ -14972,3 +14972,30 @@ Log:
 - 2026-12-22T13:00:37Z txt-225: block layout in model, cache format 2, converters emit it; epub v3, mobi v3
 - 2026-12-22T13:00:37Z txt-225: done
 
+### SRD-338 Supply real connectivity with connectivity_plus behind the core interface for downloads and Search
+status: backlog
+depends: SRD-337
+group: add-search-and-downloads
+updated: 2026-12-22T13:14:26Z
+
+Log:
+- 2026-12-22T13:14:26Z lead: added by lead
+
+### SRD-339 Free-space platform channel wired into downloads, the footer and the companion text space check
+status: backlog
+depends: SRD-337
+group: add-search-and-downloads
+updated: 2026-12-22T13:14:26Z
+
+Log:
+- 2026-12-22T13:14:26Z lead: added by lead
+
+### SRD-340 Name staged files with extensions in core, delete staged at confirmation, resume downloads after any sign-in, write playback metadata at enqueue
+status: backlog
+depends: SRD-337,SRD-315
+group: add-search-and-downloads
+updated: 2026-12-22T13:14:26Z
+
+Log:
+- 2026-12-22T13:14:26Z lead: added by lead
+
