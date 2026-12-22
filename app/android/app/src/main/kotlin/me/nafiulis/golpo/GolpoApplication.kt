@@ -24,7 +24,7 @@ import me.nafiulis.golpo.engine_hook.EngineHookPlugin
  * the restore failed and the press that woke the app was lost.
  *
  * Only channels that need no activity are answered here: documents,
- * sign-in, notices, the system volume ([SystemVolumeChannel]) and the output
+ * sign-in, notices, the system volume ([SystemVolumeChannel]), free space ([FreeSpaceChannel]) and the output
  * switcher ([OutputSwitcherChannel], which starts settings screens as a new
  * task and reports `failed` when the system switcher needs a foreground app)
  * and Cast discovery ([CastChannel], `unavailable` without Play services).
@@ -78,6 +78,7 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
         SignInStore.register(messenger, this)
         MethodChannel(messenger, NOTICES_CHANNEL).setMethodCallHandler(::onNotice)
         SystemVolumeChannel.register(messenger, this)
+        FreeSpaceChannel.register(messenger, this)
         OutputSwitcherChannel.register(messenger, this)
         CastChannel.register(messenger, this)
         registerActivityChannelsUnavailable(messenger)

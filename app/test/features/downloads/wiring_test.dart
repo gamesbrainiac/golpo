@@ -16,6 +16,7 @@ import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
+import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import '../../support/downloads_wiring_rig.dart';
@@ -213,6 +214,44 @@ void main() {
     expect(identical(settings, rig.composition.networkSettings), isTrue);
     await settings.setWifiOnly(false);
     await rig.entryIn('On The Go', DownloadEntryState.finished);
+  });
+
+  test('an entry larger than the free space waits, then starts when space '
+      'appears', () async {
+    rig.freeSpace = FakeFreeSpaceProbe(100);
+    await rig.launch();
+    rig.offer('big', 'big.mp3', wiringAudio);
+
+    expect(await rig.acquire('big', 'Too Big'), isA<DownloadStarted>());
+    final waiting = await rig.entryIn('Too Big', DownloadEntryState.waiting);
+    expect(waiting.entry.stateReason, WaitingReason.storage.code);
+    expect(DownloadsText.waiting(waiting.entry), 'Not enough storage');
+    expect(waiting.shortfall, isNotNull);
+    expect(waiting.shortfall!.message, startsWith('Needs '));
+    expect(waiting.shortfall!.message, endsWith('100 B free'));
+    final footer = await rig.controller.storage.first;
+    expect(footer.freeBytes, 100);
+    expect(DownloadsText.storageSummary(footer), endsWith('100 B free'));
+
+    rig.freeSpace!.setFree(50 * 1000 * 1000 * 1000);
+    await rig.entryIn('Too Big', DownloadEntryState.finished);
+    final after = await rig.controller.storage.first;
+    expect(DownloadsText.storageSummary(after), endsWith('50 GB free'));
+  });
+
+  test('unknown free space never blocks and the footer says so', () async {
+    rig.freeSpace = FakeFreeSpaceProbe();
+    await rig.launch();
+    rig.offer('any', 'any.mp3', wiringAudio);
+
+    expect(await rig.acquire('any', 'Any Size'), isA<DownloadStarted>());
+    await rig.entryIn('Any Size', DownloadEntryState.finished);
+    final footer = await rig.controller.storage.first;
+    expect(footer.freeBytes, isNull);
+    expect(
+      DownloadsText.storageSummary(footer),
+      endsWith('free space unknown'),
+    );
   });
 
   test('the production connectivity treats an unknown network as metered', () {

@@ -18,6 +18,7 @@ import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo/platform/storage_root.dart';
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -165,6 +166,9 @@ final class WiringRig {
   final SteppingClock clock = SteppingClock();
   final TestConnectivity connectivity = TestConnectivity(NetworkKind.wifi);
 
+  /// The free-space probe; null: none (storage never blocks).
+  FakeFreeSpaceProbe? freeSpace;
+
   /// Books "Open in library" opened.
   final List<String> opened = [];
 
@@ -193,6 +197,7 @@ final class WiringRig {
             transferPolicy: const LoopbackTransferPolicy(),
             connectivity: connectivity,
             clock: clock,
+            freeSpaceProbe: freeSpace,
             progressBytes: 512,
             interceptHandoff: interceptHandoff,
           ),

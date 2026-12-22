@@ -19,6 +19,9 @@ import WebKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoIncomingFiles") {
       IncomingFiles.register(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoFreeSpace") {
+      FreeSpace.register(messenger: registrar.messenger())
+    }
   }
 }
 
@@ -137,6 +140,62 @@ enum IncomingFiles {
       channel.invokeMethod("incoming", arguments: files)
     } else {
       pending.append(contentsOf: files)
+    }
+  }
+}
+
+/// Free space for downloads and companion texts (add-search-and-downloads
+/// task 3.39). Channel `me.nafiulis.golpo/free_space`, the same one Android
+/// answers: `freeBytes(path)` returns the bytes the app can still write
+/// under `path` (the volume's available capacity for important usage, else
+/// its plain available capacity) as an integer. `path` must lie inside the
+/// app's home folder or its caches (error `outside` otherwise); a failure is
+/// the error `other`. Written without a device or Xcode to hand: not yet run
+/// on iOS.
+enum FreeSpace {
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "me.nafiulis.golpo/free_space", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "freeBytes" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let args = call.arguments as? [String: Any]
+      guard let path = args?["path"] as? String else {
+        result(FlutterError(code: "other", message: "path missing", details: nil))
+        return
+      }
+      DispatchQueue.global(qos: .utility).async {
+        let answer = freeBytes(path)
+        DispatchQueue.main.async { result(answer) }
+      }
+    }
+  }
+
+  private static func freeBytes(_ path: String) -> Any {
+    let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path
+    var url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
+    if !(url.path == home || url.path.hasPrefix(home + "/")) {
+      return FlutterError(code: "outside", message: "Not inside the app's storage", details: nil)
+    }
+    // The folder may not exist yet: measure its nearest parent.
+    while !FileManager.default.fileExists(atPath: url.path) && url.path != home {
+      url = url.deletingLastPathComponent()
+    }
+    do {
+      let values = try url.resourceValues(forKeys: [
+        .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
+      ])
+      if let important = values.volumeAvailableCapacityForImportantUsage {
+        return NSNumber(value: important)
+      }
+      if let plain = values.volumeAvailableCapacity {
+        return NSNumber(value: plain)
+      }
+      return FlutterError(code: "other", message: "no capacity", details: nil)
+    } catch {
+      return FlutterError(code: "other", message: error.localizedDescription, details: nil)
     }
   }
 }

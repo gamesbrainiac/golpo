@@ -28,6 +28,8 @@ import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
+import 'package:golpo/platform/storage/free_space.dart';
+import 'package:golpo/platform/storage/free_space_provider.dart';
 import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -204,6 +206,7 @@ final class DownloadsOptions {
     this.connectivity = const UnknownNetworkConnectivity(),
     this.clock = const SystemClock(),
     this.freeSpace,
+    this.freeSpaceProbe,
     this.progressBytes = DownloadLimits.transferProgressBytes,
     this.metadataReader = const IsolateMetadataReader(TagMetadataReader()),
     this.interceptHandoff,
@@ -217,9 +220,12 @@ final class DownloadsOptions {
   /// The manager's, the engine's and the refresher's clock.
   final Clock clock;
 
-  /// Free space on the device; null: unknown (storage never blocks). No
-  /// platform probe exists yet.
+  /// Free space on the device; null: unknown (storage never blocks). Wins
+  /// over [freeSpaceProbe] (tests).
   final DownloadFreeSpaceProbe? freeSpace;
+
+  /// The platform probe, measured at the storage root (task 3.39).
+  final DeviceFreeSpace? freeSpaceProbe;
 
   /// The engine's progress step.
   final int progressBytes;
@@ -235,8 +241,28 @@ final class DownloadsOptions {
 
 /// The options of this scope. Tests override it.
 final downloadsOptionsProvider = Provider<DownloadsOptions>(
-  (ref) => const DownloadsOptions(),
+  (ref) => DownloadsOptions(freeSpaceProbe: ref.watch(freeSpaceProbeProvider)),
 );
+
+/// Adapts the platform [DeviceFreeSpace] to the download manager's probe,
+/// measuring [path]. An unknown figure throws, which the manager and the
+/// footer both read as "unknown".
+final class PathDownloadFreeSpace implements DownloadFreeSpaceProbe {
+  PathDownloadFreeSpace(this._probe, this._path);
+
+  final DeviceFreeSpace _probe;
+  final String _path;
+
+  @override
+  Future<int> freeBytes() async {
+    final bytes = await _probe.freeBytes(_path);
+    if (bytes == null) throw StateError('free space unknown');
+    return bytes;
+  }
+
+  @override
+  Stream<void> get changes => _probe.changes;
+}
 
 // ------------------------------------------------------------- composition
 
@@ -312,6 +338,10 @@ final class DownloadsComposition {
       progressBytes: options.progressBytes,
     );
     final source = plugins.descriptors;
+    final probe = options.freeSpaceProbe;
+    final freeSpace =
+        options.freeSpace ??
+        (probe == null ? null : PathDownloadFreeSpace(probe, storageRoot.path));
     manager = DownloadManager(
       store: store,
       engine: engine,
@@ -339,7 +369,7 @@ final class DownloadsComposition {
       descriptorRefresher: DescriptorRefresher(source, clock: clock),
       connectivity: options.connectivity,
       networkSettings: networkSettings,
-      freeSpace: options.freeSpace,
+      freeSpace: freeSpace,
     );
     final controller = ManagerDownloadsController(
       manager: manager,
@@ -347,7 +377,7 @@ final class DownloadsComposition {
       clock: clock,
       openBook: openBook,
       sourceName: plugins.displayNameOf,
-      freeSpace: options.freeSpace,
+      freeSpace: freeSpace,
     );
     return DownloadsComposition._(
       store: store,
