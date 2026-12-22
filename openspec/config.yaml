@@ -323,11 +323,19 @@ context: |
   - Search history has no on/off switch in the UI. Settings gets a "Clear search history"
     button (add-search-and-downloads 1.17). The spec scenario "History off" is reworded by
     that task; the stored preference stays at its default (history saved).
-  Owner decision of 2026-12-22, binding:
+  Owner decisions of 2026-12-22, binding:
   - Host-side AES-GCM decryption of downloads (add-search-and-downloads 3.9) uses the pure-Dart
     `pointycastle` package (^4) in `golpo_core`, for GCM only, because the existing `cryptography`
     package can only decrypt GCM with the whole file in memory. AES-CTR stays on `cryptography`,
     promoted to a direct dependency of `golpo_core`. No hand-written cipher or GHASH code.
+  - Sharing files out of the app (backup export in add-library 1.13, bookmark export) uses the
+    `share_plus` package behind a small share interface in the app. No hand-written share
+    channel.
+  - Local notifications for the sleep timer (add-playback 4.9) use the
+    `flutter_local_notifications` package behind the `LocalNotifier` interface.
+  - Shake to extend the sleep timer has no sensor for now: tap only. No sensor package and no
+    accelerometer channel is added; the "Shake to extend" option is hidden until the owner
+    decides otherwise, and the shake scenarios stay deferred.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
