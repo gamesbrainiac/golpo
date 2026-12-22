@@ -8064,20 +8064,19 @@ Log:
 - 2026-12-21T23:16:07Z srd-115: done
 
 ### SRD-116 Add the "Include in search" switch to each search-capable or texts-capable plugin's settings screen, sharing state with the sources sheet
-status: doing
+status: done
 agent: srd-116
-lease: 2026-12-22T01:52:20Z
 depends: SRD-112, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, unified search
-updated: 2026-12-22T01:07:20Z
+updated: 2026-12-22T01:53:39Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.16. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/plugins/include_in_search_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/plugins/include_in_search_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T23:25:31Z srd-116: claimed
@@ -8085,6 +8084,10 @@ Log:
 - 2026-12-22T00:03:05Z srd-116: heartbeat
 - 2026-12-22T00:57:55Z srd-116: heartbeat
 - 2026-12-22T01:07:20Z srd-116: heartbeat
+- 2026-12-22T01:53:38Z srd-116: checked acceptance item 1
+- 2026-12-22T01:53:38Z srd-116: checked acceptance item 2
+- 2026-12-22T01:53:39Z srd-116: Include in search switch on plugin detail screen shares SearchPreferences with sources sheet; goldens regenerated; make check green
+- 2026-12-22T01:53:39Z srd-116: done
 
 ### SRD-201 Write `features/book-acquisition/*.feature` for every book-acquisition spec scenario (tagged @book-acquisition) with failing step definitions using a fake account plugin, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
