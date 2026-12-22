@@ -11770,17 +11770,25 @@ Log:
 - 2026-12-21T19:13:42Z txt-109: done
 
 ### TXT-110 Add the Companion text line to per-book and total storage usage, including the converted cache, and the free-space estimate used before linking
-status: backlog
+status: done
+agent: lead
 depends: TXT-108, LIB-315
 group: add-companion-texts
 priority: low
 tags: model:haiku, companion text linking
+updated: 2026-12-22T03:07:52Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.10. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/storage_usage_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/storage_usage_test.dart passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T03:07:51Z lead: claimed
+- 2026-12-22T03:07:51Z lead: checked acceptance item 1
+- 2026-12-22T03:07:51Z lead: checked acceptance item 2
+- 2026-12-22T03:07:52Z lead: done
 
 ### TXT-111 Add the optional `companionTexts` backup section, which add-library accepts as a forward-extensible optional section (links, manual match rows, correction points, whole-book flag, reading positions, no file bytes) to export and import with the `fileMissing` restore state
 status: done
@@ -12027,21 +12035,26 @@ Log:
 - 2026-12-22T01:20:09Z txt-201: done
 
 ### TXT-202 Define the internal text model (blocks, inline spans, images, anchors, chapter list) and the per-chapter JSON cache with a converter version in `packages/golpo_core/lib/src/companion/model/`
-status: backlog
+status: done
+agent: lead
 depends: TXT-201, TXT-102
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T02:48:39Z
+updated: 2026-12-22T03:07:51Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/model_cache_test.dart passes for round-trip and version-mismatch rebuild
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/model_cache_test.dart passes for round-trip and version-mismatch rebuild
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T02:48:39Z txt-202: model + cache done, gate green
+- 2026-12-22T03:07:50Z lead: claimed
+- 2026-12-22T03:07:50Z lead: checked acceptance item 1
+- 2026-12-22T03:07:50Z lead: checked acceptance item 2
+- 2026-12-22T03:07:51Z lead: done
 
 ### TXT-203 Implement the EPUB package reader: container, package document, spine, manifest, navigation document and NCX table of contents with spine fallback, XML parsing with DTD and external entities disabled
 status: backlog
