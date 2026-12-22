@@ -340,6 +340,26 @@ context: |
     `golpo_core`, not a hand-written parser. add-companion-texts 2.4 adds it and moves the EPUB
     package reader of 2.3 onto it, keeping every refusal 2.3 tests (no DTD subset, no entity
     resolution, no external fetch).
+  - AES-GCM decryption stays as built on `pointycastle` (slow, 512 MiB per file). No platform
+    AES implementation is planned. The plugin author docs steer authors to AES-CTR and state
+    the GCM size limit.
+  - Accepted risk: the sample preview stream is checked against the plugin allowlist at its
+    first address only; a redirect is followed by the audio player without a re-check. No fix
+    is planned and no credentials are sent on that path.
+  - The "Save search history" switch stays removed: history is always saved on the device and
+    "Clear search history" in Settings clears it.
+  - Cancelling a download while the finished book is being handed to the library does not
+    undo the hand-off: the book stays in the library and the app says it had already
+    finished.
+  - When notification permission is refused, Settings shows a text hint only; no button that
+    opens the system settings, no package or channel for it.
+  - The download network settings (`downloads.wifiOnly`, `downloads.network.<pluginId>`) are
+    excluded from backups.
+  - The cover image on the plugin book detail screen carries a screen-reader label with the
+    book title, as the spec says.
+  - Work order: the download chain end to end (hand-off, restart recovery, Downloads tab
+    wiring, descriptor refresh) comes before companion texts and open distribution.
+  - Nothing is pushed to origin; pushes need the owner's word each time.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
