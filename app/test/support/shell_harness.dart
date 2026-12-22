@@ -13,6 +13,7 @@ import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_fixtures.dart';
+import 'fake_connectivity_source.dart';
 import 'library_harness.dart';
 
 /// Whether the current test has pumped the app. Steps that need the running
@@ -65,6 +66,7 @@ Future<void> pumpGolpoApp(
         themeModeStoreProvider.overrideWithValue(store),
         initialThemeModeProvider.overrideWithValue(initialMode),
         appInfoProvider.overrideWithValue(appInfo),
+        quietConnectivityOverride(),
         ...libraryOverrides(database: database, storagePath: storagePath),
         ...overrides,
       ],
