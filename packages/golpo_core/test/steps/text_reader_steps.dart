@@ -131,18 +131,28 @@ void registerTextReaderSteps(StepRegistry registry) {
         for (var i = 1; i <= 24; i++) 'Chapter $i',
       ]);
     })
-    ..define(
-      'an EPUB with a link to a missing anchor',
-      (ctx, args) => _pending('an EPUB with a link to a missing anchor'),
-    )
-    ..define(
-      'the link is resolved',
-      (ctx, args) => _pending('the link is resolved'),
-    )
-    ..define(
-      'it resolves to no target',
-      (ctx, args) => _pending('it resolves to no target'),
-    )
+    ..define('an EPUB with a link to a missing anchor', (ctx, args) {
+      ctx.state[_epubBytesKey] = epubWithChapters({
+        'c1':
+            '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>See '
+            '<a href="#missing">there</a>.</p></body></html>',
+      });
+    })
+    ..define('the link is resolved', (ctx, args) async {
+      await _convertEpub(ctx);
+    })
+    ..define('it resolves to no target', (ctx, args) {
+      final epub = ctx.state[_epubConvertedKey]! as ConvertedEpub;
+      final chapters = _chapters(ctx);
+      final converted = epub.result as EpubContentConverted;
+      expect(converted.brokenLinkCount, 1);
+      // No error: the book converted whole.
+      expect(converted.failures, isEmpty);
+      expect(TextAnchorIndex.build(chapters).resolve('c1', 'missing'), isNull);
+      // Nothing dangling is left in the model: the text stays, not the link.
+      expect(chapters.single.blocks.single.plainText, 'See there.');
+      expect(modelSpans(chapters.single.blocks).whereType<LinkSpan>(), isEmpty);
+    })
     ..define('the sample Gutenberg-style EPUB', (ctx, args) {
       ctx.state[_epubBytesKey] = sampleEpub3();
     })

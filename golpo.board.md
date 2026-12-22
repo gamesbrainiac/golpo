@@ -468,6 +468,7 @@ agents:
   txt-115: { model: sonnet, role: builder }
   srd-333: { model: sonnet, role: builder }
   srd-322: { model: haiku, role: builder }
+  ply-112: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -12313,26 +12314,29 @@ Log:
 - 2026-12-22T09:03:45Z txt-205: done
 
 ### TXT-206 Implement internal link and footnote resolution to model anchors, broken-link tolerance and external link classification
-status: doing
+status: done
 agent: txt-206
-lease: 2026-12-22T10:05:16Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T09:20:16Z
+updated: 2026-12-22T09:50:16Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/links_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/links_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T09:12:20Z txt-206: claimed
 - 2026-12-22T09:12:24Z txt-206: heartbeat
 - 2026-12-22T09:16:03Z txt-206: heartbeat
 - 2026-12-22T09:20:16Z txt-206: heartbeat
+- 2026-12-22T09:50:14Z txt-206: checked acceptance item 1
+- 2026-12-22T09:50:15Z txt-206: checked acceptance item 2
+- 2026-12-22T09:50:15Z txt-206: resolveBookLinks, TextAnchorIndex, noteBody, classifyExternalLink; scenario green
+- 2026-12-22T09:50:16Z txt-206: done
 
 ### TXT-207 Implement the MOBI container reader: PalmDB and MOBI headers, PalmDOC and HUFF/CDIC decompression, EXTH metadata, image records, with link-time rejection of unsupported compression
 status: done
