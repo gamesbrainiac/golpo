@@ -9023,12 +9023,12 @@ Log:
 ### SRD-320 Build the Needs attention fix actions (sign-in resuming all entries of a plugin, manage storage, retry, remove) and plain-text attributed plugin messages
 status: doing
 agent: srd-320
-lease: 2026-12-22T08:25:37Z
+lease: 2026-12-22T08:43:31Z
 depends: SRD-319, SRD-310, PLG-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T07:40:37Z
+updated: 2026-12-22T07:58:31Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.20. Model tier: sonnet.
 
@@ -9039,6 +9039,7 @@ Acceptance:
 Log:
 - 2026-12-22T07:40:33Z srd-320: claimed
 - 2026-12-22T07:40:37Z srd-320: heartbeat
+- 2026-12-22T07:58:31Z srd-320: heartbeat
 
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
 status: backlog
@@ -12247,12 +12248,12 @@ Log:
 ### TXT-205 Implement image extraction for chapters: bounded decode (40 megapixels), downscaling, alternative text carry-over and omission of remote images
 status: doing
 agent: txt-205
-lease: 2026-12-22T08:23:32Z
+lease: 2026-12-22T08:54:26Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T07:38:32Z
+updated: 2026-12-22T08:09:26Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.5. Model tier: sonnet.
 
@@ -12264,6 +12265,7 @@ Log:
 - 2026-12-22T07:02:04Z txt-205: claimed
 - 2026-12-22T07:02:08Z txt-205: heartbeat
 - 2026-12-22T07:38:32Z txt-205: heartbeat
+- 2026-12-22T08:09:26Z txt-205: heartbeat
 
 ### TXT-206 Implement internal link and footnote resolution to model anchors, broken-link tolerance and external link classification
 status: backlog
