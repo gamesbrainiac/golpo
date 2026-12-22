@@ -88,6 +88,12 @@ void main() {
     tester,
   ) async {
     await pumpGolpoApp(tester, location: AppRoutes.settings);
+    // The list builds its sections lazily and this one is below the fold.
+    await tester.scrollUntilVisible(
+      find.byKey(searchHistoryClearKey),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.bySemanticsLabel(searchHistoryClearAction), findsOneWidget);
     final button = tester.getSize(find.byKey(searchHistoryClearKey));
     expect(button.height, greaterThanOrEqualTo(44));

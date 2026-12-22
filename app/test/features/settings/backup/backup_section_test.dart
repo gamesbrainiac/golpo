@@ -39,7 +39,12 @@ Future<void> _tap(WidgetTester tester, Key key) async {
       scrollable: find.byType(Scrollable).first,
     );
   }
-  await tester.ensureVisible(find.byKey(key));
+  // Near the top, so what the tap shows below it is built too.
+  await Scrollable.ensureVisible(
+    tester.element(find.byKey(key)),
+    alignment: 0.2,
+  );
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(key));
   await tester.pumpAndSettle();
 }
