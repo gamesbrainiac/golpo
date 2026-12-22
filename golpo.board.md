@@ -510,6 +510,7 @@ agents:
   txt-120: { model: sonnet, role: builder }
   txt-220: { model: opus, role: builder }
   fnd-303: { model: sonnet, role: builder }
+  txt-309: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12305,12 +12306,12 @@ Log:
 ### TXT-120 Open the Choose an audiobook sheet from text results of the Search tab (sections and "Free text" badge come from add-search-and-downloads 1.15), with the sheet ranking library books by title and author similarity, with the empty-library and already-linked cases
 status: doing
 agent: txt-120
-lease: 2026-12-22T22:02:15Z
+lease: 2026-12-22T22:45:25Z
 depends: TXT-116, TXT-118, SRD-110, SRD-111, SRD-115
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T21:17:15Z
+updated: 2026-12-22T22:00:25Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.20. Model tier: sonnet.
 
@@ -12320,6 +12321,7 @@ Acceptance:
 
 Log:
 - 2026-12-22T21:17:15Z txt-120: claimed
+- 2026-12-22T22:00:25Z txt-120: heartbeat
 
 ### TXT-121 Build the replace confirmation and the Unlink dialog (Keep file, Delete file, Cancel) and return the player to Cover when the link disappears
 status: done
@@ -12772,17 +12774,24 @@ Log:
 - 2026-12-22T20:39:56Z txt-215: done
 
 ### TXT-216 Implement reader states (loading, converting, ready, file missing with fix action, failure with Retry and Unlink) behind an error boundary that cannot reach the audio handler
-status: backlog
+status: done
 depends: TXT-215
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T22:12:00Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/states_test.dart passes including a throwing converter with audio still playing
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/states_test.dart passes including a throwing converter with audio still playing
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T22:11:59Z txt-216: checked acceptance item 1
+- 2026-12-22T22:12:00Z txt-216: checked acceptance item 2
+- 2026-12-22T22:12:00Z txt-216: reader states, error boundary, Unlink; 73c75d86
+- 2026-12-22T22:12:00Z txt-216: done
 
 ### TXT-217 Add landscape, tablet column and text-scaling layouts for the Text tab preserving reading position and playback on rotation
 status: backlog
@@ -12826,12 +12835,12 @@ Acceptance:
 ### TXT-220 Add reader security tests: script and handler never run, no network request for remote images or stylesheets, external links need confirmation, file and custom-scheme links ignored
 status: doing
 agent: txt-220
-lease: 2026-12-22T22:02:19Z
+lease: 2026-12-22T22:46:31Z
 depends: TXT-213
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
-updated: 2026-12-22T21:17:19Z
+updated: 2026-12-22T22:01:31Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.20. Model tier: opus.
 
@@ -12841,6 +12850,7 @@ Acceptance:
 
 Log:
 - 2026-12-22T21:17:19Z txt-220: claimed
+- 2026-12-22T22:01:31Z txt-220: heartbeat
 
 ### TXT-221 Add a nightly fuzz job for the EPUB, MOBI and TXT parsers failing on any uncaught exception, timeout or memory-limit breach
 status: backlog
@@ -13097,17 +13107,24 @@ Log:
 - 2026-12-22T21:47:46Z txt-308: done
 
 ### TXT-309 Build the Review chapter matches screen: per-row chapter picker, No match, uncertain highlighting, Reset to automatic with confirmation, drag-free operation
-status: backlog
+status: doing
+agent: txt-309
+lease: 2026-12-22T22:35:41Z
 depends: TXT-307, TXT-308
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-22T21:50:41Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/companion_text/match_review_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T21:50:41Z txt-309: claimed
+- 2026-12-22T21:50:41Z txt-309: heartbeat
 
 ### TXT-310 Implement `TextFollowController` as a pure state machine over audio chapter changes, reader scroll and user actions, including the open-tab rule, the rule that any manual scroll sets free and that free never moves on audio chapter changes, and re-engaging on Cover-to-Text switch
 status: done
