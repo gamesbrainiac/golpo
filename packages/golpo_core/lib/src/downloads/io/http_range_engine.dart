@@ -263,7 +263,7 @@ final class HttpRangeEngine implements TransferEngine {
       etag: request.etag,
       lastModified: request.lastModified,
     );
-    final unknown = request.expectedBytes == DownloadLimits.unknownFileSize;
+    final unknown = _unknown(request);
     if (state.length > _limit(request) ||
         (state.length > 0 &&
             (unknown || state.length < request.expectedBytes) &&
@@ -309,9 +309,14 @@ final class HttpRangeEngine implements TransferEngine {
   /// The most bytes [request] may write: its declared size, or the ceiling
   /// of a file whose size is unknown.
   static int _limit(TransferRequest request) =>
-      request.expectedBytes == DownloadLimits.unknownFileSize
-      ? DownloadLimits.maxUnknownSizeBytes
-      : request.expectedBytes;
+      _unknown(request) ? request.maxBytesWhenUnknown! : request.expectedBytes;
+
+  /// Whether the size of [request] is unknown AND the manager allowed that:
+  /// with no permission a zero [TransferRequest.expectedBytes] is just a
+  /// file that may not carry a byte.
+  static bool _unknown(TransferRequest request) =>
+      request.expectedBytes == DownloadLimits.unknownFileSize &&
+      request.maxBytesWhenUnknown != null;
 
   Future<void> _truncate(_Run run, PartFileHandle file, _State state) async {
     await file.truncate(0);
@@ -325,6 +330,11 @@ final class HttpRangeEngine implements TransferEngine {
   /// One request (and its redirect hops) and its body.
   Future<_Outcome> _attempt(_Run run, PartFileHandle file, _State state) async {
     final request = run.request;
+    // Bytes without a validator cannot be resumed safely (no `If-Range`):
+    // start again from zero.
+    if (state.length > 0 && state.ifRange == null) {
+      await _truncate(run, file, state);
+    }
     final resuming = state.length > 0;
     final ifRange = resuming ? state.ifRange : null;
     var url = request.url;
@@ -512,6 +522,18 @@ final class HttpRangeEngine implements TransferEngine {
         lastModified: state.lastModified,
       ),
     );
+    // An unknown-size file declares its length only in this answer: more
+    // than the cap is refused before a byte is written.
+    if (_unknown(request) &&
+        response.contentLength >= 0 &&
+        state.length + response.contentLength > _limit(request)) {
+      return _Fatal(
+        TransferFailureKind.tooMuchData,
+        'declared ${response.contentLength} bytes, over the '
+        '${_limit(request)} byte cap',
+      );
+    }
+    final startLength = state.length;
     report();
     var reportedAt = _clock.now();
     var reportedBytes = state.length;
@@ -566,7 +588,13 @@ final class HttpRangeEngine implements TransferEngine {
     if (state.length != reportedBytes) report();
     // A file of unknown size ends with the response (a dropped connection
     // is an error above, never a clean end).
-    if (request.expectedBytes == DownloadLimits.unknownFileSize) {
+    if (_unknown(request)) {
+      // A declared length that the bytes of this answer do not match is a
+      // broken transfer, never a clean end.
+      final declared = response.contentLength;
+      if (declared >= 0 && state.length - startLength != declared) {
+        return const _Retry(TransferFailureKind.network, 'body ended early');
+      }
       return state.length > 0
           ? const _Finished()
           : const _Retry(TransferFailureKind.network, 'empty body');
@@ -577,8 +605,7 @@ final class HttpRangeEngine implements TransferEngine {
   }
 
   static bool _complete(TransferRequest request, _State state) =>
-      request.expectedBytes != DownloadLimits.unknownFileSize &&
-      state.length == request.expectedBytes;
+      !_unknown(request) && state.length == request.expectedBytes;
 
   Duration? _retryAfter(HttpClientResponse response) {
     final value = response.headers.value(HttpHeaders.retryAfterHeader)?.trim();

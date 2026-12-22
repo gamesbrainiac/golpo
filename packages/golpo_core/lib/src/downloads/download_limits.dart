@@ -9,6 +9,7 @@
 /// allowed (a file of exactly 4 GiB passes, 4 GiB + 1 byte is rejected).
 library;
 
+import '../../library/db/tables.dart' show DownloadKind;
 import '../plugins/contracts/download_descriptor.dart';
 
 /// The numeric limits of a download.
@@ -22,10 +23,13 @@ abstract final class DownloadLimits {
   /// Largest total of all files of one entry: 20 GiB.
   static const maxTotalBytes = 21474836480;
 
-  /// The `sizeBytes` of a file whose size the plugin did not give (a text
-  /// descriptor may leave it out). The transfer then runs up to
-  /// [maxUnknownSizeBytes], ends with the response, and the real length is
-  /// stored before verification.
+  /// The `sizeBytes` of a file whose size the plugin did not give. ONLY a
+  /// `text` entry of exactly one file may have it (a text descriptor may leave
+  /// the size out); every other file must state a size above zero
+  /// ([DownloadLimitViolation.fileSizeMissing]). The manager grants the
+  /// transfer up to [maxUnknownSizeBytes] explicitly
+  /// (`TransferRequest.maxBytesWhenUnknown`), it ends with the response, and
+  /// the real length is stored before verification.
   static const unknownFileSize = 0;
 
   /// Most bytes a file of [unknownFileSize] may transfer: the text limit
@@ -183,7 +187,10 @@ enum DownloadLimitViolation {
   contentKeyMismatch('This download cannot be unlocked.'),
 
   /// A `text` entry whose descriptor is not exactly one file.
-  textNeedsOneFile('A text is one file.');
+  textNeedsOneFile('A text is one file.'),
+
+  /// A file with no size (zero or less) that is not the one file of a text.
+  fileSizeMissing('This download has a file with no size.');
 
   const DownloadLimitViolation(this.userMessage);
 
@@ -197,13 +204,24 @@ enum DownloadLimitViolation {
 
 /// The first limit that [fileSizes] (bytes, in order) breaks, or null.
 /// Checked in the order count, one file, total, so the cheapest test wins.
-DownloadLimitViolation? checkDownloadSizes(List<int> fileSizes) {
+///
+/// A size of zero or less is a violation unless [allowUnknownSize] (the one
+/// file of a `text` entry); a negative size never is allowed.
+DownloadLimitViolation? checkDownloadSizes(
+  List<int> fileSizes, {
+  bool allowUnknownSize = false,
+}) {
   if (fileSizes.isEmpty) return DownloadLimitViolation.noFiles;
   if (fileSizes.length > DownloadLimits.maxFiles) {
     return DownloadLimitViolation.tooManyFiles;
   }
   var total = 0;
   for (final size in fileSizes) {
+    if (size < 0 ||
+        (size == DownloadLimits.unknownFileSize &&
+            !(allowUnknownSize && fileSizes.length == 1))) {
+      return DownloadLimitViolation.fileSizeMissing;
+    }
     if (size > DownloadLimits.maxFileBytes) {
       return DownloadLimitViolation.fileTooLarge;
     }
@@ -221,10 +239,16 @@ DownloadLimitViolation? checkDownloadSizes(List<int> fileSizes) {
 /// least its tag and one byte and at most [DownloadLimits.maxGcmFileBytes].
 /// An unknown scheme cannot get this far: the contract parser refuses it
 /// with `unsupported-cipher`.
-DownloadLimitViolation? checkDownloadDescriptor(DownloadDescriptor descriptor) {
+///
+/// Only a [DownloadKind.text] descriptor of exactly one file may leave the
+/// size out ([DownloadLimits.unknownFileSize]).
+DownloadLimitViolation? checkDownloadDescriptor(
+  DownloadDescriptor descriptor, {
+  DownloadKind kind = DownloadKind.audiobook,
+}) {
   final sizes = checkDownloadSizes([
     for (final f in descriptor.files) f.sizeBytes,
-  ]);
+  ], allowUnknownSize: kind == DownloadKind.text);
   if (sizes != null) return sizes;
   final key = descriptor.contentKey;
   if (key == null) {

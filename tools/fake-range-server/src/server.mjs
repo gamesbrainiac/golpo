@@ -207,7 +207,10 @@ async function file(state, req, res, url) {
 
   const wrongLength = faulty ? intParam(params, 'wrongLength', 0) : 0;
   const dropAfter = faulty && params.has('dropAfter') ? intParam(params, 'dropAfter', 0) : null;
-  const headers = { ...base, 'Content-Length': Math.max(0, bodyLength + wrongLength) };
+  // `chunked=1`: no Content-Length, the body is sent chunked (a cut connection then ends mid-chunk).
+  const chunked = params.get('chunked') === '1';
+  const headers = { ...base };
+  if (!chunked) headers['Content-Length'] = Math.max(0, bodyLength + wrongLength);
   if (partial) headers['Content-Range'] = `bytes ${start}-${end - 1}/${size}`;
   if (dropAfter !== null || wrongLength !== 0) headers.Connection = 'close';
 

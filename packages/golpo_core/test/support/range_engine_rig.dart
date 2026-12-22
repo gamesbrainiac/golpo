@@ -228,6 +228,7 @@ final class RangeEngineRig {
     String? lastModified,
     Map<String, String> headers = const {},
     Uri? url,
+    int? maxWhenUnknown,
   }) => TransferRequest(
     entryId: 'entry-${++_requests}',
     ordinal: 0,
@@ -239,6 +240,7 @@ final class RangeEngineRig {
     headers: headers,
     etag: etag,
     lastModified: lastModified,
+    maxBytesWhenUnknown: maxWhenUnknown,
   );
 
   /// Starts [request] and completes with its final event.

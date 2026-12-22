@@ -163,6 +163,21 @@ final class EnqueueRejected extends EnqueueOutcome {
   String get code => violation.code;
 }
 
+/// Whether a file of [sizeBytes] may have an unknown size: only the one file
+/// of a `text` entry (everything else must state its size).
+bool unknownSizeAllowed(DownloadEntry entry, int fileCount, int sizeBytes) =>
+    entry.kind == DownloadKind.text &&
+    fileCount == 1 &&
+    sizeBytes == DownloadLimits.unknownFileSize;
+
+/// The bytes [file] of [entry] still has to transfer, for the free-space
+/// check: an unknown-size file counts at the cap
+/// ([DownloadLimits.maxUnknownSizeBytes]).
+int _bytesLeft(DownloadEntry entry, int fileCount, DownloadFileEntry file) =>
+    unknownSizeAllowed(entry, fileCount, file.sizeBytes)
+    ? DownloadLimits.maxUnknownSizeBytes - file.bytesDone
+    : file.sizeBytes - file.bytesDone;
+
 /// The `error_code` of a file that failed verification and is downloaded
 /// again (task 3.8): `verify-mismatch:<n>` after `n` discards. The finisher
 /// reads it to tell a first mismatch from the last one. Cleared when the
@@ -492,7 +507,7 @@ final class DownloadManager {
         request.kind == DownloadKind.text &&
             request.descriptor.files.length != 1
         ? DownloadLimitViolation.textNeedsOneFile
-        : checkDownloadDescriptor(request.descriptor);
+        : checkDownloadDescriptor(request.descriptor, kind: request.kind);
     if (violation != null) return Future.value(EnqueueRejected(violation));
     return _serial(() async {
       final open = await _store.findOpenByTitle(
@@ -656,7 +671,7 @@ final class DownloadManager {
       var remaining = 0;
       for (final f in files) {
         if (f.state != DownloadFileState.complete) {
-          remaining += f.sizeBytes - f.bytesDone;
+          remaining += _bytesLeft(entry, files.length, f);
         }
       }
       final decision = _storage.check(remaining < 0 ? 0 : remaining, free);
@@ -897,6 +912,11 @@ final class DownloadManager {
       url: source.url,
       partFile: _paths.partFile(entry.id, file.ordinal),
       expectedBytes: file.sizeBytes,
+      // Granted here and nowhere else: the one file of a text entry.
+      maxBytesWhenUnknown:
+          unknownSizeAllowed(entry, descriptor.files.length, file.sizeBytes)
+          ? DownloadLimits.maxUnknownSizeBytes
+          : null,
       allowlist: _allowlistFor(entry.pluginId),
       offset: file.bytesDone,
       headers: source.headers,
@@ -999,10 +1019,17 @@ final class DownloadManager {
         // A file enqueued without a size now has its real length, which
         // verification checks the staged file against.
         final stored = await _store.find(transfer.entryId);
-        final declared = stored?.files
+        final storedFile = stored?.files
             .where((f) => f.ordinal == transfer.ordinal)
-            .firstOrNull
-            ?.sizeBytes;
+            .firstOrNull;
+        final learnSize =
+            stored != null &&
+            storedFile != null &&
+            unknownSizeAllowed(
+              stored.entry,
+              stored.files.length,
+              storedFile.sizeBytes,
+            );
         await _store.update(
           transfer.entryId,
           files: [
@@ -1010,9 +1037,7 @@ final class DownloadManager {
               transfer.ordinal,
               state: moved.state,
               bytesDone: event.bytes,
-              sizeBytes: declared == DownloadLimits.unknownFileSize
-                  ? event.bytes
-                  : null,
+              sizeBytes: learnSize ? event.bytes : null,
               etag: Patch.set(transfer.etag),
               lastModified: Patch.set(transfer.lastModified),
             ),
@@ -1535,7 +1560,7 @@ final class DownloadManager {
     var remaining = 0;
     for (final f in record.files) {
       if (f.state != DownloadFileState.complete) {
-        remaining += f.sizeBytes - f.bytesDone;
+        remaining += _bytesLeft(record.entry, record.files.length, f);
       }
     }
     return StorageShortfall(

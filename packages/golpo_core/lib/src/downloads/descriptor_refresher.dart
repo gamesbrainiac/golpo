@@ -331,7 +331,8 @@ final class DescriptorRefresher {
       if (cancel.isCancelled) return const RefreshDropped();
       switch (fetch) {
         case DescriptorFetched(:final descriptor):
-          if (checkDownloadDescriptor(descriptor) != null) {
+          if (checkDownloadDescriptor(descriptor, kind: record.entry.kind) !=
+              null) {
             return const RefreshNeedsAttention(RefreshAttention.invalid);
           }
           final mismatch = compareRefreshedDescriptor(

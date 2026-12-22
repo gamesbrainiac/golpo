@@ -102,7 +102,10 @@ void main() {
         DownloadLimits.unknownFileSize,
       );
       expect(
-        checkDownloadDescriptor(textDescriptorToDownload(_text())),
+        checkDownloadDescriptor(
+          textDescriptorToDownload(_text()),
+          kind: DownloadKind.text,
+        ),
         isNull,
       );
     });

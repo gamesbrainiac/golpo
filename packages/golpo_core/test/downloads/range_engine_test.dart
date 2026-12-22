@@ -72,7 +72,12 @@ void main() {
 
   group('a fresh transfer', () {
     test('a file of unknown size runs to the end of the response', () async {
-      final request = rig.request('unknown.bin', size: _size, expected: 0);
+      final request = rig.request(
+        'unknown.bin',
+        size: _size,
+        expected: 0,
+        maxWhenUnknown: DownloadLimits.maxUnknownSizeBytes,
+      );
       final last = await rig.run(request);
       expect(last, isA<TransferCompleted>());
       expect((last as TransferCompleted).bytes, _size);
