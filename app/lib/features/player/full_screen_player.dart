@@ -23,6 +23,8 @@ import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/features/player/sleep_timer_sheet.dart';
 import 'package:golpo/features/player/sleep_timer_text.dart';
 import 'package:golpo/features/player/speed_sheet.dart';
+import 'package:golpo/features/player/text/companion_link_watcher.dart';
+import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/shell/shell_layout.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -78,6 +80,12 @@ const double _tabletCoverWidth = 600;
 /// Smallest cover in portrait: below it the body scrolls instead of shrinking
 /// the cover further.
 const double _minCover = 96;
+
+/// Smallest reader area in portrait while Text shows at a large text scale:
+/// the reader's own chrome does not fit a minimal cover, so the body scrolls
+/// (outside the text) before the reader shrinks below it. At normal sizes the
+/// reader gets exactly the cover's area and nothing else moves.
+const double _minTextSlot = 320;
 
 /// Windows narrower than this (a 320 point phone) use tighter gutters and
 /// smaller transport controls.
@@ -153,7 +161,51 @@ class FullScreenPlayer extends ConsumerWidget {
         },
       ),
     );
+    final bookId = state?.bookId;
+    var showText = false;
+    Widget header = close;
+    if (bookId != null) {
+      // Keeps the remembered tab honest while this book's player is open.
+      ref.watch(companionLinkWatcherProvider(bookId));
+      final tab = ref.watch(effectivePlayerTabProvider(bookId));
+      showText = tab == PlayerTab.text;
+      final hasText = ref.watch(textSwitchVisibleProvider(bookId));
+      header = SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            close,
+            if (hasText)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: GolpoSpacing.md),
+                child: PlayerTabSwitch(
+                  selected: tab,
+                  onSelect: (next) {
+                    if (next == tab) return;
+                    announceToScreenReader(context, tabAnnouncement(next));
+                    unawaited(
+                      ref
+                          .read(playerTabControllerProvider)
+                          .select(bookId, next),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      );
+      // With Text showing the text owns every vertical drag: dismissal binds
+      // to the header only.
+      header = _SwipeDownToClose(
+        enabled: showText,
+        opaque: true,
+        child: header,
+      );
+    }
     return _SwipeDownToClose(
+      enabled: !showText,
       child: Scaffold(
         backgroundColor: palette.ground,
         body: SafeArea(
@@ -171,7 +223,8 @@ class FullScreenPlayer extends ConsumerWidget {
                   state: state,
                   engine: engine,
                   landscape: landscape,
-                  close: close,
+                  close: header,
+                  showText: showText,
                   onOpenChapters: onOpenChapters,
                   onOpenSpeed: onOpenSpeed,
                   onOpenSleepTimer: onOpenSleepTimer,
@@ -190,6 +243,7 @@ class _PlayerBody extends ConsumerStatefulWidget {
     required this.engine,
     required this.landscape,
     required this.close,
+    required this.showText,
     required this.onOpenChapters,
     required this.onOpenSpeed,
     required this.onOpenSleepTimer,
@@ -201,6 +255,7 @@ class _PlayerBody extends ConsumerStatefulWidget {
   final PlaybackEngine engine;
   final bool landscape;
   final Widget close;
+  final bool showText;
   final VoidCallback? onOpenChapters;
   final VoidCallback? onOpenSpeed;
   final VoidCallback? onOpenSleepTimer;
@@ -253,6 +308,12 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
         coverBytes: coverBytes,
         maxSide: coverMax,
       ),
+    );
+    // The cover area: the cover, or the reader of the book (task 2.15).
+    Widget slot(Widget inner) => PlayerCoverTextSlot(
+      bookId: state.bookId!,
+      showText: widget.showText,
+      cover: inner,
     );
     final titles = KeyedSubtree(
       key: _titlesKey,
@@ -341,6 +402,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       return _LandscapeArrangement(
         close: widget.close,
         cover: cover,
+        slot: slot,
         titles: titles,
         scrubber: scrubber,
         error: error,
@@ -375,9 +437,11 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
                     // The cover takes what the other parts leave, never
                     // less than [_minCover] (then the body scrolls).
                     child: _CoverAndRest(
-                      cover: cover,
+                      cover: slot(cover),
                       maxCover: coverMax,
-                      minCover: _minCover,
+                      minCover: widget.showText && largeText
+                          ? _minTextSlot
+                          : _minCover,
                       topGap: GolpoSpacing.md,
                       rest: Column(
                         children: [
@@ -578,6 +642,7 @@ class _LandscapeArrangement extends StatelessWidget {
   const _LandscapeArrangement({
     required this.close,
     required this.cover,
+    required this.slot,
     required this.titles,
     required this.scrubber,
     required this.error,
@@ -587,6 +652,7 @@ class _LandscapeArrangement extends StatelessWidget {
 
   final Widget close;
   final Widget cover;
+  final Widget Function(Widget) slot;
   final Widget titles;
   final Widget scrubber;
   final Widget? error;
@@ -609,7 +675,7 @@ class _LandscapeArrangement extends StatelessWidget {
                     GolpoSpacing.screenPadding,
                     GolpoSpacing.screenPadding,
                   ),
-                  child: Center(child: cover),
+                  child: slot(Center(child: cover)),
                 ),
               ),
             ],
@@ -1230,18 +1296,33 @@ class _IconTap extends StatelessWidget {
 /// its own vertical drag (the close control and the system back gesture
 /// still close it there).
 class _SwipeDownToClose extends StatelessWidget {
-  const _SwipeDownToClose({required this.child});
+  const _SwipeDownToClose({
+    required this.child,
+    this.enabled = true,
+    this.opaque = false,
+  });
 
   final Widget child;
 
+  /// Off while the text shows: the header carries its own detector then.
+  final bool enabled;
+
+  /// The whole area counts, not only its painted children (the header).
+  final bool opaque;
+
   @override
   Widget build(BuildContext context) {
+    // Always a GestureDetector (without handlers when off), so the subtree
+    // below keeps its state when the text shows or hides.
     return GestureDetector(
-      onVerticalDragEnd: (details) {
-        if ((details.primaryVelocity ?? 0) > 300 && context.canPop()) {
-          context.pop();
-        }
-      },
+      behavior: opaque ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
+      onVerticalDragEnd: !enabled
+          ? null
+          : (details) {
+              if ((details.primaryVelocity ?? 0) > 300 && context.canPop()) {
+                context.pop();
+              }
+            },
       child: child,
     );
   }

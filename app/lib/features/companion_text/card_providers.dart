@@ -5,7 +5,9 @@ import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/companion_text/text_download_card.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/text/read_text_action.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart' show BuildContext;
 
 /// The card's port: the app's `ServiceCompanionTextCardPort` over the
 /// companion text composition of this scope (each call waits for it; task
@@ -37,9 +39,11 @@ final companionCardStateProvider = StreamProvider.autoDispose
 
 /// Where Read goes: opens the player on the Text tab (tasks 2.15 and later).
 /// Null until the reader exists; the card then says so.
-final companionTextReadProvider = Provider<void Function(String bookId)?>(
-  (ref) => null,
-);
+final companionTextReadProvider =
+    Provider<Future<void> Function(BuildContext context, String bookId)?>(
+      (ref) =>
+          (context, bookId) => readCompanionText(context, ref, bookId),
+    );
 
 /// UNWIRED: shows the unlinked state and answers every action with "not
 /// available yet" (tests that need a card with no service).

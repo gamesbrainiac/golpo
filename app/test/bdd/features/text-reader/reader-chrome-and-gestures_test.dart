@@ -23,7 +23,7 @@ void main() {
       await theUserSwipesDownInsideTheTextArea(tester);
       await theTextScrolls(tester);
       await thePlayerStaysOpen(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Contents list''', (tester) async {
       await theTextTabIsOpenOnATextWithChapters(tester, 3);
       await theUserOpensTheTextContents(tester);

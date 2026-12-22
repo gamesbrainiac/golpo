@@ -3,7 +3,6 @@ Feature: Read opens the Text tab
   Read opens the full-screen player on the Text tab, asks before switching
   books and never starts playback.
 
-  @wip @TXT-215
   Scenario: Read from the card
     Given the book detail screen of the library book "Dracula" is linked to the EPUB "Dracula" of "1.1 MB" from "Project Gutenberg" with 24 of 24 chapters matched
     And the book "Dracula" is not playing
@@ -11,7 +10,6 @@ Feature: Read opens the Text tab
     Then the player opens for "Dracula" with the Text tab selected
     And playback remains paused
 
-  @wip @TXT-215
   Scenario: Another book is playing
     Given the book "Dune" is playing
     And the book detail screen of the library book "Dracula" is linked to the EPUB "Dracula" of "1.1 MB" from "Project Gutenberg" with 24 of 24 chapters matched

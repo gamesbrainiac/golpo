@@ -30,7 +30,7 @@ void main() {
       await theUserTaps(tester, 'Read');
       await thePlayerOpensForWithTheTextTabSelected(tester, 'Dracula');
       await playbackRemainsPaused(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Another book is playing''', (tester) async {
       await theBookIsPlaying(tester, 'Dune');
       await theBookDetailScreenOfTheLibraryBookIsLinkedToTheEpubOfFromWithOfChaptersMatched(
@@ -45,6 +45,6 @@ void main() {
       await theUserTaps(tester, 'Read');
       await aConfirmationAsksWhetherToSwitchThePlayerTo(tester, 'Dracula');
       await nothingChangesIfTheUserCancelsTheConfirmation(tester);
-    }, tags: ['wip']);
+    });
   });
 }

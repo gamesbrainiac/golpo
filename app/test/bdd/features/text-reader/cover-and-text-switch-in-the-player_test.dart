@@ -25,23 +25,23 @@ void main() {
       await aBookWithALinkedText(tester);
       await thePlayerOpens(tester);
       await theHeaderShowsACoverTextSwitchWithCoverSelected(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Text keeps controls visible''', (tester) async {
       await aPlayingBookWithALinkedText(tester);
       await theUserSelectsText(tester);
       await theReaderReplacesTheCover(tester);
       await theScrubberTransportAndControlRowStayVisible(tester);
       await playbackIsUnaffected(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''No text, no switch''', (tester) async {
       await aBookWithoutALinkedText(tester);
       await thePlayerOpens(tester);
       await noCoverTextSwitchIsShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Switch is remembered per book''', (tester) async {
       await aBookWithALinkedTextAndTheUserLeftThePlayerOnText(tester);
       await theSameBooksPlayerIsReopened(tester);
       await theTextTabIsSelected(tester);
-    }, tags: ['wip']);
+    });
   });
 }
