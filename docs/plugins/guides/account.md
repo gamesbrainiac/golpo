@@ -23,9 +23,9 @@ A plugin that declares `account` must export all four entry points. The types an
 
 ### What the app does today
 
-The host package contains the sign-in service, the unverified-plugin warning, the credit ledger and the spending confirmation. The app uses them: the Plugins screens install and remove plugins and sign in and out, a book's screen shows the spending confirmation before `acquire` is called, and Settings lists every acquisition.
+The host package contains the sign-in service, the unverified-plugin warning, the credit ledger and the spending confirmation. The app uses them. The Plugins screens install and remove plugins, and sign in and out. A book's screen shows the spending confirmation before `acquire` is called. Settings lists every acquisition.
 
-The confirmation, the pending state and the audit record are described in `docs/acquisition.md` in the app's repository. A development build cannot yet reach a store running on the developer's own machine, so test `acquire` with the harness and the conformance suite.
+The app's repository describes the confirmation, the pending state and the audit record in `docs/acquisition.md`. A development build cannot yet reach a store on your own machine. Test `acquire` with the harness and the conformance suite.
 
 ## Entry-point contract
 
