@@ -20,6 +20,7 @@ import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/book_detail/plugin_book_ports.dart';
 import 'package:golpo/features/book_detail/plugin_book_spend.dart';
+import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
@@ -66,18 +67,25 @@ final class _RepositoryLibraryLookup implements LibraryLookup {
   final Future<List<LibraryBook>> Function() _books;
 
   @override
-  Future<bool> contains(PluginTitle title) async {
-    for (final book in await _books()) {
-      final source = parsePluginBookSourceUrl(book.sourceUrl);
-      if (source != null &&
-          book.sourceId == title.pluginId &&
-          source.pluginId == title.pluginId &&
-          source.itemId == title.sourceId) {
-        return true;
-      }
+  Future<bool> contains(PluginTitle title) async =>
+      await libraryBookIdOf(_books, title) != null;
+}
+
+/// The id of the library book downloaded from [title], or null.
+Future<String?> libraryBookIdOf(
+  Future<List<LibraryBook>> Function() books,
+  PluginTitle title,
+) async {
+  for (final book in await books()) {
+    final source = parsePluginBookSourceUrl(book.sourceUrl);
+    if (source != null &&
+        book.sourceId == title.pluginId &&
+        source.pluginId == title.pluginId &&
+        source.itemId == title.sourceId) {
+      return book.id;
     }
-    return false;
   }
+  return null;
 }
 
 String _newAttemptId() {
@@ -113,14 +121,12 @@ final class DownloadStartWiring {
   final DownloadKeyWriter? keys;
 }
 
-/// UNWIRED: null until the wiring task supplies the app's real
-/// `DownloadManager` (no `DownloadManager` is constructed in the app yet),
-/// a gateway adapter for [DownloadDescriptorPort] (a `getDownload` call
-/// without a book id; it must not save the key) and, for encrypted titles,
-/// a [DownloadKeyWriter] over the host's `ContentKeyStore`. While null, a
-/// verified title stays "You own this title" and nothing is enqueued.
+/// The download step over the app's one download pipeline (task 3.37:
+/// [downloadsCompositionProvider]). Each call waits for the pipeline, so the
+/// wiring exists from the start; a pipeline that could not be built makes
+/// the step "Download will retry". Null only when a test says so.
 final downloadStartWiringProvider = Provider<DownloadStartWiring?>(
-  (ref) => null,
+  downloadStartWiringFor,
 );
 
 /// The services, built once the library database and the plugin host are
@@ -331,5 +337,10 @@ final pluginBookActionsProvider = Provider<PluginBookActions>(
       }
       return PluginTrust.unverified;
     },
+    libraryBookOf: (title) async => libraryBookIdOf(
+      () async =>
+          allLibraryBooks(await ref.read(libraryRepositoryProvider.future)),
+      title,
+    ),
   ),
 );

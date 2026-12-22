@@ -478,6 +478,9 @@ agents:
   txt-116: { model: sonnet, role: builder }
   srd-315: { model: opus, role: builder }
   txt-224: { model: opus, role: builder }
+  txt-225: { model: sonnet, role: builder }
+  txt-122: { model: haiku, role: builder }
+  txt-301: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8634,17 +8637,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-216 Add Settings, Acquisition history listing records of removed plugins with accessible sentences
-status: backlog
+status: done
 depends: SRD-202, SRD-212
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
+updated: 2026-12-22T12:18:57Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.16. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/settings/acquisition_history_test.dart` passes including a removed plugin
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/settings/acquisition_history_test.dart` passes including a removed plugin
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T12:18:53Z srd-216: checked acceptance item 1
+- 2026-12-22T12:18:56Z srd-216: checked acceptance item 2
+- 2026-12-22T12:18:57Z srd-216: Settings > Acquisition history screen (all plugins' records, removed-plugin groups, 200 cap); make check green on merged tree
+- 2026-12-22T12:18:57Z srd-216: done
 
 ### SRD-301 Write `features/downloads/*.feature` for every downloads spec scenario (tagged @downloads) with failing step definitions, and add `tools/fake-range-server/` (range, validators, throttling, fault injection) run in podman
 status: done
@@ -8987,12 +8997,12 @@ Log:
 ### SRD-315 Implement `DownloadBookSource` exposing complete staged files and a completeness stream, and the staging-to-library source switch at hand-off
 status: doing
 agent: srd-315
-lease: 2026-12-22T12:24:22Z
+lease: 2026-12-22T13:15:05Z
 depends: SRD-314, PLY-112
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T11:39:22Z
+updated: 2026-12-22T12:30:05Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.15. Model tier: opus.
 
@@ -9002,6 +9012,7 @@ Acceptance:
 
 Log:
 - 2026-12-22T11:39:22Z srd-315: claimed
+- 2026-12-22T12:30:05Z srd-315: heartbeat
 
 ### SRD-316 Implement the Android WorkManager and foreground-service transfer engine with the Android 13 permission flow, redirect allowlist enforcement and private-range DNS refusal in `app/android/` and `app/lib/platform/downloads/`
 status: backlog
@@ -12114,12 +12125,12 @@ Log:
 ### TXT-116 Add `TextSearchSource` over `PluginGateway.searchTexts`, the real source behind the text sections of unified search, with per-plugin sections, format filter, offline and error states, and the dedupe of texts already on the device
 status: doing
 agent: txt-116
-lease: 2026-12-22T12:58:10Z
+lease: 2026-12-22T13:01:52Z
 depends: TXT-101, SRD-102, SRD-104, SRD-115, PLG-416
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T12:13:10Z
+updated: 2026-12-22T12:16:52Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.16. Model tier: sonnet.
 
@@ -12130,6 +12141,7 @@ Acceptance:
 Log:
 - 2026-12-22T11:39:19Z txt-116: claimed
 - 2026-12-22T12:13:10Z txt-116: heartbeat
+- 2026-12-22T12:16:52Z txt-116: heartbeat
 
 ### TXT-117 Build the Link a text screen: prefilled query, format filter, results grouped by plugin, Already on this device section, no-texts-plugin state, offline state, and 200 percent text layout
 status: backlog
@@ -12507,17 +12519,24 @@ Log:
 - 2026-12-22T11:33:37Z txt-211: done
 
 ### TXT-212 Implement appearance settings (font size steps, serif or sans, line spacing, margins) in the settings store and the theme mapping with 4.5 to 1 contrast checks
-status: backlog
+status: done
 depends: TXT-201, LIB-106
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T12:18:25Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/appearance_test.dart passes in dark and light
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/appearance_test.dart passes in dark and light
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T12:18:24Z txt-212: checked acceptance item 1
+- 2026-12-22T12:18:24Z txt-212: checked acceptance item 2
+- 2026-12-22T12:18:25Z txt-212: appearance settings, reader styles with contrast tests, appearance sheet and goldens; Theme follows the app retagged TXT-215
+- 2026-12-22T12:18:25Z txt-212: done
 
 ### TXT-213 Build the reader widget: sliver list of blocks, at most two chapters resident, headings, images, links, internal Back, external link confirmation showing the full address
 status: backlog
@@ -12676,12 +12695,12 @@ Log:
 ### TXT-224 Implement KF8 skeleton and fragment reading through the XHTML converter
 status: doing
 agent: txt-224
-lease: 2026-12-22T12:24:25Z
+lease: 2026-12-22T13:01:07Z
 depends: TXT-208, TXT-223
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
-updated: 2026-12-22T11:39:25Z
+updated: 2026-12-22T12:16:07Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.24. Model tier: opus.
 
@@ -12691,6 +12710,7 @@ Acceptance:
 
 Log:
 - 2026-12-22T11:39:25Z txt-224: claimed
+- 2026-12-22T12:16:07Z txt-224: heartbeat
 
 ### TXT-301 Write `features/chapter-matching/*.feature` mirroring every chapter-matching spec scenario except the estimated-position requirements (written in 3.15) (tagged `@chapter-matching`) with failing step definitions and golden chapter-list fixtures, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
@@ -14910,18 +14930,19 @@ Log:
 - 2026-12-22T08:23:30Z srd-336: done
 
 ### SRD-337 Wire the download pipeline into the app: construct the DownloadManager, launch at start-up, back DownloadsController and the download start wiring, map every code to a sentence
-status: doing
+status: done
 agent: srd-337
-lease: 2026-12-22T12:50:48Z
 depends: SRD-214,SRD-313,SRD-314,SRD-319,SRD-320,SRD-322
 group: add-search-and-downloads
-updated: 2026-12-22T12:05:48Z
+updated: 2026-12-22T12:32:02Z
 
 Log:
 - 2026-12-22T11:01:11Z lead: added by lead
 - 2026-12-22T11:02:20Z srd-337: claimed
 - 2026-12-22T11:55:08Z srd-337: heartbeat
 - 2026-12-22T12:05:48Z srd-337: heartbeat
+- 2026-12-22T12:32:02Z srd-337: Download pipeline wired: composition, manager-backed Downloads tab, acquisition enqueue, e2e wiring_test
+- 2026-12-22T12:32:02Z srd-337: done
 
 ### TXT-225 Add block alignment, indent and spacing to the text model and chapter cache, fed from the CSS subset; bump converter and cache versions
 status: backlog

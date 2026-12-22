@@ -37,8 +37,9 @@ enum AttentionFix {
   final String keyName;
 }
 
-/// Codes of entries that stopped for lack of space.
-const _storageCodes = {'low-storage', 'storage-full'};
+/// Codes of entries that stopped for lack of space (the library's own
+/// "no room" at hand-off, fix `free-space`, among them).
+const _storageCodes = {'low-storage', 'storage-full', handoffStorageFullCode};
 
 /// The code that gets no retry: the account does not own the title.
 const _notEntitled = 'not-entitled';

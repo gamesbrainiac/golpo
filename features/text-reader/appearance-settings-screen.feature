@@ -9,7 +9,10 @@ Feature: Appearance settings in the reader
     Then the text reflows immediately
     And the same paragraph stays at the top of the view
 
-  @wip @TXT-212
+  # Needs the player's Text tab (TXT-215). The reader's colour mapping and its
+  # 4.5 to 1 contrast in both themes are proved in
+  # app/test/features/player/text/appearance_test.dart (TXT-212).
+  @wip @TXT-215
   Scenario: Theme follows the app
     Given the Text tab is open in the dark theme
     When the app switches from dark to light

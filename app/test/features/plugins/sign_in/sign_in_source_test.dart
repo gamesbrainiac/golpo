@@ -23,11 +23,13 @@ void main() {
   test('no JavaScript bridge, injected script, console hook or own HTML', () {
     final forbidden = RegExp(
       r'addJavaScriptChannel|removeJavaScriptChannel|runJavaScript|'
-      r'JavaScriptChannel|setOnConsoleMessage|loadHtmlString|loadFile|'
+      r'JavaScriptChannel|setOnConsoleMessage|loadHtmlString|\bloadFile\b|'
       r'loadFlutterAsset|addUserScript|WKUserScript|evaluateJavaScript|'
       r'setOnJavaScript(Alert|Confirm|TextInput)Dialog|'
       r'setCustomWidgetCallbacks|setOnDownload|DownloadListener',
     );
+    // `\bloadFile\b`: the web view method, not the core's
+    // `DownloadFileState` (whose name contains the same letters).
     final hits = [
       for (final MapEntry(:key, :value) in app.entries)
         for (final m in forbidden.allMatches(value)) '$key: ${m[0]}',

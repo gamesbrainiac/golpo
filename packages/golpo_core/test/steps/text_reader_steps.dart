@@ -155,24 +155,70 @@ _PositionWorld _positions(ScenarioContext ctx) {
 
 Never _pending(String step) => throw UnimplementedError(step);
 
+const _appearanceStoreKey = 'textReader.appearanceStore';
+const _appearanceOtherBookKey = 'textReader.appearanceOtherBook';
+
+/// Settings in memory, enough for [ReaderAppearanceSettings] to load and
+/// save.
+final class _MemorySettings implements SettingsStore {
+  final Map<String, String> _values = {};
+
+  @override
+  Future<String?> getString(String key) async => _values[key];
+
+  @override
+  Future<void> setString(String key, String value) async =>
+      _values[key] = value;
+
+  @override
+  Future<int?> getInt(String key) async => int.tryParse(_values[key] ?? '');
+
+  @override
+  Future<void> setInt(String key, int value) => setString(key, '$value');
+
+  @override
+  Future<void> remove(String key) async => _values.remove(key);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('${invocation.memberName}');
+}
+
 void registerTextReaderSteps(StepRegistry registry) {
   registry
-    ..define(
-      'the reader settings of a first book',
-      (ctx, args) => _pending('the reader settings of a first book'),
-    )
-    ..define(
-      'the user picks sans and relaxed spacing',
-      (ctx, args) => _pending('the user picks sans and relaxed spacing'),
-    )
-    ..define(
-      'another book\'s Text tab is opened',
-      (ctx, args) => _pending('another book\'s Text tab is opened'),
-    )
-    ..define(
-      'that book also uses sans and relaxed spacing',
-      (ctx, args) => _pending('that book also uses sans and relaxed spacing'),
-    )
+    ..define('the reader settings of a first book', (ctx, args) async {
+      // One settings store for the whole app: every book's reader reads it.
+      final store = _MemorySettings();
+      ctx.state[_appearanceStoreKey] = store;
+      expect(
+        await ReaderAppearanceSettings(store).load(),
+        const ReaderAppearance(),
+        reason: 'a fresh store gives the defaults',
+      );
+    })
+    ..define('the user picks sans and relaxed spacing', (ctx, args) async {
+      final settings = ReaderAppearanceSettings(
+        ctx.state[_appearanceStoreKey]! as SettingsStore,
+      );
+      await settings.save(
+        (await settings.load()).copyWith(
+          typeface: ReaderTypeface.sans,
+          lineSpacing: ReaderLineSpacing.relaxed,
+        ),
+      );
+    })
+    ..define('another book\'s Text tab is opened', (ctx, args) async {
+      // A second book's reader builds its own settings object on the same
+      // store and reads what the first one saved.
+      ctx.state[_appearanceOtherBookKey] = await ReaderAppearanceSettings(
+        ctx.state[_appearanceStoreKey]! as SettingsStore,
+      ).load();
+    })
+    ..define('that book also uses sans and relaxed spacing', (ctx, args) {
+      final other = ctx.state[_appearanceOtherBookKey]! as ReaderAppearance;
+      expect(other.typeface, ReaderTypeface.sans);
+      expect(other.lineSpacing, ReaderLineSpacing.relaxed);
+    })
     ..define('an XHTML file with a script element and an onclick handler', (
       ctx,
       args,

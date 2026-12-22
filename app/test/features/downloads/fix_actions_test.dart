@@ -298,6 +298,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.manageStorageOpened, 1);
     });
+
+    testWidgets('a title waiting for space offers it too', (tester) async {
+      final s = downloadsScenario;
+      seed([
+        (s) => s.item(
+          'Carmilla',
+          state: DownloadEntryState.waiting,
+          reason: WaitingReason.storage.code,
+        ),
+      ]);
+      await open(tester);
+      expect(find.text('Not enough storage'), findsOneWidget);
+      await tester.tap(find.text('Manage storage'));
+      await tester.pumpAndSettle();
+      expect(s.manageStorageOpened, 1);
+    });
+
+    testWidgets('the library being full offers it with Remove', (tester) async {
+      seed([
+        (s) => s.item(
+          'Camilla',
+          state: _attention,
+          reason: handoffStorageFullCode,
+          fix: handoffStorageFullFix,
+        ),
+      ]);
+      await open(tester);
+      expect(find.text('Manage storage'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+    });
   });
 
   group('plugin messages', () {

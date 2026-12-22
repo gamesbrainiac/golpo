@@ -1,0 +1,328 @@
+/// The app's real download pipeline for the wiring tests (task 3.37): the
+/// app's own providers on a real library database file and real folders in
+/// a temp directory, the in-process [RangeFileServer], a scripted plugin
+/// side (the mock gateway) and a clock whose timers fire at once.
+///
+/// [WiringRig.launch] builds a provider scope like the app's; [relaunch]
+/// throws it away and builds a new one over the same folders (a killed and
+/// restarted app).
+library;
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/book_detail/plugin_book_providers.dart';
+import 'package:golpo/features/downloads/downloads_composition.dart';
+import 'package:golpo/features/downloads/downloads_models.dart';
+import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/platform/storage_root.dart';
+import 'package:golpo_core/downloads_io.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+
+import 'range_file_server.dart';
+
+/// The plugin of every title.
+const wiringPluginId = 'mock-store';
+
+/// A real MP3 the library imports.
+final wiringAudio = Uint8List.fromList(
+  File('../packages/golpo_core/test/fixtures/audio/chapters.mp3')
+      .readAsBytesSync(),
+);
+
+/// Allows every connection (TEST ONLY: plain HTTP on loopback).
+final class LoopbackTransferPolicy implements TransferConnectionPolicy {
+  const LoopbackTransferPolicy();
+
+  @override
+  Future<ConnectionDecision> check(
+    TransferRequest request,
+    Uri target, {
+    required int hop,
+  }) async => const ConnectionAllowed();
+}
+
+/// Timers fire on the next event-loop turn and move [now] by their delay:
+/// backoff and refresh waits are kept, never waited for.
+final class SteppingClock implements Clock {
+  DateTime _now = DateTime.utc(2026, 12, 22, 9);
+
+  @override
+  DateTime now() => _now;
+
+  @override
+  Timer schedule(Duration delay, void Function() callback) =>
+      Timer(Duration.zero, () {
+        _now = _now.add(delay);
+        callback();
+      });
+
+  @override
+  Timer scheduleRepeating(Duration period, void Function() callback) =>
+      throw UnsupportedError('no repeating timers in the downloads');
+}
+
+/// Connectivity the test sets.
+final class TestConnectivity implements NetworkConnectivity {
+  TestConnectivity(this._kind);
+
+  NetworkKind _kind;
+  final _changes = StreamController<NetworkKind>.broadcast(sync: true);
+
+  set kind(NetworkKind value) {
+    _kind = value;
+    _changes.add(value);
+  }
+
+  @override
+  NetworkKind get kind => _kind;
+
+  @override
+  bool get isOnline => _kind != NetworkKind.offline;
+
+  @override
+  Stream<bool> get changes =>
+      _changes.stream.map((k) => k != NetworkKind.offline);
+
+  @override
+  Stream<NetworkKind> get kindChanges => _changes.stream;
+}
+
+/// The mock gateway: a scripted `getDownload` per item, real content keys.
+final class ScriptedPluginSide implements DownloadsPluginSide {
+  /// What `getDownload` answers per item id (a descriptor or a failure).
+  final Map<String, DescriptorFetch> answers = {};
+
+  /// Every `getDownload` call, by item id.
+  final List<String> calls = [];
+
+  @override
+  final ContentKeyStore contentKeys = ContentKeyStore(
+    store: InMemorySecureKeyValueStore(),
+  );
+
+  /// What a refresh or a lookup after a restart answers, when it differs
+  /// from [answers].
+  final Map<String, DescriptorFetch> refreshAnswers = {};
+
+  DescriptorFetch _answer(String itemId, {bool refresh = false}) {
+    calls.add(itemId);
+    return (refresh ? refreshAnswers[itemId] : null) ??
+        answers[itemId] ??
+        const DescriptorFetchFailed(DescriptorFetchError.refused);
+  }
+
+  @override
+  late final DescriptorSource descriptors = _Source(this);
+
+  @override
+  Future<StartDescriptorResult> startDescriptor(
+    PluginTitle title,
+    CancelToken cancel,
+  ) async => switch (_answer(title.sourceId)) {
+    DescriptorFetched(:final descriptor) => StartDescriptorFetched(descriptor),
+    DescriptorFetchFailed(:final error) => StartDescriptorFailed(
+      error == DescriptorFetchError.authRequired ? 'auth-required' : 'network',
+    ),
+  };
+
+  @override
+  Future<DomainAllowlist?> allowlistOf(String pluginId) async =>
+      DomainAllowlist.parse(const ['files.example']);
+
+  @override
+  Future<String?> displayNameOf(String pluginId) async => 'Mock Store';
+}
+
+final class _Source implements DescriptorSource {
+  _Source(this._side);
+  final ScriptedPluginSide _side;
+
+  @override
+  Future<DescriptorFetch> fetch(
+    DownloadEntry entry,
+    CancelToken cancel,
+  ) async => _side._answer(entry.itemId, refresh: true);
+}
+
+/// One test's pipeline. [close] in a tear-down.
+final class WiringRig {
+  WiringRig._(this.dir, this.server);
+
+  static Future<WiringRig> start() async {
+    final dir = await Directory.systemTemp.createTemp('golpo-wiring-');
+    return WiringRig._(dir, await RangeFileServer.start());
+  }
+
+  final Directory dir;
+  final RangeFileServer server;
+  final ScriptedPluginSide plugins = ScriptedPluginSide();
+  final SteppingClock clock = SteppingClock();
+  final TestConnectivity connectivity = TestConnectivity(NetworkKind.wifi);
+
+  /// Books "Open in library" opened.
+  final List<String> opened = [];
+
+  /// TEST ONLY hook around the library hand-off.
+  AddCompletedDownload Function(AddCompletedDownload library)? interceptHandoff;
+
+  ProviderContainer? _container;
+
+  ProviderContainer get container => _container!;
+
+  /// The storage root (the database file and `Downloads/` are in it).
+  String get root => dir.path;
+
+  /// Builds a provider scope like the app's and waits for the launch.
+  Future<void> launch() async {
+    _container = ProviderContainer(
+      overrides: [
+        storageRootProvider.overrideWith((ref) async => AppStorageRoot(root)),
+        firstFrameProvider.overrideWith((ref) async {}),
+        pluginHostProvider.overrideWith(
+          (ref) async => const PluginHostUnavailable(startFailedReason),
+        ),
+        downloadsPluginSideProvider.overrideWith((ref) async => plugins),
+        downloadsOptionsProvider.overrideWithValue(
+          DownloadsOptions(
+            transferPolicy: const LoopbackTransferPolicy(),
+            connectivity: connectivity,
+            clock: clock,
+            progressBytes: 512,
+            interceptHandoff: interceptHandoff,
+          ),
+        ),
+        downloadsOpenBookProvider.overrideWithValue(opened.add),
+      ],
+    );
+    final composition = await container.read(
+      downloadsCompositionProvider.future,
+    );
+    await composition.launch();
+  }
+
+  DownloadsComposition get composition =>
+      container.read(downloadsCompositionProvider).requireValue;
+
+  /// The Downloads tab's controller (the app's provider).
+  DownloadsController get controller =>
+      container.read(downloadsControllerProvider);
+
+  /// Kills the scope (the manager, the engine, the database connection)
+  /// and builds a new one over the same folders.
+  Future<void> relaunch() async {
+    await _shutDown();
+    await launch();
+  }
+
+  Future<void> _shutDown() async {
+    final c = _container;
+    if (c == null) return;
+    _container = null;
+    final composition = c.read(downloadsCompositionProvider).value;
+    await composition?.dispose();
+    final db = c.read(libraryDatabaseProvider).value;
+    c.dispose();
+    await db?.close();
+  }
+
+  Future<void> close() async {
+    await _shutDown();
+    await server.close();
+    await dir.delete(recursive: true);
+  }
+
+  /// The acquisition flow's download step, as a confirmed spend or a free or
+  /// owned title calls it.
+  Future<DownloadStartOutcome> acquire(String itemId, String title) async {
+    final services = await container.read(acquisitionServicesProvider.future);
+    return services.downloads!.start(
+      PluginTitle(
+        pluginId: wiringPluginId,
+        pluginName: 'Mock Store',
+        sourceId: itemId,
+      ),
+      bookTitle: title,
+    );
+  }
+
+  /// Serves [bytes] as [name] and makes item [itemId] answer with it.
+  DownloadDescriptor offer(
+    String itemId,
+    String name,
+    Uint8List bytes, {
+    String? sha256,
+    ContentKey? contentKey,
+  }) {
+    server.files[name] = ServedFile(bytes);
+    final descriptor = DownloadDescriptor(
+      files: [
+        DownloadFile(
+          url: server.url(name),
+          sizeBytes: bytes.length,
+          mimeType: 'audio/mpeg',
+          sha256: sha256,
+        ),
+      ],
+      contentKey: contentKey,
+    );
+    plugins.answers[itemId] = DescriptorFetched(descriptor);
+    return descriptor;
+  }
+
+  /// The SHA-256 of [bytes] in hex.
+  Future<String> sha256Of(Uint8List bytes) async {
+    final file = File('$root/hash-input');
+    await file.writeAsBytes(bytes);
+    final hash = await fullContentHash(
+      const IoImportFileSystem(),
+      file.path,
+      bytes.length,
+    );
+    await file.delete();
+    return hash.split(':').last;
+  }
+
+  /// [plain] under AES-CTR with [key] (CTR is its own inverse: the core's
+  /// decryptor run over the plaintext is the encryption).
+  Future<Uint8List> encryptCtr(Uint8List plain, ContentKey key) async {
+    final input = File('$root/ctr-plain');
+    final output = '$root/ctr-cipher';
+    await input.writeAsBytes(plain);
+    final outcome = await const IsolateFileDecryptor().decrypt(
+      DecryptJob(
+        inputPath: input.path,
+        outputPath: output,
+        material: FileKeyMaterial.fromContentKey(key)!,
+      ),
+    );
+    if (outcome != DecryptOutcome.decrypted) throw StateError('$outcome');
+    final bytes = await File(output).readAsBytes();
+    await input.delete();
+    await File(output).delete();
+    return bytes;
+  }
+
+  /// The first queue snapshot that satisfies [test].
+  Future<List<DownloadItem>> itemsWhere(
+    bool Function(List<DownloadItem> items) test,
+  ) => controller.items.firstWhere(test).timeout(const Duration(seconds: 20));
+
+  /// The entry of [title] once it is in [state].
+  Future<DownloadItem> entryIn(String title, DownloadEntryState state) async {
+    final items = await itemsWhere(
+      (items) =>
+          items.any((i) => i.entry.title == title && i.entry.state == state),
+    );
+    return items.firstWhere((i) => i.entry.title == title);
+  }
+
+  /// Library books, from the app's repository provider.
+  Future<List<LibraryBook>> libraryBooks() async =>
+      allLibraryBooks(await container.read(libraryRepositoryProvider.future));
+}

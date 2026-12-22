@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/player/playback_settings_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
+import 'package:golpo/features/settings/acquisition_history_screen.dart';
 import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/features/settings/backup/backup_section.dart';
 import 'package:golpo/features/settings/downloads_section.dart';
@@ -31,6 +32,7 @@ class SettingsScreen extends StatelessWidget {
               BackupSettingsSection(),
               SearchHistorySection(),
               PluginsSettingsSection(),
+              AcquisitionHistorySettingsSection(),
               AboutSection(),
             ],
           ),

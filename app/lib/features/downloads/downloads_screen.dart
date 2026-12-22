@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/downloads/downloads_announcements.dart';
+import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_providers.dart';
 import 'package:golpo/features/downloads/downloads_row.dart';
@@ -37,8 +40,26 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       h: FocusNode(skipTraversal: true),
   };
 
+  /// The controller's one-off sentences (a cancel that came too late), each
+  /// shown once and spoken.
+  Stream<String>? _noticeSource;
+  StreamSubscription<String>? _notices;
+
+  void _listenToNotices(Stream<String> source) {
+    if (identical(source, _noticeSource)) return;
+    _noticeSource = source;
+    unawaited(_notices?.cancel());
+    _notices = source.listen((text) {
+      if (!mounted) return;
+      announceToScreenReader(context, text);
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(text)));
+    });
+  }
+
   @override
   void dispose() {
+    unawaited(_notices?.cancel());
     for (final n in _headingFocus.values) {
       n.dispose();
     }
@@ -72,6 +93,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         announceToScreenReader(context, line);
       }
     });
+    _listenToNotices(ref.watch(downloadsNoticesProvider));
     final rows = ref.watch(downloadRowsProvider).value;
     final controller = ref.watch(downloadsControllerProvider);
     return PlaceholderScreen(

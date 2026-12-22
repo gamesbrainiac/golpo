@@ -441,6 +441,27 @@ final class DownloadManager {
 
   Future<void> _tail = Future.value();
   bool _closed = false;
+  final _changes = StreamController<void>.broadcast();
+
+  /// Read-only view for the app's Downloads tab (task 3.37): fires after
+  /// every step of the lane (an enqueue, an engine event, a control, a
+  /// finishing or hand-off result), so a listener re-reads the store. A
+  /// broadcast stream; closed by [dispose].
+  Stream<void> get changes => _changes.stream;
+
+  /// Read-only (task 3.37): the bytes the running transfer of [entryId] has
+  /// written so far (newer than the throttled `bytes_done` in the store),
+  /// or null when no transfer of it runs.
+  ({int ordinal, int bytesDone})? liveTransfer(String entryId) {
+    final work = _work[entryId];
+    return work is _Transfer
+        ? (ordinal: work.ordinal, bytesDone: work.bytesDone)
+        : null;
+  }
+
+  /// Read-only (task 3.37): the descriptor of [entryId] held in memory for
+  /// this run, or null (never persisted).
+  DownloadDescriptor? descriptorOf(String entryId) => _descriptors[entryId];
 
   /// Validates, merges or stores [request], then lets the scheduler start
   /// what fits. Limits are checked first: a violation stores nothing. The
@@ -521,16 +542,24 @@ final class DownloadManager {
     while (true) {
       final tail = _tail;
       await tail;
-      if (identical(tail, _tail)) return;
+      if (identical(tail, _tail)) break;
     }
+    await _changes.close();
   }
 
   // ------------------------------------------------------------- the lane
 
   Future<T> _serial<T>(Future<T> Function() op) {
     final result = _tail.then((_) => op());
-    _tail = result.then<void>((_) {}, onError: (Object _) {});
+    _tail = result.then<void>(
+      (_) => _notify(),
+      onError: (Object _) => _notify(),
+    );
     return result;
+  }
+
+  void _notify() {
+    if (!_changes.isClosed) _changes.add(null);
   }
 
   void _launch(Future<void> Function() job) {

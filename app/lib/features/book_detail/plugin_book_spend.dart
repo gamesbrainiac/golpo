@@ -23,6 +23,8 @@
 library;
 
 import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:go_router/go_router.dart';
+import 'package:golpo/features/book_detail/library_book_route.dart';
 import 'package:golpo/features/book_detail/plugin_book_announcements.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
@@ -37,7 +39,13 @@ class HostPluginBookActions implements PluginBookActions {
   HostPluginBookActions({
     this.armDelay = spendConfirmArmDelay,
     this.trustOf = _unverified,
+    this.libraryBookOf = _noBook,
   });
+
+  /// The library book id of a plugin title (its recorded source), or null.
+  final Future<String?> Function(PluginTitle title) libraryBookOf;
+
+  static Future<String?> _noBook(PluginTitle _) async => null;
 
   /// The host's trust level of the installed plugin [pluginId]; unknown
   /// plugins count as unverified.
@@ -105,11 +113,22 @@ class HostPluginBookActions implements PluginBookActions {
     }
   }
 
+  /// Opens the title's library book (`/library/book/:id`, route
+  /// `libraryBook`); nothing when it is not in the library (yet).
   @override
   Future<void> openInLibrary(
     BuildContext context,
     PluginBookActionTarget t,
-  ) async {}
+  ) async {
+    String? id;
+    try {
+      id = await libraryBookOf(t.title);
+    } on Object {
+      id = null;
+    }
+    if (id == null || !context.mounted) return;
+    await context.pushNamed(libraryBookRouteName, pathParameters: {'id': id});
+  }
 
   Future<void> _flow(
     BuildContext context,
