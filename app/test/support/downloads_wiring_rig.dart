@@ -165,6 +165,11 @@ final class WiringRig {
   final SteppingClock clock = SteppingClock();
   final TestConnectivity connectivity = TestConnectivity(NetworkKind.wifi);
 
+  /// What the host's account service reports (a sign-in anywhere in the
+  /// app ends as a change here).
+  final StreamController<PluginAccountChange> accountChanges =
+      StreamController.broadcast(sync: true);
+
   /// Books "Open in library" opened.
   final List<String> opened = [];
 
@@ -198,6 +203,9 @@ final class WiringRig {
           ),
         ),
         downloadsOpenBookProvider.overrideWithValue(opened.add),
+        downloadsAccountChangesProvider.overrideWithValue(
+          accountChanges.stream,
+        ),
       ],
     );
     final composition = await container.read(
@@ -233,6 +241,7 @@ final class WiringRig {
 
   Future<void> close() async {
     await _shutDown();
+    await accountChanges.close();
     await server.close();
     await dir.delete(recursive: true);
   }

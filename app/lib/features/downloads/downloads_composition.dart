@@ -20,12 +20,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/library_book_route.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
+import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
 import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo_core/downloads_io.dart';
@@ -495,6 +497,46 @@ final downloadsOpenBookProvider = Provider<void Function(String bookId)>((ref) {
   };
 });
 
+/// Every change of any plugin's account: the one place the app learns that a
+/// sign-in happened, whichever screen started it (the plugin detail screen,
+/// Search, a book's page, the acquisition flow or the Downloads tab all end
+/// in the account service of the host, which this is the stream of). Tests
+/// override it.
+final downloadsAccountChangesProvider = Provider<Stream<PluginAccountChange>>(
+  (ref) => ref.read(pluginHostPortProvider).accountChanges,
+);
+
+/// Resumes the entries of a plugin that wait for sign-in whenever its
+/// account becomes signed in: [PluginAccountState.signedIn], or
+/// [PluginAccountState.unknown] (signed in, not yet confirmed, which is what
+/// a sign-in whose `getAccount` read failed leaves). A sign-out or a lost
+/// session changes nothing here: downloads are never cancelled by it, and an
+/// entry whose next request is refused waits for sign-in as before.
+/// A plugin in [handledElsewhere] is skipped. Returns the subscription.
+StreamSubscription<PluginAccountChange> resumeDownloadsOnSignIn(
+  Stream<PluginAccountChange> changes,
+  DownloadManager manager, {
+  Set<String> handledElsewhere = const {},
+}) => changes.listen((change) {
+  if (handledElsewhere.contains(change.pluginId)) return;
+  final state = change.snapshot.state;
+  if (state != PluginAccountState.signedIn &&
+      state != PluginAccountState.unknown) {
+    return;
+  }
+  unawaited(
+    manager
+        .resumeAfterSignIn(change.pluginId)
+        .then<void>(
+          (_) {},
+          onError: (Object e) => logDownloadsProblem(
+            'Downloads could not resume after sign-in',
+            e,
+          ),
+        ),
+  );
+});
+
 /// The pipeline of this scope, built and launched once its inputs are
 /// settled (after the first frame: the library database waits for it). The
 /// launch runs in the background; its failure is logged, never thrown.
@@ -515,7 +557,15 @@ final downloadsCompositionProvider = FutureProvider<DownloadsComposition>((
     openBook: ref.watch(downloadsOpenBookProvider),
     options: ref.watch(downloadsOptionsProvider),
   );
-  ref.onDispose(() => unawaited(composition.dispose()));
+  final signIns = resumeDownloadsOnSignIn(
+    ref.read(downloadsAccountChangesProvider),
+    composition.manager,
+    handledElsewhere: ref.read(downloadsTabSignInsProvider),
+  );
+  ref.onDispose(() {
+    unawaited(signIns.cancel());
+    unawaited(composition.dispose());
+  });
   unawaited(composition.launch());
   return composition;
 });
