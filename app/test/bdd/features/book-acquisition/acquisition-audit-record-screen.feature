@@ -3,7 +3,6 @@
 Feature: Acquisition audit record screen
   The history is read out one sentence per record.
 
-  @wip
   Scenario: History is readable by assistive tech
     Given a screen reader is on
     And the acquisition history of "Mock Store" holds a completed credit acquisition of "Dracula" on 5 March

@@ -443,6 +443,11 @@ agents:
   srd-114: { model: haiku, role: builder }
   srd-212: { model: haiku, role: builder }
   srd-309: { model: opus, role: builder }
+  ply-409: { model: sonnet, role: builder }
+  srd-312: { model: sonnet, role: builder }
+  lib-113: { model: sonnet, role: builder }
+  txt-113: { model: sonnet, role: builder }
+  txt-203: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3956,17 +3961,24 @@ Log:
 - 2026-12-20T00:12:39Z lead: moved to done
 
 ### PLY-409 Add the "Sleep timer" notification setting, the Android "Sleep timer" channel and the iOS permission request at first timer start behind a `LocalNotifier` interface
-status: backlog
+status: doing
+agent: ply-409
+lease: 2026-12-22T03:54:54Z
 depends: PLY-408, PLY-207
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-22T03:09:54Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags sleep-timer` passes (setting, channel and first-use scenarios go green with a fake notifier)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T03:09:34Z ply-409: claimed
+- 2026-12-22T03:09:54Z ply-409: heartbeat
 
 ### PLY-410 Implement the Android countdown notification in the final 5 minutes with Add 10 min and Turn off handled from the background in the audio handler
 status: backlog
@@ -8461,26 +8473,31 @@ Log:
 - 2026-12-22T00:35:13Z srd-211: done
 
 ### SRD-212 Add the acquisition history list to the plugin detail screen with accessible record sentences
-status: doing
+status: done
 agent: srd-212
-lease: 2026-12-22T03:38:35Z
 depends: SRD-202, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
-updated: 2026-12-22T02:53:35Z
+updated: 2026-12-22T03:43:27Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.12. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/plugins/acquisition_history_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/plugins/acquisition_history_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T01:58:14Z srd-212: claimed
 - 2026-12-22T01:58:14Z srd-212: heartbeat
 - 2026-12-22T02:34:17Z srd-212: heartbeat
 - 2026-12-22T02:53:35Z srd-212: heartbeat
+- 2026-12-22T03:09:05Z srd-212: heartbeat
+- 2026-12-22T03:35:42Z srd-212: heartbeat
+- 2026-12-22T03:43:26Z srd-212: checked acceptance item 1
+- 2026-12-22T03:43:26Z srd-212: checked acceptance item 2
+- 2026-12-22T03:43:26Z srd-212: acquisition history on plugin detail (2.12); gates green
+- 2026-12-22T03:43:27Z srd-212: done
 
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
 status: done
@@ -8745,26 +8762,29 @@ Log:
 - 2026-12-22T02:04:46Z srd-308: done
 
 ### SRD-309 Implement host-side decryption for `aes-128-ctr`, `aes-256-ctr` and `aes-256-gcm` (per-file key and IV, tag check, atomic output) with key lifecycle in secure storage and no key in logs
-status: doing
+status: done
 agent: srd-309
-lease: 2026-12-22T03:39:15Z
 depends: SRD-308, PLG-405, PLG-307
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T02:54:15Z
+updated: 2026-12-22T03:10:43Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.9. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/decrypt_test.dart` passes known-answer vectors, tag failure and log scan
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/decrypt_test.dart` passes known-answer vectors, tag failure and log scan
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T02:07:11Z srd-309: claimed
 - 2026-12-22T02:38:06Z srd-309: blocked after green baseline: no streaming AES-GCM in deps (cryptography 2.9.0 GCM buffers whole file); options sent to lead, no code written
 - 2026-12-22T02:40:47Z srd-309: heartbeat
 - 2026-12-22T02:54:15Z srd-309: heartbeat
+- 2026-12-22T03:10:37Z srd-309: AES-CTR (cryptography) + AES-256-GCM (pointycastle) isolate decryption, key vault, 5 scenarios green; gate 5 PASS
+- 2026-12-22T03:10:43Z srd-309: checked acceptance item 1
+- 2026-12-22T03:10:43Z srd-309: checked acceptance item 2
+- 2026-12-22T03:10:43Z srd-309: done
 
 ### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
 status: backlog
@@ -8800,17 +8820,24 @@ Log:
 - 2026-12-22T03:04:44Z srd-311: done
 
 ### SRD-312 Implement storage handling: start check with 10% margin, per-file re-check, disk-full pause with partial data kept, automatic resume, orphan sweep at launch and cleanup on cancel
-status: backlog
+status: doing
+agent: srd-312
+lease: 2026-12-22T03:54:53Z
 depends: SRD-311, LIB-103
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T03:09:53Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/storage_cleanup_test.dart` passes using a fake file system and a path guard test that library files are untouched
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T03:09:49Z srd-312: claimed
+- 2026-12-22T03:09:53Z srd-312: heartbeat
 
 ### SRD-313 Implement `DownloadReconciler` for restart, process death and reboot, including missing part files and natively finished files processed exactly once
 status: backlog
@@ -12057,17 +12084,24 @@ Log:
 - 2026-12-22T03:07:51Z lead: done
 
 ### TXT-203 Implement the EPUB package reader: container, package document, spine, manifest, navigation document and NCX table of contents with spine fallback, XML parsing with DTD and external entities disabled
-status: backlog
+status: doing
+agent: txt-203
+lease: 2026-12-22T04:00:58Z
 depends: TXT-202, TXT-104
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T03:15:58Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/epub_package_test.dart passes for EPUB 2, EPUB 3 and the missing-navigation case
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T03:15:54Z txt-203: claimed
+- 2026-12-22T03:15:58Z txt-203: heartbeat
 
 ### TXT-204 Implement the XHTML to model converter for structure and inline spans, dropping scripts, frames, objects, forms, event attributes and remote URLs so the model cannot express them
 status: backlog

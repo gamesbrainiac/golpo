@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
 import 'package:golpo/features/plugins/add/install_sources.dart';
 import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
+import 'package:golpo/features/plugins/detail/plugin_acquisition_history.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_section.dart';
@@ -120,6 +121,9 @@ class PluginScenario {
   /// The plugin whose row or toggle a screen reader focused.
   ScenarioPlugin? focused;
 
+  /// The acquisition records the detail screens list (any plugin's).
+  final acquisitionHistory = <AcquisitionAttempt>[];
+
   /// What the fake QR scanner reads.
   String? qrText;
 
@@ -173,6 +177,12 @@ class PluginScenario {
     pluginSettingsPortProvider.overrideWithValue(settingsPort),
     pluginLogPortProvider.overrideWithValue(_EmptyLogPort()),
     pluginDetailNowProvider.overrideWithValue(() => scenarioNow),
+    pluginAcquisitionHistoryProvider.overrideWith(
+      (ref, pluginId) async => [
+        for (final a in acquisitionHistory)
+          if (a.pluginId == pluginId) a,
+      ],
+    ),
     pluginQrScannerProvider.overrideWithValue(_FakeQr(this)),
     pluginInstallEntryProvider.overrideWith(
       (ref) => PluginInstallEntry(

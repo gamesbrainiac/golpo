@@ -7,6 +7,7 @@
 library;
 
 export 'net_io.dart';
+export 'src/downloads/io/file_decryptor.dart';
 export 'src/downloads/io/http_range_engine.dart';
 export 'src/downloads/io/secure_transfer_policy.dart';
 export 'src/downloads/io/verifying_file_finisher.dart';
