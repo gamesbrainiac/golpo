@@ -138,6 +138,60 @@ final class RecordingFileRemover implements DownloadFileRemover {
   Future<void> deleteDirectory(String path) async => directories.add(path);
 }
 
+/// A [NetworkConnectivity] a test flips with [kind].
+final class FakeNetworkConnectivity implements NetworkConnectivity {
+  FakeNetworkConnectivity([this._kind = NetworkKind.wifi]);
+
+  NetworkKind _kind;
+  final _kinds = StreamController<NetworkKind>.broadcast(sync: true);
+  final _online = StreamController<bool>.broadcast(sync: true);
+
+  @override
+  NetworkKind get kind => _kind;
+
+  set kind(NetworkKind value) {
+    if (value == _kind) return;
+    final wasOnline = isOnline;
+    _kind = value;
+    _kinds.add(value);
+    if (wasOnline != isOnline) _online.add(isOnline);
+  }
+
+  @override
+  bool get isOnline => _kind != NetworkKind.offline;
+
+  @override
+  Stream<bool> get changes => _online.stream;
+
+  @override
+  Stream<NetworkKind> get kindChanges => _kinds.stream;
+}
+
+/// A [DownloadFreeSpaceProbe] a test sets with [free]; every set publishes a change.
+final class FakeFreeSpace implements DownloadFreeSpaceProbe {
+  FakeFreeSpace(this._free);
+
+  int _free;
+  final _changes = StreamController<void>.broadcast(sync: true);
+
+  /// Times the probe was read.
+  int reads = 0;
+
+  set free(int value) {
+    _free = value;
+    _changes.add(null);
+  }
+
+  @override
+  Future<int> freeBytes() async {
+    reads++;
+    return _free;
+  }
+
+  @override
+  Stream<void> get changes => _changes.stream;
+}
+
 /// The manager and its fakes. [DownloadManagerRig.new]'s `transferEngine`
 /// replaces the [FakeTransferEngine] (which then stays idle) with a real one,
 /// such as `HttpRangeEngine` against the fake range server, and
@@ -154,8 +208,10 @@ final class DownloadManagerRig {
     String downloadsRoot = '/downloads',
     DownloadFileRemover? fileRemover,
     DownloadKeyVault? keyVault,
+    int? freeBytes,
   }) : clock = clock ?? FakeClock(DateTime.utc(2026, 12, 1)),
-       finisher = finisher ?? StubFileFinisher() {
+       finisher = finisher ?? StubFileFinisher(),
+       freeSpace = freeBytes == null ? null : FakeFreeSpace(freeBytes) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = LibraryDatabase(NativeDatabase.memory());
     final drift = DriftDownloadStore(db, clock: this.clock);
@@ -171,7 +227,10 @@ final class DownloadManagerRig {
       finisher: this.finisher,
       handoff: registry,
       allowlistFor: (_) => DomainAllowlist.parse([rigFileHost]),
-      descriptorLookup: descriptorLookup,
+      descriptorLookup: (entry) async {
+        descriptorLookups++;
+        return descriptorLookup?.call(entry);
+      },
       confirmCancel: (entry) {
         cancelPrompts.add(entry.title);
         final pending = cancelAnswer;
@@ -180,6 +239,9 @@ final class DownloadManagerRig {
       },
       fileRemover: fileRemover ?? remover,
       keyVault: keyVault,
+      connectivity: connectivity,
+      networkSettings: networkSettings,
+      freeSpace: freeSpace,
       idGenerator: () => 'id-${++_ids}',
     );
   }
@@ -194,6 +256,19 @@ final class DownloadManagerRig {
   /// Records deletions; the manager uses it unless the rig was given
   /// another `fileRemover` (such as `IoDownloadFileRemover`).
   final RecordingFileRemover remover = RecordingFileRemover();
+
+  /// The network the manager sees (Wi-Fi unless a test flips it) and the
+  /// in-memory network settings (spec defaults: Wi-Fi only on).
+  final FakeNetworkConnectivity connectivity = FakeNetworkConnectivity();
+  final DownloadNetworkSettings networkSettings =
+      DownloadNetworkSettings.defaults();
+
+  /// Times the manager asked for a descriptor it had no copy of (a plugin
+  /// call in production).
+  int descriptorLookups = 0;
+
+  /// The free-space probe; null unless `freeBytes` was given.
+  final FakeFreeSpace? freeSpace;
 
   /// Titles the cancel confirmation was asked about, in order.
   final List<String> cancelPrompts = [];
@@ -253,10 +328,11 @@ final class DownloadManagerRig {
     DownloadDescriptor? descriptor,
     String? itemId,
     DownloadKind kind = DownloadKind.audiobook,
+    String pluginId = rigPluginId,
   }) async {
     final outcome = await manager.enqueue(
       DownloadRequest(
-        pluginId: rigPluginId,
+        pluginId: pluginId,
         itemId: itemId ?? 'item-$title',
         title: title,
         kind: kind,
@@ -343,6 +419,7 @@ final class DownloadManagerRig {
   Future<void> close() async {
     await manager.dispose();
     await engine.dispose();
+    await networkSettings.dispose();
     await db.close();
   }
 }

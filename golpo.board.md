@@ -443,6 +443,9 @@ agents:
   srd-114: { model: haiku, role: builder }
   srd-212: { model: haiku, role: builder }
   srd-309: { model: opus, role: builder }
+  ply-409: { model: sonnet, role: builder }
+  srd-312: { model: sonnet, role: builder }
+  lib-113: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3956,17 +3959,24 @@ Log:
 - 2026-12-20T00:12:39Z lead: moved to done
 
 ### PLY-409 Add the "Sleep timer" notification setting, the Android "Sleep timer" channel and the iOS permission request at first timer start behind a `LocalNotifier` interface
-status: backlog
+status: doing
+agent: ply-409
+lease: 2026-12-22T03:54:54Z
 depends: PLY-408, PLY-207
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-22T03:09:54Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags sleep-timer` passes (setting, channel and first-use scenarios go green with a fake notifier)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T03:09:34Z ply-409: claimed
+- 2026-12-22T03:09:54Z ply-409: heartbeat
 
 ### PLY-410 Implement the Android countdown notification in the final 5 minutes with Add 10 min and Turn off handled from the background in the audio handler
 status: backlog
@@ -8031,25 +8041,28 @@ Log:
 - 2026-12-21T22:13:47Z srd-113: done
 
 ### SRD-114 Turn every @unified-search step definition green and document the search architecture in `docs/search.md`
-status: doing
+status: done
 agent: srd-114
-lease: 2026-12-22T03:16:14Z
 depends: SRD-113
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, unified search
-updated: 2026-12-22T02:31:14Z
+updated: 2026-12-22T02:52:19Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.14. Model tier: haiku.
 
 Acceptance:
-- [ ] `make bdd` shows all @unified-search scenarios green and the docs link check in `make check` passes
-- [ ] `make check` passes
+- [x] `make bdd` shows all @unified-search scenarios green and the docs link check in `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T01:57:42Z srd-114: claimed
 - 2026-12-22T01:58:18Z srd-114: heartbeat
 - 2026-12-22T02:31:14Z srd-114: heartbeat
+- 2026-12-22T02:52:19Z srd-114: checked acceptance item 1
+- 2026-12-22T02:52:19Z srd-114: checked acceptance item 2
+- 2026-12-22T02:52:19Z srd-114: docs/search.md added (d8a2ddf1); no unified-search scenario deferred; make check green after merge
+- 2026-12-22T02:52:19Z srd-114: done
 
 ### SRD-115 Include `texts`-capability plugins as search sources: eligibility, a per-plugin text section with the "Free text" badge and formats rendered from a fake texts source, default-on queries, and the sources-sheet entries with the privacy note
 status: done
@@ -8460,12 +8473,12 @@ Log:
 ### SRD-212 Add the acquisition history list to the plugin detail screen with accessible record sentences
 status: doing
 agent: srd-212
-lease: 2026-12-22T03:19:17Z
+lease: 2026-12-22T03:54:05Z
 depends: SRD-202, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
-updated: 2026-12-22T02:34:17Z
+updated: 2026-12-22T03:09:05Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.12. Model tier: haiku.
 
@@ -8477,6 +8490,8 @@ Log:
 - 2026-12-22T01:58:14Z srd-212: claimed
 - 2026-12-22T01:58:14Z srd-212: heartbeat
 - 2026-12-22T02:34:17Z srd-212: heartbeat
+- 2026-12-22T02:53:35Z srd-212: heartbeat
+- 2026-12-22T03:09:05Z srd-212: heartbeat
 
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
 status: done
@@ -8741,25 +8756,29 @@ Log:
 - 2026-12-22T02:04:46Z srd-308: done
 
 ### SRD-309 Implement host-side decryption for `aes-128-ctr`, `aes-256-ctr` and `aes-256-gcm` (per-file key and IV, tag check, atomic output) with key lifecycle in secure storage and no key in logs
-status: doing
+status: done
 agent: srd-309
-lease: 2026-12-22T03:25:47Z
 depends: SRD-308, PLG-405, PLG-307
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T02:40:47Z
+updated: 2026-12-22T03:10:43Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.9. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/decrypt_test.dart` passes known-answer vectors, tag failure and log scan
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/decrypt_test.dart` passes known-answer vectors, tag failure and log scan
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T02:07:11Z srd-309: claimed
 - 2026-12-22T02:38:06Z srd-309: blocked after green baseline: no streaming AES-GCM in deps (cryptography 2.9.0 GCM buffers whole file); options sent to lead, no code written
 - 2026-12-22T02:40:47Z srd-309: heartbeat
+- 2026-12-22T02:54:15Z srd-309: heartbeat
+- 2026-12-22T03:10:37Z srd-309: AES-CTR (cryptography) + AES-256-GCM (pointycastle) isolate decryption, key vault, 5 scenarios green; gate 5 PASS
+- 2026-12-22T03:10:43Z srd-309: checked acceptance item 1
+- 2026-12-22T03:10:43Z srd-309: checked acceptance item 2
+- 2026-12-22T03:10:43Z srd-309: done
 
 ### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
 status: backlog
@@ -8775,30 +8794,44 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-311 Implement `NetworkPolicy` and `StoragePolicy`, global and per-plugin Wi-Fi settings, one-off cellular override, waiting reasons and re-scheduling on change events
-status: backlog
+status: done
 depends: SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T03:04:44Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/policy_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/policy_test.dart` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T03:04:43Z srd-311: checked acceptance item 1
+- 2026-12-22T03:04:43Z srd-311: checked acceptance item 2
+- 2026-12-22T03:04:43Z srd-311: policy and rescheduling done; gate green
+- 2026-12-22T03:04:44Z srd-311: done
 
 ### SRD-312 Implement storage handling: start check with 10% margin, per-file re-check, disk-full pause with partial data kept, automatic resume, orphan sweep at launch and cleanup on cancel
-status: backlog
+status: doing
+agent: srd-312
+lease: 2026-12-22T03:54:53Z
 depends: SRD-311, LIB-103
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T03:09:53Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/storage_cleanup_test.dart` passes using a fake file system and a path guard test that library files are untouched
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T03:09:49Z srd-312: claimed
+- 2026-12-22T03:09:53Z srd-312: heartbeat
 
 ### SRD-313 Implement `DownloadReconciler` for restart, process death and reboot, including missing part files and natively finished files processed exactly once
 status: backlog
@@ -11758,17 +11791,25 @@ Log:
 - 2026-12-21T19:13:42Z txt-109: done
 
 ### TXT-110 Add the Companion text line to per-book and total storage usage, including the converted cache, and the free-space estimate used before linking
-status: backlog
+status: done
+agent: lead
 depends: TXT-108, LIB-315
 group: add-companion-texts
 priority: low
 tags: model:haiku, companion text linking
+updated: 2026-12-22T03:07:52Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.10. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/storage_usage_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/storage_usage_test.dart passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T03:07:51Z lead: claimed
+- 2026-12-22T03:07:51Z lead: checked acceptance item 1
+- 2026-12-22T03:07:51Z lead: checked acceptance item 2
+- 2026-12-22T03:07:52Z lead: done
 
 ### TXT-111 Add the optional `companionTexts` backup section, which add-library accepts as a forward-extensible optional section (links, manual match rows, correction points, whole-book flag, reading positions, no file bytes) to export and import with the `fileMissing` restore state
 status: done
@@ -12015,21 +12056,26 @@ Log:
 - 2026-12-22T01:20:09Z txt-201: done
 
 ### TXT-202 Define the internal text model (blocks, inline spans, images, anchors, chapter list) and the per-chapter JSON cache with a converter version in `packages/golpo_core/lib/src/companion/model/`
-status: backlog
+status: done
+agent: lead
 depends: TXT-201, TXT-102
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T02:48:39Z
+updated: 2026-12-22T03:07:51Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/model_cache_test.dart passes for round-trip and version-mismatch rebuild
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/model_cache_test.dart passes for round-trip and version-mismatch rebuild
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T02:48:39Z txt-202: model + cache done, gate green
+- 2026-12-22T03:07:50Z lead: claimed
+- 2026-12-22T03:07:50Z lead: checked acceptance item 1
+- 2026-12-22T03:07:50Z lead: checked acceptance item 2
+- 2026-12-22T03:07:51Z lead: done
 
 ### TXT-203 Implement the EPUB package reader: container, package document, spine, manifest, navigation document and NCX table of contents with spine fallback, XML parsing with DTD and external entities disabled
 status: backlog
