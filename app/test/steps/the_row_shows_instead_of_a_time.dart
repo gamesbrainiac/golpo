@@ -5,5 +5,6 @@ Future<void> theRowShowsInsteadOfATime(
   WidgetTester tester,
   String param1,
 ) async {
-  throw UnimplementedError();
+  expect(find.text(param1), findsOneWidget);
+  expect(find.textContaining(' left'), findsNothing);
 }
