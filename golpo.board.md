@@ -496,6 +496,7 @@ agents:
   txt-304: { model: sonnet, role: builder }
   txt-121: { model: sonnet, role: builder }
   txt-117: { model: sonnet, role: builder }
+  txt-214: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12650,17 +12651,24 @@ Log:
 - 2026-12-22T17:51:36Z txt-213: done
 
 ### TXT-214 Build reader chrome: chapter title, text contents sheet with current chapter highlight, single-entry fallback, and the appearance sheet
-status: backlog
+status: doing
+agent: txt-214
+lease: 2026-12-22T18:41:24Z
 depends: TXT-213
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T17:56:24Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/player/text/chrome_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T17:56:00Z txt-214: claimed
+- 2026-12-22T17:56:24Z txt-214: heartbeat
 
 ### TXT-215 Add the Cover / Text switch to the player header, the text slot in the cover area, per-book remembered tab, dismissal gestures bound to the header only
 status: backlog
@@ -15147,4 +15155,13 @@ Log:
 - 2026-12-22T15:47:24Z lead: added by lead
 - 2026-12-22T17:00:14Z txt-128: CompanionTextService wired into the app: card, add-file, unlinked list, text hand-off, sweep; wiring tests green
 - 2026-12-22T17:00:15Z txt-128: done
+
+### TXT-226 Open confirmed external links from the reader with url_launcher behind ExternalLinkLauncher
+status: backlog
+depends: TXT-213
+group: add-companion-texts
+updated: 2026-12-22T17:58:18Z
+
+Log:
+- 2026-12-22T17:58:18Z lead: added by lead
 
