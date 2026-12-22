@@ -283,7 +283,10 @@ class ScenarioHost implements PluginHostPort {
   Future<DisableOutcome> disable(String pluginId) async => const Disabled();
   @override
   Future<RemoveOutcome> remove(String pluginId) async =>
-      RemoveNotInstalled(pluginId);
+      removeResult ?? RemoveNotInstalled(pluginId);
+
+  /// What [remove] answers (default: not installed).
+  RemoveOutcome? removeResult;
 }
 
 /// The settings port over the scenario's in-memory settings store, the one
