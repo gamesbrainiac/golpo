@@ -42,6 +42,13 @@ final class StubFileFinisher implements FileFinisher {
     return await onVerify?.call(entry, file) ?? const FileStepPassed();
   }
 
+  /// `<entryId>/<ordinal>` of every abandoned step.
+  final List<String> abandoned = [];
+
+  @override
+  void abandon(String entryId, int ordinal) =>
+      abandoned.add('$entryId/$ordinal');
+
   @override
   Future<FileStepResult> decrypt(
     DownloadEntry entry,
@@ -147,12 +154,13 @@ final class DownloadManagerRig {
   final List<EnqueueOutcome> outcomes = [];
 
   /// A descriptor with [files] files of [sizeBytes] each (or [sizes]),
-  /// optionally encrypted (AES-256-CTR, book IV).
+  /// optionally with the SHA-256 [hashes] and encrypted (AES-256-CTR, book IV).
   static DownloadDescriptor descriptor({
     String slug = 'book',
     int files = 1,
     int sizeBytes = 1000,
     List<int>? sizes,
+    List<String?>? hashes,
     bool encrypted = false,
   }) {
     final all = sizes ?? List.filled(files, sizeBytes);
@@ -162,6 +170,7 @@ final class DownloadManagerRig {
           DownloadFile(
             url: Uri.https(rigFileHost, '/$slug/$i.mp3'),
             sizeBytes: all[i],
+            sha256: hashes?[i],
             mimeType: 'audio/mpeg',
           ),
       ],
