@@ -22,6 +22,7 @@ import 'playback_background_steps.dart';
 import 'playback_engine_steps.dart';
 import 'registry.dart';
 import 'sleep_timer_steps.dart';
+import 'text_reader_steps.dart';
 import 'unified_search_steps.dart';
 
 /// Builds the registry used to run `@domain` features.
@@ -42,5 +43,6 @@ StepRegistry buildDomainRegistry() {
   registerBookAcquisitionSteps(registry);
   registerCompanionTextsSteps(registry);
   registerDownloadsSteps(registry);
+  registerTextReaderSteps(registry);
   return registry;
 }
