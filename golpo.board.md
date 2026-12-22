@@ -486,6 +486,12 @@ agents:
   txt-210: { model: sonnet, role: builder }
   srd-340: { model: sonnet, role: builder }
   txt-302: { model: sonnet, role: builder }
+  srd-215: { model: haiku, role: builder }
+  srd-321: { model: sonnet, role: builder }
+  srd-334: { model: sonnet, role: builder }
+  txt-213: { model: sonnet, role: builder }
+  txt-128: { model: opus, role: builder }
+  txt-303: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -8629,17 +8635,29 @@ Log:
 - 2026-12-22T10:57:27Z srd-214: done
 
 ### SRD-215 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md`
-status: backlog
+status: done
+agent: srd-215
 depends: SRD-213, SRD-214
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
+updated: 2026-12-22T16:41:40Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.15. Model tier: haiku.
 
 Acceptance:
-- [ ] `make bdd` shows all @book-acquisition scenarios green and the docs link check passes
-- [ ] `make check` passes
+- [x] `make bdd` shows all @book-acquisition scenarios green and the docs link check passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T15:49:46Z srd-215: claimed
+- 2026-12-22T15:50:02Z srd-215: heartbeat
+- 2026-12-22T16:23:03Z srd-215: heartbeat
+- 2026-12-22T16:25:00Z srd-215: heartbeat
+- 2026-12-22T16:41:39Z srd-215: checked acceptance item 1
+- 2026-12-22T16:41:40Z srd-215: checked acceptance item 2
+- 2026-12-22T16:41:40Z srd-215: docs/acquisition.md added (38ed237d); @book-acquisition green except @wip @SRD-334; make check green (5 PASS)
+- 2026-12-22T16:41:40Z srd-215: done
 
 ### SRD-216 Add Settings, Acquisition history listing records of removed plugins with accessible sentences
 status: done
@@ -9117,17 +9135,24 @@ Log:
 - 2026-12-22T09:01:54Z srd-320: done
 
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
-status: backlog
+status: doing
+agent: srd-321
+lease: 2026-12-22T17:22:50Z
 depends: SRD-315, SRD-319, PLY-113
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T16:37:50Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.21. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/play_while_downloading_test.dart` passes with a fake player
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T15:49:58Z srd-321: claimed
+- 2026-12-22T16:37:50Z srd-321: heartbeat
 
 ### SRD-322 Add the storage summary footer, delete of partial entries and the link to the library storage view
 status: done
@@ -9307,17 +9332,25 @@ Log:
 - 2026-12-22T11:01:40Z srd-333: done
 
 ### SRD-334 Show pending acquisitions as "Waiting for confirmation" entries in the Downloads tab and hand them to the download manager once verified
-status: backlog
+status: doing
+agent: srd-334
+lease: 2026-12-22T17:22:23Z
 depends: SRD-207, SRD-319
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T16:37:23Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.34. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/pending_acquisition_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T15:49:59Z srd-334: claimed
+- 2026-12-22T15:50:02Z srd-334: heartbeat
+- 2026-12-22T16:37:23Z srd-334: heartbeat
 
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
@@ -12575,17 +12608,25 @@ Log:
 - 2026-12-22T12:18:25Z txt-212: done
 
 ### TXT-213 Build the reader widget: sliver list of blocks, at most two chapters resident, headings, images, links, internal Back, external link confirmation showing the full address
-status: backlog
+status: doing
+agent: txt-213
+lease: 2026-12-22T17:22:50Z
 depends: TXT-210, TXT-211, TXT-212
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T16:37:50Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/player/text/reader_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T15:50:00Z txt-213: claimed
+- 2026-12-22T15:50:04Z txt-213: heartbeat
+- 2026-12-22T16:37:50Z txt-213: heartbeat
 
 ### TXT-214 Build reader chrome: chapter title, text contents sheet with current chapter highlight, single-entry fallback, and the appearance sheet
 status: backlog
@@ -12795,17 +12836,24 @@ Log:
 - 2026-12-22T15:29:30Z txt-302: done
 
 ### TXT-303 Implement front and back matter classification with an extensible keyword table and the Gutenberg markers
-status: backlog
+status: done
 depends: TXT-302
 group: add-companion-texts
 priority: low
 tags: model:haiku, chapter matching
+updated: 2026-12-22T16:41:48Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.3. Model tier: haiku.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/matching/matter_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/matching/matter_test.dart passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T16:41:47Z txt-303: checked acceptance item 1
+- 2026-12-22T16:41:47Z txt-303: checked acceptance item 2
+- 2026-12-22T16:41:48Z txt-303: matter classification and Gutenberg markers done; 77 tests
+- 2026-12-22T16:41:48Z txt-303: done
 
 ### TXT-304 Implement pair scoring and the monotonic dynamic-programming alignment with gap penalty, order-only fallback, confidence and the uncertain flag
 status: backlog
