@@ -196,10 +196,13 @@ final class VerifyingFileFinisher implements FileFinisher {
     final key = '${entry.id}/${file.ordinal}';
     final part = _paths.partFile(entry.id, file.ordinal);
     final staged = _paths.stagedFile(entry.id, file.ordinal);
-    if (await _alreadyStaged(part, staged)) return const FileStepPassed();
+    // Registered before the first await, so an [abandon] that arrives while
+    // the staged-file probe is still running is not lost.
     final stop = _stops[key] = Completer<void>();
     final VerifyOutcome outcome;
     try {
+      if (await _alreadyStaged(part, staged)) return const FileStepPassed();
+      if (stop.isCompleted) return const FileStepFailed(stoppedCode);
       outcome = await _verifier.check(
         VerifyJob(
           path: part,

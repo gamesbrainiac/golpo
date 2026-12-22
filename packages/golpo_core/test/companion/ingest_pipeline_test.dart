@@ -30,6 +30,9 @@ final class _FakeConverter implements TextConverter {
   void Function()? onEnter;
   var sawCancel = false;
 
+  /// Completes when the looping converter has seen the cancel.
+  final cancelSeen = Completer<void>();
+
   @override
   Future<TextConversionResult> convert(
     TextConversionRequest request, {
@@ -64,6 +67,7 @@ final class _FakeConverter implements TextConverter {
           await Future<void>.delayed(const Duration(milliseconds: 5));
         }
         sawCancel = true;
+        cancelSeen.complete();
     }
     for (var i = 1; i < chapters; i++) {
       await _writeFile(fileSystem, '${request.cacheDirectory}/$i.json', '[]');
@@ -487,8 +491,8 @@ void main() {
         parseTimeout: const Duration(milliseconds: 100),
       ).ingest(await _pick('Dracula.epub', _sampleEpub));
       _expectRefused(outcome, TextRefusal.corrupt, TextIngestStage.converting);
-      // Give the converter's loop a turn to see the stop.
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // The converter's loop sees the stop: awaited, with a generous bound.
+      await _converter.cancelSeen.future.timeout(const Duration(seconds: 20));
       expect(_converter.sawCancel, isTrue);
     });
   });

@@ -179,14 +179,12 @@ void main() {
     });
 
     test('abandon stops the worker and leaves the part file', () async {
-      final gate = Completer<VerifyOutcome>();
-      final slow = VerifyingFileFinisher(
-        paths: paths,
-        verifier: _HeldVerifier(gate),
-      );
+      final verifier = _HeldVerifier();
+      final slow = VerifyingFileFinisher(paths: paths, verifier: verifier);
       await writePart(body);
       final pending = slow.verify(entry, await fileWith());
-      await pumpEventQueue();
+      // Abandon only once the worker is really running: awaited, not slept.
+      await verifier.entered.future.timeout(const Duration(seconds: 20));
       slow.abandon(entry.id, 0);
       expect(
         await pending,
@@ -231,11 +229,12 @@ void main() {
 }
 
 final class _HeldVerifier implements FileVerifier {
-  _HeldVerifier(this.gate);
-  final Completer<VerifyOutcome> gate;
+  /// Completes when [check] has been called (the worker has started).
+  final entered = Completer<void>();
 
   @override
   Future<VerifyOutcome> check(VerifyJob job, {Future<void>? stop}) async {
+    entered.complete();
     await stop;
     return VerifyOutcome.stopped;
   }
