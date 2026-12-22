@@ -34,3 +34,6 @@ String settingEditTitle(String label) => label;
 
 String settingValueSpoken(String value, {required bool isDefault}) =>
     isDefault ? '$value, $settingDefaultSuffix' : value;
+
+/// The visible label of the "Include in search" switch on a plugin's screen.
+const includeInSearchLabel = 'Include in search';

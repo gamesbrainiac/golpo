@@ -49,6 +49,8 @@ class SearchSourcesSheet extends ConsumerStatefulWidget {
 class _SearchSourcesSheetState extends ConsumerState<SearchSourcesSheet> {
   Future<void> _set(SearchPreferences prefs, String id, bool on) async {
     await prefs.setIncluded(id, on);
+    // Reload the shared choice so the plugin screens watching it follow.
+    ref.invalidate(searchPreferencesProvider);
     if (mounted) setState(() {});
   }
 
