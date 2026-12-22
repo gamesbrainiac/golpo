@@ -22,9 +22,11 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:golpo/features/companion_text/add_file/add_text_file.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
+import 'package:golpo/features/companion_text/link/link_text_route.dart';
 import 'package:golpo/features/companion_text/service_card_port.dart';
 import 'package:golpo/features/companion_text/unlinked/service_unlinked_texts_port.dart';
 import 'package:golpo/features/companion_text/unlinked/unlinked_texts_types.dart';
@@ -33,6 +35,7 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/platform/storage/free_space_provider.dart';
 import 'package:golpo/platform/text_picker/text_file_picker.dart';
+import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart' show PluginHostReady;
@@ -47,6 +50,19 @@ void logCompanionTextProblem(String message, [Object? error]) {
         : 'Golpo: companion texts: $message: ${error.runtimeType}',
   );
 }
+
+/// Opens the Link a text screen of a book on the router whose root
+/// navigator is [navigator]; nothing on screen does nothing.
+Future<void> Function(String bookId) openLinkTextOn(
+  GlobalKey<NavigatorState> navigator,
+) => (bookId) async {
+  final context = navigator.currentContext;
+  if (context == null) return;
+  unawaited(
+    GoRouter.of(context)
+        .pushNamed<void>(linkTextRouteName, pathParameters: {'id': bookId}),
+  );
+};
 
 // ----------------------------------------------------------------- options
 
@@ -94,6 +110,7 @@ final class CompanionTextComposition {
     required FreeSpaceProbe? freeSpaceBytes,
     TextIngestWorker? worker,
     PluginNameLookup? pluginName,
+    Future<void> Function(String bookId)? openLinkText,
   }) {
     final pipeline = TextIngestPipeline(
       fileSystem: fileSystem,
@@ -142,6 +159,7 @@ final class CompanionTextComposition {
         changes: changes,
         ready: ready,
         pluginName: pluginName,
+        openLinkText: openLinkText,
       ),
       unlinkedTexts: ServiceUnlinkedTextsPort(
         service: service,
@@ -233,6 +251,7 @@ final companionTextCompositionProvider =
             // Read at the first ingest, not here: the probe is a platform
             // channel.
             () => ref.read(freeSpaceProbeProvider).freeBytes(storageRoot.path),
+        openLinkText: openLinkTextOn(ref.watch(rootNavigatorKeyProvider)),
         pluginName: (pluginId) async {
           final handle = await ref.read(pluginHostProvider.future);
           if (handle is! PluginHostReady) return null;

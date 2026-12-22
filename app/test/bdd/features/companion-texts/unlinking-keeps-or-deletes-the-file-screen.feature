@@ -3,7 +3,6 @@
 Feature: Unlinking keeps or deletes the file screen
   The player returns to the Cover view once the link disappears.
 
-  @wip
   Scenario: Unlink while the Text tab is open
     Given the player shows the Text tab of "Dracula"
     When the link of "Dracula" is removed

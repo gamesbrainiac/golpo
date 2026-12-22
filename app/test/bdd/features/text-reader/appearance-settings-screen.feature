@@ -3,7 +3,6 @@
 Feature: Appearance settings in the reader
   Appearance changes apply immediately and the reader theme follows the app.
 
-  @wip
   Scenario: Change font size
     Given the Text tab is open with a paragraph at the top of the view
     When the user increases the font size 2 steps

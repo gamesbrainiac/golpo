@@ -17,6 +17,6 @@ void main() {
       await theUserTapsTheNoteReference(tester);
       await theReaderJumpsToTheNote(tester);
       await aBackControlReturnsToThePreviousPlace(tester);
-    }, tags: ['wip']);
+    });
   });
 }

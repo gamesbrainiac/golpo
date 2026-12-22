@@ -127,6 +127,15 @@ final class ScriptedPluginSide implements DownloadsPluginSide {
   @override
   late final DescriptorSource descriptors = _Source(this);
 
+  /// What `getTextDownload` answers per item id (already mapped).
+  final Map<String, StartDescriptorResult> textAnswers = {};
+
+  /// Every `getTextDownload` call, by item id.
+  final List<String> textCalls = [];
+
+  @override
+  late final TextDescriptorPort textDescriptors = _TextPort(this);
+
   @override
   Future<StartDescriptorResult> startDescriptor(
     PluginTitle title,
@@ -144,6 +153,21 @@ final class ScriptedPluginSide implements DownloadsPluginSide {
 
   @override
   Future<String?> displayNameOf(String pluginId) async => 'Mock Store';
+}
+
+final class _TextPort implements TextDescriptorPort {
+  _TextPort(this._side);
+  final ScriptedPluginSide _side;
+
+  @override
+  Future<StartDescriptorResult> fetch(
+    TextDownloadChoice choice,
+    CancelToken cancel,
+  ) async {
+    _side.textCalls.add(choice.itemId);
+    return _side.textAnswers[choice.itemId] ??
+        const StartDescriptorFailed('not-entitled', reason: 'not-found');
+  }
 }
 
 final class _Source implements DescriptorSource {

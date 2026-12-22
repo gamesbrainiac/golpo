@@ -10,6 +10,9 @@ class FakeCardPort implements CompanionTextCardPort {
     : _state = initial;
 
   CompanionCardState _state;
+
+  /// The state the card shows now.
+  CompanionCardState get currentState => _state;
   final _controller = StreamController<CompanionCardState>.broadcast();
 
   /// Every call, as "name" or "name:argument".

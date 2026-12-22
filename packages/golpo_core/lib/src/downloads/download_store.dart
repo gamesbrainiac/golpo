@@ -241,6 +241,7 @@ final class DriftDownloadStore implements DownloadStore {
                   lastModified: _patch(f.lastModified),
                   attempts: Value.absentIfNull(f.attempts),
                   errorCode: _patch(f.errorCode),
+                  sizeBytes: Value.absentIfNull(f.sizeBytes),
                   updatedAt: Value(now),
                 ),
               );

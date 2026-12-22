@@ -213,6 +213,78 @@ void main() {
       ]);
     });
 
+    test('a text entry refreshes through getTextDownload, sized by the '
+        'offer, and a first descriptor maps the same way', () async {
+      final id = await _install();
+      final entry = DownloadEntry(
+        id: 'e',
+        kind: DownloadKind.text,
+        bookId: 'b',
+        pluginId: id,
+        itemId: 'plain',
+        title: 'Text for T',
+        state: DownloadEntryState.active,
+        queueOrder: 0,
+        cellularOnce: false,
+        enqueuedAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+        targetBookId: 'book',
+        metadataJson: const TextDownloadMetadata(
+          format: TextFormat.txt,
+          offeredSizeBytes: 100,
+        ).encode(),
+      );
+      final fetched = await GatewayDescriptorSource(_gateway)
+          .fetch(entry, CancelToken());
+      final file = (fetched as DescriptorFetched).descriptor.files.single;
+      expect(file.sizeBytes, 100);
+      expect(file.mimeType, 'text/plain');
+      expect(file.url.host, 'example.org');
+      // Metadata of another shape is refused, not guessed.
+      final other = DownloadEntry(
+        id: 'e2',
+        kind: DownloadKind.text,
+        bookId: 'b',
+        pluginId: id,
+        itemId: 'plain',
+        title: 't',
+        state: DownloadEntryState.active,
+        queueOrder: 0,
+        cellularOnce: false,
+        enqueuedAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      );
+      expect(
+        await GatewayDescriptorSource(_gateway).fetch(other, CancelToken()),
+        isA<DescriptorFetchFailed>(),
+      );
+      final started = await GatewayTextDescriptorPort(_gateway).fetch(
+        TextDownloadChoice(
+          pluginId: id,
+          itemId: 'ok',
+          format: TextFormat.epub,
+          bookId: 'book',
+          bookTitle: 'T',
+        ),
+        CancelToken(),
+      );
+      expect(
+        (started as StartDescriptorFetched).descriptor.files.single.mimeType,
+        'application/epub+zip',
+      );
+      final missing = await GatewayTextDescriptorPort(_gateway).fetch(
+        TextDownloadChoice(
+          pluginId: id,
+          itemId: 'missing',
+          format: TextFormat.epub,
+          bookId: 'book',
+          bookTitle: 'T',
+        ),
+        CancelToken(),
+      );
+      expect((missing as StartDescriptorFailed).code, 'not-entitled');
+    });
+
     test('without the texts capability the plugin is never called', () async {
       final id = await _install(capabilities: {PluginCapability.search});
       final e = _error(await _gateway.searchTexts(id, _q('ok')));

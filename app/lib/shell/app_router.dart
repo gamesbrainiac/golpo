@@ -3,6 +3,8 @@ import 'package:golpo/features/book_detail/library_book_detail_screen.dart';
 import 'package:golpo/features/book_detail/library_book_route.dart';
 import 'package:golpo/features/book_detail/plugin_book_detail_screen.dart';
 import 'package:golpo/features/book_detail/plugin_book_route.dart';
+import 'package:golpo/features/companion_text/link/link_text_route.dart';
+import 'package:golpo/features/companion_text/link/link_text_screen.dart';
 import 'package:golpo/features/downloads/downloads_screen.dart';
 import 'package:golpo/features/library/library_folder_screen.dart';
 import 'package:golpo/features/library/library_list.dart';
@@ -64,6 +66,15 @@ GoRouter buildRouter({
                 builder: (context, state) => LibraryBookDetailScreen(
                   bookId: state.pathParameters['id'] ?? '',
                 ),
+                routes: [
+                  GoRoute(
+                    path: linkTextRoutePath,
+                    name: linkTextRouteName,
+                    builder: (context, state) => LinkTextScreen(
+                      bookId: state.pathParameters['id'] ?? '',
+                    ),
+                  ),
+                ],
               ),
               GoRoute(
                 path: libraryFolderRoutePattern,

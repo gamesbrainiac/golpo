@@ -24,14 +24,6 @@ abstract final class CompanionCardText {
   static const downloading = 'Downloading the text';
   static const waitingForNetwork = 'Waiting for network';
   static const fileMissing = 'Text file missing';
-  static const unlinkTitle = 'Unlink this text?';
-  static const unlinkBody =
-      'Keep file: the text stays on this device. If you link it to this '
-      'audiobook again, its chapter matches, corrections and reading '
-      'position come back.\n\n'
-      'Delete file: the file and everything saved for it, including the '
-      'matches, corrections and reading position, is removed.\n\n'
-      'The audiobook is not changed.';
   static const notAvailable = 'This is not available yet.';
   static const actionFailed = 'That did not work. Try again.';
   static const unlinkedKept = 'Text unlinked. The file is kept on this device.';

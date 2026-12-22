@@ -26,13 +26,13 @@ void main() {
       await theLinkATextScreenOpensFor(tester, 'Dracula');
       await theSearchFieldContains(tester, 'Dracula Bram Stoker');
       await theSearchStartsAutomaticallyOverTheEnabledTextsPlugins(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''No texts plugin enabled''', (tester) async {
       await noEnabledPluginHasTheTextsCapability(tester);
       await theLinkATextScreenOpensFor(tester, 'Dracula');
       await itExplainsThatNoTextSourceIsEnabled(tester);
       await itLinksToSettingsPlugins(tester);
       await itStillOffers(tester, 'Choose a file');
-    }, tags: ['wip']);
+    });
   });
 }

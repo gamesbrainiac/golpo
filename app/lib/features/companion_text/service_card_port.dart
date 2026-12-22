@@ -35,6 +35,7 @@ final class ServiceCompanionTextCardPort implements CompanionTextCardPort {
     required this._changes,
     required this._ready,
     this._pluginName,
+    this._openLinkText,
   });
 
   final CompanionTextService service;
@@ -46,6 +47,9 @@ final class ServiceCompanionTextCardPort implements CompanionTextCardPort {
   /// Completes once the start-up sweep ended (it must run before any link).
   final Future<void> Function() _ready;
   final PluginNameLookup? _pluginName;
+
+  /// Opens the Link a text screen of a book; null: not available.
+  final Future<void> Function(String bookId)? _openLinkText;
 
   /// This port's own running states ("Add the file again"), by book.
   final _running = <String, CompanionCardState>{};
@@ -147,9 +151,12 @@ final class ServiceCompanionTextCardPort implements CompanionTextCardPort {
   }
 
   @override
-  Future<CardActionResult> findText(String bookId) async =>
-      // The Link a text screen is task 1.17.
-      CardActionResult.notAvailable;
+  Future<CardActionResult> findText(String bookId) async {
+    final open = _openLinkText;
+    if (open == null) return CardActionResult.notAvailable;
+    await open(bookId);
+    return CardActionResult.done;
+  }
 
   @override
   Future<CardActionResult> addFile(String bookId) async {

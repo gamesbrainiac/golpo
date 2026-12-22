@@ -57,7 +57,7 @@ import '../../library/db/tables.dart'
 import '../../library/import/import_file_system.dart';
 import 'download_cleanup.dart';
 import 'download_file_remover.dart';
-import 'download_manager.dart' show DownloadPaths;
+import 'download_manager.dart' show DownloadPaths, unknownSizeAllowed;
 import 'download_models.dart';
 import 'download_state_machine.dart';
 import 'download_store.dart';
@@ -224,12 +224,21 @@ final class DownloadReconciler {
 
         if (state == DownloadFileState.transferring) {
           final report = finished[id];
-          if (report != null && partLength == file.sizeBytes) {
+          final unknownSize = unknownSizeAllowed(
+            entry,
+            files.length,
+            file.sizeBytes,
+          );
+          if (report != null &&
+              (unknownSize
+                  ? (partLength ?? 0) > 0
+                  : partLength == file.sizeBytes)) {
             patches.add(
               DownloadFilePatch(
                 file.ordinal,
                 state: _move(state, FileEvent.transferred),
-                bytesDone: file.sizeBytes,
+                bytesDone: unknownSize ? partLength : file.sizeBytes,
+                sizeBytes: unknownSize ? partLength : null,
               ),
             );
             adopted.add(id);
@@ -247,7 +256,11 @@ final class DownloadReconciler {
         switch (state) {
           case DownloadFileState.pending:
             var bytes = partLength ?? 0;
-            if (partLength != null && partLength > file.sizeBytes) {
+            // An unknown size (a text) has no declared size to overrun; the
+            // engine's cap applies. Anything else must stay within its size.
+            if (partLength != null &&
+                !unknownSizeAllowed(entry, files.length, file.sizeBytes) &&
+                partLength > file.sizeBytes) {
               await _remover.deleteFile(part);
               bytes = 0;
             }

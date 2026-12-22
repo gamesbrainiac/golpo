@@ -372,6 +372,10 @@ context: |
     to Search. Unknown stays 'treated as metered'.
   - Free space: read through our own small platform channel (Kotlin and Swift) behind the
     existing free-space probe interfaces of downloads and companion texts; no package.
+  - External links in the reader: the `url_launcher` package (app only) behind the reader's
+    `ExternalLinkLauncher` interface opens an address in the system browser, only after the
+    confirmation sheet and only for addresses `classifyExternalLink` allows (task
+    add-companion-texts 2.26).
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)

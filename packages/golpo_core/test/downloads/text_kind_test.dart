@@ -115,6 +115,35 @@ void main() {
       });
     }
 
+    test('a descriptor without a size: the real length is stored, then '
+        'verified and linked', () async {
+      final w = await TextDownloadWorld.create();
+      final book = await w.book();
+      final bytes = w.texts.fixture('sample-book.epub');
+      final sized = w.descriptor(bytes);
+      final unsized = DownloadDescriptor(
+        files: [
+          DownloadFile(
+            url: sized.files.single.url,
+            sizeBytes: DownloadLimits.unknownFileSize,
+            mimeType: 'application/epub+zip',
+          ),
+        ],
+      );
+      expect(await w.enqueue(book, unsized), isA<EnqueueAccepted>());
+      final part = File(w.paths.partFile(w.rig.idOf(textTitle), 0));
+      await part.parent.create(recursive: true);
+      await part.writeAsBytes(bytes);
+      w.rig.engine.complete(
+        w.rig.transferOf(textTitle, 0),
+        bytes: bytes.length,
+      );
+      await w.rig.settle();
+
+      expect((await w.entry()).state, DownloadEntryState.finished);
+      expect((await w.texts.service.linkOf(book))!.format, TextFormat.epub);
+    });
+
     test(
       'linking replaces another text of the book, which stays unlinked',
       () async {

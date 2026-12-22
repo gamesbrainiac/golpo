@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/replace_unlink_harness.dart';
+
 /// Usage: the Text switch is hidden
 Future<void> theTextSwitchIsHidden(WidgetTester tester) async {
-  throw UnimplementedError('Step not implemented: the Text switch is hidden');
+  expect(playerTabRig().switchVisible, isFalse);
 }

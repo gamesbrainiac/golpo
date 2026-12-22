@@ -18,6 +18,7 @@ final class TransferRequest {
     this.headers = const {},
     this.etag,
     this.lastModified,
+    this.maxBytesWhenUnknown,
   });
 
   /// The entry, and the file's position in it: together the transfer's id.
@@ -33,6 +34,12 @@ final class TransferRequest {
 
   /// The descriptor's `sizeBytes`; more bytes than this abort the transfer.
   final int expectedBytes;
+
+  /// Set only by the manager for the one file of a `text` entry whose size
+  /// the plugin did not give ([expectedBytes] is then zero): the most bytes
+  /// it may transfer, ending with the response. Null: an unknown size is not
+  /// allowed, and a zero [expectedBytes] aborts at the first byte.
+  final int? maxBytesWhenUnknown;
 
   /// Hosts the url and every redirect must stay on.
   final DomainAllowlist allowlist;

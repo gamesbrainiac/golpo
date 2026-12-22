@@ -29,11 +29,11 @@ void main() {
       await theUserOpensTheTextContents(tester);
       await aListOfTheChaptersOpensWithTheCurrentChapterHighlighted(tester, 3);
       await choosingTheThirdChapterJumpsToIt(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Contents unavailable''', (tester) async {
       await theTextTabIsOpenOnATxtWithNoDetectableChapters(tester);
       await theUserOpensTheTextContents(tester);
       await theContentsListShowsASingleEntry(tester, 'Whole text');
-    }, tags: ['wip']);
+    });
   });
 }

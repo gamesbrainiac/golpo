@@ -30,6 +30,7 @@ import 'package:golpo/platform/text_picker/text_file_picker.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
+import 'external_link_launcher_override.dart';
 import 'fake_connectivity_source.dart' show quietConnectivityOverride;
 
 /// The title of [wiringEpub].
@@ -230,7 +231,10 @@ final class CompanionWiringRig {
 
   /// Builds a provider scope like the app's. With [awaitLaunch] it waits for
   /// the start-up sweep.
-  Future<void> launch({bool awaitLaunch = true}) async {
+  Future<void> launch({
+    bool awaitLaunch = true,
+    bool realConfirmations = false,
+  }) async {
     _container = ProviderContainer(
       overrides: [
         storageRootProvider.overrideWith((ref) async => AppStorageRoot(root)),
@@ -239,8 +243,10 @@ final class CompanionWiringRig {
           (ref) async => const PluginHostUnavailable(startFailedReason),
         ),
         quietConnectivityOverride(),
+        quietExternalLinkLauncherOverride(),
         textFilePickerProvider.overrideWithValue(picker),
-        companionTextConfirmationsProvider.overrideWithValue(confirmations),
+        if (!realConfirmations)
+          companionTextConfirmationsProvider.overrideWithValue(confirmations),
         companionTextOptionsProvider.overrideWithValue(
           CompanionTextOptions(freeSpaceBytes: () async => freeBytes),
         ),

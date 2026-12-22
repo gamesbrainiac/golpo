@@ -47,6 +47,7 @@ without storing a file.
 | `status=NNN` | answer this 4xx/5xx status with a short text body instead of the file |
 | `retryAfter=S` | add `Retry-After: S` to a `status` answer (use with `status=429`) |
 | `wrongLength=D` | declare `Content-Length` = real body length + `D`. `D > 0`: the body is shorter than declared and the connection is then closed; `D < 0`: more bytes are sent than declared |
+| `chunked=1` | send no `Content-Length`; the body is chunked (with `dropAfter` the connection is cut mid-chunk) |
 | `ignoreRange=1` | ignore `Range` and `If-Range`, answer `200` with the whole body |
 | `redirect=URL` | answer a redirect to `URL` |
 | `redirectStatus=301\|302\|303\|307\|308` | status of the redirect (default 302) |

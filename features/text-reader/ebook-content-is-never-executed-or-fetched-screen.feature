@@ -2,7 +2,6 @@
 Feature: Ebook content in the reader is never executed or fetched
   External links need a confirmation and the reader makes no network request.
 
-  @wip @TXT-213
   Scenario: External link
     Given the Text tab is open on a chapter with a link to "https://example.org/page"
     When the user taps the link

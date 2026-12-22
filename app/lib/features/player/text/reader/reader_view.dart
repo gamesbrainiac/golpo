@@ -1,0 +1,1030 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
+import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
+import 'package:golpo/features/player/text/reader/reader_blocks.dart';
+import 'package:golpo/features/player/text/reader/reader_layout.dart';
+import 'package:golpo/features/player/text/reader/reader_limits.dart';
+import 'package:golpo/features/player/text/reader/reader_source.dart';
+import 'package:golpo/features/player/text/reader_text_styles.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+// The reader widget (add-companion-texts task 2.13, design D7): a scroll view
+// of blocks in which at most two chapters are in memory.
+//
+// How it stays put. The whole text is ONE list of blocks, numbered across
+// chapters from the manifest's block counts, split in two slivers at a
+// "landing" block: the landing block and everything after it in the sliver
+// that is the scroll view's centre, everything before it in a sliver that
+// grows upwards from it. Blocks of a chapter that is not in memory are blank
+// placeholders of an estimated height. Loading or dropping a chapter that is
+// above the viewport therefore never moves what is on screen, and a jump
+// (a link, a restored position, a font-size change) is made by choosing a new
+// landing block, so the target sits exactly at the top.
+
+/// Key of the Back control shown after an internal link was followed.
+const readerBackKey = ValueKey('reader-back');
+
+/// Key of the "I'm hearing this" action.
+const readerHearingThisKey = ValueKey('reader-action-hearing');
+
+/// Key of the "Listen from about here" action.
+const readerListenFromHereKey = ValueKey('reader-action-listen');
+
+/// Key of a chapter's retry row.
+const readerChapterRetryKey = ValueKey('reader-chapter-retry');
+
+/// Key of the marker gutter strip of the top-level block at [globalIndex].
+ValueKey<String> readerGutterKey(int globalIndex) =>
+    ValueKey('reader-gutter-$globalIndex');
+
+/// Key of the row of the top-level block at [globalIndex].
+ValueKey<String> readerBlockKey(int globalIndex) =>
+    ValueKey('reader-block-$globalIndex');
+
+/// Drives a [ReaderView] from outside (the chrome's contents list, follow
+/// mode) and tells what it is showing.
+class ReaderController extends ChangeNotifier {
+  _ReaderViewState? _state;
+
+  /// Whether the internal Back stack has an entry.
+  bool get canGoBack => _state?._back.isNotEmpty ?? false;
+
+  /// The chapter at the top of the view, or null before the first layout.
+  int? get currentChapter => _state?._currentChapter;
+
+  /// Chapters whose blocks are in memory now (never more than two).
+  Set<int> get residentChapters => {...?_state?._loaded.keys};
+
+  /// The place at the top of the view (a line of the top block), or null
+  /// before the first layout.
+  TextLocation? get location => _state?._currentLocation();
+
+  /// Jumps to [target]; the place being left is NOT pushed on the Back stack
+  /// (a contents entry or follow move is not an internal link).
+  Future<void> jumpTo(TextLocation target) =>
+      _state?._jump(target, pushBack: false) ?? Future.value();
+
+  /// Follows an internal link: like [jumpTo] but the place left goes on the
+  /// Back stack.
+  Future<void> followLink(InternalLinkTarget target) =>
+      _state?._followInternal(target) ?? Future.value();
+
+  /// Returns to the place before the last followed link, if any.
+  Future<void> goBack() => _state?._goBack() ?? Future.value();
+
+  void _changed() => notifyListeners();
+}
+
+/// The reader. Appearance is a plain parameter: the chrome watches
+/// `readerAppearanceProvider` and passes it down.
+class ReaderView extends StatefulWidget {
+  const ReaderView({
+    super.key,
+    required this.source,
+    required this.appearance,
+    required this.launcher,
+    this.initialLocation = TextLocation.start,
+    this.controller,
+    this.onLocationChanged,
+    this.onChapterChanged,
+    this.onHearingThis,
+    this.onListenFromHere,
+  });
+
+  final ReaderTextSource source;
+  final ReaderAppearance appearance;
+
+  /// Opens an address after the user confirmed it.
+  final ExternalLinkLauncher launcher;
+
+  /// Where to open; fitted to the manifest and the chapter.
+  final TextLocation initialLocation;
+  final ReaderController? controller;
+
+  /// The top of the view, debounced; save it with the position saver.
+  final ValueChanged<TextLocation>? onLocationChanged;
+
+  /// The chapter at the top of the view changed.
+  final ValueChanged<int>? onChapterChanged;
+
+  /// "I'm hearing this" on a tapped paragraph, with the tapped place.
+  final ValueChanged<TextLocation>? onHearingThis;
+
+  /// "Listen from about here" on a tapped paragraph, with the tapped place.
+  final ValueChanged<TextLocation>? onListenFromHere;
+
+  @override
+  State<ReaderView> createState() => _ReaderViewState();
+}
+
+/// A chapter in memory with what the rows need to know about it.
+final class _Resident {
+  _Resident(this.chapter) {
+    var n = 0;
+    final ordinals = <int, int>{};
+    for (var i = 0; i < chapter.blocks.length; i++) {
+      if (chapter.blocks[i] is TextImageBlock) ordinals[i] = ++n;
+    }
+    imageOrdinals = ordinals;
+    imageCount = n;
+  }
+
+  final TextChapter chapter;
+  late final Map<int, int> imageOrdinals;
+  late final int imageCount;
+}
+
+class _ReaderViewState extends State<ReaderView> {
+  late List<int> _starts;
+  final Map<int, _Resident> _loaded = {};
+  final Set<int> _loading = {};
+  final Set<int> _failed = {};
+  Set<int> _wanted = {};
+
+  final ScrollController _scroll = ScrollController(keepScrollOffset: false);
+  final GlobalKey _viewportKey = GlobalKey();
+  final Key _centerKey = UniqueKey();
+  final Map<int, _RegionState> _registry = {};
+  final List<TextLocation> _back = [];
+
+  bool _ready = false;
+  bool _empty = false;
+  bool _bootFailed = false;
+  int _generation = 0;
+
+  /// The global index of the centre block, and the character of it that
+  /// should be at the top once laid out.
+  int _landing = 0;
+  int _intraChar = 0;
+
+  double? _lastWidth;
+  TextScaler? _lastScaler;
+  int _direction = 1;
+  int? _currentChapter;
+  bool _residencyScheduled = false;
+  Timer? _reportTimer;
+  TextLocation? _lastReported;
+
+  int get _chapterCount => widget.source.manifest.chapters.length;
+  int get _total => _starts.last;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller?._state = this;
+    _boot();
+  }
+
+  @override
+  void didUpdateWidget(ReaderView old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller?._state = null;
+      widget.controller?._state = this;
+    }
+    if (old.source != widget.source) {
+      _generation++;
+      _loaded.clear();
+      _loading.clear();
+      _failed.clear();
+      _back.clear();
+      _ready = false;
+      _boot();
+      return;
+    }
+    if (old.appearance != widget.appearance) _reanchor();
+  }
+
+  @override
+  void deactivate() {
+    // The render tree is still there: report what a pending timer would.
+    if (_reportTimer?.isActive ?? false) _report();
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    _reportTimer?.cancel();
+    widget.controller?._state = null;
+    _generation++;
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------------- booting
+
+  void _computeStarts() {
+    final chapters = widget.source.manifest.chapters;
+    final starts = <int>[0];
+    for (final c in chapters) {
+      starts.add(starts.last + math.max(0, c.blockCount));
+    }
+    _starts = starts;
+  }
+
+  int _chapterOf(int g) {
+    var lo = 0;
+    var hi = _chapterCount - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) >> 1;
+      if (_starts[mid] <= g) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return lo;
+  }
+
+  /// The nearest chapter at or after [c], else before it, that has blocks.
+  int? _nonEmptyNear(int c) {
+    final n = _chapterCount;
+    for (var i = c; i < n; i++) {
+      if (_starts[i + 1] > _starts[i]) return i;
+    }
+    for (var i = math.min(c, n - 1); i >= 0; i--) {
+      if (_starts[i + 1] > _starts[i]) return i;
+    }
+    return null;
+  }
+
+  Future<void> _boot() async {
+    final generation = _generation;
+    _computeStarts();
+    _bootFailed = false;
+    final manifest = widget.source.manifest;
+    final fitted = widget.initialLocation.clampedTo(manifest);
+    final c = _nonEmptyNear(fitted.chapterIndex);
+    if (c == null) {
+      _ready = true;
+      _empty = true;
+      return;
+    }
+    _empty = false;
+    final chapter = await _fetch(c);
+    if (!mounted || generation != _generation) return;
+    if (chapter == null) {
+      setState(() => _bootFailed = true);
+      return;
+    }
+    final start = c == fitted.chapterIndex
+        ? fitted
+        : TextLocation(chapterIndex: c);
+    _land(c, chapter, start.blockIndex, start.charOffset);
+  }
+
+  Future<TextChapter?> _fetch(int c) async {
+    final held = _loaded[c];
+    if (held != null) return held.chapter;
+    try {
+      return await widget.source.loadChapter(c);
+      // A failing opener is a failed chapter, never a crash of the reader.
+    } on Object {
+      return null;
+    }
+  }
+
+  // ---------------------------------------------------------------- landing
+
+  /// Makes [block] of chapter [c] the centre block and drops every other
+  /// chapter from memory (the neighbour is loaded again after the first
+  /// frame). [charOffset] is scrolled to after layout.
+  void _land(int c, TextChapter chapter, int block, int charOffset) {
+    final last = math.max(0, chapter.blocks.length - 1);
+    final b = block.clamp(0, last);
+    final length = chapter.blocks.isEmpty
+        ? 0
+        : chapter.blocks[b].plainText.length;
+    _loaded
+      ..clear()
+      ..[c] = _Resident(chapter);
+    _wanted = {c};
+    _loading.clear();
+    _failed.remove(c);
+    _landing = _starts[c] + b;
+    _intraChar = charOffset.clamp(0, length);
+    _ready = true;
+    if (_scroll.hasClients) {
+      final position = _scroll.position;
+      if (position is ScrollPositionWithSingleContext) position.goIdle();
+      position.correctPixels(0);
+    }
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLanding());
+  }
+
+  void _afterLanding() {
+    if (!mounted) return;
+    if (_intraChar > 0 && _scroll.hasClients) {
+      final y = _offsetOfChar(_landing, _intraChar);
+      if (y != null && y > 0.5) _scroll.jumpTo(y);
+    }
+    _intraChar = 0;
+    _scheduleResidency();
+    _scheduleReport();
+  }
+
+  /// Re-lands at the block now at the top, before layout redoes the rows:
+  /// used when the appearance, the width or the system text scale changed.
+  void _reanchor() {
+    if (!_ready || _empty) return;
+    final here = _currentLocation();
+    if (here == null) return;
+    _landing = _starts[here.chapterIndex] + here.blockIndex;
+    _intraChar = here.charOffset;
+    if (_scroll.hasClients) {
+      final position = _scroll.position;
+      if (position is ScrollPositionWithSingleContext) position.goIdle();
+      position.correctPixels(0);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLanding());
+  }
+
+  // -------------------------------------------------------------- residency
+
+  void _scheduleResidency() {
+    if (_residencyScheduled) return;
+    _residencyScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _residencyScheduled = false;
+      _checkResidency();
+    });
+  }
+
+  void _checkResidency() {
+    if (!mounted || !_ready || _empty) return;
+    final extent = _visibleRange();
+    if (extent == null) return;
+    final (top, bottom) = extent;
+    final wanted = _wantedChapters(top, bottom);
+    _wanted = wanted;
+    final needed = {_chapterOf(top), _chapterOf(bottom)};
+    final above = _chaptersWithRowsAbove();
+    // A chapter nobody wants any more is dropped only when none of its blocks
+    // is built above the top of the view: dropping those would change their
+    // height and shift the text on screen. It stays (the cap allowing) until
+    // it is out of reach; the next scroll event looks again.
+    final stale = <int>[];
+    for (final c in _loaded.keys) {
+      if (wanted.contains(c)) continue;
+      final missing = needed.where((n) => !_loaded.containsKey(n)).length;
+      final room = _loaded.length - stale.length + missing <= 2;
+      if (above.contains(c) && room) continue;
+      stale.add(c);
+    }
+    _failed.removeWhere((c) => !wanted.contains(c));
+    final top0 = _chapterOf(top);
+    if (_currentChapter != top0) {
+      _currentChapter = top0;
+      widget.onChapterChanged?.call(top0);
+      widget.controller?._changed();
+    }
+    if (stale.isNotEmpty) {
+      setState(() {
+        for (final c in stale) {
+          _loaded.remove(c);
+        }
+      });
+    }
+    for (final c in wanted) {
+      if (_loaded.containsKey(c) ||
+          _loading.contains(c) ||
+          _failed.contains(c)) {
+        continue;
+      }
+      if (_loaded.length + _loading.length >= readerResidentChapters &&
+          !needed.contains(c)) {
+        continue;
+      }
+      _load(c);
+    }
+  }
+
+  /// Chapters that have a built block entirely above the top of the view.
+  Set<int> _chaptersWithRowsAbove() {
+    final viewport = _viewportBox();
+    if (viewport == null) return const {};
+    return {
+      for (final (g, _, bottom) in _rows(viewport))
+        if (bottom <= 0.5) _chapterOf(g),
+    };
+  }
+
+  Set<int> _wantedChapters(int top, int bottom) {
+    final ct = _chapterOf(top);
+    final cb = _chapterOf(bottom);
+    final wanted = <int>{ct};
+    if (cb != ct) {
+      wanted.add(cb);
+      return wanted;
+    }
+    final nearEnd = _starts[ct + 1] - 1 - bottom < readerPreloadBlocks;
+    final nearStart = top - _starts[ct] < readerPreloadBlocks;
+    int? next() {
+      for (var i = ct + 1; i < _chapterCount; i++) {
+        if (_starts[i + 1] > _starts[i]) return i;
+      }
+      return null;
+    }
+
+    int? previous() {
+      for (var i = ct - 1; i >= 0; i--) {
+        if (_starts[i + 1] > _starts[i]) return i;
+      }
+      return null;
+    }
+
+    final n = nearEnd ? next() : null;
+    final p = nearStart ? previous() : null;
+    if (n != null && p != null) {
+      wanted.add(_direction >= 0 ? n : p);
+    } else if (n != null) {
+      wanted.add(n);
+    } else if (p != null) {
+      wanted.add(p);
+    }
+    return wanted;
+  }
+
+  Future<void> _load(int c) async {
+    final generation = _generation;
+    _loading.add(c);
+    final chapter = await _fetch(c);
+    if (!mounted || generation != _generation) return;
+    _loading.remove(c);
+    if (!_wanted.contains(c)) return;
+    setState(() {
+      if (chapter == null) {
+        _failed.add(c);
+        return;
+      }
+      // The cap wins: a chapter nobody wants is evicted to make room, even
+      // one kept for a while because its blocks are just above the view.
+      while (_loaded.length >= readerResidentChapters) {
+        final victims = _loaded.keys.where((k) => !_wanted.contains(k));
+        if (victims.isEmpty) return;
+        _loaded.remove(victims.first);
+      }
+      _loaded[c] = _Resident(chapter);
+    });
+  }
+
+  void _retry(int c) {
+    setState(() => _failed.remove(c));
+    _load(c);
+  }
+
+  // --------------------------------------------------------------- scrolling
+
+  bool _onScroll(ScrollNotification n) {
+    if (n is ScrollUpdateNotification) {
+      final d = n.scrollDelta ?? 0;
+      if (d != 0) _direction = d > 0 ? 1 : -1;
+    }
+    if (n is ScrollUpdateNotification || n is ScrollEndNotification) {
+      _scheduleResidency();
+      _scheduleReport();
+    }
+    return false;
+  }
+
+  void _scheduleReport() {
+    _reportTimer?.cancel();
+    _reportTimer = Timer(readerPositionDebounce, _report);
+  }
+
+  void _report() {
+    _reportTimer?.cancel();
+    final callback = widget.onLocationChanged;
+    if (callback == null || !_ready || _empty) return;
+    final here = _currentLocation();
+    if (here == null || here == _lastReported) return;
+    _lastReported = here;
+    callback(here);
+  }
+
+  // ---------------------------------------------------- reading the geometry
+
+  RenderBox? _viewportBox() {
+    final object = _viewportKey.currentContext?.findRenderObject();
+    return object is RenderBox && object.hasSize ? object : null;
+  }
+
+  Iterable<(int, double, double)> _rows(RenderBox viewport) sync* {
+    for (final entry in _registry.entries) {
+      final object = entry.value.context.findRenderObject();
+      if (object is! RenderBox ||
+          !object.attached ||
+          !object.hasSize ||
+          object.size.height <= 0) {
+        continue;
+      }
+      final top = object.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      yield (entry.key, top, top + object.size.height);
+    }
+  }
+
+  /// The first and last block index at least partly on screen.
+  (int, int)? _visibleRange() {
+    final viewport = _viewportBox();
+    if (viewport == null) return null;
+    int? first;
+    int? last;
+    var firstTop = double.infinity;
+    var lastTop = -double.infinity;
+    for (final (g, top, bottom) in _rows(viewport)) {
+      if (bottom <= 0.5 || top >= viewport.size.height) continue;
+      if (top < firstTop) {
+        firstTop = top;
+        first = g;
+      }
+      if (top > lastTop) {
+        lastTop = top;
+        last = g;
+      }
+    }
+    if (first == null || last == null) return null;
+    return (first, last);
+  }
+
+  TextLocation? _currentLocation() {
+    final viewport = _viewportBox();
+    if (viewport == null || !_ready || _empty) return null;
+    int? first;
+    var firstTop = double.infinity;
+    for (final (g, top, bottom) in _rows(viewport)) {
+      if (bottom <= 0.5 || top >= viewport.size.height) continue;
+      if (top < firstTop) {
+        firstTop = top;
+        first = g;
+      }
+    }
+    if (first == null) return null;
+    final c = _chapterOf(first);
+    final b = first - _starts[c];
+    return TextLocation(
+      chapterIndex: c,
+      blockIndex: b,
+      charOffset: _charAtTop(first, viewport),
+    );
+  }
+
+  RenderParagraph? _paragraphOf(int g) {
+    final c = _chapterOf(g);
+    final resident = _loaded[c];
+    if (resident == null) return null;
+    final b = g - _starts[c];
+    if (b >= resident.chapter.blocks.length) return null;
+    final block = resident.chapter.blocks[b];
+    if (block is! ParagraphBlock && block is! HeadingBlock) return null;
+    final object = _registry[g]?.context.findRenderObject();
+    if (object == null) return null;
+    RenderParagraph? found;
+    void visit(RenderObject o) {
+      if (found != null) return;
+      if (o is RenderParagraph) {
+        found = o;
+        return;
+      }
+      o.visitChildren(visit);
+    }
+
+    visit(object);
+    return found;
+  }
+
+  int _indentCharsOf(int g) {
+    final c = _chapterOf(g);
+    final resident = _loaded[c];
+    final b = g - _starts[c];
+    if (resident == null || b >= resident.chapter.blocks.length) return 0;
+    return readerIndentChars(resident.chapter.blocks[b]);
+  }
+
+  /// The first character of the line at the top of the view in block [g].
+  int _charAtTop(int g, RenderBox viewport) {
+    final paragraph = _paragraphOf(g);
+    if (paragraph == null || !paragraph.attached || !paragraph.hasSize) {
+      return 0;
+    }
+    final paragraphTop = paragraph
+        .localToGlobal(Offset.zero, ancestor: viewport)
+        .dy;
+    final dy = -paragraphTop;
+    if (dy <= 0) return 0;
+    final probe = Offset(0, math.min(dy, paragraph.size.height - 1));
+    // The character at the near edge of that line is its first one.
+    final edge = paragraph.textDirection == TextDirection.rtl
+        ? paragraph.size.width
+        : 0.0;
+    final position = paragraph.getPositionForOffset(Offset(edge, probe.dy));
+    return math.max(0, position.offset - _indentCharsOf(g));
+  }
+
+  /// How far below the top of the view the line holding [charOffset] of block
+  /// [g] is, or null when it cannot be measured.
+  double? _offsetOfChar(int g, int charOffset) {
+    final viewport = _viewportBox();
+    final paragraph = _paragraphOf(g);
+    if (viewport == null || paragraph == null || !paragraph.hasSize) {
+      return null;
+    }
+    final caret = paragraph.getOffsetForCaret(
+      TextPosition(offset: charOffset + _indentCharsOf(g)),
+      Rect.zero,
+    );
+    return paragraph.localToGlobal(Offset(0, caret.dy), ancestor: viewport).dy;
+  }
+
+  int _charAtGlobal(int g, Offset global) {
+    final paragraph = _paragraphOf(g);
+    if (paragraph == null || !paragraph.attached) return 0;
+    final local = paragraph.globalToLocal(global);
+    final position = paragraph.getPositionForOffset(local);
+    return math.max(0, position.offset - _indentCharsOf(g));
+  }
+
+  // ------------------------------------------------------------------ links
+
+  Future<void> _jump(TextLocation target, {required bool pushBack}) async {
+    final generation = _generation;
+    final manifest = widget.source.manifest;
+    if (manifest.chapters.isEmpty) return;
+    final fitted = target.clampedTo(manifest);
+    final c = _nonEmptyNear(fitted.chapterIndex);
+    if (c == null) return;
+    final here = pushBack ? _currentLocation() : null;
+    final chapter = await _fetch(c);
+    if (!mounted || generation != _generation || chapter == null) return;
+    if (here != null) _push(here);
+    final place = c == fitted.chapterIndex
+        ? fitted
+        : TextLocation(chapterIndex: c);
+    _land(c, chapter, place.blockIndex, place.charOffset);
+    widget.controller?._changed();
+  }
+
+  void _push(TextLocation place) {
+    _back.add(place);
+    if (_back.length > readerMaxBackStack) _back.removeAt(0);
+  }
+
+  Future<void> _followInternal(InternalLinkTarget target) async {
+    final generation = _generation;
+    final c = widget.source.manifest.indexOfChapter(target.chapterId);
+    if (c == null) return;
+    final chapter = await _fetch(c);
+    if (!mounted || generation != _generation || chapter == null) return;
+    var block = 0;
+    final anchor = target.anchorId;
+    if (anchor != null) {
+      final found = chapter.blockOfAnchor(anchor);
+      // A link to a missing anchor goes nowhere.
+      if (found == null) return;
+      block = found;
+    }
+    if (chapter.blocks.isEmpty) return;
+    final here = _currentLocation();
+    if (here != null) _push(here);
+    _land(c, chapter, block, 0);
+    widget.controller?._changed();
+  }
+
+  Future<void> _goBack() async {
+    if (_back.isEmpty) return;
+    final place = _back.removeLast();
+    await _jump(place, pushBack: false);
+    widget.controller?._changed();
+  }
+
+  void _onLink(TextLinkTarget target) {
+    switch (target) {
+      case InternalLinkTarget():
+        _followInternal(target);
+      case ExternalLinkTarget(:final url):
+        confirmExternalLink(context, url, widget.launcher);
+    }
+  }
+
+  Future<void> _onTextTap(int g, Offset global) async {
+    final c = _chapterOf(g);
+    final here = TextLocation(
+      chapterIndex: c,
+      blockIndex: g - _starts[c],
+      charOffset: _charAtGlobal(g, global),
+    );
+    final choice = await showModalBottomSheet<_ParagraphAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => const _ParagraphActionsSheet(),
+    );
+    switch (choice) {
+      case _ParagraphAction.hearingThis:
+        widget.onHearingThis?.call(here);
+      case _ParagraphAction.listenFromHere:
+        widget.onListenFromHere?.call(here);
+      case null:
+        break;
+    }
+  }
+
+  // ------------------------------------------------------------------ build
+
+  @override
+  Widget build(BuildContext context) {
+    final styles = ReaderTextStyles.of(context, widget.appearance);
+    final scaler = MediaQuery.textScalerOf(context);
+    final rtl = isRightToLeftLanguage(widget.source.manifest.language);
+    Widget body = ColoredBox(
+      color: styles.background,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          if (_lastWidth != null &&
+              _lastScaler != null &&
+              ((width - _lastWidth!).abs() > 0.5 || _lastScaler != scaler)) {
+            _reanchor();
+          }
+          _lastWidth = width;
+          _lastScaler = scaler;
+          return _content(context, styles, scaler, width);
+        },
+      ),
+    );
+    if (rtl) {
+      body = Directionality(textDirection: TextDirection.rtl, child: body);
+    }
+    return PopScope(
+      canPop: _back.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goBack();
+      },
+      child: body,
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    ReaderTextStyles styles,
+    TextScaler scaler,
+    double width,
+  ) {
+    if (_bootFailed) {
+      return _Message(
+        text: 'This part of the text could not be loaded.',
+        action: 'Retry',
+        actionKey: readerChapterRetryKey,
+        onAction: () {
+          setState(() => _bootFailed = false);
+          _boot();
+        },
+      );
+    }
+    if (!_ready) {
+      return Center(
+        child: Semantics(
+          label: 'Loading text',
+          child: const CircularProgressIndicator(),
+        ),
+      );
+    }
+    if (_empty) {
+      return const _Message(text: 'This text has no content.');
+    }
+    final percent = widget.appearance.fontPercent / 100;
+    final insetUnit = scaler.scale(readerInsetStep * percent);
+    final spacingUnit = scaler.scale(readerSpacingStep * percent);
+    final bodySize = scaler.scale(styles.body.fontSize ?? 18);
+    final maxColumn = readerMaxColumnEms * bodySize;
+    final column = math.min(width, maxColumn);
+    final margin = styles.horizontalMargin;
+    final textWidth = math.max(0.0, column - 2 * margin - readerGutterWidth);
+    final placeholder =
+        bodySize * (styles.body.height ?? 1.5) * readerPlaceholderLines;
+
+    Widget row(int g) {
+      final c = _chapterOf(g);
+      final b = g - _starts[c];
+      final resident = _loaded[c];
+      Widget child;
+      if (resident == null || b >= resident.chapter.blocks.length) {
+        child = _failed.contains(c) && b == 0
+            ? _Message(
+                text: 'This part of the text could not be loaded.',
+                action: 'Retry',
+                actionKey: readerChapterRetryKey,
+                onAction: () => _retry(c),
+              )
+            : SizedBox(height: placeholder);
+      } else {
+        final blocks = resident.chapter.blocks;
+        child = ReaderBlockView(
+          block: blocks[b],
+          previous: b == 0 ? null : blocks[b - 1],
+          base: styles.body,
+          onTextTap: (p) => _onTextTap(g, p),
+          imageOrdinal: resident.imageOrdinals[b],
+          imageCount: resident.imageCount,
+          extraGapAbove: b == 0 && c > 0 ? styles.paragraphSpacing * 3 : 0,
+        );
+      }
+      final first = g == 0;
+      final last = g == _total - 1;
+      return _Region(
+        key: readerBlockKey(g),
+        index: g,
+        registry: _registry,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxColumn),
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: margin,
+                end: margin,
+                top: first ? 16 : 0,
+                bottom: last ? 48 : 0,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(key: readerGutterKey(g), width: readerGutterWidth),
+                  Expanded(child: child),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final landing = _landing;
+    final env = ReaderEnv(
+      styles: styles,
+      insetUnit: insetUnit,
+      spacingUnit: spacingUnit,
+      columnWidth: textWidth,
+      imageFile: widget.source.imageFile,
+      onLink: _onLink,
+      child: DefaultSelectionStyle(
+        selectionColor: styles.selectionBackground,
+        child: SelectionArea(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: CustomScrollView(
+              key: _viewportKey,
+              controller: _scroll,
+              center: _centerKey,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(250),
+              slivers: [
+                SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => row(landing - 1 - i),
+                    childCount: landing,
+                    addAutomaticKeepAlives: false,
+                  ),
+                ),
+                SliverList(
+                  key: _centerKey,
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => row(landing + i),
+                    childCount: _total - landing,
+                    addAutomaticKeepAlives: false,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return Stack(
+      children: [
+        Positioned.fill(child: env),
+        if (_back.isNotEmpty)
+          PositionedDirectional(
+            start: 12,
+            bottom: 12,
+            child: FilledButton.tonalIcon(
+              key: readerBackKey,
+              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: _goBack,
+              icon: const Icon(Icons.arrow_back),
+              label: const Text('Back'),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Registers the block at [index] so the reader can measure it.
+class _Region extends StatefulWidget {
+  const _Region({
+    super.key,
+    required this.index,
+    required this.registry,
+    required this.child,
+  });
+
+  final int index;
+  final Map<int, _RegionState> registry;
+  final Widget child;
+
+  @override
+  State<_Region> createState() => _RegionState();
+}
+
+class _RegionState extends State<_Region> {
+  @override
+  void initState() {
+    super.initState();
+    widget.registry[widget.index] = this;
+  }
+
+  @override
+  void dispose() {
+    if (identical(widget.registry[widget.index], this)) {
+      widget.registry.remove(widget.index);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class _Message extends StatelessWidget {
+  const _Message({
+    required this.text,
+    this.action,
+    this.actionKey,
+    this.onAction,
+  });
+
+  final String text;
+  final String? action;
+  final Key? actionKey;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(text, textAlign: TextAlign.center),
+            if (action != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(
+                key: actionKey,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
+                onPressed: onAction,
+                child: Text(action!),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _ParagraphAction { hearingThis, listenFromHere }
+
+class _ParagraphActionsSheet extends StatelessWidget {
+  const _ParagraphActionsSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            key: readerHearingThisKey,
+            minTileHeight: 56,
+            leading: const Icon(Icons.hearing),
+            title: const Text("I'm hearing this"),
+            onTap: () =>
+                Navigator.of(context).pop(_ParagraphAction.hearingThis),
+          ),
+          ListTile(
+            key: readerListenFromHereKey,
+            minTileHeight: 56,
+            leading: const Icon(Icons.play_arrow),
+            title: const Text('Listen from about here'),
+            onTap: () =>
+                Navigator.of(context).pop(_ParagraphAction.listenFromHere),
+          ),
+        ],
+      ),
+    );
+  }
+}

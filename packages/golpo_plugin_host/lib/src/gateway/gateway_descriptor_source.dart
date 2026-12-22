@@ -57,6 +57,7 @@ final class GatewayDescriptorSource implements DescriptorSource {
     final cancellation = CallCancellation();
     if (cancel.isCancelled) cancellation.cancel();
     cancel.onCancel(cancellation.cancel);
+    if (entry.kind == DownloadKind.text) return _fetchText(entry, cancellation);
     final result = await _gateway.getDownload(
       entry.pluginId,
       entry.itemId,
@@ -66,6 +67,73 @@ final class GatewayDescriptorSource implements DescriptorSource {
       GatewaySuccess(:final value) => DescriptorFetched(value),
       GatewayFailure(:final error) => DescriptorFetchFailed(
         descriptorFetchErrorFor(error),
+      ),
+    };
+  }
+
+  /// A text entry asks `getTextDownload` in the format it was enqueued with
+  /// (kept in its metadata); the answer is mapped with the size the search
+  /// offered, so a refresh matches the stored file size.
+  Future<DescriptorFetch> _fetchText(
+    DownloadEntry entry,
+    CallCancellation cancellation,
+  ) async {
+    final meta = TextDownloadMetadata.decode(entry.metadataJson);
+    if (meta == null) {
+      return const DescriptorFetchFailed(DescriptorFetchError.refused);
+    }
+    final result = await _gateway.getTextDownload(
+      entry.pluginId,
+      entry.itemId,
+      meta.format,
+      cancellation: cancellation,
+    );
+    return switch (result) {
+      GatewaySuccess(:final value) => DescriptorFetched(
+        textDescriptorToDownload(
+          value,
+          offeredSizeBytes: meta.offeredSizeBytes,
+        ),
+      ),
+      GatewayFailure(:final error) => DescriptorFetchFailed(
+        descriptorFetchErrorFor(error),
+      ),
+    };
+  }
+}
+
+/// The first descriptor of a text the user chose: `getTextDownload` through
+/// the gateway (HTTPS and the plugin's allowlist are checked by its
+/// validator), mapped for the download manager.
+final class GatewayTextDescriptorPort implements TextDescriptorPort {
+  GatewayTextDescriptorPort(this._gateway);
+
+  final PluginGateway _gateway;
+
+  @override
+  Future<StartDescriptorResult> fetch(
+    TextDownloadChoice choice,
+    CancelToken cancel,
+  ) async {
+    final cancellation = CallCancellation();
+    if (cancel.isCancelled) cancellation.cancel();
+    cancel.onCancel(cancellation.cancel);
+    final result = await _gateway.getTextDownload(
+      choice.pluginId,
+      choice.itemId,
+      choice.format,
+      cancellation: cancellation,
+    );
+    return switch (result) {
+      GatewaySuccess(:final value) => StartDescriptorFetched(
+        textDescriptorToDownload(
+          value,
+          offeredSizeBytes: choice.offeredSizeBytes,
+        ),
+      ),
+      GatewayFailure(:final error) => StartDescriptorFailed(
+        error.code.wireName,
+        reason: error.reason,
       ),
     };
   }

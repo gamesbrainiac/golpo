@@ -1,0 +1,224 @@
+// A composed reader on screen over fakes, for the chrome tests (task 2.14)
+// and their BDD steps.
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/companion_text/card_providers.dart';
+import 'package:golpo/features/companion_text/card_state.dart';
+import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
+import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/reader/reader_source.dart';
+import 'package:golpo/features/player/text/reader/reader_view.dart';
+import 'package:golpo/features/player/text/reader_appearance_providers.dart';
+import 'package:golpo/platform/external_links/external_link_providers.dart';
+import 'package:golpo/theme/golpo_theme.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/player/text/reader_fixtures.dart';
+import '../theme/font_loader.dart';
+
+const chromeBook = 'book-1';
+const chromeLink = ReaderLink(textId: 'text-1', title: 'The Book');
+
+/// Chapters named "Title 0", "Title 1" ... of [blocks] paragraphs each.
+List<TextChapter> titledChapters(int count, {int blocks = 8}) => [
+  for (var c = 0; c < count; c++) plainChapter(c, blocks, title: 'Title $c'),
+];
+
+final class FakeReaderSession implements ReaderPositionSession {
+  final updates = <TextLocation>[];
+  final flushes = <ReadingSaveTrigger>[];
+  bool closed = false;
+
+  @override
+  void update(TextLocation location) => updates.add(location);
+
+  @override
+  Future<void> flush(ReadingSaveTrigger trigger) async => flushes.add(trigger);
+
+  @override
+  Future<void> close() async => closed = true;
+}
+
+final class FakeReaderPositions implements ReaderPositions {
+  TextLocation restoredAt = TextLocation.start;
+  final sessions = <FakeReaderSession>[];
+
+  @override
+  Future<TextLocation> restore(
+    String bookId,
+    String textId,
+    ReaderTextSource source,
+  ) async => restoredAt;
+
+  @override
+  ReaderPositionSession session(
+    String bookId,
+    String textId,
+    TextLocation restored,
+  ) {
+    final session = FakeReaderSession();
+    sessions.add(session);
+    return session;
+  }
+}
+
+final class FakeCardPort implements CompanionTextCardPort {
+  CompanionCardState state = const CardUnlinked();
+  int fixes = 0;
+
+  @override
+  Stream<CompanionCardState> watch(String bookId) => Stream.value(state);
+
+  @override
+  Future<CardActionResult> fixMissingFile(String bookId) async {
+    fixes++;
+    return CardActionResult.done;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('${invocation.memberName}');
+}
+
+/// One composed reader on screen over fakes.
+final class ChromeRig {
+  ChromeRig(
+    this.source, {
+    this.link = chromeLink,
+    this.dark = true,
+    this.size = const Size(360, 640),
+    this.textScale = 1,
+  });
+
+  final FakeReaderSource source;
+  final ReaderLink? link;
+  final bool dark;
+  final Size size;
+  final double textScale;
+
+  final positions = FakeReaderPositions();
+  final card = FakeCardPort();
+  final said = <String>[];
+  final launcher = RecordingLauncher();
+  int opens = 0;
+
+  /// What opening gives; defaults to the source.
+  Future<ReaderOpenOutcome> Function(void Function(double?) progress)? openWith;
+
+  ReaderController? get controller => _controller;
+  ReaderController? _controller;
+
+  Future<void> pump(WidgetTester tester) async {
+    await ensureGolpoFonts();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<dynamic>(
+      SystemChannels.accessibility,
+      (message) async {
+        final map = message as Map<Object?, Object?>;
+        if (map['type'] == 'announce') {
+          said.add(
+            (map['data']! as Map<Object?, Object?>)['message']! as String,
+          );
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<dynamic>(
+            SystemChannels.accessibility,
+            null,
+          ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          readerLinkProvider.overrideWith((ref, id) => Stream.value(link)),
+          readerOpenFactoryProvider.overrideWith(
+            (ref) async =>
+                (textId) => (void Function(double?) progress) {
+                  opens++;
+                  return openWith?.call(progress) ??
+                      Future.value(ReaderOpened(source));
+                },
+          ),
+          readerPositionsProvider.overrideWith((ref) async => positions),
+          readerAppearanceProvider.overrideWith(
+            (ref) => Stream.value(
+              const ReaderAppearance(typeface: ReaderTypeface.sans),
+            ),
+          ),
+          companionTextCardPortProvider.overrideWithValue(card),
+          externalLinkLauncherProvider.overrideWithValue(launcher),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: dark ? GolpoTheme.dark() : GolpoTheme.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: const Scaffold(body: ReaderScreenBody(bookId: chromeBook)),
+        ),
+      ),
+    );
+    await settle(tester);
+    final view = find.byType(ReaderView);
+    if (view.evaluate().isNotEmpty) {
+      _controller = tester.widget<ReaderView>(view).controller;
+    }
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  Future<void> openContents(WidgetTester tester) async {
+    await tester.tap(find.byKey(readerContentsButtonKey));
+    await settle(tester);
+  }
+}
+
+/// The composed reader of the running BDD scenario.
+class ChromeScenario {
+  ChromeRig? rig;
+
+  ChromeRig get open => rig!;
+}
+
+ChromeScenario? _scenario;
+
+/// The scenario of this test (a fresh one per test).
+ChromeScenario get chromeScenario {
+  if (_scenario == null) {
+    addTearDown(() => _scenario = null);
+  }
+  return _scenario ??= ChromeScenario();
+}
+
+/// Opens the composed reader on [chapters].
+Future<ChromeRig> openChrome(
+  WidgetTester tester,
+  List<TextChapter> chapters,
+) async {
+  final rig = ChromeRig(FakeReaderSource(chapters));
+  chromeScenario.rig = rig;
+  await rig.pump(tester);
+  return rig;
+}

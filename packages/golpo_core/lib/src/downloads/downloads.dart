@@ -20,6 +20,7 @@ export 'file_verification.dart';
 export 'handoff_registry.dart';
 export 'observed_download_store.dart';
 export 'staged_extension.dart';
+export 'text_download_mapping.dart';
 export 'text_handoff_handler.dart';
 export 'transfer_connection_policy.dart';
 export 'transfer_engine.dart';

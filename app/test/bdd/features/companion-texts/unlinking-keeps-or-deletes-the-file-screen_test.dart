@@ -17,6 +17,6 @@ void main() {
       await theLinkOfIsRemoved(tester, 'Dracula');
       await thePlayerShowsTheCoverView(tester);
       await theTextSwitchIsHidden(tester);
-    }, tags: ['wip']);
+    });
   });
 }

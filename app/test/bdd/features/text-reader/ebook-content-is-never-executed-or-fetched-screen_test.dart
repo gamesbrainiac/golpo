@@ -26,7 +26,7 @@ void main() {
         'https://example.org/page',
       );
       await thePageOpensInTheSystemBrowserOnlyAfterTheUserConfirms(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Offline reading makes no requests''', (tester) async {
       await networkMonitoringIsOn(tester);
       await aBookIsReadInTheTextTab(tester);

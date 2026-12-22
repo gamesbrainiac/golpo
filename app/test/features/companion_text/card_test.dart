@@ -256,8 +256,8 @@ void main() {
       expect(find.text('Cancel'), findsOneWidget);
       expect(find.text('Keep file'), findsOneWidget);
       expect(find.text('Delete file'), findsOneWidget);
-      expect(find.textContaining('come back'), findsOneWidget);
-      expect(find.textContaining('everything saved for it'), findsOneWidget);
+      expect(find.textContaining('remembered if you link it'), findsOneWidget);
+      expect(find.textContaining('cannot be undone'), findsOneWidget);
     });
 
     testWidgets('Cancel is the default and changes nothing', (tester) async {

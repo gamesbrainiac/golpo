@@ -183,6 +183,13 @@ describe('validators and If-Range', () => {
 });
 
 describe('fault injection', () => {
+  it('sends a chunked body without a Content-Length', async () => {
+    const chunked = await raw('/files/a.bin?size=100000&chunked=1');
+    assert.equal(chunked.headers['content-length'], undefined);
+    assert.equal(chunked.headers['transfer-encoding'], 'chunked');
+    assert.equal(chunked.body.length, 100000);
+  });
+
   it('drops the connection after N bytes of the body', async () => {
     const res = await raw('/files/a.bin?size=100000&dropAfter=30000');
     assert.equal(res.headers['content-length'], '100000');
