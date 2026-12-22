@@ -38,6 +38,20 @@ final class _RecordingImporter implements LibraryImporter {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Taps a row of the Settings list. The list is lazy and the Unlinked texts
+/// row sits above the watched folder rows, so the row is brought into the
+/// built range, and up from the bottom bar, first.
+Future<void> _tapInSettings(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.2);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+}
+
 void main() {
   late FakeLifecycleSource lifecycle;
   late _RecordingImporter importer;
@@ -207,7 +221,7 @@ void main() {
     await pumpSettings(tester);
     linkedPicker.nextTree = other;
 
-    await tester.tap(find.text(watchedFolderChooseAgain));
+    await _tapInSettings(tester, find.text(watchedFolderChooseAgain));
     await tester.pumpAndSettle();
 
     expect(find.text('New'), findsOneWidget);
@@ -225,7 +239,7 @@ void main() {
     await storeChoice(tester);
     await pumpSettings(tester);
 
-    await tester.tap(find.byKey(watchedFolderRemoveKey));
+    await _tapInSettings(tester, find.byKey(watchedFolderRemoveKey));
     await tester.pumpAndSettle();
 
     expect(find.text(watchedFolderNoneChosen), findsOneWidget);
@@ -262,7 +276,7 @@ void main() {
     await storeChoice(tester);
     await pumpSettings(tester);
 
-    await tester.tap(find.byKey(watchedFolderRemoveKey));
+    await _tapInSettings(tester, find.byKey(watchedFolderRemoveKey));
     await tester.pumpAndSettle();
 
     final grants = await testDocuments.persistedGrants();
