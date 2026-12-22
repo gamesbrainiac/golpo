@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -330,7 +331,11 @@ class PluginActions extends Notifier<Set<String>> {
   Future<PluginRemoveOutcome> remove(String pluginId) =>
       _busy(pluginId, () async {
         try {
-          return switch (await _host.remove(pluginId)) {
+          final result = await _host.remove(pluginId);
+          if (result is Removed || result is RemovedWithLeftovers) {
+            await _forgetNetworkOverride(pluginId);
+          }
+          return switch (result) {
             Removed(:final report) => PluginRemoved(
               remoteSession: mapRemoteSignOut(report.signOut),
             ),
@@ -346,6 +351,18 @@ class PluginActions extends Notifier<Set<String>> {
           return const PluginRemoveFailed();
         }
       });
+
+  /// Drops the removed plugin's download network override, so a plugin
+  /// installed again later starts from the global setting. A failure here
+  /// never turns a finished removal into a failed one.
+  Future<void> _forgetNetworkOverride(String pluginId) async {
+    try {
+      final settings = await ref.read(downloadNetworkSettingsProvider.future);
+      await settings.forgetPlugin(pluginId);
+    } on Object {
+      // The override stays; it is harmless without the plugin.
+    }
+  }
 
   /// Marks a credit alert as seen.
   Future<AcknowledgeOutcome> acknowledgeAlert(int alertId) async {
