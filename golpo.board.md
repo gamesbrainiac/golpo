@@ -460,6 +460,7 @@ agents:
   srd-335: { model: sonnet, role: builder }
   txt-114: { model: sonnet, role: builder }
   txt-205: { model: sonnet, role: builder }
+  txt-207: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -8836,25 +8837,28 @@ Log:
 - 2026-12-22T03:10:43Z srd-309: done
 
 ### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
-status: doing
+status: done
 agent: srd-310
-lease: 2026-12-22T07:51:30Z
 depends: SRD-306, PLG-404
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T07:06:30Z
+updated: 2026-12-22T07:37:27Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.10. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/refresh_test.dart` passes with a fake gateway
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/refresh_test.dart` passes with a fake gateway
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T05:52:15Z srd-310: claimed
 - 2026-12-22T06:36:25Z srd-310: heartbeat
 - 2026-12-22T07:06:30Z srd-310: heartbeat
+- 2026-12-22T07:37:25Z srd-310: checked acceptance item 1
+- 2026-12-22T07:37:26Z srd-310: checked acceptance item 2
+- 2026-12-22T07:37:26Z srd-310: DescriptorRefresher + manager refresh flow + GatewayDescriptorSource; 5 scenarios green; commit 031a7c4b
+- 2026-12-22T07:37:27Z srd-310: done
 
 ### SRD-311 Implement `NetworkPolicy` and `StoragePolicy`, global and per-plugin Wi-Fi settings, one-off cellular override, waiting reasons and re-scheduling on change events
 status: done
