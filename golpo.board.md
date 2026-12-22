@@ -12259,20 +12259,19 @@ Log:
 - 2026-12-22T06:58:58Z txt-204: done
 
 ### TXT-205 Implement image extraction for chapters: bounded decode (40 megapixels), downscaling, alternative text carry-over and omission of remote images
-status: doing
+status: done
 agent: txt-205
-lease: 2026-12-22T09:20:48Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T08:35:48Z
+updated: 2026-12-22T09:03:45Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/images_test.dart passes with an oversized and a remote image
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/images_test.dart passes with an oversized and a remote image
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T07:02:04Z txt-205: claimed
@@ -12280,6 +12279,11 @@ Log:
 - 2026-12-22T07:38:32Z txt-205: heartbeat
 - 2026-12-22T08:09:26Z txt-205: heartbeat
 - 2026-12-22T08:35:48Z txt-205: heartbeat
+- 2026-12-22T09:03:43Z txt-205: claimed
+- 2026-12-22T09:03:44Z txt-205: checked acceptance item 1
+- 2026-12-22T09:03:44Z txt-205: checked acceptance item 2
+- 2026-12-22T09:03:44Z txt-205: bounded EPUB image extraction (reuses image package), 6ab88e6c
+- 2026-12-22T09:03:45Z txt-205: done
 
 ### TXT-206 Implement internal link and footnote resolution to model anchors, broken-link tolerance and external link classification
 status: backlog
