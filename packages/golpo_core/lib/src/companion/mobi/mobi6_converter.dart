@@ -67,7 +67,9 @@ import 'mobi_result.dart';
 /// 2.24) instead of being refused, and a combined file converts its KF8
 /// part when that converts cleanly.
 /// 4: blocks carry alignment, indent and spacing (task 2.25).
-const mobiConverterVersion = 4;
+/// 5: a block over the per-block limits is split before caching (task
+/// 2.27, `normaliseTextDocument`).
+const mobiConverterVersion = 5;
 
 /// Title of the chapter that holds what comes before the first contents
 /// entry (the same words the TXT converter uses).

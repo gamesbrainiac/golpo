@@ -1388,10 +1388,21 @@ final class _Converter {
         if (text == null) {
           _count();
           out.add(const LineBreakSpan());
+          i++;
         } else {
-          _addText(out, text);
+          // Adjacent texts are joined once (task 2.27): joining them one by
+          // one copied the growing run each time, 21 s for a paragraph of
+          // 100,000 elements.
+          final joined = StringBuffer(text);
+          i++;
+          while (i < items.length &&
+              items[i].stack.length <= depth &&
+              items[i].text != null) {
+            joined.write(items[i].text);
+            i++;
+          }
+          _addText(out, joined.toString());
         }
-        i++;
         continue;
       }
       final wrap = it.stack[depth];

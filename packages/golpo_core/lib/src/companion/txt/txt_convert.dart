@@ -13,7 +13,11 @@ import '../model/text_model.dart';
 import 'txt_headings.dart';
 
 /// The version written to the cache by this converter (`converted_version`).
-const txtConverterVersion = 1;
+///
+/// 2: a block over the per-block limits (an unbroken run longer than
+/// [CompanionTextLimits.maxUnbrokenRunChars]) is split before caching (task
+/// 2.27, `normaliseTextDocument`).
+const txtConverterVersion = 2;
 
 final RegExp _controls = RegExp(r'[\x00-\x08\x0B\x0E-\x1F\x7F]');
 final RegExp _spaces = RegExp(r'\s+');

@@ -651,7 +651,7 @@ void main() {
         _kf8Book(buildKf8Content(files: _novelFiles(), ncx: _novelNcx)),
       );
       expect(d.document.converterVersion, mobiConverterVersion);
-      expect(mobiConverterVersion, 4);
+      expect(mobiConverterVersion, 5);
       expect(d.document.title, 'The Harbour Book');
     });
   });

@@ -2,6 +2,7 @@
 /// (add-companion-texts design D4, D7).
 library;
 
+export 'block_normaliser.dart';
 export 'text_cache_codec.dart';
 export 'text_cache_store.dart';
 export 'text_links.dart';
