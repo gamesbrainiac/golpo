@@ -8,6 +8,7 @@ export 'acquisition/acquisition_ports.dart';
 export 'acquisition/acquisition_state.dart';
 export 'acquisition/audit_store.dart';
 export 'acquisition/cost_authority.dart';
+export 'acquisition/download_start.dart';
 export 'acquisition/drift_audit_store.dart';
 export 'acquisition/pending_acquisitions.dart';
 export 'design/tokens.dart';

@@ -3,7 +3,6 @@ Feature: Automatic download after acquisition
   A verified acquisition enqueues the download at once; free and owned titles take
   the same path without a spend confirmation.
 
-  @wip @SRD-214
   Scenario: Acquire then download
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" resolves with the status "owned"
@@ -13,7 +12,6 @@ Feature: Automatic download after acquisition
     Then a download of "Dracula" is enqueued with the validated descriptor
     And the detail message reads "Added to downloads"
 
-  @wip @SRD-214
   Scenario: Download start fails after acquisition
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" resolves with the status "owned"
@@ -23,7 +21,6 @@ Feature: Automatic download after acquisition
     Then the detail message reads "You own this title. Download will retry." with the action "Download now"
     And no spend confirmation is offered again
 
-  @wip @SRD-214
   Scenario: Invalid descriptor
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" resolves with the status "owned"
@@ -34,7 +31,6 @@ Feature: Automatic download after acquisition
     And the error is attributed to "Mock Store"
     And the acquisition audit log records "completed" for "Dracula"
 
-  @wip @SRD-214
   Scenario: Free title skips the sheet
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the getDownload call of "Mock Store" succeeds with a valid descriptor

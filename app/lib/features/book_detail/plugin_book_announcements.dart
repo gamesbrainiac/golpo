@@ -48,6 +48,8 @@ class PluginBookAnnouncementPolicy {
         pluginName,
         state.message ?? '',
       ),
+      AcquisitionDownload(outcome: DownloadDescriptorRejected()) =>
+        PluginBookText.failure(pluginName, state.message),
       _ => state.message,
     };
   }
@@ -75,6 +77,8 @@ class PluginBookAnnouncementPolicy {
     AcquisitionConfirmed() ||
     AcquisitionAcquiring() ||
     AcquisitionVerifying() => null,
+    // "Added to downloads" is announced by whatever enqueued it.
+    AcquisitionDownload(outcome: DownloadStarted()) => null,
     _ => '${s.name}:${s.message}',
   };
 }

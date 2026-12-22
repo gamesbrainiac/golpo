@@ -320,6 +320,27 @@ class _SessionViewState extends ConsumerState<_SessionView> {
             ),
           ),
         );
+      case AcquisitionDownload():
+        lead.add(_Message(_attributed(s)));
+        if (s.actionLabel != null) {
+          actions.add(
+            _ActionSpec(
+              label: s.actionLabel!,
+              onPressed: () => unawaited(
+                ref
+                    .read(pluginBookActionsProvider)
+                    .startDownload(
+                      context,
+                      PluginBookActionTarget(
+                        controller: _controller,
+                        title: _title,
+                        action: const DownloadOwnedAction(),
+                      ),
+                    ),
+              ),
+            ),
+          );
+        }
       case AcquisitionCheckingCost() ||
           AcquisitionConfirming() ||
           AcquisitionConfirmed() ||
@@ -356,6 +377,8 @@ class _SessionViewState extends ConsumerState<_SessionView> {
       widget.request.pluginName,
       s.message ?? '',
     ),
+    AcquisitionDownload(outcome: DownloadDescriptorRejected()) =>
+      PluginBookText.failure(widget.request.pluginName, s.message),
     _ => s.message ?? '',
   };
 

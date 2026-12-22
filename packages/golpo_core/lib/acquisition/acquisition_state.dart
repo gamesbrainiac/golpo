@@ -8,6 +8,7 @@ library;
 
 import 'acquisition_ports.dart';
 import 'cost_authority.dart';
+import 'download_start.dart';
 
 /// The words the detail screen shows for loading outcomes.
 abstract final class AcquisitionStrings {
@@ -450,6 +451,36 @@ final class AcquisitionEntitled extends AcquisitionState {
   const AcquisitionEntitled();
   @override
   String get name => 'entitled';
+}
+
+/// The download step after the title became the user's (task SRD-214): what
+/// the enqueuer came to. [DownloadStarted] reads "Added to downloads";
+/// [DownloadWillRetry] says the title is owned and offers "Download now"
+/// (nothing is spent again); [DownloadDescriptorRejected] is a host sentence
+/// the screen attributes to [pluginName].
+final class AcquisitionDownload extends AcquisitionState {
+  const AcquisitionDownload(this.outcome, {required this.pluginName});
+
+  final DownloadStartOutcome outcome;
+  final String pluginName;
+
+  @override
+  String get name => switch (outcome) {
+    DownloadStarted() => 'download-added',
+    DownloadWillRetry() => 'download-retry',
+    DownloadDescriptorRejected() => 'download-rejected',
+  };
+
+  @override
+  String get message => switch (outcome) {
+    DownloadStarted() => DownloadStartStrings.added,
+    DownloadWillRetry() => DownloadStartStrings.willRetry,
+    DownloadDescriptorRejected(:final message) => message,
+  };
+
+  @override
+  String? get actionLabel =>
+      outcome is DownloadWillRetry ? DownloadStartStrings.downloadNow : null;
 }
 
 /// The plugin claimed ownership but `getDownload` did not confirm it. No
