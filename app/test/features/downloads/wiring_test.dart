@@ -11,7 +11,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
@@ -215,11 +214,38 @@ void main() {
     await rig.entryIn('On The Go', DownloadEntryState.finished);
   });
 
-  test('the production connectivity treats an unknown network as metered', () {
-    const unknown = UnknownNetworkConnectivity();
-    expect(unknown.isOnline, isTrue);
-    expect(unknown.kind.isMetered, isTrue);
+  test('with only Wi-Fi allowed, a title waits on mobile data and starts '
+      'when Wi-Fi appears, with no user action', () async {
+    rig.connectivity.kind = NetworkKind.cellular;
+    await rig.launch();
+    rig.offer('roam', 'roam.mp3', wiringAudio);
+
+    expect(await rig.acquire('roam', 'Roaming'), isA<DownloadStarted>());
+    final waiting = await rig.entryIn('Roaming', DownloadEntryState.waiting);
+    expect(waiting.entry.stateReason, WaitingReason.wifi.code);
+
+    rig.connectivity.kind = NetworkKind.wifi;
+    await rig.entryIn('Roaming', DownloadEntryState.finished);
   });
+
+  test(
+    'offline holds new starts, and going back online resumes them',
+    () async {
+      rig.connectivity.kind = NetworkKind.offline;
+      await rig.launch();
+      rig.offer('dark', 'dark.mp3', wiringAudio);
+
+      expect(await rig.acquire('dark', 'Underground'), isA<DownloadStarted>());
+      final waiting = await rig.entryIn(
+        'Underground',
+        DownloadEntryState.waiting,
+      );
+      expect(waiting.entry.stateReason, WaitingReason.network.code);
+
+      rig.connectivity.kind = NetworkKind.wifi;
+      await rig.entryIn('Underground', DownloadEntryState.finished);
+    },
+  );
 
   test('the Downloads tab runs on the real manager, empty at first', () async {
     await rig.launch();

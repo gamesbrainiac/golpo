@@ -247,12 +247,17 @@ class SearchScenario {
   void release(String pluginId, PluginSearchAnswer answer) =>
       gates[pluginId]!.complete(answer);
 
-  List<Override> overrides({bool recordOpened = true}) => [
+  List<Override> overrides({
+    bool recordOpened = true,
+    SearchConnectivity? connectivityOverride,
+  }) => [
     pluginHostPortProvider.overrideWithValue(pluginScenario.host),
     searchPluginPortProvider.overrideWithValue(port),
     searchTextPortProvider.overrideWithValue(textPort),
     searchClockProvider.overrideWithValue(clock),
-    searchConnectivityProvider.overrideWithValue(connectivity),
+    searchConnectivityProvider.overrideWithValue(
+      connectivityOverride ?? connectivity,
+    ),
     searchLogProvider.overrideWithValue(null),
     searchCoverLoaderProvider.overrideWithValue(covers),
     if (recordOpened) pluginResultOpenerProvider.overrideWithValue(opened.add),
