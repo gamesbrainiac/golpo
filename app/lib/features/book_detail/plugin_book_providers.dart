@@ -129,6 +129,12 @@ final downloadStartWiringProvider = Provider<DownloadStartWiring?>(
   downloadStartWiringFor,
 );
 
+/// TEST ONLY: ports that replace the plugin host's (scripted `acquire`,
+/// `getDownload`, account). Null in production.
+final pluginBookPortsOverrideProvider = Provider<PluginBookPorts?>(
+  (ref) => null,
+);
+
 /// The services, built once the library database and the plugin host are
 /// settled. Never an error state: a host that did not start yields ports
 /// that fail as "could not reach the plugin".
@@ -137,12 +143,14 @@ final acquisitionServicesProvider = FutureProvider<AcquisitionServices>((
 ) async {
   final db = await ref.watch(libraryDatabaseProvider.future);
   final handle = await ref.watch(pluginHostProvider.future);
-  final PluginBookPorts ports = handle is PluginHostReady
-      ? HostPluginBookPorts(
-          handle.host,
-          ref.watch(spendConfirmationIssuerProvider),
-        )
-      : UnavailablePluginBookPorts();
+  final PluginBookPorts ports =
+      ref.watch(pluginBookPortsOverrideProvider) ??
+      (handle is PluginHostReady
+          ? HostPluginBookPorts(
+              handle.host,
+              ref.watch(spendConfirmationIssuerProvider),
+            )
+          : UnavailablePluginBookPorts());
   final audit = DriftAcquisitionAuditStore(
     db,
     redact: ports.auditRedactor,

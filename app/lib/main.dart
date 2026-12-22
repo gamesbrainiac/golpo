@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/bootstrap.dart';
+import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
@@ -23,8 +24,10 @@ Future<void> main() async {
       // database is open (after the first frame); see its doc.
       // Builds and launches the download pipeline in the background once
       // its inputs are settled (task 3.37).
+      // Builds companion texts and runs their start-up sweep in the
+      // background once the library database is open (task TXT 1.28).
       child: const PluginHostStarter(
-        child: DownloadsStarter(child: GolpoApp()),
+        child: DownloadsStarter(child: CompanionTextStarter(child: GolpoApp())),
       ),
     ),
   );

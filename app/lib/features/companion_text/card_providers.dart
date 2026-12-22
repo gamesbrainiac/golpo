@@ -1,19 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/add_file/add_text_file.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
+import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
 
-/// The card's port. Unwired by default: the task that constructs
-/// `CompanionTextService` in the app overrides this with a port over it.
+/// The card's port: the app's `ServiceCompanionTextCardPort` over the
+/// companion text composition of this scope (each call waits for it; task
+/// 1.28). Tests override it.
 final companionTextCardPortProvider = Provider<CompanionTextCardPort>(
-  (ref) => const UnwiredCompanionTextCardPort(),
+  (ref) => DeferredCompanionTextCardPort(
+    ref.watch(companionTextCompositionProvider.future),
+  ),
 );
 
-/// The "Add a file" flow. Unwired by default; the wiring task overrides it
-/// with an `AddTextFileUseCase` over `SystemTextFilePicker` and a
-/// `ServiceTextLinkGateway`, and its port calls it (see `UnwiredAddTextFile`).
+/// The "Add a file" flow: the composition's `AddTextFileUseCase` over the
+/// system picker and a `ServiceTextLinkGateway`, the same object the card
+/// port calls. Tests override it.
 final addTextFileProvider = Provider<AddTextFile>(
-  (ref) => const UnwiredAddTextFile(),
+  (ref) =>
+      DeferredAddTextFile(ref.watch(companionTextCompositionProvider.future)),
 );
 
 /// The card's live state for a book.
@@ -29,10 +34,7 @@ final companionTextReadProvider = Provider<void Function(String bookId)?>(
 );
 
 /// UNWIRED: shows the unlinked state and answers every action with "not
-/// available yet". The wiring task must supply a port that builds
-/// [CompanionCardState] from `CompanionTextService.linkOf` and `isFileMissing`
-/// plus the link task's events, and runs link, replace, `reattachFile`,
-/// `unlink` and cancel (with the file picker of 1.15 and screen of 1.17).
+/// available yet" (tests that need a card with no service).
 final class UnwiredCompanionTextCardPort implements CompanionTextCardPort {
   /// The stub.
   const UnwiredCompanionTextCardPort();

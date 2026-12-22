@@ -3,11 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/platform/storage/free_space.dart';
 
 /// The app's free-space probe. Downloads read it through
-/// `downloadsOptionsProvider`. The companion text service is not composed in
-/// the app yet: its composition must pass `freeSpaceBytes: () =>
-/// ref.read(freeSpaceProbeProvider).freeBytes(storageRoot.path)` to
-/// `TextIngestPipeline` (task TXT wiring). Tests override it with a
-/// [FakeFreeSpaceProbe].
+/// `downloadsOptionsProvider`; companion texts pass `freeSpaceBytes: () =>
+/// ref.read(freeSpaceProbeProvider).freeBytes(storageRoot.path)` to their
+/// `TextIngestPipeline` (`companion_text_composition.dart`). Tests override it
+/// with a [FakeFreeSpaceProbe].
 final freeSpaceProbeProvider = Provider<DeviceFreeSpace>((ref) {
   final probe = ChannelFreeSpaceProbe();
   final observer = _ResumeObserver(probe.invalidate);

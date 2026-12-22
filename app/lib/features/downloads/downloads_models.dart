@@ -11,6 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo_core/golpo_core.dart';
 
+/// The id prefix of a pending acquisition's list item.
+const pendingItemIdPrefix = 'pending:';
+
 /// One title of the queue at one moment: the persisted entry plus the byte
 /// counts of its files and when they were read.
 final class DownloadItem {
@@ -24,7 +27,40 @@ final class DownloadItem {
     this.pluginMessage,
     this.shortfall,
     this.firstFileComplete = false,
+    this.pending,
   });
+
+  /// A pending acquisition as a list item ("Waiting for confirmation"). Its
+  /// [entry] is a stand-in (state `waiting`, id `pending:<attempt id>`)
+  /// that exists only so the list model has one shape; the row reads
+  /// [pending].
+  factory DownloadItem.waitingForConfirmation(
+    PendingDownloadItem pending, {
+    required DateTime now,
+  }) => DownloadItem(
+    entry: DownloadEntry(
+      id: '$pendingItemIdPrefix${pending.attemptId}',
+      kind: DownloadKind.audiobook,
+      bookId: '',
+      pluginId: pending.title.pluginId,
+      itemId: pending.title.sourceId,
+      title: pending.bookTitle,
+      state: DownloadEntryState.waiting,
+      stateReason: pending.status.name,
+      queueOrder: 0,
+      cellularOnce: false,
+      enqueuedAt: pending.startedAt,
+      updatedAt: pending.startedAt,
+    ),
+    bytesDone: 0,
+    totalBytes: 0,
+    sampledAt: now,
+    sourceName: pending.pluginName,
+    pending: pending,
+  );
+
+  /// Set for a pending acquisition; null for a queue entry.
+  final PendingDownloadItem? pending;
 
   /// The persisted entry (state, reason, title, kind, book id).
   final DownloadEntry entry;

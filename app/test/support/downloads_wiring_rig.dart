@@ -15,12 +15,15 @@ import 'dart:typed_data';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:golpo/features/book_detail/plugin_book_ports.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
+import 'package:golpo/features/downloads/pending_downloads_providers.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/platform/connectivity/connectivity_providers.dart';
 import 'package:golpo/platform/connectivity/platform_connectivity.dart';
 import 'package:golpo/platform/storage/free_space.dart';
@@ -61,6 +64,9 @@ final class SteppingClock implements Clock {
 
   @override
   DateTime now() => _now;
+
+  /// Moves time on without firing anything (a user who waited).
+  void advance(Duration by) => _now = _now.add(by);
 
   @override
   Timer schedule(Duration delay, void Function() callback) =>
@@ -180,6 +186,10 @@ final class WiringRig {
   /// TEST ONLY hook around the library hand-off.
   AddCompletedDownload Function(AddCompletedDownload library)? interceptHandoff;
 
+  /// TEST ONLY: scripted plugin ports for the acquisition services (the
+  /// pending checks); null: the host's own (unavailable here).
+  PluginBookPorts? bookPorts;
+
   ProviderContainer? _container;
 
   ProviderContainer get container => _container!;
@@ -216,6 +226,8 @@ final class WiringRig {
           ref.onDispose(() => unawaited(platform.dispose()));
           return platform;
         }),
+        pluginBookPortsOverrideProvider.overrideWithValue(bookPorts),
+        searchClockProvider.overrideWithValue(clock),
         downloadsOpenBookProvider.overrideWithValue(opened.add),
         downloadsAccountChangesProvider.overrideWithValue(
           accountChanges.stream,
@@ -227,6 +239,10 @@ final class WiringRig {
       downloadsCompositionProvider.future,
     );
     await composition.launch();
+    // Like `DownloadsStarter`: the pending acquisitions are checked from
+    // launch on.
+    container.listen(pendingDownloadsProvider, (_, _) {});
+    await container.read(pendingDownloadsProvider.future);
   }
 
   DownloadsComposition get composition =>

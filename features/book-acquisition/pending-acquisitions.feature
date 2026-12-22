@@ -23,7 +23,6 @@ Feature: Pending acquisitions
     Then the detail message reads "Still waiting" with the action "Check again"
     And the plugin "Mock Store" receives exactly 1 acquire call
 
-  @wip @SRD-334
   Scenario: Leave and return
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" resolves with the status "pending"

@@ -11,6 +11,7 @@ abstract final class DownloadsText {
   static const screenTitle = 'Downloads';
 
   // Section headings, in screen order.
+  static const pendingHeading = 'Waiting for confirmation';
   static const activeHeading = 'Active';
   static const waitingHeading = 'Waiting';
   static const attentionHeading = 'Needs attention';
@@ -18,6 +19,7 @@ abstract final class DownloadsText {
 
   /// The headings in screen order.
   static const sectionHeadings = [
+    pendingHeading,
     activeHeading,
     waitingHeading,
     attentionHeading,
@@ -55,6 +57,44 @@ abstract final class DownloadsText {
   // Fix actions of a needs-attention row.
   static const signIn = 'Sign in';
   static const remove = 'Remove';
+
+  // Pending acquisitions (task SRD-334): a spend whose answer is not known
+  // yet. Nothing here asks for a second spend.
+  static const checkAgain = 'Check again';
+  static const dismiss = 'Dismiss';
+  static const downloadNow = 'Download now';
+
+  /// What a pending row says, by status, for plugin [plugin].
+  static String pendingStatus(PendingStatus status, String plugin) {
+    final name = clip(plain(plugin));
+    return switch (status) {
+      PendingStatus.waiting => 'Waiting for $name to confirm',
+      PendingStatus.stillWaiting =>
+        '$name has not confirmed yet. Nothing will be spent again.',
+      PendingStatus.offline =>
+        'You are offline. Golpo will check again when you are back online.',
+      PendingStatus.signInRequired =>
+        'Sign in to $name to finish checking this title.',
+      PendingStatus.unreachable =>
+        'Could not reach $name. Golpo will try again.',
+      PendingStatus.notOwned =>
+        '$name says this title is not on your account. Check your credit '
+            'with $name. Nothing will be spent again.',
+      PendingStatus.pluginRemoved =>
+        '$name was removed, so this cannot be checked. Reinstall it to '
+            'check again, or dismiss.',
+      PendingStatus.adding => 'Confirmed. Adding to downloads.',
+      PendingStatus.downloadWillRetry =>
+        'You own this title. The download will retry.',
+      PendingStatus.rejected => DownloadStartStrings.rejected,
+    };
+  }
+
+  /// A check by hand that was made too soon after the last one.
+  static const checkedJustNow = 'Checked a moment ago. Try again shortly.';
+
+  /// "Dracula dismissed".
+  static String dismissed(String title) => '$title dismissed';
 
   /// "Sign in to continue Dracula".
   static String signInLabel(String title) => 'Sign in to continue $title';
