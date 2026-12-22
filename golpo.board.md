@@ -11732,12 +11732,12 @@ Acceptance:
 ### TXT-111 Add the optional `companionTexts` backup section, which add-library accepts as a forward-extensible optional section (links, manual match rows, correction points, whole-book flag, reading positions, no file bytes) to export and import with the `fileMissing` restore state
 status: doing
 agent: txt-111
-lease: 2026-12-22T01:27:56Z
+lease: 2026-12-22T02:06:34Z
 depends: TXT-108, LIB-111, LIB-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T00:42:56Z
+updated: 2026-12-22T01:21:34Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.11. Model tier: sonnet.
 
@@ -11748,6 +11748,7 @@ Acceptance:
 Log:
 - 2026-12-22T00:42:55Z txt-111: claimed
 - 2026-12-22T00:42:56Z txt-111: heartbeat
+- 2026-12-22T01:21:34Z txt-111: heartbeat
 
 ### TXT-112 Extend the library delete flow with the "Also delete its text" option, removing link, matches and position in the same transaction and keeping the file as unlinked by default
 status: done
@@ -11949,17 +11950,24 @@ Log:
 - 2026-12-21T19:53:12Z lead: moved to done
 
 ### TXT-201 Write `features/text-reader/*.feature` mirroring every text-reader spec scenario (tagged `@text-reader`, widget and domain layers) with failing step definitions and sample EPUB, MOBI and TXT fixtures, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: done
 depends: FND-208
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T01:20:09Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @text-reader scenario red, none undefined, and the traceability check passes
-- [ ] `make check` passes
+- [x] make bdd shows every @text-reader scenario red, none undefined, and the traceability check passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T01:20:08Z txt-201: checked acceptance item 1
+- 2026-12-22T01:20:08Z txt-201: checked acceptance item 2
+- 2026-12-22T01:20:08Z txt-201: 44 text-reader scenarios written, trace enforced
+- 2026-12-22T01:20:09Z txt-201: done
 
 ### TXT-202 Define the internal text model (blocks, inline spans, images, anchors, chapter list) and the per-chapter JSON cache with a converter version in `packages/golpo_core/lib/src/companion/model/`
 status: backlog
