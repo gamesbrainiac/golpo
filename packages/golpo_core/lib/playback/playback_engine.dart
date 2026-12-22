@@ -1414,7 +1414,9 @@ final class PlaybackEngine {
     _cancelStall(a);
     final position = _audioPosition(a);
     _saver.update(a.bookId, a.generation, position);
-    await a.watch.cancel();
+    // Not awaited: an async* source may finish cancelling only after its
+    // pending await (a database read), and leaving must not wait for it.
+    unawaited(a.watch.cancel());
     await _saver.end(a.bookId, a.generation, trigger);
   }
 
