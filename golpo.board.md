@@ -479,6 +479,8 @@ agents:
   srd-315: { model: opus, role: builder }
   txt-224: { model: opus, role: builder }
   txt-225: { model: sonnet, role: builder }
+  txt-122: { model: haiku, role: builder }
+  txt-301: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8995,12 +8997,12 @@ Log:
 ### SRD-315 Implement `DownloadBookSource` exposing complete staged files and a completeness stream, and the staging-to-library source switch at hand-off
 status: doing
 agent: srd-315
-lease: 2026-12-22T12:24:22Z
+lease: 2026-12-22T13:15:05Z
 depends: SRD-314, PLY-112
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T11:39:22Z
+updated: 2026-12-22T12:30:05Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.15. Model tier: opus.
 
@@ -9010,6 +9012,7 @@ Acceptance:
 
 Log:
 - 2026-12-22T11:39:22Z srd-315: claimed
+- 2026-12-22T12:30:05Z srd-315: heartbeat
 
 ### SRD-316 Implement the Android WorkManager and foreground-service transfer engine with the Android 13 permission flow, redirect allowlist enforcement and private-range DNS refusal in `app/android/` and `app/lib/platform/downloads/`
 status: backlog
@@ -14927,18 +14930,19 @@ Log:
 - 2026-12-22T08:23:30Z srd-336: done
 
 ### SRD-337 Wire the download pipeline into the app: construct the DownloadManager, launch at start-up, back DownloadsController and the download start wiring, map every code to a sentence
-status: doing
+status: done
 agent: srd-337
-lease: 2026-12-22T12:50:48Z
 depends: SRD-214,SRD-313,SRD-314,SRD-319,SRD-320,SRD-322
 group: add-search-and-downloads
-updated: 2026-12-22T12:05:48Z
+updated: 2026-12-22T12:32:02Z
 
 Log:
 - 2026-12-22T11:01:11Z lead: added by lead
 - 2026-12-22T11:02:20Z srd-337: claimed
 - 2026-12-22T11:55:08Z srd-337: heartbeat
 - 2026-12-22T12:05:48Z srd-337: heartbeat
+- 2026-12-22T12:32:02Z srd-337: Download pipeline wired: composition, manager-backed Downloads tab, acquisition enqueue, e2e wiring_test
+- 2026-12-22T12:32:02Z srd-337: done
 
 ### TXT-225 Add block alignment, indent and spacing to the text model and chapter cache, fed from the CSS subset; bump converter and cache versions
 status: backlog
