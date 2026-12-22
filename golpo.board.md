@@ -12677,12 +12677,12 @@ Log:
 ### TXT-214 Build reader chrome: chapter title, text contents sheet with current chapter highlight, single-entry fallback, and the appearance sheet
 status: doing
 agent: txt-214
-lease: 2026-12-22T19:23:17Z
+lease: 2026-12-22T19:46:18Z
 depends: TXT-213
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T18:38:17Z
+updated: 2026-12-22T19:01:18Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.14. Model tier: sonnet.
 
@@ -12694,6 +12694,7 @@ Log:
 - 2026-12-22T17:56:00Z txt-214: claimed
 - 2026-12-22T17:56:24Z txt-214: heartbeat
 - 2026-12-22T18:38:17Z txt-214: heartbeat
+- 2026-12-22T19:01:18Z txt-214: heartbeat
 
 ### TXT-215 Add the Cover / Text switch to the player header, the text slot in the cover area, per-book remembered tab, dismissal gestures bound to the header only
 status: backlog
@@ -12910,24 +12911,27 @@ Log:
 - 2026-12-22T16:41:48Z txt-303: done
 
 ### TXT-304 Implement pair scoring and the monotonic dynamic-programming alignment with gap penalty, order-only fallback, confidence and the uncertain flag
-status: doing
+status: done
 agent: txt-304
-lease: 2026-12-22T19:31:51Z
 depends: TXT-302, TXT-303
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-22T18:46:51Z
+updated: 2026-12-22T19:04:15Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/matching/align_test.dart passes for numbered, titled, order-only and collection cases
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/matching/align_test.dart passes for numbered, titled, order-only and collection cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T18:46:51Z txt-304: claimed
 - 2026-12-22T18:46:51Z txt-304: claimed
+- 2026-12-22T19:04:15Z txt-304: checked acceptance item 1
+- 2026-12-22T19:04:15Z txt-304: checked acceptance item 2
+- 2026-12-22T19:04:15Z txt-304: align.dart/score.dart: monotonic DP alignment, order-only, uncertain flag; fixtures + 4 scenarios green
+- 2026-12-22T19:04:15Z txt-304: done
 
 ### TXT-305 Add golden fixtures from real-world chapter lists (numbered, titled, Roman numeral, parts and chapters, story collections, credits) with determinism and 500 by 500 performance tests
 status: backlog
