@@ -12899,14 +12899,13 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-306 Implement the audio chapter source: chapter metadata, files as chapters when absent, single whole-book chapter otherwise
-status: doing
+status: done
 agent: txt-306
-lease: 2026-12-22T18:16:20Z
 depends: TXT-301, PLY-103
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-22T17:49:23Z
+updated: 2026-12-22T17:50:27Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.6. Model tier: sonnet.
 
@@ -12921,6 +12920,7 @@ Log:
 - 2026-12-22T17:31:20Z txt-306: heartbeat
 - 2026-12-22T17:49:23Z lead: checked acceptance item 1
 - 2026-12-22T17:49:23Z lead: checked acceptance item 2
+- 2026-12-22T17:50:27Z txt-306: done
 
 ### TXT-307 Implement match persistence and re-matching on text, chapter or metadata change that keeps manual rows where both chapters exist and reports dropped ones
 status: backlog
