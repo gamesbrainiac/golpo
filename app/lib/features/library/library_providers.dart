@@ -78,7 +78,12 @@ final Provider<LibraryFeatureRegistry> libraryFeatureRegistryProvider =
             database: () => ref.read(libraryDatabaseProvider).requireValue,
           ),
         )
-        ..register(pluginLibraryFeature());
+        ..register(pluginLibraryFeature())
+        ..register(
+          companionLibraryFeature(
+            database: () => ref.read(libraryDatabaseProvider).requireValue,
+          ),
+        );
     });
 
 /// Opens the library database file under a storage root.

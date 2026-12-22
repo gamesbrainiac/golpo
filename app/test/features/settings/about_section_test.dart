@@ -6,6 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/shell_harness.dart';
 
+/// Scrolls Settings down to the About section (it is below the sections
+/// above it, which the list builds lazily).
+Future<void> _showAbout(WidgetTester tester) => tester.scrollUntilVisible(
+  find.byKey(const ValueKey('licences-row')),
+  200,
+  scrollable: find.byType(Scrollable).first,
+);
+
 void main() {
   setUpAll(registerFontLicenses);
 
@@ -13,6 +21,7 @@ void main() {
     tester,
   ) async {
     await pumpGolpoApp(tester, location: AppRoutes.settings);
+    await _showAbout(tester);
 
     expect(find.text('1.2.3 (45)'), findsOneWidget);
   });
@@ -22,6 +31,7 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await pumpGolpoApp(tester, location: AppRoutes.settings);
+    await _showAbout(tester);
 
     expect(find.bySemanticsLabel('Version 1.2.3, build 45'), findsOneWidget);
     semantics.dispose();
@@ -33,6 +43,7 @@ void main() {
       location: AppRoutes.settings,
       appInfo: AppInfo.unknown,
     );
+    await _showAbout(tester);
 
     expect(find.text('Unknown'), findsOneWidget);
     expect(find.text('Unknown ()'), findsNothing);
@@ -52,6 +63,7 @@ void main() {
     'the licences row opens the licence page with the font licences',
     (tester) async {
       await pumpGolpoApp(tester, location: AppRoutes.settings);
+      await _showAbout(tester);
 
       await tester.ensureVisible(find.byKey(const ValueKey('licences-row')));
       await tester.pumpAndSettle();

@@ -693,6 +693,14 @@ void main() {
         location: AppRoutes.settings,
         overrides: [pluginHostPortProvider.overrideWithValue(host)],
       );
+      await tester.scrollUntilVisible(
+        find.byKey(pluginsRowKey),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // Clear of the navigation bar, which overlaps the list's end.
+      await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(pluginsRowKey));
       await tester.pumpAndSettle();
       expect(find.byKey(pluginListKey), findsOneWidget);
@@ -700,6 +708,11 @@ void main() {
 
       await tester.tap(find.byKey(pluginsBackKey));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(pluginsRowKey),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(pluginsRowKey), findsOneWidget);
     });
 
