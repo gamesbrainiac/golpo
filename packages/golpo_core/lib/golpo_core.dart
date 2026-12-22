@@ -120,6 +120,7 @@ export 'playback/store/library_book_source.dart';
 export 'playback/store/playback_backup_sections.dart';
 export 'playback/store/playback_library_feature.dart';
 export 'playback/store/progress_playback_store.dart';
+export 'src/companion/epub/epub.dart';
 export 'src/companion/ingest/ingest.dart';
 export 'src/companion/link/link.dart';
 export 'src/companion/model/model.dart';
