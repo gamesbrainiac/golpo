@@ -451,6 +451,13 @@ agents:
   srd-319: { model: sonnet, role: builder }
   txt-209: { model: sonnet, role: builder }
   plg-412: { model: opus, role: builder }
+  srd-214: { model: sonnet, role: builder }
+  txt-204: { model: opus, role: builder }
+  srd-313: { model: opus, role: builder }
+  srd-310: { model: opus, role: builder }
+  srd-336: { model: haiku, role: builder }
+  ref-711: { model: sonnet, role: builder }
+  srd-335: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8554,17 +8561,26 @@ Log:
 - 2026-12-22T02:26:08Z srd-213: done
 
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
-status: backlog
+status: doing
+agent: srd-214
+lease: 2026-12-22T07:23:53Z
 depends: SRD-208, SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-22T06:38:53Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/acquisition/enqueue_test.dart` passes against a fake manager
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T05:52:08Z srd-214: claimed
+- 2026-12-22T05:52:13Z srd-214: heartbeat
+- 2026-12-22T06:37:51Z srd-214: heartbeat
+- 2026-12-22T06:38:53Z srd-214: heartbeat
 
 ### SRD-215 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md`
 status: backlog
@@ -8817,17 +8833,24 @@ Log:
 - 2026-12-22T03:10:43Z srd-309: done
 
 ### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
-status: backlog
+status: doing
+agent: srd-310
+lease: 2026-12-22T07:21:25Z
 depends: SRD-306, PLG-404
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-22T06:36:25Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.10. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/refresh_test.dart` passes with a fake gateway
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T05:52:15Z srd-310: claimed
+- 2026-12-22T06:36:25Z srd-310: heartbeat
 
 ### SRD-311 Implement `NetworkPolicy` and `StoragePolicy`, global and per-plugin Wi-Fi settings, one-off cellular override, waiting reasons and re-scheduling on change events
 status: done
@@ -8875,17 +8898,25 @@ Log:
 - 2026-12-22T04:14:12Z srd-312: done
 
 ### SRD-313 Implement `DownloadReconciler` for restart, process death and reboot, including missing part files and natively finished files processed exactly once
-status: backlog
+status: doing
+agent: srd-313
+lease: 2026-12-22T07:25:37Z
 depends: SRD-308, SRD-312
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-22T06:40:37Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.13. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/reconcile_test.dart` passes kill-at-every-step cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T05:52:15Z srd-313: claimed
+- 2026-12-22T06:37:52Z srd-313: heartbeat
+- 2026-12-22T06:40:37Z srd-313: heartbeat
 
 ### SRD-314 Implement the `audiobook` hand-off handler: call `addCompletedDownload` with the `bookId` assigned at enqueue and an idempotency key (entry id), record source id and source URL, and handle failure and retry
 status: backlog
@@ -12164,17 +12195,24 @@ Log:
 - 2026-12-22T04:49:14Z txt-203: done
 
 ### TXT-204 Implement the XHTML to model converter for structure and inline spans, dropping scripts, frames, objects, forms, event attributes and remote URLs so the model cannot express them
-status: backlog
+status: doing
+agent: txt-204
+lease: 2026-12-22T07:15:03Z
 depends: TXT-203
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
+updated: 2026-12-22T06:30:03Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.4. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/xhtml_converter_test.dart test/companion/sanitization_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T05:52:10Z txt-204: claimed
+- 2026-12-22T06:30:03Z txt-204: heartbeat
 
 ### TXT-205 Implement image extraction for chapters: bounded decode (40 megapixels), downscaling, alternative text carry-over and omission of remote images
 status: backlog
@@ -14641,13 +14679,15 @@ Log:
 - 2026-12-22T01:19:56Z srd-117: done
 
 ### SRD-335 Validate the download descriptor before the gateway saves its content key; un-skip the contract-abuse test (tasks.md 3.35)
-status: backlog
+status: done
 depends: SRD-309,PLG-412
 group: add-search-and-downloads
-updated: 2026-12-22T05:50:03Z
+updated: 2026-12-22T06:56:27Z
 
 Log:
 - 2026-12-22T05:50:03Z lead: added by lead
+- 2026-12-22T06:56:27Z srd-335: getDownload runs checkDownloadDescriptor before the key write
+- 2026-12-22T06:56:27Z srd-335: done
 
 ### SRD-336 Apply owner decisions of 2026-12-22: exclude download network settings from backups, label the plugin book cover, AES-CTR note in plugin docs (tasks.md 3.36)
 status: backlog
