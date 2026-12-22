@@ -104,6 +104,7 @@ final class LinkedTextView {
 enum CardFailureKind {
   drm,
   unsupported,
+  mobiUnsupported,
   tooLarge,
   noSpace,
   unsafe,
@@ -126,6 +127,7 @@ final class CardFailure {
       TextRefusal.drmProtected => CardFailureKind.drm,
       TextRefusal.unknown => CardFailureKind.unsupported,
       TextRefusal.tooLarge => CardFailureKind.tooLarge,
+      TextRefusal.mobiUnsupported => CardFailureKind.mobiUnsupported,
       TextRefusal.unsafe || TextRefusal.archiveLimits => CardFailureKind.unsafe,
       TextRefusal.notReadableText => CardFailureKind.notText,
       _ => CardFailureKind.unreadable,
@@ -147,7 +149,9 @@ final class CardFailure {
   String get message => switch (kind) {
     CardFailureKind.drm =>
       'This book is protected by DRM and cannot be used in Golpo.',
-    CardFailureKind.unsupported => 'Golpo can link EPUB, MOBI and TXT files.',
+    CardFailureKind.unsupported => 'Golpo can link EPUB, MOBI and TXT files',
+    CardFailureKind.mobiUnsupported =>
+      'This MOBI file uses an unsupported format',
     CardFailureKind.tooLarge =>
       'This file is too large to link (limit 100 MB).',
     CardFailureKind.noSpace => _noSpace(),
