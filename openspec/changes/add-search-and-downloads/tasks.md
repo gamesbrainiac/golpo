@@ -37,7 +37,7 @@
 - [x] 2.13 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements (verify: `cd app && flutter test test/features/book_detail/a11y_test.dart` and goldens pass; model: sonnet; depends: 2.10, 2.11)
 - [x] 2.14 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling (verify: `cd packages/golpo_core && dart test test/acquisition/enqueue_test.dart` passes against a fake manager; model: sonnet; depends: 2.8, 3.4)
 - [ ] 2.15 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md` (verify: `make bdd` shows all @book-acquisition scenarios green and the docs link check passes; model: haiku; depends: 2.13, 2.14)
-- [ ] 2.16 Add Settings, Acquisition history listing records of removed plugins with accessible sentences (verify: `cd app && flutter test test/features/settings/acquisition_history_test.dart` passes including a removed plugin; model: haiku; depends: 2.2, 2.12)
+- [x] 2.16 Add Settings, Acquisition history listing records of removed plugins with accessible sentences (verify: `cd app && flutter test test/features/settings/acquisition_history_test.dart` passes including a removed plugin; model: haiku; depends: 2.2, 2.12)
 
 ## 3. Downloads
 
