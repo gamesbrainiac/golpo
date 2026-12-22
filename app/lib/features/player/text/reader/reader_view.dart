@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/player/text/reader/reader_blocks.dart';
 import 'package:golpo/features/player/text/reader/reader_layout.dart';
@@ -23,6 +24,17 @@ import 'package:material_ui/material_ui.dart';
 // above the viewport therefore never moves what is on screen, and a jump
 // (a link, a restored position, a font-size change) is made by choosing a new
 // landing block, so the target sits exactly at the top.
+
+/// Keys whose press scrolls the text (paging, arrows, Home, End, Space).
+final Set<LogicalKeyboardKey> _scrollKeys = {
+  LogicalKeyboardKey.pageUp,
+  LogicalKeyboardKey.pageDown,
+  LogicalKeyboardKey.arrowUp,
+  LogicalKeyboardKey.arrowDown,
+  LogicalKeyboardKey.home,
+  LogicalKeyboardKey.end,
+  LogicalKeyboardKey.space,
+};
 
 /// Key of the Back control shown after an internal link was followed.
 const readerBackKey = ValueKey('reader-back');
@@ -54,6 +66,12 @@ class ReaderController extends ChangeNotifier {
 
   /// The chapter at the top of the view, or null before the first layout.
   int? get currentChapter => _state?._currentChapter;
+
+  /// Whether the text is laid out and showing content (a jump can land).
+  bool get isReady {
+    final s = _state;
+    return s != null && s._ready && !s._empty && !s._bootFailed;
+  }
 
   /// Chapters whose blocks are in memory now (never more than two).
   Set<int> get residentChapters => {...?_state?._loaded.keys};
@@ -90,6 +108,8 @@ class ReaderView extends StatefulWidget {
     this.controller,
     this.onLocationChanged,
     this.onChapterChanged,
+    this.onUserScroll,
+    this.onUserNavigated,
     this.onHearingThis,
     this.onListenFromHere,
   });
@@ -109,6 +129,15 @@ class ReaderView extends StatefulWidget {
 
   /// The chapter at the top of the view changed.
   final ValueChanged<int>? onChapterChanged;
+
+  /// The user moved the text by hand (finger drag or fling, mouse wheel,
+  /// trackpad, keyboard paging, a scrollbar drag); with the chapter at the
+  /// top, if known. Never called for `jumpTo`, restoring on open, a relayout
+  /// after an appearance change or a chapter loading above the view.
+  final ValueChanged<int?>? onUserScroll;
+
+  /// The user followed an internal link into this chapter.
+  final ValueChanged<int>? onUserNavigated;
 
   /// "I'm hearing this" on a tapped paragraph, with the tapped place.
   final ValueChanged<TextLocation>? onHearingThis;
@@ -168,6 +197,17 @@ class _ReaderViewState extends State<ReaderView> {
   Timer? _reportTimer;
   TextLocation? _lastReported;
 
+  // Who moves the text. The scroll notifications of a finger drag carry
+  // drag details; a mouse wheel, a trackpad, the keyboard and a scrollbar do
+  // not, so those are told from the pointer and key events that cause them.
+  // A scroll the reader makes itself (`jumpTo`, restoring, relayout) has
+  // none of these. Limit: a pointer held down (or a key press within
+  // [readerUserInputWindow]) while the reader jumps itself counts as user.
+  int _pointersDown = 0;
+  bool _userInput = false;
+  bool _userReported = false;
+  Timer? _userInputTimer;
+
   int get _chapterCount => widget.source.manifest.chapters.length;
   int get _total => _starts.last;
 
@@ -208,6 +248,7 @@ class _ReaderViewState extends State<ReaderView> {
   @override
   void dispose() {
     _reportTimer?.cancel();
+    _userInputTimer?.cancel();
     widget.controller?._state = null;
     _generation++;
     _scroll.dispose();
@@ -310,7 +351,14 @@ class _ReaderViewState extends State<ReaderView> {
     if (_scroll.hasClients) {
       final position = _scroll.position;
       if (position is ScrollPositionWithSingleContext) position.goIdle();
-      position.correctPixels(0);
+      // jumpTo tells the viewport to lay out again; a silent correction is
+      // not enough when the landing block is the same one as before (a jump
+      // to the start of the chapter the view is already in).
+      if (position.pixels != 0) {
+        position.jumpTo(0);
+      } else {
+        position.correctPixels(0);
+      }
     }
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) => _afterLanding());
@@ -325,6 +373,7 @@ class _ReaderViewState extends State<ReaderView> {
     _intraChar = 0;
     _scheduleResidency();
     _scheduleReport();
+    widget.controller?._changed();
   }
 
   /// Re-lands at the block now at the top, before layout redoes the rows:
@@ -479,7 +528,43 @@ class _ReaderViewState extends State<ReaderView> {
 
   // --------------------------------------------------------------- scrolling
 
+  void _markUserInput() {
+    _userInput = true;
+    _userInputTimer?.cancel();
+    _userInputTimer = Timer(readerUserInputWindow, () => _userInput = false);
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyUpEvent && _scrollKeys.contains(event.logicalKey)) {
+      _markUserInput();
+    }
+    return KeyEventResult.ignored;
+  }
+
+  void _checkUser(ScrollNotification n) {
+    final moved =
+        (n is ScrollUpdateNotification && (n.scrollDelta ?? 0) != 0) ||
+        (n is ScrollStartNotification && n.dragDetails != null);
+    if (!moved || !_ready || _empty) return;
+    final byUser =
+        _pointersDown > 0 ||
+        _userInput ||
+        (n is ScrollUpdateNotification && n.dragDetails != null) ||
+        (n is ScrollStartNotification && n.dragDetails != null);
+    if (!byUser || _userReported) return;
+    _userReported = true;
+    try {
+      widget.onUserScroll?.call(_currentChapter);
+    } on Object {
+      // A failing listener never breaks scrolling.
+    }
+  }
+
   bool _onScroll(ScrollNotification n) {
+    _checkUser(n);
+    if (n is ScrollEndNotification && _pointersDown == 0) {
+      _userReported = false;
+    }
     if (n is ScrollUpdateNotification) {
       final d = n.scrollDelta ?? 0;
       if (d != 0) _direction = d > 0 ? 1 : -1;
@@ -691,6 +776,11 @@ class _ReaderViewState extends State<ReaderView> {
     if (here != null) _push(here);
     _land(c, chapter, block, 0);
     widget.controller?._changed();
+    try {
+      widget.onUserNavigated?.call(c);
+    } on Object {
+      // A failing listener never breaks a link.
+    }
   }
 
   Future<void> _goBack() async {
@@ -871,30 +961,49 @@ class _ReaderViewState extends State<ReaderView> {
       child: DefaultSelectionStyle(
         selectionColor: styles.selectionBackground,
         child: SelectionArea(
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: CustomScrollView(
-              key: _viewportKey,
-              controller: _scroll,
-              center: _centerKey,
-              scrollCacheExtent: const ScrollCacheExtent.pixels(250),
-              slivers: [
-                SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) => row(landing - 1 - i),
-                    childCount: landing,
-                    addAutomaticKeepAlives: false,
-                  ),
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: _onKey,
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) {
+                _pointersDown++;
+                _userReported = false;
+              },
+              onPointerUp: (_) =>
+                  _pointersDown = math.max(0, _pointersDown - 1),
+              onPointerCancel: (_) =>
+                  _pointersDown = math.max(0, _pointersDown - 1),
+              onPointerSignal: (_) => _markUserInput(),
+              onPointerPanZoomStart: (_) => _markUserInput(),
+              onPointerPanZoomUpdate: (_) => _markUserInput(),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: CustomScrollView(
+                  key: _viewportKey,
+                  controller: _scroll,
+                  center: _centerKey,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(250),
+                  slivers: [
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => row(landing - 1 - i),
+                        childCount: landing,
+                        addAutomaticKeepAlives: false,
+                      ),
+                    ),
+                    SliverList(
+                      key: _centerKey,
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => row(landing + i),
+                        childCount: _total - landing,
+                        addAutomaticKeepAlives: false,
+                      ),
+                    ),
+                  ],
                 ),
-                SliverList(
-                  key: _centerKey,
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) => row(landing + i),
-                    childCount: _total - landing,
-                    addAutomaticKeepAlives: false,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

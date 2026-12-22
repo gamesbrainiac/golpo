@@ -21,6 +21,6 @@ void main() {
         10,
         'Estimated position',
       );
-    }, tags: ['wip']);
+    });
   });
 }

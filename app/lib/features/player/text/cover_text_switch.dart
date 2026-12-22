@@ -156,6 +156,7 @@ class _SlotState extends ConsumerState<PlayerCoverTextSlot> {
               child: ReaderScreenBody(
                 key: ValueKey('player-reader-${widget.bookId}'),
                 bookId: widget.bookId,
+                textShown: widget.showText,
               ),
             ),
           );

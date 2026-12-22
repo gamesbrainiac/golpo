@@ -5,6 +5,11 @@ import '../../../playback/clock.dart';
 import '../model/text_model.dart';
 import '../model/text_position.dart';
 
+/// The settings key that says the reading position of [bookId] was saved
+/// while the reader was not following the audio (add-companion-texts task
+/// 3.11, no schema change). Present (`1`) means free; absent means following.
+String readingSavedFreeKey(String bookId) => 'companion.readingFree.$bookId';
+
 /// Reads and writes where the user stopped reading a book's text, in the
 /// `text_reading_positions` row of the book (add-companion-texts D7, task
 /// 2.11).
@@ -75,10 +80,43 @@ class ReadingPositionStore {
     return true;
   }
 
-  /// Removes the saved place of [bookId].
-  Future<void> clear(String bookId) => (_db.delete(
-    _db.textReadingPositions,
-  )..where((t) => t.bookId.equals(bookId))).go();
+  /// Removes the saved place of [bookId] and its saved-while-free mark.
+  Future<void> clear(String bookId) async {
+    await (_db.delete(
+      _db.textReadingPositions,
+    )..where((t) => t.bookId.equals(bookId))).go();
+    await (_db.delete(
+      _db.settings,
+    )..where((t) => t.key.equals(readingSavedFreeKey(bookId)))).go();
+  }
+
+  /// Whether the saved place of [bookId] was saved while the reader was not
+  /// following the audio.
+  Future<bool> savedWhileFree(String bookId) async {
+    final row =
+        await (_db.select(_db.settings)
+              ..where((t) => t.key.equals(readingSavedFreeKey(bookId))))
+            .getSingleOrNull();
+    return row?.value == '1';
+  }
+
+  /// Records whether the place saved now was saved while free.
+  Future<void> setSavedWhileFree(String bookId, {required bool free}) async {
+    if (!free) {
+      await (_db.delete(
+        _db.settings,
+      )..where((t) => t.key.equals(readingSavedFreeKey(bookId)))).go();
+      return;
+    }
+    await _db
+        .into(_db.settings)
+        .insertOnConflictUpdate(
+          SettingsCompanion.insert(
+            key: readingSavedFreeKey(bookId),
+            value: '1',
+          ),
+        );
+  }
 
   /// The place to open [textId] of [bookId] at: the saved one fitted to
   /// [manifest], or [TextLocation.start] when nothing is saved.

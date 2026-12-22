@@ -37,6 +37,8 @@ class ReaderHost extends StatefulWidget {
     this.controller,
     this.onLocationChanged,
     this.onChapterChanged,
+    this.onUserScroll,
+    this.onUserNavigated,
     this.onHearingThis,
     this.onListenFromHere,
     this.missingFileAction,
@@ -55,6 +57,8 @@ class ReaderHost extends StatefulWidget {
   final ReaderController? controller;
   final ValueChanged<TextLocation>? onLocationChanged;
   final ValueChanged<int>? onChapterChanged;
+  final ValueChanged<int?>? onUserScroll;
+  final ValueChanged<int>? onUserNavigated;
   final ValueChanged<TextLocation>? onHearingThis;
   final ValueChanged<TextLocation>? onListenFromHere;
 
@@ -192,6 +196,8 @@ class _ReaderHostState extends State<ReaderHost> {
         controller: widget.controller,
         onLocationChanged: widget.onLocationChanged,
         onChapterChanged: widget.onChapterChanged,
+        onUserScroll: widget.onUserScroll,
+        onUserNavigated: widget.onUserNavigated,
         onHearingThis: widget.onHearingThis,
         onListenFromHere: widget.onListenFromHere,
       );

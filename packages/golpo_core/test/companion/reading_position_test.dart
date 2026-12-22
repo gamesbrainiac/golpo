@@ -113,6 +113,23 @@ void main() {
       expect(await _store.read(b, tb.id), second);
     });
 
+    test(
+      'saved-while-free is a mark beside the position, gone with it',
+      () async {
+        final a = await _w.addBook('A');
+        final text = await _link(a);
+        expect(await _store.savedWhileFree(a), isFalse);
+        await _store.write(a, text.id, _here);
+        await _store.setSavedWhileFree(a, free: true);
+        expect(await _store.savedWhileFree(a), isTrue);
+        await _store.setSavedWhileFree(a, free: false);
+        expect(await _store.savedWhileFree(a), isFalse);
+        await _store.setSavedWhileFree(a, free: true);
+        await _store.clear(a);
+        expect(await _store.savedWhileFree(a), isFalse);
+      },
+    );
+
     test('restore gives the start when nothing is saved', () async {
       final book = await _w.addBook('Dracula');
       final text = await _link(book);
@@ -358,8 +375,10 @@ void main() {
     });
 
     test('delete file clears it', () async {
+      await _store.setSavedWhileFree(book, free: true);
       await _w.service.unlink(book, choice: UnlinkChoice.deleteFile);
       expect((await _w.bookData(book)).positions, 0);
+      expect(await _store.savedWhileFree(book), isFalse);
     });
 
     test('keep file then delete the file clears it', () async {

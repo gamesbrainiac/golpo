@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
@@ -7,9 +8,11 @@ import 'package:golpo/features/companion_text/companion_text_composition.dart'
     show logCompanionTextProblem;
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
 import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
+import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/player/text/reader/reader_host.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
@@ -50,9 +53,17 @@ const double _minTarget = 48;
 
 /// The reader of the text linked to [bookId].
 class ReaderScreenBody extends ConsumerWidget {
-  const ReaderScreenBody({super.key, required this.bookId});
+  const ReaderScreenBody({
+    super.key,
+    required this.bookId,
+    this.textShown = true,
+  });
 
   final String bookId;
+
+  /// Whether the Text tab is showing (false while the cover is: the reader
+  /// stays mounted offstage). Follow mode moves the reader only while shown.
+  final bool textShown;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ReaderErrorBoundary(
@@ -71,6 +82,7 @@ class ReaderScreenBody extends ConsumerWidget {
               key: ValueKey('reader-${link.textId}'),
               bookId: bookId,
               link: link,
+              textShown: textShown,
             ),
     );
   }
@@ -149,10 +161,16 @@ class _NoText extends StatelessWidget {
 }
 
 class _LinkedReader extends ConsumerStatefulWidget {
-  const _LinkedReader({super.key, required this.bookId, required this.link});
+  const _LinkedReader({
+    super.key,
+    required this.bookId,
+    required this.link,
+    required this.textShown,
+  });
 
   final String bookId;
   final ReaderLink link;
+  final bool textShown;
 
   @override
   ConsumerState<_LinkedReader> createState() => _LinkedReaderState();
@@ -167,6 +185,21 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   int? _spoken;
   Timer? _announce;
 
+  // Follow mode (task 3.11).
+  late final TextFollowController _follow;
+  ProviderSubscription<TextFollowController>? _keep;
+  StreamSubscription<FollowJump>? _commands;
+  StreamSubscription<TextFollowState>? _states;
+  TextFollowState _followState = TextFollowState.initial;
+  FollowJump? _pending;
+  bool _draining = false;
+  bool _followOpened = false;
+  bool _restored = false;
+  TextFollowLocation? _savedForFollow;
+  bool _savedFree = false;
+  bool? _lastFreeWritten;
+  ReaderPositions? _positions;
+
   /// Bumped to open the text again (after the missing file was fixed).
   int _attempt = 0;
 
@@ -174,11 +207,43 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final provider = textFollowControllerProvider(widget.bookId);
+    _follow = ref.read(provider);
+    _keep = ref.listenManual(provider, (_, _) {});
+    _followState = _follow.state;
+    _commands = _follow.commands.listen(_onJump);
+    _states = _follow.states.listen((state) {
+      _followState = state;
+      _rebuild();
+    });
+    _controller.addListener(_drain);
+  }
+
+  @override
+  void didUpdateWidget(_LinkedReader old) {
+    super.didUpdateWidget(old);
+    if (old.textShown != widget.textShown) _syncShown();
+  }
+
+  void _rebuild() {
+    if (!mounted) return;
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _controller.removeListener(_drain);
+    unawaited(_commands?.cancel());
+    unawaited(_states?.cancel());
+    _keep?.close();
     _announce?.cancel();
     // The reader reported its last place when it was deactivated.
     _safely(() => _session?.close());
@@ -222,19 +287,146 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       widget.link.textId,
       source,
     );
+    _positions = positions;
+    try {
+      _savedFree = await positions.savedWhileFree(widget.bookId);
+    } on Object catch (e) {
+      logCompanionTextProblem('The follow mark was not read', e);
+      _savedFree = false;
+    }
+    _lastFreeWritten = _savedFree;
     _safely(() => _session?.close());
     _session = positions.session(widget.bookId, widget.link.textId, at);
+    var start = at;
+    try {
+      _savedForFollow = TextFollowLocation(
+        chapterIndex: at.chapterIndex,
+        blockIndex: at.blockIndex,
+        charOffset: at.charOffset,
+      );
+      _restored = true;
+      _syncShown();
+      // A jump the tab opening asked for is where the reader opens, so the
+      // text does not open in one place and move at once.
+      final pending = _pending;
+      if (pending != null && pending.reason != FollowJumpReason.retarget) {
+        _pending = null;
+        start = pending.savedLocation == null
+            ? TextLocation(chapterIndex: pending.textChapter)
+            : at;
+        _follow.jumpSettled(pending.id);
+      }
+    } on Object catch (e) {
+      logCompanionTextProblem('Follow mode did not start', e);
+    }
     if (mounted) {
       setState(() {
-        _chapter = at.chapterIndex;
-        _spoken = at.chapterIndex;
+        _chapter = start.chapterIndex;
+        _spoken = start.chapterIndex;
       });
     }
-    return at;
+    return start;
+  }
+
+  /// Tells the follow machine the Text tab was shown or hidden.
+  void _syncShown() {
+    if (!_restored) return;
+    if (widget.textShown && !_followOpened) {
+      _followOpened = true;
+      final saved = _savedForFollow;
+      _savedForFollow = null;
+      _follow.textOpened(saved: saved, savedWhileFree: _savedFree);
+    } else if (!widget.textShown && _followOpened) {
+      _followOpened = false;
+      _pending = null;
+      _follow.textClosed();
+    }
+  }
+
+  void _onJump(FollowJump jump) {
+    _pending = jump;
+    unawaited(_drain());
+  }
+
+  /// Carries out the waiting follow move once the reader can take it (never
+  /// while it is loading, converting or has failed; it is tried again when
+  /// the reader reports it is ready).
+  Future<void> _drain() async {
+    if (_draining || !mounted) return;
+    _draining = true;
+    try {
+      while (mounted) {
+        final jump = _pending;
+        if (jump == null || !_controller.isReady) break;
+        _pending = null;
+        await _execute(jump);
+      }
+    } on Object catch (e) {
+      logCompanionTextProblem('A follow move failed', e);
+    } finally {
+      _draining = false;
+    }
+  }
+
+  Future<void> _execute(FollowJump jump) async {
+    final saved = jump.savedLocation;
+    final target = saved == null
+        ? TextLocation(chapterIndex: jump.textChapter)
+        : TextLocation(
+            chapterIndex: saved.chapterIndex,
+            blockIndex: saved.blockIndex,
+            charOffset: saved.charOffset,
+          );
+    try {
+      await _controller.jumpTo(target);
+    } on Object catch (e) {
+      logCompanionTextProblem('A follow move failed', e);
+    }
+    // The chrome says "Chapter N, title" once for a move it sees; a move the
+    // follow machine did not mark as announced is not said at all.
+    if (!jump.announce) {
+      _spoken = _controller.currentChapter ?? jump.textChapter;
+    }
+    if (mounted) _follow.jumpSettled(jump.id);
+  }
+
+  void _onUserScroll(int? chapter) {
+    try {
+      _pending = null;
+      _follow.readerScrolled(
+        chapter ?? _controller.currentChapter ?? _chapter ?? 0,
+        byUser: true,
+      );
+    } on Object catch (e) {
+      logCompanionTextProblem('Follow mode missed a scroll', e);
+    }
+  }
+
+  void _onUserNavigated(int chapter) {
+    try {
+      _pending = null;
+      _follow.userNavigated(chapter);
+    } on Object catch (e) {
+      logCompanionTextProblem('Follow mode missed a link', e);
+    }
+  }
+
+  void _onIndicator() {
+    try {
+      _follow.indicatorTapped();
+    } on Object catch (e) {
+      logCompanionTextProblem('The follow toggle failed', e);
+    }
   }
 
   void _onLocation(TextLocation location) {
     try {
+      final free = !_follow.state.following;
+      final positions = _positions;
+      if (positions != null && free != _lastFreeWritten) {
+        _lastFreeWritten = free;
+        _safely(() => positions.setSavedWhileFree(widget.bookId, free: free));
+      }
       _session?.update(location);
     } on Object catch (e) {
       logCompanionTextProblem('A position was not saved', e);
@@ -243,6 +435,11 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
 
   void _onChapter(int chapter) {
     if (!mounted || chapter == _chapter) return;
+    try {
+      _follow.readerScrolled(chapter, byUser: false);
+    } on Object catch (e) {
+      logCompanionTextProblem('Follow mode missed a chapter', e);
+    }
     setState(() => _chapter = chapter);
     // Said once, for the chapter a scroll comes to rest in, never for each
     // chapter a fling passes.
@@ -287,7 +484,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
         entries: entries,
         current: readerCurrentEntry(entries, _controller.location),
         chapterCount: source.manifest.chapters.length,
-        onPick: (target) => unawaited(_controller.jumpTo(target)),
+        onPick: (target) {
+          _onUserNavigated(target.chapterIndex);
+          unawaited(_controller.jumpTo(target));
+        },
       ),
     );
   }
@@ -355,13 +555,22 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     final fixLabel = card is CardFileMissing
         ? card.actionLabel
         : readerFixMissingFallback;
+    // The indicator waits for the first answer about the matches, so it does
+    // not flash "No matching text" while they are being worked out.
+    final matchesKnown = ref
+        .watch(followMatchesProvider(widget.bookId))
+        .hasValue;
+    final note = matchesKnown ? _followState.note : null;
     return Column(
       children: [
         _Chrome(
           title: _shownTitle,
+          indicator: matchesKnown ? _followState.indicator : null,
+          onIndicator: _onIndicator,
           onContents: _source == null ? null : _openContents,
           onAppearance: () => unawaited(showReaderAppearanceSheet(context)),
         ),
+        if (note != null) FollowNote(text: note),
         Expanded(
           child: ReaderHost(
             key: ValueKey('host-${widget.link.textId}-$_attempt'),
@@ -372,6 +581,8 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
             initialLocation: _restore,
             onLocationChanged: _onLocation,
             onChapterChanged: _onChapter,
+            onUserScroll: _onUserScroll,
+            onUserNavigated: _onUserNavigated,
             missingFileAction: fixLabel,
             onFixMissingFile: () => unawaited(_fixMissing()),
             onUnlink: () =>
@@ -388,60 +599,83 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
 class _Chrome extends StatelessWidget {
   const _Chrome({
     required this.title,
+    required this.indicator,
+    required this.onIndicator,
     required this.onContents,
     required this.onAppearance,
   });
 
   final String title;
+  final FollowIndicator? indicator;
+  final VoidCallback onIndicator;
   final VoidCallback? onContents;
   final VoidCallback onAppearance;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final shown = indicator;
     return Padding(
       padding: const EdgeInsetsDirectional.only(
         start: GolpoSpacing.screenPadding,
         end: GolpoSpacing.xs,
       ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _minTarget),
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  key: readerChapterTitleKey,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium,
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _titleRow(theme),
+          if (shown != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: GolpoSpacing.sm),
+              child: FollowIndicatorButton(
+                key: followIndicatorKey,
+                indicator: shown,
+                onTap: shown.enabled ? onIndicator : null,
               ),
             ),
-            IconButton(
-              key: readerContentsButtonKey,
-              tooltip: readerContentsLabel,
-              constraints: const BoxConstraints(
-                minWidth: _minTarget,
-                minHeight: _minTarget,
+        ],
+      ),
+    );
+  }
+
+  Widget _titleRow(ThemeData theme) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _minTarget),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                key: readerChapterTitleKey,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium,
               ),
-              onPressed: onContents,
-              icon: const Icon(Icons.format_list_bulleted),
             ),
-            IconButton(
-              key: readerAppearanceButtonKey,
-              tooltip: readerAppearanceLabel,
-              constraints: const BoxConstraints(
-                minWidth: _minTarget,
-                minHeight: _minTarget,
-              ),
-              onPressed: onAppearance,
-              icon: const Icon(Icons.text_fields),
+          ),
+          IconButton(
+            key: readerContentsButtonKey,
+            tooltip: readerContentsLabel,
+            constraints: const BoxConstraints(
+              minWidth: _minTarget,
+              minHeight: _minTarget,
             ),
-          ],
-        ),
+            onPressed: onContents,
+            icon: const Icon(Icons.format_list_bulleted),
+          ),
+          IconButton(
+            key: readerAppearanceButtonKey,
+            tooltip: readerAppearanceLabel,
+            constraints: const BoxConstraints(
+              minWidth: _minTarget,
+              minHeight: _minTarget,
+            ),
+            onPressed: onAppearance,
+            icon: const Icon(Icons.text_fields),
+          ),
+        ],
       ),
     );
   }
