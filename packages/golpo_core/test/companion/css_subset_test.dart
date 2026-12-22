@@ -512,14 +512,23 @@ void main() {
       expect(r.blocks.length, 1);
     });
 
-    test('alignment, indentation and margins are computed but the model has '
-        'no field for them: the blocks are the same', () {
+    test('alignment, indentation and margins reach the block layout; the '
+        'text is the same', () {
       final plain = _convert('<p>Text</p>');
       final styled = _styled(
         'p{text-align:center;text-indent:2em;margin-left:3em;margin-top:1em}',
         '<p>Text</p>',
       );
-      expect(styled.blocks, plain.blocks);
+      expect(styled.blocks.single.plainText, plain.blocks.single.plainText);
+      expect(
+        styled.blocks.single.layout,
+        BlockLayout(
+          alignment: BlockAlignment.center,
+          indentSteps: 2,
+          marginStartSteps: 3,
+          spacingBeforeSteps: 2,
+        ),
+      );
     });
 
     test('linked local style sheets, resolved against the document', () {

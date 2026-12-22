@@ -15,8 +15,8 @@
 ///   stage's, task 2.5);
 /// * `<mbp:pagebreak>` ends a unit and is a chapter boundary candidate;
 /// * `<font>`, `<u>`, `<big>`, `<small>` keep their text only; `<center>` is
-///   a container; `<p width|height>` indents are not part of the model and
-///   are dropped; everything else follows the shared allowlist.
+///   a container, and `<center>`, `align` and `<p width|height>` (first-line
+///   indent, space before) become block layout (task 2.25); everything else follows the shared allowlist.
 ///
 /// Chapters, in this order of preference (the first that gives any):
 /// 1. the NCX index (INDX records), every entry at every depth a boundary
@@ -61,7 +61,7 @@ import 'mobi_result.dart';
 
 /// The version of the MOBI converter (column `converted_version`, design
 /// D7): raise it when the output for the same book changes.
-const mobiConverterVersion = 2;
+const mobiConverterVersion = 3;
 
 /// Title of the chapter that holds what comes before the first contents
 /// entry (the same words the TXT converter uses).
@@ -1246,15 +1246,18 @@ final class _Relinker {
     ParagraphBlock(:final spans, :final anchorIds) => ParagraphBlock(
       this.spans(spans),
       anchorIds: anchorIds,
+      layout: b.layout,
     ),
     HeadingBlock(:final level, :final spans, :final anchorIds) => HeadingBlock(
       level,
       this.spans(spans),
       anchorIds: anchorIds,
+      layout: b.layout,
     ),
     BlockQuoteBlock(:final blocks, :final anchorIds) => BlockQuoteBlock(
       this.blocks(blocks),
       anchorIds: anchorIds,
+      layout: b.layout,
     ),
     ListBlock(:final ordered, :final items, :final start, :final anchorIds) =>
       ListBlock(
@@ -1262,6 +1265,7 @@ final class _Relinker {
         start: start,
         items: [for (final i in items) TextListItem(blocks(i.blocks))],
         anchorIds: anchorIds,
+        layout: b.layout,
       ),
     TableBlock(:final rows, :final anchorIds) => TableBlock([
       for (final r in rows)

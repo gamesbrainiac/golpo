@@ -121,6 +121,14 @@ void _expectOnlyAllowedUrls(List<TextBlock> blocks) {
     if (b is TextImageBlock) {
       expect(TextImageBlock.isSafePath(b.path), isTrue, reason: b.path);
     }
+    // Layout is enums and small steps, never a length or a string (2.25).
+    final l = b.layout;
+    for (final n in [l.indentSteps, l.marginStartSteps, l.marginEndSteps]) {
+      expect(n, inInclusiveRange(0, BlockLayout.maxIndentSteps));
+    }
+    for (final n in [l.spacingBeforeSteps, l.spacingAfterSteps]) {
+      expect(n, inInclusiveRange(0, BlockLayout.maxSpacingSteps));
+    }
   }
   final urlLike = RegExp(r'[A-Za-z][A-Za-z0-9+.\-]*:/|javascript:|data:|file:');
   final allowed = {

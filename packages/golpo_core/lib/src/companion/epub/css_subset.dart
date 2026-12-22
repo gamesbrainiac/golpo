@@ -82,6 +82,28 @@ final class CssStyle {
   /// a descendant may be visible again.
   final bool invisible;
 
+  /// This style with the layout fields replaced (the others are kept).
+  CssStyle copyWith({
+    CssAlign? align,
+    int? indentSteps,
+    int? marginLeftSteps,
+    int? marginRightSteps,
+    int? spaceBeforeSteps,
+    int? spaceAfterSteps,
+  }) => CssStyle(
+    italic: italic,
+    bold: bold,
+    align: align ?? this.align,
+    indentSteps: indentSteps ?? this.indentSteps,
+    marginLeftSteps: marginLeftSteps ?? this.marginLeftSteps,
+    marginRightSteps: marginRightSteps ?? this.marginRightSteps,
+    spaceBeforeSteps: spaceBeforeSteps ?? this.spaceBeforeSteps,
+    spaceAfterSteps: spaceAfterSteps ?? this.spaceAfterSteps,
+    vertical: vertical,
+    hidden: hidden,
+    invisible: invisible,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is CssStyle &&
@@ -197,6 +219,28 @@ double? _px(String v) {
   };
   if (px == null) return null;
   return px.clamp(-100000.0, 100000.0);
+}
+
+/// Steps of a legacy HTML length attribute (`<p width="2em">`): a bare
+/// number is pixels. Null when it is not a length; never negative.
+int? legacyIndentSteps(String raw) => _legacySteps(
+  raw,
+  CompanionTextLimits.cssIndentStepPixels,
+  CompanionTextLimits.maxCssIndentSteps,
+);
+
+/// Like [legacyIndentSteps], in vertical spacing steps.
+int? legacySpacingSteps(String raw) => _legacySteps(
+  raw,
+  CompanionTextLimits.cssSpacingStepPixels,
+  CompanionTextLimits.maxCssSpacingSteps,
+);
+
+int? _legacySteps(String raw, int stepPixels, int max) {
+  final v = raw.trim().toLowerCase();
+  if (v.length > 16) return null;
+  final px = _px(RegExp(r'^[+-]?[\d.]+$').hasMatch(v) ? '${v}px' : v);
+  return px == null ? null : _steps(px, stepPixels, max);
 }
 
 double? _marginLength(String v) => v == 'auto' ? 0 : _px(v);

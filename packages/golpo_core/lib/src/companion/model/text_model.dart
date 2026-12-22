@@ -8,6 +8,8 @@
 /// `text_reading_positions`, so nothing here needs a schema change.
 library;
 
+import '../ingest/limits.dart';
+
 /// Where a link or note reference points.
 sealed class TextLinkTarget {
   const TextLinkTarget();
@@ -182,22 +184,119 @@ final class NoteReferenceSpan extends TextSpanNode {
   String toString() => 'NoteReferenceSpan($target, $children)';
 }
 
+/// How a block's lines sit in the column (add-companion-texts task 2.25).
+/// `left` and `right` of a book's CSS map to [start] and [end] (the model
+/// does not know a direction).
+enum BlockAlignment {
+  start('s'),
+  end('e'),
+  center('c'),
+  justify('j');
+
+  const BlockAlignment(this.code);
+
+  /// The value of the `al` key in the cache.
+  final String code;
+}
+
+/// Layout a book asked for, in steps, never lengths: [indentSteps] of
+/// first-line indent (16 px each, up to [maxIndentSteps]), [marginStartSteps]
+/// and [marginEndSteps] of inset from the column edges (same step), and
+/// [spacingBeforeSteps] and [spacingAfterSteps] of vertical space (8 px each,
+/// up to [maxSpacingSteps]). The default is "reader default" everywhere
+/// ([alignment] null, every step 0). Out-of-range values are clamped at
+/// construction, so the model never holds one. The reader honours the steps
+/// as multiples of its own unit and clamps again to the screen.
+final class BlockLayout {
+  BlockLayout({
+    this.alignment,
+    int indentSteps = 0,
+    int marginStartSteps = 0,
+    int marginEndSteps = 0,
+    int spacingBeforeSteps = 0,
+    int spacingAfterSteps = 0,
+  }) : indentSteps = _clamp(indentSteps, maxIndentSteps),
+       marginStartSteps = _clamp(marginStartSteps, maxIndentSteps),
+       marginEndSteps = _clamp(marginEndSteps, maxIndentSteps),
+       spacingBeforeSteps = _clamp(spacingBeforeSteps, maxSpacingSteps),
+       spacingAfterSteps = _clamp(spacingAfterSteps, maxSpacingSteps);
+
+  const BlockLayout._none()
+    : alignment = null,
+      indentSteps = 0,
+      marginStartSteps = 0,
+      marginEndSteps = 0,
+      spacingBeforeSteps = 0,
+      spacingAfterSteps = 0;
+
+  /// Reader defaults.
+  static const BlockLayout none = BlockLayout._none();
+
+  static const int maxIndentSteps = CompanionTextLimits.maxCssIndentSteps;
+  static const int maxSpacingSteps = CompanionTextLimits.maxCssSpacingSteps;
+
+  static int _clamp(int v, int max) => v < 0 ? 0 : (v > max ? max : v);
+
+  /// Null means the reader's default alignment.
+  final BlockAlignment? alignment;
+  final int indentSteps;
+  final int marginStartSteps;
+  final int marginEndSteps;
+  final int spacingBeforeSteps;
+  final int spacingAfterSteps;
+
+  bool get isDefault => this == none;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BlockLayout &&
+      other.alignment == alignment &&
+      other.indentSteps == indentSteps &&
+      other.marginStartSteps == marginStartSteps &&
+      other.marginEndSteps == marginEndSteps &&
+      other.spacingBeforeSteps == spacingBeforeSteps &&
+      other.spacingAfterSteps == spacingAfterSteps;
+
+  @override
+  int get hashCode => Object.hash(
+    alignment,
+    indentSteps,
+    marginStartSteps,
+    marginEndSteps,
+    spacingBeforeSteps,
+    spacingAfterSteps,
+  );
+
+  @override
+  String toString() =>
+      'BlockLayout(${alignment?.name ?? 'default'}, indent $indentSteps, '
+      'margins $marginStartSteps/$marginEndSteps, '
+      'space $spacingBeforeSteps/$spacingAfterSteps)';
+}
+
 /// One block of a chapter. [anchorIds] are the anchors that resolve to this
 /// block: stable ids, unique within the chapter, that links, note references
 /// and the contents list point at.
 sealed class TextBlock {
-  const TextBlock({this.anchorIds = const []});
+  const TextBlock({this.anchorIds = const [], this.layout = BlockLayout.none});
 
   final List<String> anchorIds;
+
+  /// Alignment, indent and spacing the book asked for; defaults mean the
+  /// reader's own.
+  final BlockLayout layout;
 
   /// The characters a position's offset counts, in reading order. Child
   /// blocks, list items and table rows are joined with `\n`.
   String get plainText;
+
+  @override
+  String toString() => '$runtimeType(${plainText.length} chars, $layout)';
 }
 
 /// A paragraph of inline content.
 final class ParagraphBlock extends TextBlock {
-  const ParagraphBlock(this.spans, {super.anchorIds});
+  const ParagraphBlock(this.spans, {super.anchorIds, super.layout});
 
   final List<TextSpanNode> spans;
 
@@ -208,16 +307,17 @@ final class ParagraphBlock extends TextBlock {
   bool operator ==(Object other) =>
       other is ParagraphBlock &&
       _listEquals(other.spans, spans) &&
-      _listEquals(other.anchorIds, anchorIds);
+      _listEquals(other.anchorIds, anchorIds) &&
+      other.layout == layout;
 
   @override
   int get hashCode =>
-      Object.hash(Object.hashAll(spans), Object.hashAll(anchorIds));
+      Object.hash(Object.hashAll(spans), Object.hashAll(anchorIds), layout);
 }
 
 /// A heading of [level] 1 to 6.
 final class HeadingBlock extends TextBlock {
-  const HeadingBlock(this.level, this.spans, {super.anchorIds});
+  const HeadingBlock(this.level, this.spans, {super.anchorIds, super.layout});
 
   final int level;
   final List<TextSpanNode> spans;
@@ -230,16 +330,21 @@ final class HeadingBlock extends TextBlock {
       other is HeadingBlock &&
       other.level == level &&
       _listEquals(other.spans, spans) &&
-      _listEquals(other.anchorIds, anchorIds);
+      _listEquals(other.anchorIds, anchorIds) &&
+      other.layout == layout;
 
   @override
-  int get hashCode =>
-      Object.hash(level, Object.hashAll(spans), Object.hashAll(anchorIds));
+  int get hashCode => Object.hash(
+    level,
+    Object.hashAll(spans),
+    Object.hashAll(anchorIds),
+    layout,
+  );
 }
 
 /// A block quote holding blocks.
 final class BlockQuoteBlock extends TextBlock {
-  const BlockQuoteBlock(this.blocks, {super.anchorIds});
+  const BlockQuoteBlock(this.blocks, {super.anchorIds, super.layout});
 
   final List<TextBlock> blocks;
 
@@ -250,11 +355,12 @@ final class BlockQuoteBlock extends TextBlock {
   bool operator ==(Object other) =>
       other is BlockQuoteBlock &&
       _listEquals(other.blocks, blocks) &&
-      _listEquals(other.anchorIds, anchorIds);
+      _listEquals(other.anchorIds, anchorIds) &&
+      other.layout == layout;
 
   @override
   int get hashCode =>
-      Object.hash(Object.hashAll(blocks), Object.hashAll(anchorIds));
+      Object.hash(Object.hashAll(blocks), Object.hashAll(anchorIds), layout);
 }
 
 /// One item of a [ListBlock]; items hold blocks so lists can nest.
@@ -280,6 +386,7 @@ final class ListBlock extends TextBlock {
     required this.items,
     this.start = 1,
     super.anchorIds,
+    super.layout,
   });
 
   final bool ordered;
@@ -295,7 +402,8 @@ final class ListBlock extends TextBlock {
       other.ordered == ordered &&
       other.start == start &&
       _listEquals(other.items, items) &&
-      _listEquals(other.anchorIds, anchorIds);
+      _listEquals(other.anchorIds, anchorIds) &&
+      other.layout == layout;
 
   @override
   int get hashCode => Object.hash(
@@ -303,12 +411,13 @@ final class ListBlock extends TextBlock {
     start,
     Object.hashAll(items),
     Object.hashAll(anchorIds),
+    layout,
   );
 }
 
 /// Preformatted text: whitespace and line breaks kept, no inline styling.
 final class PreformattedBlock extends TextBlock {
-  const PreformattedBlock(this.text, {super.anchorIds});
+  const PreformattedBlock(this.text, {super.anchorIds, super.layout});
 
   final String text;
 
@@ -319,25 +428,28 @@ final class PreformattedBlock extends TextBlock {
   bool operator ==(Object other) =>
       other is PreformattedBlock &&
       other.text == text &&
-      _listEquals(other.anchorIds, anchorIds);
+      _listEquals(other.anchorIds, anchorIds) &&
+      other.layout == layout;
 
   @override
-  int get hashCode => Object.hash(text, Object.hashAll(anchorIds));
+  int get hashCode => Object.hash(text, Object.hashAll(anchorIds), layout);
 }
 
 /// A horizontal rule (a scene break).
 final class HorizontalRuleBlock extends TextBlock {
-  const HorizontalRuleBlock({super.anchorIds});
+  const HorizontalRuleBlock({super.anchorIds, super.layout});
 
   @override
   String get plainText => '';
 
   @override
   bool operator ==(Object other) =>
-      other is HorizontalRuleBlock && _listEquals(other.anchorIds, anchorIds);
+      other is HorizontalRuleBlock &&
+      _listEquals(other.anchorIds, anchorIds) &&
+      other.layout == layout;
 
   @override
-  int get hashCode => Object.hashAll(anchorIds);
+  int get hashCode => Object.hash(Object.hashAll(anchorIds), layout);
 }
 
 /// An image stored in the text's own folder. [path] is relative to the
@@ -350,6 +462,7 @@ final class TextImageBlock extends TextBlock {
     this.width,
     this.height,
     super.anchorIds,
+    super.layout,
   });
 
   final String path;
@@ -378,11 +491,18 @@ final class TextImageBlock extends TextBlock {
       other.altText == altText &&
       other.width == width &&
       other.height == height &&
-      _listEquals(other.anchorIds, anchorIds);
+      _listEquals(other.anchorIds, anchorIds) &&
+      other.layout == layout;
 
   @override
-  int get hashCode =>
-      Object.hash(path, altText, width, height, Object.hashAll(anchorIds));
+  int get hashCode => Object.hash(
+    path,
+    altText,
+    width,
+    height,
+    Object.hashAll(anchorIds),
+    layout,
+  );
 }
 
 /// One cell of a table, kept simple: inline content only.
@@ -404,7 +524,7 @@ final class TextTableCell {
 
 /// A table as rows of cells; spans across rows or columns are dropped.
 final class TableBlock extends TextBlock {
-  const TableBlock(this.rows, {super.anchorIds});
+  const TableBlock(this.rows, {super.anchorIds, super.layout});
 
   final List<List<TextTableCell>> rows;
 
@@ -416,7 +536,8 @@ final class TableBlock extends TextBlock {
   bool operator ==(Object other) {
     if (other is! TableBlock ||
         other.rows.length != rows.length ||
-        !_listEquals(other.anchorIds, anchorIds)) {
+        !_listEquals(other.anchorIds, anchorIds) ||
+        other.layout != layout) {
       return false;
     }
     for (var i = 0; i < rows.length; i++) {
@@ -429,6 +550,7 @@ final class TableBlock extends TextBlock {
   int get hashCode => Object.hash(
     Object.hashAll(anchorIds),
     Object.hashAll(rows.map(Object.hashAll)),
+    layout,
   );
 }
 
