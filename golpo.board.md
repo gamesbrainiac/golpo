@@ -9334,25 +9334,28 @@ Log:
 - 2026-12-22T11:01:40Z srd-333: done
 
 ### SRD-334 Show pending acquisitions as "Waiting for confirmation" entries in the Downloads tab and hand them to the download manager once verified
-status: doing
+status: done
 agent: srd-334
-lease: 2026-12-22T17:22:23Z
 depends: SRD-207, SRD-319
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T16:37:23Z
+updated: 2026-12-22T17:00:54Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.34. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/pending_acquisition_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/pending_acquisition_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T15:49:59Z srd-334: claimed
 - 2026-12-22T15:50:02Z srd-334: heartbeat
 - 2026-12-22T16:37:23Z srd-334: heartbeat
+- 2026-12-22T17:00:53Z srd-334: checked acceptance item 1
+- 2026-12-22T17:00:54Z srd-334: checked acceptance item 2
+- 2026-12-22T17:00:54Z srd-334: pending acquisitions in Downloads tab, verified hand-off once
+- 2026-12-22T17:00:54Z srd-334: done
 
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
