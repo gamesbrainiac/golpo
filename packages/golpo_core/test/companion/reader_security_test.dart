@@ -9,6 +9,7 @@
 library;
 
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart'
@@ -254,9 +255,9 @@ void main() {
 
   group('the code the ingest isolate runs', () {
     final closure = _importClosure([
-      'lib/src/companion/ingest/io/isolate_text_ingest_worker.dart',
-      'lib/src/companion/ingest/text_converter_registry.dart',
-      'lib/src/companion/ingest/ingest_prepare.dart',
+      'src/companion/ingest/io/isolate_text_ingest_worker.dart',
+      'src/companion/ingest/text_converter_registry.dart',
+      'src/companion/ingest/ingest_prepare.dart',
     ]);
 
     test('reaches only pure parsing packages', () {
@@ -309,14 +310,17 @@ void main() {
   });
 }
 
-/// Files of `golpo_core` reachable from [roots] by relative imports,
+/// Files of `golpo_core` reachable from [roots] (paths below its `lib`) by relative imports,
 /// exports and parts, and the packages and `dart:` libraries they name.
 ({Set<String> files, Set<String> packages, Set<String> dartLibraries})
 _importClosure(List<String> roots) {
   final files = <String>{};
   final packages = <String>{};
   final dartLibraries = <String>{};
-  final todo = [for (final r in roots) File(r).absolute.path];
+  // The package's lib folder, wherever the tests run from.
+  final lib = Isolate.resolvePackageUriSync(Uri.parse('package:golpo_core/'))!
+      .toFilePath();
+  final todo = [for (final r in roots) '$lib$r'];
   final directive = RegExp(
     r'''^\s*(?:import|export|part)\s+['"]([^'"]+)['"]''',
     multiLine: true,
@@ -330,11 +334,7 @@ _importClosure(List<String> roots) {
       if (uri.startsWith('dart:')) {
         dartLibraries.add(uri);
       } else if (uri.startsWith('package:golpo_core/')) {
-        todo.add(
-          File('lib/${uri.substring('package:golpo_core/'.length)}')
-              .absolute
-              .path,
-        );
+        todo.add('$lib${uri.substring('package:golpo_core/'.length)}');
       } else if (uri.startsWith('package:')) {
         packages.add(uri.substring(8, uri.indexOf('/')));
       } else {
