@@ -39,7 +39,7 @@ final class DownloadPlaybackRig {
     service = FakeImportService(mem);
     final finisher = StubFileFinisher()
       ..onVerify = (entry, file) {
-        mem.addFile(paths.stagedFile(entry.id, file.ordinal), [1, 2, 3]);
+        mem.addFile(paths.stagedFile(entry.id, file.ordinal, 'mp3'), [1, 2, 3]);
         return const FileStepPassed();
       };
     downloads = DownloadManagerRig(
@@ -192,7 +192,7 @@ final class DownloadPlaybackRig {
 
   /// The staged path of file [ordinal] of [title].
   String staged(String title, int ordinal) =>
-      paths.stagedFile(downloads.idOf(title), ordinal);
+      paths.stagedFile(downloads.idOf(title), ordinal, 'mp3');
 
   /// Waits for the manager, the change feed and the engine.
   Future<void> settle() async {

@@ -30,6 +30,8 @@
 /// * `verifying` / `decrypting`: back to `downloaded` (the step is redone
 ///   from its input; the finisher accepts a staged output that is already
 ///   in place).
+/// * a file staged under the old name `staged/<n>` is renamed to its
+///   `staged/<n>.<ext>` name first (SRD-340);
 /// * `downloaded` with neither a part file nor a staged file: the data is
 ///   gone, the file starts from zero (`FileEvent.lost`). With its staged
 ///   file in place, a part file next to it is a leftover and is deleted, so
@@ -177,6 +179,26 @@ final class DownloadReconciler {
       }
     }
 
+    // Every unfinished entry, also one that needs attention (its retry hands
+    // the staged files over without a reconcile in between).
+    for (final entry in await _store.queue(
+      states: {
+        DownloadEntryState.queued,
+        DownloadEntryState.waiting,
+        DownloadEntryState.active,
+        DownloadEntryState.paused,
+        DownloadEntryState.needsAttention,
+      },
+    )) {
+      if (isBusy?.call(entry.id) ?? false) continue;
+      for (final file in await _store.files(entry.id)) {
+        final staged = _paths.stagedFileOf(entry, file);
+        if (staged != null) {
+          await _adoptLegacyStaged(entry.id, file.ordinal, staged);
+        }
+      }
+    }
+
     final entries = await _store.queue(
       states: {
         DownloadEntryState.queued,
@@ -195,7 +217,7 @@ final class DownloadReconciler {
       for (final file in files) {
         final id = '${entry.id}/${file.ordinal}';
         final part = _paths.partFile(entry.id, file.ordinal);
-        final staged = _paths.stagedFile(entry.id, file.ordinal);
+        final staged = _paths.stagedFileOf(entry, file);
         final partLength = await _length(part);
         var state = file.state;
         var attempts = file.attempts;
@@ -248,7 +270,7 @@ final class DownloadReconciler {
               resumed.add(id);
             }
           case DownloadFileState.downloaded:
-            final hasStaged = await _exists(staged);
+            final hasStaged = staged != null && await _exists(staged);
             if (partLength == null && !hasStaged) {
               patches.add(_lostPatch(file, state));
               restarted.add(id);
@@ -265,7 +287,7 @@ final class DownloadReconciler {
               redone.add(id);
             }
           case DownloadFileState.complete:
-            final hasStaged = await _exists(staged);
+            final hasStaged = staged != null && await _exists(staged);
             if (!allComplete && !hasStaged) {
               if (partLength != null) await _remover.deleteFile(part);
               patches.add(_lostPatch(file, state));
@@ -341,6 +363,24 @@ final class DownloadReconciler {
   Future<int?> _length(String path) async {
     final info = await _fs.stat(path);
     return info != null && info.isFile ? info.sizeBytes : null;
+  }
+
+  /// A file staged by an app version that named staged files by ordinal only
+  /// (`staged/<n>`): renamed to [staged] (same folder, so atomic) unless the
+  /// named file is already there. A rename that fails leaves the file, which
+  /// then counts as not staged and is downloaded again.
+  Future<void> _adoptLegacyStaged(
+    String entryId,
+    int ordinal,
+    String staged,
+  ) async {
+    try {
+      final legacy = _paths.legacyStagedFile(entryId, ordinal);
+      if (await _exists(staged) || !await _exists(legacy)) return;
+      await _fs.rename(legacy, staged);
+    } on Object {
+      // Not adopted; see above.
+    }
   }
 
   Future<bool> _exists(String path) async =>

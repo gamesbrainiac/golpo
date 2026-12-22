@@ -64,7 +64,7 @@ final class HandoffWorld {
     await rig.enqueue(_title, files: files, pluginId: pluginId);
     final e = await entry();
     for (var i = 0; i < files; i++) {
-      mem.addFile(_paths.stagedFile(e.id, i), [i, i, i]);
+      mem.addFile(_paths.stagedFile(e.id, i, 'mp3'), [i, i, i]);
     }
   }
 }
@@ -130,7 +130,7 @@ Future<void> expectCalledOnceWithSource(ScenarioContext ctx) async {
   expect(w.service.calls, hasLength(1));
   final call = w.service.calls.single;
   expect(call.files, [
-    for (var i = 0; i < w.files; i++) _paths.stagedFile(e.id, i),
+    for (var i = 0; i < w.files; i++) _paths.stagedFile(e.id, i, 'mp3'),
   ]);
   expect(call.bookId, e.bookId);
   expect(call.sourceId, e.pluginId);

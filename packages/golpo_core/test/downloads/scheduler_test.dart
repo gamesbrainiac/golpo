@@ -238,8 +238,8 @@ void main() {
       final handoff = rig.audiobooks.requests.single;
       expect(handoff.entry.bookId, b.entry.bookId);
       expect(handoff.files.map((f) => f.path), [
-        '/downloads/${b.entry.id}/staged/0',
-        '/downloads/${b.entry.id}/staged/1',
+        '/downloads/${b.entry.id}/staged/0.mp3',
+        '/downloads/${b.entry.id}/staged/1.mp3',
       ]);
       await rig.finishTitle('A');
       expect(rig.startOrder, ['A', 'B', 'C', 'D']);

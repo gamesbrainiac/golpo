@@ -4,7 +4,7 @@
 ///
 /// [DownloadBookSource] serves an `audiobook` entry that is not finished
 /// from its staging directory: every file of the entry in descriptor order,
-/// at `DownloadPaths.stagedFile`, and as available only the files in state
+/// at `DownloadPaths.stagedFileOf`, and as available only the files in state
 /// `complete` (verified, decrypted when encrypted, and moved into staging;
 /// never a `.part` file or an undecrypted one). Anything else (a book the
 /// library holds, an unknown id, folder order) goes to the [library] source
@@ -256,7 +256,11 @@ final class DownloadBookSource implements BookSource {
         for (final f in files)
           PlayableFile(
             index: f.ordinal,
-            location: _paths.stagedFile(entry.id, f.ordinal),
+            // A file of an unknown type never completes (the finisher
+            // refuses it), so the ordinal-only path is never read.
+            location:
+                _paths.stagedFileOf(entry, f) ??
+                _paths.legacyStagedFile(entry.id, f.ordinal),
             duration: meta.durations[f.ordinal] ?? Duration.zero,
             name: meta.names[f.ordinal],
           ),
@@ -288,8 +292,8 @@ final class DownloadBookSource implements BookSource {
     final missing = <int>[];
     for (final f in record.files) {
       if (f.state != DownloadFileState.complete) continue;
-      final path = _paths.stagedFile(record.entry.id, f.ordinal);
-      if (!await _staged(path)) missing.add(f.ordinal);
+      final path = _paths.stagedFileOf(record.entry, f);
+      if (path == null || !await _staged(path)) missing.add(f.ordinal);
     }
     if (missing.isNotEmpty) {
       missing.sort();

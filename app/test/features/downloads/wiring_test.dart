@@ -64,6 +64,9 @@ void main() {
 
     final done = await rig.entryIn('Dracula', DownloadEntryState.finished);
     expect(done.bytesDone, wiringAudio.length);
+    // No link was ever made, and the library moved the staged file.
+    expect(rig.linksUnderRoot(), isEmpty);
+    expect(rig.stagedFilesLeft(), isEmpty);
 
     final book = await bookFrom('dracula');
     expect(book.id, done.entry.bookId, reason: 'the book id from enqueue');

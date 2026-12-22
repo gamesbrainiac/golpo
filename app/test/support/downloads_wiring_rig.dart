@@ -322,6 +322,21 @@ final class WiringRig {
     return items.firstWhere((i) => i.entry.title == title);
   }
 
+  /// Symbolic links anywhere under the storage root (there must be none).
+  List<String> linksUnderRoot() => [
+    for (final e in dir.listSync(recursive: true, followLinks: false))
+      if (e is Link) e.path,
+  ];
+
+  /// Staged download files that still exist.
+  List<String> stagedFilesLeft() => [
+    for (final e in dir.listSync(recursive: true, followLinks: false))
+      if (e is File &&
+          e.path.contains('/Downloads/') &&
+          e.path.contains('/staged/'))
+        e.path,
+  ];
+
   /// Library books, from the app's repository provider.
   Future<List<LibraryBook>> libraryBooks() async =>
       allLibraryBooks(await container.read(libraryRepositoryProvider.future));

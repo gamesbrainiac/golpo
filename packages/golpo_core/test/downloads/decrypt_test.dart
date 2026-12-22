@@ -320,8 +320,8 @@ void main() {
       );
       entry = (await rig.store.find(rig.idOf('Enc')))!.entry;
       part = paths.partFile(entry.id, 0);
-      staged = paths.stagedFile(entry.id, 0);
-      temp = paths.decryptTempFile(entry.id, 0);
+      staged = paths.stagedFile(entry.id, 0, 'mp3');
+      temp = paths.decryptTempFile(paths.stagedFile(entry.id, 0, 'mp3'));
       await Directory(File(part).parent.path).create(recursive: true);
     }
 
@@ -527,9 +527,11 @@ void main() {
         recognisableCtrIv,
       );
       final id = await enqueue(ContentKeyScheme.aes256Ctr, served);
+      List<int>? handedBytes;
+      rig.audiobooks.onHandOff = (r) =>
+          handedBytes = File(r.files.single.path).readAsBytesSync();
       await transfer(id, served);
-      final handed = rig.audiobooks.requests.single.files.single;
-      expect(File(handed.path).readAsBytesSync(), fixturePlaintext);
+      expect(handedBytes, fixturePlaintext);
       expect(
         (await rig.store.find(id))!.entry.state,
         DownloadEntryState.finished,
@@ -551,18 +553,21 @@ void main() {
       expect(record.entry.state, DownloadEntryState.needsAttention);
       expect(record.entry.stateReason, 'decrypt-failed');
       expect(record.files.single.state, DownloadFileState.failed);
-      expect(File(paths.stagedFile(id, 0)).existsSync(), isFalse);
-      expect(File(paths.decryptTempFile(id, 0)).existsSync(), isFalse);
+      expect(File(paths.stagedFile(id, 0, 'mp3')).existsSync(), isFalse);
+      expect(
+        File(paths.decryptTempFile(paths.stagedFile(id, 0, 'mp3')))
+            .existsSync(),
+        isFalse,
+      );
       expect(vault.holdsKeysOf(id), isTrue);
       // Retry downloads again; the good bytes then decrypt.
       expect(await rig.manager.retry(id), isA<ControlDone>());
       await rig.settle();
+      List<int>? handedBytes;
+      rig.audiobooks.onHandOff = (r) =>
+          handedBytes = File(r.files.single.path).readAsBytesSync();
       await transfer(id, good);
-      expect(
-        File(rig.audiobooks.requests.single.files.single.path)
-            .readAsBytesSync(),
-        fixturePlaintext,
-      );
+      expect(handedBytes, fixturePlaintext);
       expect(vault.isEmpty, isTrue);
     });
 

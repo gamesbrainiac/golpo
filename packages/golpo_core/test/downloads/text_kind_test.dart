@@ -455,7 +455,7 @@ void main() {
         files: [
           HandoffFile(
             ordinal: 0,
-            path: w.paths.stagedFile(entry.id, 0),
+            path: w.paths.stagedFile(entry.id, 0, 'epub'),
             mimeType: 'application/epub+zip',
           ),
         ],
@@ -481,7 +481,7 @@ void main() {
         files: [
           HandoffFile(
             ordinal: 0,
-            path: w.paths.stagedFile(entry.id, 0),
+            path: w.paths.stagedFile(entry.id, 0, 'epub'),
             mimeType: 'application/epub+zip',
           ),
         ],

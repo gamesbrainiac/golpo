@@ -132,7 +132,10 @@ void main() {
       );
       expect(result, isA<FileStepPassed>());
       expect(File(paths.partFile(entry.id, 0)).existsSync(), isFalse);
-      expect(File(paths.stagedFile(entry.id, 0)).readAsBytesSync(), body);
+      expect(
+        File(paths.stagedFile(entry.id, 0, 'mp3')).readAsBytesSync(),
+        body,
+      );
     });
 
     for (final (name, bytes) in [
@@ -162,7 +165,10 @@ void main() {
           ),
         );
         expect(File(paths.partFile(entry.id, 0)).existsSync(), isFalse);
-        expect(File(paths.stagedFile(entry.id, 0)).existsSync(), isFalse);
+        expect(
+          File(paths.stagedFile(entry.id, 0, 'mp3')).existsSync(),
+          isFalse,
+        );
       });
     }
 

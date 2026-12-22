@@ -581,6 +581,10 @@ final class _DecryptScenario {
   final FakeDownloadKeyVault vault;
   final _CountingDecryptor decryptor;
 
+  /// The bytes of the first handed-over file, read while it still exists
+  /// (the manager removes the entry's folder once it is finished).
+  List<int>? handedBytes;
+
   /// The bytes each transfer id serves.
   final Map<String, List<int>> served = {};
 
@@ -688,6 +692,8 @@ Future<_DecryptScenario> _decryptRig(ScenarioContext ctx) async {
     await dir.delete(recursive: true);
   });
   final s = _DecryptScenario(rig, paths, vault, decryptor);
+  rig.audiobooks.onHandOff = (r) =>
+      s.handedBytes = File(r.files.first.path).readAsBytesSync();
   ctx[downloadsRigKey] = rig;
   ctx[_decryptKey] = s;
   return s;
@@ -1403,7 +1409,7 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(files.first.state, DownloadFileState.complete);
       expect(files.first.errorCode, isNull);
       expect(
-        File(v.paths.stagedFile(v.rig.idOf(_title), 0)).existsSync(),
+        File(v.paths.stagedFile(v.rig.idOf(_title), 0, 'mp3')).existsSync(),
         isTrue,
       );
     })
@@ -1450,7 +1456,11 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(s.decryptor.calls, 0);
       expect(s.vault.reads, isEmpty);
       final id = s.rig.idOf('Plain');
-      expect(File(s.paths.decryptTempFile(id, 0)).existsSync(), isFalse);
+      expect(
+        File(s.paths.decryptTempFile(s.paths.stagedFile(id, 0, 'mp3')))
+            .existsSync(),
+        isFalse,
+      );
     })
     ..define('no file under the library storage root is removed', (ctx, args) {
       final world = _world(ctx);
@@ -1862,7 +1872,7 @@ void registerDownloadsSteps(StepRegistry registry) {
       final v = _verify(ctx);
       final id = v.rig.idOf(_title);
       expect(File(v.paths.partFile(id, 0)).existsSync(), isFalse);
-      expect(File(v.paths.stagedFile(id, 0)).existsSync(), isFalse);
+      expect(File(v.paths.stagedFile(id, 0, 'mp3')).existsSync(), isFalse);
     })
     ..define('the file is discarded', (ctx, args) async {
       final s = _range(ctx);
@@ -1897,7 +1907,7 @@ void registerDownloadsSteps(StepRegistry registry) {
         final paths = DownloadPaths('/downloads');
         expect(rig.engine.started.single.partFile, paths.partFile(id, 0));
         final staged = rig.audiobooks.requests.single.files.single.path;
-        expect(staged, paths.stagedFile(id, 0));
+        expect(staged, paths.stagedFile(id, 0, 'mp3'));
         for (final path in [rig.engine.started.single.partFile, staged]) {
           expect(path, startsWith('/downloads/$id/'));
           expect(path.split('/'), isNot(contains('..')));
@@ -1983,8 +1993,7 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the library receives plain audio that matches the fixture plaintext',
       (ctx, args) {
         final s = _decrypt(ctx);
-        final handed = s.rig.audiobooks.requests.single.files.single;
-        expect(File(handed.path).readAsBytesSync(), fixturePlaintext);
+        expect(s.handedBytes, fixturePlaintext);
         expect(s.decryptor.calls, 1);
       },
     )
@@ -2066,8 +2075,12 @@ void registerDownloadsSteps(StepRegistry registry) {
       final s = _decrypt(ctx);
       final id = s.rig.idOf('Tampered');
       expect(s.decryptor.calls, 1);
-      expect(File(s.paths.stagedFile(id, 0)).existsSync(), isFalse);
-      expect(File(s.paths.decryptTempFile(id, 0)).existsSync(), isFalse);
+      expect(File(s.paths.stagedFile(id, 0, 'mp3')).existsSync(), isFalse);
+      expect(
+        File(s.paths.decryptTempFile(s.paths.stagedFile(id, 0, 'mp3')))
+            .existsSync(),
+        isFalse,
+      );
       expect(s.rig.audiobooks.requests, isEmpty);
     })
     ..define('the part file is deleted', (ctx, args) {
@@ -2334,8 +2347,8 @@ void registerDownloadsSteps(StepRegistry registry) {
     ..define('the verified file is moved into place', (ctx, args) {
       final s = _decrypt(ctx);
       final id = s.rig.idOf('Plain');
-      final staged = s.paths.stagedFile(id, 0);
-      expect(File(staged).readAsBytesSync(), fixturePlaintext);
+      final staged = s.paths.stagedFile(id, 0, 'mp3');
+      expect(s.handedBytes, fixturePlaintext);
       expect(File(s.paths.partFile(id, 0)).existsSync(), isFalse);
       expect(s.rig.audiobooks.requests.single.files.single.path, staged);
     })

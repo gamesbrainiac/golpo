@@ -66,9 +66,14 @@ final class RecordingHandoffHandler implements HandoffHandler {
   final List<HandoffRequest> requests = [];
   Object? error;
 
+  /// Runs while the staged files still exist (the manager deletes the
+  /// entry's folder once the entry is finished).
+  FutureOr<void> Function(HandoffRequest request)? onHandOff;
+
   @override
   Future<void> handOff(HandoffRequest request) async {
     requests.add(request);
+    await onHandOff?.call(request);
     final e = error;
     if (e != null) throw e;
   }
