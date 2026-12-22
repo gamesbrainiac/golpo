@@ -481,6 +481,10 @@ agents:
   txt-225: { model: sonnet, role: builder }
   txt-122: { model: haiku, role: builder }
   txt-301: { model: sonnet, role: builder }
+  srd-338: { model: sonnet, role: builder }
+  srd-339: { model: sonnet, role: builder }
+  txt-210: { model: sonnet, role: builder }
+  srd-340: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12495,17 +12499,23 @@ Log:
 - 2026-12-22T04:54:23Z txt-209: done
 
 ### TXT-210 Register the EPUB, MOBI and TXT converters behind `TextConverter`, build the chapter cache at link time with progress, and rebuild it on missing or corrupt cache
-status: backlog
+status: doing
+agent: txt-210
+lease: 2026-12-22T14:01:27Z
 depends: TXT-205, TXT-206, TXT-208, TXT-209, TXT-107, TXT-223, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T13:16:27Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/converter_registry_test.dart passes including rebuild after cache deletion
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T13:16:27Z txt-210: claimed
 
 ### TXT-211 Implement the reading position store (chapter, block, offset) with debounced saves on scroll end, tab leave, background and close, and the font-size-stable restore
 status: done
@@ -14973,22 +14983,29 @@ Log:
 - 2026-12-22T13:00:37Z txt-225: done
 
 ### SRD-338 Supply real connectivity with connectivity_plus behind the core interface for downloads and Search
-status: backlog
+status: doing
+agent: srd-338
+lease: 2026-12-22T14:01:25Z
 depends: SRD-337
 group: add-search-and-downloads
-updated: 2026-12-22T13:14:26Z
+updated: 2026-12-22T13:16:25Z
 
 Log:
 - 2026-12-22T13:14:26Z lead: added by lead
+- 2026-12-22T13:16:25Z srd-338: claimed
 
 ### SRD-339 Free-space platform channel wired into downloads, the footer and the companion text space check
-status: backlog
+status: doing
+agent: srd-339
+lease: 2026-12-22T14:01:29Z
 depends: SRD-337
 group: add-search-and-downloads
-updated: 2026-12-22T13:14:26Z
+updated: 2026-12-22T13:16:29Z
 
 Log:
 - 2026-12-22T13:14:26Z lead: added by lead
+- 2026-12-22T13:16:26Z srd-339: claimed
+- 2026-12-22T13:16:29Z srd-339: heartbeat
 
 ### SRD-340 Name staged files with extensions in core, delete staged at confirmation, resume downloads after any sign-in, write playback metadata at enqueue
 status: backlog

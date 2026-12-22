@@ -1,0 +1,189 @@
+{
+  "scenarios": [
+    "Matching by order"
+  ],
+  "description": "Audio \"Track 01\"..\"Track 12\" against 12 text chapters with unrelated titles: no title or number agrees, counts are equal, so chapters match in order.",
+  "audio": [
+    {
+      "index": 1,
+      "title": "Track 01"
+    },
+    {
+      "index": 2,
+      "title": "Track 02"
+    },
+    {
+      "index": 3,
+      "title": "Track 03"
+    },
+    {
+      "index": 4,
+      "title": "Track 04"
+    },
+    {
+      "index": 5,
+      "title": "Track 05"
+    },
+    {
+      "index": 6,
+      "title": "Track 06"
+    },
+    {
+      "index": 7,
+      "title": "Track 07"
+    },
+    {
+      "index": 8,
+      "title": "Track 08"
+    },
+    {
+      "index": 9,
+      "title": "Track 09"
+    },
+    {
+      "index": 10,
+      "title": "Track 10"
+    },
+    {
+      "index": 11,
+      "title": "Track 11"
+    },
+    {
+      "index": 12,
+      "title": "Track 12"
+    }
+  ],
+  "text": [
+    {
+      "index": 1,
+      "title": "The Arrival",
+      "kind": "chapter"
+    },
+    {
+      "index": 2,
+      "title": "A Cold Morning",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "Letters Home",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "The Quarry",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "Under the Bridge",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "Salt and Iron",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "What the Tide Left",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "The Long Table",
+      "kind": "chapter"
+    },
+    {
+      "index": 9,
+      "title": "Nobody Comes",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "A Lamp in the Window",
+      "kind": "chapter"
+    },
+    {
+      "index": 11,
+      "title": "The Turning",
+      "kind": "chapter"
+    },
+    {
+      "index": 12,
+      "title": "Last Light",
+      "kind": "chapter"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 1,
+        "text": 1,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 12,
+        "confidence": "confident"
+      }
+    ],
+    "summary": {
+      "text": "12 of 12 audio chapters matched",
+      "matched": 12,
+      "total": 12,
+      "toCheck": 0,
+      "orderOnly": true
+    }
+  }
+}

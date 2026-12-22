@@ -1,0 +1,213 @@
+{
+  "scenarios": [
+    "Files as chapters"
+  ],
+  "description": "An audiobook of 12 MP3 files without chapter metadata: each file is one audio chapter, in file order, titled by its file name.",
+  "audio": [
+    {
+      "index": 1,
+      "title": "file01.mp3",
+      "source": "file",
+      "durationMs": 601000
+    },
+    {
+      "index": 2,
+      "title": "file02.mp3",
+      "source": "file",
+      "durationMs": 602000
+    },
+    {
+      "index": 3,
+      "title": "file03.mp3",
+      "source": "file",
+      "durationMs": 603000
+    },
+    {
+      "index": 4,
+      "title": "file04.mp3",
+      "source": "file",
+      "durationMs": 604000
+    },
+    {
+      "index": 5,
+      "title": "file05.mp3",
+      "source": "file",
+      "durationMs": 605000
+    },
+    {
+      "index": 6,
+      "title": "file06.mp3",
+      "source": "file",
+      "durationMs": 606000
+    },
+    {
+      "index": 7,
+      "title": "file07.mp3",
+      "source": "file",
+      "durationMs": 607000
+    },
+    {
+      "index": 8,
+      "title": "file08.mp3",
+      "source": "file",
+      "durationMs": 608000
+    },
+    {
+      "index": 9,
+      "title": "file09.mp3",
+      "source": "file",
+      "durationMs": 609000
+    },
+    {
+      "index": 10,
+      "title": "file10.mp3",
+      "source": "file",
+      "durationMs": 610000
+    },
+    {
+      "index": 11,
+      "title": "file11.mp3",
+      "source": "file",
+      "durationMs": 611000
+    },
+    {
+      "index": 12,
+      "title": "file12.mp3",
+      "source": "file",
+      "durationMs": 612000
+    }
+  ],
+  "text": [
+    {
+      "index": 1,
+      "title": "CHAPTER I.",
+      "kind": "chapter"
+    },
+    {
+      "index": 2,
+      "title": "CHAPTER II.",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "CHAPTER III.",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "CHAPTER IV.",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "CHAPTER V.",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "CHAPTER VI.",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "CHAPTER VII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "CHAPTER VIII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 9,
+      "title": "CHAPTER IX.",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "CHAPTER X.",
+      "kind": "chapter"
+    },
+    {
+      "index": 11,
+      "title": "CHAPTER XI.",
+      "kind": "chapter"
+    },
+    {
+      "index": 12,
+      "title": "CHAPTER XII.",
+      "kind": "chapter"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 1,
+        "text": 1,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 12,
+        "confidence": "confident"
+      }
+    ],
+    "summary": {
+      "text": "12 of 12 audio chapters matched",
+      "matched": 12,
+      "total": 12,
+      "toCheck": 0,
+      "orderOnly": true
+    }
+  }
+}
