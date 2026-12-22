@@ -84,27 +84,93 @@ final class EpubImageExtraction {
 /// refused with a warning. Never
 /// throws for image content; a storage failure while writing is an
 /// [ImportIoException] only for the cache directory itself (an image that
-/// cannot be written is refused).
+/// cannot be written is refused). [onProgress] gets the share done, 0 to 1,
+/// after each image.
 Future<EpubImageExtraction> extractEpubImages({
   required ImportFileSystem fileSystem,
   required EpubArchiveStaged staged,
   required List<EpubImageReference> images,
   required String cacheDirectory,
   bool Function()? isCancelled,
+  void Function(double fraction)? onProgress,
+  int maxImages = CompanionTextLimits.maxImagesPerText,
+  int maxTotalBytes = CompanionTextLimits.maxImageTotalBytes,
+}) {
+  final files = {for (final f in staged.files) f.name: f};
+  return storeImages(
+    fileSystem: fileSystem,
+    images: [
+      for (final ref in images)
+        ImageToStore(
+          path: ref.path,
+          label: ref.archivePath,
+          mediaType: ref.mediaType,
+          read: () async {
+            final file = files[ref.archivePath];
+            if (file == null) return null;
+            return readStagedEpubFile(
+              fileSystem,
+              file,
+              CompanionTextLimits.maxImageFileBytes,
+            );
+          },
+        ),
+    ],
+    cacheDirectory: cacheDirectory,
+    isCancelled: isCancelled,
+    onProgress: onProgress,
+    maxImages: maxImages,
+    maxTotalBytes: maxTotalBytes,
+  );
+}
+
+/// One image to decode and store, wherever its bytes come from (an EPUB
+/// archive file, a MOBI image record).
+final class ImageToStore {
+  const ImageToStore({
+    required this.path,
+    required this.label,
+    required this.mediaType,
+    required this.read,
+  });
+
+  /// The model path, `img/<name>`.
+  final String path;
+
+  /// Where it came from, for warnings.
+  final String label;
+
+  /// The declared media type, checked against the bytes.
+  final String mediaType;
+
+  /// Reads the encoded bytes: null when they are absent or over the file
+  /// limit. May throw [ImportIoException] (the image is refused).
+  final Future<Uint8List?> Function() read;
+}
+
+/// The one image path of every format: bounded decode, downscale, metadata
+/// stripping ([processEpubImage]) and an atomic write to
+/// `<cacheDirectory>/img/<name>`. See [extractEpubImages].
+Future<EpubImageExtraction> storeImages({
+  required ImportFileSystem fileSystem,
+  required List<ImageToStore> images,
+  required String cacheDirectory,
+  bool Function()? isCancelled,
+  void Function(double fraction)? onProgress,
   int maxImages = CompanionTextLimits.maxImagesPerText,
   int maxTotalBytes = CompanionTextLimits.maxImageTotalBytes,
 }) async {
-  final files = {for (final f in staged.files) f.name: f};
   final stored = <String, StoredEpubImage>{};
   final refused = <String, String>{};
   final warnings = <String>[];
   var total = 0;
   var directoryReady = false;
+  var done = 0;
 
-  void refuse(EpubImageReference ref, String why) {
+  void refuse(ImageToStore ref, String why) {
     refused[ref.path] = why;
     if (warnings.length < CompanionTextLimits.maxEpubWarnings) {
-      warnings.add('${ref.archivePath}: image omitted ($why)');
+      warnings.add('${ref.label}: image omitted ($why)');
     }
   }
 
@@ -117,6 +183,8 @@ Future<EpubImageExtraction> extractEpubImages({
         cancelled: true,
       );
     }
+    onProgress?.call(images.isEmpty ? 1 : done / images.length);
+    done++;
     if (stored.containsKey(ref.path) || refused.containsKey(ref.path)) continue;
     if (!TextImageBlock.isSafePath(ref.path)) {
       refuse(ref, 'unsafe stored name');
@@ -126,24 +194,15 @@ Future<EpubImageExtraction> extractEpubImages({
       refuse(ref, 'too many images');
       continue;
     }
-    final file = files[ref.archivePath];
-    if (file == null) {
-      refuse(ref, 'not in the archive');
-      continue;
-    }
     final Uint8List? source;
     try {
-      source = await readStagedEpubFile(
-        fileSystem,
-        file,
-        CompanionTextLimits.maxImageFileBytes,
-      );
+      source = await ref.read();
     } on ImportIoException catch (e) {
       refuse(ref, 'unreadable: ${e.message}');
       continue;
     }
     if (source == null) {
-      refuse(ref, 'file too large');
+      refuse(ref, 'not available or too large');
       continue;
     }
     final processed = processEpubImage(source, ref.mediaType);

@@ -32,6 +32,7 @@ import '../../../library/storage_root.dart';
 import '../../plugins/contracts/text_item.dart' show TextFormat;
 import '../ingest/ingest_pipeline.dart';
 import '../ingest/ingest_prepare.dart';
+import '../ingest/text_converter.dart' show TextConversionNotes;
 import 'link_types.dart';
 import 'preserved_book_data.dart';
 
@@ -66,7 +67,13 @@ final class CompanionLinked extends CompanionLinkOutcome {
     this.replaced,
     this.matchHookFailed = false,
     this.restored = false,
+    this.notes = TextConversionNotes.none,
   });
+
+  /// What the conversion left out or repaired: failed chapters, dropped
+  /// images, broken links (empty for a clean book or a link of an unlinked
+  /// text).
+  final TextConversionNotes notes;
 
   /// The new link (as stored).
   final CompanionTextLink link;
@@ -425,7 +432,7 @@ class CompanionTextService {
     } on _SwapRefused catch (refused) {
       return refused.outcome;
     }
-    return _finishLink(bookId, swap);
+    return _finishLink(bookId, swap, TextConversionNotes.none);
   }
 
   /// Removes the link of [bookId]; the audiobook itself is untouched. With
@@ -592,11 +599,13 @@ class CompanionTextService {
     if (early != null) return early;
 
     _Swap? swap;
+    var notes = TextConversionNotes.none;
     CompanionLinkOutcome? refusedInCommit;
     final task = _pipeline.start(
       source,
       cancelToken: cancelToken,
       onCommit: (text) async {
+        notes = text.notes;
         try {
           swap = await _db.transaction(
             () => _swapIn(
@@ -622,7 +631,7 @@ class CompanionTextService {
 
     final committed = swap;
     if (ingest is TextIngestSucceeded && committed != null) {
-      return _finishLink(bookId, committed);
+      return _finishLink(bookId, committed, notes);
     }
     return refusedInCommit ?? CompanionLinkNotStored(ingest);
   }
@@ -717,7 +726,11 @@ class CompanionTextService {
     return _Swap(linkedId: linkedId, replacedId: old?.id, restored: restored);
   }
 
-  Future<CompanionLinkOutcome> _finishLink(String bookId, _Swap swap) async {
+  Future<CompanionLinkOutcome> _finishLink(
+    String bookId,
+    _Swap swap,
+    TextConversionNotes notes,
+  ) async {
     final link = (await textById(swap.linkedId))!;
     final replacedId = swap.replacedId;
     final replaced = replacedId == null ? null : await textById(replacedId);
@@ -732,6 +745,7 @@ class CompanionTextService {
       replaced: replaced,
       matchHookFailed: hookFailed,
       restored: swap.restored,
+      notes: notes,
     );
   }
 

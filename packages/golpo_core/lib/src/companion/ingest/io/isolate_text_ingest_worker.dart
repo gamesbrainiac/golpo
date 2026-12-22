@@ -14,6 +14,7 @@ import '../../../../library/import/io/isolate_copy_engine.dart'
 import '../../../../library/import/zip_import.dart' show ZipInflaterFactory;
 import '../ingest_prepare.dart';
 import '../text_converter.dart';
+import '../text_converter_registry.dart';
 
 ImportFileSystem _ioFileSystem() => const IoImportFileSystem();
 
@@ -35,6 +36,14 @@ final class IsolateTextIngestWorker implements TextIngestWorker {
     this.inflater = createIoZipInflater,
     this.cancelGrace = const Duration(seconds: 5),
   }) : _factory = fileSystem;
+
+  /// The production worker: EPUB, MOBI and TXT converters registered by
+  /// format ([productionTextConverter]).
+  const IsolateTextIngestWorker.production({
+    this.cancelGrace = const Duration(seconds: 5),
+  }) : converter = productionTextConverter,
+       inflater = createIoZipInflater,
+       _factory = null;
 
   /// Creates the converter inside the worker; must be sendable (a top-level
   /// or static function).

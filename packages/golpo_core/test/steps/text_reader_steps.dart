@@ -3,10 +3,14 @@
 /// implements it. The fixtures are in `../support/text_reader_fixtures.dart`.
 library;
 
+import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
+import 'package:image/image.dart' as img;
 import 'package:test/test.dart';
 
 import '../support/companion_link_world.dart';
@@ -54,7 +58,9 @@ final class _MobiLink {
 _MobiLink _mobiLink(ScenarioContext ctx) {
   final existing = ctx.state[_mobiLinkKey] as _MobiLink?;
   if (existing != null) return existing;
-  final link = _MobiLink(CompanionLinkWorld.create());
+  final link = _MobiLink(
+    CompanionLinkWorld.create(realConverter: productionTextConverter()),
+  );
   addTearDown(link.world.dispose);
   return ctx.state[_mobiLinkKey] = link;
 }
@@ -102,6 +108,78 @@ Future<MobiContentConverted> _convertMobi(Uint8List bytes) async {
   } finally {
     await container.close();
   }
+}
+
+// ---- TXT-210: the registered converters, progress and the rebuild ----
+
+Uint8List _smallPng() {
+  final image = img.Image(width: 24, height: 16, numChannels: 4)
+    ..clear(img.ColorRgba8(10, 120, 200, 255));
+  return img.encodePng(image);
+}
+
+const _novelTitles = ['CHAPTER I.', 'CHAPTER II.', 'CHAPTER III.'];
+
+String _novelParagraphs(int chapter) => [
+  for (var p = 0; p < 3; p++)
+    '<p>Chapter $chapter, paragraph $p: the boats came in at dusk and the '
+        'harbour filled with voices and lamps.</p>',
+].join();
+
+/// The sample novel as a MOBI 6 book: three chapters, an image in the first.
+Uint8List _sampleMobiNovel() => buildMobi(
+  html:
+      '<html><head><guide></guide></head><body>'
+      '${[for (var c = 0; c < 3; c++) '<mbp:pagebreak/><h2>${_novelTitles[c]}</h2>'
+            '${_novelParagraphs(c + 1)}${c == 0 ? '<img recindex="00001"/>' : ''}'].join()}'
+      '</body></html>',
+  title: 'Harbour Lights',
+  images: [_smallPng()],
+);
+
+/// The same novel as an EPUB.
+Uint8List _sampleEpubNovel() => epubWithChapters(
+  {
+    for (var c = 0; c < 3; c++)
+      'c${c + 1}':
+          '<?xml version="1.0" encoding="utf-8"?>'
+          '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title>'
+          '</head><body><h2>${_novelTitles[c]}</h2>${_novelParagraphs(c + 1)}'
+          '${c == 0 ? '<p><img src="art.png" alt=""/></p>' : ''}</body></html>',
+  },
+  images: {'art.png': _smallPng()},
+);
+
+/// The block kinds of every chapter, for comparing two books' models.
+List<List<String>> _shape(List<TextChapter> chapters) => [
+  for (final c in chapters)
+    [for (final b in c.blocks) b.runtimeType.toString()],
+];
+
+Future<List<TextChapter>> _chaptersOf(OpenedCompanionText text) async => [
+  for (var i = 0; i < text.manifest.chapters.length; i++)
+    (await text.loadChapter(i))!,
+];
+
+const _sizedRunKey = 'textReader.largeLink';
+
+final class _LargeLink {
+  final fractions = <double>[];
+  final gaps = <int>[];
+  late CompanionLinkWorld world;
+}
+
+const _rebuildKey = 'textReader.rebuild';
+
+final class _Rebuild {
+  _Rebuild(this.world, this.textId, this.bookId, this.opener);
+
+  final CompanionLinkWorld world;
+  final String textId;
+  final String bookId;
+  final CompanionTextOpener opener;
+  final progress = <double>[];
+  CompanionTextOpenOutcome? opened;
 }
 
 const _chapter6Paragraph40 = TextLocation(chapterIndex: 5, blockIndex: 39);
@@ -404,10 +482,17 @@ void registerTextReaderSteps(StepRegistry registry) {
       'a 5 MB EPUB with 120 chapters already linked',
       (ctx, args) => _pending('a 5 MB EPUB with 120 chapters already linked'),
     )
-    ..define(
-      'the Text tab opens',
-      (ctx, args) => _pending('the Text tab opens'),
-    )
+    ..define('the Text tab opens', (ctx, args) async {
+      final r = ctx.state[_rebuildKey] as _Rebuild?;
+      if (r == null) _pending('the Text tab opens');
+      r.opened = await r.opener.open(
+        r.textId,
+        onRebuildProgress: (p) {
+          final f = p.fraction;
+          if (f != null) r.progress.add(f);
+        },
+      );
+    })
     ..define(
       'the first screen is shown within 1 second',
       (ctx, args) => _pending('the first screen is shown within 1 second'),
@@ -425,46 +510,163 @@ void registerTextReaderSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('no frame exceeds the frame budget in the performance test'),
     )
-    ..define(
-      'a large book is being linked',
-      (ctx, args) => _pending('a large book is being linked'),
-    )
-    ..define(
-      'the conversion runs',
-      (ctx, args) => _pending('the conversion runs'),
-    )
-    ..define(
-      'the card shows conversion progress',
-      (ctx, args) => _pending('the card shows conversion progress'),
-    )
-    ..define(
-      'playback is not interrupted',
-      (ctx, args) => _pending('playback is not interrupted'),
-    )
+    ..define('a large book is being linked', (ctx, args) async {
+      final run = _LargeLink();
+      ctx.state[_sizedRunKey] = run;
+      run.world = CompanionLinkWorld.create();
+      addTearDown(run.world.dispose);
+      // 150 chapters of text: enough to take a while and to report many
+      // distinct fractions.
+      ctx.state['textReader.largeBytes'] = epubWithChapters({
+        for (var c = 1; c <= 150; c++)
+          'c$c':
+              '<?xml version="1.0" encoding="utf-8"?>'
+              '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t'
+              '</title></head><body><h2>Chapter $c</h2>'
+              '${_novelParagraphs(c)}${_novelParagraphs(c)}'
+              '${_novelParagraphs(c)}</body></html>',
+      });
+    })
+    ..define('the conversion runs', (ctx, args) async {
+      final run = ctx.state[_sizedRunKey] as _LargeLink?;
+      if (run == null) _pending('the conversion runs');
+      // The production composition: the converters run in a worker isolate.
+      final root = run.world.storage;
+      final pipeline = TextIngestPipeline(
+        fileSystem: const IoImportFileSystem(),
+        storageRoot: FixedStorageRoot(root),
+        worker: const IsolateTextIngestWorker.production(),
+      );
+      final source = await run.world.pick(
+        'large.epub',
+        ctx.state['textReader.largeBytes']! as List<int>,
+      );
+      // A ticking timer stands for playback and the UI: it must keep
+      // running while the book converts.
+      final watch = Stopwatch()..start();
+      var last = 0;
+      final ticker = Timer.periodic(const Duration(milliseconds: 20), (_) {
+        run.gaps.add(watch.elapsedMilliseconds - last);
+        last = watch.elapsedMilliseconds;
+      });
+      final task = pipeline.start(source);
+      task.events.listen((e) {
+        if (e is TextIngestProgressed &&
+            e.progress.stage == TextIngestStage.converting &&
+            e.progress.fraction != null) {
+          run.fractions.add(e.progress.fraction!);
+        }
+      });
+      final outcome = await task.outcome;
+      ticker.cancel();
+      expect(outcome, isA<TextIngestSucceeded>(), reason: '$outcome');
+    })
+    ..define('the card shows conversion progress', (ctx, args) {
+      final run = ctx.state[_sizedRunKey] as _LargeLink?;
+      if (run == null) _pending('the card shows conversion progress');
+      expect(run.fractions.toSet().length, greaterThan(5));
+      for (var i = 1; i < run.fractions.length; i++) {
+        expect(run.fractions[i], greaterThanOrEqualTo(run.fractions[i - 1]));
+      }
+      expect(run.fractions.last, 1);
+      expect(run.fractions.where((f) => f >= 1), hasLength(1));
+    })
+    ..define('playback is not interrupted', (ctx, args) {
+      final run = ctx.state[_sizedRunKey] as _LargeLink?;
+      if (run == null) _pending('playback is not interrupted');
+      // The calling isolate kept running during the conversion: its timer
+      // fired throughout and never stalled for a second.
+      expect(run.gaps.length, greaterThan(10));
+      expect(run.gaps.reduce((a, b) => a > b ? a : b), lessThan(1000));
+    })
     ..define(
       'a linked book whose converted cache is missing or fails its integrity check',
-      (ctx, args) => _pending(
-        'a linked book whose converted cache is missing or fails its integrity check',
-      ),
+      (ctx, args) async {
+        final world = CompanionLinkWorld.create(
+          realConverter: productionTextConverter(),
+        );
+        addTearDown(world.dispose);
+        final bookId = await world.addBook('Harbour Lights');
+        final linked = await world.service
+            .link(
+              await world.pick('book.epub', _sampleEpubNovel()),
+              bookId: bookId,
+            )
+            .outcome;
+        expect(linked, isA<CompanionLinked>(), reason: '$linked');
+        final textId = (linked as CompanionLinked).link.id;
+        final cache = '${world.textsDirectory}/$textId/chapters';
+        // Missing and corrupt at once: the manifest is gone and a chapter
+        // file is damaged.
+        File('$cache/manifest.json').deleteSync();
+        File('$cache/0.json').writeAsStringSync('{broken');
+        ctx.state[_rebuildKey] = _Rebuild(
+          world,
+          textId,
+          bookId,
+          world.newOpener(),
+        );
+      },
     )
-    ..define(
-      'the cache is rebuilt from the stored file',
-      (ctx, args) => _pending('the cache is rebuilt from the stored file'),
-    )
-    ..define(
-      'a progress indicator is shown',
-      (ctx, args) => _pending('a progress indicator is shown'),
-    )
-    ..define(
-      'the sample non-DRM MOBI of a novel',
-      (ctx, args) => _pending('the sample non-DRM MOBI of a novel'),
-    )
+    ..define('the cache is rebuilt from the stored file', (ctx, args) async {
+      final r = ctx.state[_rebuildKey] as _Rebuild?;
+      if (r == null) _pending('the cache is rebuilt from the stored file');
+      final opened = r.opened;
+      expect(opened, isA<CompanionTextOpened>(), reason: '$opened');
+      final text = (opened! as CompanionTextOpened).text;
+      expect(text.rebuilt, isTrue);
+      expect([for (final c in text.manifest.chapters) c.title], _novelTitles);
+      expect(await text.loadChapter(0), isNotNull);
+      expect(r.world.stagingEmpty, isTrue);
+    })
+    ..define('a progress indicator is shown', (ctx, args) {
+      final r = ctx.state[_rebuildKey] as _Rebuild?;
+      if (r == null) _pending('a progress indicator is shown');
+      expect(r.progress, isNotEmpty);
+      for (var i = 1; i < r.progress.length; i++) {
+        expect(r.progress[i], greaterThanOrEqualTo(r.progress[i - 1]));
+      }
+      expect(r.progress.last, 1);
+    })
+    ..define('the sample non-DRM MOBI of a novel', (ctx, args) {
+      ctx.state[_mobiBytesKey] = _sampleMobiNovel();
+    })
     ..define('the MOBI is linked', (ctx, args) => _linkMobi(ctx))
     ..define(
       'the text has the same chapters and images in the same model as an EPUB',
-      (ctx, args) => _pending(
-        'the text has the same chapters and images in the same model as an EPUB',
-      ),
+      (ctx, args) async {
+        final s = _mobiLink(ctx);
+        expect(s.outcome, isA<CompanionLinked>(), reason: '${s.outcome}');
+        final world = s.world;
+        final opener = world.newOpener();
+        final mobi = (await opener.open(
+          (s.outcome! as CompanionLinked).link.id,
+        ) as CompanionTextOpened).text;
+        final epubBook = await world.addBook('Same Novel As EPUB');
+        final epubLinked = await world.service
+            .link(
+              await world.pick('same.epub', _sampleEpubNovel()),
+              bookId: epubBook,
+            )
+            .outcome;
+        final epub = (await opener.open(
+          (epubLinked as CompanionLinked).link.id,
+        ) as CompanionTextOpened).text;
+        expect(
+          [for (final c in mobi.manifest.chapters) c.title],
+          [for (final c in epub.manifest.chapters) c.title],
+        );
+        final mobiChapters = await _chaptersOf(mobi);
+        final epubChapters = await _chaptersOf(epub);
+        expect(_shape(mobiChapters), _shape(epubChapters));
+        for (final text in [mobi, epub]) {
+          final image = (await text.loadChapter(0))!.blocks
+              .whereType<TextImageBlock>()
+              .single;
+          expect(File(text.imageFile(image.path)!).existsSync(), isTrue);
+          expect(image.width, 24);
+        }
+      },
     )
     ..define('a MOBI with no table of contents but headings and page breaks', (
       ctx,

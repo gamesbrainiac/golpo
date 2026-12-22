@@ -12,3 +12,4 @@ export 'limits.dart';
 export 'sniff.dart';
 export 'space_estimate.dart';
 export 'text_converter.dart';
+export 'text_converter_registry.dart';

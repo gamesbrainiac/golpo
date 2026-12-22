@@ -3,7 +3,6 @@ Feature: MOBI rendering
   A non-DRM MOBI is converted to the same internal text model as an EPUB; an
   undecodable MOBI is rejected at link time.
 
-  @wip @TXT-210
   Scenario: MOBI opens like EPUB
     Given the sample non-DRM MOBI of a novel
     When the MOBI is linked

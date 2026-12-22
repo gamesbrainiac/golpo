@@ -306,6 +306,10 @@ Future<TextPrepareResult> runTextPrepareJob(
   }
 }
 
+/// A converter's own reports stop here; 1 is reported by the worker once the
+/// conversion succeeded.
+const _maxConverterFraction = 0.99;
+
 final class _Stop implements Exception {
   const _Stop(this.result);
   final TextPrepareResult result;
@@ -330,6 +334,9 @@ final class _PrepareRun {
 
   var stage = TextIngestStage.copying;
   var _timedOut = false;
+
+  /// The highest converting fraction reported: progress never goes back.
+  var _fraction = 0.0;
 
   String get _root => job.stagingDirectory;
   bool _cancelled() => _isCancelled() || _timedOut;
@@ -502,9 +509,13 @@ final class _PrepareRun {
             isCancelled: _cancelled,
             onProgress: (fraction) {
               if (_cancelled()) return;
-              onProgress?.call(
-                TextIngestProgress(stage, fraction: fraction.clamp(0.0, 1.0)),
-              );
+              // Monotonic, and 1 only once the conversion succeeded.
+              final next = fraction.isNaN
+                  ? _fraction
+                  : fraction.clamp(_fraction, _maxConverterFraction);
+              if (next == _fraction && _fraction > 0) return;
+              _fraction = next;
+              onProgress?.call(TextIngestProgress(stage, fraction: next));
             },
           )
           .timeout(budget);
@@ -524,7 +535,7 @@ final class _PrepareRun {
       _refuse(TextRefusal.corrupt, '$e');
     }
     _checkCancel();
-    return switch (result) {
+    final converted = switch (result) {
       TextConversionRefused(:final reason, :final detail) => _refuse(
         reason,
         detail,
@@ -535,6 +546,10 @@ final class _PrepareRun {
       ),
       final TextConverted converted => converted,
     };
+    onProgress?.call(
+      const TextIngestProgress(TextIngestStage.converting, fraction: 1),
+    );
+    return converted;
   }
 }
 

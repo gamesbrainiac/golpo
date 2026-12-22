@@ -31,6 +31,7 @@ import 'ingest_prepare.dart';
 import 'limits.dart';
 import 'sniff.dart' show TextRefusal;
 import 'space_estimate.dart';
+import 'text_converter.dart' show TextConversionNotes;
 
 /// Where texts and their staging live under the storage root.
 abstract final class TextIngestLayout {
@@ -65,6 +66,7 @@ final class IngestedText {
     required this.convertedVersion,
     required this.chapterCount,
     required this.cacheBytes,
+    this.notes = TextConversionNotes.none,
   });
 
   /// New UUID; the row's id and the directory name.
@@ -97,8 +99,13 @@ final class IngestedText {
   /// Readable chapters in the cache.
   final int chapterCount;
 
-  /// Bytes of the converted cache (storage accounting).
+  /// Bytes of the converted cache: chapters, manifest and images (storage
+  /// accounting).
   final int cacheBytes;
+
+  /// What the conversion left out or repaired (failed chapters, dropped
+  /// images, broken links); empty for a clean book.
+  final TextConversionNotes notes;
 
   /// `Texts/<text id>`.
   RelativePath get directory => TextIngestLayout.textDirectory(textId);
@@ -213,6 +220,84 @@ final class TextIngestFailed extends TextIngestOutcome {
 
   @override
   String toString() => 'TextIngestFailed(${stage.name}: $detail)';
+}
+
+/// What [TextIngestPipeline.rebuildCache] ended with.
+sealed class TextRebuildOutcome {
+  const TextRebuildOutcome();
+}
+
+/// The cache was rebuilt from the stored original and replaced the old one.
+final class TextRebuilt extends TextRebuildOutcome {
+  const TextRebuilt({
+    required this.convertedVersion,
+    required this.chapterCount,
+    required this.cacheBytes,
+    required this.notes,
+  });
+
+  final int convertedVersion;
+  final int chapterCount;
+
+  /// Bytes of the new cache: chapters, manifest and images.
+  final int cacheBytes;
+
+  final TextConversionNotes notes;
+
+  @override
+  String toString() =>
+      'TextRebuilt($chapterCount chapters, v$convertedVersion)';
+}
+
+/// The stored original is gone, so nothing can be rebuilt (a restored backup
+/// holds the row but not the file).
+final class TextRebuildFileMissing extends TextRebuildOutcome {
+  const TextRebuildFileMissing();
+
+  @override
+  String toString() => 'TextRebuildFileMissing()';
+}
+
+/// The stored original is refused now (for example it is damaged); the old
+/// cache is untouched.
+final class TextRebuildRefused extends TextRebuildOutcome {
+  const TextRebuildRefused(this.reason, [this.detail = '']);
+
+  final TextRefusal reason;
+  final String detail;
+
+  @override
+  String toString() => 'TextRebuildRefused(${reason.name}: $detail)';
+}
+
+/// Not enough free space to rebuild.
+final class TextRebuildNoSpace extends TextRebuildOutcome {
+  const TextRebuildNoSpace({required this.requiredBytes, this.freeBytes});
+
+  final int requiredBytes;
+  final int? freeBytes;
+
+  @override
+  String toString() => 'TextRebuildNoSpace(need $requiredBytes)';
+}
+
+/// Cancelled; the old cache is untouched.
+final class TextRebuildCancelled extends TextRebuildOutcome {
+  const TextRebuildCancelled();
+
+  @override
+  String toString() => 'TextRebuildCancelled()';
+}
+
+/// A storage or worker failure; the old cache is untouched unless the
+/// failure hit the final swap.
+final class TextRebuildFailed extends TextRebuildOutcome {
+  const TextRebuildFailed(this.detail);
+
+  final String detail;
+
+  @override
+  String toString() => 'TextRebuildFailed($detail)';
 }
 
 /// One event of a running ingest.
@@ -432,6 +517,111 @@ class TextIngestPipeline {
     }
   }
 
+  /// The absolute path of `Texts/<textId>/chapters`.
+  String cacheDirectoryOf(String textId) => _resolver.resolve(
+    TextIngestLayout.textDirectory(textId).join(TextStagingLayout.chapters),
+  );
+
+  /// The absolute path of the stored original of [textId].
+  String originalPathOf(String textId, TextFormat format) => _resolver.resolve(
+    TextIngestLayout.textDirectory(textId)
+        .join(TextStagingLayout.originalName(format)),
+  );
+
+  /// Rebuilds the chapter cache of [textId] from its stored original, on the
+  /// worker (off the calling isolate, with progress, cancellation and the
+  /// parse budget). The new cache is built in staging and replaces
+  /// `Texts/<textId>/chapters` only when it is complete, so a failure or a
+  /// cancel leaves the old cache as it was. Never throws.
+  Future<TextRebuildOutcome> rebuildCache(
+    String textId,
+    TextFormat format, {
+    ImportCancelToken? cancelToken,
+    void Function(TextIngestProgress progress)? onProgress,
+  }) async {
+    final token = cancelToken ?? ImportCancelToken();
+    final ingestId = _newId();
+    _active.add(ingestId);
+    final staging = '$_stagingRoot/$ingestId';
+    try {
+      final original = originalPathOf(textId, format);
+      final info = await _fs.stat(original);
+      if (info == null || !info.isFile) return const TextRebuildFileMissing();
+      if (token.isCancelled) return const TextRebuildCancelled();
+      final required = spaceEstimate(info.sizeBytes);
+      final check = checkFreeSpace(
+        neededBytes: required,
+        availableBytes: await _freeSpace(),
+      );
+      if (check case FreeSpaceShort(:final availableBytes)) {
+        return TextRebuildNoSpace(
+          requiredBytes: required,
+          freeBytes: availableBytes,
+        );
+      }
+      final prepared = await _worker.prepare(
+        TextPrepareJob(
+          source: TextFileSource(
+            path: original,
+            sizeBytes: info.sizeBytes,
+            displayName: TextStagingLayout.originalName(format),
+          ),
+          stagingDirectory: staging,
+          parseTimeout: parseTimeout,
+          chunkSize: chunkSize,
+        ),
+        cancelToken: token,
+        onProgress: onProgress,
+      );
+      switch (prepared) {
+        case TextPrepared():
+          break;
+        case TextPrepareRefused(:final reason, :final detail):
+          return TextRebuildRefused(reason, detail);
+        case TextPrepareCancelled():
+          return const TextRebuildCancelled();
+        case TextPrepareFailed(:final storageFull) when storageFull:
+          return TextRebuildNoSpace(
+            requiredBytes: required,
+            freeBytes: await _freeSpace(),
+          );
+        case TextPrepareFailed(:final detail):
+          return TextRebuildFailed(detail);
+      }
+      if (token.isCancelled) return const TextRebuildCancelled();
+      final built =
+          '$staging/${TextStagingLayout.text}/'
+          '${TextStagingLayout.chapters}';
+      final target = cacheDirectoryOf(textId);
+      final bytes = await _treeBytes(built);
+      // Files are renamed one by one (same volume); a crash in between leaves
+      // a cache whose chapter or manifest is missing, which reads as a
+      // rebuild.
+      await _fs.delete(target);
+      await _fs.createDirectory(target, recursive: true);
+      await _moveTree(built, target);
+      final conversion = prepared.conversion;
+      return TextRebuilt(
+        convertedVersion: conversion.convertedVersion,
+        chapterCount: conversion.chapterCount,
+        cacheBytes: bytes,
+        notes: conversion.notes,
+      );
+    } on ImportIoException catch (e) {
+      return e.kind == ImportIoErrorKind.storageFull
+          ? TextRebuildNoSpace(
+              requiredBytes: spaceEstimate(0),
+              freeBytes: await _freeSpace(),
+            )
+          : TextRebuildFailed(e.message);
+    } on Object catch (e) {
+      return TextRebuildFailed('$e');
+    } finally {
+      await _quietly(() => _fs.delete(staging));
+      _active.remove(ingestId);
+    }
+  }
+
   Future<TextIngestOutcome> _commit(
     TextIngestSource source,
     TextPrepared prepared,
@@ -470,6 +660,7 @@ class TextIngestPipeline {
         convertedVersion: conversion.convertedVersion,
         chapterCount: conversion.chapterCount,
         cacheBytes: cacheBytes,
+        notes: conversion.notes,
       );
       await onCommit?.call(text);
       created = false;

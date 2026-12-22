@@ -2,6 +2,7 @@
 library;
 
 export 'companion_backup_section.dart';
+export 'companion_text_opener.dart';
 export 'companion_text_service.dart';
 export 'link_types.dart';
 export 'preserved_book_data.dart'

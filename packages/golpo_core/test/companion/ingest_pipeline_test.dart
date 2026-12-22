@@ -334,7 +334,9 @@ void main() {
           progress.where((p) => p.bytesTotal != null).map((p) => p.bytesTotal),
           everyElement(_sampleEpub.length),
         );
-        expect([for (final p in progress) ?p.fraction], [0.5, 1.0]);
+        // The fake reports 1 itself; the worker holds a converter's reports
+        // below 1 and reports 1 once the conversion succeeded.
+        expect([for (final p in progress) ?p.fraction], [0.5, 0.99, 1.0]);
       },
     );
   });

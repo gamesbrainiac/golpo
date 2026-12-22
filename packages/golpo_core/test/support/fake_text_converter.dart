@@ -64,39 +64,3 @@ final class FakeTextConverter implements TextConverter {
     );
   }
 }
-
-/// A stand-in for the strict XML parser of the real EPUB converter (design
-/// D3: DTD and external entities disabled): refuses a book whose container,
-/// package, navigation or content documents declare a DOCTYPE or an entity,
-/// as unreadable, without parsing or expanding anything.
-Future<TextConversionResult?> refuseXmlDeclarations(
-  TextConversionRequest request,
-  ImportFileSystem fileSystem,
-) async {
-  for (final file in request.epub?.files ?? const <StagedEpubFile>[]) {
-    final name = file.name.toLowerCase();
-    if (!RegExp(r'\.(xml|opf|ncx|x?html?)$').hasMatch(name)) continue;
-    final reader = await fileSystem.openRead(file.path);
-    try {
-      final bytes = Uint8List(file.sizeBytes);
-      var filled = 0;
-      while (filled < bytes.length) {
-        final chunk = Uint8List(bytes.length - filled);
-        final n = await reader.readInto(chunk, chunk.length);
-        if (n <= 0) break;
-        bytes.setRange(filled, filled + n, chunk);
-        filled += n;
-      }
-      final text = latin1.decode(Uint8List.sublistView(bytes, 0, filled));
-      if (text.contains('<!DOCTYPE') || text.contains('<!ENTITY')) {
-        return TextConversionRefused(
-          TextRefusal.corrupt,
-          '${file.name} declares a DOCTYPE or entities',
-        );
-      }
-    } finally {
-      await reader.close();
-    }
-  }
-  return null;
-}

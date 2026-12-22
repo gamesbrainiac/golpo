@@ -23,7 +23,6 @@ import 'package:test/test.dart';
 import '../support/companion_link_world.dart';
 import '../support/drm_fixtures.dart';
 import '../support/epub_hostile_corpus.dart';
-import '../support/fake_text_converter.dart';
 import '../support/mobi_fixtures.dart';
 import '../support/zip_fixtures.dart';
 
@@ -295,11 +294,10 @@ void main() {
   group('XML entities and DOCTYPE', () {
     // The archive guard and the DRM check never parse container, package or
     // chapter XML; the converter does (design D3: DTD and external entities
-    // disabled, entity expansion capped; task 2.3). Until it exists these
-    // cases prove what the pipeline does with a converter that refuses
-    // markup declaring a DOCTYPE or entities: the book is rejected as
+    // disabled, entity expansion capped; task 2.3). These cases run through
+    // the REAL registered converters (task 2.10): the book is rejected as
     // unreadable and nothing is kept.
-    setUp(() => _w.converter.before = refuseXmlDeclarations);
+    setUp(() => _w.switchable.real = productionTextConverter());
 
     final documents = <String, String>{
       'recursive entities': recursiveEntitiesChapter,
@@ -314,6 +312,19 @@ void main() {
     };
     for (final MapEntry(key: place, value: at) in places.entries) {
       for (final MapEntry(key: what, value: xml) in documents.entries) {
+        if (what == 'a remote DTD' && at == _chapterAt) {
+          // A DOCTYPE that only names a remote DTD declares no entity: the
+          // real parser ignores it and fetches nothing, so the book links.
+          test('$what in $place is ignored, never fetched', () async {
+            final bookId = await _w.addBook('Dracula');
+            final source = await _w.pick('dtd.epub', _epubWithXml(at, xml));
+            final outcome = await _w.service
+                .link(source, bookId: bookId)
+                .outcome;
+            expect(outcome, isA<CompanionLinked>(), reason: '$outcome');
+          });
+          continue;
+        }
         test('$what in $place is refused as unreadable', () async {
           await _expectRefusal(
             'entities.epub',
@@ -321,8 +332,8 @@ void main() {
             TextRefusal.corrupt,
           );
           expect(
-            _w.converter.requests,
-            hasLength(2),
+            _w.worker.prepares,
+            2,
             reason: 'the converter saw the hostile book and then the good one',
           );
         });

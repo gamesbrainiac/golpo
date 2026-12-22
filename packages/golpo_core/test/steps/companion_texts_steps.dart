@@ -20,7 +20,6 @@ import '../support/companion_link_world.dart';
 import '../support/delete_test_world.dart' show RecordingBookLauncher;
 import '../support/drm_fixtures.dart';
 import '../support/epub_hostile_corpus.dart';
-import '../support/fake_text_converter.dart';
 import '../support/import_test_file_systems.dart';
 import '../support/text_download_world.dart';
 import 'downloads_steps.dart' show expectNoDownloadStored, hasDownloadManager;
@@ -621,10 +620,10 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         final s = _link(ctx);
         final refused = _linkRefused(s);
         expect(refused.reason, TextRefusal.corrupt);
-        expect(refused.detail, contains('declares a DOCTYPE or entities'));
-        // The stand-in refused on the declaration alone; nothing was
+        expect(refused.detail, contains('DOCTYPE with an internal subset'));
+        // The real converter refused on the declaration alone; nothing was
         // expanded, converted or kept.
-        expect(s.w.converter.requests, hasLength(1));
+        expect(s.w.worker.prepares, 1);
         expect(s.w.stagingEmpty, isTrue);
         expect(await s.w.allTextRows(), isEmpty);
       },
@@ -896,9 +895,8 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     ..define(
       'the user links an EPUB whose only chapter declares recursive XML entities to {string}',
       (ctx, args) async {
-        // The real XML parser is the converter's (text-reader 2.3); the
-        // stand-in refuses any DOCTYPE or entity declaration.
-        _link(ctx).w.converter.before = refuseXmlDeclarations;
+        // The real XML parser is the converter's: run the registered ones.
+        _link(ctx).w.switchable.real = productionTextConverter();
         await _linkFile(
           ctx,
           args[0]! as String,

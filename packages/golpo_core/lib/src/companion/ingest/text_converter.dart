@@ -57,6 +57,7 @@ final class TextConverted extends TextConversionResult {
     this.title,
     this.authors = '',
     this.language,
+    this.notes = TextConversionNotes.none,
   });
 
   /// Readable chapters written to the cache. Zero makes the pipeline refuse
@@ -75,6 +76,48 @@ final class TextConverted extends TextConversionResult {
 
   /// The BCP 47 language found in the book, if any.
   final String? language;
+
+  /// What went wrong without failing the book (failed chapters, dropped
+  /// images, broken links, CSS budget).
+  final TextConversionNotes notes;
+}
+
+/// Non-fatal findings of one conversion, carried to the link result (design
+/// D4, D15). The English [warnings] are for logs; the counts drive messages.
+final class TextConversionNotes {
+  const TextConversionNotes({
+    this.warnings = const [],
+    this.failedChapters = 0,
+    this.droppedImages = 0,
+    this.brokenLinks = 0,
+  });
+
+  /// No findings.
+  static const none = TextConversionNotes();
+
+  final List<String> warnings;
+
+  /// Chapters left empty because they could not be converted.
+  final int failedChapters;
+
+  /// Images omitted (refused, too many, unreadable).
+  final int droppedImages;
+
+  /// Internal links and note references that became plain text.
+  final int brokenLinks;
+
+  /// Whether anything was found.
+  bool get isEmpty =>
+      warnings.isEmpty &&
+      failedChapters == 0 &&
+      droppedImages == 0 &&
+      brokenLinks == 0;
+
+  @override
+  String toString() =>
+      'TextConversionNotes(failedChapters: $failedChapters, '
+      'droppedImages: $droppedImages, brokenLinks: $brokenLinks, '
+      '${warnings.length} warnings)';
 }
 
 /// The converter refused the book for [reason] (for example

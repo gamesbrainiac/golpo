@@ -45,6 +45,29 @@ final class CountingTextWorker implements TextIngestWorker {
   }
 }
 
+/// The fake converter, or [real] when a scenario wants the real ones.
+final class SwitchableTextConverter implements TextConverter {
+  SwitchableTextConverter(this.fake);
+
+  final FakeTextConverter fake;
+
+  /// The converter to use instead of [fake]; null for the fake.
+  TextConverter? real;
+
+  @override
+  Future<TextConversionResult> convert(
+    TextConversionRequest request, {
+    required ImportFileSystem fileSystem,
+    required bool Function() isCancelled,
+    void Function(double fraction)? onProgress,
+  }) => (real ?? fake).convert(
+    request,
+    fileSystem: fileSystem,
+    isCancelled: isCancelled,
+    onProgress: onProgress,
+  );
+}
+
 /// The free bytes the scenario's device reports (null: not reported).
 final class FreeSpaceProbe {
   int? bytes;
@@ -62,6 +85,7 @@ final class CompanionLinkWorld {
     this.root,
     this.db,
     this.converter,
+    this.switchable,
     this.worker,
     this.service,
     this.hookCalls,
@@ -70,19 +94,20 @@ final class CompanionLinkWorld {
   );
 
   /// Creates the world; call [dispose] when done.
-  static CompanionLinkWorld create() {
+  static CompanionLinkWorld create({TextConverter? realConverter}) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final tmp = Directory.systemTemp.createTempSync('golpo_link_service_');
     final root = tmp.resolveSymbolicLinksSync();
     Directory('$root/storage').createSync();
     final db = LibraryDatabase(NativeDatabase.memory());
     final converter = FakeTextConverter();
+    final switchable = SwitchableTextConverter(converter)..real = realConverter;
     const fs = IoImportFileSystem();
     final worker = CountingTextWorker(
       InProcessTextIngestWorker(
         fileSystem: fs,
         inflater: createIoZipInflater,
-        converter: converter,
+        converter: switchable,
       ),
     );
     final hookCalls = <(String, CompanionTextLink)>[];
@@ -108,6 +133,7 @@ final class CompanionLinkWorld {
       root,
       db,
       converter,
+      switchable,
       worker,
       service,
       hookCalls,
@@ -134,10 +160,26 @@ final class CompanionLinkWorld {
     clock: clock,
   );
 
+  /// A reader-side opener over the same database, storage and worker.
+  CompanionTextOpener newOpener() => CompanionTextOpener(
+    database: db,
+    pipeline: TextIngestPipeline(
+      fileSystem: const IoImportFileSystem(),
+      storageRoot: FixedStorageRoot(storage),
+      worker: worker,
+      freeSpaceBytes: freeSpace.read,
+    ),
+    fileSystem: const IoImportFileSystem(),
+  );
+
   final Directory tmp;
   final String root;
   final LibraryDatabase db;
   final FakeTextConverter converter;
+
+  /// What the worker converts with: the fake, or the converter set in
+  /// [SwitchableTextConverter.real] (the real registry).
+  final SwitchableTextConverter switchable;
   final CountingTextWorker worker;
   final CompanionTextService service;
 

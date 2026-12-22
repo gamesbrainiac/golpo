@@ -188,11 +188,15 @@ Map<String, EpubImageReference> epubImagePaths(EpubPackage package) {
 }
 
 /// Converts every linear spine document of [package]. Never throws for file
-/// content.
+/// content. [isCancelled] is polled between chapters (a cancelled run returns
+/// the chapters so far, to be discarded); [onProgress] gets the share of
+/// chapters done.
 Future<EpubContentResult> convertEpubContent({
   required ImportFileSystem fileSystem,
   required EpubArchiveStaged staged,
   required EpubPackage package,
+  bool Function()? isCancelled,
+  void Function(double fraction)? onProgress,
 }) async {
   final files = {for (final f in staged.files) f.name: f};
   final images = epubImagePaths(package);
@@ -249,8 +253,12 @@ Future<EpubContentResult> convertEpubContent({
   }
   final styles = CssBook(readSheet: (path) => sheets[path]);
 
+  final linearCount = package.spine.where((d) => d.linear).length;
   for (final doc in package.spine) {
     if (!doc.linear) continue;
+    // Cancelled between chapters: the caller discards whatever is returned.
+    if (isCancelled?.call() ?? false) break;
+    onProgress?.call(linearCount == 0 ? 1 : chapters.length / linearCount);
     void fail(EpubChapterProblem problem, String detail) {
       failures.add(
         EpubChapterFailure(
