@@ -306,14 +306,18 @@ void main() {
         r'''^(?:import|export)\s+'([^']+)''',
         multiLine: true,
       );
-      const allowedDart = {'dart:typed_data'};
+      const allowedDart = {'dart:typed_data', 'dart:async', 'dart:convert'};
       // Relative imports allowed besides the matching folder itself: the
       // title normaliser, the ingest limits and the library and playback
-      // data types the audio chapter reader uses.
+      // data types the audio chapter reader uses, and what the match store
+      // (TXT-307) needs: the local database and the text opener's manifest.
       const allowedRelative = {
         '../ingest/limits.dart',
         '../../../library/normalize.dart',
         '../../../library/library_repository.dart',
+        '../../../library/db/library_database.dart',
+        '../link/companion_text_opener.dart',
+        '../link/link_types.dart',
         '../../../playback/book_source.dart',
         '../../../playback/book_timeline.dart',
         '../../../playback/playback_state.dart',
@@ -337,7 +341,8 @@ void main() {
           if (target.startsWith('dart:')) {
             expect(allowedDart, contains(target), reason: reason);
           } else if (target.startsWith('package:')) {
-            fail('$reason: matching must not use packages');
+            // Only the local database library, for the match store.
+            expect(target, 'package:drift/drift.dart', reason: reason);
           } else if (target.contains('/')) {
             expect(allowedRelative, contains(target), reason: reason);
           }
