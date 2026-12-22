@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/downloads/download_control.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
@@ -212,7 +213,7 @@ class _Info {
 
 /// The buttons the state allows. Each runs once per tap until its action has
 /// finished, so a double tap never fires twice.
-class _Controls extends StatelessWidget {
+class _Controls extends ConsumerWidget {
   const _Controls({
     required this.row,
     required this.title,
@@ -226,7 +227,7 @@ class _Controls extends StatelessWidget {
   final VoidCallback? onRowGone;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final item = row.item;
     final entry = item.entry;
     final id = entry.id;
@@ -266,6 +267,16 @@ class _Controls extends StatelessWidget {
             'cellular',
             DownloadsText.downloadNowOnCellular,
             () => controller.downloadNowOnCellular(id),
+          ),
+        // A title waiting for space offers the same place as the footer.
+        if (entry.state == DownloadEntryState.waiting &&
+            entry.stateReason == WaitingReason.storage.code)
+          DownloadControl(
+            key: downloadControlKey(id, AttentionFix.manageStorage.keyName),
+            text: StorageShortfall.action,
+            label: DownloadsText.manageStorageLabel(title),
+            onPressed: () async =>
+                ref.read(downloadsManageStorageProvider)(context),
           ),
         cancel(),
       ],

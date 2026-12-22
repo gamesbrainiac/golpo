@@ -67,7 +67,9 @@ final class HostPluginBookPorts implements PluginBookPorts {
   AcquirePort get acquire => _acquirer;
 
   @override
-  EntitlementPort get entitlement => _acquirer;
+  late final EntitlementPort entitlement = DescriptorRejectionOwnsTitle(
+    _acquirer,
+  );
 
   @override
   AcquisitionTextRedactor get auditRedactor => _acquirer.auditRedactor;
@@ -272,4 +274,30 @@ final class _UnavailableSignIn implements SignInPort {
   const _UnavailableSignIn();
   @override
   Future<SignInResult> signIn(PluginTitle title) async => const SignInFailed();
+}
+
+/// The entitlement probe as the download step needs it (task 3.37): a
+/// `getDownload` that answered with a descriptor the host's contract check
+/// refused (`plugin-fault`, reason `invalid-descriptor` or
+/// `unsupported-cipher`) still means the account owns the title. It counts
+/// as verified, so the download step runs, asks again, refuses the same
+/// descriptor and shows the rejection sentence attributed to the plugin,
+/// instead of "unverified". Every other answer is passed on.
+final class DescriptorRejectionOwnsTitle implements EntitlementPort {
+  const DescriptorRejectionOwnsTitle(this._inner);
+
+  final EntitlementPort _inner;
+
+  @override
+  Future<EntitlementAnswer> verify(
+    PluginTitle title,
+    CancelToken cancel,
+  ) async {
+    final answer = await _inner.verify(title, cancel);
+    if (answer is EntitlementUnknown &&
+        isDescriptorRejection(answer.code, answer.reason)) {
+      return const EntitlementVerified();
+    }
+    return answer;
+  }
 }

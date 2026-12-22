@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/bootstrap.dart';
+import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/theme/font_licenses.dart';
@@ -20,7 +21,11 @@ Future<void> main() async {
       retry: (_, _) => null,
       // Starts the plugin host in the background once the library
       // database is open (after the first frame); see its doc.
-      child: const PluginHostStarter(child: GolpoApp()),
+      // Builds and launches the download pipeline in the background once
+      // its inputs are settled (task 3.37).
+      child: const PluginHostStarter(
+        child: DownloadsStarter(child: GolpoApp()),
+      ),
     ),
   );
 }

@@ -8,6 +8,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 /// One title of the queue at one moment: the persisted entry plus the byte
@@ -177,7 +178,12 @@ final class UnwiredDownloadsController implements DownloadsController {
       Stream.value(DownloadStorageSummary.unknown);
 }
 
-/// The controller of the Downloads tab. Tests override it with a fake.
+/// The controller of the Downloads tab: the real manager's
+/// ([downloadsCompositionProvider], task 3.37) once the pipeline is built,
+/// [UnwiredDownloadsController] until then or when it could not be built.
+/// Tests override it with a fake.
 final downloadsControllerProvider = Provider<DownloadsController>(
-  (ref) => const UnwiredDownloadsController(),
+  (ref) =>
+      ref.watch(downloadsCompositionProvider).value?.controller ??
+      const UnwiredDownloadsController(),
 );

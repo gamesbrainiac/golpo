@@ -1,0 +1,211 @@
+/// The Downloads tab over the real `DownloadManager` (task 3.37 of
+/// add-search-and-downloads; design D15).
+///
+/// The queue is read from the store after every step of the manager's lane
+/// (`DownloadManager.changes`), with the bytes of a running transfer taken
+/// from the manager (`liveTransfer`, newer than the throttled store value).
+/// The tab's provider throttles redraws (design D15: 2 per second).
+library;
+
+import 'dart:async';
+
+import 'package:golpo/features/downloads/downloads_models.dart';
+import 'package:golpo/features/downloads/downloads_text.dart';
+import 'package:golpo_core/golpo_core.dart';
+
+/// See the library documentation.
+final class ManagerDownloadsController implements DownloadsController {
+  ManagerDownloadsController({
+    required DownloadManager manager,
+    required this._store,
+    required this._clock,
+    required this._openBook,
+    this._sourceName,
+    this._freeSpace,
+  }) : _manager = manager {
+    _managerChanges = manager.changes.listen((_) => _poke());
+  }
+
+  final DownloadManager _manager;
+  final DownloadStore _store;
+  final Clock _clock;
+  final void Function(String bookId) _openBook;
+  final Future<String?> Function(String pluginId)? _sourceName;
+  final DownloadFreeSpaceProbe? _freeSpace;
+  final Map<String, String?> _names = {};
+  final _changes = StreamController<void>.broadcast();
+  final _notices = StreamController<String>.broadcast();
+  late final StreamSubscription<void> _managerChanges;
+
+  /// Sentences the tab shows once each (a cancel that came while the book was
+  /// already being handed to the library: [DownloadsText.alreadyFinished]).
+  Stream<String> get notices => _notices.stream;
+
+  void _poke() {
+    if (!_changes.isClosed) _changes.add(null);
+  }
+
+  /// Stops listening to the manager.
+  void dispose() {
+    unawaited(_managerChanges.cancel());
+    unawaited(_changes.close());
+    unawaited(_notices.close());
+  }
+
+  @override
+  Stream<List<DownloadItem>> get items => Stream.multi((out) {
+    var running = false;
+    var dirty = false;
+    var closed = false;
+    Future<void> pump() async {
+      if (running) {
+        dirty = true;
+        return;
+      }
+      running = true;
+      do {
+        dirty = false;
+        List<DownloadItem> items;
+        try {
+          items = await snapshot();
+        } on Object {
+          // A store that cannot be read shows as an empty tab.
+          items = const [];
+        }
+        if (!closed) out.add(items);
+      } while (dirty && !closed);
+      running = false;
+    }
+
+    final sub = _changes.stream.listen((_) => unawaited(pump()));
+    unawaited(pump());
+    out.onCancel = () {
+      closed = true;
+      return sub.cancel();
+    };
+  });
+
+  /// The queue as the tab shows it, in queue order.
+  Future<List<DownloadItem>> snapshot() async {
+    final entries = await _store.queue();
+    final out = <DownloadItem>[];
+    for (final entry in entries) {
+      final files = await _store.files(entry.id);
+      final live = _manager.liveTransfer(entry.id);
+      var done = 0;
+      var total = 0;
+      String? errorCode;
+      for (final f in files) {
+        total += f.sizeBytes;
+        done += switch (f.state) {
+          DownloadFileState.downloaded ||
+          DownloadFileState.verifying ||
+          DownloadFileState.decrypting ||
+          DownloadFileState.complete => f.sizeBytes,
+          _ =>
+            live != null && live.ordinal == f.ordinal
+                ? live.bytesDone
+                : f.bytesDone,
+        };
+        if (f.state == DownloadFileState.failed) errorCode ??= f.errorCode;
+      }
+      final storageWait =
+          entry.state == DownloadEntryState.waiting &&
+          entry.stateReason == WaitingReason.storage.code;
+      out.add(
+        DownloadItem(
+          entry: entry,
+          bytesDone: done,
+          totalBytes: total,
+          sampledAt: _clock.now(),
+          sourceName: await _nameOf(entry.pluginId),
+          errorCode: errorCode,
+          shortfall: storageWait
+              ? await _manager.storageShortfall(entry.id)
+              : null,
+        ),
+      );
+    }
+    return out;
+  }
+
+  Future<String?> _nameOf(String pluginId) async {
+    if (_names.containsKey(pluginId)) return _names[pluginId];
+    String? name;
+    try {
+      name = await _sourceName?.call(pluginId);
+    } on Object {
+      name = null;
+    }
+    return _names[pluginId] = name;
+  }
+
+  @override
+  Future<void> pause(String entryId) => _manager.pause(entryId);
+
+  @override
+  Future<void> resume(String entryId) => _manager.resume(entryId);
+
+  @override
+  Future<void> retry(String entryId) => _manager.retry(entryId);
+
+  /// Already confirmed by the tab; the manager's own confirmation hook
+  /// answers yes, so the user is never asked twice.
+  @override
+  Future<void> cancel(String entryId) async {
+    final outcome = await _manager.cancel(entryId);
+    if (outcome is ControlAlreadyFinished && !_notices.isClosed) {
+      _notices.add(DownloadsText.alreadyFinished);
+    }
+  }
+
+  @override
+  Future<void> downloadNowOnCellular(String entryId) =>
+      _manager.downloadNowOnCellular(entryId);
+
+  /// Deletes a finished entry's rows; the book stays in the library and the
+  /// entry's leftover folder goes at the next launch's sweep.
+  @override
+  Future<void> clearFinished(String entryId) async {
+    final record = await _store.find(entryId);
+    if (record == null || record.entry.state != DownloadEntryState.finished) {
+      return;
+    }
+    await _store.delete(entryId);
+    _poke();
+  }
+
+  @override
+  Future<void> openInLibrary(String bookId) async => _openBook(bookId);
+
+  @override
+  Future<int> resumeAfterSignIn(String pluginId) =>
+      _manager.resumeAfterSignIn(pluginId);
+
+  /// Partial bytes of unfinished entries, the bytes of finished ones (the
+  /// books on the Finished list) and the free-space probe's figure (null:
+  /// no probe yet).
+  @override
+  Stream<DownloadStorageSummary> get storage => items.asyncMap((items) async {
+    var partial = 0;
+    var finished = 0;
+    for (final i in items) {
+      if (i.entry.state == DownloadEntryState.finished) {
+        finished += i.totalBytes;
+      } else {
+        partial += i.bytesDone;
+      }
+    }
+    int? free;
+    try {
+      free = await _freeSpace?.freeBytes();
+    } on Object {
+      free = null;
+    }
+    return DownloadStorageSummary(
+      inProgressBytes: partial,
+      downloadedBytes: finished,
+      freeBytes: free,
+    );
+  });
+}
