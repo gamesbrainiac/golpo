@@ -6,7 +6,8 @@
 library;
 
 import 'package:golpo_core/golpo_core.dart';
-import 'package:test/test.dart' show expect, hasLength, isNotNull, isTrue;
+import 'package:test/test.dart'
+    show equals, expect, hasLength, isFalse, isNull, isTrue;
 
 import 'registry.dart';
 
@@ -19,6 +20,123 @@ final class _FactsLibrary implements AudioChapterLibrary {
 }
 
 Never _pending(String step) => throw UnimplementedError(step);
+
+/// Chapter lists the matching scenarios build and the alignment they run.
+const _audioKey = 'matching.audioTitles';
+const _textKey = 'matching.textTitles';
+const _alignmentKey = 'matching.alignment';
+
+/// Titles unrelated to any chapter number, for "unrelated titles" scenarios.
+const _unrelatedTitles = [
+  'The Arrival',
+  'A Cold Morning',
+  'Letters Home',
+  'The Quarry',
+  'Under the Bridge',
+  'Salt and Iron',
+  'What the Tide Left',
+  'The Long Table',
+  'Nobody Comes',
+  'A Lamp in the Window',
+  'The Turning',
+  'Last Light',
+];
+
+/// The titles from [first] to [last] ("Chapter 1" to "Chapter 24",
+/// "CHAPTER I." to "CHAPTER XXIV.", "Track 01" to "Track 12"): the numeral in
+/// [first] is replaced by every number up to the one in [last], written in the
+/// same style (digits, with the same zero padding, or Roman).
+List<String> _titleRange(String first, String last) {
+  final digits = RegExp(r'\d+');
+  final roman = RegExp(r'\b[IVXLCDM]+\b');
+  final lastDigits = digits.allMatches(last).lastOrNull;
+  final firstDigits = digits.allMatches(first).lastOrNull;
+  if (firstDigits != null && lastDigits != null) {
+    final to = int.parse(lastDigits.group(0)!);
+    final width = firstDigits.group(0)!.length;
+    final padded = firstDigits.group(0)!.startsWith('0');
+    return [
+      for (var n = 1; n <= to; n++)
+        first.replaceRange(
+          firstDigits.start,
+          firstDigits.end,
+          padded ? '$n'.padLeft(width, '0') : '$n',
+        ),
+    ];
+  }
+  final firstRoman = roman.allMatches(first).lastOrNull;
+  final lastRoman = roman.allMatches(last).lastOrNull;
+  if (firstRoman == null || lastRoman == null) {
+    throw ArgumentError('No numeral in "$first" or "$last"');
+  }
+  final to = _fromRoman(lastRoman.group(0)!);
+  return [
+    for (var n = 1; n <= to; n++)
+      first.replaceRange(firstRoman.start, firstRoman.end, _toRoman(n)),
+  ];
+}
+
+int _fromRoman(String s) {
+  const values = {
+    'I': 1,
+    'V': 5,
+    'X': 10,
+    'L': 50,
+    'C': 100,
+    'D': 500,
+    'M': 1000,
+  };
+  var total = 0;
+  for (var i = 0; i < s.length; i++) {
+    final v = values[s[i]]!;
+    final next = i + 1 < s.length ? values[s[i + 1]]! : 0;
+    total += v < next ? -v : v;
+  }
+  return total;
+}
+
+String _toRoman(int n) {
+  const table = [
+    (1000, 'M'),
+    (900, 'CM'),
+    (500, 'D'),
+    (400, 'CD'),
+    (100, 'C'),
+    (90, 'XC'),
+    (50, 'L'),
+    (40, 'XL'),
+    (10, 'X'),
+    (9, 'IX'),
+    (5, 'V'),
+    (4, 'IV'),
+    (1, 'I'),
+  ];
+  final b = StringBuffer();
+  var rest = n;
+  for (final (value, symbol) in table) {
+    while (rest >= value) {
+      b.write(symbol);
+      rest -= value;
+    }
+  }
+  return b.toString();
+}
+
+/// Runs the alignment on the chapter lists the Given steps stored.
+ChapterAlignment _align(ScenarioContext ctx, String step) {
+  final audio = ctx.state[_audioKey] as List<String>?;
+  final text = ctx.state[_textKey] as List<String>?;
+  if (audio == null || text == null) _pending(step);
+  final result = alignChapters(audio, text);
+  ctx.state[_alignmentKey] = result;
+  return result;
+}
+
+ChapterAlignment _aligned(ScenarioContext ctx, String step) {
+  final result = ctx.state[_alignmentKey] as ChapterAlignment?;
+  if (result == null) _pending(step);
+  return result;
+}
 
 /// Registers the `chapter-matching` steps.
 void registerChapterMatchingSteps(StepRegistry registry) {
@@ -43,7 +161,10 @@ void registerChapterMatchingSteps(StepRegistry registry) {
     )
     ..define('the text is linked', (ctx, args) async {
       final facts = ctx.state['audioChapterBook'] as AudioBookFacts?;
-      if (facts == null) _pending('the text is linked');
+      if (facts == null) {
+        _align(ctx, 'the text is linked');
+        return;
+      }
       ctx.state['audioChapterList'] = await AudioChapterSource(
         _FactsLibrary(facts),
       ).chaptersOf('book');
@@ -62,6 +183,16 @@ void registerChapterMatchingSteps(StepRegistry registry) {
         [for (final c in list.chapters) c.index],
         [for (var i = 0; i < texts; i++) i],
       );
+      // Real alignment: the files' synthetic titles against a text of
+      // numbered chapters match one to one, in order.
+      final result = alignChapters(
+        [for (final c in list.chapters) c.title],
+        [for (var n = 1; n <= texts; n++) 'CHAPTER ${_toRoman(n)}.'],
+      );
+      for (var i = 0; i < texts; i++) {
+        expect(result.textFor(i), i, reason: 'file ${i + 1}');
+      }
+      expect(result.summary.orderOnly, isTrue);
     })
     ..define(
       'a one-file audiobook without chapters and a linked text',
@@ -109,50 +240,72 @@ void registerChapterMatchingSteps(StepRegistry registry) {
     )
     ..define(
       'audio chapters {string} to {string} and text chapters {string} to {string}',
-      (ctx, args) => _pending(
-        'audio chapters {string} to {string} and text chapters {string} to {string}',
-      ),
+      (ctx, args) {
+        ctx.state[_audioKey] = _titleRange(
+          args[0]! as String,
+          args[1]! as String,
+        );
+        ctx.state[_textKey] = _titleRange(
+          args[2]! as String,
+          args[3]! as String,
+        );
+      },
     )
     ..define(
       'each audio chapter is matched to the text chapter with the same number',
-      (ctx, args) => _pending(
-        'each audio chapter is matched to the text chapter with the same number',
-      ),
+      (ctx, args) {
+        final result = _aligned(
+          ctx,
+          'each audio chapter is matched to the text chapter with the same number',
+        );
+        expect(result.audioCount, result.textCount);
+        for (var i = 0; i < result.audioCount; i++) {
+          expect(result.textFor(i), i, reason: 'audio chapter ${i + 1}');
+        }
+        expect(result.summary.toCheck, 0);
+      },
     )
     ..define(
       'audio chapters titled {string} to {string} and {int} text chapters with unrelated titles',
-      (ctx, args) => _pending(
-        'audio chapters titled {string} to {string} and {int} text chapters with unrelated titles',
-      ),
+      (ctx, args) {
+        final count = args[2]! as int;
+        ctx.state[_audioKey] = _titleRange(
+          args[0]! as String,
+          args[1]! as String,
+        );
+        ctx.state[_textKey] = [
+          for (var i = 0; i < count; i++)
+            i < _unrelatedTitles.length
+                ? _unrelatedTitles[i]
+                : '${_unrelatedTitles[i % _unrelatedTitles.length]} ${i ~/ _unrelatedTitles.length + 1}',
+        ];
+      },
     )
     ..define(
       'chapters are matched in order and the summary notes that matching used order only',
-      (ctx, args) => _pending(
-        'chapters are matched in order and the summary notes that matching used order only',
-      ),
+      (ctx, args) {
+        final result = _aligned(
+          ctx,
+          'chapters are matched in order and the summary notes that matching used order only',
+        );
+        expect(result.audioCount, result.textCount);
+        for (var i = 0; i < result.audioCount; i++) {
+          expect(result.textFor(i), i, reason: 'audio chapter ${i + 1}');
+        }
+        expect(result.summary.orderOnly, isTrue);
+      },
     )
     ..define('audio chapter {string} and text chapter {string}', (ctx, args) {
-      ctx.state['titlePair'] = (args[0]! as String, args[1]! as String);
+      ctx.state[_audioKey] = [args[0]! as String];
+      ctx.state[_textKey] = [args[1]! as String];
     })
     ..define('matching runs', (ctx, args) {
-      final pair = ctx.state['titlePair'] as (String, String)?;
-      if (pair == null) return _pending('matching runs');
-      ctx.state['normalisedPair'] = normaliseChapterTitles([pair.$1, pair.$2]);
+      _align(ctx, 'matching runs');
     })
     ..define('they are matched', (ctx, args) {
-      final pair = ctx.state['normalisedPair'] as List<NormalisedTitle>?;
-      if (pair == null) return _pending('they are matched');
-      final [audio, text] = pair;
-      // Title normalisation (task 3.2) only: both titles carry the same
-      // number and agree on the name where both have one. The scoring and
-      // alignment that decide a real match are tasks 3.3 and 3.4.
-      expect(audio.number, isNotNull, reason: '$audio');
-      expect(audio.number, text.number, reason: '$audio vs $text');
-      expect(
-        audio.name.isEmpty || text.name.isEmpty || audio.name == text.name,
-        isTrue,
-        reason: '$audio vs $text',
-      );
+      final result = _aligned(ctx, 'they are matched');
+      expect(result.pairs.length, 1);
+      expect(result.textFor(0), 0);
     })
     ..define(
       'matching runs twice on the same inputs',
@@ -164,26 +317,49 @@ void registerChapterMatchingSteps(StepRegistry registry) {
     )
     ..define(
       'a Gutenberg text with a header, {int} chapters and a licence section, and an audiobook with {int} chapters plus {string}',
-      (ctx, args) => _pending(
-        'a Gutenberg text with a header, {int} chapters and a licence section, and an audiobook with {int} chapters plus {string}',
-      ),
+      (ctx, args) {
+        final chapters = args[0]! as int;
+        ctx.state[_audioKey] = [
+          args[2]! as String,
+          for (var n = 1; n <= (args[1]! as int); n++) 'Chapter $n',
+        ];
+        ctx.state[_textKey] = [
+          'Project Gutenberg header',
+          for (var n = 1; n <= chapters; n++) 'CHAPTER ${_toRoman(n)}.',
+          'Project Gutenberg licence',
+        ];
+      },
     )
     ..define(
       'the {int} audio chapters match the {int} text chapters and the opening credits and licence stay unmatched',
-      (ctx, args) => _pending(
-        'the {int} audio chapters match the {int} text chapters and the opening credits and licence stay unmatched',
-      ),
+      (ctx, args) {
+        const step =
+            'the {int} audio chapters match the {int} text chapters and the opening credits and licence stay unmatched';
+        final result = _aligned(ctx, step);
+        final count = args[0]! as int;
+        expect(args[1], count);
+        expect(result.textFor(0), isNull, reason: 'opening credits');
+        for (var n = 1; n <= count; n++) {
+          expect(result.textFor(n), n, reason: 'audio chapter $n');
+        }
+        expect(result.unmatchedText, equals([0, count + 1]));
+        expect(result.summary.toCheck, 0);
+      },
     )
     ..define(
       'the audiobook has a chapter {string} and the text has a chapter {string}',
-      (ctx, args) => _pending(
-        'the audiobook has a chapter {string} and the text has a chapter {string}',
-      ),
+      (ctx, args) {
+        ctx.state[_audioKey] = [args[0]! as String];
+        ctx.state[_textKey] = [args[1]! as String];
+      },
     )
-    ..define(
-      'those two are matched by title',
-      (ctx, args) => _pending('those two are matched by title'),
-    )
+    ..define('those two are matched by title', (ctx, args) {
+      final result = _aligned(ctx, 'those two are matched by title');
+      expect(result.pairs.length, 1);
+      expect(result.textFor(0), 0);
+      expect(result.orderOnly, isFalse);
+      expect(result.pairs.single.confidence, kExactTitleScore);
+    })
     ..define(
       'the user scrolls within text chapter {int} while audio is in chapter {int}',
       (ctx, args) => _pending(
