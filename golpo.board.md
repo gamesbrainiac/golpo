@@ -12716,12 +12716,12 @@ Log:
 ### TXT-215 Add the Cover / Text switch to the player header, the text slot in the cover area, per-book remembered tab, dismissal gestures bound to the header only
 status: doing
 agent: txt-215
-lease: 2026-12-22T20:11:20Z
+lease: 2026-12-22T21:03:40Z
 depends: TXT-213, PLY-302
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T19:26:20Z
+updated: 2026-12-22T20:18:40Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.15. Model tier: sonnet.
 
@@ -12732,6 +12732,8 @@ Acceptance:
 Log:
 - 2026-12-22T19:26:15Z txt-215: claimed
 - 2026-12-22T19:26:20Z txt-215: heartbeat
+- 2026-12-22T20:17:47Z txt-215: heartbeat
+- 2026-12-22T20:18:40Z txt-215: heartbeat
 
 ### TXT-216 Implement reader states (loading, converting, ready, file missing with fix action, failure with Retry and Unlink) behind an error boundary that cannot reach the audio handler
 status: backlog
@@ -13002,26 +13004,30 @@ Log:
 - 2026-12-22T17:50:27Z txt-306: done
 
 ### TXT-307 Implement match persistence and re-matching on text, chapter or metadata change that keeps manual rows where both chapters exist and reports dropped ones
-status: doing
+status: done
 agent: txt-307
-lease: 2026-12-22T20:41:51Z
 depends: TXT-304, TXT-306, TXT-108
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-22T19:56:51Z
+updated: 2026-12-22T20:09:42Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/matching/persist_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/matching/persist_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T19:07:01Z txt-307: claimed
 - 2026-12-22T19:07:06Z txt-307: heartbeat
 - 2026-12-22T19:34:18Z txt-307: heartbeat
 - 2026-12-22T19:56:51Z txt-307: heartbeat
+- 2026-12-22T20:09:42Z txt-307: claimed
+- 2026-12-22T20:09:42Z txt-307: checked acceptance item 1
+- 2026-12-22T20:09:42Z txt-307: checked acceptance item 2
+- 2026-12-22T20:09:42Z txt-307: match persistence and re-matching in golpo_core; 2 scenarios green
+- 2026-12-22T20:09:42Z txt-307: done
 
 ### TXT-308 Add the match summary ("N of M audio chapters matched", to check, matched by order, no-chapters message) to the card
 status: backlog
