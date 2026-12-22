@@ -12748,17 +12748,25 @@ Log:
 - 2026-12-22T12:43:04Z txt-224: done
 
 ### TXT-301 Write `features/chapter-matching/*.feature` mirroring every chapter-matching spec scenario except the estimated-position requirements (written in 3.15) (tagged `@chapter-matching`) with failing step definitions and golden chapter-list fixtures, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: done
+agent: lead
 depends: FND-208
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-22T15:00:46Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @chapter-matching scenario red, none undefined, and the traceability check passes
-- [ ] `make check` passes
+- [x] make bdd shows every @chapter-matching scenario red, none undefined, and the traceability check passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T15:00:45Z lead: claimed
+- 2026-12-22T15:00:46Z lead: checked acceptance item 1
+- 2026-12-22T15:00:46Z lead: checked acceptance item 2
+- 2026-12-22T15:00:46Z lead: done
 
 ### TXT-302 Implement title normalisation in `packages/golpo_core/lib/src/companion/matching/`: Unicode folding, noise words, digits, number words and Roman numerals to ordinals
 status: backlog
