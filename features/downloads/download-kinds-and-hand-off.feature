@@ -2,7 +2,6 @@
 Feature: Download kinds and hand-off
   Each entry has a kind and a book id assigned at enqueue; the hand-off handler of its kind receives the finished files.
 
-  @wip @SRD-314
   Scenario: Book id assigned at enqueue
     Given a download manager with a fake transfer engine
     And an audiobook is enqueued

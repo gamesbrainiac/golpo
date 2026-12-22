@@ -23,6 +23,7 @@ import '../support/import_test_file_systems.dart';
 import '../support/linking_file_system.dart';
 import '../support/range_engine_rig.dart';
 import '../support/secure_transfer_fakes.dart';
+import 'downloads_handoff_world.dart';
 import 'library_storage_steps.dart' show deviceOfflineKey;
 import 'registry.dart';
 
@@ -530,6 +531,7 @@ const _attentionReasons = {
   'Could not unlock this file': 'decrypt-failed',
   'The store changed this download': 'descriptor-changed',
   'Not available on this account': 'not-entitled',
+  'Could not add to library': DownloadManager.handoffFailed,
 };
 
 // ------------------------------------------- descriptor refresh scenarios
@@ -813,7 +815,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'Retry calls the import entry point again',
-      (ctx, args) => _pending('Retry calls the import entry point again'),
+      (ctx, args) => retryCallsImportAgain(ctx),
     )
     ..define('Wi-Fi drops', (ctx, args) async {
       final rig = _rig(ctx);
@@ -834,7 +836,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'a book was handed off from the plugin {string}',
-      (ctx, args) => _pending('a book was handed off from the plugin {string}'),
+      (ctx, args) => handedOffFromPlugin(ctx, args[0]! as String),
     )
     ..define('a confirmation names {string}', (ctx, args) async {
       await pumpEventQueue();
@@ -937,10 +939,7 @@ void registerDownloadsSteps(StepRegistry registry) {
       final s = await _decryptRig(ctx);
       await s.add('Plain', fixturePlaintext);
     })
-    ..define(
-      'a descriptor without chapters',
-      (ctx, args) => _pending('a descriptor without chapters'),
-    )
+    ..define('a descriptor without chapters', (ctx, args) => handoffWorld(ctx))
     ..define(
       'a download at {int} percent and no other live activity',
       (ctx, args) =>
@@ -1004,13 +1003,10 @@ void registerDownloadsSteps(StepRegistry registry) {
       ]);
       ctx[_controlsKey] = _Controls('Dracula');
     })
-    ..define(
-      'a fake import service',
-      (ctx, args) => _pending('a fake import service'),
-    )
+    ..define('a fake import service', (ctx, args) => fakeImportService(ctx))
     ..define(
       'a fake import service that rejects the import',
-      (ctx, args) => _pending('a fake import service that rejects the import'),
+      (ctx, args) => fakeImportService(ctx, rejects: true),
     )
     ..define('a file URL redirects to a domain the plugin did not declare', (
       ctx,
@@ -1090,7 +1086,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'a position is saved while downloading',
-      (ctx, args) => _pending('a position is saved while downloading'),
+      (ctx, args) => positionSavedWhileDownloading(ctx),
     )
     ..define(
       'a progress ring with {string} on the trailing side',
@@ -1131,7 +1127,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'a search for the same title shows {string}',
-      (ctx, args) => _pending('a search for the same title shows {string}'),
+      (ctx, args) => expectSearchShowsInLibrary(ctx),
     )
     ..define('a title with {int} files is enqueued and started', (
       ctx,
@@ -1169,9 +1165,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'addCompletedDownload is called once with the files in order, chapter titles and the source recorded',
-      (ctx, args) => _pending(
-        'addCompletedDownload is called once with the files in order, chapter titles and the source recorded',
-      ),
+      (ctx, args) => expectCalledOnceWithSource(ctx),
     )
     ..define('an active title finishes', (ctx, args) async {
       final rig = _rig(ctx);
@@ -1203,10 +1197,7 @@ void registerDownloadsSteps(StepRegistry registry) {
         [InternetAddress('10.0.0.7')],
       ]);
     })
-    ..define(
-      'an audiobook is enqueued',
-      (ctx, args) => _pending('an audiobook is enqueued'),
-    )
+    ..define('an audiobook is enqueued', (ctx, args) => audiobookEnqueued(ctx))
     ..define('an entry paused for storage', (ctx, args) async {
       final rig = await _withProbe(ctx);
       await rig.enqueue(
@@ -1382,7 +1373,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'hand-off is re-run once',
-      (ctx, args) => _pending('hand-off is re-run once'),
+      (ctx, args) => expectHandoffRerunOnce(ctx),
     )
     ..define(
       'iOS and a download started in the app',
@@ -1449,7 +1440,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'its source shows the plugin name {string}',
-      (ctx, args) => _pending('its source shows the plugin name {string}'),
+      (ctx, args) => expectSourceName(ctx, args[0]! as String),
     )
     ..define('no connection is made to the private address', (ctx, args) {
       final s = _security(ctx);
@@ -1583,22 +1574,20 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the app restarts between the last file finishing and hand-off confirmation',
-      (ctx, args) => _pending(
-        'the app restarts between the last file finishing and hand-off confirmation',
-      ),
+      (ctx, args) => restartBeforeConfirmation(ctx),
     )
     ..define('the app starts', (ctx, args) => relaunchDownloads(ctx))
     ..define(
       'the audiobook is played from its first file',
-      (ctx, args) => _pending('the audiobook is played from its first file'),
+      (ctx, args) => playedFromFirstFile(ctx),
     )
     ..define(
       'the book appears in the library',
-      (ctx, args) => _pending('the book appears in the library'),
+      (ctx, args) => expectBookInLibrary(ctx),
     )
     ..define(
       'the book is handed off with files only',
-      (ctx, args) => _pending('the book is handed off with files only'),
+      (ctx, args) => expectFilesOnly(ctx),
     )
     ..define('the connection drops after {int} MB', (ctx, args) {
       _range(ctx).params
@@ -1685,7 +1674,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the download is handed off to the library',
-      (ctx, args) => _pending('the download is handed off to the library'),
+      (ctx, args) => downloadHandedOff(ctx),
     )
     ..define('the download of {string} is at {int} percent', (ctx, args) async {
       final percent = args[1]! as int;
@@ -1761,10 +1750,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     ..define('the entry is still removed', (ctx, args) async {
       expect(await _rig(ctx).store.find(_world(ctx).entryId!), isNull);
     })
-    ..define(
-      'the entry moves to Finished',
-      (ctx, args) => _pending('the entry moves to Finished'),
-    )
+    ..define('the entry moves to Finished', (ctx, args) => expectFinished(ctx))
     ..define('the entry moves to {string} with the action {string}', (
       ctx,
       args,
@@ -1971,10 +1957,7 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the file restarts from zero',
       (ctx, args) => _expectRestartedFromZero(ctx),
     )
-    ..define(
-      'the files are kept',
-      (ctx, args) => _pending('the files are kept'),
-    )
+    ..define('the files are kept', (ctx, args) => expectFilesKept(ctx))
     ..define('the global setting is Wi-Fi only', (ctx, args) async {
       await _rig(ctx).networkSettings.setWifiOnly(true);
     })
@@ -2014,21 +1997,17 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'the last file of a book is verified',
-      (ctx, args) => _pending('the last file of a book is verified'),
+      (ctx, args) => lastFileVerified(ctx),
     )
     ..define(
       'the library book has the book id assigned at enqueue',
-      (ctx, args) =>
-          _pending('the library book has the book id assigned at enqueue'),
+      (ctx, args) => expectBookIdFromEnqueue(ctx),
     )
     ..define(
       'the library derives chapters itself',
-      (ctx, args) => _pending('the library derives chapters itself'),
+      (ctx, args) => expectFilesOnly(ctx),
     )
-    ..define(
-      'the library holds one copy',
-      (ctx, args) => _pending('the library holds one copy'),
-    )
+    ..define('the library holds one copy', (ctx, args) => expectOneCopy(ctx))
     ..define(
       'the library receives plain audio that matches the fixture plaintext',
       (ctx, args) {
@@ -2215,7 +2194,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the saved position is kept',
-      (ctx, args) => _pending('the saved position is kept'),
+      (ctx, args) => expectPositionKept(ctx),
     )
     ..define('the server answers with status {int} and the whole body', (
       ctx,
