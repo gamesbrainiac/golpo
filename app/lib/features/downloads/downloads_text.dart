@@ -117,6 +117,15 @@ abstract final class DownloadsText {
         'The source changed this book while it was '
         'downloading.',
     'handoff-failed': 'The book could not be added to your library.',
+    'handoff-conflict':
+        'Your library already has a different book in its place, so this '
+        'one was not added.',
+    'library-storage-full':
+        'There is not enough storage left to add the book to your library. '
+        'Free some space, then retry.',
+    'handoff-duplicate':
+        'This book is already in your library, so it was not added again.',
+    'network': 'The connection was lost. Try again.',
     'verify-stopped': 'The check of the file was interrupted. Try again.',
     'decrypt-stopped': 'Unlocking the file was interrupted. Try again.',
     'refresh-failed': 'The download link could not be renewed. Try again.',
@@ -130,15 +139,17 @@ abstract final class DownloadsText {
 
   /// What went wrong: a sentence for [item]'s code; codes the app does not
   /// know (or none) get the generic sentence, never the raw code.
-  static String attention(DownloadItem item) {
-    final code = item.entry.stateReason ?? item.errorCode;
-    final known =
-        _attention[code] ??
-        (code != null && code.startsWith(_mismatchPrefix)
-            ? _attention['verify-failed']
-            : null);
-    return known ?? _genericAttention;
-  }
+  static String attention(DownloadItem item) =>
+      attentionFor(item.entry.stateReason ?? item.errorCode) ??
+      _genericAttention;
+
+  /// The sentence of a needs-attention or hand-off [code], or null when the
+  /// app has none (the row then shows the generic sentence).
+  static String? attentionFor(String? code) =>
+      _attention[code] ??
+      (code != null && code.startsWith(_mismatchPrefix)
+          ? _attention['verify-failed']
+          : null);
 
   /// A hash mismatch carries its discard count: `verify-mismatch:2`.
   static const _mismatchPrefix = 'verify-mismatch:';
