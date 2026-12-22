@@ -14,7 +14,6 @@ Feature: Automatic matching on link
     When the text is linked
     Then chapters are matched in order and the summary notes that matching used order only
 
-  @wip @TXT-302
   Scenario: Different numbering styles
     Given audio chapter "Chapter Twelve" and text chapter "XII. The Storm"
     When matching runs

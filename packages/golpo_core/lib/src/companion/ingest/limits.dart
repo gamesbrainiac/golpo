@@ -476,6 +476,15 @@ abstract final class CompanionTextLimits {
   static const cssSpacingStepPixels = 8;
   static const maxCssSpacingSteps = 4;
 
+  /// Chapter matching (task 3.2): most characters (code points) of a chapter
+  /// title that title normalisation looks at; the rest is ignored. Not a
+  /// design number; titles come from untrusted files and plugins.
+  static const maxMatchTitleChars = 512;
+
+  /// Most numerals (ordinals) one normalised title records. Not a design
+  /// number.
+  static const maxMatchTitleOrdinals = 8;
+
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep
   /// the reader's defaults).

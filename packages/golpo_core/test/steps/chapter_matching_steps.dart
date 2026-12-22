@@ -5,6 +5,9 @@
 /// `../support/chapter_matching_fixtures.dart`.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart' show expect, isNotNull, isTrue;
+
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -95,13 +98,29 @@ void registerChapterMatchingSteps(StepRegistry registry) {
         'chapters are matched in order and the summary notes that matching used order only',
       ),
     )
-    ..define(
-      'audio chapter {string} and text chapter {string}',
-      (ctx, args) =>
-          _pending('audio chapter {string} and text chapter {string}'),
-    )
-    ..define('matching runs', (ctx, args) => _pending('matching runs'))
-    ..define('they are matched', (ctx, args) => _pending('they are matched'))
+    ..define('audio chapter {string} and text chapter {string}', (ctx, args) {
+      ctx.state['titlePair'] = (args[0]! as String, args[1]! as String);
+    })
+    ..define('matching runs', (ctx, args) {
+      final pair = ctx.state['titlePair'] as (String, String)?;
+      if (pair == null) return _pending('matching runs');
+      ctx.state['normalisedPair'] = normaliseChapterTitles([pair.$1, pair.$2]);
+    })
+    ..define('they are matched', (ctx, args) {
+      final pair = ctx.state['normalisedPair'] as List<NormalisedTitle>?;
+      if (pair == null) return _pending('they are matched');
+      final [audio, text] = pair;
+      // Title normalisation (task 3.2) only: both titles carry the same
+      // number and agree on the name where both have one. The scoring and
+      // alignment that decide a real match are tasks 3.3 and 3.4.
+      expect(audio.number, isNotNull, reason: '$audio');
+      expect(audio.number, text.number, reason: '$audio vs $text');
+      expect(
+        audio.name.isEmpty || text.name.isEmpty || audio.name == text.name,
+        isTrue,
+        reason: '$audio vs $text',
+      );
+    })
     ..define(
       'matching runs twice on the same inputs',
       (ctx, args) => _pending('matching runs twice on the same inputs'),
