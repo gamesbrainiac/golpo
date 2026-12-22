@@ -437,6 +437,8 @@ agents:
   srd-213: { model: sonnet, role: builder }
   txt-111: { model: sonnet, role: builder }
   srd-308: { model: sonnet, role: builder }
+  txt-110: { model: haiku, role: builder }
+  txt-202: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8456,12 +8458,12 @@ Acceptance:
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
 status: doing
 agent: srd-213
-lease: 2026-12-22T01:22:09Z
+lease: 2026-12-22T02:20:11Z
 depends: SRD-210, SRD-211
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-22T00:37:09Z
+updated: 2026-12-22T01:35:11Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -8472,6 +8474,7 @@ Acceptance:
 Log:
 - 2026-12-22T00:37:09Z srd-213: claimed
 - 2026-12-22T00:37:09Z srd-213: heartbeat
+- 2026-12-22T01:35:11Z srd-213: heartbeat
 
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
 status: backlog
@@ -8690,12 +8693,12 @@ Log:
 ### SRD-308 Implement size and SHA-256 verification in an isolate with one retry then failure
 status: doing
 agent: srd-308
-lease: 2026-12-22T01:52:32Z
+lease: 2026-12-22T02:21:34Z
 depends: SRD-306
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T01:07:32Z
+updated: 2026-12-22T01:36:34Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.8. Model tier: sonnet.
 
@@ -8706,6 +8709,7 @@ Acceptance:
 Log:
 - 2026-12-22T01:07:28Z srd-308: claimed
 - 2026-12-22T01:07:32Z srd-308: heartbeat
+- 2026-12-22T01:36:34Z srd-308: heartbeat
 
 ### SRD-309 Implement host-side decryption for `aes-128-ctr`, `aes-256-ctr` and `aes-256-gcm` (per-file key and IV, tag check, atomic output) with key lifecycle in secure storage and no key in logs
 status: backlog
@@ -11732,12 +11736,12 @@ Acceptance:
 ### TXT-111 Add the optional `companionTexts` backup section, which add-library accepts as a forward-extensible optional section (links, manual match rows, correction points, whole-book flag, reading positions, no file bytes) to export and import with the `fileMissing` restore state
 status: doing
 agent: txt-111
-lease: 2026-12-22T02:06:34Z
+lease: 2026-12-22T02:07:02Z
 depends: TXT-108, LIB-111, LIB-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T01:21:34Z
+updated: 2026-12-22T01:22:02Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.11. Model tier: sonnet.
 
@@ -11749,6 +11753,7 @@ Log:
 - 2026-12-22T00:42:55Z txt-111: claimed
 - 2026-12-22T00:42:56Z txt-111: heartbeat
 - 2026-12-22T01:21:34Z txt-111: heartbeat
+- 2026-12-22T01:22:02Z txt-111: heartbeat
 
 ### TXT-112 Extend the library delete flow with the "Also delete its text" option, removing link, matches and position in the same transaction and keeping the file as unlinked by default
 status: done
@@ -14440,14 +14445,16 @@ Log:
 - 2026-12-22T00:40:43Z txt-127: done
 
 ### PLG-620 Ask for confirmation before signing out of a plugin account on the plugin detail screen
-status: backlog
+status: done
 depends: PLG-602
 group: add-plugin-runtime
-updated: 2026-12-21T21:58:57Z
+updated: 2026-12-22T01:45:15Z
 
 Log:
 - 2026-12-21T21:58:57Z lead: added by lead
 - 2026-12-21T21:58:57Z lead: tasks.md 6.20 is binding; verify: cd app && flutter test test/features/plugins/sign_out_confirm_test.dart; model haiku; owner decision 2026-12-21
+- 2026-12-22T01:45:14Z plg-620: Sign out on the plugin detail screen confirms first (Cancel default, names plugin, 44 pt, 200% at 320 pt); commit 766fa297
+- 2026-12-22T01:45:15Z plg-620: done
 
 ### SRD-117 Add a "Clear search history" button with confirmation to Settings; no on/off switch; reword the "History off" scenario
 status: done
