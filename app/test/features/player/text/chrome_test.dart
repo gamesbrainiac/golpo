@@ -15,6 +15,7 @@ import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/player/text/reader/reader_host.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
@@ -284,6 +285,19 @@ void main() {
         find.descendant(of: list, matching: find.text('Chapter 2')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('external links', () {
+    testWidgets('a confirmed link reaches the app launcher', (tester) async {
+      final rig = ChromeRig(FakeReaderSource(linkBook()));
+      await rig.pump(tester);
+      await tester.tapOnText(find.textRange.ofSubstring('web link'));
+      await rig.settle(tester);
+      expect(rig.launcher.opened, isEmpty, reason: 'not before confirming');
+      await tester.tap(find.byKey(externalLinkOpenKey));
+      await rig.settle(tester);
+      expect(rig.launcher.opened, [Uri.parse('https://example.org/page')]);
     });
   });
 

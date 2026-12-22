@@ -12,6 +12,7 @@ import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
 import 'package:golpo/features/player/text/reader_appearance_sheet.dart';
+import 'package:golpo/platform/external_links/external_link_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 

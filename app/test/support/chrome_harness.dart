@@ -12,6 +12,7 @@ import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
+import 'package:golpo/platform/external_links/external_link_providers.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -102,6 +103,7 @@ final class ChromeRig {
   final positions = FakeReaderPositions();
   final card = FakeCardPort();
   final said = <String>[];
+  final launcher = RecordingLauncher();
   int opens = 0;
 
   /// What opening gives; defaults to the source.
@@ -160,6 +162,7 @@ final class ChromeRig {
             ),
           ),
           companionTextCardPortProvider.overrideWithValue(card),
+          externalLinkLauncherProvider.overrideWithValue(launcher),
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,

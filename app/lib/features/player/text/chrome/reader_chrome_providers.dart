@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/library/library_providers.dart';
-import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 // What the composed reader (add-companion-texts task 2.14) reads from the app,
 // each behind a provider tests replace: the book's linked text, the function
-// that opens it, the reading position store and the external link launcher.
+// that opens it and the reading position store.
 
 /// The text linked to a book, as the reader needs it.
 final class ReaderLink {
@@ -60,12 +59,6 @@ final readerOpenFactoryProvider =
       final opener = await ref.watch(companionTextOpenerProvider.future);
       return (String textId) => readerOpenWith(opener, textId);
     });
-
-/// Opens an address after the user confirmed it. Unwired until the owner
-/// decides on a launcher dependency.
-final externalLinkLauncherProvider = Provider<ExternalLinkLauncher>(
-  (ref) => const UnwiredExternalLinkLauncher(),
-);
 
 /// Where a book's reading position is kept.
 abstract interface class ReaderPositions {
