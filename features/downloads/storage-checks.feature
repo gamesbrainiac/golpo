@@ -2,7 +2,6 @@
 Feature: Storage checks
   Free space is checked before an entry and before each file, with a 10 percent margin.
 
-  @wip @SRD-312
   Scenario: Not enough space to start
     Given a download manager with a fake transfer engine
     And the device has 1 GB free
@@ -10,7 +9,6 @@ Feature: Storage checks
     Then it is not started
     And it shows "Needs 2.2 GB, 1 GB free" with the action "Manage storage"
 
-  @wip @SRD-312
   Scenario: Space runs out mid-file
     Given a download manager with a fake transfer engine
     And a file is transferring
@@ -18,7 +16,6 @@ Feature: Storage checks
     Then the entry pauses with the storage message
     And the partial data is kept
 
-  @wip @SRD-312
   Scenario: Space freed
     Given a download manager with a fake transfer engine
     And an entry paused for storage

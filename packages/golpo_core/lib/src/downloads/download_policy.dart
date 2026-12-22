@@ -237,3 +237,33 @@ final class StoragePolicy {
     );
   }
 }
+
+/// What a `low-storage` entry shows: how much it needs and what is free.
+final class StorageShortfall {
+  const StorageShortfall({required this.neededBytes, required this.freeBytes});
+
+  /// The action offered next to the message.
+  static const action = 'Manage storage';
+
+  final int neededBytes;
+  final int freeBytes;
+
+  /// "Needs 2.2 GB, 1 GB free".
+  String get message =>
+      'Needs ${formatDownloadBytes(neededBytes)}, '
+      '${formatDownloadBytes(freeBytes)} free';
+}
+
+/// Decimal units with at most one decimal ("2.2 GB", "1 GB", "500 MB").
+String formatDownloadBytes(int bytes) {
+  const units = ['B', 'kB', 'MB', 'GB', 'TB'];
+  var value = bytes.toDouble();
+  var unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit++;
+  }
+  final text = unit == 0 ? '$bytes' : value.toStringAsFixed(1);
+  return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text} '
+      '${units[unit]}';
+}
