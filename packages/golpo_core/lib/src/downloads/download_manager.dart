@@ -27,6 +27,10 @@
 /// * [HandoffRegistry]: the per-kind hand-off handlers (3.14, companion texts).
 /// * [DownloadFileRemover]: deleting part files, staged files and an entry's
 ///   directory (cancel, retry of a file that failed after its transfer).
+/// * [DownloadKeyVault] (task 3.9): the content keys of an encrypted entry
+///   are deleted when it is handed off or cancelled; the finisher deletes a
+///   file's key once that file is staged. An entry that needs attention
+///   keeps its keys, so retry can decrypt again.
 /// * Controls (task 3.5): [DownloadManager.pause], `resume`, `cancel` and
 ///   `retry`. Each runs in the lane, so a control racing a completion ends in
 ///   exactly one persisted state; a refused one changes nothing. Cancel asks
@@ -51,6 +55,7 @@ import '../../playback/clock.dart';
 import '../plugins/contracts/download_descriptor.dart';
 import '../plugins/domain_allowlist.dart';
 import 'download_file_remover.dart';
+import 'download_keys.dart';
 import 'download_limits.dart';
 import 'download_models.dart';
 import 'download_state_machine.dart';
@@ -223,6 +228,11 @@ final class DownloadPaths {
   /// The verified, plain file handed off.
   String stagedFile(String entryId, int ordinal) =>
       '${entryDirectory(entryId)}/staged/$ordinal';
+
+  /// The temporary plain output of decrypting file [ordinal], next to its
+  /// [stagedFile] (same directory, so the rename is atomic).
+  String decryptTempFile(String entryId, int ordinal) =>
+      '${stagedFile(entryId, ordinal)}.decrypting';
 }
 
 /// The stable `error_code` / `state_reason` for a failed transfer.
@@ -284,7 +294,8 @@ final class DownloadManager {
   /// entry and book ids (default UUID v4). [descriptorLookup] defaults to
   /// none (an entry whose descriptor is not in memory needs attention).
   /// [confirmCancel] is the user's confirmation before a cancel deletes
-  /// anything; without it every cancel is declined.
+  /// anything; without it every cancel is declined. [keyVault] holds the
+  /// content keys of encrypted entries (deleted at hand-off and cancel).
   DownloadManager({
     required this._store,
     required TransferEngine engine,
@@ -297,7 +308,9 @@ final class DownloadManager {
     IdGenerator? idGenerator,
     this._confirmCancel,
     DownloadFileRemover fileRemover = const IoDownloadFileRemover(),
-  }) : _engine = engine,
+    DownloadKeyVault? keyVault,
+  }) : _keys = keyVault,
+       _engine = engine,
        _files = fileRemover,
        _lookup = descriptorLookup,
        _newId = idGenerator ?? generateUuidV4 {
@@ -329,6 +342,7 @@ final class DownloadManager {
   final IdGenerator _newId;
   final CancelConfirmation? _confirmCancel;
   final DownloadFileRemover _files;
+  final DownloadKeyVault? _keys;
   final Set<String> _asking = {};
   late final StreamSubscription<TransferEvent> _events;
 
@@ -841,6 +855,7 @@ final class DownloadManager {
         ),
       );
       _descriptors.remove(work.entryId);
+      await _deleteKeys(record.entry);
     } else {
       await _needAttention(work.entryId, record.entry.state, handoffFailed);
     }
@@ -939,8 +954,7 @@ final class DownloadManager {
   /// first, then the transfer is cancelled and the entry's part files,
   /// staged files and directory are deleted (a failing delete leaves an
   /// orphan directory but never a row). Declining, or no hook, changes
-  /// nothing. Plugin-held keys are not here; the gateway deletes them when
-  /// it hears the entry is gone.
+  /// nothing. The entry's content keys are deleted from the key vault last.
   Future<ControlOutcome> cancel(String entryId) async {
     if (_closed) throw StateError('DownloadManager is disposed');
     if (!_asking.add(entryId)) return const ControlBusy();
@@ -971,6 +985,7 @@ final class DownloadManager {
         } on Object {
           // Rows are gone; an orphan directory is all that can remain.
         }
+        await _deleteKeys(record.entry);
         await _fill();
         return const ControlDone();
       });
@@ -1001,6 +1016,19 @@ final class DownloadManager {
     );
     await _store.update(entryId, entry: _entryPatch(moved), files: files);
     _forget(entryId);
+  }
+
+  /// Deletes [entry]'s content keys. A vault that fails leaves the key for
+  /// the next cleanup (spec "Cleanup"); the entry's state is already
+  /// written, so the failure is not the entry's.
+  Future<void> _deleteKeys(DownloadEntry entry) async {
+    final keys = _keys;
+    if (keys == null || entry.encryptionScheme == null) return;
+    try {
+      await keys.deleteEntry(entry);
+    } on Object {
+      // Never rethrown: its text could name anything.
+    }
   }
 
   void _forget(String entryId) {

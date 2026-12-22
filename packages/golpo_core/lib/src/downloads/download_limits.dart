@@ -87,6 +87,22 @@ abstract final class DownloadLimits {
   /// go of it before its isolate is killed.
   static const verifyStopGrace = Duration(seconds: 2);
 
+  /// Bytes read per chunk while decrypting a part file (task 3.9); memory
+  /// stays a small multiple of this whatever the file's length.
+  static const decryptChunkBytes = 256 * 1024;
+
+  /// How long a decryption worker may take to stop after the manager lets
+  /// go of it before its isolate is killed (task 3.9).
+  static const decryptStopGrace = Duration(seconds: 2);
+
+  /// Largest `aes-256-gcm` file (ciphertext and its 16-byte tag): 512 MiB.
+  /// `package:pointycastle` 4.0.0's `GCMBlockCipher` writes the ciphertext
+  /// length into the tag's length block as 32 bits of bit count, so from
+  /// 2^29 ciphertext bytes on its tag differs from standard GCM's and no
+  /// such file could ever verify; the descriptor is refused instead of
+  /// failing after the transfer (task 3.9).
+  static const maxGcmFileBytes = 536870912;
+
   /// Longest entry id `DownloadPaths` accepts as a directory name (task
   /// 3.7); host-generated ids are UUIDs of 36 characters.
   static const maxEntryIdLength = 64;
@@ -113,7 +129,18 @@ enum DownloadLimitViolation {
   fileTooLarge('This download has a file that is too large.'),
 
   /// All files together over [DownloadLimits.maxTotalBytes].
-  totalTooLarge('This download is too large.');
+  totalTooLarge('This download is too large.'),
+
+  /// An `aes-256-gcm` file over [DownloadLimits.maxGcmFileBytes].
+  encryptedFileTooLarge(
+    'This download has an encrypted file that is too large.',
+  ),
+
+  /// The content key does not fit its files: a GCM file too short to hold
+  /// its tag, or an IV missing, misplaced or of the wrong length (the
+  /// contract parser refuses these too; a descriptor built in code is
+  /// checked again here).
+  contentKeyMismatch('This download cannot be unlocked.');
 
   const DownloadLimitViolation(this.userMessage);
 
@@ -145,7 +172,36 @@ DownloadLimitViolation? checkDownloadSizes(List<int> fileSizes) {
   return null;
 }
 
-/// [checkDownloadSizes] on the sizes of [descriptor]'s files.
-DownloadLimitViolation? checkDownloadDescriptor(
-  DownloadDescriptor descriptor,
-) => checkDownloadSizes([for (final f in descriptor.files) f.sizeBytes]);
+/// [checkDownloadSizes] on the sizes of [descriptor]'s files, then its
+/// content key (task 3.9): every file has exactly the IV the key's mode
+/// asks for, of the scheme's length, and every `aes-256-gcm` file holds at
+/// least its tag and one byte and at most [DownloadLimits.maxGcmFileBytes].
+/// An unknown scheme cannot get this far: the contract parser refuses it
+/// with `unsupported-cipher`.
+DownloadLimitViolation? checkDownloadDescriptor(DownloadDescriptor descriptor) {
+  final sizes = checkDownloadSizes([
+    for (final f in descriptor.files) f.sizeBytes,
+  ]);
+  if (sizes != null) return sizes;
+  final key = descriptor.contentKey;
+  if (key == null) {
+    return descriptor.files.any((f) => f.iv != null)
+        ? DownloadLimitViolation.contentKeyMismatch
+        : null;
+  }
+  final scheme = key.scheme;
+  for (final f in descriptor.files) {
+    final iv = f.iv;
+    final ivFits = key.perFile
+        ? iv != null && iv.length == scheme.ivLength
+        : iv == null && key.iv?.length == scheme.ivLength;
+    if (!ivFits || f.sizeBytes <= scheme.tagLength) {
+      return DownloadLimitViolation.contentKeyMismatch;
+    }
+    if (scheme.isAuthenticated &&
+        f.sizeBytes > DownloadLimits.maxGcmFileBytes) {
+      return DownloadLimitViolation.encryptedFileTooLarge;
+    }
+  }
+  return null;
+}
