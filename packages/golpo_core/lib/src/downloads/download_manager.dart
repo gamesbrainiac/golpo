@@ -1258,7 +1258,7 @@ final class DownloadManager {
       // Keys go BEFORE `finished` is written: the destination holds the
       // files now, and a death in between only repeats the idempotent
       // hand-off at the next launch (task 3.13), so no key outlives a
-      // finished entry. Its folder goes at the next launch's sweep.
+      // finished entry.
       await _deleteKeys(record.entry);
       await _store.update(
         work.entryId,
@@ -1273,6 +1273,12 @@ final class DownloadManager {
       _descriptors.remove(work.entryId);
       _refresher?.forget(work.entryId);
       _endOverride(work.entryId);
+      // The order of the hand-off is: the library commits, the commit
+      // callback runs (the player switches sources), the library deletes the
+      // staged files, THEN `finished` is written, then the folder goes. A
+      // death between any two steps repeats the idempotent hand-off at the
+      // next launch; one after `finished` leaves the folder to the sweep.
+      await _removeEntryFolder(work.entryId);
     } else {
       await _needAttention(
         work.entryId,
@@ -1282,6 +1288,16 @@ final class DownloadManager {
       );
     }
     await _fill();
+  }
+
+  /// Deletes the folder of a finished entry (staged files, leftovers).
+  /// Best effort: the launch sweep removes what stays.
+  Future<void> _removeEntryFolder(String entryId) async {
+    try {
+      await _files.deleteDirectory(_paths.entryDirectory(entryId));
+    } on Object {
+      // Left for the next launch's sweep (`SweepEntry.isFinished`).
+    }
   }
 
   // ------------------------------------------------------------- controls

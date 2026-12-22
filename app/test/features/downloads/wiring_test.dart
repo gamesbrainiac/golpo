@@ -64,8 +64,11 @@ void main() {
 
     final done = await rig.entryIn('Dracula', DownloadEntryState.finished);
     expect(done.bytesDone, wiringAudio.length);
-    // No link was ever made, and the library moved the staged file.
+    // No link was ever made, and nothing is left of the entry's folder: the
+    // library moved the staged file, the manager removed the rest at once
+    // (not at the next launch's sweep).
     expect(rig.linksUnderRoot(), isEmpty);
+    expect(Directory('${rig.root}/Downloads/${done.id}').existsSync(), isFalse);
     expect(rig.stagedFilesLeft(), isEmpty);
 
     final book = await bookFrom('dracula');
