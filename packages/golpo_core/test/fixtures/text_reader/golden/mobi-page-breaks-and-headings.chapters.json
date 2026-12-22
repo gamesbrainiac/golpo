@@ -1,0 +1,36 @@
+{
+  "title": "The Harbour Book",
+  "source": "pageBreaksAndHeadings",
+  "chapters": [
+    {
+      "id": "c1",
+      "title": "THE HARBOUR BOOK",
+      "blocks": 2,
+      "first": "THE HARBOUR BOOK"
+    },
+    {
+      "id": "c2",
+      "title": "Contents",
+      "blocks": 1,
+      "first": "Contents"
+    },
+    {
+      "id": "c3",
+      "title": "Part One: Chapter 1. Arrival",
+      "blocks": 6,
+      "first": "Part One"
+    },
+    {
+      "id": "c4",
+      "title": "Chapter 2. The Storm",
+      "blocks": 6,
+      "first": "Chapter 2. The Storm"
+    },
+    {
+      "id": "c5",
+      "title": "Chapter 3. Home",
+      "blocks": 4,
+      "first": "Chapter 3. Home"
+    }
+  ]
+}

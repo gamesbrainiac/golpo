@@ -25,3 +25,5 @@ binary is committed); the TXT files are committed here.
 | `no-headings.txt` | Committed TXT: loose paragraphs, no headings |
 | `toc-and-headers.txt` | Committed TXT: a table of contents, four chapters, a repeated running header "THE HARBOUR TIMES", stray page numbers, a prose line starting "Chapter one" and an "EPILOGUE" |
 | `golden/*.chapters.json` | Golden chapter lists of the TXT converter (`test/companion/txt_convert_test.dart`); rewrite with `GOLDEN_UPDATE=1` |
+| `buildNcxIndex()`, `withFilepos()` (`test/support/mobi_fixtures.dart`) | NCX index records (INDX with TAGX, IDXT, CNCX labels) for `buildMobi(indxRecords:)`, and `filepos` placeholders filled with real byte offsets (task 2.8) |
+| `golden/mobi-*.chapters.json` | Golden chapter lists of the MOBI 6 converter, one per table of contents source (`test/companion/mobi_convert_test.dart`); rewrite with `GOLDEN_UPDATE=1` |

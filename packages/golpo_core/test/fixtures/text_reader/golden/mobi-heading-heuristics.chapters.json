@@ -1,0 +1,30 @@
+{
+  "title": "Serial",
+  "source": "headingHeuristics",
+  "chapters": [
+    {
+      "id": "c1",
+      "title": "CHAPTER I.",
+      "blocks": 4,
+      "first": "A TINY SERIAL"
+    },
+    {
+      "id": "c2",
+      "title": "CHAPTER II.",
+      "blocks": 3,
+      "first": "CHAPTER II."
+    },
+    {
+      "id": "c3",
+      "title": "CHAPTER III.",
+      "blocks": 3,
+      "first": "CHAPTER III."
+    },
+    {
+      "id": "c4",
+      "title": "CHAPTER IV.",
+      "blocks": 3,
+      "first": "CHAPTER IV."
+    }
+  ]
+}
