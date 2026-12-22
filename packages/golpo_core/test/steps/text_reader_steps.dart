@@ -3,7 +3,49 @@
 /// implements it. The fixtures are in `../support/text_reader_fixtures.dart`.
 library;
 
+import 'dart:io';
+
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart'
+    show IoImportFileSystem, createIoZipInflater;
+import 'package:test/test.dart';
+
+import '../support/text_reader_fixtures.dart';
 import 'registry.dart';
+
+const _epubBytesKey = 'textReader.epubBytes';
+const _epubPackageKey = 'textReader.epubPackage';
+
+/// Stages the scenario's EPUB through the archive guard on a temporary
+/// directory and reads its package. Conversion of the content documents is
+/// a later task (TXT-204); the package reader is what the steps of TXT-203
+/// need.
+Future<void> _readEpubPackage(ScenarioContext ctx) async {
+  final bytes = ctx.state[_epubBytesKey] as List<int>?;
+  expect(bytes, isNotNull, reason: 'no EPUB was given');
+  final dir = Directory.systemTemp.createTempSync('golpo_text_reader_step');
+  try {
+    File('${dir.path}/book.epub').writeAsBytesSync(bytes!);
+    const fs = IoImportFileSystem();
+    final staged =
+        await const EpubArchiveGuard(
+          fileSystem: fs,
+          inflater: createIoZipInflater,
+        ).extract(
+          archivePath: '${dir.path}/book.epub',
+          stagingDirectory: '${dir.path}/staging',
+        );
+    expect(staged, isA<EpubArchiveStaged>(), reason: 'guard refused: $staged');
+    final result = await readEpubPackage(
+      fileSystem: fs,
+      staged: staged as EpubArchiveStaged,
+    );
+    expect(result, isA<EpubPackageRead>(), reason: '$result');
+    ctx.state[_epubPackageKey] = (result as EpubPackageRead).package;
+  } finally {
+    dir.deleteSync(recursive: true);
+  }
+}
 
 Never _pending(String step) => throw UnimplementedError(step);
 
@@ -31,10 +73,7 @@ void registerTextReaderSteps(StepRegistry registry) {
         'an XHTML file with a script element and an onclick handler',
       ),
     )
-    ..define(
-      'the EPUB is converted',
-      (ctx, args) => _pending('the EPUB is converted'),
-    )
+    ..define('the EPUB is converted', (ctx, args) => _readEpubPackage(ctx))
     ..define(
       'neither the script nor the handler is in the model',
       (ctx, args) =>
@@ -52,16 +91,16 @@ void registerTextReaderSteps(StepRegistry registry) {
       'the model has no image block for it',
       (ctx, args) => _pending('the model has no image block for it'),
     )
-    ..define(
-      'an EPUB whose navigation document has 24 entries',
-      (ctx, args) =>
-          _pending('an EPUB whose navigation document has 24 entries'),
-    )
-    ..define(
-      'the contents list has those 24 entries in order',
-      (ctx, args) =>
-          _pending('the contents list has those 24 entries in order'),
-    )
+    ..define('an EPUB whose navigation document has 24 entries', (ctx, args) {
+      ctx.state[_epubBytesKey] = epubWithNavEntries(24);
+    })
+    ..define('the contents list has those 24 entries in order', (ctx, args) {
+      final package = ctx.state[_epubPackageKey]! as EpubPackage;
+      expect(package.contentsSource, EpubContentsSource.navigationDocument);
+      expect(package.contents.map((c) => c.title).toList(), [
+        for (var i = 1; i <= 24; i++) 'Chapter $i',
+      ]);
+    })
     ..define(
       'an EPUB with a link to a missing anchor',
       (ctx, args) => _pending('an EPUB with a link to a missing anchor'),
