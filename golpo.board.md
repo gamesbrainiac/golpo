@@ -485,6 +485,7 @@ agents:
   srd-339: { model: sonnet, role: builder }
   txt-210: { model: sonnet, role: builder }
   srd-340: { model: sonnet, role: builder }
+  txt-302: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12229,12 +12230,12 @@ Acceptance:
 ### TXT-122 Build the Settings, Storage, Unlinked texts list with link, delete, total size and empty state
 status: doing
 agent: txt-122
-lease: 2026-12-22T13:38:34Z
+lease: 2026-12-22T15:02:54Z
 depends: TXT-108, TXT-110
 group: add-companion-texts
 priority: low
 tags: model:haiku, companion text linking
-updated: 2026-12-22T12:53:34Z
+updated: 2026-12-22T14:17:54Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.22. Model tier: haiku.
 
@@ -12244,6 +12245,9 @@ Acceptance:
 
 Log:
 - 2026-12-22T12:53:34Z txt-122: claimed
+- 2026-12-22T13:22:02Z txt-122: heartbeat
+- 2026-12-22T13:24:19Z txt-122: heartbeat
+- 2026-12-22T14:17:54Z txt-122: heartbeat
 
 ### TXT-123 Accessibility and offline pass for the linking flows: labels, 44 pt targets, live-region outcomes, 200 percent text goldens, airplane-mode behaviour
 status: backlog
@@ -12501,12 +12505,12 @@ Log:
 ### TXT-210 Register the EPUB, MOBI and TXT converters behind `TextConverter`, build the chapter cache at link time with progress, and rebuild it on missing or corrupt cache
 status: doing
 agent: txt-210
-lease: 2026-12-22T14:01:27Z
+lease: 2026-12-22T14:59:50Z
 depends: TXT-205, TXT-206, TXT-208, TXT-209, TXT-107, TXT-223, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T13:16:27Z
+updated: 2026-12-22T14:14:50Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.10. Model tier: sonnet.
 
@@ -12516,6 +12520,8 @@ Acceptance:
 
 Log:
 - 2026-12-22T13:16:27Z txt-210: claimed
+- 2026-12-22T13:59:07Z txt-210: heartbeat
+- 2026-12-22T14:14:50Z txt-210: heartbeat
 
 ### TXT-211 Implement the reading position store (chapter, block, offset) with debounced saves on scroll end, tab leave, background and close, and the font-size-stable restore
 status: done
@@ -14985,27 +14991,29 @@ Log:
 ### SRD-338 Supply real connectivity with connectivity_plus behind the core interface for downloads and Search
 status: doing
 agent: srd-338
-lease: 2026-12-22T14:01:25Z
+lease: 2026-12-22T14:59:33Z
 depends: SRD-337
 group: add-search-and-downloads
-updated: 2026-12-22T13:16:25Z
+updated: 2026-12-22T14:14:33Z
 
 Log:
 - 2026-12-22T13:14:26Z lead: added by lead
 - 2026-12-22T13:16:25Z srd-338: claimed
+- 2026-12-22T14:14:33Z srd-338: heartbeat
 
 ### SRD-339 Free-space platform channel wired into downloads, the footer and the companion text space check
 status: doing
 agent: srd-339
-lease: 2026-12-22T14:01:29Z
+lease: 2026-12-22T14:48:48Z
 depends: SRD-337
 group: add-search-and-downloads
-updated: 2026-12-22T13:16:29Z
+updated: 2026-12-22T14:03:48Z
 
 Log:
 - 2026-12-22T13:14:26Z lead: added by lead
 - 2026-12-22T13:16:26Z srd-339: claimed
 - 2026-12-22T13:16:29Z srd-339: heartbeat
+- 2026-12-22T14:03:48Z srd-339: heartbeat
 
 ### SRD-340 Name staged files with extensions in core, delete staged at confirmation, resume downloads after any sign-in, write playback metadata at enqueue
 status: backlog
