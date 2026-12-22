@@ -62,7 +62,13 @@ final class TextLinkRun {
 /// Starts copying and linking a picked file.
 abstract interface class TextLinkGateway {
   /// Copies [file] into staging, validates it and links it to [bookId].
-  TextLinkRun start(PickedTextFile file, {required String bookId});
+  /// With [replace] the book's current text (confirmed by the user) becomes
+  /// an unlinked text once the new one is fully validated.
+  TextLinkRun start(
+    PickedTextFile file, {
+    required String bookId,
+    bool replace = false,
+  });
 }
 
 /// The words of the flow.
@@ -102,7 +108,7 @@ TextLinkResult linkResultOf(CompanionLinkOutcome outcome) => switch (outcome) {
 
 /// The production gateway over [CompanionTextService.link]: the picked file
 /// is read by path and only read, never changed or moved. Constructed by the
-/// task that wires the service into the app.
+/// app's companion text composition.
 final class ServiceTextLinkGateway implements TextLinkGateway {
   /// A gateway over [service].
   const ServiceTextLinkGateway(this.service);
@@ -110,7 +116,11 @@ final class ServiceTextLinkGateway implements TextLinkGateway {
   final CompanionTextService service;
 
   @override
-  TextLinkRun start(PickedTextFile file, {required String bookId}) {
+  TextLinkRun start(
+    PickedTextFile file, {
+    required String bookId,
+    bool replace = false,
+  }) {
     final token = ImportCancelToken();
     final task = service.link(
       TextFileSource(
@@ -119,6 +129,7 @@ final class ServiceTextLinkGateway implements TextLinkGateway {
         displayName: file.name,
       ),
       bookId: bookId,
+      replace: replace,
       cancelToken: token,
     );
     final progress = task.events
@@ -142,6 +153,14 @@ abstract interface class AddTextFile {
   /// Picks a file and links it to [bookId].
   Future<CardActionResult> run(String bookId);
 
+  /// Picks a file and, once [confirm] said yes for it, links it to [bookId]
+  /// in place of the book's current text (which stays on the device as an
+  /// unlinked text). A no from [confirm] changes nothing.
+  Future<CardActionResult> replace(
+    String bookId, {
+    required Future<bool> Function(PickedTextFile file) confirm,
+  });
+
   /// Cancels the copy running for [bookId]; nothing when none runs.
   Future<void> cancel(String bookId);
 
@@ -149,11 +168,11 @@ abstract interface class AddTextFile {
   void dismissError(String bookId);
 }
 
-/// UNWIRED: opens no picker and answers "not available yet". The wiring task
-/// supplies an [AddTextFileUseCase] over [SystemTextFilePicker] and a
-/// [ServiceTextLinkGateway] over the app's `CompanionTextService`, and merges
-/// [AddTextFile.watch] into the card port's `watch` (the port's `addFile`
-/// calls [AddTextFile.run], `cancel` and `dismissError` call theirs).
+/// UNWIRED: opens no picker and answers "not available yet". The app uses
+/// an [AddTextFileUseCase] over [SystemTextFilePicker] and a
+/// [ServiceTextLinkGateway] over its `CompanionTextService`
+/// (`companion_text_composition.dart`); the card port merges
+/// [AddTextFile.watch] into its own `watch`.
 final class UnwiredAddTextFile implements AddTextFile {
   /// The stub.
   const UnwiredAddTextFile();
@@ -165,6 +184,12 @@ final class UnwiredAddTextFile implements AddTextFile {
   @override
   Future<CardActionResult> run(String bookId) async =>
       CardActionResult.notAvailable;
+
+  @override
+  Future<CardActionResult> replace(
+    String bookId, {
+    required Future<bool> Function(PickedTextFile file) confirm,
+  }) async => CardActionResult.notAvailable;
 
   @override
   Future<void> cancel(String bookId) async {}
@@ -221,24 +246,44 @@ class AddTextFileUseCase implements AddTextFile {
   /// answers [CardActionResult.cancelled]. A dismissed picker changes
   /// nothing. The picker's temporary copy is always discarded.
   @override
-  Future<CardActionResult> run(String bookId) async {
+  Future<CardActionResult> run(String bookId) => _pickAndLink(bookId);
+
+  /// As [run], replacing the book's text once [confirm] said yes. The same
+  /// one-picker-at-a-time guard applies.
+  @override
+  Future<CardActionResult> replace(
+    String bookId, {
+    required Future<bool> Function(PickedTextFile file) confirm,
+  }) => _pickAndLink(bookId, confirm: confirm);
+
+  Future<CardActionResult> _pickAndLink(
+    String bookId, {
+    Future<bool> Function(PickedTextFile file)? confirm,
+  }) async {
     if (isBusy(bookId)) return CardActionResult.cancelled;
     _running[bookId] = null;
     PickedTextFile? file;
     try {
       file = await picker.pick();
       if (file == null) return CardActionResult.cancelled;
-      return await _link(bookId, file);
+      if (confirm != null && !await confirm(file)) {
+        return CardActionResult.cancelled;
+      }
+      return await _link(bookId, file, replace: confirm != null);
     } finally {
       if (file != null) await picker.discard(file);
       _running.remove(bookId);
     }
   }
 
-  Future<CardActionResult> _link(String bookId, PickedTextFile file) async {
+  Future<CardActionResult> _link(
+    String bookId,
+    PickedTextFile file, {
+    required bool replace,
+  }) async {
     final before = _states[bookId] ?? const CardUnlinked();
     _emit(bookId, const CardConverting(fraction: 0));
-    final run = gateway.start(file, bookId: bookId);
+    final run = gateway.start(file, bookId: bookId, replace: replace);
     _running[bookId] = run;
     double? last = 0;
     final listening = run.progress.listen((fraction) {

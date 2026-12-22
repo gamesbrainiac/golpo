@@ -117,11 +117,15 @@ void main() {
       expect(find.text('This is not available yet.'), findsOneWidget);
     });
 
-    testWidgets('the default (unwired) port shows the unlinked card', (
-      tester,
-    ) async {
+    testWidgets('the unwired port shows the unlinked card', (tester) async {
+      // The app's default is the real port (task 1.28, wiring_test.dart).
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            companionTextCardPortProvider.overrideWithValue(
+              const UnwiredCompanionTextCardPort(),
+            ),
+          ],
           child: MaterialApp(
             theme: GolpoTheme.dark(),
             home: const Scaffold(body: CompanionTextCard(bookId: 'b1')),

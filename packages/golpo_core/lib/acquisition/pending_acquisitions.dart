@@ -95,6 +95,7 @@ final class PendingWatch {
   PendingPhase _phase = PendingPhase.waiting;
   PendingIssue? _issue;
   bool _checking = false;
+  bool _denied = false;
   int _checks = 0;
   DateTime? _lastCheckedAt;
 
@@ -110,6 +111,11 @@ final class PendingWatch {
 
   /// Why the last check could not tell, or null.
   PendingIssue? get issue => _issue;
+
+  /// The last answered check said the account does not own the title (a
+  /// store may say so for a while after `pending`). Cleared by any other
+  /// answer.
+  bool get lastCheckDenied => _denied;
 
   /// A check is in flight.
   bool get isChecking => _checking;
@@ -189,6 +195,7 @@ final class PendingWatch {
     }
     if (_stopped) return;
     _checking = false;
+    _denied = answer is EntitlementDenied;
     switch (answer) {
       case EntitlementVerified():
         _issue = null;
@@ -254,7 +261,15 @@ final class PendingAcquisitions {
   DownloadStarter? downloads;
 
   final _watches = <String, PendingWatch>{};
+  final _registry = StreamController<void>.broadcast();
   bool _disposed = false;
+
+  /// Fires when a watch is added or removed (the Downloads list follows it).
+  Stream<void> get watchesChanged => _registry.stream;
+
+  void _registryChanged() {
+    if (!_registry.isClosed) _registry.add(null);
+  }
 
   static String _key(PluginTitle t) => '${t.pluginId}\u0000${t.sourceId}';
 
@@ -283,6 +298,7 @@ final class PendingAcquisitions {
     } else {
       watch._schedule(offsets ?? pendingCheckOffsets());
     }
+    _registryChanged();
     return watch;
   }
 
@@ -294,19 +310,42 @@ final class PendingAcquisitions {
 
   /// Drops the watch of [title] (the download hand-off took a verified
   /// title, or the user dismissed it) and stops its checks. The audit row is
-  /// left as it is.
-  void forget(PluginTitle title) => _watches.remove(_key(title))?._stop();
+  /// left as it is, except that a verified title's row is completed.
+  void forget(PluginTitle title) {
+    final watch = _watches.remove(_key(title));
+    if (watch == null) return;
+    // A verified title that reaches the queue (also by a later "Download
+    // now") is a completed spend.
+    if (watch.phase == PendingPhase.verified) unawaited(_completeAudit(watch));
+    watch._stop();
+    _registryChanged();
+  }
 
-  Future<void> _complete(PendingWatch watch) async {
+  Future<void> _completeAudit(PendingWatch watch) async {
     try {
       await _audit.complete(watch.attemptId);
     } on Object {
-      // The screen still shows the verified title; the row is the record only.
+      // Already final, or the store failed: the screen still shows the
+      // verified title; the row is the record only.
     }
+  }
+
+  /// The title is verified: start its download. The audit row is completed
+  /// once the download step does not need a retry; while it does, the row
+  /// stays `pending`, so a restart verifies and starts the download again
+  /// (the enqueuer never queues a title twice).
+  Future<void> _complete(PendingWatch watch) async {
     final starter = downloads;
-    if (starter == null) return;
+    if (starter == null) {
+      await _completeAudit(watch);
+      return;
+    }
     try {
-      await starter.start(watch.title, bookTitle: watch.bookTitle);
+      final outcome = await starter.start(
+        watch.title,
+        bookTitle: watch.bookTitle,
+      );
+      if (outcome is! DownloadWillRetry) await _completeAudit(watch);
     } on Object {
       // The starter reports its own failures as outcomes; the watch stays so
       // a retry is possible.
@@ -321,6 +360,7 @@ final class PendingAcquisitions {
       w._stop();
     }
     _watches.clear();
+    unawaited(_registry.close());
   }
 }
 

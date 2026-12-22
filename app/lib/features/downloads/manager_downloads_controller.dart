@@ -36,6 +36,20 @@ final class ManagerDownloadsController implements DownloadsController {
   final _changes = StreamController<void>.broadcast();
   final _notices = StreamController<String>.broadcast();
   late final StreamSubscription<void> _managerChanges;
+  PendingDownloads? _pendingList;
+  StreamSubscription<void>? _pendingChanges;
+
+  /// Adds the pending acquisitions ("Waiting for confirmation") to the list,
+  /// above the queue. Called once the acquisition services exist (they are
+  /// built after, and need, this pipeline); a second call replaces the
+  /// source.
+  void attachPending(PendingDownloads pending) {
+    if (identical(pending, _pendingList)) return;
+    unawaited(_pendingChanges?.cancel());
+    _pendingList = pending;
+    _pendingChanges = pending.changes.listen((_) => _poke());
+    _poke();
+  }
 
   /// Sentences the tab shows once each (a cancel that came while the book was
   /// already being handed to the library: [DownloadsText.alreadyFinished]).
@@ -48,6 +62,7 @@ final class ManagerDownloadsController implements DownloadsController {
   /// Stops listening to the manager.
   void dispose() {
     unawaited(_managerChanges.cancel());
+    unawaited(_pendingChanges?.cancel());
     unawaited(_changes.close());
     unawaited(_notices.close());
   }
@@ -89,6 +104,21 @@ final class ManagerDownloadsController implements DownloadsController {
   Future<List<DownloadItem>> snapshot() async {
     final entries = await _store.queue();
     final out = <DownloadItem>[];
+    // Pending acquisitions first, oldest first. A title that is also in the
+    // queue (the hand-off just queued it) shows once, as its queue row.
+    final queued = {for (final e in entries) '${e.pluginId}\u0000${e.itemId}'};
+    List<PendingDownloadItem> waiting;
+    try {
+      waiting = await _pendingList?.list() ?? const [];
+    } on Object {
+      waiting = const [];
+    }
+    for (final p in waiting) {
+      if (queued.contains('${p.title.pluginId}\u0000${p.title.sourceId}')) {
+        continue;
+      }
+      out.add(DownloadItem.waitingForConfirmation(p, now: _clock.now()));
+    }
     for (final entry in entries) {
       final files = await _store.files(entry.id);
       final live = _manager.liveTransfer(entry.id);

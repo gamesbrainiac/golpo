@@ -21,6 +21,7 @@ final class DownloadAnnouncementPolicy {
     final seen = <String>{};
     for (final item in items) {
       seen.add(item.id);
+      final pending = item.pending;
       final key =
           '${item.entry.state.name}|${item.entry.stateReason}|'
           '${item.errorCode}';
@@ -31,7 +32,15 @@ final class DownloadAnnouncementPolicy {
       _step[item.id] = step;
       if (!_seeded) continue;
       final title = DownloadsText.clip(item.entry.title);
-      if (before != key) {
+      if (pending != null) {
+        // Once per change of what the title waits for; never progress.
+        if (before != key) {
+          lines.add(
+            '$title, ${DownloadsText.pendingHeading.toLowerCase()}. '
+            '${DownloadsText.pendingStatus(pending.status, item.sourceName ?? item.entry.pluginId)}',
+          );
+        }
+      } else if (before != key) {
         final line = _stateLine(item, title);
         if (line != null) lines.add(line);
       } else if (item.entry.state == DownloadEntryState.active &&

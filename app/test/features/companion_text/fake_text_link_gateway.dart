@@ -37,7 +37,11 @@ class FakeTextLinkGateway implements TextLinkGateway {
   FakeLinkRun get last => runs.last;
 
   @override
-  TextLinkRun start(PickedTextFile file, {required String bookId}) {
+  TextLinkRun start(
+    PickedTextFile file, {
+    required String bookId,
+    bool replace = false,
+  }) {
     final run = FakeLinkRun(file, bookId);
     runs.add(run);
     final auto = autoResult;
