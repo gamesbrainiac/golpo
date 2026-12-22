@@ -3159,17 +3159,24 @@ Log:
 - 2026-12-09T22:06:40Z ply-111: done
 
 ### PLY-112 Implement play-while-downloading with the waiting state driven by `BookSource`
-status: backlog
+status: doing
+agent: ply-112
+lease: 2026-12-22T11:01:35Z
 depends: PLY-104, PLY-115, PLY-114
 group: add-playback
 priority: low
 tags: model:opus, playback engine
+updated: 2026-12-22T10:16:35Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.12. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (downloading scenarios green with a fake source)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T10:16:27Z ply-112: claimed
+- 2026-12-22T10:16:35Z ply-112: heartbeat
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
 status: done
@@ -12045,12 +12052,12 @@ Log:
 ### TXT-115 Implement Add a file: the system picker for EPUB, MOBI and TXT in `app/lib/platform/text_picker/`, cancellable copy with progress, and the unsupported-file message
 status: doing
 agent: txt-115
-lease: 2026-12-22T09:57:21Z
+lease: 2026-12-22T10:36:25Z
 depends: TXT-114
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T09:12:21Z
+updated: 2026-12-22T09:51:25Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.15. Model tier: sonnet.
 
@@ -12060,6 +12067,7 @@ Acceptance:
 
 Log:
 - 2026-12-22T09:12:21Z txt-115: claimed
+- 2026-12-22T09:51:25Z txt-115: heartbeat
 
 ### TXT-116 Add `TextSearchSource` over `PluginGateway.searchTexts`, the real source behind the text sections of unified search, with per-plugin sections, format filter, offline and error states, and the dedupe of texts already on the device
 status: backlog
@@ -12361,24 +12369,27 @@ Log:
 - 2026-12-22T08:44:18Z txt-207: done
 
 ### TXT-208 Implement MOBI 6 to model conversion: MOBI 6 markup, INDX table of contents and heading fallback
-status: doing
+status: done
 agent: txt-208
-lease: 2026-12-22T10:10:05Z
 depends: TXT-207, TXT-204
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
-updated: 2026-12-22T09:25:05Z
+updated: 2026-12-22T09:52:49Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.8. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/mobi_convert_test.dart passes comparing chapter lists with golden files
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/mobi_convert_test.dart passes comparing chapter lists with golden files
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T08:46:59Z txt-208: claimed
 - 2026-12-22T09:25:05Z txt-208: heartbeat
+- 2026-12-22T09:52:48Z txt-208: checked acceptance item 1
+- 2026-12-22T09:52:48Z txt-208: checked acceptance item 2
+- 2026-12-22T09:52:48Z txt-208: MOBI 6 converter: tolerant tokenizer into shared XHTML allowlist, INDX/contents-page/pagebreak+heading/TXT-heuristic chapters, goldens, fuzz
+- 2026-12-22T09:52:49Z txt-208: done
 
 ### TXT-209 Implement TXT conversion: paragraph splitting, hard-wrap reflow detection, scored chapter heading detection, Gutenberg START and END markers and the single-chapter fallback
 status: done
