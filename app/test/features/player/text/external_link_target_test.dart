@@ -3,8 +3,6 @@ library;
 
 import 'dart:math';
 
-import 'package:flutter/rendering.dart' show SemanticsFlag;
-import 'package:flutter/semantics.dart' show SemanticsHandle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/player/text/reader/external_link_target.dart';
