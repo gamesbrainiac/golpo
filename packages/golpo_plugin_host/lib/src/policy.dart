@@ -882,3 +882,16 @@ abstract final class SearchCoverLimits {
   /// after decompression. A larger cover shows the placeholder.
   static const int maxBytes = 2 * 1024 * 1024;
 }
+
+/// Limits of the plugin detail screen's acquisition history (add-search-and-
+/// downloads, task 2.12). App-only, like [SearchCoverLimits].
+abstract final class AcquisitionHistoryLimits {
+  /// Most recent records listed on the detail screen; older ones stay in the
+  /// store and under Settings (task 2.16).
+  static const int maxListedRecords = 20;
+
+  /// Longest title or error code shown in one record sentence; longer text is
+  /// cut and ends with an ellipsis.
+  static const int maxShownTitleChars = 200;
+  static const int maxShownCodeChars = 40;
+}

@@ -1,8 +1,10 @@
 /// Download queue persistence (add-search-and-downloads design D8).
 library;
 
+export 'content_decryption.dart';
 export 'download_cleanup.dart';
 export 'download_file_remover.dart';
+export 'download_keys.dart';
 export 'download_limits.dart';
 export 'download_manager.dart';
 export 'download_models.dart';

@@ -73,6 +73,59 @@ final class RecordingHandoffHandler implements HandoffHandler {
   }
 }
 
+/// A [DownloadKeyVault] in memory, keyed by `<entryId>/<ordinal>` (the
+/// host's secure store stands behind the real one). [read] hands out a copy,
+/// so the finisher's wipe never touches what is stored. Records deletions.
+final class FakeDownloadKeyVault implements DownloadKeyVault {
+  final Map<String, FileKeyMaterial> _keys = {};
+
+  /// `<entryId>/<ordinal>` of every [deleteFile], in order.
+  final List<String> deletedFiles = [];
+
+  /// Entry ids of every [deleteEntry], in order.
+  final List<String> deletedEntries = [];
+
+  /// `<entryId>/<ordinal>` of every [read], in order.
+  final List<String> reads = [];
+
+  /// When set, [read] throws it.
+  Object? readError;
+
+  /// Stores [material] for file [ordinal] of [entryId].
+  void put(String entryId, int ordinal, FileKeyMaterial material) =>
+      _keys['$entryId/$ordinal'] = material;
+
+  /// Whether any key of [entryId] is still stored.
+  bool holdsKeysOf(String entryId) =>
+      _keys.keys.any((k) => k.startsWith('$entryId/'));
+
+  /// Whether no key at all is stored.
+  bool get isEmpty => _keys.isEmpty;
+
+  @override
+  Future<FileKeyMaterial?> read(DownloadEntry entry, int ordinal) async {
+    reads.add('${entry.id}/$ordinal');
+    final error = readError;
+    if (error != null) throw error;
+    final m = _keys['${entry.id}/$ordinal'];
+    return m == null
+        ? null
+        : FileKeyMaterial(scheme: m.scheme, key: m.key, iv: m.iv);
+  }
+
+  @override
+  Future<void> deleteFile(DownloadEntry entry, int ordinal) async {
+    deletedFiles.add('${entry.id}/$ordinal');
+    _keys.remove('${entry.id}/$ordinal');
+  }
+
+  @override
+  Future<void> deleteEntry(DownloadEntry entry) async {
+    deletedEntries.add(entry.id);
+    _keys.removeWhere((k, _) => k.startsWith('${entry.id}/'));
+  }
+}
+
 /// A [DownloadFileRemover] that records what it was asked to delete.
 final class RecordingFileRemover implements DownloadFileRemover {
   final List<String> files = [];
@@ -142,7 +195,9 @@ final class FakeFreeSpace implements DownloadFreeSpaceProbe {
 /// The manager and its fakes. [DownloadManagerRig.new]'s `transferEngine`
 /// replaces the [FakeTransferEngine] (which then stays idle) with a real one,
 /// such as `HttpRangeEngine` against the fake range server, and
-/// `downloadsRoot` puts the part files in a real directory.
+/// `downloadsRoot` puts the part files in a real directory, `fileRemover`
+/// replaces the recording remover, and `keyVault`
+/// gives the manager a content-key vault (task 3.9).
 final class DownloadManagerRig {
   DownloadManagerRig({
     FakeClock? clock,
@@ -151,6 +206,8 @@ final class DownloadManagerRig {
     DownloadStore Function(DownloadStore store)? wrapStore,
     TransferEngine? transferEngine,
     String downloadsRoot = '/downloads',
+    DownloadFileRemover? fileRemover,
+    DownloadKeyVault? keyVault,
     int? freeBytes,
     ImportFileSystem? fileSystem,
   }) : clock = clock ?? FakeClock(DateTime.utc(2026, 12, 1)),
@@ -184,9 +241,9 @@ final class DownloadManagerRig {
         if (pending != null) return pending.future;
         return Future.value(autoConfirmCancel);
       },
-      fileRemover: cleanup == null ? remover : null,
+      fileRemover: cleanup == null ? (fileRemover ?? remover) : null,
       cleanup: cleanup,
-      onEntryRemoved: (id) async => removedEntries.add(id),
+      keyVault: keyVault,
       connectivity: connectivity,
       networkSettings: networkSettings,
       freeSpace: freeSpace,
@@ -200,6 +257,9 @@ final class DownloadManagerRig {
   final HandoffRegistry registry = HandoffRegistry();
   final RecordingHandoffHandler audiobooks = RecordingHandoffHandler();
   final RecordingHandoffHandler texts = RecordingHandoffHandler();
+
+  /// Records deletions; the manager uses it unless the rig was given
+  /// another `fileRemover` (such as `IoDownloadFileRemover`).
   final RecordingFileRemover remover = RecordingFileRemover();
 
   /// The network the manager sees (Wi-Fi unless a test flips it) and the
@@ -218,10 +278,6 @@ final class DownloadManagerRig {
   /// The guarded cleanup over the `fileSystem` given to the constructor (the
   /// manager then deletes through it instead of [remover]); else null.
   final DownloadCleanup? cleanup;
-
-  /// Entry ids the manager reported as removed by a cancel (where the plugin
-  /// gateway deletes the entry's keys), in order.
-  final List<String> removedEntries = [];
 
   /// Titles the cancel confirmation was asked about, in order.
   final List<String> cancelPrompts = [];

@@ -114,13 +114,15 @@ void main() {
     late MemoryImportFileSystem memory;
     late LinkingFileSystem fs;
     late DownloadManagerRig rig;
+    late FakeDownloadKeyVault vault;
 
     setUp(() {
       memory = MemoryImportFileSystem()
         ..addFile('/library/books/book.m4b', [1, 2, 3])
         ..addFile('/library/covers/c.jpg', [4]);
       fs = LinkingFileSystem(memory);
-      rig = DownloadManagerRig(fileSystem: fs);
+      vault = FakeDownloadKeyVault();
+      rig = DownloadManagerRig(fileSystem: fs, keyVault: vault);
     });
 
     tearDown(() => rig.close());
@@ -136,13 +138,30 @@ void main() {
     }
 
     Future<String> halfFinished() async {
-      await rig.enqueue('Half', files: 2);
+      await rig.enqueue(
+        'Half',
+        descriptor: DownloadManagerRig.descriptor(
+          slug: 'half',
+          files: 2,
+          encrypted: true,
+        ),
+      );
       final id = rig.idOf('Half');
+      vault.put(
+        id,
+        0,
+        FileKeyMaterial(
+          scheme: ContentKeyScheme.aes256Ctr,
+          key: List.filled(32, 7),
+          iv: List.filled(16, 1),
+        ),
+      );
       memory
         ..addFile('/downloads/$id/0.part', [1])
         ..addFile('/downloads/$id/staged/0', [1])
         ..addFile('/downloads/$id/1.part', [1])
-        ..addFile('/downloads/$id/1.decrypting.tmp', [1]);
+        ..addFile('/downloads/$id/1.decrypting.tmp', [1])
+        ..addFile('/downloads/$id/staged/1.decrypting', [1]);
       return id;
     }
 
@@ -152,7 +171,7 @@ void main() {
       expect(await rig.manager.cancel(id), isA<ControlDone>());
       expect(memory.filesUnder('/downloads'), isEmpty);
       expect(memory.directoriesUnder('/downloads'), isEmpty);
-      expect(rig.removedEntries, [id]);
+      expect(vault.holdsKeysOf(id), isFalse);
       expectLibraryIntact();
     });
 

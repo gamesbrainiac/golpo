@@ -146,7 +146,10 @@ final class DownloadCleanup implements DownloadFileRemover {
         continue;
       }
       for (final child in inside) {
-        if (child == 'staged') continue;
+        if (child == 'staged') {
+          await _sweepStaged('$path/staged', remove);
+          continue;
+        }
         final part = _partName.firstMatch(child);
         if (part != null && int.parse(part.group(1)!) < entry.fileCount) {
           continue;
@@ -155,6 +158,23 @@ final class DownloadCleanup implements DownloadFileRemover {
       }
     }
     return DownloadSweepReport(removed: removed, failed: failed);
+  }
+
+  /// Stale temporary outputs of decryption inside `staged` (a crash left
+  /// them; decryption starts again from the part file).
+  Future<void> _sweepStaged(
+    String staged,
+    Future<void> Function(String path) remove,
+  ) async {
+    final List<String> names;
+    try {
+      names = await _fs.list(staged);
+    } on Object {
+      return;
+    }
+    for (final name in names) {
+      if (name.endsWith('.decrypting')) await remove('$staged/$name');
+    }
   }
 
   bool _looksLikeEntryFolder(String name) {
