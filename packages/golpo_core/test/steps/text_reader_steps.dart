@@ -3,49 +3,31 @@
 /// implements it. The fixtures are in `../support/text_reader_fixtures.dart`.
 library;
 
-import 'dart:io';
-
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_core/library_import_io.dart'
-    show IoImportFileSystem, createIoZipInflater;
 import 'package:test/test.dart';
 
+import '../support/epub_convert_support.dart';
+import '../support/model_walk.dart';
 import '../support/text_reader_fixtures.dart';
 import 'registry.dart';
 
 const _epubBytesKey = 'textReader.epubBytes';
 const _epubPackageKey = 'textReader.epubPackage';
+const _epubChaptersKey = 'textReader.epubChapters';
 
 /// Stages the scenario's EPUB through the archive guard on a temporary
-/// directory and reads its package. Conversion of the content documents is
-/// a later task (TXT-204); the package reader is what the steps of TXT-203
-/// need.
-Future<void> _readEpubPackage(ScenarioContext ctx) async {
+/// directory, reads its package (TXT-203) and converts its content
+/// documents (TXT-204).
+Future<void> _convertEpub(ScenarioContext ctx) async {
   final bytes = ctx.state[_epubBytesKey] as List<int>?;
   expect(bytes, isNotNull, reason: 'no EPUB was given');
-  final dir = Directory.systemTemp.createTempSync('golpo_text_reader_step');
-  try {
-    File('${dir.path}/book.epub').writeAsBytesSync(bytes!);
-    const fs = IoImportFileSystem();
-    final staged =
-        await const EpubArchiveGuard(
-          fileSystem: fs,
-          inflater: createIoZipInflater,
-        ).extract(
-          archivePath: '${dir.path}/book.epub',
-          stagingDirectory: '${dir.path}/staging',
-        );
-    expect(staged, isA<EpubArchiveStaged>(), reason: 'guard refused: $staged');
-    final result = await readEpubPackage(
-      fileSystem: fs,
-      staged: staged as EpubArchiveStaged,
-    );
-    expect(result, isA<EpubPackageRead>(), reason: '$result');
-    ctx.state[_epubPackageKey] = (result as EpubPackageRead).package;
-  } finally {
-    dir.deleteSync(recursive: true);
-  }
+  final epub = await convertEpubBytes(bytes!);
+  ctx.state[_epubPackageKey] = epub.package;
+  ctx.state[_epubChaptersKey] = convertedChapters(epub);
 }
+
+List<TextChapter> _chapters(ScenarioContext ctx) =>
+    ctx.state[_epubChaptersKey]! as List<TextChapter>;
 
 Never _pending(String step) => throw UnimplementedError(step);
 
@@ -67,22 +49,24 @@ void registerTextReaderSteps(StepRegistry registry) {
       'that book also uses sans and relaxed spacing',
       (ctx, args) => _pending('that book also uses sans and relaxed spacing'),
     )
-    ..define(
-      'an XHTML file with a script element and an onclick handler',
-      (ctx, args) => _pending(
-        'an XHTML file with a script element and an onclick handler',
-      ),
-    )
-    ..define('the EPUB is converted', (ctx, args) => _readEpubPackage(ctx))
-    ..define(
-      'neither the script nor the handler is in the model',
-      (ctx, args) =>
-          _pending('neither the script nor the handler is in the model'),
-    )
-    ..define(
-      'the visible text still renders',
-      (ctx, args) => _pending('the visible text still renders'),
-    )
+    ..define('an XHTML file with a script element and an onclick handler', (
+      ctx,
+      args,
+    ) {
+      ctx.state[_epubBytesKey] = scriptedEpub();
+    })
+    ..define('the EPUB is converted', (ctx, args) => _convertEpub(ctx))
+    ..define('neither the script nor the handler is in the model', (ctx, args) {
+      final strings = [
+        for (final c in _chapters(ctx)) ...modelStrings(c.blocks),
+      ].join('\n');
+      expect(strings, isNot(contains('steal')));
+      expect(strings, isNot(contains('onclick')));
+    })
+    ..define('the visible text still renders', (ctx, args) {
+      final text = _chapters(ctx).single.blocks.map((b) => b.plainText);
+      expect(text, contains('Visible text stays.'));
+    })
     ..define(
       'a chapter that references {string}',
       (ctx, args) => _pending('a chapter that references {string}'),
@@ -113,19 +97,36 @@ void registerTextReaderSteps(StepRegistry registry) {
       'it resolves to no target',
       (ctx, args) => _pending('it resolves to no target'),
     )
-    ..define(
-      'the sample Gutenberg-style EPUB',
-      (ctx, args) => _pending('the sample Gutenberg-style EPUB'),
-    )
-    ..define(
-      'the chapters are in spine order',
-      (ctx, args) => _pending('the chapters are in spine order'),
-    )
-    ..define(
-      'they contain headings, paragraphs and italic spans',
-      (ctx, args) =>
-          _pending('they contain headings, paragraphs and italic spans'),
-    )
+    ..define('the sample Gutenberg-style EPUB', (ctx, args) {
+      ctx.state[_epubBytesKey] = sampleEpub3();
+    })
+    ..define('the chapters are in spine order', (ctx, args) {
+      final package = ctx.state[_epubPackageKey]! as EpubPackage;
+      final chapters = _chapters(ctx);
+      expect(chapters.map((c) => c.id).toList(), [
+        for (final d in package.spine)
+          if (d.linear) d.chapterId,
+      ]);
+      expect(chapters.map((c) => c.title).toList(), [
+        'The Harbour',
+        'The Lamp',
+        'The Letter',
+      ]);
+    })
+    ..define('they contain headings, paragraphs and italic spans', (ctx, args) {
+      final chapters = _chapters(ctx);
+      for (final c in chapters) {
+        expect(c.blocks.first, isA<HeadingBlock>(), reason: c.id);
+        expect(c.blocks.whereType<ParagraphBlock>(), isNotEmpty, reason: c.id);
+      }
+      final italics = [
+        for (final c in chapters)
+          ...modelSpans(c.blocks)
+              .whereType<StyledSpan>()
+              .where((s) => s.style == TextSpanStyle.emphasis),
+      ];
+      expect(italics.map((s) => s.plainText), contains('dusk'));
+    })
     ..define(
       'an EPUB whose style sheet uses CSS floats and absolute positioning',
       (ctx, args) => _pending(
@@ -152,19 +153,24 @@ void registerTextReaderSteps(StepRegistry registry) {
       'the image is scaled to fit the column width',
       (ctx, args) => _pending('the image is scaled to fit the column width'),
     )
-    ..define(
-      'an EPUB that declares a fixed layout',
-      (ctx, args) => _pending('an EPUB that declares a fixed layout'),
-    )
-    ..define(
-      'its content documents become reflowable chapters',
-      (ctx, args) =>
-          _pending('its content documents become reflowable chapters'),
-    )
-    ..define(
-      'its images are placed in reading order',
-      (ctx, args) => _pending('its images are placed in reading order'),
-    )
+    ..define('an EPUB that declares a fixed layout', (ctx, args) {
+      ctx.state[_epubBytesKey] = fixedLayoutEpub();
+    })
+    ..define('its content documents become reflowable chapters', (ctx, args) {
+      final package = ctx.state[_epubPackageKey]! as EpubPackage;
+      expect(package.fixedLayout, isTrue);
+      final chapters = _chapters(ctx);
+      expect(chapters, hasLength(2));
+      for (final c in chapters) {
+        expect(c.blocks.whereType<ParagraphBlock>(), isNotEmpty, reason: c.id);
+      }
+    })
+    ..define('its images are placed in reading order', (ctx, args) {
+      final first = _chapters(ctx).first.blocks;
+      expect(first.first, isA<ParagraphBlock>());
+      expect(first.last, isA<TextImageBlock>());
+      expect((first.last as TextImageBlock).altText, 'Page art');
+    })
     ..define(
       'a 5 MB EPUB with 120 chapters already linked',
       (ctx, args) => _pending('a 5 MB EPUB with 120 chapters already linked'),

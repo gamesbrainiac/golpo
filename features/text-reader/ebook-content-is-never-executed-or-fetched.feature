@@ -3,7 +3,6 @@ Feature: Ebook content is never executed or fetched
   The converter drops scripts, handlers and remote resources so the model cannot
   express them.
 
-  @wip @TXT-204
   Scenario: Script in an EPUB
     Given an XHTML file with a script element and an onclick handler
     When the EPUB is converted
