@@ -52,17 +52,28 @@ abstract final class CompanionTextLimits {
   /// decoding").
   static const maxReplacementPercent = 1;
 
-  /// Free space an ingest asks for beyond the file itself, as a multiple of
-  /// the file size: 3. Not a design number (the spec asks for "the file size
-  /// plus cache estimate", scenario "Not enough space"): it covers the
-  /// converted cache and, for an EPUB, the entries extracted into staging
-  /// while converting. Task 1.10 may refine the estimate.
-  static const ingestSpaceFactor = 3;
+  /// Converted cache size as a percentage of the original file, per format
+  /// (task 1.10 space estimate). Not design numbers: the cache is a JSON
+  /// block list per chapter, with images extracted and downscaled for an
+  /// EPUB or MOBI, so it is about the size of the source; a TXT file gains
+  /// JSON structure around every paragraph, so it gets the most room.
+  static const epubConvertedPercent = 100;
+  static const mobiConvertedPercent = 100;
+  static const txtConvertedPercent = 200;
 
-  /// The free bytes an ingest of a file of [fileBytes] needs: the staged
-  /// copy plus [ingestSpaceFactor] times its size.
+  /// The factor used before the format is known (the largest of the above).
+  static const unknownConvertedPercent = txtConvertedPercent;
+
+  /// Free space kept beyond the estimate, so a full device is not left
+  /// full by a link: 16 MiB. Not a design number.
+  static const spaceMarginBytes = 16 * 1024 * 1024;
+
+  /// The free bytes an ingest of a file of [fileBytes] needs when the format
+  /// is not yet known (see `textSpaceNeededBytes`).
   static int ingestSpaceEstimateBytes(int fileBytes) =>
-      fileBytes * (1 + ingestSpaceFactor);
+      fileBytes +
+      (fileBytes * unknownConvertedPercent + 99) ~/ 100 +
+      spaceMarginBytes;
 
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep
