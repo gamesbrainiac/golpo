@@ -25,6 +25,7 @@ import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart'
     show readerContentsListKey;
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/player/text/reader/reader_layout.dart'
     show neutralizeForDisplay;
@@ -227,6 +228,10 @@ final class _SecurityRig {
                         Future.value(ReaderOpened(source)),
           ),
           readerPositionsProvider.overrideWith((ref) async => positions),
+          followMatchesProvider.overrideWith(
+            (ref, id) => const Stream<FollowMatches>.empty(),
+          ),
+          followAudioChapterProvider.overrideWith((ref, id) => null),
           readerAppearanceProvider.overrideWith(
             (ref) => Stream.value(
               const ReaderAppearance(typeface: ReaderTypeface.sans),
