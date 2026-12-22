@@ -1,4 +1,6 @@
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/book_detail/library_book_detail_screen.dart';
+import 'package:golpo/features/book_detail/library_book_route.dart';
 import 'package:golpo/features/book_detail/plugin_book_detail_screen.dart';
 import 'package:golpo/features/book_detail/plugin_book_route.dart';
 import 'package:golpo/features/downloads/downloads_screen.dart';
@@ -53,6 +55,13 @@ GoRouter buildRouter({
             AppRoutes.library,
             const LibraryScreen(),
             routes: [
+              GoRoute(
+                path: libraryBookRoutePattern,
+                name: libraryBookRouteName,
+                builder: (context, state) => LibraryBookDetailScreen(
+                  bookId: state.pathParameters['id'] ?? '',
+                ),
+              ),
               GoRoute(
                 path: libraryFolderRoutePattern,
                 name: 'libraryFolder',

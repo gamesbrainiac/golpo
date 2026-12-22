@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/book_detail/library_book_route.dart';
 import 'package:golpo/features/library/delete_flow.dart';
 import 'package:golpo/features/library/edit/edit_item_screen.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
@@ -346,6 +347,8 @@ class LibraryRow extends ConsumerWidget {
             ref.watch(bookRowProvider(book)).value is BookFinished;
         return RowWithActions(
           title: book.title,
+          onDetails: () =>
+              unawaited(context.push(libraryBookLocation(book.id))),
           onMarkFinished: isFinished
               ? null
               : () => unawaited(

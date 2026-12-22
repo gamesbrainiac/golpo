@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 /// inside the row, or by tooltip "Actions for <title>").
 const rowActionsKey = ValueKey('row-actions');
 
+/// Key of the "Details" entry of the actions menu.
+const rowDetailsKey = ValueKey('row-action-details');
+
 /// Key of the "Edit details" entry of the actions menu.
 const rowEditKey = ValueKey('row-action-edit');
 
@@ -63,6 +66,7 @@ class RowWithActions extends StatelessWidget {
     super.key,
     required this.title,
     required this.onDelete,
+    this.onDetails,
     this.onEdit,
     this.onLocate,
     this.onReview,
@@ -79,6 +83,10 @@ class RowWithActions extends StatelessWidget {
 
   /// Called when Delete is chosen from the menu.
   final VoidCallback onDelete;
+
+  /// Called when "Details" (the book's detail screen) is chosen; hidden
+  /// when null.
+  final VoidCallback? onDetails;
 
   /// Called when "Edit details" is chosen; the entry is hidden when null.
   final VoidCallback? onEdit;
@@ -136,6 +144,13 @@ class RowWithActions extends StatelessWidget {
           iconSize: 24,
           constraints: const BoxConstraints(minWidth: 160),
           itemBuilder: (context) => [
+            if (onDetails != null)
+              _item(
+                key: rowDetailsKey,
+                onTap: onDetails!,
+                label: 'Details of $title',
+                text: 'Details',
+              ),
             if (onEdit != null)
               _item(
                 key: rowEditKey,
