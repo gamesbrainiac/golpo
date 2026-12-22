@@ -8,7 +8,6 @@ import 'package:golpo_core/acquisition/testing.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import '../../support/book_detail_harness.dart';
-import '../../support/plugin_ui_harness.dart';
 
 DownloadDescriptor _valid() => DownloadDescriptor(
   files: [
