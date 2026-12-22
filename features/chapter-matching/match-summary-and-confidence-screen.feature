@@ -2,12 +2,12 @@
 Feature: Match summary and confidence
   The result is summarised as a sentence with a count of matches to check.
 
-  @wip @TXT-308
+  @wip @TXT-309
   Scenario: Full match
     When all 24 audio chapters are matched confidently
     Then the card and the correction screen show "24 of 24 audio chapters matched"
 
-  @wip @TXT-308
+  @wip @TXT-309
   Scenario: Partial match
     When 20 of 24 audio chapters are matched and 3 matches are uncertain
     Then the summary reads "20 of 24 audio chapters matched, 3 to check" with a "Review chapter matches" action
