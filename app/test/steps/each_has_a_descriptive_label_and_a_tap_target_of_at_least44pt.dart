@@ -3,6 +3,7 @@ import 'package:golpo/features/settings/backup/backup_section.dart';
 import 'package:golpo/features/settings/backup/backup_text.dart';
 
 import '../support/backup_harness.dart';
+import '../support/shell_harness.dart';
 
 /// Usage: each has a descriptive label and a tap target of at least 44pt
 Future<void> eachHasADescriptiveLabelAndATapTargetOfAtLeast44pt(
@@ -18,4 +19,6 @@ Future<void> eachHasADescriptiveLabelAndATapTargetOfAtLeast44pt(
     expect(size.height, greaterThanOrEqualTo(44));
     expect(find.bySemanticsLabel(label), findsOneWidget);
   }
+  screenReaderHandle?.dispose();
+  screenReaderHandle = null;
 }

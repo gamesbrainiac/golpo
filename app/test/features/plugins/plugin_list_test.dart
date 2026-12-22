@@ -693,6 +693,11 @@ void main() {
         location: AppRoutes.settings,
         overrides: [pluginHostPortProvider.overrideWithValue(host)],
       );
+      await tester.scrollUntilVisible(
+        find.byKey(pluginsRowKey),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byKey(pluginsRowKey));
       await tester.pumpAndSettle();
       expect(find.byKey(pluginListKey), findsOneWidget);
