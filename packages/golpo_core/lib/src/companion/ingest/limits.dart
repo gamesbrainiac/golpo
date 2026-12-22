@@ -78,6 +78,44 @@ abstract final class CompanionTextLimits {
   static int ingestSpaceEstimateBytes(int fileBytes) =>
       fileBytes * (1 + ingestSpaceFactor);
 
+  /// Most chapters a converted text may have. Not a design number: a book
+  /// with more is hostile or mis-split.
+  static const maxTextChapters = 5000;
+
+  /// Most top-level blocks (and list items, table rows) in one cached
+  /// chapter. Not a design number.
+  static const maxBlocksPerChapter = 100000;
+
+  /// Most blocks, spans and cells in one cached chapter file. Not a design
+  /// number.
+  static const maxNodesPerChapter = 1000000;
+
+  /// Longest string (a text run, preformatted block, title or URL) in the
+  /// cache, in characters. Not a design number.
+  static const maxTextStringChars = 1000000;
+
+  /// Largest cache file (manifest or chapter) read or written: 16 MiB. Not a
+  /// design number.
+  static const maxChapterFileBytes = 16 * 1024 * 1024;
+
+  /// Deepest block nesting (quotes, lists) in the cache. Not a design number.
+  static const maxBlockNesting = 16;
+
+  /// Deepest inline span nesting in the cache. Not a design number.
+  static const maxSpanNesting = 32;
+
+  /// Most anchor ids on one block. Not a design number.
+  static const maxAnchorsPerBlock = 64;
+
+  /// Most spans in one span list. Not a design number.
+  static const maxSpansPerList = 100000;
+
+  /// Most rows of one table. Not a design number.
+  static const maxTableRows = 10000;
+
+  /// Most cells in one table row. Not a design number.
+  static const maxTableColumns = 100;
+
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep
   /// the reader's defaults).
