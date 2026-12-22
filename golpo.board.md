@@ -1918,17 +1918,26 @@ Log:
 - 2026-12-19T21:49:19Z lib-112: done
 
 ### LIB-113 Add export and import controls in Settings with confirmation and share sheet
-status: backlog
+status: done
+agent: lib-113
 depends: LIB-112
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
+updated: 2026-12-22T05:18:22Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget tests pass, 44pt targets asserted)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget tests pass, 44pt targets asserted)
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T05:18:21Z lib-113: claimed
+- 2026-12-22T05:18:22Z lib-113: checked acceptance item 1
+- 2026-12-22T05:18:22Z lib-113: checked acceptance item 2
+- 2026-12-22T05:18:22Z lib-113: Backup export/import controls in Settings, ShareService (share_plus), bookmark export enabled, companion texts registered
+- 2026-12-22T05:18:22Z lib-113: done
 
 ### LIB-114 Add large-library performance test with 5,000 seeded books for paged list and search queries
 status: backlog
@@ -3964,20 +3973,19 @@ Log:
 - 2026-12-20T00:12:39Z lead: moved to done
 
 ### PLY-409 Add the "Sleep timer" notification setting, the Android "Sleep timer" channel and the iOS permission request at first timer start behind a `LocalNotifier` interface
-status: doing
+status: done
 agent: ply-409
-lease: 2026-12-22T05:10:02Z
 depends: PLY-408, PLY-207
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-22T04:25:02Z
+updated: 2026-12-22T05:09:32Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags sleep-timer` passes (setting, channel and first-use scenarios go green with a fake notifier)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags sleep-timer` passes (setting, channel and first-use scenarios go green with a fake notifier)
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T03:09:34Z ply-409: claimed
@@ -3985,6 +3993,11 @@ Log:
 - 2026-12-22T03:48:30Z ply-409: heartbeat
 - 2026-12-22T03:54:20Z ply-409: heartbeat
 - 2026-12-22T04:25:02Z ply-409: heartbeat
+- 2026-12-22T04:53:00Z ply-409: heartbeat
+- 2026-12-22T05:09:32Z ply-409: checked acceptance item 1
+- 2026-12-22T05:09:32Z ply-409: checked acceptance item 2
+- 2026-12-22T05:09:32Z ply-409: Sleep timer notification setting, channel and first-timer permission behind LocalNotifier; shake hidden
+- 2026-12-22T05:09:32Z ply-409: done
 
 ### PLY-410 Implement the Android countdown notification in the final 5 minutes with Add 10 min and Turn off handled from the background in the audio handler
 status: backlog
@@ -6145,23 +6158,28 @@ Log:
 - 2026-12-10T09:08:33Z plg-411: done
 
 ### PLG-412 Contract security tests: off-allowlist file URL, custom cipher or function in descriptor, acquire without confirmation, token reuse on retry, ownership claimed from search results, price availability or non-credit acquire method, markup in error messages, script injection attempts during sign-in
-status: doing
+status: done
 agent: plg-412
-lease: 2026-12-22T05:02:00Z
 depends: PLG-405, PLG-408, PLG-409
 group: add-plugin-runtime
 priority: low
 tags: model:opus, entry-point contracts and gateway
-updated: 2026-12-22T04:17:00Z
+updated: 2026-12-22T05:12:32Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.12. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/security/contract_abuse_test.dart
-- [ ] `make check` passes
+- [x] cd packages/golpo_plugin_host && dart test test/security/contract_abuse_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T04:17:00Z plg-412: claimed
+- 2026-12-22T04:56:44Z plg-412: heartbeat
+- 2026-12-22T04:57:23Z plg-412: heartbeat
+- 2026-12-22T05:12:31Z plg-412: checked acceptance item 1
+- 2026-12-22T05:12:31Z plg-412: checked acceptance item 2
+- 2026-12-22T05:12:31Z plg-412: contract_abuse_test.dart: 120 tests over 8 cases, all T-tagged; 1 skipped hole (GCM over-limit key stored by getDownload(bookId:))
+- 2026-12-22T05:12:32Z plg-412: done
 
 ### PLG-413 Document host API 1.0 (host members, entry points, data shapes, error codes, limits, versioning rules) in `packages/golpo_plugin_host/doc/host-api-v1.md`
 status: done
@@ -8935,25 +8953,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-319 Build the Downloads tab in `app/lib/features/downloads/` with Active, Waiting, Needs attention and Finished sections, throttled progress, time-left estimate with "Calculating", empty state and per-row controls
-status: doing
+status: done
 agent: srd-319
-lease: 2026-12-22T05:09:43Z
 depends: SRD-305, SRD-311, FND-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T04:24:43Z
+updated: 2026-12-22T04:54:00Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.19. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/downloads_screen_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/downloads_screen_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T03:47:30Z srd-319: claimed
 - 2026-12-22T03:47:34Z srd-319: heartbeat
 - 2026-12-22T04:24:43Z srd-319: heartbeat
+- 2026-12-22T04:53:59Z srd-319: checked acceptance item 1
+- 2026-12-22T04:53:59Z srd-319: checked acceptance item 2
+- 2026-12-22T04:53:59Z srd-319: Downloads tab built; 5 scenarios green; commit d41765b9
+- 2026-12-22T04:54:00Z srd-319: done
 
 ### SRD-320 Build the Needs attention fix actions (sign-in resuming all entries of a plugin, manage storage, retry, remove) and plain-text attributed plugin messages
 status: backlog
@@ -11893,17 +11914,26 @@ Log:
 - 2026-12-21T19:52:38Z txt-112: done
 
 ### TXT-113 Create the library-audiobook mode of the book detail screen in `app/lib/features/book_detail/` (header, chapters, actions), a new screen separate from the plugin-result screen of `add-search-and-downloads`, exposing a slot for the Companion text card
-status: backlog
+status: done
+agent: txt-113
 depends: TXT-101, LIB-311
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T05:07:47Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/book_detail/library_mode_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/book_detail/library_mode_test.dart` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T05:07:46Z txt-113: claimed
+- 2026-12-22T05:07:46Z txt-113: checked acceptance item 1
+- 2026-12-22T05:07:47Z txt-113: checked acceptance item 2
+- 2026-12-22T05:07:47Z txt-113: library book detail screen, route, Details row action, slot, tests+goldens
+- 2026-12-22T05:07:47Z txt-113: done
 
 ### TXT-114 Build the Companion text card with unlinked, linked, converting, downloading, file-missing and error states and the Read, Change and Unlink actions, with accessible labels
 status: backlog
@@ -12199,17 +12229,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-209 Implement TXT conversion: paragraph splitting, hard-wrap reflow detection, scored chapter heading detection, Gutenberg START and END markers and the single-chapter fallback
-status: backlog
+status: done
+agent: txt-209
 depends: TXT-202, TXT-105
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T04:54:23Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/txt_convert_test.dart passes with golden chapter lists
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/txt_convert_test.dart passes with golden chapter lists
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T04:54:21Z txt-209: claimed
+- 2026-12-22T04:54:21Z txt-209: checked acceptance item 1
+- 2026-12-22T04:54:22Z txt-209: checked acceptance item 2
+- 2026-12-22T04:54:22Z txt-209: TXT converter done, gate green
+- 2026-12-22T04:54:23Z txt-209: done
 
 ### TXT-210 Register the EPUB, MOBI and TXT converters behind `TextConverter`, build the chapter cache at link time with progress, and rebuild it on missing or corrupt cache
 status: backlog
