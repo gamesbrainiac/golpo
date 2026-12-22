@@ -288,7 +288,8 @@ void main() {
       }
 
       final order = [
-        at('Dracula'),
+        at('Cover of Dracula'),
+        at('\nDracula'),
         at('Bram Stoker'),
         at('Narrated by'),
         at('12 hours'),
@@ -298,6 +299,7 @@ void main() {
         at('Description'),
       ];
       expect(order, [...order]..sort());
+      expect(find.bySemanticsLabel('Cover of Dracula'), findsOneWidget);
       expect(headingLabels(tester).map((l) => l.trim()), [
         'Dracula',
         'Description',
