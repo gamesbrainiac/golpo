@@ -13,8 +13,10 @@ import 'package:golpo/features/downloads/downloads_policy.dart';
 import 'package:golpo/features/downloads/downloads_providers.dart';
 import 'package:golpo/features/downloads/downloads_screen.dart';
 import 'package:golpo/features/library/library_storage_screen.dart';
+import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing/fake_book_source.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
 
 import 'shell_harness.dart';
@@ -179,6 +181,10 @@ class DownloadsScenario {
   /// The title the scenario is about.
   String? titleOnScreen;
 
+  /// What the player opens books from, when the scenario plays one (the
+  /// app's own source otherwise).
+  FakeBookSource? bookSource;
+
   /// What the scenario does once the tab is open (streaming bytes).
   final afterOpen = <Future<void> Function(WidgetTester)>[];
 
@@ -212,6 +218,7 @@ class DownloadsScenario {
     String? message,
     StorageShortfall? shortfall,
     String pluginId = 'librivox',
+    bool firstFileComplete = false,
   }) {
     final n = _n++;
     final total = totalMb * 1000000;
@@ -241,6 +248,7 @@ class DownloadsScenario {
       errorCode: errorCode,
       pluginMessage: message,
       shortfall: shortfall,
+      firstFileComplete: firstFileComplete,
     );
   }
 
@@ -265,6 +273,7 @@ class DownloadsScenario {
       totalBytes: base.totalBytes,
       sampledAt: clock.now(),
       sourceName: base.sourceName,
+      firstFileComplete: base.firstFileComplete,
     );
   }
 
@@ -278,6 +287,7 @@ class DownloadsScenario {
     errorCode: base.errorCode,
     pluginMessage: base.pluginMessage,
     shortfall: base.shortfall,
+    firstFileComplete: base.firstFileComplete,
   );
 
   /// Streams [base] for [seconds] one second at a time at [bytesPerSecond],
@@ -326,6 +336,8 @@ Future<void> openDownloadsTab(WidgetTester tester) async {
       downloadsControllerProvider.overrideWithValue(s.controller),
       downloadsClockProvider.overrideWithValue(s.clock),
       downloadsSignInProvider.overrideWithValue(s.signIn),
+      if (s.bookSource != null)
+        bookSourceProvider.overrideWith((ref) async => s.bookSource!),
       downloadsManageStorageProvider.overrideWithValue((context) {
         s.manageStorageOpened++;
         context.go(AppRoutes.libraryStorage);

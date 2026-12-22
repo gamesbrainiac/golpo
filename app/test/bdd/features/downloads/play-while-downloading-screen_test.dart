@@ -19,11 +19,11 @@ void main() {
       await theUserLooksAtTheEntry(tester);
       await isAvailable(tester, 'Play');
       await tappingStartsPlaybackOfFile(tester, 'Play', 1);
-    }, tags: ['wip']);
+    });
     testWidgets('''No play before first file''', (tester) async {
       await theDownloadsTabShowsWithNoFileComplete(tester, 'Dracula');
       await theUserLooksAtTheEntry(tester);
       await noActionIsShown(tester, 'Play');
-    }, tags: ['wip']);
+    });
   });
 }

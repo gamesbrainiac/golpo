@@ -47,6 +47,11 @@ abstract final class DownloadsText {
   static const retry = 'Retry';
   static const downloadNowOnCellular = 'Download now on cellular';
   static const openInLibrary = 'Open in library';
+  static const play = 'Play';
+
+  /// Shown when Play could not start the book.
+  static const playFailed =
+      'This download cannot be played yet. Try again in a moment.';
   static const removeFromList = 'Remove from list';
 
   // Fix actions of a needs-attention row.

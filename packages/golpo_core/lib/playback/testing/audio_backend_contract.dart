@@ -237,9 +237,11 @@ void updatableAudioBackendContract(
       statuses.clear();
       await backend.updateSources(sources);
       expect(statuses, isEmpty);
-      expect(durations.map((d) => d.index), contains(1));
       await elapse(const Duration(seconds: 3));
       expect(backend.currentIndex, 1);
+      // A platform player decodes a later file only when it enters it, so
+      // its length is known by then, not at the update.
+      expect(durations.map((d) => d.index), contains(1));
       expect(backend.status.isSounding, isTrue);
       expect(
         statuses.map((s) => s.phase),

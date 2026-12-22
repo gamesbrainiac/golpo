@@ -197,6 +197,18 @@ final class FakePlayerPort implements AudioPlayerPort {
   }
 
   @override
+  Future<void> addSources(List<String> paths) async {
+    calls.add('addSources($paths)');
+    _paths = [..._paths, ...paths];
+  }
+
+  @override
+  Future<void> replaceSourceAt(int index, String path) async {
+    calls.add('replaceSourceAt($index, $path)');
+    _paths = List.of(_paths)..[index] = path;
+  }
+
+  @override
   void play() {
     calls.add('play');
     if (_playing) return;
