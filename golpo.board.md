@@ -469,6 +469,8 @@ agents:
   srd-333: { model: sonnet, role: builder }
   srd-322: { model: haiku, role: builder }
   ply-112: { model: opus, role: builder }
+  txt-223: { model: sonnet, role: builder }
+  txt-118: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8581,12 +8583,12 @@ Log:
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
 status: doing
 agent: srd-214
-lease: 2026-12-22T10:03:17Z
+lease: 2026-12-22T11:04:31Z
 depends: SRD-208, SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-22T09:18:17Z
+updated: 2026-12-22T10:19:31Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.14. Model tier: sonnet.
 
@@ -8602,6 +8604,7 @@ Log:
 - 2026-12-22T07:29:36Z srd-214: heartbeat
 - 2026-12-22T08:17:54Z srd-214: heartbeat
 - 2026-12-22T09:18:17Z srd-214: heartbeat
+- 2026-12-22T10:19:31Z srd-214: heartbeat
 
 ### SRD-215 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md`
 status: backlog
@@ -12050,24 +12053,27 @@ Log:
 - 2026-12-22T09:07:26Z txt-114: done
 
 ### TXT-115 Implement Add a file: the system picker for EPUB, MOBI and TXT in `app/lib/platform/text_picker/`, cancellable copy with progress, and the unsupported-file message
-status: doing
+status: done
 agent: txt-115
-lease: 2026-12-22T10:36:25Z
 depends: TXT-114
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T09:51:25Z
+updated: 2026-12-22T10:19:59Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/add_file_test.dart passes for valid, cancelled and PDF picks
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/add_file_test.dart passes for valid, cancelled and PDF picks
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T09:12:21Z txt-115: claimed
 - 2026-12-22T09:51:25Z txt-115: heartbeat
+- 2026-12-22T10:19:58Z txt-115: checked acceptance item 1
+- 2026-12-22T10:19:59Z txt-115: checked acceptance item 2
+- 2026-12-22T10:19:59Z txt-115: Add a file flow, picker seam, refusal sentences; gate green
+- 2026-12-22T10:19:59Z txt-115: done
 
 ### TXT-116 Add `TextSearchSource` over `PluginGateway.searchTexts`, the real source behind the text sections of unified search, with per-plugin sections, format filter, offline and error states, and the dedupe of texts already on the device
 status: backlog
@@ -12583,17 +12589,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-223 Implement the CSS subset cascade (font style and weight, alignment, indentation, margins, sub and superscript; inline and linked local stylesheets; everything else ignored) feeding the XHTML converter
-status: backlog
+status: doing
+agent: txt-223
+lease: 2026-12-22T11:04:30Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T10:19:30Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.23. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/companion/css_subset_test.dart` passes including floats and absolute positioning ignored
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T10:19:27Z txt-223: claimed
+- 2026-12-22T10:19:30Z txt-223: heartbeat
 
 ### TXT-224 Implement KF8 skeleton and fragment reading through the XHTML converter
 status: backlog
