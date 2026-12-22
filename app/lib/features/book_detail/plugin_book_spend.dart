@@ -23,13 +23,16 @@
 library;
 
 import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:golpo/features/book_detail/plugin_book_announcements.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo_core/golpo_core.dart';
 
-/// The production [PluginBookActions]: the spend is real, downloads and
-/// opening a library book are still the hand-offs of SRD-214 (no-ops).
+/// The production [PluginBookActions]: the spend is real and a title that
+/// is the user's is enqueued through the controller's download step (task
+/// SRD-214; a no-op while [downloadStartWiringProvider] is unwired). Opening
+/// a library book is still a no-op.
 class HostPluginBookActions implements PluginBookActions {
   HostPluginBookActions({
     this.armDelay = spendConfirmArmDelay,
@@ -88,7 +91,19 @@ class HostPluginBookActions implements PluginBookActions {
   Future<void> startDownload(
     BuildContext context,
     PluginBookActionTarget t,
-  ) async {}
+  ) async {
+    final controller = t.controller;
+    await controller.startDownload();
+    if (!context.mounted) return;
+    _announceIfAdded(context, controller.state);
+  }
+
+  /// "Added to downloads", once, when the enqueue succeeded.
+  void _announceIfAdded(BuildContext context, AcquisitionState state) {
+    if (state is AcquisitionDownload && state.outcome is DownloadStarted) {
+      announceDownloadAdded(context);
+    }
+  }
 
   @override
   Future<void> openInLibrary(
@@ -141,7 +156,10 @@ class HostPluginBookActions implements PluginBookActions {
         continue;
       }
       final after = await controller.acquire(approval);
-      if (after is AcquisitionEntitled && context.mounted) {
+      if (!context.mounted) return;
+      // With the download step wired the controller has enqueued already.
+      _announceIfAdded(context, after);
+      if (after is AcquisitionEntitled) {
         await startDownload(
           context,
           PluginBookActionTarget(

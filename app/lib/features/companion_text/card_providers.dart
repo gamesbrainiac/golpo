@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/companion_text/add_file/add_text_file.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
 
@@ -6,6 +7,13 @@ import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
 /// `CompanionTextService` in the app overrides this with a port over it.
 final companionTextCardPortProvider = Provider<CompanionTextCardPort>(
   (ref) => const UnwiredCompanionTextCardPort(),
+);
+
+/// The "Add a file" flow. Unwired by default; the wiring task overrides it
+/// with an `AddTextFileUseCase` over `SystemTextFilePicker` and a
+/// `ServiceTextLinkGateway`, and its port calls it (see `UnwiredAddTextFile`).
+final addTextFileProvider = Provider<AddTextFile>(
+  (ref) => const UnwiredAddTextFile(),
 );
 
 /// The card's live state for a book.

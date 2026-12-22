@@ -4,6 +4,7 @@ import 'package:golpo/features/downloads/downloads_announcements.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_providers.dart';
 import 'package:golpo/features/downloads/downloads_row.dart';
+import 'package:golpo/features/downloads/downloads_storage_footer.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -94,6 +95,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   onRowGone: _focusAfterRowGone,
                 ),
         ),
+        if (rows != null) const DownloadsStorageFooter(),
       ],
     );
   }

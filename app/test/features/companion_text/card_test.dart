@@ -369,7 +369,7 @@ void main() {
         const CardFailure(CardFailureKind.drm):
             'This book is protected by DRM and cannot be used in Golpo.',
         const CardFailure(CardFailureKind.unsupported):
-            'Golpo can link EPUB, MOBI and TXT files.',
+            'Golpo can link EPUB, MOBI and TXT files',
         const CardFailure(CardFailureKind.tooLarge):
             'This file is too large to link (limit 100 MB).',
         const CardFailure(

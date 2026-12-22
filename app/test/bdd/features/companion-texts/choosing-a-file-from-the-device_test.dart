@@ -26,7 +26,7 @@ void main() {
       await theUserPicksAValidEpubOfWithTheSystemPicker(tester, '2 MB');
       await theFileIsCopiedAndValidatedAndLinked(tester);
       await theCardShowsTheTitleAndTheSize(tester, 'Dracula', '2 MB');
-    }, tags: ['wip']);
+    });
     testWidgets('''Cancel the picker''', (tester) async {
       await theBookDetailScreenOfTheLibraryBookHasNoLinkedText(
         tester,
@@ -35,7 +35,7 @@ void main() {
       await theUserDismissesTheSystemPicker(tester);
       await nothingIsCopied(tester);
       await theScreenIsUnchanged(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Unsupported file chosen''', (tester) async {
       await theBookDetailScreenOfTheLibraryBookHasNoLinkedText(
         tester,
@@ -44,6 +44,6 @@ void main() {
       await theUserPicksAPdfWithTheSystemPicker(tester);
       await theScreenShows(tester, 'Golpo can link EPUB, MOBI and TXT files');
       await nothingIsLinked(tester);
-    }, tags: ['wip']);
+    });
   });
 }

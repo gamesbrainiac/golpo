@@ -77,12 +77,11 @@ final downloadsSignInProvider = Provider<Future<bool> Function(String)>((ref) {
   };
 });
 
-/// Where "Manage storage" goes. The app has no storage screen yet (the
-/// library's storage view is task 3.22's link), so the fallback is the
-/// Library tab, where books are deleted to free space.
+/// Where "Manage storage" goes: the library storage view, the same place the
+/// Downloads footer's "Manage downloaded books" link opens.
 final downloadsManageStorageProvider = Provider<void Function(BuildContext)>(
   (ref) =>
-      (context) => context.go(AppRoutes.library),
+      (context) => context.go(AppRoutes.libraryStorage),
 );
 
 /// The fix buttons of one needs-attention row.

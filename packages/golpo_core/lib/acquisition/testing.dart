@@ -3,10 +3,14 @@
 /// from `golpo_core.dart`; production code must not import it.
 library;
 
+import '../library/db/tables.dart' show DownloadEntryState, DownloadKind;
+import '../src/downloads/downloads.dart';
+import '../src/plugins/contracts/download_descriptor.dart';
 import '../src/search/cancel_token.dart';
 import 'acquisition_controller.dart' show ApprovalRedeemed;
 import 'acquisition_ports.dart';
 import 'cost_authority.dart';
+import 'download_start.dart';
 
 export 'in_memory_audit_store.dart';
 
@@ -163,5 +167,80 @@ final class FakeSignInPort implements SignInPort {
   Future<SignInResult> signIn(PluginTitle title) {
     calls++;
     return handler?.call(title) ?? Future.value(const SignInSucceeded());
+  }
+}
+
+/// A scripted [DownloadDescriptorPort]; [calls] counts `getDownload` calls.
+final class FakeDownloadDescriptorPort implements DownloadDescriptorPort {
+  FakeDownloadDescriptorPort(this.handler);
+
+  FakeDownloadDescriptorPort.returning(DownloadDescriptor descriptor)
+    : handler = ((_) async => StartDescriptorFetched(descriptor));
+
+  Future<StartDescriptorResult> Function(PluginTitle title) handler;
+  int calls = 0;
+
+  @override
+  Future<StartDescriptorResult> fetch(PluginTitle title, CancelToken cancel) {
+    calls++;
+    return handler(title);
+  }
+}
+
+/// A fake download manager: one open entry per (plugin, item), merged like
+/// the real one; limits are checked like the real one. [requests] lists
+/// every request received; [entries] the entries it holds.
+final class FakeDownloadSink implements DownloadEnqueueSink {
+  /// Throws once per entry of this list before accepting (a crash).
+  final List<Object> failures = [];
+  final requests = <DownloadRequest>[];
+  final entries = <DownloadEntry>[];
+  int _n = 0;
+
+  @override
+  Future<EnqueueOutcome> enqueue(DownloadRequest request) async {
+    requests.add(request);
+    if (failures.isNotEmpty) throw failures.removeAt(0);
+    final violation = checkDownloadDescriptor(request.descriptor);
+    if (violation != null) return EnqueueRejected(violation);
+    for (final e in entries) {
+      if (e.pluginId == request.pluginId && e.itemId == request.itemId) {
+        return EnqueueMerged(e);
+      }
+    }
+    _n++;
+    final entry = DownloadEntry(
+      id: 'entry-$_n',
+      kind: DownloadKind.audiobook,
+      bookId: 'book-$_n',
+      pluginId: request.pluginId,
+      itemId: request.itemId,
+      title: request.title,
+      author: request.author,
+      state: DownloadEntryState.queued,
+      queueOrder: _n,
+      cellularOnce: false,
+      metadataJson: request.metadataJson,
+      enqueuedAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+    entries.add(entry);
+    return EnqueueAccepted(DownloadRecord(entry, const []));
+  }
+}
+
+/// A [DownloadKeyWriter] that records (book id, plugin id) and can fail.
+final class FakeKeyWriter implements DownloadKeyWriter {
+  final saved = <(String, String)>[];
+  final failures = <Object>[];
+
+  @override
+  Future<void> save(
+    String bookId,
+    PluginTitle title,
+    DownloadDescriptor descriptor,
+  ) async {
+    if (failures.isNotEmpty) throw failures.removeAt(0);
+    saved.add((bookId, title.pluginId));
   }
 }

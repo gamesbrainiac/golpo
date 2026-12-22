@@ -469,6 +469,10 @@ agents:
   srd-333: { model: sonnet, role: builder }
   srd-322: { model: haiku, role: builder }
   ply-112: { model: opus, role: builder }
+  txt-223: { model: sonnet, role: builder }
+  txt-118: { model: sonnet, role: builder }
+  txt-211: { model: sonnet, role: builder }
+  txt-212: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3161,12 +3165,12 @@ Log:
 ### PLY-112 Implement play-while-downloading with the waiting state driven by `BookSource`
 status: doing
 agent: ply-112
-lease: 2026-12-22T11:01:35Z
+lease: 2026-12-22T11:46:28Z
 depends: PLY-104, PLY-115, PLY-114
 group: add-playback
 priority: low
 tags: model:opus, playback engine
-updated: 2026-12-22T10:16:35Z
+updated: 2026-12-22T11:01:28Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.12. Model tier: opus.
 
@@ -3177,6 +3181,7 @@ Acceptance:
 Log:
 - 2026-12-22T10:16:27Z ply-112: claimed
 - 2026-12-22T10:16:35Z ply-112: heartbeat
+- 2026-12-22T11:01:28Z ply-112: heartbeat
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
 status: done
@@ -8579,20 +8584,19 @@ Log:
 - 2026-12-22T02:26:08Z srd-213: done
 
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
-status: doing
+status: done
 agent: srd-214
-lease: 2026-12-22T10:03:17Z
 depends: SRD-208, SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-22T09:18:17Z
+updated: 2026-12-22T10:57:27Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/acquisition/enqueue_test.dart` passes against a fake manager
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/acquisition/enqueue_test.dart` passes against a fake manager
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T05:52:08Z srd-214: claimed
@@ -8602,6 +8606,11 @@ Log:
 - 2026-12-22T07:29:36Z srd-214: heartbeat
 - 2026-12-22T08:17:54Z srd-214: heartbeat
 - 2026-12-22T09:18:17Z srd-214: heartbeat
+- 2026-12-22T10:19:31Z srd-214: heartbeat
+- 2026-12-22T10:57:26Z srd-214: checked acceptance item 1
+- 2026-12-22T10:57:26Z srd-214: checked acceptance item 2
+- 2026-12-22T10:57:27Z srd-214: enqueuer, retry without respend, descriptor rejection; 5 scenarios green; gate green
+- 2026-12-22T10:57:27Z srd-214: done
 
 ### SRD-215 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md`
 status: backlog
@@ -9088,17 +9097,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-322 Add the storage summary footer, delete of partial entries and the link to the library storage view
-status: backlog
+status: done
 depends: SRD-319, SRD-312, LIB-315
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
+updated: 2026-12-22T10:51:31Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.22. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/storage_summary_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/storage_summary_test.dart` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T10:51:29Z srd-322: checked acceptance item 1
+- 2026-12-22T10:51:30Z srd-322: checked acceptance item 2
+- 2026-12-22T10:51:31Z srd-322: Footer, storage link and library storage view done; 3 scenarios green; commit f56d94de merged with main (d8d2a5a5)
+- 2026-12-22T10:51:31Z srd-322: done
 
 ### SRD-323 Accessibility pass on the Downloads tab: row sentences, 25% announcements, 44 pt targets, 200% text scale and icon-plus-text attention markers
 status: backlog
@@ -9236,17 +9252,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-333 Add the Settings controls for "Download over Wi-Fi only", the per-plugin network override and the "Download now on cellular" row action
-status: backlog
+status: done
+agent: srd-333
 depends: SRD-311, SRD-319
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T11:01:40Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.33. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/network_settings_test.dart` passes with 44 pt and label assertions
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/network_settings_test.dart` passes with 44 pt and label assertions
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T11:01:29Z srd-333: claimed
+- 2026-12-22T11:01:39Z srd-333: checked acceptance item 1
+- 2026-12-22T11:01:39Z srd-333: checked acceptance item 2
+- 2026-12-22T11:01:40Z srd-333: Settings Downloads section, per-plugin network override, uninstall clears it; cellular row action already present; gate green
+- 2026-12-22T11:01:40Z srd-333: done
 
 ### SRD-334 Show pending acquisitions as "Waiting for confirmation" entries in the Downloads tab and hand them to the download manager once verified
 status: backlog
@@ -12050,24 +12075,27 @@ Log:
 - 2026-12-22T09:07:26Z txt-114: done
 
 ### TXT-115 Implement Add a file: the system picker for EPUB, MOBI and TXT in `app/lib/platform/text_picker/`, cancellable copy with progress, and the unsupported-file message
-status: doing
+status: done
 agent: txt-115
-lease: 2026-12-22T10:36:25Z
 depends: TXT-114
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T09:51:25Z
+updated: 2026-12-22T10:19:59Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/add_file_test.dart passes for valid, cancelled and PDF picks
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/add_file_test.dart passes for valid, cancelled and PDF picks
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T09:12:21Z txt-115: claimed
 - 2026-12-22T09:51:25Z txt-115: heartbeat
+- 2026-12-22T10:19:58Z txt-115: checked acceptance item 1
+- 2026-12-22T10:19:59Z txt-115: checked acceptance item 2
+- 2026-12-22T10:19:59Z txt-115: Add a file flow, picker seam, refusal sentences; gate green
+- 2026-12-22T10:19:59Z txt-115: done
 
 ### TXT-116 Add `TextSearchSource` over `PluginGateway.searchTexts`, the real source behind the text sections of unified search, with per-plugin sections, format filter, offline and error states, and the dedupe of texts already on the device
 status: backlog
@@ -12427,17 +12455,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-211 Implement the reading position store (chapter, block, offset) with debounced saves on scroll end, tab leave, background and close, and the font-size-stable restore
-status: backlog
+status: doing
+agent: txt-211
+lease: 2026-12-22T11:46:45Z
 depends: TXT-102, TXT-202
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T11:01:45Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/reading_position_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T10:27:18Z txt-211: claimed
+- 2026-12-22T11:01:45Z txt-211: heartbeat
 
 ### TXT-212 Implement appearance settings (font size steps, serif or sans, line spacing, margins) in the settings store and the theme mapping with 4.5 to 1 contrast checks
 status: backlog
@@ -12583,17 +12618,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-223 Implement the CSS subset cascade (font style and weight, alignment, indentation, margins, sub and superscript; inline and linked local stylesheets; everything else ignored) feeding the XHTML converter
-status: backlog
+status: doing
+agent: txt-223
+lease: 2026-12-22T11:04:30Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T10:19:30Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.23. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/companion/css_subset_test.dart` passes including floats and absolute positioning ignored
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T10:19:27Z txt-223: claimed
+- 2026-12-22T10:19:30Z txt-223: heartbeat
 
 ### TXT-224 Implement KF8 skeleton and fragment reading through the XHTML converter
 status: backlog
@@ -14824,4 +14866,13 @@ Log:
 - 2026-12-22T05:50:03Z lead: added by lead
 - 2026-12-22T08:23:30Z srd-336: backup excludes download network settings; cover labelled; AES-CTR guidance; gate green on merged tree
 - 2026-12-22T08:23:30Z srd-336: done
+
+### SRD-337 Wire the download pipeline into the app: construct the DownloadManager, launch at start-up, back DownloadsController and the download start wiring, map every code to a sentence
+status: backlog
+depends: SRD-214,SRD-313,SRD-314,SRD-319,SRD-320,SRD-322
+group: add-search-and-downloads
+updated: 2026-12-22T11:01:11Z
+
+Log:
+- 2026-12-22T11:01:11Z lead: added by lead
 

@@ -80,6 +80,12 @@ abstract final class DownloadsText {
   static String cancelTitle(String title) => 'Cancel $title?';
   static const cancelBody = 'The part already downloaded will be deleted.';
 
+  /// A cancel that came while the finished book was being added to the
+  /// library: nothing is undone (owner decision 2026-12-22). Shown for the
+  /// manager's `ControlAlreadyFinished` outcome.
+  static const alreadyFinished =
+      'This download had already finished. The book stays in your library.';
+
   /// "Pause Dracula".
   static String label(String action, String title) => '$action $title';
 
@@ -174,6 +180,19 @@ abstract final class DownloadsText {
       null => waitingInLine,
     };
   }
+
+  /// The footer, one sentence: "500 MB in progress, 4 GB downloaded, 12 GB
+  /// free". Unknown free space says so instead of "0 B".
+  static String storageSummary(DownloadStorageSummary s) {
+    final free = s.freeBytes == null
+        ? 'free space unknown'
+        : '${formatDownloadBytes(s.freeBytes!)} free';
+    return '${formatDownloadBytes(s.inProgressBytes)} in progress, '
+        '${formatDownloadBytes(s.downloadedBytes)} downloaded, $free';
+  }
+
+  /// The footer's link to the library storage view.
+  static const manageDownloadedBooks = 'Manage downloaded books';
 
   /// "126 MB of 300 MB".
   static String bytesOf(int done, int total) =>

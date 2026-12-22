@@ -91,6 +91,35 @@ abstract interface class DownloadsController {
   /// [pluginId] whose fix is sign-in (the core's
   /// `DownloadManager.resumeAfterSignIn`). Returns how many resumed.
   Future<int> resumeAfterSignIn(String pluginId);
+
+  /// The footer's figures: bytes of partial files, bytes of finished audio
+  /// and free space on the device. Read-only; a new value is sent whenever
+  /// the queue or the storage changes (a cancel frees its partial bytes).
+  Stream<DownloadStorageSummary> get storage;
+}
+
+/// What the Downloads footer shows. All sizes are bytes.
+final class DownloadStorageSummary {
+  const DownloadStorageSummary({
+    required this.inProgressBytes,
+    required this.downloadedBytes,
+    this.freeBytes,
+  });
+
+  /// No figures known yet: zero bytes and unknown free space.
+  static const unknown = DownloadStorageSummary(
+    inProgressBytes: 0,
+    downloadedBytes: 0,
+  );
+
+  /// Bytes the partial files of unfinished entries hold.
+  final int inProgressBytes;
+
+  /// Bytes of finished downloaded books.
+  final int downloadedBytes;
+
+  /// Free space on the device, or null when the platform cannot tell.
+  final int? freeBytes;
 }
 
 /// The controller until a later task wires the real manager: an empty queue
@@ -106,8 +135,11 @@ abstract interface class DownloadsController {
 /// (already on the entry), set [DownloadItem.shortfall] from
 /// `manager.storageShortfall(id)` for storage entries, set
 /// [DownloadItem.pluginMessage] if it keeps a plugin message, forward
-/// [resumeAfterSignIn] to `manager.resumeAfterSignIn`, and map `cancel` to
-/// the manager's cancel that also deletes partial files. Until then the
+/// [resumeAfterSignIn] to `manager.resumeAfterSignIn`, map `cancel` to
+/// the manager's cancel that also deletes partial files, and build [storage]
+/// from the store (`inProgressBytes`: bytes of the partial files of entries
+/// not finished; `downloadedBytes`: the library's audio of downloaded books;
+/// `freeBytes`: the free-space probe, null when it cannot tell). Until then the
 /// sign-in and storage buttons fall back to the plugin account launcher and
 /// the Library tab.
 final class UnwiredDownloadsController implements DownloadsController {
@@ -139,6 +171,10 @@ final class UnwiredDownloadsController implements DownloadsController {
 
   @override
   Future<int> resumeAfterSignIn(String pluginId) async => 0;
+
+  @override
+  Stream<DownloadStorageSummary> get storage =>
+      Stream.value(DownloadStorageSummary.unknown);
 }
 
 /// The controller of the Downloads tab. Tests override it with a fake.
