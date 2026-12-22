@@ -360,6 +360,13 @@ context: |
   - Work order: the download chain end to end (hand-off, restart recovery, Downloads tab
     wiring, descriptor refresh) comes before companion texts and open distribution.
   - Nothing is pushed to origin; pushes need the owner's word each time.
+  - Play while downloading: a listening position is NOT kept for a book that is still
+    downloading. Such a book starts at 0:00 and remembers its place only once it is in
+    the library. No staging position store and no library row at enqueue (accepted loss,
+    2026-12-22; the gap is a skipped test in playback_engine_downloading_test.dart).
+  - Companion text layout: the text model carries block alignment, indent steps and
+    spacing steps, fed from the parsed CSS subset, and the chapter cache stores them
+    (task add-companion-texts 2.25). Cached chapters are rebuilt once.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)

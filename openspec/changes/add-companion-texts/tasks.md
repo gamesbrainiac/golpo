@@ -56,6 +56,7 @@
 - [ ] 2.22 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md` (verify: make bdd shows every @text-reader scenario green and the docs link check passes; model: sonnet; depends: 2.18, 2.19, 2.20, 2.16)
 - [x] 2.23 Implement the CSS subset cascade (font style and weight, alignment, indentation, margins, sub and superscript; inline and linked local stylesheets; everything else ignored) feeding the XHTML converter (verify: `cd packages/golpo_core && dart test test/companion/css_subset_test.dart` passes including floats and absolute positioning ignored; model: sonnet; depends: 2.4)
 - [ ] 2.24 Implement KF8 skeleton and fragment reading through the XHTML converter (verify: `cd packages/golpo_core && dart test test/companion/mobi_kf8_test.dart` passes comparing chapter lists with golden files; model: opus; depends: 2.8, 2.23)
+- [ ] 2.25 Add block alignment, indent steps and spacing steps to the text model and the chapter cache codec, emit them from the CSS subset in the XHTML converter (EPUB, KF8 and inline styles in MOBI 6), and bump the converter and cache versions so cached chapters rebuild once (verify: `cd packages/golpo_core && dart test test/companion/block_layout_test.dart test/companion/text_cache_test.dart` passes including round trip, clamping and a rebuilt old cache; model: sonnet; depends: 2.23, 2.2)
 
 ## 3. Chapter matching
 

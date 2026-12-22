@@ -475,6 +475,9 @@ agents:
   txt-212: { model: sonnet, role: builder }
   srd-337: { model: opus, role: builder }
   srd-216: { model: haiku, role: builder }
+  txt-116: { model: sonnet, role: builder }
+  srd-315: { model: opus, role: builder }
+  txt-224: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -8982,17 +8985,23 @@ Log:
 - 2026-12-22T09:44:42Z srd-314: done
 
 ### SRD-315 Implement `DownloadBookSource` exposing complete staged files and a completeness stream, and the staging-to-library source switch at hand-off
-status: backlog
+status: doing
+agent: srd-315
+lease: 2026-12-22T12:24:22Z
 depends: SRD-314, PLY-112
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-22T11:39:22Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.15. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/downloads/book_source_test.dart` passes against the `BookSource` contract tests
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T11:39:22Z srd-315: claimed
 
 ### SRD-316 Implement the Android WorkManager and foreground-service transfer engine with the Android 13 permission flow, redirect allowlist enforcement and private-range DNS refusal in `app/android/` and `app/lib/platform/downloads/`
 status: backlog
@@ -12103,17 +12112,24 @@ Log:
 - 2026-12-22T10:19:59Z txt-115: done
 
 ### TXT-116 Add `TextSearchSource` over `PluginGateway.searchTexts`, the real source behind the text sections of unified search, with per-plugin sections, format filter, offline and error states, and the dedupe of texts already on the device
-status: backlog
+status: doing
+agent: txt-116
+lease: 2026-12-22T12:58:10Z
 depends: TXT-101, SRD-102, SRD-104, SRD-115, PLG-416
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T12:13:10Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/search/text_search_source_test.dart` passes with fake `texts` plugins including a hostile one
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T11:39:19Z txt-116: claimed
+- 2026-12-22T12:13:10Z txt-116: heartbeat
 
 ### TXT-117 Build the Link a text screen: prefilled query, format filter, results grouped by plugin, Already on this device section, no-texts-plugin state, offline state, and 200 percent text layout
 status: backlog
@@ -12658,17 +12674,23 @@ Log:
 - 2026-12-22T11:36:12Z txt-223: done
 
 ### TXT-224 Implement KF8 skeleton and fragment reading through the XHTML converter
-status: backlog
+status: doing
+agent: txt-224
+lease: 2026-12-22T12:24:25Z
 depends: TXT-208, TXT-223
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
+updated: 2026-12-22T11:39:25Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.24. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test test/companion/mobi_kf8_test.dart` passes comparing chapter lists with golden files
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T11:39:25Z txt-224: claimed
 
 ### TXT-301 Write `features/chapter-matching/*.feature` mirroring every chapter-matching spec scenario except the estimated-position requirements (written in 3.15) (tagged `@chapter-matching`) with failing step definitions and golden chapter-list fixtures, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
@@ -14890,12 +14912,23 @@ Log:
 ### SRD-337 Wire the download pipeline into the app: construct the DownloadManager, launch at start-up, back DownloadsController and the download start wiring, map every code to a sentence
 status: doing
 agent: srd-337
-lease: 2026-12-22T11:47:20Z
+lease: 2026-12-22T12:50:48Z
 depends: SRD-214,SRD-313,SRD-314,SRD-319,SRD-320,SRD-322
 group: add-search-and-downloads
-updated: 2026-12-22T11:02:20Z
+updated: 2026-12-22T12:05:48Z
 
 Log:
 - 2026-12-22T11:01:11Z lead: added by lead
 - 2026-12-22T11:02:20Z srd-337: claimed
+- 2026-12-22T11:55:08Z srd-337: heartbeat
+- 2026-12-22T12:05:48Z srd-337: heartbeat
+
+### TXT-225 Add block alignment, indent and spacing to the text model and chapter cache, fed from the CSS subset; bump converter and cache versions
+status: backlog
+depends: TXT-223,TXT-202
+group: add-companion-texts
+updated: 2026-12-22T12:13:18Z
+
+Log:
+- 2026-12-22T12:13:18Z lead: added by lead
 
