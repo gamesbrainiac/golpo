@@ -105,6 +105,7 @@ export 'playback/play_queue.dart';
 export 'playback/playback_book_launcher.dart';
 export 'playback/playback_capabilities.dart';
 export 'playback/playback_engine.dart';
+export 'playback/playback_limits.dart';
 export 'playback/playback_restorer.dart';
 export 'playback/playback_settings_store.dart';
 export 'playback/playback_speed.dart';

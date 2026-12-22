@@ -199,6 +199,21 @@ abstract interface class BookSource {
   /// the current set, then again on every change (downloads finishing). A
   /// fully local book emits one set holding every index and then stays
   /// quiet. The stream of an unknown book emits an empty set.
+  ///
+  /// For a book still downloading (the engine plays it while it downloads,
+  /// handing a file's location to the player only once the file is in the
+  /// set, so a location may point to a file that is not complete yet):
+  ///
+  /// - The source may emit an unchanged set to report that the download is
+  ///   making progress; the engine treats every emission as progress, and
+  ///   reports a wait as stalled after `PlaybackLimits.waitingStallTimeout`
+  ///   without one.
+  /// - When the missing files will no longer arrive (the download failed
+  ///   or was cancelled) the stream emits a [BookSourceException] as an
+  ///   error, `missingFiles` (or `unknownBook` when the book is gone), and
+  ///   closes. A new call watches again (a restarted download).
+  ///
+  /// A fully local book never emits an error.
   Stream<Set<int>> watchAvailableFiles(String bookId);
 
   /// The book that follows [bookId] in its folder's display order, skipping
