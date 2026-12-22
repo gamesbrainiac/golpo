@@ -471,6 +471,7 @@ agents:
   ply-112: { model: opus, role: builder }
   txt-223: { model: sonnet, role: builder }
   txt-118: { model: sonnet, role: builder }
+  txt-211: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -9091,17 +9092,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-322 Add the storage summary footer, delete of partial entries and the link to the library storage view
-status: backlog
+status: done
 depends: SRD-319, SRD-312, LIB-315
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
+updated: 2026-12-22T10:51:31Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.22. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/storage_summary_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/storage_summary_test.dart` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T10:51:29Z srd-322: checked acceptance item 1
+- 2026-12-22T10:51:30Z srd-322: checked acceptance item 2
+- 2026-12-22T10:51:31Z srd-322: Footer, storage link and library storage view done; 3 scenarios green; commit f56d94de merged with main (d8d2a5a5)
+- 2026-12-22T10:51:31Z srd-322: done
 
 ### SRD-323 Accessibility pass on the Downloads tab: row sentences, 25% announcements, 44 pt targets, 200% text scale and icon-plus-text attention markers
 status: backlog
@@ -12433,17 +12441,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-211 Implement the reading position store (chapter, block, offset) with debounced saves on scroll end, tab leave, background and close, and the font-size-stable restore
-status: backlog
+status: doing
+agent: txt-211
+lease: 2026-12-22T11:12:18Z
 depends: TXT-102, TXT-202
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T10:27:18Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/reading_position_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T10:27:18Z txt-211: claimed
 
 ### TXT-212 Implement appearance settings (font size steps, serif or sans, line spacing, margins) in the settings store and the theme mapping with 4.5 to 1 contrast checks
 status: backlog
