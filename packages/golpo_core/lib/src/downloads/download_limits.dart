@@ -95,6 +95,10 @@ abstract final class DownloadLimits {
   /// as dropped.
   static const transferIdleTimeout = Duration(seconds: 60);
 
+  /// Free space required beyond an entry's remaining bytes, in percent
+  /// (spec "Storage checks", task 3.11).
+  static const storageMarginPercent = 10;
+
   /// Progress events of a transfer: at most one per this many bytes or this
   /// much time, whichever comes first (and at every response and the end).
   static const transferProgressBytes = 4 * 1024 * 1024;
