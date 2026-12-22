@@ -40,6 +40,26 @@ enum MatchOrigin {
   }
 }
 
+/// The fix a linked text with a missing file offers (a restored backup holds
+/// the row, never the bytes): plugin texts download again, device files are
+/// added again.
+enum MissingFileAction {
+  /// A plugin text: download it again through the plugin.
+  downloadAgain('Download again'),
+
+  /// A device file: pick the file again.
+  addFileAgain('Add the file again');
+
+  const MissingFileAction(this.label);
+
+  /// The card's action label.
+  final String label;
+
+  /// The action for a text from [source].
+  static MissingFileAction forSource(TextSourceKind source) =>
+      source == TextSourceKind.plugin ? downloadAgain : addFileAgain;
+}
+
 /// A stored companion text and its link to an audiobook. A null [bookId]
 /// is an unlinked text. A book has at most one linked text.
 final class CompanionTextLink {

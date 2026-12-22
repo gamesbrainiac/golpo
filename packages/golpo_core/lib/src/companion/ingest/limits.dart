@@ -59,6 +59,20 @@ abstract final class CompanionTextLimits {
   /// while converting. Task 1.10 may refine the estimate.
   static const ingestSpaceFactor = 3;
 
+  /// Most text rows a `companionTexts` backup section may list. Not a design
+  /// number: far above any library, low enough to bound a hostile file.
+  static const maxBackupTexts = 20000;
+
+  /// Most audiobooks a `companionTexts` backup section may hold rows for.
+  static const maxBackupBooks = 20000;
+
+  /// Most match rows (one per audio chapter) or correction points one book
+  /// may hold in a backup section.
+  static const maxBackupRowsPerBook = 20000;
+
+  /// Longest string (title, authors, ids) accepted from a backup section.
+  static const maxBackupStringLength = 2048;
+
   /// The free bytes an ingest of a file of [fileBytes] needs: the staged
   /// copy plus [ingestSpaceFactor] times its size.
   static int ingestSpaceEstimateBytes(int fileBytes) =>

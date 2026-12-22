@@ -16,7 +16,7 @@ const Set<String> reservedBackupSectionIds = {
   'settings',
 };
 
-final _sectionId = RegExp(r'^[a-z][a-z0-9_-]{0,63}$');
+final _sectionId = RegExp(r'^[a-z][A-Za-z0-9_-]{0,63}$');
 
 /// Facts a section may use while exporting.
 final class BackupExportContext {
@@ -54,8 +54,9 @@ final class BackupSectionExport {
 /// (never an absolute path or the storage root): the backup is restored on
 /// another device or after the app container moved.
 abstract interface class BackupSection {
-  /// Stable id: lower-case letters, digits, `_` and `-`, starting with a
-  /// letter, at most 64 characters. Not one of [reservedBackupSectionIds].
+  /// Stable id: letters, digits, `_` and `-`, starting with a lower-case
+  /// letter (camelCase such as `companionTexts` is fine), at most 64
+  /// characters. Not one of [reservedBackupSectionIds].
   String get id;
 
   /// The version of this section's document format, 1 or more. Bump it when

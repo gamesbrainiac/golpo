@@ -2,7 +2,6 @@
 Feature: Size and checksum verification
   A completed file must match its declared size and hash; an overrun aborts the transfer.
 
-  @wip @SRD-308
   Scenario: Checksum matches
     Given a download manager with a fake transfer engine
     And a file with the expected size and hash
@@ -10,7 +9,6 @@ Feature: Size and checksum verification
     Then it is marked verified
     And the next file starts
 
-  @wip @SRD-308
   Scenario: Checksum mismatch
     Given a download manager with a fake transfer engine
     And a file whose hash differs twice in a row

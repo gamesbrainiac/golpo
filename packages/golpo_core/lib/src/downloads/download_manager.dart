@@ -138,6 +138,19 @@ final class EnqueueRejected extends EnqueueOutcome {
   String get code => violation.code;
 }
 
+/// The `error_code` of a file that failed verification and is downloaded
+/// again (task 3.8): `verify-mismatch:<n>` after `n` discards. The finisher
+/// reads it to tell a first mismatch from the last one. Cleared when the
+/// file passes, fails or is retried by the user.
+String verifyMismatchCode(int discards) => 'verify-mismatch:$discards';
+
+/// How many verification discards [errorCode] records (0 when none).
+int verifyMismatchCount(String? errorCode) {
+  const prefix = 'verify-mismatch:';
+  if (errorCode == null || !errorCode.startsWith(prefix)) return 0;
+  return int.tryParse(errorCode.substring(prefix.length)) ?? 0;
+}
+
 /// The result of one finishing step of a file.
 sealed class FileStepResult {
   const FileStepResult();
@@ -173,6 +186,12 @@ abstract interface class FileFinisher {
 
   /// Decrypts [file] (state `decrypting`) of an encrypted [entry].
   Future<FileStepResult> decrypt(DownloadEntry entry, DownloadFileEntry file);
+
+  /// The manager no longer wants the result of the step running for file
+  /// [ordinal] of [entryId] (pause, cancel, dispose): stop the work and leave
+  /// the files alone. A no-op when nothing runs. The manager drops the
+  /// step's late result either way.
+  void abandon(String entryId, int ordinal);
 }
 
 /// Gives the descriptor of an [entry] the manager has none for in memory
@@ -427,6 +446,9 @@ final class DownloadManager {
   Future<void> dispose() async {
     if (_closed) return;
     _closed = true;
+    for (final work in _work.values.toList()) {
+      if (work is _Finishing) _abandon(work);
+    }
     await _events.cancel();
     for (final s in _policyEvents) {
       await s.cancel();
@@ -711,7 +733,11 @@ final class DownloadManager {
           file.ordinal,
           state: begin.state,
           attempts: file.attempts + 1,
-          errorCode: const Patch.set(null),
+          // The mismatch count survives the re-download: it is what makes
+          // the last mismatch final (task 3.8).
+          errorCode: verifyMismatchCount(file.errorCode) > 0
+              ? null
+              : const Patch.set(null),
         ),
       ],
     );
@@ -910,7 +936,13 @@ final class DownloadManager {
         final moved = _fileMove(file.state, event);
         final updated = await _store.update(
           work.entryId,
-          files: [DownloadFilePatch(work.ordinal, state: moved.state)],
+          files: [
+            DownloadFilePatch(
+              work.ordinal,
+              state: moved.state,
+              errorCode: const Patch.set(null),
+            ),
+          ],
         );
         if (moved.state == DownloadFileState.decrypting) {
           _runStep(updated, work.ordinal, decrypt: true);
@@ -922,7 +954,14 @@ final class DownloadManager {
         final updated = await _store.update(
           work.entryId,
           files: [
-            DownloadFilePatch(work.ordinal, state: moved.state, bytesDone: 0),
+            DownloadFilePatch(
+              work.ordinal,
+              state: moved.state,
+              bytesDone: 0,
+              errorCode: Patch.set(
+                verifyMismatchCode(verifyMismatchCount(file.errorCode) + 1),
+              ),
+            ),
           ],
         );
         await _advance(updated.entry);
@@ -1174,6 +1213,15 @@ final class DownloadManager {
   void _forget(String entryId) {
     final work = _work.remove(entryId);
     if (work is _Transfer) _transfers.remove(work.transferId);
+    if (work is _Finishing) _abandon(work);
+  }
+
+  void _abandon(_Finishing work) {
+    try {
+      _finisher.abandon(work.entryId, work.ordinal);
+    } on Object {
+      // Stopping is best effort; the result is dropped anyway.
+    }
   }
 
   static DownloadEntryPatch _entryPatch(EntryMoved m) => DownloadEntryPatch(

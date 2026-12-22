@@ -439,6 +439,9 @@ agents:
   srd-308: { model: sonnet, role: builder }
   txt-110: { model: haiku, role: builder }
   txt-202: { model: sonnet, role: builder }
+  srd-311: { model: sonnet, role: builder }
+  srd-114: { model: haiku, role: builder }
+  srd-212: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -8027,17 +8030,24 @@ Log:
 - 2026-12-21T22:13:47Z srd-113: done
 
 ### SRD-114 Turn every @unified-search step definition green and document the search architecture in `docs/search.md`
-status: backlog
+status: doing
+agent: srd-114
+lease: 2026-12-22T02:43:18Z
 depends: SRD-113
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, unified search
+updated: 2026-12-22T01:58:18Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.14. Model tier: haiku.
 
 Acceptance:
 - [ ] `make bdd` shows all @unified-search scenarios green and the docs link check in `make check` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T01:57:42Z srd-114: claimed
+- 2026-12-22T01:58:18Z srd-114: heartbeat
 
 ### SRD-115 Include `texts`-capability plugins as search sources: eligibility, a per-plugin text section with the "Free text" badge and formats rendered from a fake texts source, default-on queries, and the sources-sheet entries with the privacy note
 status: done
@@ -8063,20 +8073,19 @@ Log:
 - 2026-12-21T23:16:07Z srd-115: done
 
 ### SRD-116 Add the "Include in search" switch to each search-capable or texts-capable plugin's settings screen, sharing state with the sources sheet
-status: doing
+status: done
 agent: srd-116
-lease: 2026-12-22T01:52:20Z
 depends: SRD-112, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, unified search
-updated: 2026-12-22T01:07:20Z
+updated: 2026-12-22T01:53:39Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.16. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/plugins/include_in_search_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/plugins/include_in_search_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T23:25:31Z srd-116: claimed
@@ -8084,6 +8093,10 @@ Log:
 - 2026-12-22T00:03:05Z srd-116: heartbeat
 - 2026-12-22T00:57:55Z srd-116: heartbeat
 - 2026-12-22T01:07:20Z srd-116: heartbeat
+- 2026-12-22T01:53:38Z srd-116: checked acceptance item 1
+- 2026-12-22T01:53:38Z srd-116: checked acceptance item 2
+- 2026-12-22T01:53:39Z srd-116: Include in search switch on plugin detail screen shares SearchPreferences with sources sheet; goldens regenerated; make check green
+- 2026-12-22T01:53:39Z srd-116: done
 
 ### SRD-201 Write `features/book-acquisition/*.feature` for every book-acquisition spec scenario (tagged @book-acquisition) with failing step definitions using a fake account plugin, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -8443,17 +8456,24 @@ Log:
 - 2026-12-22T00:35:13Z srd-211: done
 
 ### SRD-212 Add the acquisition history list to the plugin detail screen with accessible record sentences
-status: backlog
+status: doing
+agent: srd-212
+lease: 2026-12-22T02:43:14Z
 depends: SRD-202, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
+updated: 2026-12-22T01:58:14Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.12. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/plugins/acquisition_history_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T01:58:14Z srd-212: claimed
+- 2026-12-22T01:58:14Z srd-212: heartbeat
 
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
 status: doing
@@ -8691,25 +8711,28 @@ Log:
 - 2026-12-22T01:05:32Z srd-307: done
 
 ### SRD-308 Implement size and SHA-256 verification in an isolate with one retry then failure
-status: doing
+status: done
 agent: srd-308
-lease: 2026-12-22T02:21:34Z
 depends: SRD-306
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T01:36:34Z
+updated: 2026-12-22T02:04:46Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/verify_test.dart` passes match, mismatch, short and long cases
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/verify_test.dart` passes match, mismatch, short and long cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T01:07:28Z srd-308: claimed
 - 2026-12-22T01:07:32Z srd-308: heartbeat
 - 2026-12-22T01:36:34Z srd-308: heartbeat
+- 2026-12-22T02:04:43Z srd-308: checked acceptance item 1
+- 2026-12-22T02:04:44Z srd-308: checked acceptance item 2
+- 2026-12-22T02:04:45Z srd-308: verify isolate, one retry, 2 scenarios green
+- 2026-12-22T02:04:46Z srd-308: done
 
 ### SRD-309 Implement host-side decryption for `aes-128-ctr`, `aes-256-ctr` and `aes-256-gcm` (per-file key and IV, tag check, atomic output) with key lifecycle in secure storage and no key in logs
 status: backlog
@@ -11734,26 +11757,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-111 Add the optional `companionTexts` backup section, which add-library accepts as a forward-extensible optional section (links, manual match rows, correction points, whole-book flag, reading positions, no file bytes) to export and import with the `fileMissing` restore state
-status: doing
+status: done
 agent: txt-111
-lease: 2026-12-22T02:07:02Z
 depends: TXT-108, LIB-111, LIB-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T01:22:02Z
+updated: 2026-12-22T01:51:31Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/backup_section_test.dart passes with a golden backup and a backup read by a build without the section
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/backup_section_test.dart passes with a golden backup and a backup read by a build without the section
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T00:42:55Z txt-111: claimed
 - 2026-12-22T00:42:56Z txt-111: heartbeat
 - 2026-12-22T01:21:34Z txt-111: heartbeat
 - 2026-12-22T01:22:02Z txt-111: heartbeat
+- 2026-12-22T01:51:29Z txt-111: checked acceptance item 1
+- 2026-12-22T01:51:30Z txt-111: checked acceptance item 2
+- 2026-12-22T01:51:31Z txt-111: companionTexts backup section, reattachFile, 3 scenarios green
+- 2026-12-22T01:51:31Z txt-111: done
 
 ### TXT-112 Extend the library delete flow with the "Also delete its text" option, removing link, matches and position in the same transaction and keeping the file as unlinked by default
 status: done
