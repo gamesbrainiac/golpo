@@ -13,12 +13,12 @@ import 'package:test/test.dart';
 
 const _version = 3;
 
-TextDocument _sample({int version = _version}) => const TextDocument(
+TextDocument _sample({int version = _version}) => TextDocument(
   converterVersion: version,
   title: 'A Book',
   language: 'en',
   chapters: [
-    TextChapter(
+    const TextChapter(
       id: 'c0',
       title: 'One',
       blocks: [
@@ -78,7 +78,7 @@ TextDocument _sample({int version = _version}) => const TextDocument(
         ]),
       ],
     ),
-    TextChapter(
+    const TextChapter(
       id: 'c1',
       title: 'Two',
       blocks: [
