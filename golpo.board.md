@@ -8995,24 +8995,27 @@ Log:
 - 2026-12-22T09:44:42Z srd-314: done
 
 ### SRD-315 Implement `DownloadBookSource` exposing complete staged files and a completeness stream, and the staging-to-library source switch at hand-off
-status: doing
+status: done
 agent: srd-315
-lease: 2026-12-22T13:15:05Z
 depends: SRD-314, PLY-112
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T12:30:05Z
+updated: 2026-12-22T12:53:24Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.15. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/book_source_test.dart` passes against the `BookSource` contract tests
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/book_source_test.dart` passes against the `BookSource` contract tests
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T11:39:22Z srd-315: claimed
 - 2026-12-22T12:30:05Z srd-315: heartbeat
+- 2026-12-22T12:53:24Z srd-315: checked acceptance item 1
+- 2026-12-22T12:53:24Z srd-315: checked acceptance item 2
+- 2026-12-22T12:53:24Z srd-315: DownloadBookSource + ObservedDownloadStore + DownloadPlaybackHandover via onCommitted hook; 3 scenarios green; gate 5 PASS
+- 2026-12-22T12:53:24Z srd-315: done
 
 ### SRD-316 Implement the Android WorkManager and foreground-service transfer engine with the Android 13 permission flow, redirect allowlist enforcement and private-range DNS refusal in `app/android/` and `app/lib/platform/downloads/`
 status: backlog
@@ -12123,25 +12126,28 @@ Log:
 - 2026-12-22T10:19:59Z txt-115: done
 
 ### TXT-116 Add `TextSearchSource` over `PluginGateway.searchTexts`, the real source behind the text sections of unified search, with per-plugin sections, format filter, offline and error states, and the dedupe of texts already on the device
-status: doing
+status: done
 agent: txt-116
-lease: 2026-12-22T13:01:52Z
 depends: TXT-101, SRD-102, SRD-104, SRD-115, PLG-416
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T12:16:52Z
+updated: 2026-12-22T12:43:41Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/search/text_search_source_test.dart` passes with fake `texts` plugins including a hostile one
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/search/text_search_source_test.dart` passes with fake `texts` plugins including a hostile one
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T11:39:19Z txt-116: claimed
 - 2026-12-22T12:13:10Z txt-116: heartbeat
 - 2026-12-22T12:16:52Z txt-116: heartbeat
+- 2026-12-22T12:43:40Z txt-116: checked acceptance item 1
+- 2026-12-22T12:43:40Z txt-116: checked acceptance item 2
+- 2026-12-22T12:43:41Z txt-116: TextSearchView: format filter, preferred format, on-device dedupe, prefill; 3 scenarios green
+- 2026-12-22T12:43:41Z txt-116: done
 
 ### TXT-117 Build the Link a text screen: prefilled query, format filter, results grouped by plugin, Already on this device section, no-texts-plugin state, offline state, and 200 percent text layout
 status: backlog
@@ -12217,17 +12223,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-122 Build the Settings, Storage, Unlinked texts list with link, delete, total size and empty state
-status: backlog
+status: doing
+agent: txt-122
+lease: 2026-12-22T13:38:34Z
 depends: TXT-108, TXT-110
 group: add-companion-texts
 priority: low
 tags: model:haiku, companion text linking
+updated: 2026-12-22T12:53:34Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.22. Model tier: haiku.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/companion_text/unlinked_list_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T12:53:34Z txt-122: claimed
 
 ### TXT-123 Accessibility and offline pass for the linking flows: labels, 44 pt targets, live-region outcomes, 200 percent text goldens, airplane-mode behaviour
 status: backlog
@@ -12693,24 +12705,27 @@ Log:
 - 2026-12-22T11:36:12Z txt-223: done
 
 ### TXT-224 Implement KF8 skeleton and fragment reading through the XHTML converter
-status: doing
+status: done
 agent: txt-224
-lease: 2026-12-22T13:01:07Z
 depends: TXT-208, TXT-223
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
-updated: 2026-12-22T12:16:07Z
+updated: 2026-12-22T12:43:04Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.24. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/companion/mobi_kf8_test.dart` passes comparing chapter lists with golden files
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/companion/mobi_kf8_test.dart` passes comparing chapter lists with golden files
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T11:39:25Z txt-224: claimed
 - 2026-12-22T12:16:07Z txt-224: heartbeat
+- 2026-12-22T12:43:03Z txt-224: checked acceptance item 1
+- 2026-12-22T12:43:04Z txt-224: checked acceptance item 2
+- 2026-12-22T12:43:04Z txt-224: KF8 skeleton/fragment reading via XHTML converter; convertMobiContent picks part; goldens kf8-*
+- 2026-12-22T12:43:04Z txt-224: done
 
 ### TXT-301 Write `features/chapter-matching/*.feature` mirroring every chapter-matching spec scenario except the estimated-position requirements (written in 3.15) (tagged `@chapter-matching`) with failing step definitions and golden chapter-list fixtures, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: backlog
@@ -14945,11 +14960,15 @@ Log:
 - 2026-12-22T12:32:02Z srd-337: done
 
 ### TXT-225 Add block alignment, indent and spacing to the text model and chapter cache, fed from the CSS subset; bump converter and cache versions
-status: backlog
+status: done
+agent: txt-225
 depends: TXT-223,TXT-202
 group: add-companion-texts
-updated: 2026-12-22T12:13:18Z
+updated: 2026-12-22T13:00:37Z
 
 Log:
 - 2026-12-22T12:13:18Z lead: added by lead
+- 2026-12-22T12:47:03Z txt-225: claimed
+- 2026-12-22T13:00:37Z txt-225: block layout in model, cache format 2, converters emit it; epub v3, mobi v3
+- 2026-12-22T13:00:37Z txt-225: done
 
