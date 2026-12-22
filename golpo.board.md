@@ -12228,26 +12228,30 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-122 Build the Settings, Storage, Unlinked texts list with link, delete, total size and empty state
-status: doing
+status: done
 agent: txt-122
-lease: 2026-12-22T15:02:54Z
 depends: TXT-108, TXT-110
 group: add-companion-texts
 priority: low
 tags: model:haiku, companion text linking
-updated: 2026-12-22T14:17:54Z
+updated: 2026-12-22T15:00:12Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.22. Model tier: haiku.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/unlinked_list_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/unlinked_list_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T12:53:34Z txt-122: claimed
 - 2026-12-22T13:22:02Z txt-122: heartbeat
 - 2026-12-22T13:24:19Z txt-122: heartbeat
 - 2026-12-22T14:17:54Z txt-122: heartbeat
+- 2026-12-22T15:00:11Z txt-122: heartbeat
+- 2026-12-22T15:00:11Z txt-122: checked acceptance item 1
+- 2026-12-22T15:00:12Z txt-122: checked acceptance item 2
+- 2026-12-22T15:00:12Z txt-122: Settings Unlinked texts list (link, delete, total, empty state); 2 BDD scenarios green
+- 2026-12-22T15:00:12Z txt-122: done
 
 ### TXT-123 Accessibility and offline pass for the linking flows: labels, 44 pt targets, live-region outcomes, 200 percent text goldens, airplane-mode behaviour
 status: backlog
@@ -15004,16 +15008,17 @@ Log:
 ### SRD-339 Free-space platform channel wired into downloads, the footer and the companion text space check
 status: doing
 agent: srd-339
-lease: 2026-12-22T14:48:48Z
+lease: 2026-12-22T15:42:54Z
 depends: SRD-337
 group: add-search-and-downloads
-updated: 2026-12-22T14:03:48Z
+updated: 2026-12-22T14:57:54Z
 
 Log:
 - 2026-12-22T13:14:26Z lead: added by lead
 - 2026-12-22T13:16:26Z srd-339: claimed
 - 2026-12-22T13:16:29Z srd-339: heartbeat
 - 2026-12-22T14:03:48Z srd-339: heartbeat
+- 2026-12-22T14:57:54Z srd-339: heartbeat
 
 ### SRD-340 Name staged files with extensions in core, delete staged at confirmation, resume downloads after any sign-in, write playback metadata at enqueue
 status: backlog
