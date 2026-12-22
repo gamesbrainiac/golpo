@@ -15238,3 +15238,12 @@ Log:
 - 2026-12-22T18:37:19Z txt-226: url_launcher behind ExternalLinkLauncher; http/https only; external app mode
 - 2026-12-22T18:37:19Z txt-226: done
 
+### TXT-327 Fix the three aligner findings from the real-world goldens: stave keyword, name containment, range start
+status: backlog
+depends: TXT-305
+group: add-companion-texts
+updated: 2026-12-22T19:56:12Z
+
+Log:
+- 2026-12-22T19:56:12Z lead: added by lead
+
