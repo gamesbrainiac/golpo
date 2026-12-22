@@ -26,6 +26,7 @@ import '../src/search/cancel_token.dart';
 import 'acquisition_ports.dart';
 import 'acquisition_state.dart';
 import 'audit_store.dart';
+import 'download_start.dart';
 
 /// The first wait before a check.
 const Duration pendingFirstDelay = Duration(seconds: 2);
@@ -235,6 +236,7 @@ final class PendingAcquisitions {
     required this._clock,
     required this._audit,
     this.offsets,
+    this.downloads,
   });
 
   final EntitlementPort _entitlement;
@@ -244,6 +246,12 @@ final class PendingAcquisitions {
 
   /// The check schedule; null is [pendingCheckOffsets].
   final List<Duration>? offsets;
+
+  /// Starts the download of a title once it is verified (task SRD-214), so
+  /// it is queued even when no screen is open. It never spends. Set by the
+  /// wiring after the enqueuer is built (the enqueuer's `onEnqueued` is
+  /// [forget]).
+  DownloadStarter? downloads;
 
   final _watches = <String, PendingWatch>{};
   bool _disposed = false;
@@ -294,6 +302,14 @@ final class PendingAcquisitions {
       await _audit.complete(watch.attemptId);
     } on Object {
       // The screen still shows the verified title; the row is the record only.
+    }
+    final starter = downloads;
+    if (starter == null) return;
+    try {
+      await starter.start(watch.title, bookTitle: watch.bookTitle);
+    } on Object {
+      // The starter reports its own failures as outcomes; the watch stays so
+      // a retry is possible.
     }
   }
 

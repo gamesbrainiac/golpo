@@ -1013,6 +1013,7 @@ void main() {
         'retry',
         'checkAgain',
         'startSignIn',
+        'startDownload',
         'refreshAccount',
         'tapPrimaryAction',
         'cancelConfirmation',
@@ -1086,6 +1087,7 @@ void main() {
         '_authority',
         '_pending',
         '_signIn',
+        '_downloads',
       });
       for (final p in params) {
         expect(_suspicious.hasMatch(p), isFalse, reason: p);

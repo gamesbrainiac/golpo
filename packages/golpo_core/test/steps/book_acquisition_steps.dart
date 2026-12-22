@@ -1,6 +1,6 @@
 /// Step definitions for the `book-acquisition` domain features. A step that
 /// still calls `_pending` throws until the task named by its scenario's `@wip`
-/// tag (SRD-214 and SRD-334) implements it. The fake account plugins are the declarative
+/// tag (SRD-334) implements it. The fake account plugins are the declarative
 /// fixtures in `test/fixtures/fake_plugins` (see its README).
 library;
 
@@ -34,52 +34,14 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
       ),
     )
     ..define(
-      'a download of {string} is enqueued with the validated descriptor',
-      (ctx, args) => _pending(
-        'a download of {string} is enqueued with the validated descriptor',
-      ),
-    )
-    ..define(
       'entitlement checking of {string} continues in the background',
       (ctx, args) => _pending(
         'entitlement checking of {string} continues in the background',
       ),
     )
     ..define(
-      'no download is enqueued',
-      (ctx, args) => _pending('no download is enqueued'),
-    )
-    ..define(
-      'no spend confirmation is offered again',
-      (ctx, args) => _pending('no spend confirmation is offered again'),
-    )
-    ..define(
-      'no spend confirmation is shown',
-      (ctx, args) => _pending('no spend confirmation is shown'),
-    )
-    ..define(
       'the Downloads list shows {string} as {string}',
       (ctx, args) => _pending('the Downloads list shows {string} as {string}'),
-    )
-    ..define(
-      'the download of {string} is enqueued',
-      (ctx, args) => _pending('the download of {string} is enqueued'),
-    )
-    ..define(
-      'the error is attributed to {string}',
-      (ctx, args) => _pending('the error is attributed to {string}'),
-    )
-    ..define(
-      'the getDownload call of {string} rejects with {string} until {int} seconds have passed',
-      (ctx, args) => _pending(
-        'the getDownload call of {string} rejects with {string} until {int} seconds have passed',
-      ),
-    )
-    ..define(
-      'the getDownload call of {string} returns an invalid descriptor',
-      (ctx, args) => _pending(
-        'the getDownload call of {string} returns an invalid descriptor',
-      ),
     )
     ..define(
       'the user leaves the details screen',
@@ -333,6 +295,27 @@ final class _CostWorld {
   final acquireAnswers = <String, AcquireAnswer>{};
   final downloadAnswers = <String, EntitlementAnswer>{};
 
+  /// What the download step's `getDownload` answers by plugin name when a
+  /// scenario scripts a failure of that call (the entitlement probe of the
+  /// spend was fine: the title is owned); otherwise a valid descriptor.
+  final descriptorAnswers = <String, StartDescriptorResult>{};
+
+  /// A `getDownload` that says `not-entitled` until this long after the
+  /// scenario started, by plugin name.
+  final deniedUntil = <String, DateTime>{};
+  final downloadSink = FakeDownloadSink();
+  final validDescriptor = DownloadDescriptor(
+    files: [
+      DownloadFile(
+        url: Uri.https('files.example', '/dracula/0.mp3'),
+        sizeBytes: 1000,
+        mimeType: 'audio/mpeg',
+      ),
+    ],
+  );
+  FakeDownloadDescriptorPort? descriptorPort;
+  AcquisitionEnqueuer? enqueuer;
+
   /// How the next sign-in of a plugin ends (default: success), and the
   /// plugins signed in so far.
   final signInResults = <String, SignInResult>{};
@@ -392,7 +375,16 @@ final class _CostWorld {
     });
     final entitlement = entitlementPort = FakeEntitlementPort((t) async {
       events.add('getDownload:${t.sourceId}');
+      final until = deniedUntil[plugin];
+      if (until != null && clock.now().isBefore(until)) {
+        return const EntitlementDenied();
+      }
       return downloadAnswers[plugin] ?? _fixtureDownload(plugin);
+    });
+    descriptorPort = FakeDownloadDescriptorPort((t) async {
+      events.add('getDownload:${t.sourceId}');
+      return descriptorAnswers[plugin] ??
+          StartDescriptorFetched(validDescriptor);
     });
     final connectivity = _StepConnectivity(ctx);
     final signIn = signInPort = FakeSignInPort((_) async {
@@ -407,6 +399,13 @@ final class _CostWorld {
       audit: (await _AuditWorld.of(ctx)).store,
     );
     addTearDown(pending.dispose);
+    final starter = enqueuer = AcquisitionEnqueuer(
+      descriptors: descriptorPort!,
+      manager: downloadSink,
+      onEnqueued: pending.forget,
+    );
+    pending.downloads = starter;
+    addTearDown(starter.dispose);
     final built = AcquisitionController(
       title: PluginTitle(
         pluginId: pluginId,
@@ -429,6 +428,7 @@ final class _CostWorld {
       entitlement: entitlement,
       pending: pending,
       signIn: signIn,
+      downloads: starter,
       searchBadge: badge(title),
     );
     addTearDown(built.dispose);
@@ -536,6 +536,8 @@ final class _CostWorld {
     }
     expect(ready.decision.action.label, label);
     gate = await opened.tapPrimaryAction();
+    // A free or owned title downloads at once, as the screen does.
+    if (gate == ActionGate.proceed) await opened.startDownload();
   }
 
   /// What the host confirmation sheet shows now.
@@ -995,11 +997,78 @@ void _registerAcquireSteps(StepRegistry registry) {
       (ctx, args) => _CostWorld.of(ctx).acquireAnswers[args[0]! as String] =
           AcquireAccepted(pending: args[1] == 'pending'),
     )
+    ..define('the getDownload call of {string} rejects with {string}', (
+      ctx,
+      args,
+    ) {
+      final world = _CostWorld.of(ctx);
+      final plugin = args[0]! as String;
+      final code = args[1]! as String;
+      if (code == 'not-entitled') {
+        world.downloadAnswers[plugin] = downloadFailure(code);
+      } else {
+        // A failure of the download request itself: the spend's entitlement
+        // check (an earlier call) is not scripted to fail.
+        world.descriptorAnswers[plugin] = StartDescriptorFailed(code);
+      }
+    })
     ..define(
-      'the getDownload call of {string} rejects with {string}',
-      (ctx, args) => _CostWorld.of(ctx).downloadAnswers[args[0]! as String] =
-          downloadFailure(args[1]! as String),
+      'the getDownload call of {string} rejects with {string} until {int} seconds have passed',
+      (ctx, args) {
+        final world = _CostWorld.of(ctx);
+        world.deniedUntil[args[0]! as String] = world.clock.now().add(
+          Duration(seconds: args[2]! as int),
+        );
+      },
     )
+    ..define(
+      'the getDownload call of {string} returns an invalid descriptor',
+      (ctx, args) =>
+          _CostWorld.of(ctx).descriptorAnswers[args.single!
+              as String] = const StartDescriptorFailed(
+            'plugin-fault',
+            reason: 'invalid-descriptor',
+          ),
+    )
+    ..define(
+      'a download of {string} is enqueued with the validated descriptor',
+      (ctx, args) {
+        final world = _CostWorld.of(ctx);
+        final requests = world.downloadSink.requests;
+        expect(requests, hasLength(1));
+        expect(requests.single.title, args.single);
+        expect(requests.single.descriptor, same(world.validDescriptor));
+        expect(world.downloadSink.entries, hasLength(1));
+      },
+    )
+    ..define('the download of {string} is enqueued', (ctx, args) {
+      final world = _CostWorld.of(ctx);
+      expect(world.downloadSink.entries, hasLength(1));
+      expect(world.downloadSink.entries.single.title, args.single);
+    })
+    ..define('no download is enqueued', (ctx, args) {
+      final world = _CostWorld.of(ctx);
+      expect(world.downloadSink.requests, isEmpty);
+      expect(world.downloadSink.entries, isEmpty);
+    })
+    ..define('the error is attributed to {string}', (ctx, args) {
+      final state = _CostWorld.of(ctx).opened.state;
+      expect(state, isA<AcquisitionDownload>());
+      expect((state as AcquisitionDownload).pluginName, args.single);
+      expect(state.outcome, isA<DownloadDescriptorRejected>());
+    })
+    ..define('no spend confirmation is offered again', (ctx, args) async {
+      final world = _CostWorld.of(ctx);
+      expect(world.acquireCallsTo(world.opened.title.pluginName), 1);
+      expect(world.opened.state, isNot(isA<AcquisitionConfirming>()));
+      expect(await world.opened.tapPrimaryAction(), ActionGate.unavailable);
+    })
+    ..define('no spend confirmation is shown', (ctx, args) {
+      final world = _CostWorld.of(ctx);
+      expect(world.gate, isNot(ActionGate.confirm));
+      expect(world.opened.state, isNot(isA<AcquisitionConfirming>()));
+      expect(world.acquireCallsTo(world.opened.title.pluginName), 0);
+    })
     ..define(
       'the getDownload call of {string} succeeds with a valid descriptor',
       (ctx, args) =>
@@ -1119,7 +1188,10 @@ void _registerAcquireSteps(StepRegistry registry) {
         world.events.indexOf(probe),
         greaterThan(world.events.indexOf('acquire')),
       );
-      expect(world.opened.state, isA<AcquisitionEntitled>());
+      expect(
+        world.opened.state,
+        anyOf(isA<AcquisitionEntitled>(), isA<AcquisitionDownload>()),
+      );
     })
     ..define('the download of {string} starts without a second spend', (
       ctx,
@@ -1128,15 +1200,20 @@ void _registerAcquireSteps(StepRegistry registry) {
       final world = _CostWorld.of(ctx);
       expect(world.opened.header.title, args.single);
       // Verified ownership is the hand-off point: the download can start
-      // (the enqueue itself is task SRD-214). One acquire call only.
-      expect(world.opened.state, isA<AcquisitionEntitled>());
+      // and is queued. One acquire call only.
+      final state = world.opened.state;
+      expect(state, isA<AcquisitionDownload>());
+      expect((state as AcquisitionDownload).outcome, isA<DownloadStarted>());
       expect(world.acquireCallsTo(world.opened.title.pluginName), 1);
       expect(world.opened.state.canRetry, isFalse);
     })
     ..define('the host treats {string} as owned', (ctx, args) async {
       final world = _CostWorld.of(ctx);
       expect(world.opened.header.title, args.single);
-      expect(world.opened.state, isA<AcquisitionEntitled>());
+      expect(
+        world.opened.state,
+        anyOf(isA<AcquisitionEntitled>(), isA<AcquisitionDownload>()),
+      );
       final attempts = await (await _AuditWorld.of(ctx)).store.list();
       expect(
         [

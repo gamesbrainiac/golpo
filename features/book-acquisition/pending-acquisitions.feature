@@ -3,7 +3,6 @@ Feature: Pending acquisitions
   A pending acquisition is checked with getDownload at growing intervals for up to
   2 minutes and never retried with acquire.
 
-  @wip @SRD-214
   Scenario: Pending then owned
     Given the enabled account plugin "Mock Store" using the fixture "credit-store"
     And the acquire call of "Mock Store" resolves with the status "pending"

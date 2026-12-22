@@ -37,7 +37,12 @@ final class AcquisitionServices {
     required this.library,
     required this.connectivity,
     required this.clock,
+    this.downloads,
   });
+
+  /// The download step after an acquisition, or null while the downloads
+  /// feature is not wired ([downloadStartWiringProvider]).
+  final DownloadStarter? downloads;
 
   final AcquisitionAuditStore audit;
   final PluginBookPorts ports;
@@ -90,6 +95,34 @@ final spendConfirmationIssuerProvider = Provider<SpendConfirmationIssuer>(
   (ref) => SpendConfirmationIssuer(),
 );
 
+/// What the download step needs from the downloads feature (task SRD-214).
+final class DownloadStartWiring {
+  const DownloadStartWiring({
+    required this.descriptors,
+    required this.manager,
+    this.keys,
+  });
+
+  /// `getDownload` for an owned title, WITHOUT storing the content key.
+  final DownloadDescriptorPort descriptors;
+
+  /// The download manager (`DownloadManagerSink(manager)` in production).
+  final DownloadEnqueueSink manager;
+
+  /// Stores the content key under the entry's book id after the enqueue.
+  final DownloadKeyWriter? keys;
+}
+
+/// UNWIRED: null until the wiring task supplies the app's real
+/// `DownloadManager` (no `DownloadManager` is constructed in the app yet),
+/// a gateway adapter for [DownloadDescriptorPort] (a `getDownload` call
+/// without a book id; it must not save the key) and, for encrypted titles,
+/// a [DownloadKeyWriter] over the host's `ContentKeyStore`. While null, a
+/// verified title stays "You own this title" and nothing is enqueued.
+final downloadStartWiringProvider = Provider<DownloadStartWiring?>(
+  (ref) => null,
+);
+
 /// The services, built once the library database and the plugin host are
 /// settled. Never an error state: a host that did not start yields ports
 /// that fail as "could not reach the plugin".
@@ -120,7 +153,20 @@ final acquisitionServicesProvider = FutureProvider<AcquisitionServices>((
     audit: audit,
   );
   ref.onDispose(pending.dispose);
+  final wiring = ref.watch(downloadStartWiringProvider);
+  AcquisitionEnqueuer? downloads;
+  if (wiring != null) {
+    downloads = AcquisitionEnqueuer(
+      descriptors: wiring.descriptors,
+      manager: wiring.manager,
+      keys: wiring.keys,
+      onEnqueued: pending.forget,
+    );
+    pending.downloads = downloads;
+    ref.onDispose(downloads.dispose);
+  }
   return AcquisitionServices(
+    downloads: downloads,
     audit: audit,
     ports: ports,
     pending: pending,
@@ -197,6 +243,7 @@ final pluginBookSessionProvider = FutureProvider.autoDispose
         searchBadge: request.badge,
         pending: services.pending,
         signIn: ports.signIn,
+        downloads: services.downloads,
       );
       ref.onDispose(controller.dispose);
       // Back online: an offline screen loads by itself.

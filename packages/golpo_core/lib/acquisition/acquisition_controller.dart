@@ -68,6 +68,7 @@ import 'acquisition_ports.dart';
 import 'acquisition_state.dart';
 import 'audit_store.dart';
 import 'cost_authority.dart';
+import 'download_start.dart';
 import 'pending_acquisitions.dart';
 
 /// Details and balance older than this are fetched again before the
@@ -295,7 +296,10 @@ final class AcquisitionController {
     this._authority = const CostAuthority(),
     required this._pending,
     required this._signIn,
-  }) : _newToken = newToken ?? secureConfirmationToken;
+    this._downloads,
+  }) : _newToken = newToken ?? secureConfirmationToken {
+    _downloadSub = _downloads?.changes.listen(_onDownloadChanged);
+  }
 
   final PluginTitle title;
   final AcquisitionHeader header;
@@ -321,6 +325,11 @@ final class AcquisitionController {
 
   /// Runs the plugin's sign-in (task SRD-208).
   final SignInPort _signIn;
+
+  /// The download step (task SRD-214); null leaves a verified title in
+  /// [AcquisitionEntitled] (nothing enqueues). It has no way to spend.
+  final DownloadStarter? _downloads;
+  StreamSubscription<PluginTitle>? _downloadSub;
   bool _signingIn = false;
 
   /// A sign-in finished after the watch last reported `auth-required`: that
@@ -545,6 +554,55 @@ final class AcquisitionController {
     _emit(_stateOfWatch(watch));
   }
 
+  /// The title is verified as the user's: shows it, then (when a download
+  /// step is wired) starts the download at once. Never spends.
+  Future<void> _entitled() async {
+    _emit(const AcquisitionEntitled());
+    if (_downloads != null) await startDownload();
+  }
+
+  /// [AcquisitionEntitled], or what the download step already came to.
+  AcquisitionState _entitledState() {
+    final outcome = _downloads?.statusOf(title);
+    return outcome == null
+        ? const AcquisitionEntitled()
+        : AcquisitionDownload(outcome, pluginName: title.pluginName);
+  }
+
+  void _onDownloadChanged(PluginTitle changed) {
+    final s = _state;
+    if (changed != title ||
+        (s is! AcquisitionEntitled && s is! AcquisitionDownload)) {
+      return;
+    }
+    _emit(_entitledState());
+  }
+
+  /// Starts the download step of a title that is the user's: after a verified
+  /// spend (done by the controller itself), for a free or owned title (the
+  /// screen after [ActionGate.proceed]) and for "Download now" after a
+  /// failed start. Only repeats the download; `acquire` is not reachable from
+  /// here. Does nothing without a download step, in another state, or while a
+  /// rejected descriptor is shown.
+  Future<void> startDownload() async {
+    final starter = _downloads;
+    final s = _state;
+    final allowed =
+        s is AcquisitionEntitled ||
+        (s is AcquisitionDownload && s.outcome is DownloadWillRetry) ||
+        (s is AcquisitionReady &&
+            (s.decision.action is DownloadOwnedAction ||
+                s.decision.action is DownloadFreeAction));
+    if (starter == null || _disposed || !allowed) return;
+    final outcome = await starter.start(
+      title,
+      bookTitle: header.title,
+      authors: header.authors,
+    );
+    if (_disposed) return;
+    _emit(AcquisitionDownload(outcome, pluginName: title.pluginName));
+  }
+
   AcquisitionState _stateOfWatch(PendingWatch watch) {
     // A check rejected with `auth-required` is the same signed-out outcome as
     // everywhere else; the watch keeps going and shows again after sign-in.
@@ -569,7 +627,7 @@ final class AcquisitionController {
         issue: issue,
         checking: watch.isChecking,
       ),
-      PendingPhase.verified => const AcquisitionEntitled(),
+      PendingPhase.verified => _entitledState(),
     };
   }
 
@@ -753,7 +811,7 @@ final class AcquisitionController {
                     errorMessage: outcome.auditMessage,
                   ),
           );
-          _emit(const AcquisitionEntitled());
+          await _entitled();
         } else {
           _mayHaveBeenCharged = true;
           final authLost =
@@ -799,7 +857,7 @@ final class AcquisitionController {
           final probe = await _verify();
           if (probe is EntitlementVerified) {
             await _write(() => _audit.complete(attemptId));
-            _emit(const AcquisitionEntitled());
+            await _entitled();
             return;
           }
           authLost =
@@ -988,6 +1046,7 @@ final class AcquisitionController {
     _generation++;
     _token?.cancel();
     unawaited(_watchSub?.cancel());
+    unawaited(_downloadSub?.cancel());
     unawaited(_changes.close());
   }
 

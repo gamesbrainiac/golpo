@@ -119,6 +119,9 @@ class BookScenario {
       );
   int _attempts = 0;
 
+  /// The download step (task SRD-214); null leaves downloads unwired.
+  DownloadStarter? downloads;
+
   /// Added after the scenario's own overrides (for example the actions).
   final extraOverrides = <Override>[];
 
@@ -136,6 +139,7 @@ class BookScenario {
     ),
     acquisitionServicesProvider.overrideWith((ref) async {
       return AcquisitionServices(
+        downloads: downloads,
         audit: audit,
         ports: ports,
         pending: PendingAcquisitions(
