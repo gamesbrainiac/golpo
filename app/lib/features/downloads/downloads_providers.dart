@@ -81,3 +81,9 @@ String _signature(List<DownloadItem> items) => [
     '${i.id}|${i.entry.state.name}|${i.entry.stateReason}|${i.errorCode}|'
         '${i.entry.title}|${i.sourceName}|${i.entry.kind.name}',
 ].join('\n');
+
+/// The footer's figures, straight from the controller's stream.
+final downloadStorageProvider =
+    StreamProvider.autoDispose<DownloadStorageSummary>(
+      (ref) => ref.watch(downloadsControllerProvider).storage,
+    );

@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_policy.dart';
 import 'package:golpo/features/downloads/downloads_row_keys.dart';
+import 'package:golpo/features/downloads/downloads_storage_footer.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,7 +83,8 @@ void main() {
           for (final w in tester.widgetList<TextButton>(
             find.byType(TextButton),
           ))
-            ((w.child! as Text).data!),
+            // The footer's storage link is not a row control.
+            if (w.key != downloadsManageLinkKey) ((w.child! as Text).data!),
         ];
         expect(shown, buttons);
         // No raw code on screen.

@@ -32,17 +32,17 @@ void main() {
         tester,
         '500 MB in progress, 4 GB downloaded, 12 GB free',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Delete frees space''', (tester) async {
       await aPartialEntryOfMb(tester, 500);
       await theUserDeletesThePartialEntry(tester);
       await theInprogressFigureDropsByMb(tester, 500);
-    }, tags: ['wip']);
+    });
     testWidgets('''Finished audio is managed in the library''', (tester) async {
       await theDownloadsTabFooterIsShown(tester);
       await theUserTaps(tester, 'Manage downloaded books');
       await theLibraryStorageViewOpens(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Summary is readable''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theDownloadsTabFooterIsShown(tester);

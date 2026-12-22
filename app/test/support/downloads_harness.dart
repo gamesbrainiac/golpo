@@ -6,11 +6,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_policy.dart';
 import 'package:golpo/features/downloads/downloads_providers.dart';
 import 'package:golpo/features/downloads/downloads_screen.dart';
+import 'package:golpo/features/library/library_storage_screen.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
@@ -126,6 +128,28 @@ class FakeDownloadsController implements DownloadsController {
 
   @override
   Future<void> openInLibrary(String bookId) => _record('open:$bookId');
+
+  /// The footer's in-progress bytes just before a delete (for the drop).
+  int inProgressBeforeDelete = 0;
+
+  /// Bytes of finished downloaded books, and the free space (null: unknown).
+  int downloadedBytes = 0;
+  int? freeBytes = 12000000000;
+
+  /// The footer's figures: the partial bytes of every entry not finished,
+  /// with the scenario's finished bytes and free space. Sent with every
+  /// change of the queue.
+  @override
+  Stream<DownloadStorageSummary> get storage => items.map(
+    (items) => DownloadStorageSummary(
+      inProgressBytes: [
+        for (final i in items)
+          if (i.entry.state != DownloadEntryState.finished) i.bytesDone,
+      ].fold(0, (a, b) => a + b),
+      downloadedBytes: downloadedBytes,
+      freeBytes: freeBytes,
+    ),
+  );
 }
 
 /// What the Downloads scenarios share: the fake controller and clock.
@@ -302,8 +326,20 @@ Future<void> openDownloadsTab(WidgetTester tester) async {
       downloadsControllerProvider.overrideWithValue(s.controller),
       downloadsClockProvider.overrideWithValue(s.clock),
       downloadsSignInProvider.overrideWithValue(s.signIn),
-      downloadsManageStorageProvider.overrideWithValue(
-        (_) => s.manageStorageOpened++,
+      downloadsManageStorageProvider.overrideWithValue((context) {
+        s.manageStorageOpened++;
+        context.go(AppRoutes.libraryStorage);
+      }),
+      libraryStorageViewProvider.overrideWith(
+        (ref) async => const LibraryStorageView(
+          summary: StorageSummary(
+            golpoBytes: 0,
+            linkedBytes: 0,
+            copiedBookCount: 0,
+            linkedBookCount: 0,
+          ),
+          books: [],
+        ),
       ),
     ],
   );
