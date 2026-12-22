@@ -9,7 +9,8 @@ import 'text_model.dart';
 
 /// Version of the JSON layout itself (not of the converter). A cache with a
 /// different layout is rebuilt like one from another converter version.
-const int textCacheFormat = 1;
+/// Format 2 (task 2.25) adds block layout; a format 1 cache is rebuilt.
+const int textCacheFormat = 2;
 
 /// A cache file that does not decode: [message] says where and why, for
 /// logs. Decoding throws only this type.
@@ -87,6 +88,13 @@ Map<String, Object?> _encodeBlock(TextBlock b) {
       ];
   }
   if (b.anchorIds.isNotEmpty) m['a'] = b.anchorIds;
+  final l = b.layout;
+  if (l.alignment != null) m['al'] = l.alignment!.code;
+  if (l.indentSteps != 0) m['in'] = l.indentSteps;
+  if (l.marginStartSteps != 0) m['ms'] = l.marginStartSteps;
+  if (l.marginEndSteps != 0) m['me'] = l.marginEndSteps;
+  if (l.spacingBeforeSteps != 0) m['sb'] = l.spacingBeforeSteps;
+  if (l.spacingAfterSteps != 0) m['sa'] = l.spacingAfterSteps;
   return m;
 }
 
@@ -301,18 +309,56 @@ final class _Reader {
     return out;
   }
 
+  /// Layout keys are optional; an out-of-range number is clamped (a
+  /// tampered file cannot push text off screen), a wrong type or an unknown
+  /// alignment code is a format error.
+  BlockLayout _layout(Map<String, Object?> m) {
+    int steps(String key) {
+      if (!m.containsKey(key)) return 0;
+      final v = m[key];
+      if (v is! int) throw TextCacheFormatException('"$key" is not an integer');
+      return v;
+    }
+
+    BlockAlignment? alignment;
+    if (m.containsKey('al')) {
+      final code = m['al'];
+      alignment = BlockAlignment.values
+          .where((a) => a.code == code)
+          .cast<BlockAlignment?>()
+          .firstOrNull;
+      if (alignment == null) {
+        throw const TextCacheFormatException('unknown alignment');
+      }
+    }
+    return BlockLayout(
+      alignment: alignment,
+      indentSteps: steps('in'),
+      marginStartSteps: steps('ms'),
+      marginEndSteps: steps('me'),
+      spacingBeforeSteps: steps('sb'),
+      spacingAfterSteps: steps('sa'),
+    );
+  }
+
   TextBlock _block(Map<String, Object?> m, int depth) {
     _count();
     final type = stringOf(m, 't');
     final anchors = _anchorIds(m);
+    final layout = _layout(m);
     switch (type) {
       case 'p':
-        return ParagraphBlock(_spans(m, 's', 0), anchorIds: anchors);
+        return ParagraphBlock(
+          _spans(m, 's', 0),
+          anchorIds: anchors,
+          layout: layout,
+        );
       case 'h':
         return HeadingBlock(
           intOf(m, 'level', min: 1, max: 6),
           _spans(m, 's', 0),
           anchorIds: anchors,
+          layout: layout,
         );
       case 'quote':
         return BlockQuoteBlock(
@@ -321,6 +367,7 @@ final class _Reader {
             depth + 1,
           ),
           anchorIds: anchors,
+          layout: layout,
         );
       case 'list':
         final items = listOf(
@@ -345,11 +392,16 @@ final class _Reader {
               ),
           ],
           anchorIds: anchors,
+          layout: layout,
         );
       case 'pre':
-        return PreformattedBlock(stringOf(m, 'x'), anchorIds: anchors);
+        return PreformattedBlock(
+          stringOf(m, 'x'),
+          anchorIds: anchors,
+          layout: layout,
+        );
       case 'hr':
-        return HorizontalRuleBlock(anchorIds: anchors);
+        return HorizontalRuleBlock(anchorIds: anchors, layout: layout);
       case 'img':
         final src = stringOf(m, 'src');
         if (!TextImageBlock.isSafePath(src)) {
@@ -365,27 +417,36 @@ final class _Reader {
               ? intOf(m, 'h', min: 1, max: 1 << 20)
               : null,
           anchorIds: anchors,
+          layout: layout,
         );
       case 'table':
-        return _table(m, anchors);
+        return _table(m, anchors, layout);
       default:
         throw TextCacheFormatException('unknown block type "$type"');
     }
   }
 
-  TextBlock _table(Map<String, Object?> m, List<String> anchors) {
+  TextBlock _table(
+    Map<String, Object?> m,
+    List<String> anchors,
+    BlockLayout layout,
+  ) {
     final rows = listOf(m, 'rows', max: CompanionTextLimits.maxTableRows);
-    return TableBlock([
-      for (final r in rows)
-        [
-          for (final c
-              in r is List<Object?> &&
-                      r.length <= CompanionTextLimits.maxTableColumns
-                  ? r
-                  : throw const TextCacheFormatException('invalid table row'))
-            _cell(asMap(c, 'cell')),
-        ],
-    ], anchorIds: anchors);
+    return TableBlock(
+      [
+        for (final r in rows)
+          [
+            for (final c
+                in r is List<Object?> &&
+                        r.length <= CompanionTextLimits.maxTableColumns
+                    ? r
+                    : throw const TextCacheFormatException('invalid table row'))
+              _cell(asMap(c, 'cell')),
+          ],
+      ],
+      anchorIds: anchors,
+      layout: layout,
+    );
   }
 
   TextTableCell _cell(Map<String, Object?> m) {

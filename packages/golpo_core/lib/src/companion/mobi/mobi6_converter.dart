@@ -15,8 +15,8 @@
 ///   stage's, task 2.5);
 /// * `<mbp:pagebreak>` ends a unit and is a chapter boundary candidate;
 /// * `<font>`, `<u>`, `<big>`, `<small>` keep their text only; `<center>` is
-///   a container; `<p width|height>` indents are not part of the model and
-///   are dropped; everything else follows the shared allowlist.
+///   a container, and `<center>`, `align` and `<p width|height>` (first-line
+///   indent, space before) become block layout (task 2.25); everything else follows the shared allowlist.
 ///
 /// Chapters, in this order of preference (the first that gives any):
 /// 1. the NCX index (INDX records), every entry at every depth a boundary
@@ -66,7 +66,8 @@ import 'mobi_result.dart';
 /// 3: KF8 books convert through the skeleton and fragment tables (task
 /// 2.24) instead of being refused, and a combined file converts its KF8
 /// part when that converts cleanly.
-const mobiConverterVersion = 3;
+/// 4: blocks carry alignment, indent and spacing (task 2.25).
+const mobiConverterVersion = 4;
 
 /// Title of the chapter that holds what comes before the first contents
 /// entry (the same words the TXT converter uses).

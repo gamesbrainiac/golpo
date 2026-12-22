@@ -129,7 +129,7 @@ void main() {
       expect(a, b);
       expect(
         utf8.decode(encodeTextManifest(_sample().manifest)),
-        '{"format":1,"converterVersion":3,"title":"A Book","language":"en",'
+        '{"format":2,"converterVersion":3,"title":"A Book","language":"en",'
         '"chapters":[{"id":"c0","title":"One","blocks":8},'
         '{"id":"c1","title":"Two","blocks":1}]}',
       );
@@ -361,7 +361,7 @@ void main() {
         () => decodeTextManifest(
           utf8.encode(
             jsonEncode({
-              'format': 1,
+              'format': 2,
               'converterVersion': 1,
               'chapters': [
                 {'id': 'a', 'title': '', 'blocks': 0},

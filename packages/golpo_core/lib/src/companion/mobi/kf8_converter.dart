@@ -714,15 +714,19 @@ final class _AnchorNamer {
     ParagraphBlock(:final spans, :final anchorIds) => ParagraphBlock(
       this.spans(spans),
       anchorIds: _anchors(anchorIds),
+      layout: b.layout,
     ),
     HeadingBlock(:final level, :final spans, :final anchorIds) => HeadingBlock(
       level,
       this.spans(spans),
       anchorIds: _anchors(anchorIds),
+      layout: b.layout,
     ),
-    BlockQuoteBlock(:final blocks, :final anchorIds) => BlockQuoteBlock([
-      for (final c in blocks) block(c),
-    ], anchorIds: _anchors(anchorIds)),
+    BlockQuoteBlock(:final blocks, :final anchorIds) => BlockQuoteBlock(
+      [for (final c in blocks) block(c)],
+      anchorIds: _anchors(anchorIds),
+      layout: b.layout,
+    ),
     ListBlock(:final ordered, :final items, :final start, :final anchorIds) =>
       ListBlock(
         ordered: ordered,
@@ -732,11 +736,16 @@ final class _AnchorNamer {
             TextListItem([for (final c in i.blocks) block(c)]),
         ],
         anchorIds: _anchors(anchorIds),
+        layout: b.layout,
       ),
-    TableBlock(:final rows, :final anchorIds) => TableBlock([
-      for (final r in rows)
-        [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
-    ], anchorIds: _anchors(anchorIds)),
+    TableBlock(:final rows, :final anchorIds) => TableBlock(
+      [
+        for (final r in rows)
+          [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
+      ],
+      anchorIds: _anchors(anchorIds),
+      layout: b.layout,
+    ),
     _ =>
       b.anchorIds.isEmpty ? b : textBlockWithAnchors(b, _anchors(b.anchorIds)),
   };

@@ -386,16 +386,29 @@ List<TextBlock> _settle(
               width: s.width,
               height: s.height,
               anchorIds: b.anchorIds,
+              layout: b.layout,
             ),
           );
         } else if (b.altText.isNotEmpty) {
-          out.add(ParagraphBlock([TextRun(b.altText)], anchorIds: b.anchorIds));
+          out.add(
+            ParagraphBlock(
+              [TextRun(b.altText)],
+              anchorIds: b.anchorIds,
+              layout: b.layout,
+            ),
+          );
         } else if (b.anchorIds.isNotEmpty) {
-          out.add(ParagraphBlock(const [], anchorIds: b.anchorIds));
+          out.add(
+            ParagraphBlock(const [], anchorIds: b.anchorIds, layout: b.layout),
+          );
         }
       case BlockQuoteBlock():
         out.add(
-          BlockQuoteBlock(_settle(b.blocks, stored), anchorIds: b.anchorIds),
+          BlockQuoteBlock(
+            _settle(b.blocks, stored),
+            anchorIds: b.anchorIds,
+            layout: b.layout,
+          ),
         );
       case ListBlock():
         out.add(
@@ -406,6 +419,7 @@ List<TextBlock> _settle(
               for (final i in b.items) TextListItem(_settle(i.blocks, stored)),
             ],
             anchorIds: b.anchorIds,
+            layout: b.layout,
           ),
         );
       default:

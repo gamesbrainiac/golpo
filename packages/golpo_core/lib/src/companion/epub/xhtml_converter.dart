@@ -232,6 +232,29 @@ const _dropped = {
 };
 
 /// Elements that only group blocks: unwrapped.
+/// Block-level elements whose own margins and spacing a block takes
+/// (containers are in [_containers]).
+const _blockNames = {
+  'blockquote',
+  'dd',
+  'dt',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'hr',
+  'li',
+  'ol',
+  'p',
+  'pre',
+  'table',
+  'td',
+  'th',
+  'ul',
+};
+
 const _containers = {
   'address',
   'article',
@@ -297,11 +320,22 @@ final RegExp _noteClass = RegExp(
 
 /// What [_Converter._cssEnter] changed, to undo.
 final class _CssFrame {
-  _CssFrame(this.hidden, this.stack, this.style, this.pushed);
+  _CssFrame(
+    this.hidden,
+    this.stack,
+    this.style,
+    this.pushed, [
+    this.blockStyle,
+    this.insetStart = 0,
+    this.insetEnd = 0,
+  ]);
   final bool hidden;
   final List<_Wrap> stack;
   final CssStyle style;
   final bool pushed;
+  final CssStyle? blockStyle;
+  final int insetStart;
+  final int insetEnd;
 }
 
 /// Elements that are content by themselves, not containers of text: left
@@ -354,6 +388,10 @@ final class _Sink {
   final List<TextBlock> blocks = [];
   final List<_Item> inline = [];
   int? headingLevel;
+
+  /// The layout of the paragraph being built, taken when its first content
+  /// arrived (the enclosing block's style then).
+  BlockLayout? layout;
 }
 
 /// A limit was reached: the chapter ends here.
@@ -375,6 +413,12 @@ final class _Converter {
   /// Style handling is on: a [CssBook] was given and styles are used.
   bool _cssOn = false;
   CssStyle _cssStyle = CssStyle.initial;
+
+  /// The style of the nearest enclosing block-level element, whose margins,
+  /// spacing, alignment and indent a block built now takes (task 2.25).
+  CssStyle _blockStyle = CssStyle.initial;
+  int _insetStart = 0;
+  int _insetEnd = 0;
   final List<CssElement> _cssChain = [];
 
   /// True when the style matching budget ran out (the caller converts again
@@ -517,7 +561,12 @@ final class _Converter {
       throw const _Truncate('too much text');
     }
     final clean = text.replaceAll(_controls, '');
-    if (clean.isNotEmpty) sink.inline.add(_Item(clean, _stack));
+    if (clean.isNotEmpty) _addInline(sink, _Item(clean, _stack));
+  }
+
+  void _addInline(_Sink sink, _Item item) {
+    if (sink.inline.isEmpty) sink.layout = _layoutNow();
+    sink.inline.add(item);
   }
 
   void _id(XmlElement e) {
@@ -607,7 +656,7 @@ final class _Converter {
       e.attributes['id']?.trim(),
       classes.isEmpty ? const [] : classes.split(_space).take(32).toList(),
     );
-    final style = index.resolve(
+    var style = index.resolve(
       element,
       _cssChain,
       _cssStyle,
@@ -615,7 +664,30 @@ final class _Converter {
     );
     if (index.exhausted) throw const _Truncate('style matching too costly');
     if (style.hidden) return _CssFrame(true, _stack, _cssStyle, false);
-    final frame = _CssFrame(false, _stack, _cssStyle, true);
+    style = _legacyLayout(e, name, style);
+    final frame = _CssFrame(
+      false,
+      _stack,
+      _cssStyle,
+      true,
+      _blockStyle,
+      _insetStart,
+      _insetEnd,
+    );
+    if (_containers.contains(name)) {
+      // A container's side margins inset what it holds; its own text keeps
+      // alignment and indent only. Its vertical space is not carried.
+      _insetStart = _capSteps(_insetStart + style.marginLeftSteps);
+      _insetEnd = _capSteps(_insetEnd + style.marginRightSteps);
+      _blockStyle = style.copyWith(
+        marginLeftSteps: 0,
+        marginRightSteps: 0,
+        spaceBeforeSteps: 0,
+        spaceAfterSteps: 0,
+      );
+    } else if (_blockNames.contains(name)) {
+      _blockStyle = style;
+    }
     var stack = _stack;
     void add(TextSpanStyle s) {
       if (stack.length >= CompanionTextLimits.maxXhtmlSpanNesting) return;
@@ -639,10 +711,74 @@ final class _Converter {
     return frame;
   }
 
+  static int _capSteps(int n) =>
+      n > BlockLayout.maxIndentSteps ? BlockLayout.maxIndentSteps : n;
+
+  /// Legacy presentational attributes, lowest priority: they apply only
+  /// where the style sheets changed nothing. `<center>` and `align`, and
+  /// MOBI 6's `<p width=… height=…>` (first-line indent, space before).
+  CssStyle _legacyLayout(XmlElement e, String name, CssStyle style) {
+    var out = style;
+    final inherited = _cssStyle;
+    if (out.align == inherited.align) {
+      final CssAlign? legacy = name == 'center'
+          ? CssAlign.center
+          : _blockNames.contains(name) || _containers.contains(name)
+          ? switch ((e.attributes['align'] ?? '').trim().toLowerCase()) {
+              'left' => CssAlign.left,
+              'right' => CssAlign.right,
+              'center' || 'middle' => CssAlign.center,
+              'justify' => CssAlign.justify,
+              _ => null,
+            }
+          : null;
+      if (legacy != null) out = out.copyWith(align: legacy);
+    }
+    if (name == 'p') {
+      final w = e.attributes['width'];
+      if (w != null && out.indentSteps == inherited.indentSteps) {
+        final n = legacyIndentSteps(w);
+        if (n != null && n > 0) out = out.copyWith(indentSteps: n);
+      }
+      final h = e.attributes['height'];
+      if (h != null && out.spaceBeforeSteps == 0) {
+        final n = legacySpacingSteps(h);
+        if (n != null && n > 0) out = out.copyWith(spaceBeforeSteps: n);
+      }
+    }
+    return out;
+  }
+
+  /// The layout for a block built now. [text] blocks (paragraphs, headings)
+  /// take the indent; [aligned] ones the alignment; containers (quotes,
+  /// lists) keep margins and spacing only, their content carries its own.
+  BlockLayout _layoutNow({bool text = true, bool aligned = true}) {
+    final s = _blockStyle;
+    return BlockLayout(
+      alignment: !aligned
+          ? null
+          : switch (s.align) {
+              null => null,
+              CssAlign.left => BlockAlignment.start,
+              CssAlign.right => BlockAlignment.end,
+              CssAlign.center => BlockAlignment.center,
+              CssAlign.justify => BlockAlignment.justify,
+            },
+      indentSteps: text ? s.indentSteps : 0,
+      marginStartSteps: s.marginLeftSteps + _insetStart,
+      marginEndSteps: s.marginRightSteps + _insetEnd,
+      spacingBeforeSteps: s.spaceBeforeSteps,
+      spacingAfterSteps: s.spaceAfterSteps,
+    );
+  }
+
   void _cssLeave(_CssFrame frame) {
     if (!frame.pushed) return;
     _stack = frame.stack;
     _cssStyle = frame.style;
+    _blockStyle = frame.blockStyle ?? CssStyle.initial;
+    _insetStart = frame.insetStart;
+    _insetEnd = frame.insetEnd;
     _cssChain.removeLast();
   }
 
@@ -650,7 +786,7 @@ final class _Converter {
     switch (name) {
       case 'br':
         _id(e);
-        sink.inline.add(_Item(null, _stack));
+        _addInline(sink, _Item(null, _stack));
       case 'img':
         _id(e);
         _image(e.attributes['src'], e.attributes['alt'] ?? '', sink);
@@ -684,7 +820,7 @@ final class _Converter {
       case 'hr':
         _flush(sink);
         _id(e);
-        _emit(sink, const HorizontalRuleBlock());
+        _emit(sink, HorizontalRuleBlock(layout: _layoutNow(text: false)));
       case 'table':
         _table(e, sink);
       case 'a':
@@ -776,18 +912,22 @@ final class _Converter {
     if (sink.inline.isEmpty) return;
     final spans = _spans(sink.inline);
     sink.inline.clear();
+    final layout = sink.layout ?? _layoutNow();
+    sink.layout = null;
     if (spans.isEmpty) return;
     final level = sink.headingLevel;
     _emit(
       sink,
-      level == null ? ParagraphBlock(spans) : HeadingBlock(level, spans),
+      level == null
+          ? ParagraphBlock(spans, layout: layout)
+          : HeadingBlock(level, spans, layout: layout),
     );
   }
 
   void _nested(
     XmlElement e,
     _Sink sink,
-    TextBlock Function(List<TextBlock> blocks) make,
+    TextBlock Function(List<TextBlock> blocks, {BlockLayout layout}) make,
   ) {
     _flush(sink);
     _id(e);
@@ -799,7 +939,12 @@ final class _Converter {
     final inner = _Sink(sink.depth + 1);
     _children(e, inner);
     _flush(inner);
-    if (inner.blocks.isNotEmpty) _emit(sink, make(inner.blocks));
+    if (inner.blocks.isNotEmpty) {
+      _emit(
+        sink,
+        make(inner.blocks, layout: _layoutNow(text: false, aligned: false)),
+      );
+    }
   }
 
   void _list(XmlElement e, _Sink sink, {required bool ordered}) {
@@ -854,7 +999,15 @@ final class _Converter {
       final n = int.tryParse((e.attributes['start'] ?? '').trim());
       if (n != null) start = n.clamp(0, 1 << 30);
     }
-    _emit(sink, ListBlock(ordered: ordered, items: items, start: start));
+    _emit(
+      sink,
+      ListBlock(
+        ordered: ordered,
+        items: items,
+        start: start,
+        layout: _layoutNow(text: false, aligned: false),
+      ),
+    );
   }
 
   void _definitions(XmlElement e, _Sink sink) {
@@ -924,7 +1077,7 @@ final class _Converter {
     if (text.length > CompanionTextLimits.maxTextStringChars) {
       text = text.substring(0, CompanionTextLimits.maxTextStringChars);
     }
-    _emit(sink, PreformattedBlock(text));
+    _emit(sink, PreformattedBlock(text, layout: _layoutNow(text: false)));
   }
 
   void _table(XmlElement e, _Sink sink) {
@@ -1003,7 +1156,7 @@ final class _Converter {
     }
     if (cut) _warn('a table was cut to the row and column limits');
     if (rows.every((r) => r.every((c) => c.spans.isEmpty))) return;
-    _emit(sink, TableBlock(rows));
+    _emit(sink, TableBlock(rows, layout: _layoutNow(text: false)));
   }
 
   /// The inline content of [blocks], one line per block (table cells hold
@@ -1063,7 +1216,14 @@ final class _Converter {
       text = text.substring(0, CompanionTextLimits.maxImageAltChars);
     }
     _images.putIfAbsent(path, () => modelPath);
-    _emit(sink, TextImageBlock(path: modelPath, altText: text));
+    _emit(
+      sink,
+      TextImageBlock(
+        path: modelPath,
+        altText: text,
+        layout: _layoutNow(text: false),
+      ),
+    );
   }
 
   /// An SVG wrapper (common for cover pages): only its `image` elements that
@@ -1271,32 +1431,57 @@ final class _Converter {
 }
 
 /// [block] with [anchors] as its anchor ids.
-TextBlock _withAnchors(
-  TextBlock block,
-  List<String> anchors,
-) => switch (block) {
-  ParagraphBlock(:final spans) => ParagraphBlock(spans, anchorIds: anchors),
-  HeadingBlock(:final level, :final spans) => HeadingBlock(
-    level,
-    spans,
-    anchorIds: anchors,
-  ),
-  BlockQuoteBlock(:final blocks) => BlockQuoteBlock(blocks, anchorIds: anchors),
-  ListBlock(:final ordered, :final items, :final start) => ListBlock(
-    ordered: ordered,
-    items: items,
-    start: start,
-    anchorIds: anchors,
-  ),
-  PreformattedBlock(:final text) => PreformattedBlock(text, anchorIds: anchors),
-  HorizontalRuleBlock() => HorizontalRuleBlock(anchorIds: anchors),
-  TextImageBlock(:final path, :final altText, :final width, :final height) =>
-    TextImageBlock(
-      path: path,
-      altText: altText,
-      width: width,
-      height: height,
-      anchorIds: anchors,
-    ),
-  TableBlock(:final rows) => TableBlock(rows, anchorIds: anchors),
-};
+TextBlock _withAnchors(TextBlock block, List<String> anchors) =>
+    switch (block) {
+      ParagraphBlock(:final spans) => ParagraphBlock(
+        spans,
+        anchorIds: anchors,
+        layout: block.layout,
+      ),
+      HeadingBlock(:final level, :final spans) => HeadingBlock(
+        level,
+        spans,
+        anchorIds: anchors,
+        layout: block.layout,
+      ),
+      BlockQuoteBlock(:final blocks) => BlockQuoteBlock(
+        blocks,
+        anchorIds: anchors,
+        layout: block.layout,
+      ),
+      ListBlock(:final ordered, :final items, :final start) => ListBlock(
+        ordered: ordered,
+        items: items,
+        start: start,
+        anchorIds: anchors,
+        layout: block.layout,
+      ),
+      PreformattedBlock(:final text) => PreformattedBlock(
+        text,
+        anchorIds: anchors,
+        layout: block.layout,
+      ),
+      HorizontalRuleBlock() => HorizontalRuleBlock(
+        anchorIds: anchors,
+        layout: block.layout,
+      ),
+      TextImageBlock(
+        :final path,
+        :final altText,
+        :final width,
+        :final height,
+      ) =>
+        TextImageBlock(
+          path: path,
+          altText: altText,
+          width: width,
+          height: height,
+          anchorIds: anchors,
+          layout: block.layout,
+        ),
+      TableBlock(:final rows) => TableBlock(
+        rows,
+        anchorIds: anchors,
+        layout: block.layout,
+      ),
+    };

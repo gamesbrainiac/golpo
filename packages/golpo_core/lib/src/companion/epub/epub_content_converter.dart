@@ -29,7 +29,8 @@ import 'xml_reader.dart';
 /// D7): raise it when the output for the same book changes.
 ///
 /// 2: the CSS subset (task 2.23) styles the text and omits hidden content.
-const epubConverterVersion = 2;
+/// 3: blocks carry alignment, indent and spacing (task 2.25).
+const epubConverterVersion = 3;
 
 /// One image the chapters reference: the model [path] (`img/<name>`) and
 /// the staged [archivePath] it comes from.

@@ -476,15 +476,18 @@ final class _Relinker {
     ParagraphBlock(:final spans, :final anchorIds) => ParagraphBlock(
       this.spans(spans),
       anchorIds: anchorIds,
+      layout: b.layout,
     ),
     HeadingBlock(:final level, :final spans, :final anchorIds) => HeadingBlock(
       level,
       this.spans(spans),
       anchorIds: anchorIds,
+      layout: b.layout,
     ),
     BlockQuoteBlock(:final blocks, :final anchorIds) => BlockQuoteBlock(
       this.blocks(blocks),
       anchorIds: anchorIds,
+      layout: b.layout,
     ),
     ListBlock(:final ordered, :final items, :final start, :final anchorIds) =>
       ListBlock(
@@ -492,11 +495,16 @@ final class _Relinker {
         start: start,
         items: [for (final i in items) TextListItem(blocks(i.blocks))],
         anchorIds: anchorIds,
+        layout: b.layout,
       ),
-    TableBlock(:final rows, :final anchorIds) => TableBlock([
-      for (final r in rows)
-        [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
-    ], anchorIds: anchorIds),
+    TableBlock(:final rows, :final anchorIds) => TableBlock(
+      [
+        for (final r in rows)
+          [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
+      ],
+      anchorIds: anchorIds,
+      layout: b.layout,
+    ),
     PreformattedBlock() || HorizontalRuleBlock() || TextImageBlock() => b,
   };
 
