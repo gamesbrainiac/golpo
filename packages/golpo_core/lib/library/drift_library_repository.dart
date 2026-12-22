@@ -748,6 +748,12 @@ class DriftLibraryRepository implements LibraryRepository {
           "DELETE FROM settings WHERE key LIKE 'companion.preserved.%' AND "
           'substr(key, 21) NOT IN (SELECT id FROM items)',
         );
+        // The match details of the books that went (the rows went through
+        // the foreign key cascade; see `match_store.dart`).
+        await _db.customStatement(
+          "DELETE FROM settings WHERE key LIKE 'companion.matches.%' AND "
+          'substr(key, 19) NOT IN (SELECT id FROM items)',
+        );
         await _step('item-deleted');
         await _closeUp(row.parentId);
       });

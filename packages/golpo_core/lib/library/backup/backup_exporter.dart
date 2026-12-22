@@ -82,6 +82,8 @@ bool isBackupSettingExcluded(
   // The pairing of an unlinked text with its preserved rows travels in the
   // `companionTexts` section, together with the rows (never alone).
   if (lower.startsWith('companion.preserved.')) return true;
+  // Derived chapter-match details; the manual rows travel in that section.
+  if (lower.startsWith('companion.matches.')) return true;
   if (backupSecretSettingMarkers.any(lower.contains)) return true;
   return storageRootPath != null &&
       storageRootPath.isNotEmpty &&

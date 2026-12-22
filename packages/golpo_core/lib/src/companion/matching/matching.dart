@@ -3,8 +3,11 @@ library;
 
 export 'align.dart';
 export 'audio_chapters.dart';
+export 'chapter_matcher.dart';
+export 'match_store.dart';
 export 'matter.dart';
 export 'normalise.dart';
+export 'rematch.dart';
 export 'score.dart';
 export 'title_fold.dart' show TitleSep, TitleToken, tokeniseTitle;
 export 'title_lexicon.dart';

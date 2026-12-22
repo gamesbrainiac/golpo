@@ -485,6 +485,11 @@ abstract final class CompanionTextLimits {
   /// number.
   static const maxMatchTitleOrdinals = 8;
 
+  /// Chapter matching (task 3.7): most chapters per side whose titles are
+  /// kept with the stored matches (the rest are ignored, and the matcher's
+  /// own limit is far lower). Not a design number.
+  static const maxStoredMatchChapters = 5000;
+
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep
   /// the reader's defaults).

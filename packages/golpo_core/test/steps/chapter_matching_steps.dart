@@ -5,10 +5,22 @@
 /// `../support/chapter_matching_fixtures.dart`.
 library;
 
+import 'package:drift/drift.dart' show Value;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart'
-    show equals, expect, hasLength, isFalse, isNull, isTrue, lessThan;
+    show
+        addTearDown,
+        equals,
+        expect,
+        hasLength,
+        isEmpty,
+        isFalse,
+        isNull,
+        isTrue,
+        lessThan;
 
+import '../support/chapter_matching_fixtures.dart';
+import '../support/companion_link_world.dart';
 import 'registry.dart';
 
 final class _FactsLibrary implements AudioChapterLibrary {
@@ -402,31 +414,59 @@ void registerChapterMatchingSteps(StepRegistry registry) {
       'the reader does not move',
       (ctx, args) => _pending('the reader does not move'),
     )
-    ..define(
-      'the user corrected chapter {int}',
-      (ctx, args) => _pending('the user corrected chapter {int}'),
-    )
+    ..define('the user corrected chapter {int}', (ctx, args) async {
+      final rig = await _MatchRig.start(ctx);
+      final chapter = args[0]! as int;
+      // The fixture's manual row: audio 5 matched to text chapter 6.
+      await rig.matcher.setTextChapter(_MatchRig.book, chapter - 1, chapter);
+      rig.corrected = chapter - 1;
+    })
     ..define(
       'the book\'s chapter list is re-read with the same {int} chapters',
-      (ctx, args) => _pending(
-        'the book\'s chapter list is re-read with the same {int} chapters',
-      ),
+      (ctx, args) async {
+        final rig = _MatchRig.of(ctx);
+        expect(rig.audio.titles, hasLength(args[0]! as int));
+        rig.audio.titles = [...rig.audio.titles];
+        rig.result = await rig.matcher.ensure(_MatchRig.book);
+      },
     )
-    ..define(
-      'the correction remains',
-      (ctx, args) => _pending('the correction remains'),
-    )
+    ..define('the correction remains', (ctx, args) {
+      final rig = _MatchRig.of(ctx);
+      final row = rig.result!.snapshot!.rows[rig.corrected];
+      expect(row.manual, isTrue);
+      expect(row.text, rig.corrected + 1);
+      expect(rig.result!.dropped, isEmpty);
+    })
     ..define(
       'a manually matched text chapter no longer exists after a text replacement',
-      (ctx, args) => _pending(
-        'a manually matched text chapter no longer exists after a text replacement',
-      ),
+      (ctx, args) async {
+        final rig = await _MatchRig.start(ctx);
+        final f = loadChapterMatchingFixture('manual-rows-survive');
+        final manual = (f['manual']! as List).single as Map;
+        final audio = (manual['audio']! as int) - 1;
+        final text = (manual['text']! as int) - 1;
+        await rig.matcher.setTextChapter(_MatchRig.book, audio, text);
+        final removed =
+            ((f['afterTextReplaced']! as Map)['removedTextChapter']! as int) -
+            1;
+        expect(removed, text);
+        rig.texts.titles = [...rig.texts.titles]..removeAt(removed);
+        rig.corrected = audio;
+        rig.result = await rig.matcher.ensure(_MatchRig.book);
+      },
     )
     ..define(
       'its row is cleared and a notice states how many manual matches were dropped',
-      (ctx, args) => _pending(
-        'its row is cleared and a notice states how many manual matches were dropped',
-      ),
+      (ctx, args) {
+        final rig = _MatchRig.of(ctx);
+        final f = loadChapterMatchingFixture('manual-rows-survive');
+        final expected = (f['afterTextReplaced']! as Map)['notice'];
+        expect(rig.result!.droppedNotice, expected);
+        expect(rig.result!.droppedCount, 1);
+        final row = rig.result!.snapshot!.rows[rig.corrected];
+        expect(row.manual, isFalse);
+        expect(rig.result!.snapshot!.rows.where((r) => r.manual), isEmpty);
+      },
     )
     // Matching is a pure function of two title lists: nothing is passed in
     // that could reach a network or a plugin. golden_test.dart also scans the
@@ -520,4 +560,96 @@ void registerChapterMatchingSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the reader keeps showing chapter {int} and shows the note'),
     );
+}
+
+final class _RigAudio implements AudioChapterLibrary {
+  List<String> titles = [];
+
+  @override
+  Future<AudioBookFacts?> read(String bookId) async => AudioBookFacts(
+    title: 'Book',
+    files: [
+      AudioFileFacts(
+        index: 0,
+        name: 'a.mp3',
+        duration: Duration(seconds: titles.length),
+      ),
+    ],
+    chapters: [
+      for (var i = 0; i < titles.length; i++)
+        PlayableChapter(
+          index: i,
+          title: titles[i],
+          start: Duration(seconds: i),
+          end: Duration(seconds: i + 1),
+        ),
+    ],
+  );
+}
+
+final class _RigTexts implements TextChapterTitles {
+  List<String> titles = [];
+
+  @override
+  Future<List<String>?> titlesOf(String textId) async => titles;
+}
+
+/// A book whose chapters and text come from the `manual-rows-survive`
+/// fixture, matched by a real [ChapterMatcher] over an in-memory database.
+final class _MatchRig {
+  _MatchRig(this.world, this.audio, this.texts, this.matcher);
+
+  static const _key = 'matching.rig';
+  static const book = 'book-rig';
+
+  final CompanionLinkWorld world;
+  final _RigAudio audio;
+  final _RigTexts texts;
+  final ChapterMatcher matcher;
+  int corrected = -1;
+  MatchResult? result;
+
+  static _MatchRig of(ScenarioContext ctx) {
+    final rig = ctx.state[_key] as _MatchRig?;
+    if (rig == null) _pending('a matched book');
+    return rig;
+  }
+
+  static Future<_MatchRig> start(ScenarioContext ctx) async {
+    final existing = ctx.state[_key] as _MatchRig?;
+    if (existing != null) return existing;
+    final world = CompanionLinkWorld.create();
+    addTearDown(world.dispose);
+    final f = loadChapterMatchingFixture('manual-rows-survive');
+    List<String> titles(String k) => [
+      for (final c in f[k]! as List) (c! as Map)['title']! as String,
+    ];
+    final audio = _RigAudio()..titles = titles('audio');
+    final texts = _RigTexts()..titles = titles('text');
+    await world.addBook('Rig');
+    await world.db
+        .into(world.db.companionTexts)
+        .insert(
+          CompanionTextsCompanion.insert(
+            id: 'rig-text',
+            bookId: const Value(book),
+            format: 'epub',
+            title: 'T',
+            sourceKind: 'device',
+            size: 1,
+            sha256: 'x',
+            convertedVersion: 1,
+            importedAt: DateTime.utc(2026, 1, 1),
+          ),
+        );
+    final matcher = ChapterMatcher(
+      database: world.db,
+      audio: AudioChapterSource(audio),
+      texts: texts,
+    );
+    await matcher.ensure(book);
+    final rig = _MatchRig(world, audio, texts, matcher);
+    ctx.state[_key] = rig;
+    return rig;
+  }
 }
