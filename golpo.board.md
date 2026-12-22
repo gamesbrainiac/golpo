@@ -12773,17 +12773,26 @@ Log:
 - 2026-12-22T15:00:46Z lead: done
 
 ### TXT-302 Implement title normalisation in `packages/golpo_core/lib/src/companion/matching/`: Unicode folding, noise words, digits, number words and Roman numerals to ordinals
-status: backlog
+status: done
+agent: txt-302
 depends: TXT-301
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-22T15:29:30Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/matching/normalise_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/matching/normalise_test.dart passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T15:29:29Z txt-302: claimed
+- 2026-12-22T15:29:29Z txt-302: checked acceptance item 1
+- 2026-12-22T15:29:30Z txt-302: checked acceptance item 2
+- 2026-12-22T15:29:30Z txt-302: title normalisation done; gate green
+- 2026-12-22T15:29:30Z txt-302: done
 
 ### TXT-303 Implement front and back matter classification with an extensible keyword table and the Gutenberg markers
 status: backlog
