@@ -27,7 +27,6 @@ import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/features/downloads/pending_downloads_providers.dart';
-import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/download_handover_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
