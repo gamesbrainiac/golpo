@@ -32,13 +32,20 @@
 ///   exactly one persisted state; a refused one changes nothing. Cancel asks
 ///   the [CancelConfirmation] hook OUTSIDE the lane (a user may take minutes)
 ///   and re-checks the entry afterwards.
-/// * Policy (3.11): [NetworkPolicy] (connectivity, the Wi-Fi settings and the
-///   one-off cellular override) and [StoragePolicy] (start check only; the
-///   per-file re-check and disk-full pause are 3.12) put an entry in
+/// * Policy (3.11, 3.12): [NetworkPolicy] (connectivity, the Wi-Fi settings
+///   and the one-off cellular override) and [StoragePolicy] (the start check,
+///   the re-check before each further file and the disk-full pause) put an
+///   entry in
 ///   `waiting` with a [WaitingReason] code. Waiting entries keep their queue
 ///   order and take no slot. A change of connectivity, settings or free
 ///   space re-runs the scheduler through the lane (no polling); a transfer
-///   the policy turns away is stopped, keeping its part file.
+///   the policy turns away is stopped, keeping its part file. A disk-full
+///   write (with a probe) pauses the entry into `low-storage` with its part
+///   file kept, without counting an attempt, and holds the other active
+///   entries that no longer fit; it is released only once the probe reports
+///   more free space than when the disk filled and the check passes.
+/// * [DownloadCleanup] (3.12): path-guarded deletion below the downloads root
+///   (cancel) and [DownloadManager.sweepOrphans] (launch).
 /// * Retry with backoff (3.6) and restart recovery (3.13) are not here: a failed transfer moves the entry
 ///   to needs-attention with fix [DownloadManager.retryFix].
 ///
@@ -56,6 +63,7 @@ import '../../library/drift_library_repository.dart'
 import '../../playback/clock.dart';
 import '../plugins/contracts/download_descriptor.dart';
 import '../plugins/domain_allowlist.dart';
+import 'download_cleanup.dart';
 import 'download_file_remover.dart';
 import 'download_limits.dart';
 import 'download_models.dart';
@@ -303,7 +311,9 @@ final class DownloadManager {
     DescriptorLookup? descriptorLookup,
     IdGenerator? idGenerator,
     this._confirmCancel,
-    DownloadFileRemover fileRemover = const IoDownloadFileRemover(),
+    DownloadFileRemover? fileRemover,
+    DownloadCleanup? cleanup,
+    this._onEntryRemoved,
     NetworkConnectivity? connectivity,
     DownloadNetworkSettings? networkSettings,
     DownloadFreeSpaceProbe? freeSpace,
@@ -315,7 +325,8 @@ final class DownloadManager {
        _freeSpace = freeSpace,
        _network = networkPolicy,
        _storage = storagePolicy,
-       _files = fileRemover,
+       _cleanup = cleanup,
+       _files = fileRemover ?? cleanup ?? const IoDownloadFileRemover(),
        _lookup = descriptorLookup,
        _newId = idGenerator ?? generateUuidV4 {
     _events = engine.events.listen(
@@ -355,6 +366,15 @@ final class DownloadManager {
   final IdGenerator _newId;
   final CancelConfirmation? _confirmCancel;
   final DownloadFileRemover _files;
+  final DownloadCleanup? _cleanup;
+
+  /// Called (best effort) after a cancel removed an entry, so whoever holds
+  /// the entry's content keys (the plugin gateway) can delete them.
+  final Future<void> Function(String entryId)? _onEntryRemoved;
+
+  /// Entries paused by a full disk, with the free bytes seen at that moment:
+  /// released only when more is free than then.
+  final Map<String, int> _diskFull = {};
   final Set<String> _asking = {};
   late final StreamSubscription<TransferEvent> _events;
   final NetworkConnectivity? _connectivity;
@@ -547,7 +567,22 @@ final class DownloadManager {
           remaining += f.sizeBytes - f.bytesDone;
         }
       }
-      return _storage.check(remaining < 0 ? 0 : remaining, free);
+      final decision = _storage.check(remaining < 0 ? 0 : remaining, free);
+      final full = _diskFull[entry.id];
+      if (full != null) {
+        if (free > full) {
+          _diskFull.remove(entry.id);
+        } else if (decision.allowed) {
+          return PolicyDecision.wait(
+            WaitingReason.storage,
+            neededBytes: StoragePolicy.requiredFor(
+              remaining < 0 ? 0 : remaining,
+            ),
+            freeBytes: free,
+          );
+        }
+      }
+      return decision;
     }
     return const PolicyDecision.allow();
   }
@@ -560,7 +595,16 @@ final class DownloadManager {
   /// Moves [entry] to `waiting` with [reason]. A transfer in flight is
   /// stopped at a safe point: the file goes back to its interrupted state
   /// with the bytes written so far, the part file is kept.
-  Future<void> _hold(DownloadEntry entry, WaitingReason reason) async {
+  ///
+  /// [engineStopped]: the transfer already ended (it failed), so the engine
+  /// is not asked to pause it. [uncountAttempt] gives back the attempt the
+  /// file's start counted (a storage pause is not a retry).
+  Future<void> _hold(
+    DownloadEntry entry,
+    WaitingReason reason, {
+    bool engineStopped = false,
+    bool uncountAttempt = false,
+  }) async {
     if (entry.state == DownloadEntryState.waiting &&
         entry.stateReason == reason.code) {
       return;
@@ -577,6 +621,9 @@ final class DownloadManager {
           work.ordinal,
           state: interrupted.state,
           bytesDone: work.bytesDone,
+          attempts: uncountAttempt && file.attempts > 0
+              ? file.attempts - 1
+              : null,
           etag: Patch.set(work.etag),
           lastModified: Patch.set(work.lastModified),
         ),
@@ -584,7 +631,9 @@ final class DownloadManager {
     }
     await _store.update(entry.id, entry: _entryPatch(moved), files: files);
     _forget(entry.id);
-    if (work is _Transfer) await _engine.pause(work.transferId);
+    if (work is _Transfer && !engineStopped) {
+      await _engine.pause(work.transferId);
+    }
   }
 
   void _policyChanged() {
@@ -657,6 +706,16 @@ final class DownloadManager {
   Future<void> _advance(DownloadEntry entry, {EntryMoved? start}) async {
     final entryPatch = start == null ? null : _entryPatch(start);
     final files = await _store.files(entry.id);
+    if (start == null && _freeSpace != null) {
+      // Re-check before each further file: finished files stay, the entry
+      // waits for space.
+      final decision = await _decide(entry, await _freeBytes());
+      final reason = decision.reason;
+      if (reason == WaitingReason.storage) {
+        await _hold(entry, reason!);
+        return;
+      }
+    }
     DownloadFileEntry? next;
     for (final f in files) {
       if (f.state != DownloadFileState.complete) {
@@ -838,8 +897,42 @@ final class DownloadManager {
         );
         await _fill();
       case TransferFailed():
-        await _failTransfer(transfer, transferFailureCode(event.kind));
+        if (event.kind == TransferFailureKind.storageFull &&
+            _freeSpace != null) {
+          await _pauseForStorage(transfer);
+        } else {
+          await _failTransfer(transfer, transferFailureCode(event.kind));
+        }
         await _fill();
+    }
+  }
+
+  /// The disk filled during [transfer]: the entry waits as `low-storage`
+  /// with its part file kept and no attempt counted, and so does every other
+  /// active entry that no longer fits.
+  Future<void> _pauseForStorage(_Transfer transfer) async {
+    final record = await _store.find(transfer.entryId);
+    if (record == null) {
+      _forget(transfer.entryId);
+      return;
+    }
+    final free = await _freeBytes() ?? 0;
+    _diskFull[transfer.entryId] = free;
+    await _hold(
+      record.entry,
+      WaitingReason.storage,
+      engineStopped: true,
+      uncountAttempt: true,
+    );
+    for (final work in List.of(_work.values)) {
+      if (work is! _Transfer) continue;
+      final other = await _store.find(work.entryId);
+      if (other == null || other.entry.state != DownloadEntryState.active) {
+        continue;
+      }
+      final decision = await _decide(other.entry, free);
+      final reason = decision.reason;
+      if (reason != null) await _hold(other.entry, reason);
     }
   }
 
@@ -1095,6 +1188,7 @@ final class DownloadManager {
     if (record == null) return const ControlNotFound();
     final moved = entryTransition(record.entry.state, event);
     if (moved is! EntryMoved) return _refused(record.entry.state, moved);
+    _diskFull.remove(entryId);
     final patches = <DownloadFilePatch>[];
     final restarted = <int>[];
     if (retryFiles) {
@@ -1158,13 +1252,21 @@ final class DownloadManager {
         final work = _work[entryId];
         await _store.delete(entryId);
         _endOverride(entryId);
+        _diskFull.remove(entryId);
         _forget(entryId);
         _descriptors.remove(entryId);
         if (work is _Transfer) await _engine.cancel(work.transferId);
         try {
           await _files.deleteDirectory(_paths.entryDirectory(entryId));
         } on Object {
-          // Rows are gone; an orphan directory is all that can remain.
+          // Rows are gone; an orphan directory is all that can remain, and
+          // the next launch's sweep removes it.
+        }
+        try {
+          await _onEntryRemoved?.call(entryId);
+        } on Object {
+          // Best effort: the holder of the keys also drops them on its own
+          // schedule.
         }
         await _fill();
         return const ControlDone();
@@ -1172,6 +1274,51 @@ final class DownloadManager {
     } finally {
       _asking.remove(entryId);
     }
+  }
+
+  /// Removes, under the downloads directory only, what no entry refers to
+  /// (see [DownloadCleanup.sweep]). Call once at launch; it runs in the lane,
+  /// so it never overlaps a transfer or finishing step of the same entry. A
+  /// failed removal is found and retried by the next launch. Empty without a
+  /// [DownloadCleanup].
+  Future<DownloadSweepReport> sweepOrphans() => _serial(() async {
+    final cleanup = _cleanup;
+    if (cleanup == null) return const DownloadSweepReport();
+    final entries = <SweepEntry>[];
+    for (final e in await _store.queue()) {
+      entries.add(
+        SweepEntry(
+          id: e.id,
+          fileCount: (await _store.files(e.id)).length,
+          isActive: e.state == DownloadEntryState.active,
+        ),
+      );
+    }
+    return cleanup.sweep(entries, isBusy: _work.containsKey);
+  });
+
+  /// What an entry waiting as `low-storage` needs and has (the text for the
+  /// user and the "Manage storage" action), or null when it is not waiting
+  /// for storage or the free space is unknown.
+  Future<StorageShortfall?> storageShortfall(String entryId) async {
+    final record = await _store.find(entryId);
+    if (record == null ||
+        record.entry.state != DownloadEntryState.waiting ||
+        record.entry.stateReason != WaitingReason.storage.code) {
+      return null;
+    }
+    final free = await _freeBytes();
+    if (free == null) return null;
+    var remaining = 0;
+    for (final f in record.files) {
+      if (f.state != DownloadFileState.complete) {
+        remaining += f.sizeBytes - f.bytesDone;
+      }
+    }
+    return StorageShortfall(
+      neededBytes: StoragePolicy.requiredFor(remaining < 0 ? 0 : remaining),
+      freeBytes: free,
+    );
   }
 
   static ControlRefused _refused(DownloadEntryState state, EntryTransition t) =>

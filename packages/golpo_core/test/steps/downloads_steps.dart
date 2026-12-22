@@ -18,6 +18,8 @@ import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
 import '../support/fake_range_server.dart';
+import '../support/import_test_file_systems.dart';
+import '../support/linking_file_system.dart';
 import '../support/range_engine_rig.dart';
 import '../support/secure_transfer_fakes.dart';
 import 'library_storage_steps.dart' show deviceOfflineKey;
@@ -74,6 +76,58 @@ Future<void> _titleAtBytes(
 DownloadManagerRig _rig(ScenarioContext ctx) =>
     ctx[downloadsRigKey] as DownloadManagerRig? ??
     (throw StateError('No download manager in this scenario'));
+
+const _gigabyte = 1000000000;
+const _worldKey = 'downloads.storage-world';
+const _libraryFiles = ['/library/books/book.m4b', '/library/covers/c.jpg'];
+
+/// What the storage and cleanup scenarios remember: the free space and the
+/// in-memory file system (with the library files next to the downloads).
+final class _StorageWorld {
+  int? freeBytes;
+  MemoryImportFileSystem? memory;
+  LinkingFileSystem? fs;
+  String? entryId;
+}
+
+_StorageWorld _world(ScenarioContext ctx) =>
+    ctx[_worldKey] as _StorageWorld? ?? (throw StateError('No file system'));
+
+/// Replaces the scenario's (still empty) manager with one that has a
+/// free-space probe and/or the in-memory file system.
+Future<DownloadManagerRig> _storageRig(
+  ScenarioContext ctx, {
+  int? freeBytes,
+  bool files = false,
+}) async {
+  final world = ctx[_worldKey] as _StorageWorld? ?? _StorageWorld();
+  ctx[_worldKey] = world;
+  if (freeBytes != null) world.freeBytes = freeBytes;
+  if (files && world.memory == null) {
+    world.memory = MemoryImportFileSystem();
+    for (final f in _libraryFiles) {
+      world.memory!.addFile(f, [1, 2, 3]);
+    }
+    world.fs = LinkingFileSystem(world.memory!);
+  }
+  final old = _rig(ctx);
+  expect(old.outcomes, isEmpty, reason: 'configure the manager first');
+  await old.close();
+  final rig = DownloadManagerRig(
+    freeBytes: world.freeBytes,
+    fileSystem: world.fs,
+  );
+  ctx[downloadsRigKey] = rig;
+  addTearDown(rig.close);
+  return rig;
+}
+
+/// The scenario's manager, with a (large) free-space probe when it has none.
+Future<DownloadManagerRig> _withProbe(ScenarioContext ctx) async {
+  final rig = _rig(ctx);
+  if (rig.freeSpace != null) return rig;
+  return _storageRig(ctx, freeBytes: 100 * _gigabyte);
+}
 
 /// Whether the scenario runs a download manager (the shared "nothing is
 /// stored" step dispatches on it).
@@ -667,10 +721,16 @@ void registerDownloadsSteps(StepRegistry registry) {
         'redirect': 'https://undeclared.example.com/book.bin',
       });
     })
-    ..define(
-      'a file is transferring',
-      (ctx, args) => _pending('a file is transferring'),
-    )
+    ..define('a file is transferring', (ctx, args) async {
+      final rig = await _withProbe(ctx);
+      await rig.enqueue(
+        'Dracula',
+        descriptor: DownloadManagerRig.descriptor(sizeBytes: 1000),
+      );
+      rig.engine.progress(rig.transferOf('Dracula', 0), 400);
+      await rig.settle();
+      expect(rig.transferringTitles, ['Dracula']);
+    })
     ..define('a file whose hash differs twice in a row', (ctx, args) async {
       await _verifyRig(ctx, files: 1);
     })
@@ -678,20 +738,31 @@ void registerDownloadsSteps(StepRegistry registry) {
       // Two files, so that "the next file starts" has a next file.
       await _verifyRig(ctx, files: 2);
     })
-    ..define(
-      'a half-finished book with part files, temporary files and keys',
-      (ctx, args) => _pending(
-        'a half-finished book with part files, temporary files and keys',
-      ),
-    )
-    ..define(
-      'a part file cannot be deleted',
-      (ctx, args) => _pending('a part file cannot be deleted'),
-    )
-    ..define(
-      'a part file has no entry',
-      (ctx, args) => _pending('a part file has no entry'),
-    )
+    ..define('a half-finished book with part files, temporary files and keys', (
+      ctx,
+      args,
+    ) async {
+      final rig = await _storageRig(ctx, files: true);
+      await rig.enqueue('Dracula', files: 2);
+      final id = rig.idOf('Dracula');
+      _world(ctx).entryId = id;
+      _world(ctx).memory!
+        ..addFile('/downloads/$id/staged/0', [1])
+        ..addFile('/downloads/$id/1.part', [1])
+        ..addFile('/downloads/$id/1.decrypting.tmp', [1]);
+    })
+    ..define('a part file cannot be deleted', (ctx, args) async {
+      final rig = await _storageRig(ctx, files: true);
+      await rig.enqueue('Dracula');
+      final id = rig.idOf('Dracula');
+      final world = _world(ctx)..entryId = id;
+      world.memory!.addFile('/downloads/$id/0.part', [1]);
+      world.fs!.failing.add('/downloads/$id');
+    })
+    ..define('a part file has no entry', (ctx, args) async {
+      await _storageRig(ctx, files: true);
+      _world(ctx).memory!.addFile('/downloads/gone-entry/0.part', [1]);
+    })
     ..define(
       'a part file of {int} MB exists',
       (ctx, args) => _seedPart(ctx, args[0]! as int),
@@ -753,14 +824,22 @@ void registerDownloadsSteps(StepRegistry registry) {
       await rig.enqueue('Book', files: args[0]! as int);
       expect(await rig.titlesIn(DownloadEntryState.active), ['Book']);
     })
-    ..define(
-      'a write fails because the disk is full',
-      (ctx, args) => _pending('a write fails because the disk is full'),
-    )
-    ..define(
-      'a {int} GB book is enqueued',
-      (ctx, args) => _pending('a {int} GB book is enqueued'),
-    )
+    ..define('a write fails because the disk is full', (ctx, args) async {
+      final rig = _rig(ctx);
+      rig.engine.fail(
+        rig.transferOf('Dracula', 0),
+        TransferFailureKind.storageFull,
+      );
+      await rig.settle();
+    })
+    ..define('a {int} GB book is enqueued', (ctx, args) async {
+      await _rig(ctx).enqueue(
+        'Dracula',
+        descriptor: DownloadManagerRig.descriptor(
+          sizeBytes: (args[0]! as int) * _gigabyte,
+        ),
+      );
+    })
     ..define(
       'active entries resume when allowed',
       (ctx, args) => _pending('active entries resume when allowed'),
@@ -805,10 +884,23 @@ void registerDownloadsSteps(StepRegistry registry) {
       'an audiobook is enqueued',
       (ctx, args) => _pending('an audiobook is enqueued'),
     )
-    ..define(
-      'an entry paused for storage',
-      (ctx, args) => _pending('an entry paused for storage'),
-    )
+    ..define('an entry paused for storage', (ctx, args) async {
+      final rig = await _withProbe(ctx);
+      await rig.enqueue(
+        'Dracula',
+        descriptor: DownloadManagerRig.descriptor(sizeBytes: 1000),
+      );
+      rig.engine.progress(rig.transferOf('Dracula', 0), 400);
+      rig.freeSpace!.free = 500; // the disk is nearly full when the write fails
+      rig.engine.fail(
+        rig.transferOf('Dracula', 0),
+        TransferFailureKind.storageFull,
+      );
+      await rig.settle();
+      final entry = await rig.entryOf('Dracula');
+      expect(entry.state, DownloadEntryState.waiting);
+      expect(entry.stateReason, WaitingReason.storage.code);
+    })
     ..define('an entry shows {string}', (ctx, args) async {
       final rig = _rig(ctx);
       final text = args[0]! as String;
@@ -839,7 +931,13 @@ void registerDownloadsSteps(StepRegistry registry) {
       ),
     )
     ..define('both are active', (ctx, args) => _pending('both are active'))
-    ..define('cleanup runs', (ctx, args) => _pending('cleanup runs'))
+    ..define('cleanup runs', (ctx, args) async {
+      final rig = _rig(ctx);
+      await rig.manager.pause(_world(ctx).entryId!);
+      await rig.manager.sweepOrphans();
+      await rig.manager.cancel(_world(ctx).entryId!);
+      await rig.settle();
+    })
     ..define('data is deleted only after the user confirms', (ctx, args) async {
       final rig = _rig(ctx);
       final c = _controls(ctx);
@@ -945,16 +1043,28 @@ void registerDownloadsSteps(StepRegistry registry) {
         isTrue,
       );
     })
-    ..define('it is not started', (ctx, args) => _pending('it is not started'))
-    ..define(
-      'it shows {string} with the action {string}',
-      (ctx, args) => _pending('it shows {string} with the action {string}'),
-    )
-    ..define(
-      'its part files, temporary files and keys are deleted',
-      (ctx, args) =>
-          _pending('its part files, temporary files and keys are deleted'),
-    )
+    ..define('it is not started', (ctx, args) async {
+      final rig = _rig(ctx);
+      expect(rig.engine.started, isEmpty);
+      expect((await rig.entryOf('Dracula')).state, DownloadEntryState.waiting);
+    })
+    ..define('it shows {string} with the action {string}', (ctx, args) async {
+      final rig = _rig(ctx);
+      final entry = await rig.entryOf('Dracula');
+      expect(entry.stateReason, WaitingReason.storage.code);
+      final shortfall = await rig.manager.storageShortfall(entry.id);
+      expect(shortfall?.message, args[0]);
+      expect(StorageShortfall.action, args[1]);
+    })
+    ..define('its part files, temporary files and keys are deleted', (
+      ctx,
+      args,
+    ) async {
+      final world = _world(ctx);
+      expect(world.memory!.filesUnder('/downloads'), isEmpty);
+      expect(world.memory!.directoriesUnder('/downloads'), isEmpty);
+      expect(_rig(ctx).removedEntries, [world.entryId]);
+    })
     ..define(
       'its slot is given to the next waiting title',
       (ctx, args) => _expectNextStarted(ctx),
@@ -975,11 +1085,17 @@ void registerDownloadsSteps(StepRegistry registry) {
       'no decryption step runs',
       (ctx, args) => _pending('no decryption step runs'),
     )
-    ..define(
-      'no file under the library storage root is removed',
-      (ctx, args) =>
-          _pending('no file under the library storage root is removed'),
-    )
+    ..define('no file under the library storage root is removed', (ctx, args) {
+      final world = _world(ctx);
+      expect(world.memory!.filesUnder('/library'), _libraryFiles);
+      expect(
+        world.fs!.deleted.where(
+          (p) => world.fs!.realPath(p).startsWith('/library'),
+        ),
+        isEmpty,
+      );
+      expect(world.memory!.filesUnder('/downloads'), isEmpty);
+    })
     ..define('no plugin call is made', (ctx, args) {
       final rig = _rig(ctx);
       expect(rig.engine.started, isEmpty);
@@ -1076,7 +1192,9 @@ void registerDownloadsSteps(StepRegistry registry) {
         'the app restarts between the last file finishing and hand-off confirmation',
       ),
     )
-    ..define('the app starts', (ctx, args) => _pending('the app starts'))
+    ..define('the app starts', (ctx, args) async {
+      await _rig(ctx).manager.sweepOrphans();
+    })
     ..define(
       'the audiobook is played from its first file',
       (ctx, args) => _pending('the audiobook is played from its first file'),
@@ -1112,10 +1230,9 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the descriptor is refreshed',
       (ctx, args) => _pending('the descriptor is refreshed'),
     )
-    ..define(
-      'the device has {int} GB free',
-      (ctx, args) => _pending('the device has {int} GB free'),
-    )
+    ..define('the device has {int} GB free', (ctx, args) async {
+      await _storageRig(ctx, freeBytes: (args[0]! as int) * _gigabyte);
+    })
     ..define(
       'the device is locked',
       (ctx, args) => _pending('the device is locked'),
@@ -1193,10 +1310,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the entry does not retry on its own',
       (ctx, args) => _pending('the entry does not retry on its own'),
     )
-    ..define(
-      'the entry is removed',
-      (ctx, args) => _pending('the entry is removed'),
-    )
+    ..define('the entry is removed', (ctx, args) async {
+      final rig = _rig(ctx);
+      expect(
+        await rig.manager.cancel(_world(ctx).entryId!),
+        isA<ControlDone>(),
+      );
+      await rig.settle();
+    })
     ..define('the entry is retried', (ctx, args) async {
       final rig = _rig(ctx);
       final c = _controls(ctx);
@@ -1204,10 +1325,9 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(await rig.manager.retry(rig.idOf(c.title)), isA<ControlDone>());
       await rig.settle();
     })
-    ..define(
-      'the entry is still removed',
-      (ctx, args) => _pending('the entry is still removed'),
-    )
+    ..define('the entry is still removed', (ctx, args) async {
+      expect(await _rig(ctx).store.find(_world(ctx).entryId!), isNull);
+    })
     ..define(
       'the entry moves to Finished',
       (ctx, args) => _pending('the entry moves to Finished'),
@@ -1217,14 +1337,20 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the entry moves to {string} with the action {string}'),
     )
-    ..define(
-      'the entry pauses with the storage message',
-      (ctx, args) => _pending('the entry pauses with the storage message'),
-    )
-    ..define(
-      'the entry resumes automatically',
-      (ctx, args) => _pending('the entry resumes automatically'),
-    )
+    ..define('the entry pauses with the storage message', (ctx, args) async {
+      final rig = _rig(ctx);
+      final entry = await rig.entryOf('Dracula');
+      expect(entry.state, DownloadEntryState.waiting);
+      expect(entry.stateReason, WaitingReason.storage.code);
+      final shortfall = await rig.manager.storageShortfall(entry.id);
+      expect(shortfall?.message, startsWith('Needs '));
+    })
+    ..define('the entry resumes automatically', (ctx, args) async {
+      final rig = _rig(ctx);
+      expect((await rig.entryOf('Dracula')).state, DownloadEntryState.active);
+      expect(rig.engine.running, contains(rig.transferOf('Dracula', 0)));
+      expect(rig.engine.started.last.offset, 400);
+    })
     ..define(
       'the entry shows {string}',
       (ctx, args) => _expectEntryShows(ctx, args[0]! as String),
@@ -1460,10 +1586,18 @@ void registerDownloadsSteps(StepRegistry registry) {
         'the library receives plain audio that matches the fixture plaintext',
       ),
     )
-    ..define(
-      'the library storage root holds files',
-      (ctx, args) => _pending('the library storage root holds files'),
-    )
+    ..define('the library storage root holds files', (ctx, args) async {
+      final rig = await _storageRig(ctx, files: true);
+      final world = _world(ctx);
+      await rig.enqueue('Dracula', files: 2);
+      final id = rig.idOf('Dracula');
+      world.entryId = id;
+      world.memory!
+        ..addFile('/downloads/$id/1.decrypting.tmp', [1])
+        ..addFile('/downloads/gone-entry/0.part', [1]);
+      world.fs!.links['/downloads/evil'] = '/library/books';
+      expect(world.memory!.filesUnder('/library'), _libraryFiles);
+    })
     ..define(
       'the lock screen shows the title, a progress bar, percent and {string}',
       (ctx, args) => _pending(
@@ -1523,15 +1657,18 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the output is deleted',
       (ctx, args) => _pending('the output is deleted'),
     )
-    ..define(
-      'the part file is deleted',
-      (ctx, args) => _pending('the part file is deleted'),
-    )
+    ..define('the part file is deleted', (ctx, args) {
+      expect(_world(ctx).memory!.filesUnder('/downloads'), isEmpty);
+    })
     ..define('the part file is discarded', (ctx, args) => _expectTruncated(ctx))
-    ..define(
-      'the part file is retried at next launch',
-      (ctx, args) => _pending('the part file is retried at next launch'),
-    )
+    ..define('the part file is retried at next launch', (ctx, args) async {
+      final world = _world(ctx);
+      expect(world.memory!.filesUnder('/downloads'), isNotEmpty);
+      world.fs!.failing.clear();
+      final report = await _rig(ctx).manager.sweepOrphans();
+      expect(report.failed, isEmpty);
+      expect(world.memory!.filesUnder('/downloads'), isEmpty);
+    })
     ..define('the part file is truncated', (ctx, args) => _expectTruncated(ctx))
     ..define('the partial data is kept', (ctx, args) async {
       final rig = _rig(ctx);
@@ -1701,18 +1838,23 @@ void registerDownloadsSteps(StepRegistry registry) {
         await _transferThroughManager(s);
       }
     })
-    ..define(
-      'the user cancels it',
-      (ctx, args) => _pending('the user cancels it'),
-    )
+    ..define('the user cancels it', (ctx, args) async {
+      final rig = _rig(ctx);
+      expect(
+        await rig.manager.cancel(_world(ctx).entryId!),
+        isA<ControlDone>(),
+      );
+      await rig.settle();
+    })
     ..define(
       'the user cancels the download while listening',
       (ctx, args) => _pending('the user cancels the download while listening'),
     )
-    ..define(
-      'the user frees space and returns to the app',
-      (ctx, args) => _pending('the user frees space and returns to the app'),
-    )
+    ..define('the user frees space and returns to the app', (ctx, args) async {
+      final rig = _rig(ctx);
+      rig.freeSpace!.free = 100 * _gigabyte;
+      await rig.settle();
+    })
     ..define('the user is told {string}', (ctx, args) {
       final last = _rig(ctx).outcomes.last;
       expect(last, isA<EnqueueMerged>());
