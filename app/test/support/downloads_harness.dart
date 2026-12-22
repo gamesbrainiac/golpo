@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_policy.dart';
 import 'package:golpo/features/downloads/downloads_providers.dart';
@@ -57,8 +58,58 @@ class FakeDownloadsController implements DownloadsController {
   @override
   Future<void> retry(String entryId) => _record('retry:$entryId');
 
+  /// The entry id of the last [cancel].
+  String? cancelledId;
+
   @override
-  Future<void> cancel(String entryId) => _record('cancel:$entryId');
+  Future<void> cancel(String entryId) async {
+    cancelledId = entryId;
+    await _record('cancel:$entryId');
+    set([
+      for (final i in _items)
+        if (i.id != entryId) i,
+    ]);
+  }
+
+  @override
+  Future<int> resumeAfterSignIn(String pluginId) async {
+    await _record('resume-after-sign-in:$pluginId');
+    var n = 0;
+    set([
+      for (final i in _items)
+        if (i.entry.pluginId == pluginId &&
+            i.entry.state == DownloadEntryState.needsAttention &&
+            i.entry.attentionFix == DownloadManager.signInFix)
+          () {
+            n++;
+            return DownloadItem(
+              entry: _withState(i.entry, DownloadEntryState.active),
+              bytesDone: i.bytesDone,
+              totalBytes: i.totalBytes,
+              sampledAt: i.sampledAt,
+              sourceName: i.sourceName,
+            );
+          }()
+        else
+          i,
+    ]);
+    return n;
+  }
+
+  static DownloadEntry _withState(DownloadEntry e, DownloadEntryState state) =>
+      DownloadEntry(
+        id: e.id,
+        kind: e.kind,
+        bookId: e.bookId,
+        pluginId: e.pluginId,
+        itemId: e.itemId,
+        title: e.title,
+        state: state,
+        queueOrder: e.queueOrder,
+        cellularOnce: false,
+        enqueuedAt: e.enqueuedAt,
+        updatedAt: e.updatedAt,
+      );
 
   @override
   Future<void> downloadNowOnCellular(String entryId) =>
@@ -82,6 +133,24 @@ class DownloadsScenario {
   final controller = FakeDownloadsController();
   final clock = FakeClock();
   int _n = 0;
+
+  /// What the scripted plugin sign-in answers (true: signed in).
+  bool signInResult = true;
+
+  /// When set, the scripted sign-in waits for it (a double tap).
+  Completer<bool>? signInGate;
+
+  /// The plugin ids sign-in was started for.
+  final signIns = <String>[];
+
+  /// How many times "Manage storage" went to the storage fallback.
+  int manageStorageOpened = 0;
+
+  Future<bool> signIn(String pluginId) async {
+    signIns.add(pluginId);
+    final gate = signInGate;
+    return gate == null ? signInResult : gate.future;
+  }
 
   /// The title the scenario is about.
   String? titleOnScreen;
@@ -115,6 +184,10 @@ class DownloadsScenario {
     DownloadKind kind = DownloadKind.audiobook,
     String? source = 'LibriVox',
     int? bytesDone,
+    String? fix,
+    String? message,
+    StorageShortfall? shortfall,
+    String pluginId = 'librivox',
   }) {
     final n = _n++;
     final total = totalMb * 1000000;
@@ -123,11 +196,12 @@ class DownloadsScenario {
         id: 'e$n',
         kind: kind,
         bookId: 'b$n',
-        pluginId: 'librivox',
+        pluginId: pluginId,
         itemId: 'i$n',
         title: title,
         state: state,
         stateReason: reason,
+        attentionFix: fix,
         queueOrder: n,
         cellularOnce: false,
         enqueuedAt: DateTime.utc(2026),
@@ -141,6 +215,8 @@ class DownloadsScenario {
       sampledAt: clock.now(),
       sourceName: source,
       errorCode: errorCode,
+      pluginMessage: message,
+      shortfall: shortfall,
     );
   }
 
@@ -176,6 +252,8 @@ class DownloadsScenario {
     sampledAt: clock.now(),
     sourceName: base.sourceName,
     errorCode: base.errorCode,
+    pluginMessage: base.pluginMessage,
+    shortfall: base.shortfall,
   );
 
   /// Streams [base] for [seconds] one second at a time at [bytesPerSecond],
@@ -223,6 +301,10 @@ Future<void> openDownloadsTab(WidgetTester tester) async {
     overrides: [
       downloadsControllerProvider.overrideWithValue(s.controller),
       downloadsClockProvider.overrideWithValue(s.clock),
+      downloadsSignInProvider.overrideWithValue(s.signIn),
+      downloadsManageStorageProvider.overrideWithValue(
+        (_) => s.manageStorageOpened++,
+      ),
     ],
   );
   for (final step in [...s.afterOpen]) {
