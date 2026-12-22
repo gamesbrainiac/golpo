@@ -32,8 +32,14 @@
 ///   exactly one persisted state; a refused one changes nothing. Cancel asks
 ///   the [CancelConfirmation] hook OUTSIDE the lane (a user may take minutes)
 ///   and re-checks the entry afterwards.
-/// * Retry with backoff (3.6), network and storage holds (3.11, 3.12) and
-///   restart recovery (3.13) are not here: a failed transfer moves the entry
+/// * Policy (3.11): [NetworkPolicy] (connectivity, the Wi-Fi settings and the
+///   one-off cellular override) and [StoragePolicy] (start check only; the
+///   per-file re-check and disk-full pause are 3.12) put an entry in
+///   `waiting` with a [WaitingReason] code. Waiting entries keep their queue
+///   order and take no slot. A change of connectivity, settings or free
+///   space re-runs the scheduler through the lane (no polling); a transfer
+///   the policy turns away is stopped, keeping its part file.
+/// * Retry with backoff (3.6) and restart recovery (3.13) are not here: a failed transfer moves the entry
 ///   to needs-attention with fix [DownloadManager.retryFix].
 ///
 /// Progress is throttled: a file's `bytes_done` is written at most once per
@@ -53,6 +59,7 @@ import '../plugins/domain_allowlist.dart';
 import 'download_file_remover.dart';
 import 'download_limits.dart';
 import 'download_models.dart';
+import 'download_policy.dart';
 import 'download_state_machine.dart';
 import 'download_store.dart';
 import 'handoff_registry.dart';
@@ -278,13 +285,32 @@ final class DownloadManager {
     IdGenerator? idGenerator,
     this._confirmCancel,
     DownloadFileRemover fileRemover = const IoDownloadFileRemover(),
+    NetworkConnectivity? connectivity,
+    DownloadNetworkSettings? networkSettings,
+    DownloadFreeSpaceProbe? freeSpace,
+    NetworkPolicy networkPolicy = const NetworkPolicy(),
+    StoragePolicy storagePolicy = const StoragePolicy(),
   }) : _engine = engine,
+       _connectivity = connectivity,
+       _netSettings = networkSettings,
+       _freeSpace = freeSpace,
+       _network = networkPolicy,
+       _storage = storagePolicy,
        _files = fileRemover,
        _lookup = descriptorLookup,
        _newId = idGenerator ?? generateUuidV4 {
     _events = engine.events.listen(
       (event) => unawaited(_serial(() => _onEvent(event))),
     );
+    // Without a source the matching policy is permissive.
+    final watched = <Stream<Object?>>[
+      ?connectivity?.kindChanges,
+      ?networkSettings?.changes,
+      ?freeSpace?.changes,
+    ];
+    for (final stream in watched) {
+      _policyEvents.add(stream.listen((_) => _policyChanged()));
+    }
   }
 
   /// The fix offered with every needs-attention state set here.
@@ -312,6 +338,17 @@ final class DownloadManager {
   final DownloadFileRemover _files;
   final Set<String> _asking = {};
   late final StreamSubscription<TransferEvent> _events;
+  final NetworkConnectivity? _connectivity;
+  final DownloadNetworkSettings? _netSettings;
+  final DownloadFreeSpaceProbe? _freeSpace;
+  final NetworkPolicy _network;
+  final StoragePolicy _storage;
+  final List<StreamSubscription<Object?>> _policyEvents = [];
+
+  /// Entries with a one-off cellular override. In memory on purpose: the
+  /// override ends when the app restarts (the `cellular_once` column only
+  /// mirrors it for the UI; a restart does not read it back).
+  final Set<String> _cellularOnce = {};
 
   /// Descriptors of this run, by entry id. Never persisted (D10, D12).
   final Map<String, DownloadDescriptor> _descriptors = {};
@@ -391,6 +428,9 @@ final class DownloadManager {
     if (_closed) return;
     _closed = true;
     await _events.cancel();
+    for (final s in _policyEvents) {
+      await s.cancel();
+    }
     while (true) {
       final tail = _tail;
       await tail;
@@ -415,8 +455,12 @@ final class DownloadManager {
 
   // ------------------------------------------------------------ scheduler
 
-  /// Starts queued entries, oldest first, while slots are free.
+  /// Applies the policies to every queued or waiting entry (holds the ones
+  /// that must wait, releases the ones that may go), then starts queued
+  /// entries, oldest first, while slots are free. Waiting entries take no
+  /// slot and keep their queue order.
   Future<void> _fill() async {
+    await _applyPolicies();
     while (true) {
       final active = await _store.queue(states: {DownloadEntryState.active});
       if (active.length >= DownloadLimits.maxActiveEntries) return;
@@ -427,6 +471,154 @@ final class DownloadManager {
       await _start(queued.first);
     }
   }
+
+  Future<void> _applyPolicies() async {
+    if (_connectivity == null && _netSettings == null && _freeSpace == null) {
+      return;
+    }
+    final candidates = await _store.queue(
+      states: {DownloadEntryState.queued, DownloadEntryState.waiting},
+    );
+    if (candidates.isEmpty) return;
+    final free = await _freeBytes();
+    for (final entry in candidates) {
+      final decision = await _decide(entry, free);
+      final reason = decision.reason;
+      if (reason != null) {
+        await _hold(entry, reason);
+      } else if (entry.state == DownloadEntryState.waiting) {
+        final moved = _entryMove(entry.state, EntryEvent.release);
+        await _store.update(entry.id, entry: _entryPatch(moved));
+      }
+    }
+  }
+
+  /// Free bytes, or null when there is no probe or it failed (storage then
+  /// does not block).
+  Future<int?> _freeBytes() async {
+    final probe = _freeSpace;
+    if (probe == null) return null;
+    try {
+      return await probe.freeBytes();
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<PolicyDecision> _decide(DownloadEntry entry, int? free) async {
+    final connectivity = _connectivity;
+    final settings = _netSettings;
+    if (connectivity != null) {
+      final net = _network.decide(
+        entry,
+        connectivity.kind,
+        settings ?? _defaultSettings,
+        oneOffCellular: _cellularOnce.contains(entry.id),
+      );
+      if (!net.allowed) return net;
+    }
+    if (free != null) {
+      final files = await _store.files(entry.id);
+      var remaining = 0;
+      for (final f in files) {
+        if (f.state != DownloadFileState.complete) {
+          remaining += f.sizeBytes - f.bytesDone;
+        }
+      }
+      return _storage.check(remaining < 0 ? 0 : remaining, free);
+    }
+    return const PolicyDecision.allow();
+  }
+
+  /// Used only when a connectivity source is given without settings:
+  /// the spec default (Wi-Fi only on).
+  static final DownloadNetworkSettings _defaultSettings =
+      DownloadNetworkSettings.defaults();
+
+  /// Moves [entry] to `waiting` with [reason]. A transfer in flight is
+  /// stopped at a safe point: the file goes back to its interrupted state
+  /// with the bytes written so far, the part file is kept.
+  Future<void> _hold(DownloadEntry entry, WaitingReason reason) async {
+    if (entry.state == DownloadEntryState.waiting &&
+        entry.stateReason == reason.code) {
+      return;
+    }
+    final moved = _entryMove(entry.state, EntryEvent.hold, reason: reason.code);
+    final work = _work[entry.id];
+    final files = <DownloadFilePatch>[];
+    if (work is _Transfer) {
+      final stored = await _store.files(entry.id);
+      final file = stored.firstWhere((f) => f.ordinal == work.ordinal);
+      final interrupted = _fileMove(file.state, FileEvent.interrupt);
+      files.add(
+        DownloadFilePatch(
+          work.ordinal,
+          state: interrupted.state,
+          bytesDone: work.bytesDone,
+          etag: Patch.set(work.etag),
+          lastModified: Patch.set(work.lastModified),
+        ),
+      );
+    }
+    await _store.update(entry.id, entry: _entryPatch(moved), files: files);
+    _forget(entry.id);
+    if (work is _Transfer) await _engine.pause(work.transferId);
+  }
+
+  void _policyChanged() {
+    if (_closed) return;
+    unawaited(_serial(_reschedule));
+  }
+
+  /// Re-evaluates after a policy input changed: stops active transfers the
+  /// network policy now refuses, then lets [_fill] hold, release and start.
+  Future<void> _reschedule() async {
+    if (_closed) return;
+    final connectivity = _connectivity;
+    if (connectivity != null) {
+      for (final work in List.of(_work.values)) {
+        if (work is! _Transfer) continue;
+        final record = await _store.find(work.entryId);
+        if (record == null || record.entry.state != DownloadEntryState.active) {
+          continue;
+        }
+        final net = _network.decide(
+          record.entry,
+          connectivity.kind,
+          _netSettings ?? _defaultSettings,
+          oneOffCellular: _cellularOnce.contains(work.entryId),
+        );
+        final reason = net.reason;
+        if (reason != null) await _hold(record.entry, reason);
+      }
+    }
+    await _fill();
+  }
+
+  /// "Download now on cellular": lets a waiting entry (waiting for Wi-Fi)
+  /// use cellular until it completes, fails or is cancelled, or the app
+  /// restarts. Saved settings are never touched. Offline entries and entries
+  /// in other states are refused.
+  Future<ControlOutcome> downloadNowOnCellular(String entryId) =>
+      _serial(() async {
+        final record = await _store.find(entryId);
+        if (record == null) return const ControlNotFound();
+        final entry = record.entry;
+        if (entry.state != DownloadEntryState.waiting ||
+            entry.stateReason != WaitingReason.wifi.code) {
+          return ControlRefused(entry.state, TransitionRejection.notAllowed);
+        }
+        _cellularOnce.add(entryId);
+        await _store.update(
+          entryId,
+          entry: const DownloadEntryPatch(cellularOnce: true),
+        );
+        await _fill();
+        return const ControlDone();
+      });
+
+  /// Ends the one-off override of [entryId]; the patch part for the store.
+  bool _endOverride(String entryId) => _cellularOnce.remove(entryId);
 
   Future<void> _start(DownloadEntry entry) async {
     final descriptor = _descriptors[entry.id] ?? await _lookup?.call(entry);
@@ -798,10 +990,12 @@ final class DownloadManager {
           state: moved.state,
           stateReason: const Patch.set(null),
           attentionFix: const Patch.set(null),
+          cellularOnce: false,
           finishedAt: Patch.set(_clock.now().toUtc()),
         ),
       );
       _descriptors.remove(work.entryId);
+      _endOverride(work.entryId);
     } else {
       await _needAttention(work.entryId, record.entry.state, handoffFailed);
     }
@@ -924,6 +1118,7 @@ final class DownloadManager {
         if (t is! EntryRemoved) return _refused(record.entry.state, t);
         final work = _work[entryId];
         await _store.delete(entryId);
+        _endOverride(entryId);
         _forget(entryId);
         _descriptors.remove(entryId);
         if (work is _Transfer) await _engine.cancel(work.transferId);
@@ -960,7 +1155,19 @@ final class DownloadManager {
       reason: reason,
       fix: retryFix,
     );
-    await _store.update(entryId, entry: _entryPatch(moved), files: files);
+    final patch = _entryPatch(moved);
+    await _store.update(
+      entryId,
+      entry: _endOverride(entryId)
+          ? DownloadEntryPatch(
+              state: patch.state,
+              stateReason: patch.stateReason,
+              attentionFix: patch.attentionFix,
+              cellularOnce: false,
+            )
+          : patch,
+      files: files,
+    );
     _forget(entryId);
   }
 

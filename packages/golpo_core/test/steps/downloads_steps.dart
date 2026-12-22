@@ -19,6 +19,7 @@ import '../support/download_manager_rig.dart';
 import '../support/fake_range_server.dart';
 import '../support/range_engine_rig.dart';
 import '../support/secure_transfer_fakes.dart';
+import 'library_storage_steps.dart' show deviceOfflineKey;
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -31,6 +32,7 @@ const _beforeStartKey = 'downloads.before-start';
 const _expectedNextKey = 'downloads.expected-next';
 const _leftKey = 'downloads.left-slot';
 const _controlsKey = 'downloads.controls';
+const _netPluginKey = 'downloads.net-plugin';
 
 /// What the pause/resume/cancel/retry scenarios remember.
 final class _Controls {
@@ -363,6 +365,14 @@ Future<void> _expectEntryShows(ScenarioContext ctx, String text) async {
   final entries = await manager.store.queue();
   expect(entries, isNotEmpty, reason: 'no entry');
   final entry = entries.last;
+  final waiting = WaitingReason.values
+      .where((r) => r.userMessage == text)
+      .firstOrNull;
+  if (waiting != null) {
+    expect(entry.state, DownloadEntryState.waiting);
+    expect(entry.stateReason, waiting.code);
+    return;
+  }
   final colon = text.indexOf(': ');
   final label = colon < 0 ? text : text.substring(0, colon);
   final detail = colon < 0 ? null : text.substring(colon + 2);
@@ -399,11 +409,23 @@ void registerDownloadsSteps(StepRegistry registry) {
       'Retry calls the import entry point again',
       (ctx, args) => _pending('Retry calls the import entry point again'),
     )
-    ..define('Wi-Fi drops', (ctx, args) => _pending('Wi-Fi drops'))
-    ..define(
-      'a Wi-Fi only download is transferring',
-      (ctx, args) => _pending('a Wi-Fi only download is transferring'),
-    )
+    ..define('Wi-Fi drops', (ctx, args) async {
+      final rig = _rig(ctx);
+      rig.connectivity.kind = NetworkKind.cellular;
+      await rig.settle();
+    })
+    ..define('a Wi-Fi only download is transferring', (ctx, args) async {
+      final rig = _rig(ctx);
+      rig.connectivity.kind = NetworkKind.wifi;
+      await rig.networkSettings.setWifiOnly(true);
+      await rig.enqueue(
+        'Dracula',
+        descriptor: DownloadManagerRig.descriptor(sizeBytes: 1000),
+      );
+      rig.engine.progress(rig.transferOf('Dracula', 0), 400);
+      await rig.settle();
+      expect(rig.transferringTitles, ['Dracula']);
+    })
     ..define(
       'a book was handed off from the plugin {string}',
       (ctx, args) => _pending('a book was handed off from the plugin {string}'),
@@ -507,10 +529,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('a download book source with file {int} of {int} complete'),
     )
-    ..define(
-      'a download is enqueued',
-      (ctx, args) => _pending('a download is enqueued'),
-    )
+    ..define('a download is enqueued', (ctx, args) async {
+      final rig = _rig(ctx);
+      // The shared offline step only records the fact.
+      if (ctx.state[deviceOfflineKey] == true) {
+        rig.connectivity.kind = NetworkKind.offline;
+      }
+      await rig.enqueue('Dracula');
+    })
     ..define(
       'a download is running on the device',
       (ctx, args) => _pending('a download is running on the device'),
@@ -524,11 +550,17 @@ void registerDownloadsSteps(StepRegistry registry) {
       ctx[downloadsRigKey] = rig;
       addTearDown(rig.close);
     })
-    ..define(
-      'a download of that plugin is enqueued on cellular',
-      (ctx, args) =>
-          _pending('a download of that plugin is enqueued on cellular'),
-    )
+    ..define('a download of that plugin is enqueued on cellular', (
+      ctx,
+      args,
+    ) async {
+      final rig = _rig(ctx);
+      rig.connectivity.kind = NetworkKind.cellular;
+      await rig.enqueue(
+        'Dracula',
+        pluginId: ctx.state[_netPluginKey]! as String,
+      );
+    })
     ..define('a download runs', (ctx, args) => _pending('a download runs'))
     ..define('a failed entry whose first {int} files are verified', (
       ctx,
@@ -712,10 +744,17 @@ void registerDownloadsSteps(StepRegistry registry) {
       'an entry paused for storage',
       (ctx, args) => _pending('an entry paused for storage'),
     )
-    ..define(
-      'an entry shows {string}',
-      (ctx, args) => _pending('an entry shows {string}'),
-    )
+    ..define('an entry shows {string}', (ctx, args) async {
+      final rig = _rig(ctx);
+      final text = args[0]! as String;
+      if (text != 'Waiting for Wi-Fi') {
+        _pending('an entry shows {string}');
+      }
+      rig.connectivity.kind = NetworkKind.cellular;
+      await rig.networkSettings.setWifiOnly(true);
+      await rig.enqueue('Dracula');
+      await _expectEntryShows(ctx, text);
+    })
     ..define(
       'an iPhone without a Dynamic Island',
       (ctx, args) => _pending('an iPhone without a Dynamic Island'),
@@ -870,10 +909,11 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('no file under the library storage root is removed'),
     )
-    ..define(
-      'no plugin call is made',
-      (ctx, args) => _pending('no plugin call is made'),
-    )
+    ..define('no plugin call is made', (ctx, args) {
+      final rig = _rig(ctx);
+      expect(rig.engine.started, isEmpty);
+      expect(rig.descriptorLookups, 0);
+    })
     ..define('no second entry is created', (ctx, args) async {
       final rig = _rig(ctx);
       final title = rig.entryIds.keys.lastWhere((t) => !t.startsWith('Filler'));
@@ -882,10 +922,9 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(rig.outcomes.last, isA<EnqueueMerged>());
       expect((rig.outcomes.last as EnqueueMerged).existing.id, rig.idOf(title));
     })
-    ..define(
-      'no transfer starts',
-      (ctx, args) => _pending('no transfer starts'),
-    )
+    ..define('no transfer starts', (ctx, args) {
+      expect(_rig(ctx).engine.started, isEmpty);
+    })
     ..define(
       'none contains key or IV bytes',
       (ctx, args) => _pending('none contains key or IV bytes'),
@@ -942,10 +981,16 @@ void registerDownloadsSteps(StepRegistry registry) {
       'tapping it opens the Downloads tab',
       (ctx, args) => _pending('tapping it opens the Downloads tab'),
     )
-    ..define(
-      'that entry proceeds on cellular once',
-      (ctx, args) => _pending('that entry proceeds on cellular once'),
-    )
+    ..define('that entry proceeds on cellular once', (ctx, args) async {
+      final rig = _rig(ctx);
+      expect(rig.connectivity.kind, NetworkKind.cellular);
+      expect(rig.transferringTitles, ['Dracula']);
+      // "Once": the override ends with the entry.
+      await rig.finishTitle('Dracula');
+      final entry = (await rig.store.queue()).last;
+      expect(entry.state, DownloadEntryState.finished);
+      expect(entry.cellularOnce, isFalse);
+    })
     ..define(
       'the Dynamic Island shows compact progress',
       (ctx, args) => _pending('the Dynamic Island shows compact progress'),
@@ -1004,14 +1049,16 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the device is locked',
       (ctx, args) => _pending('the device is locked'),
     )
-    ..define(
-      'the device is on cellular with Wi-Fi only on',
-      (ctx, args) => _pending('the device is on cellular with Wi-Fi only on'),
-    )
-    ..define(
-      'the device joins Wi-Fi',
-      (ctx, args) => _pending('the device joins Wi-Fi'),
-    )
+    ..define('the device is on cellular with Wi-Fi only on', (ctx, args) async {
+      final rig = _rig(ctx);
+      rig.connectivity.kind = NetworkKind.cellular;
+      await rig.networkSettings.setWifiOnly(true);
+    })
+    ..define('the device joins Wi-Fi', (ctx, args) async {
+      final rig = _rig(ctx);
+      rig.connectivity.kind = NetworkKind.wifi;
+      await rig.settle();
+    })
     ..define(
       'the device reboots with paused and active entries',
       (ctx, args) =>
@@ -1049,10 +1096,11 @@ void registerDownloadsSteps(StepRegistry registry) {
         _controls(ctx).startedBefore = rig.engine.started.length;
       },
     )
-    ..define(
-      'the download proceeds on cellular',
-      (ctx, args) => _pending('the download proceeds on cellular'),
-    )
+    ..define('the download proceeds on cellular', (ctx, args) {
+      final rig = _rig(ctx);
+      expect(rig.connectivity.kind, NetworkKind.cellular);
+      expect(rig.transferringTitles, ['Dracula']);
+    })
     ..define(
       'the entry and its {int} file rows are stored before the first byte is requested',
       (ctx, args) {
@@ -1273,10 +1321,9 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the files are kept',
       (ctx, args) => _pending('the files are kept'),
     )
-    ..define(
-      'the global setting is Wi-Fi only',
-      (ctx, args) => _pending('the global setting is Wi-Fi only'),
-    )
+    ..define('the global setting is Wi-Fi only', (ctx, args) async {
+      await _rig(ctx).networkSettings.setWifiOnly(true);
+    })
     ..define('the header {string} is not sent to the new host', (
       ctx,
       args,
@@ -1403,10 +1450,16 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) => _pending('the part file is retried at next launch'),
     )
     ..define('the part file is truncated', (ctx, args) => _expectTruncated(ctx))
-    ..define(
-      'the partial data is kept',
-      (ctx, args) => _pending('the partial data is kept'),
-    )
+    ..define('the partial data is kept', (ctx, args) async {
+      final rig = _rig(ctx);
+      expect(rig.remover.files, isEmpty);
+      expect(rig.remover.directories, isEmpty);
+      expect(rig.engine.cancelled, isEmpty);
+      final entry = (await rig.store.queue()).last;
+      final files = await rig.store.files(entry.id);
+      expect(files.any((f) => f.bytesDone > 0), isTrue);
+      expect(files.every((f) => f.state != DownloadFileState.failed), isTrue);
+    })
     ..define(
       'the player is playing file {int}',
       (ctx, args) => _pending('the player is playing file {int}'),
@@ -1418,10 +1471,17 @@ void registerDownloadsSteps(StepRegistry registry) {
       ),
     )
     ..define('the player waits', (ctx, args) => _pending('the player waits'))
-    ..define(
-      'the plugin {string} is set to {string}',
-      (ctx, args) => _pending('the plugin {string} is set to {string}'),
-    )
+    ..define('the plugin {string} is set to {string}', (ctx, args) async {
+      final name = args[0]! as String;
+      final mode = switch (args[1]! as String) {
+        'Any network' => NetworkMode.anyNetwork,
+        'Wi-Fi only' => NetworkMode.wifiOnly,
+        'Use global setting' => NetworkMode.inherit,
+        final other => throw UnimplementedError('network mode "$other"'),
+      };
+      ctx.state[_netPluginKey] = name;
+      await _rig(ctx).networkSettings.setMode(name, mode);
+    })
     ..define(
       'the process dies at {int} MB of a file',
       (ctx, args) => _pending('the process dies at {int} MB of a file'),
@@ -1474,10 +1534,11 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(s.last, isA<TransferCompleted>());
       expect((s.last! as TransferCompleted).bytes, s.size);
     })
-    ..define(
-      'the settings are unchanged',
-      (ctx, args) => _pending('the settings are unchanged'),
-    )
+    ..define('the settings are unchanged', (ctx, args) {
+      final settings = _rig(ctx).networkSettings;
+      expect(settings.wifiOnly, isTrue);
+      expect(settings.modeOf(rigPluginId), NetworkMode.inherit);
+    })
     ..define(
       'the system finished a file transfer while the app process was not running',
       (ctx, args) => _pending(
@@ -1595,10 +1656,16 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the user taps Cancel in the expanded island',
       (ctx, args) => _pending('the user taps Cancel in the expanded island'),
     )
-    ..define(
-      'the user taps {string} on that entry',
-      (ctx, args) => _pending('the user taps {string} on that entry'),
-    )
+    ..define('the user taps {string} on that entry', (ctx, args) async {
+      if (args[0] != 'Download now on cellular') {
+        _pending('the user taps {string} on that entry');
+      }
+      final rig = _rig(ctx);
+      final id = (await rig.store.queue()).last.id;
+      final outcome = await rig.manager.downloadNowOnCellular(id);
+      expect(outcome, isA<ControlDone>());
+      await rig.settle();
+    })
     ..define('the user taps {string} on {string}', (ctx, args) {
       if (args[0] != 'Cancel download') {
         _pending('the user taps {string} on {string}');
@@ -1642,10 +1709,12 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(rig.engine.paused, [id]);
       expect(rig.engine.running, isEmpty);
     })
-    ..define(
-      'waiting entries start without user action',
-      (ctx, args) => _pending('waiting entries start without user action'),
-    )
+    ..define('waiting entries start without user action', (ctx, args) async {
+      final rig = _rig(ctx);
+      expect(rig.engine.started, isNotEmpty);
+      expect(await rig.titlesIn(DownloadEntryState.waiting), isEmpty);
+      expect(await rig.titlesIn(DownloadEntryState.active), ['Dracula']);
+    })
     ..define('{int} titles are active and {int} titles are queued', (
       ctx,
       args,
