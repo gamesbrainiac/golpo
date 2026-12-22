@@ -1794,6 +1794,13 @@ final class PlaybackEngine {
     final fileError =
         kind == PlaybackErrorKind.fileMissing ||
         kind == PlaybackErrorKind.decode;
+    // A file that vanished because its download was cancelled while the book
+    // played is that cancel, not a missing file: nothing to retry or skip.
+    final failure = a.sourceFailure;
+    final cancelled =
+        kind == PlaybackErrorKind.fileMissing &&
+        failure is BookSourceException &&
+        failure.downloadStop == DownloadStop.cancelled;
     return PlaybackError(
       kind,
       bookId: a.bookId,
@@ -1801,9 +1808,10 @@ final class PlaybackEngine {
       fileIndex: index,
       fileName: valid ? files[index].displayName : null,
       position: position,
-      canRetry: true,
-      canSkip: fileError && valid && index < files.length - 1,
+      canRetry: !cancelled,
+      canSkip: !cancelled && fileError && valid && index < files.length - 1,
       message: e?.message,
+      downloadStop: cancelled ? DownloadStop.cancelled : null,
     );
   }
 

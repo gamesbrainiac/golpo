@@ -14,10 +14,12 @@ import 'dart:typed_data';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/platform/connectivity/connectivity_providers.dart';
 import 'package:golpo/platform/connectivity/platform_connectivity.dart';
@@ -186,7 +188,7 @@ final class WiringRig {
   String get root => dir.path;
 
   /// Builds a provider scope like the app's and waits for the launch.
-  Future<void> launch() async {
+  Future<void> launch({List<Override> extraOverrides = const []}) async {
     _container = ProviderContainer(
       overrides: [
         storageRootProvider.overrideWith((ref) async => AppStorageRoot(root)),
@@ -218,6 +220,7 @@ final class WiringRig {
         downloadsAccountChangesProvider.overrideWithValue(
           accountChanges.stream,
         ),
+        ...extraOverrides,
       ],
     );
     final composition = await container.read(
@@ -244,6 +247,11 @@ final class WiringRig {
     final c = _container;
     if (c == null) return;
     _container = null;
+    // A player that was opened saves its position first, while the database
+    // is still open.
+    if (c.read(playbackEngineProvider.exists)) {
+      await c.read(playbackEngineProvider).value?.dispose();
+    }
     final composition = c.read(downloadsCompositionProvider).value;
     await composition?.dispose();
     final db = c.read(libraryDatabaseProvider).value;
@@ -291,6 +299,26 @@ final class WiringRig {
         ),
       ],
       contentKey: contentKey,
+    );
+    plugins.answers[itemId] = DescriptorFetched(descriptor);
+    return descriptor;
+  }
+
+  /// Serves [files] (name to bytes, in this order) and makes item [itemId]
+  /// answer with all of them as one book.
+  DownloadDescriptor offerMany(String itemId, Map<String, Uint8List> files) {
+    for (final MapEntry(:key, :value) in files.entries) {
+      server.files[key] = ServedFile(value);
+    }
+    final descriptor = DownloadDescriptor(
+      files: [
+        for (final MapEntry(:key, :value) in files.entries)
+          DownloadFile(
+            url: server.url(key),
+            sizeBytes: value.length,
+            mimeType: 'audio/mpeg',
+          ),
+      ],
     );
     plugins.answers[itemId] = DescriptorFetched(descriptor);
     return descriptor;

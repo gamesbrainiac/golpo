@@ -529,6 +529,29 @@ void main() {
       expect(rig.state.error!.position, _m(10));
     });
 
+    test('a file that vanished with a cancelled download is the cancel, '
+        'with nothing to retry or skip', () async {
+      final rig = _Rig(available: {0, 1});
+      await rig.playNearEndOf(0);
+      rig.staging.failDownload(
+        _id,
+        const BookSourceException(
+          BookSourceFailure.unknownBook,
+          _id,
+          downloadStop: DownloadStop.cancelled,
+        ),
+      );
+      await pumpEventQueue();
+      // The cancel deleted the staged files; the player enters the next one.
+      rig.fake.missingLocations.add('/staging/$_id/2.mp3');
+      await rig.advance(_s(3));
+      final error = rig.state.error!;
+      expect(rig.state.status, PlaybackStatus.error);
+      expect(error.downloadStop, DownloadStop.cancelled);
+      expect(error.canRetry, isFalse);
+      expect(error.canSkip, isFalse);
+    });
+
     test('retry watches the source again', () async {
       final rig = _Rig();
       await rig.waitAtEndOf(0);

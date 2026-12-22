@@ -23,6 +23,7 @@ final class DownloadItem {
     this.errorCode,
     this.pluginMessage,
     this.shortfall,
+    this.firstFileComplete = false,
   });
 
   /// The persisted entry (state, reason, title, kind, book id).
@@ -52,6 +53,25 @@ final class DownloadItem {
   /// What a storage failure needs and what is free (the core's
   /// `DownloadManager.storageShortfall`), or null when unknown.
   final StorageShortfall? shortfall;
+
+  /// Whether the first file of the book is complete (verified and staged),
+  /// so the player can start it while the rest transfers.
+  final bool firstFileComplete;
+
+  /// Whether the row offers Play: an unfinished audiobook that is moving or
+  /// waiting (not stopped for attention, not text, not handed over yet) with
+  /// its first file complete (downloads spec, "Play while downloading").
+  bool get canPlayWhileDownloading =>
+      firstFileComplete &&
+      entry.kind == DownloadKind.audiobook &&
+      switch (entry.state) {
+        DownloadEntryState.active ||
+        DownloadEntryState.paused ||
+        DownloadEntryState.queued ||
+        DownloadEntryState.waiting => true,
+        DownloadEntryState.needsAttention ||
+        DownloadEntryState.finished => false,
+      };
 
   String get id => entry.id;
 

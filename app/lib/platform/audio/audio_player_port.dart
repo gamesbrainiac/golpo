@@ -39,6 +39,15 @@ abstract interface class AudioPlayerPort {
     required Duration initialPosition,
   });
 
+  /// Appends local [paths] after the last item of the playlist without
+  /// interrupting playback (gapless: just_audio's `addAudioSources`).
+  Future<void> addSources(List<String> paths);
+
+  /// Gives the item at [index] (not the one playing) a new location: the
+  /// item is removed and a new one inserted at the same index, which leaves
+  /// the playing item and its position untouched.
+  Future<void> replaceSourceAt(int index, String path);
+
   /// Requests playback. Unlike just_audio's `play`, completes as soon as the
   /// request was handed over (not when playback ends).
   void play();
@@ -151,6 +160,16 @@ final class JustAudioPlayerPort implements AudioPlayerPort {
     return AudioSource.file(
       uri != null && uri.scheme == 'file' ? uri.toFilePath() : location,
     );
+  }
+
+  @override
+  Future<void> addSources(List<String> paths) =>
+      _player.addAudioSources([for (final p in paths) sourceFor(p)]);
+
+  @override
+  Future<void> replaceSourceAt(int index, String path) async {
+    await _player.removeAudioSourceAt(index);
+    await _player.insertAudioSource(index, sourceFor(path));
   }
 
   @override

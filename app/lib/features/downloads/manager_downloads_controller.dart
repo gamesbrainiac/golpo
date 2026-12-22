@@ -95,7 +95,11 @@ final class ManagerDownloadsController implements DownloadsController {
       var done = 0;
       var total = 0;
       String? errorCode;
+      var firstComplete = false;
       for (final f in files) {
+        if (f.ordinal == 0 && f.state == DownloadFileState.complete) {
+          firstComplete = true;
+        }
         total += f.sizeBytes;
         done += switch (f.state) {
           DownloadFileState.downloaded ||
@@ -120,6 +124,7 @@ final class ManagerDownloadsController implements DownloadsController {
           sampledAt: _clock.now(),
           sourceName: await _nameOf(entry.pluginId),
           errorCode: errorCode,
+          firstFileComplete: firstComplete,
           shortfall: storageWait
               ? await _manager.storageShortfall(entry.id)
               : null,

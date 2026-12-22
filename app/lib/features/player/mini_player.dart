@@ -6,6 +6,8 @@ import 'package:golpo/features/audio_output/output_presentation.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/audio_output/play_on_picker.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/features/player/download_handover_providers.dart';
+import 'package:golpo/features/player/download_wait_notice.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
@@ -63,7 +65,10 @@ class MiniPlayer extends ConsumerWidget {
         state.status == PlaybackStatus.buffering;
     final subtitle = busy
         ? 'Loading…'
+        : state.status == PlaybackStatus.waiting
+        ? DownloadWaitText.waiting
         : (state.chapterTitle ?? _nonEmpty(book?.author));
+    final switchFailure = ref.watch(downloadSwitchFailureProvider).value;
     final playing = state.isPlaying;
     // Rebuilds when the interval is changed in the playback settings.
     ref.watch(playbackSettingsChangesProvider);
@@ -201,6 +206,17 @@ class MiniPlayer extends ConsumerWidget {
                 ),
               ),
               if (error != null) _ErrorLine(error: error, engine: engine),
+              if (hasDownloadNotice(
+                state,
+                switchFailure: switchFailure,
+                includeWaiting: false,
+              ))
+                DownloadWaitNotice(
+                  state: state,
+                  engine: engine,
+                  switchFailure: switchFailure,
+                  includeWaiting: false,
+                ),
             ],
           ),
         ),

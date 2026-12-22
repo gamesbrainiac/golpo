@@ -251,6 +251,18 @@ class _Controls extends ConsumerWidget {
         await controller.cancel(id);
       }
     });
+    // Play comes first: the book can be heard while it transfers. Quiet
+    // entries (text) and states that cannot play have none.
+    final play = item.canPlayWhileDownloading
+        ? control('play', DownloadsText.play, () async {
+            final started = await ref.read(downloadsPlayProvider)(entry.bookId);
+            if (!started && context.mounted) {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                const SnackBar(content: Text(DownloadsText.playFailed)),
+              );
+            }
+          })
+        : null;
     final controls = switch (entry.state) {
       DownloadEntryState.active => [
         control('pause', DownloadsText.pause, () => controller.pause(id)),
@@ -295,7 +307,7 @@ class _Controls extends ConsumerWidget {
         ),
       ],
     };
-    return Wrap(spacing: 4, runSpacing: 0, children: controls);
+    return Wrap(spacing: 4, runSpacing: 0, children: [?play, ...controls]);
   }
 }
 

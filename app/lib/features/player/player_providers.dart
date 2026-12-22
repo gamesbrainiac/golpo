@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
+import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
@@ -15,6 +16,7 @@ import 'package:golpo/platform/audio/spoken_audio_session.dart';
 import 'package:golpo/platform/audio/system_notices.dart';
 import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
 
 // Riverpod wiring of the playback engine (golpo_core) to the app.
 //
@@ -83,13 +85,33 @@ final playbackStoreProvider = FutureProvider<PlaybackStore>((ref) async {
 });
 
 /// Library books as playable files under the storage root.
-final bookSourceProvider = FutureProvider<BookSource>((ref) async {
+final libraryBookSourceProvider = FutureProvider<BookSource>((ref) async {
   return LibraryBookSource(
     await ref.watch(libraryRepositoryProvider.future),
     await ref.watch(storageResolverProvider.future),
     fileExists: ref.watch(playbackFileExistsProvider),
     documents: ref.watch(documentAccessProvider),
   );
+});
+
+/// What the player opens books from: a book still downloading plays from its
+/// staging folder, with the files that completed so far (add-search-and-
+/// downloads task 3.21); every other book comes from the library. Follows the
+/// scope's one observed download store, so it sees what the manager writes.
+final bookSourceProvider = FutureProvider<BookSource>((ref) async {
+  final library = await ref.watch(libraryBookSourceProvider.future);
+  final store = await ref.watch(downloadsObservedStoreProvider.future);
+  final paths = await ref.watch(downloadPathsProvider.future);
+  final source = DownloadBookSource(
+    store: store,
+    changes: store.changes,
+    paths: paths,
+    fileSystem: const IoImportFileSystem(),
+    clock: ref.watch(playbackClockProvider),
+    library: library,
+  );
+  ref.onDispose(() => unawaited(source.dispose()));
+  return source;
 });
 
 /// The one playback engine, created once the library database is ready and
