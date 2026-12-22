@@ -12008,17 +12008,26 @@ Log:
 - 2026-12-22T05:07:47Z txt-113: done
 
 ### TXT-114 Build the Companion text card with unlinked, linked, converting, downloading, file-missing and error states and the Read, Change and Unlink actions, with accessible labels
-status: backlog
+status: done
+agent: txt-114
 depends: TXT-113, TXT-108
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T09:07:26Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/card_test.dart passes with goldens in dark and light
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/card_test.dart passes with goldens in dark and light
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T09:07:22Z txt-114: claimed
+- 2026-12-22T09:07:25Z txt-114: checked acceptance item 1
+- 2026-12-22T09:07:25Z txt-114: checked acceptance item 2
+- 2026-12-22T09:07:26Z txt-114: Companion text card, 6 states, fake port, goldens; gate green (5 PASS), Read scenarios deferred to TXT-215
+- 2026-12-22T09:07:26Z txt-114: done
 
 ### TXT-115 Implement Add a file: the system picker for EPUB, MOBI and TXT in `app/lib/platform/text_picker/`, cancellable copy with progress, and the unsupported-file message
 status: backlog
