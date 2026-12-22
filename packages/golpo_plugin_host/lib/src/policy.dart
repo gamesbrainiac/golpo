@@ -890,6 +890,10 @@ abstract final class AcquisitionHistoryLimits {
   /// store and under Settings (task 2.16).
   static const int maxListedRecords = 20;
 
+  /// Most recent records listed on Settings > Acquisition history (task
+  /// 2.16); older ones stay in the store.
+  static const int maxListedInSettings = 200;
+
   /// Longest title or error code shown in one record sentence; longer text is
   /// cut and ends with an ellipsis.
   static const int maxShownTitleChars = 200;
