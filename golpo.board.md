@@ -499,6 +499,8 @@ agents:
   txt-214: { model: sonnet, role: builder }
   txt-226: { model: haiku, role: builder }
   txt-119: { model: sonnet, role: builder }
+  txt-307: { model: sonnet, role: builder }
+  txt-305: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12245,12 +12247,12 @@ Log:
 ### TXT-119 Show text downloads in the card and in the Downloads tab as "Text for <book>" with waiting, failure and retry states
 status: doing
 agent: txt-119
-lease: 2026-12-22T19:19:49Z
+lease: 2026-12-22T19:54:31Z
 depends: TXT-118, TXT-114, SRD-319
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T18:34:49Z
+updated: 2026-12-22T19:09:31Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.19. Model tier: sonnet.
 
@@ -12261,6 +12263,7 @@ Acceptance:
 Log:
 - 2026-12-22T18:34:32Z txt-119: claimed
 - 2026-12-22T18:34:49Z txt-119: heartbeat
+- 2026-12-22T19:09:31Z txt-119: heartbeat
 
 ### TXT-120 Open the Choose an audiobook sheet from text results of the Search tab (sections and "Free text" badge come from add-search-and-downloads 1.15), with the sheet ranking library books by title and author similarity, with the empty-library and already-linked cases
 status: backlog
@@ -12675,26 +12678,29 @@ Log:
 - 2026-12-22T17:51:36Z txt-213: done
 
 ### TXT-214 Build reader chrome: chapter title, text contents sheet with current chapter highlight, single-entry fallback, and the appearance sheet
-status: doing
+status: done
 agent: txt-214
-lease: 2026-12-22T19:46:18Z
 depends: TXT-213
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T19:01:18Z
+updated: 2026-12-22T19:19:45Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/chrome_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/chrome_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T17:56:00Z txt-214: claimed
 - 2026-12-22T17:56:24Z txt-214: heartbeat
 - 2026-12-22T18:38:17Z txt-214: heartbeat
 - 2026-12-22T19:01:18Z txt-214: heartbeat
+- 2026-12-22T19:19:44Z txt-214: checked acceptance item 1
+- 2026-12-22T19:19:44Z txt-214: checked acceptance item 2
+- 2026-12-22T19:19:45Z txt-214: reader chrome, contents sheet, ReaderScreenBody; gate green
+- 2026-12-22T19:19:45Z txt-214: done
 
 ### TXT-215 Add the Cover / Text switch to the player header, the text slot in the cover area, per-book remembered tab, dismissal gestures bound to the header only
 status: backlog
@@ -12971,17 +12977,24 @@ Log:
 - 2026-12-22T17:50:27Z txt-306: done
 
 ### TXT-307 Implement match persistence and re-matching on text, chapter or metadata change that keeps manual rows where both chapters exist and reports dropped ones
-status: backlog
+status: doing
+agent: txt-307
+lease: 2026-12-22T19:52:06Z
 depends: TXT-304, TXT-306, TXT-108
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-22T19:07:06Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/matching/persist_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T19:07:01Z txt-307: claimed
+- 2026-12-22T19:07:06Z txt-307: heartbeat
 
 ### TXT-308 Add the match summary ("N of M audio chapters matched", to check, matched by order, no-chapters message) to the card
 status: backlog
