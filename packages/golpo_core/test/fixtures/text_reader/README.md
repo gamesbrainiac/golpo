@@ -22,3 +22,5 @@ binary is committed); the TXT files are committed here.
 | `noHeadingsTxt()` | TXT of three loose paragraphs, no headings |
 | `harbour-lights.txt` | Committed TXT: a Gutenberg-style START and END marker around two chapters |
 | `no-headings.txt` | Committed TXT: loose paragraphs, no headings |
+| `toc-and-headers.txt` | Committed TXT: a table of contents, four chapters, a repeated running header "THE HARBOUR TIMES", stray page numbers, a prose line starting "Chapter one" and an "EPILOGUE" |
+| `golden/*.chapters.json` | Golden chapter lists of the TXT converter (`test/companion/txt_convert_test.dart`); rewrite with `GOLDEN_UPDATE=1` |

@@ -172,6 +172,49 @@ abstract final class CompanionTextLimits {
   /// Most cells in one table row. Not a design number.
   static const maxTableColumns = 100;
 
+  /// TXT conversion (task 2.9). None of these are design numbers except the
+  /// 80 percent and 5 columns of reflow detection (design D6); the rest are
+  /// chosen here. Longest title of a chapter, in characters.
+  static const txtMaxTitleChars = 120;
+
+  /// Longest paragraph block before a forced split at a space, in characters.
+  static const txtMaxParagraphChars = 10000;
+
+  /// Most line-break rows one paragraph block may hold before a split.
+  static const txtMaxRowsPerBlock = 1000;
+
+  /// Share of wrapped lines that must lie within [txtWrapToleranceColumns]
+  /// of the same width for the text to count as hard wrapped (design D6).
+  static const txtWrapPercent = 80;
+
+  /// The column window of the hard-wrap test (design D6).
+  static const txtWrapToleranceColumns = 5;
+
+  /// Fewest wrapped lines needed to call a text hard wrapped.
+  static const txtMinWrappedLines = 3;
+
+  /// Longest line (cleaned) that can be a heading.
+  static const txtMaxHeadingLineChars = 80;
+
+  /// Score a line needs to be a chapter heading.
+  static const txtHeadingThreshold = 6;
+
+  /// Fewest words of text between two headings; closer candidates are a
+  /// table of contents or page numbers, not chapters.
+  static const txtMinChapterWords = 20;
+
+  /// Fewest headings for a chapter list; fewer gives the single chapter.
+  static const txtMinHeadings = 2;
+
+  /// Largest chapter, in characters, before a synthetic section split.
+  static const txtMaxSectionChars = 1000000;
+
+  /// Most blocks in one synthetic section.
+  static const txtMaxSectionBlocks = 50000;
+
+  /// Title of the single chapter when the caller gives no book title.
+  static const txtFallbackTitle = 'Text';
+
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep
   /// the reader's defaults).
