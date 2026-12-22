@@ -10,4 +10,5 @@ export 'ingest_pipeline.dart';
 export 'ingest_prepare.dart';
 export 'limits.dart';
 export 'sniff.dart';
+export 'space_estimate.dart';
 export 'text_converter.dart';

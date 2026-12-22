@@ -45,6 +45,13 @@ final class CountingTextWorker implements TextIngestWorker {
   }
 }
 
+/// The free bytes the scenario's device reports (null: not reported).
+final class FreeSpaceProbe {
+  int? bytes;
+
+  Future<int?> read() async => bytes;
+}
+
 /// The derived rows of one book.
 typedef BookDataCounts = ({int matches, int positions, int corrections});
 
@@ -59,6 +66,7 @@ final class CompanionLinkWorld {
     this.service,
     this.hookCalls,
     this.hookRestored,
+    this.freeSpace,
   );
 
   /// Creates the world; call [dispose] when done.
@@ -79,12 +87,14 @@ final class CompanionLinkWorld {
     );
     final hookCalls = <(String, CompanionTextLink)>[];
     final hookRestored = <bool>[];
+    final space = FreeSpaceProbe();
     final service = CompanionTextService(
       database: db,
       pipeline: TextIngestPipeline(
         fileSystem: fs,
         storageRoot: FixedStorageRoot('$root/storage'),
         worker: worker,
+        freeSpaceBytes: space.read,
       ),
       fileSystem: fs,
       storageRoot: FixedStorageRoot('$root/storage'),
@@ -102,6 +112,7 @@ final class CompanionLinkWorld {
       service,
       hookCalls,
       hookRestored,
+      space,
     );
   }
 
@@ -115,6 +126,7 @@ final class CompanionLinkWorld {
       fileSystem: const IoImportFileSystem(),
       storageRoot: FixedStorageRoot(storage),
       worker: worker,
+      freeSpaceBytes: freeSpace.read,
     ),
     fileSystem: const IoImportFileSystem(),
     storageRoot: FixedStorageRoot(storage),
@@ -134,6 +146,9 @@ final class CompanionLinkWorld {
 
   /// The `restored` flag of every hook call, in order.
   final List<bool> hookRestored;
+
+  /// The free space the device reports to the ingest.
+  final FreeSpaceProbe freeSpace;
 
   /// The storage root the service writes into.
   String get storage => '$root/storage';
