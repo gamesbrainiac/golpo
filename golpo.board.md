@@ -12251,26 +12251,30 @@ Log:
 - 2026-12-22T11:37:03Z lead: done
 
 ### TXT-119 Show text downloads in the card and in the Downloads tab as "Text for <book>" with waiting, failure and retry states
-status: doing
+status: done
 agent: txt-119
-lease: 2026-12-22T20:18:11Z
 depends: TXT-118, TXT-114, SRD-319
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T19:33:11Z
+updated: 2026-12-22T19:58:38Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.19. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/text_download_ui_test.dart test/features/downloads/text_row_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/text_download_ui_test.dart test/features/downloads/text_row_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T18:34:32Z txt-119: claimed
 - 2026-12-22T18:34:49Z txt-119: heartbeat
 - 2026-12-22T19:09:31Z txt-119: heartbeat
 - 2026-12-22T19:33:11Z txt-119: heartbeat
+- 2026-12-22T19:58:37Z txt-119: claimed
+- 2026-12-22T19:58:37Z txt-119: checked acceptance item 1
+- 2026-12-22T19:58:37Z txt-119: checked acceptance item 2
+- 2026-12-22T19:58:38Z txt-119: text downloads in card and Downloads tab, Download again; gate green
+- 2026-12-22T19:58:38Z txt-119: done
 
 ### TXT-120 Open the Choose an audiobook sheet from text results of the Search tab (sections and "Free text" badge come from add-search-and-downloads 1.15), with the sheet ranking library books by title and author similarity, with the empty-library and already-linked cases
 status: backlog
