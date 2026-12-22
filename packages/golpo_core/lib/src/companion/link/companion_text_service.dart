@@ -151,6 +151,54 @@ enum UnlinkChoice {
   deleteFile,
 }
 
+/// What [CompanionTextService.reattachFile] ended with.
+sealed class CompanionReattachOutcome {
+  const CompanionReattachOutcome();
+}
+
+/// The file is back; the link, matches and position were kept.
+final class CompanionReattached extends CompanionReattachOutcome {
+  const CompanionReattached(
+    this.link, {
+    required this.hashMatched,
+    this.matchHookFailed = false,
+  });
+
+  /// Whether the matching hook threw (the file is back regardless).
+  final bool matchHookFailed;
+
+  /// The link as it is now.
+  final CompanionTextLink link;
+
+  /// Whether the file's hash was the backed-up one.
+  final bool hashMatched;
+}
+
+/// The file's hash differs from the backed-up one; nothing changed. Ask the
+/// user, then call again with `acceptDifferent: true`.
+final class CompanionReattachNeedsConfirmation
+    extends CompanionReattachOutcome {
+  const CompanionReattachNeedsConfirmation({
+    required this.expectedSha256,
+    required this.actualSha256,
+  });
+
+  final String expectedSha256;
+  final String actualSha256;
+}
+
+/// The book has no linked text, or its file is present already.
+final class CompanionNothingToReattach extends CompanionReattachOutcome {
+  const CompanionNothingToReattach();
+}
+
+/// The file could not be stored (see [ingest]).
+final class CompanionReattachNotStored extends CompanionReattachOutcome {
+  const CompanionReattachNotStored(this.ingest);
+
+  final TextIngestOutcome ingest;
+}
+
 /// What an unlink ended with.
 sealed class CompanionUnlinkOutcome {
   const CompanionUnlinkOutcome();
@@ -447,6 +495,87 @@ class CompanionTextService {
       // The row is gone; a directory left behind is only wasted space.
     }
     return true;
+  }
+
+  /// Whether the stored original of [text] is absent (a restored backup
+  /// holds the row but not the file).
+  Future<bool> isFileMissing(CompanionTextLink text) async =>
+      await _fs.stat(_resolver.resolve(_originalOf(text))) == null;
+
+  /// Gives the linked text of [bookId] its file again after a restore
+  /// ("Download again", "Add the file again"). The link, manual matches,
+  /// correction points and reading position are kept; the row takes the new
+  /// folder id and the file's format, size and hash. A file whose SHA-256
+  /// differs from the backed-up one changes nothing and answers
+  /// [CompanionReattachNeedsConfirmation] unless [acceptDifferent] is set.
+  Future<CompanionReattachOutcome> reattachFile(
+    String bookId,
+    TextIngestSource source, {
+    bool acceptDifferent = false,
+    ImportCancelToken? cancelToken,
+  }) async {
+    final old = await linkOf(bookId);
+    if (old == null || !await isFileMissing(old)) {
+      return const CompanionNothingToReattach();
+    }
+    CompanionReattachNeedsConfirmation? mismatch;
+    String? newId;
+    final task = _pipeline.start(
+      source,
+      cancelToken: cancelToken,
+      onCommit: (text) async {
+        if (text.sha256 != old.sha256 && !acceptDifferent) {
+          mismatch = CompanionReattachNeedsConfirmation(
+            expectedSha256: old.sha256,
+            actualSha256: text.sha256,
+          );
+          throw StateError('hash differs');
+        }
+        await _db.transaction(() async {
+          final n =
+              await (_db.update(_db.companionTexts)..where(
+                    (t) => t.id.equals(old.id) & t.bookId.equals(bookId),
+                  ))
+                  .write(
+                    CompanionTextsCompanion(
+                      id: Value(text.textId),
+                      format: Value(text.format.wireName),
+                      size: Value(text.sizeBytes),
+                      sha256: Value(text.sha256),
+                      convertedVersion: Value(text.convertedVersion),
+                    ),
+                  );
+          if (n != 1) throw StateError('the link changed meanwhile');
+          await _db.customUpdate(
+            'UPDATE settings SET value = ? WHERE key LIKE ? AND value = ?',
+            variables: [
+              Variable.withString(text.textId),
+              Variable.withString('$preservedMarkerPrefix%'),
+              Variable.withString(old.id),
+            ],
+            updates: {_db.settings},
+          );
+        });
+        newId = text.textId;
+      },
+    );
+    final ingest = await task.outcome;
+    final id = newId;
+    if (ingest is TextIngestSucceeded && id != null) {
+      final link = (await textById(id))!;
+      var matchHookFailed = false;
+      try {
+        await onLinked?.call(bookId, link, true);
+      } on Object {
+        matchHookFailed = true;
+      }
+      return CompanionReattached(
+        link,
+        hashMatched: link.sha256 == old.sha256,
+        matchHookFailed: matchHookFailed,
+      );
+    }
+    return mismatch ?? CompanionReattachNotStored(ingest);
   }
 
   Future<CompanionLinkOutcome> _link(

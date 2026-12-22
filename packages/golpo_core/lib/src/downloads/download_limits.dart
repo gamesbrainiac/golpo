@@ -75,6 +75,18 @@ abstract final class DownloadLimits {
   /// The only port a transfer connects to: HTTPS's default (task 3.7).
   static const transferHttpsPort = 443;
 
+  /// Times a file whose size or SHA-256 is wrong is downloaded again before
+  /// it fails as "File failed verification" (task 3.8). Separate from the
+  /// transfer retry schedule above.
+  static const maxVerificationRetries = 1;
+
+  /// Bytes read per chunk while verifying a part file (task 3.8).
+  static const verifyChunkBytes = 256 * 1024;
+
+  /// How long a verification worker may take to stop after the manager lets
+  /// go of it before its isolate is killed.
+  static const verifyStopGrace = Duration(seconds: 2);
+
   /// Longest entry id `DownloadPaths` accepts as a directory name (task
   /// 3.7); host-generated ids are UUIDs of 36 characters.
   static const maxEntryIdLength = 64;

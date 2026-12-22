@@ -17,7 +17,6 @@ Feature: Book detail content
     Then the chapter list shows the first 10 chapters and the control "Show all chapters"
     And the chapter title "<b>Book One</b>" is displayed as plain text
 
-  @wip @SRD-213
   Scenario: Large text
     Given a phone 320 points wide at 200% text scale
     And the book detail screen of "Dracula" from "Mock Store" is open with a narrator "Alex Clarke", 24 chapters, a description and a length of 12 hours

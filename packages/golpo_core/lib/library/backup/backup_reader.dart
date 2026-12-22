@@ -673,7 +673,7 @@ DateTime? _optDate(Map<String, Object?> m, String key, String what) {
 }
 
 final _sha256Hex = RegExp(r'^[0-9a-f]{64}$');
-final _sectionIdPattern = RegExp(r'^[a-z][a-z0-9_-]{0,63}$');
+final _sectionIdPattern = RegExp(r'^[a-z][A-Za-z0-9_-]{0,63}$');
 
 BackupManifestEntry _manifestEntry(
   Map<String, Object?> m,

@@ -24,6 +24,6 @@ void main() {
       await aScreenReaderFocusesEachAction(tester);
       await eachActionLabelStatesTheExactCreditCost(tester, 'Use 1 credit');
       await eachActionHasATargetOfAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

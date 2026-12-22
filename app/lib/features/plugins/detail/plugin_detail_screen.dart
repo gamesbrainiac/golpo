@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/plugins/detail/plugin_access_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
+import 'package:golpo/features/plugins/detail/plugin_include_in_search.dart';
 import 'package:golpo/features/plugins/detail/plugin_remove_dialog.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_text.dart';
@@ -387,12 +388,21 @@ class _Loaded extends ConsumerWidget {
         ),
         if (p.hasAccount) ...[
           heading(accountHeading),
-          PluginAccountCard(pluginId: p.pluginId, onMessage: state._message),
+          PluginAccountCard(
+            pluginId: p.pluginId,
+            pluginName: p.name,
+            onMessage: state._message,
+          ),
         ],
         if (alerts.isNotEmpty) ...[
           heading(alertsHeading),
           for (final a in alerts) _Alert(alert: a),
         ],
+        if (showsIncludeInSearch(p))
+          Padding(
+            padding: const EdgeInsets.only(top: GolpoSpacing.md),
+            child: PluginIncludeInSearchRow(plugin: p),
+          ),
         if (p.settings.isNotEmpty) ...[
           heading(settingsHeading),
           PluginSettingsSection(plugin: p),

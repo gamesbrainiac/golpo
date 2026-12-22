@@ -143,7 +143,7 @@
 - [x] 6.17 Add the sign-in domain line and the strong unverified-account warning to the consent sheet, and build the accessible warning sheet shown before each unverified sign-in (verify: cd app && flutter test test/features/plugins/account_warning_test.dart passes with goldens, semantics, 44 pt targets and 200% text scale; model: sonnet; depends: 6.8, 4.21)
 - [x] 6.18 Show the credit-balance alert and the suspended status with its reason on the plugin list and detail screens (verify: cd app && flutter test test/features/plugins/credit_alert_test.dart passes with goldens and semantics; model: sonnet; depends: 6.4, 4.22, 8.2, 8.6)
 - [ ] 6.19 Remove `@wip` from the UI parts of the 4.19 and 5.29 scenarios and turn them green (verify: make bdd shows every @plugin-management and @plugin-host-api scenario green and `make trace` reports 0 deferred for both; model: sonnet; depends: 6.17, 6.18, 6.11, 4.23, 5.31)
-- [ ] 6.20 Ask for confirmation before signing out of a plugin account on the plugin detail screen, naming the plugin, with Cancel as the default and 44 pt labelled actions (owner decision 2026-12-21) (verify: `cd app && flutter test test/features/plugins/sign_out_confirm_test.dart` passes for confirm, cancel and dismiss; model: haiku; depends: 6.2)
+- [x] 6.20 Ask for confirmation before signing out of a plugin account on the plugin detail screen, naming the plugin, with Cancel as the default and 44 pt labelled actions (owner decision 2026-12-21) (verify: `cd app && flutter test test/features/plugins/sign_out_confirm_test.dart` passes for confirm, cancel and dismiss; model: haiku; depends: 6.2)
 
 ## 7. End-to-end integration
 

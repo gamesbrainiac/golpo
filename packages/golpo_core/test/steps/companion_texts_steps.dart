@@ -3,6 +3,7 @@
 /// TXT-118) implements it.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -13,6 +14,8 @@ import 'package:golpo_core/library_import_io.dart'
 import 'package:test/test.dart';
 
 import '../bdd/runner.dart' show findRepoRoot;
+import '../support/backup_test_support.dart' show readZip;
+import '../support/companion_backup_device.dart';
 import '../support/companion_link_world.dart';
 import '../support/delete_test_world.dart' show RecordingBookLauncher;
 import '../support/drm_fixtures.dart';
@@ -296,34 +299,121 @@ CompanionLinked _linked(_LinkScenario s) {
   return s.outcome! as CompanionLinked;
 }
 
+/// Per-scenario state of the backup steps (TXT-111): a source device that
+/// exports, and the device that restores.
+final class _BackupScenario {
+  final source = CompanionBackupDevice();
+  CompanionBackupDevice? target;
+  List<int>? backup;
+  final installedPlugins = <String>{};
+  final books = <String, String>{};
+  CompanionBackupDevice? differentTarget;
+
+  Future<void> close() async {
+    await source.close();
+    await target?.close();
+    await differentTarget?.close();
+  }
+}
+
+_BackupScenario _backup(ScenarioContext ctx) {
+  final existing = ctx.state['companion.backup'] as _BackupScenario?;
+  if (existing != null) return existing;
+  final s = _BackupScenario();
+  addTearDown(s.close);
+  return ctx.state['companion.backup'] = s;
+}
+
+_BackupScenario? _backupIfAny(ScenarioContext ctx) =>
+    ctx.state['companion.backup'] as _BackupScenario?;
+
+Map<String, Object?> _sectionOf(_BackupScenario s) {
+  final zip = readZip(Uint8List.fromList(s.backup!));
+  return jsonDecode(zip['sections/companionTexts.json']!.text)
+      as Map<String, Object?>;
+}
+
+Future<void> _linkedBackup(
+  ScenarioContext ctx,
+  String title, {
+  required TextSourceKind kind,
+  String? pluginId,
+  String? itemId,
+}) async {
+  final s = _backup(ctx);
+  final id = 'book-${title.toLowerCase()}';
+  s.books[title] = id;
+  await s.source.book(id);
+  await s.source.link(id, kind: kind, pluginId: pluginId, pluginItemId: itemId);
+  await s.source.seed(id);
+  s.backup = await s.source.export();
+}
+
+/// Restores the backup into a fresh device (replace) and returns it.
+Future<CompanionBackupDevice> _restoreInto(_BackupScenario s) async {
+  final device = CompanionBackupDevice();
+  await device.import(s.backup!, BackupImportMode.replace);
+  return device;
+}
+
 /// Registers the steps of `features/companion-texts` tagged `@domain`.
 void registerCompanionTextsSteps(StepRegistry registry) {
   registry
     ..define(
       'a backup of the book {string} linked to a text whose source was a local file',
-      (ctx, args) => _pending(
-        'a backup of the book {string} linked to a text whose source was a local file',
-      ),
+      (ctx, args) =>
+          _linkedBackup(ctx, args[0]! as String, kind: TextSourceKind.device),
     )
     ..define(
       'a backup of the book {string} linked to the text {string} of the plugin {string} with manual chapter corrections',
-      (ctx, args) => _pending(
-        'a backup of the book {string} linked to the text {string} of the plugin {string} with manual chapter corrections',
+      (ctx, args) => _linkedBackup(
+        ctx,
+        args[0]! as String,
+        kind: TextSourceKind.plugin,
+        pluginId: args[2]! as String,
+        itemId: args[1]! as String,
       ),
     )
-    ..define(
-      'a file whose hash matches is accepted',
-      (ctx, args) => _pending('a file whose hash matches is accepted'),
-    )
-    ..define(
-      'a file with a different hash asks for confirmation',
-      (ctx, args) =>
-          _pending('a file with a different hash asks for confirmation'),
-    )
-    ..define(
-      'a library with {int} linked texts',
-      (ctx, args) => _pending('a library with {int} linked texts'),
-    )
+    ..define('a file whose hash matches is accepted', (ctx, args) async {
+      final s = _backup(ctx);
+      final book = s.books.values.single;
+      final restored = s.target ?? await _restoreInto(s);
+      s.target = restored;
+      final out = await restored.service.reattachFile(
+        book,
+        await restored.pick('same.epub', restored.fixture('sample-book.epub')),
+      );
+      expect(out, isA<CompanionReattached>(), reason: '$out');
+      expect((out as CompanionReattached).hashMatched, isTrue);
+    })
+    ..define('a file with a different hash asks for confirmation', (
+      ctx,
+      args,
+    ) async {
+      final s = _backup(ctx);
+      final book = s.books.values.single;
+      // A second restore, so the file is missing again.
+      final other = s.differentTarget = await _restoreInto(s);
+      final out = await other.service.reattachFile(
+        book,
+        await other.pick(
+          'other.txt',
+          utf8.encode('A different plain text file.\n'),
+        ),
+      );
+      expect(out, isA<CompanionReattachNeedsConfirmation>(), reason: '$out');
+      expect(
+        await other.service.isFileMissing((await other.service.linkOf(book))!),
+        isTrue,
+      );
+    })
+    ..define('a library with {int} linked texts', (ctx, args) async {
+      final s = _backup(ctx);
+      for (var i = 1; i <= (args[0]! as int); i++) {
+        await s.source.book('book-$i');
+        await s.source.link('book-$i');
+      }
+    })
     ..define(
       'connectivity is lost during the transfer',
       (ctx, args) => _pending('connectivity is lost during the transfer'),
@@ -433,18 +523,27 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         'the Link a text search for {string} is answered with results in the formats {string} and {string}',
       ),
     )
-    ..define(
-      'the backup contains no text file bytes',
-      (ctx, args) => _pending('the backup contains no text file bytes'),
-    )
-    ..define(
-      'the backup is restored',
-      (ctx, args) => _pending('the backup is restored'),
-    )
-    ..define(
-      'the backup lists {int} links',
-      (ctx, args) => _pending('the backup lists {int} links'),
-    )
+    ..define('the backup contains no text file bytes', (ctx, args) {
+      final zip = readZip(Uint8List.fromList(_backup(ctx).backup!));
+      for (final name in zip.keys) {
+        expect(name, isNot(contains('Texts/')));
+        expect(name, isNot(matches(r'\.(epub|mobi|txt)$')));
+      }
+      // The text bytes (a zip) never appear: no entry holds the EPUB.
+      final epub = _backup(ctx).source.fixture('sample-book.epub');
+      for (final e in zip.values) {
+        expect(e.bytes.length, lessThan(epub.length));
+      }
+    })
+    ..define('the backup is restored', (ctx, args) async {
+      final s = _backup(ctx);
+      s.target = await _restoreInto(s);
+    })
+    ..define('the backup lists {int} links', (ctx, args) {
+      final texts = (_sectionOf(_backup(ctx))['texts']! as List)
+          .cast<Map<String, Object?>>();
+      expect(texts.where((t) => t['book'] != null), hasLength(args[0]! as int));
+    })
     ..define('the book {string} is deleted', (ctx, args) async {
       final s = _link(ctx);
       final bookId = await s.book(args[0]! as String);
@@ -457,9 +556,20 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     })
     ..define(
       'the companion card state of {string} is {string} with the action {string}',
-      (ctx, args) => _pending(
-        'the companion card state of {string} is {string} with the action {string}',
-      ),
+      (ctx, args) async {
+        final s = _backup(ctx);
+        final target = s.target!;
+        final link = await target.service.linkOf(s.books[args[0]! as String]!);
+        expect(link, isNotNull);
+        final state = await target.service.isFileMissing(link!)
+            ? 'Text file missing'
+            : 'linked';
+        expect(state, args[1]! as String);
+        expect(MissingFileAction.forSource(link.sourceKind).label, args[2]);
+        if (link.sourceKind == TextSourceKind.plugin) {
+          expect(s.installedPlugins, contains(link.pluginId));
+        }
+      },
     )
     ..define(
       'the decoded text contains the curly quotes {string}',
@@ -549,8 +659,7 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     })
     ..define(
       'the plugin {string} is installed on a new device',
-      (ctx, args) =>
-          _pending('the plugin {string} is installed on a new device'),
+      (ctx, args) => _backup(ctx).installedPlugins.add(args[0]! as String),
     )
     ..define(
       'the plugin {string} is removed during the transfer',
@@ -609,11 +718,21 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         args[0]! as String,
       );
     })
-    ..define(
-      'the text is restored with the saved corrections',
-      (ctx, args) =>
-          _pending('the text is restored with the saved corrections'),
-    )
+    ..define('the text is restored with the saved corrections', (
+      ctx,
+      args,
+    ) async {
+      final s = _backup(ctx);
+      final book = s.books.values.single;
+      final target = s.target!;
+      final link = (await target.service.linkOf(book))!;
+      expect(await target.service.isFileMissing(link), isFalse);
+      expect(await target.data(book), (
+        matches: 1,
+        positions: 1,
+        corrections: 1,
+      ));
+    })
     ..define(
       'the text {string} of {string} is downloading for {string}',
       (ctx, args) =>
@@ -631,10 +750,22 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         'the transfer resumes and the file is validated before {string} is linked',
       ),
     )
-    ..define(
-      'the user chooses {string}',
-      (ctx, args) => _pending('the user chooses {string}'),
-    )
+    ..define('the user chooses {string}', (ctx, args) async {
+      final choice = args[0]! as String;
+      final s = _backupIfAny(ctx);
+      if (s == null || s.target == null) _pending('the user chooses $choice');
+      final target = s.target!;
+      final book = s.books.values.single;
+      final link = (await target.service.linkOf(book))!;
+      expect(choice, MissingFileAction.forSource(link.sourceKind).label);
+      // "Download again" fetches the plugin's file again; the fixture
+      // stands in for the same file (same hash as the backed-up one).
+      final out = await target.service.reattachFile(
+        book,
+        await target.pick('again.epub', target.fixture('sample-book.epub')),
+      );
+      expect(out, isA<CompanionReattached>(), reason: '$out');
+    })
     ..define(
       'the user deletes {string} with the option {string} off',
       (ctx, args) =>
@@ -644,10 +775,10 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       'the user deletes {string} with the option {string} on',
       (ctx, args) => _deleteBook(ctx, args[0]! as String, alsoDeleteText: true),
     )
-    ..define(
-      'the user exports a backup',
-      (ctx, args) => _pending('the user exports a backup'),
-    )
+    ..define('the user exports a backup', (ctx, args) async {
+      final s = _backup(ctx);
+      s.backup = await s.source.export();
+    })
     ..define(
       'the user links a MOBI whose header marks encryption to {string}',
       (ctx, args) => _linkFile(

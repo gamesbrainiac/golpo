@@ -13,10 +13,12 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/book_detail/plugin_book_announcements.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/book_detail/plugin_book_text.dart';
 import 'package:golpo/features/book_detail/plugin_sample_control.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/search/search_covers.dart';
 import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -33,6 +35,7 @@ const pluginBookBalanceKey = ValueKey('plugin-book-balance');
 
 const double _minTarget = 48;
 const double _coverSize = 112;
+const double _coverSizeStacked = 72;
 const double _maxWidth = 640;
 
 /// The screen. [result] is the tapped search result (null when the route was
@@ -62,6 +65,18 @@ class PluginBookDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final request = _request;
     final session = ref.watch(pluginBookSessionProvider(request));
+    // The session itself failing is a state change: said once, politely.
+    ref.listen(pluginBookSessionProvider(request), (previous, next) {
+      if (next is AsyncError) {
+        announceToScreenReader(
+          context,
+          PluginBookText.failure(
+            request.pluginName,
+            AcquisitionStrings.generic,
+          ),
+        );
+      }
+    });
     return Scaffold(
       body: SafeArea(
         child: Align(
@@ -79,16 +94,17 @@ class PluginBookDetailScreen extends ConsumerWidget {
                 request: request,
                 result: result,
                 details: null,
-                children: [
+                lead: [
                   _Message(
                     PluginBookText.failure(
                       request.pluginName,
                       AcquisitionStrings.generic,
                     ),
                   ),
-                  _RetryButton(
-                    onPressed: () =>
-                        ref.invalidate(pluginBookSessionProvider(request)),
+                ],
+                actions: [
+                  _retrySpec(
+                    () => ref.invalidate(pluginBookSessionProvider(request)),
                   ),
                 ],
               ),
@@ -96,7 +112,7 @@ class PluginBookDetailScreen extends ConsumerWidget {
                 request: request,
                 result: result,
                 details: null,
-                children: const [_Loading()],
+                lead: const [_Loading()],
               ),
             },
           ),
@@ -128,6 +144,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
   Timer? _backoff;
   bool _retryBlocked = false;
   bool _allChapters = false;
+  final _announcements = PluginBookAnnouncementPolicy();
 
   /// Asked once: the sample control re-checks `sampleUrl` against it.
   late final Future<DomainAllowlist?> _allowlist = widget.session.services.ports
@@ -140,13 +157,26 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     super.initState();
     _state = _controller.state;
     _watch(_state);
+    // The first state is said after the first frame (no context in initState).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _announce(_state));
     _sub = _controller.changes.listen((s) {
       if (!mounted) return;
       setState(() {
         _state = s;
         _watch(s);
       });
+      _announce(s);
     });
+  }
+
+  /// Says what the state adds, once, politely; never from `build`.
+  void _announce(AcquisitionState s) {
+    if (!mounted) return;
+    final line = _announcements.update(
+      s,
+      pluginName: widget.request.pluginName,
+    );
+    if (line != null) announceToScreenReader(context, line);
   }
 
   /// A rate-limited failure keeps "Try again" off until the plugin's wait is
@@ -233,87 +263,91 @@ class _SessionViewState extends ConsumerState<_SessionView> {
   @override
   Widget build(BuildContext context) {
     final s = _state;
-    final children = <Widget>[];
+    // Reading order: the header, then [lead] (facts, balance, messages,
+    // sample), the pinned [actions], then [tail] (description) and the
+    // chapters.
+    final lead = <Widget>[];
+    final actions = <_ActionSpec>[];
+    var tail = const <Widget>[];
     PluginBookDetails? details;
     switch (s) {
       case AcquisitionLoading():
-        children.add(const _Loading());
+        lead.add(const _Loading());
       case AcquisitionReady():
         details = _full;
-        children.addAll(_ready(s, details));
+        _ready(s, details, lead, actions);
+        tail = _description(details);
       case AcquisitionSignInRequired():
-        children
-          ..add(_Message(s.message))
-          ..add(
-            _ActionButton(
-              label: s.actionLabel,
-              onPressed: () => unawaited(_controller.startSignIn()),
-            ),
-          );
+        lead.add(_Message(s.message));
+        actions.add(
+          _ActionSpec(
+            label: s.actionLabel,
+            spoken: PluginBookText.signInTo(widget.request.pluginName),
+            onPressed: () => unawaited(_controller.startSignIn()),
+          ),
+        );
       case AcquisitionStillWaiting():
-        children
-          ..add(_Message(s.message, live: true))
-          ..add(_Message(AcquisitionStrings.waitingFor(s.pluginName)))
-          ..add(
-            _ActionButton(
-              label: s.actionLabel!,
-              onPressed: s.checking
-                  ? null
-                  : () => unawaited(_controller.checkAgain()),
-            ),
-          );
+        lead
+          ..add(_Message(s.message))
+          ..add(_Message(AcquisitionStrings.waitingFor(s.pluginName)));
+        actions.add(
+          _ActionSpec(
+            label: s.actionLabel!,
+            onPressed: s.checking
+                ? null
+                : () => unawaited(_controller.checkAgain()),
+          ),
+        );
       case AcquisitionPending():
-        children.add(_Message(s.message, live: true));
-        if (s.issue != null) children.add(_Message(s.issue!));
+        lead.add(_Message(s.message));
+        if (s.issue != null) lead.add(_Message(s.issue!));
       case AcquisitionEntitled():
-        children
-          ..add(const _Message(PluginBookText.entitledMessage))
-          ..add(
-            _ActionButton(
-              label: 'Download',
-              onPressed: () => unawaited(
-                ref
-                    .read(pluginBookActionsProvider)
-                    .startDownload(
-                      context,
-                      PluginBookActionTarget(
-                        controller: _controller,
-                        title: _title,
-                        action: const DownloadOwnedAction(),
-                      ),
+        lead.add(const _Message(PluginBookText.entitledMessage));
+        actions.add(
+          _ActionSpec(
+            label: 'Download',
+            onPressed: () => unawaited(
+              ref
+                  .read(pluginBookActionsProvider)
+                  .startDownload(
+                    context,
+                    PluginBookActionTarget(
+                      controller: _controller,
+                      title: _title,
+                      action: const DownloadOwnedAction(),
                     ),
-              ),
+                  ),
             ),
-          );
+          ),
+        );
       case AcquisitionCheckingCost() ||
           AcquisitionConfirming() ||
           AcquisitionConfirmed() ||
           AcquisitionAcquiring() ||
           AcquisitionVerifying():
-        children.add(const _Loading(label: PluginBookText.checking));
+        lead.add(const _Loading(label: PluginBookText.checking));
       case AcquisitionRefused():
-        children
-          ..add(_Message(s.message, live: true))
-          ..addAll([if (s.detail != null) _Message(s.detail!)])
-          ..addAll(_retry(s));
+        lead.add(_Message(s.message));
+        if (s.detail != null) lead.add(_Message(s.detail!));
+        _retry(s, lead, actions);
       case AcquisitionOffline() ||
           AcquisitionNotFound() ||
           AcquisitionUnverified() ||
           AcquisitionUncertain():
-        children
-          ..add(_Message(_attributed(s), live: true))
-          ..addAll(_retry(s));
+        lead.add(_Message(_attributed(s)));
+        _retry(s, lead, actions);
       case AcquisitionFailed():
-        children
-          ..add(_Message(_attributed(s), live: true))
-          ..addAll(_retry(s));
+        lead.add(_Message(_attributed(s)));
+        _retry(s, lead, actions);
     }
     return _Frame(
       request: widget.request,
       result: widget.result,
       details: details,
+      lead: lead,
+      actions: actions,
+      tail: tail,
       slivers: s is AcquisitionReady ? _chapterSlivers(details) : const [],
-      children: children,
     );
   }
 
@@ -325,61 +359,100 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     _ => s.message ?? '',
   };
 
-  List<Widget> _retry(AcquisitionState s) => [
+  void _retry(
+    AcquisitionState s,
+    List<Widget> lead,
+    List<_ActionSpec> actions,
+  ) {
     if (s is AcquisitionFailed &&
         s.failure.reason == AcquisitionFailureReason.rateLimited &&
-        s.failure.retryAfterSeconds != null)
-      _Message(SearchStrings.tryAgainIn(s.failure.retryAfterSeconds)),
-    if (s.canRetry)
-      _RetryButton(
-        onPressed: _retryBlocked ? null : () => unawaited(_retryTap()),
-      ),
-  ];
+        s.failure.retryAfterSeconds != null) {
+      lead.add(_Message(SearchStrings.tryAgainIn(s.failure.retryAfterSeconds)));
+    }
+    if (s.canRetry) {
+      actions.add(
+        _retrySpec(_retryBlocked ? null : () => unawaited(_retryTap())),
+      );
+    }
+  }
 
-  List<Widget> _ready(AcquisitionReady s, PluginBookDetails? full) {
+  void _ready(
+    AcquisitionReady s,
+    PluginBookDetails? full,
+    List<Widget> lead,
+    List<_ActionSpec> actions,
+  ) {
     final theme = Theme.of(context);
     final result = widget.result;
     final item = full?.item;
     final narrators = item?.narrators ?? result?.narrators ?? const <String>[];
     final seconds = item?.durationSeconds ?? result?.durationSeconds;
     final size = full?.sizeBytes;
-    final facts = [
-      if (narrators.isNotEmpty) PluginBookText.narrators(narrators),
-      ?seconds == null ? null : SearchScreenText.duration(seconds),
-      ?size == null ? null : PluginBookText.size(formatBookSize(size)),
-    ];
-    final description = full?.description;
     final action = s.decision.action;
-    return [
-      for (final f in facts) Text(f, style: theme.textTheme.bodyMedium),
-      ..._account(s),
-      if (s.message != null) _Message(s.message!, live: true),
-      PluginSampleControl(
-        title: full?.item.title ?? widget.request.title,
-        url: full?.sampleUrl,
-        allowlist: _allowlist,
-      ),
-      const SizedBox(height: 8),
-      if (action.isButton)
-        _ActionButton(
+    lead
+      ..addAll([
+        if (narrators.isNotEmpty)
+          Text(
+            PluginBookText.narrators(narrators),
+            style: theme.textTheme.bodyMedium,
+          ),
+        if (seconds != null)
+          Semantics(
+            label: SearchScreenText.durationSpoken(seconds),
+            excludeSemantics: true,
+            child: Text(
+              SearchScreenText.duration(seconds),
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+        if (size != null)
+          Text(
+            PluginBookText.size(formatBookSize(size)),
+            style: theme.textTheme.bodyMedium,
+          ),
+      ])
+      ..addAll(_account(s))
+      ..addAll([
+        if (s.message != null) _Message(s.message!),
+        PluginSampleControl(
+          title: full?.item.title ?? widget.request.title,
+          url: full?.sampleUrl,
+          allowlist: _allowlist,
+        ),
+        if (!action.isButton) _Message(action.label),
+      ]);
+    if (action.isButton) {
+      actions.add(
+        _ActionSpec(
           key: pluginBookPrimaryKey,
           label: action.label,
+          spoken: action is SignInAction
+              ? PluginBookText.signInTo(widget.request.pluginName)
+              : null,
           onPressed: s.accountRefreshing ? null : () => _tapPrimary(action),
-        )
-      else
-        _Message(action.label),
-      if (s.canRetry) _RetryButton(onPressed: () => unawaited(_retryTap())),
-      if (description != null && description.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        Semantics(
-          header: true,
-          child: Text(
-            PluginBookText.descriptionHeading,
-            style: theme.textTheme.titleMedium,
-          ),
         ),
-        Text(description, style: theme.textTheme.bodyMedium),
-      ],
+      );
+    }
+    if (s.canRetry) {
+      actions.add(_retrySpec(() => unawaited(_retryTap())));
+    }
+  }
+
+  List<Widget> _description(PluginBookDetails? full) {
+    final theme = Theme.of(context);
+    final description = full?.description;
+    if (description == null || description.isEmpty) return const [];
+    return [
+      const SizedBox(height: 16),
+      Semantics(
+        header: true,
+        container: true,
+        child: Text(
+          PluginBookText.descriptionHeading,
+          style: theme.textTheme.titleMedium,
+        ),
+      ),
+      Text(description, style: theme.textTheme.bodyMedium),
     ];
   }
 
@@ -445,6 +518,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
           padding: const EdgeInsets.only(top: 16),
           child: Semantics(
             header: true,
+            container: true,
             child: Text(
               PluginBookText.chaptersTitle(chapters.length),
               style: theme.textTheme.titleMedium,
@@ -487,105 +561,326 @@ class _SessionViewState extends ConsumerState<_SessionView> {
   }
 }
 
-/// The scrolling frame: back control, the instant header, then the state's
-/// [children] and any list [slivers].
-class _Frame extends ConsumerWidget {
+/// One button of the action area.
+class _ActionSpec {
+  const _ActionSpec({
+    required this.label,
+    required this.onPressed,
+    this.spoken,
+    this.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// What a screen reader says when it is more than [label] ("Sign in to
+  /// Mock Store" for "Sign in"); null reads the label.
+  final String? spoken;
+  final Key? key;
+}
+
+_ActionSpec _retrySpec(VoidCallback? onPressed) => _ActionSpec(
+  key: pluginBookRetryKey,
+  label: PluginBookText.tryAgain,
+  onPressed: onPressed,
+);
+
+const double _actionPad = 4;
+const double _buttonPadH = 24;
+const double _buttonPadV = 12;
+const double _sidePad = 16;
+
+/// The scrolling frame: back control, the instant header, the state's [lead],
+/// the action area in reading order, then [tail] and any list [slivers].
+///
+/// The action area is "sticky": while its place in the scroll is not fully
+/// on screen (below the fold at 200% text, or scrolled past), the same
+/// buttons are shown in a bar under the scroll view instead, and the place
+/// keeps its height. The bar is a sibling of the scroll view, so it never
+/// covers content, and only one copy of the buttons exists at any time.
+class _Frame extends ConsumerStatefulWidget {
   const _Frame({
     required this.request,
     required this.result,
     required this.details,
-    required this.children,
+    required this.lead,
+    this.actions = const [],
+    this.tail = const [],
     this.slivers = const [],
   });
 
   final PluginBookRequest request;
   final SearchResultVm? result;
   final PluginBookDetails? details;
-  final List<Widget> children;
+  final List<Widget> lead;
+  final List<_ActionSpec> actions;
+  final List<Widget> tail;
   final List<Widget> slivers;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Frame> createState() => _FrameState();
+}
+
+class _FrameState extends ConsumerState<_Frame> {
+  final _scroll = ScrollController();
+  final _viewKey = GlobalKey();
+  final _slotKey = GlobalKey();
+  final _stuck = ValueNotifier<bool>(false);
+
+  /// The height the action area has in its place (measured once laid out).
+  double? _slotHeight;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_check);
+  }
+
+  @override
+  void dispose() {
+    _scroll
+      ..removeListener(_check)
+      ..dispose();
+    _stuck.dispose();
+    super.dispose();
+  }
+
+  /// Whether the action area's place is fully inside the scroll view.
+  void _check() {
+    if (!mounted) return;
+    if (widget.actions.isEmpty) {
+      _stuck.value = false;
+      return;
+    }
+    final view = _viewKey.currentContext?.findRenderObject();
+    final slot = _slotKey.currentContext?.findRenderObject();
+    if (view is! RenderBox || !view.attached || !view.hasSize) return;
+    if (slot is! RenderBox || !slot.attached || !slot.hasSize) {
+      // Not even built: far below or above the visible part.
+      _stuck.value = true;
+      return;
+    }
+    if (!_stuck.value) _slotHeight = slot.size.height;
+    final top = slot.localToGlobal(Offset.zero).dy;
+    final viewTop = view.localToGlobal(Offset.zero).dy;
+    final fits =
+        top >= viewTop - 0.5 &&
+        top + slot.size.height <= viewTop + view.size.height + 0.5;
+    _stuck.value = !fits;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
     final theme = Theme.of(context);
+    final request = widget.request;
+    final result = widget.result;
+    final details = widget.details;
     final title = result?.title ?? details?.item.title ?? request.title;
     final authors = result?.authors ?? details?.item.authors ?? const [];
     final url = result?.coverUrl ?? details?.item.coverUrl;
+    // At large text the cover sits above the text, so the title gets the
+    // whole width instead of a narrow column beside the cover.
+    final stacked = MediaQuery.textScalerOf(context).scale(10) >= 15;
     Widget cover(Uint8List? bytes) => BookCover(
       key: pluginBookCoverKey,
       title: title,
       imageBytes: bytes,
-      size: _coverSize,
+      size: stacked ? _coverSizeStacked : _coverSize,
     );
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.all(16),
-          sliver: SliverList(
-            delegate: SliverChildListDelegate([
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: _minTarget,
-                    minHeight: _minTarget,
-                  ),
-                  child: IconButton(
-                    key: pluginBookBackKey,
-                    tooltip: PluginBookText.back,
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
+    return Column(
+      children: [
+        Expanded(
+          child: CustomScrollView(
+            key: _viewKey,
+            controller: _scroll,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  _sidePad,
+                  _sidePad,
+                  _sidePad,
+                  0,
                 ),
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (url == null)
-                    cover(null)
-                  else
-                    FutureBuilder<Uint8List?>(
-                      future: ref
-                          .read(searchCoverCacheProvider)
-                          .cover(request.pluginId, url),
-                      builder: (context, snapshot) => cover(snapshot.data),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: _minTarget,
+                          minHeight: _minTarget,
+                        ),
+                        child: IconButton(
+                          key: pluginBookBackKey,
+                          tooltip: PluginBookText.back,
+                          icon: const Icon(Icons.arrow_back),
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                      ),
                     ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                    _header(
+                      stacked: stacked,
+                      cover: url == null
+                          ? cover(null)
+                          : FutureBuilder<Uint8List?>(
+                              future: ref
+                                  .read(searchCoverCacheProvider)
+                                  .cover(request.pluginId, url),
+                              builder: (context, snapshot) =>
+                                  cover(snapshot.data),
+                            ),
+                      texts: [
                         Semantics(
                           header: true,
+                          container: true,
                           child: Text(
                             title,
                             style: theme.textTheme.headlineSmall,
                           ),
                         ),
-                        if (authors.isNotEmpty)
-                          Text(
-                            PluginBookText.authors(authors),
-                            style: theme.textTheme.bodyLarge,
+                        Semantics(
+                          container: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (authors.isNotEmpty)
+                                Text(
+                                  PluginBookText.authors(authors),
+                                  style: theme.textTheme.bodyLarge,
+                                ),
+                              Text(
+                                request.pluginName,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
                           ),
-                        Text(
-                          request.pluginName,
-                          style: theme.textTheme.bodySmall,
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    ...widget.lead,
+                    const SizedBox(height: 8),
+                  ]),
+                ),
               ),
-              const SizedBox(height: 16),
-              ...children,
-            ]),
+              if (widget.actions.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: _sidePad),
+                  sliver: SliverToBoxAdapter(
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _stuck,
+                      builder: (context, stuck, _) => KeyedSubtree(
+                        key: _slotKey,
+                        child: stuck
+                            ? SizedBox(height: _slotHeight ?? _minTarget)
+                            : _Buttons(actions: widget.actions),
+                      ),
+                    ),
+                  ),
+                ),
+              if (widget.tail.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: _sidePad),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate(widget.tail),
+                  ),
+                ),
+              if (widget.slivers.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(_sidePad, 0, _sidePad, 24),
+                  sliver: SliverMainAxisGroup(slivers: widget.slivers),
+                )
+              else
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            ],
           ),
         ),
-        if (slivers.isNotEmpty)
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            sliver: SliverMainAxisGroup(slivers: slivers),
+        if (widget.actions.isNotEmpty)
+          ValueListenableBuilder<bool>(
+            valueListenable: _stuck,
+            builder: (context, stuck, _) => stuck
+                ? _StickyBar(actions: widget.actions)
+                : const SizedBox.shrink(),
           ),
       ],
+    );
+  }
+}
+
+Widget _header({
+  required bool stacked,
+  required Widget cover,
+  required List<Widget> texts,
+}) {
+  final column = Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: texts,
+  );
+  if (stacked) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [cover, const SizedBox(height: 12), column],
+    );
+  }
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      cover,
+      const SizedBox(width: 16),
+      Expanded(child: column),
+    ],
+  );
+}
+
+/// The buttons of the action area, in their place or in the sticky bar.
+class _Buttons extends StatelessWidget {
+  const _Buttons({required this.actions});
+
+  final List<_ActionSpec> actions;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final a in actions)
+        _ActionButton(
+          key: a.key,
+          label: a.label,
+          spoken: a.spoken,
+          onPressed: a.onPressed,
+        ),
+    ],
+  );
+}
+
+/// The action area while its place is out of sight: under the scroll view,
+/// at most 40% of the window tall (it scrolls inside itself beyond that).
+class _StickyBar extends StatelessWidget {
+  const _StickyBar({required this.actions});
+
+  final List<_ActionSpec> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    return Material(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: height * 0.4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Divider(height: 1, thickness: 1),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: _sidePad),
+                child: _Buttons(actions: actions),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -597,77 +892,75 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      label: label,
-      child: Row(
-        key: pluginBookLoadingKey,
-        children: [
-          const SizedBox.square(
+    return Row(
+      key: pluginBookLoadingKey,
+      children: [
+        const ExcludeSemantics(
+          child: SizedBox.square(
             dimension: 24,
             // A fixed value: an animated indicator would keep a frame
             // scheduled and hang pumpAndSettle.
             child: CircularProgressIndicator(value: 0.3, strokeWidth: 3),
           ),
-          const SizedBox(width: 12),
-          Expanded(child: Text(label)),
-        ],
-      ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Text(label)),
+      ],
     );
   }
 }
 
 class _Message extends StatelessWidget {
-  const _Message(this.text, {this.live = false});
+  const _Message(this.text);
 
   final String text;
-  final bool live;
 
   @override
   Widget build(BuildContext context) {
-    final child = Padding(
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
     );
-    return live ? Semantics(liveRegion: true, child: child) : child;
   }
-}
-
-class _RetryButton extends StatelessWidget {
-  const _RetryButton({required this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) => _ActionButton(
-    key: pluginBookRetryKey,
-    label: PluginBookText.tryAgain,
-    onPressed: onPressed,
-  );
 }
 
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
     required this.label,
     required this.onPressed,
+    this.spoken,
     this.filled = true,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
+  final String? spoken;
   final bool filled;
 
   @override
   Widget build(BuildContext context) {
     const style = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(Size(_minTarget, _minTarget)),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: _buttonPadH, vertical: _buttonPadV),
+      ),
     );
+    final button = filled
+        ? FilledButton(onPressed: onPressed, style: style, child: Text(label))
+        : TextButton(onPressed: onPressed, style: style, child: Text(label));
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: filled
-          ? FilledButton(onPressed: onPressed, style: style, child: Text(label))
-          : TextButton(onPressed: onPressed, style: style, child: Text(label)),
+      padding: const EdgeInsets.symmetric(vertical: _actionPad),
+      child: spoken == null
+          ? button
+          : Semantics(
+              button: true,
+              enabled: onPressed != null,
+              label: spoken,
+              excludeSemantics: true,
+              onTap: onPressed,
+              child: button,
+            ),
     );
   }
 }

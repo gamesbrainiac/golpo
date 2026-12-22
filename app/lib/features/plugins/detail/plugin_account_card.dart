@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
+import 'package:golpo/features/plugins/detail/plugin_sign_out_dialog.dart';
 import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
@@ -81,10 +82,14 @@ class PluginAccountCard extends ConsumerStatefulWidget {
   const PluginAccountCard({
     super.key,
     required this.pluginId,
+    required this.pluginName,
     required this.onMessage,
   });
 
   final String pluginId;
+
+  /// Named in the sign-out confirmation.
+  final String pluginName;
 
   /// Shows a short message to the user.
   final void Function(String text) onMessage;
@@ -95,6 +100,7 @@ class PluginAccountCard extends ConsumerStatefulWidget {
 
 class _PluginAccountCardState extends ConsumerState<PluginAccountCard> {
   Timer? _tick;
+  bool _askingSignOut = false;
 
   @override
   void initState() {
@@ -126,6 +132,24 @@ class _PluginAccountCardState extends ConsumerState<PluginAccountCard> {
     await action(launcher);
   }
 
+  /// Sign out only after the user confirms. A second tap while the question is
+  /// already open does nothing, so the sign-out runs once.
+  Future<void> _confirmSignOut() async {
+    if (_askingSignOut) return;
+    _askingSignOut = true;
+    try {
+      final confirmed = await confirmPluginSignOut(
+        context,
+        name: widget.pluginName,
+      );
+      if (confirmed && mounted) {
+        await _launch((l) => l.signOut(widget.pluginId));
+      }
+    } finally {
+      _askingSignOut = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -139,7 +163,7 @@ class _PluginAccountCardState extends ConsumerState<PluginAccountCard> {
         now: ref.watch(pluginDetailNowProvider)(),
         onRefresh: () => unawaited(_refresh()),
         onSignIn: () => unawaited(_launch((l) => l.signIn(widget.pluginId))),
-        onSignOut: () => unawaited(_launch((l) => l.signOut(widget.pluginId))),
+        onSignOut: () => unawaited(_confirmSignOut()),
       );
     } else if (account.hasError) {
       body = _ReadFailed(

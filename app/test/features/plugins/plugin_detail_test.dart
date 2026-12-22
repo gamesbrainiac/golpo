@@ -9,6 +9,7 @@ import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/detail/plugin_remove_dialog.dart';
+import 'package:golpo/features/plugins/detail/plugin_sign_out_dialog.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
@@ -906,6 +907,8 @@ void main() {
       await _open(tester, _mockStore, launcher: launcher);
       await tester.tap(find.byKey(accountSignOutKey));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(signOutConfirmKey));
+      await tester.pumpAndSettle();
       expect(launcher.calls, ['out:a']);
 
       await _open(tester, (h) {
@@ -924,6 +927,8 @@ void main() {
     ) async {
       await _open(tester, _mockStore);
       await tester.tap(find.byKey(accountSignOutKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(signOutConfirmKey));
       await tester.pumpAndSettle();
       expect(
         find.descendant(

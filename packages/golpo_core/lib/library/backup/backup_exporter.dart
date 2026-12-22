@@ -71,6 +71,9 @@ bool isBackupSettingExcluded(
   final lower = key.toLowerCase();
   // Search history switch and per-plugin search choices describe this device.
   if (lower.startsWith('search.')) return true;
+  // The pairing of an unlinked text with its preserved rows travels in the
+  // `companionTexts` section, together with the rows (never alone).
+  if (lower.startsWith('companion.preserved.')) return true;
   if (backupSecretSettingMarkers.any(lower.contains)) return true;
   return storageRootPath != null &&
       storageRootPath.isNotEmpty &&
