@@ -22,6 +22,7 @@ import '../support/drm_fixtures.dart';
 import '../support/epub_hostile_corpus.dart';
 import '../support/fake_text_converter.dart';
 import '../support/import_test_file_systems.dart';
+import '../support/text_download_world.dart';
 import 'downloads_steps.dart' show expectNoDownloadStored, hasDownloadManager;
 import 'registry.dart';
 
@@ -219,6 +220,56 @@ _LinkScenario _link(ScenarioContext ctx) {
   return ctx.state['companion.link'] = scenario;
 }
 
+/// Per-scenario state of the text download steps (TXT-118): the offered file
+/// and the download world over the scenario's link world.
+final class _TextDownload {
+  _TextDownload(this.ctx, this.w);
+
+  final ScenarioContext ctx;
+  final TextDownloadWorld w;
+  String plugin = 'Project Gutenberg';
+  String item = 'g345';
+  List<int> bytes = const [];
+  String? sha;
+  final _mirrored = <String>{};
+
+  /// Enqueues the offered text for the book [title] (once).
+  Future<void> enqueueFor(String title) async {
+    final s = _link(ctx);
+    final id = await s.book(title);
+    if (_mirrored.add(id)) await w.mirrorBook(id, title);
+    if (w.rig.entryIds.containsKey(textTitle)) return;
+    final outcome = await w.enqueue(
+      id,
+      w.descriptor(bytes, sha: sha, slug: item),
+      itemId: item,
+      pluginId: plugin,
+    );
+    expect(outcome, isA<EnqueueAccepted>(), reason: '$outcome');
+  }
+
+  /// The transfer finishes (twice for a wrong checksum: the first mismatch
+  /// discards the file and downloads it again), and a link is recorded as
+  /// the scenario's outcome.
+  Future<void> finish() async {
+    await w.serve(bytes);
+    if (sha != null) await w.serve(bytes);
+    final s = _link(ctx);
+    for (final id in s.books.values) {
+      final link = await s.w.service.linkOf(id);
+      if (link != null) s.outcome = CompanionLinked(link: link);
+    }
+  }
+}
+
+Future<_TextDownload> _download(ScenarioContext ctx) async {
+  final existing = ctx.state['companion.text-download'] as _TextDownload?;
+  if (existing != null) return existing;
+  final world = await TextDownloadWorld.create(linkWorld: _link(ctx).w);
+  ctx.state[textDownloadWorldKey] = world;
+  return ctx.state['companion.text-download'] = _TextDownload(ctx, world);
+}
+
 _LinkScenario? _linkIfAny(ScenarioContext ctx) =>
     ctx.state['companion.link'] as _LinkScenario?;
 
@@ -414,10 +465,95 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         await s.source.link('book-$i');
       }
     })
+    ..define('connectivity is lost during the transfer', (ctx, args) async {
+      final d = await _download(ctx);
+      d.w.rig.connectivity.kind = NetworkKind.offline;
+      await d.w.rig.settle();
+    })
+    ..define('the downloaded file is discarded', (ctx, args) async {
+      final w = (await _download(ctx)).w;
+      final entry = await w.entry();
+      expect(entry.state, DownloadEntryState.needsAttention);
+      final dir = Directory(w.paths.entryDirectory(entry.id));
+      expect(
+        dir.existsSync()
+            ? dir.listSync(recursive: true).whereType<File>()
+            : <File>[],
+        isEmpty,
+        reason: 'no part or staged file is kept',
+      );
+    })
     ..define(
-      'connectivity is lost during the transfer',
-      (ctx, args) => _pending('connectivity is lost during the transfer'),
+      'the enabled texts plugin {string} offers the EPUB {string} of {int} bytes',
+      (ctx, args) async {
+        (await _download(ctx))
+          ..plugin = args[0]! as String
+          ..item = args[1]! as String
+          ..bytes = TextDownloadWorld.epubOfSize(args[2]! as int)
+          ..sha = null;
+      },
     )
+    ..define(
+      'the enabled texts plugin {string} offers the EPUB {string} with a wrong SHA-{int}',
+      (ctx, args) async {
+        (await _download(ctx))
+          ..plugin = args[0]! as String
+          ..item = args[1]! as String
+          ..bytes = _link(ctx).w.fixture('sample-book.epub')
+          ..sha = '0' * 64;
+      },
+    )
+    ..define('the host downloads and validates the file', (ctx, args) async {
+      final w = (await _download(ctx)).w;
+      expect((await w.entry()).state, DownloadEntryState.finished);
+    })
+    ..define('the plugin {string} is removed during the transfer', (
+      ctx,
+      args,
+    ) async {
+      await (await _download(ctx)).w.removePlugin(args[0]! as String);
+    })
+    ..define('the text {string} of {string} is downloading for {string}', (
+      ctx,
+      args,
+    ) async {
+      final d = await _download(ctx);
+      expect(d.item, args[0]);
+      expect(d.plugin, args[1]);
+      await d.enqueueFor(args[2]! as String);
+    })
+    ..define('the transfer is cancelled and the partial files are deleted', (
+      ctx,
+      args,
+    ) async {
+      final w = (await _download(ctx)).w;
+      final id = w.rig.idOf(textTitle);
+      expect(await w.rig.store.queue(), isEmpty);
+      expect(w.rig.engine.cancelled, contains(w.rig.transferOf(textTitle, 0)));
+      expect(Directory(w.paths.entryDirectory(id)).existsSync(), isFalse);
+    })
+    ..define(
+      'the transfer resumes and the file is validated before {string} is linked',
+      (ctx, args) async {
+        final d = await _download(ctx);
+        final book = await _link(ctx).book(args[0]! as String);
+        expect(await _link(ctx).w.service.linkOf(book), isNull);
+        expect(d.w.rig.engine.running, isNotEmpty, reason: 'it resumed');
+        await d.finish();
+        expect((await d.w.entry()).state, DownloadEntryState.finished);
+        expect(await _link(ctx).w.service.linkOf(book), isNotNull);
+      },
+    )
+    ..define('the user links the text {string} of {string} to {string}', (
+      ctx,
+      args,
+    ) async {
+      final d = await _download(ctx);
+      expect(d.item, args[0]);
+      expect(d.plugin, args[1]);
+      await d.enqueueFor(args[2]! as String);
+      await d.finish();
+    })
     ..define(
       'each remaining result shows its {string} size when known',
       (ctx, args) =>
@@ -587,22 +723,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
           expect(_decodedText(ctx).text.startsWith('\uFEFF'), isFalse),
     )
     ..define(
-      'the downloaded file is discarded',
-      (ctx, args) => _pending('the downloaded file is discarded'),
-    )
-    ..define(
-      'the enabled texts plugin {string} offers the EPUB {string} of {int} bytes',
-      (ctx, args) => _pending(
-        'the enabled texts plugin {string} offers the EPUB {string} of {int} bytes',
-      ),
-    )
-    ..define(
-      'the enabled texts plugin {string} offers the EPUB {string} with a wrong SHA-{int}',
-      (ctx, args) => _pending(
-        'the enabled texts plugin {string} offers the EPUB {string} with a wrong SHA-{int}',
-      ),
-    )
-    ..define(
       'the enabled texts plugins {string} and {string} in that order',
       (ctx, args) => _pending(
         'the enabled texts plugins {string} and {string} in that order',
@@ -611,10 +731,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     ..define('the free space is {int} MB', (ctx, args) {
       _link(ctx).w.freeSpace.bytes = (args[0]! as int) * _megabyte;
     })
-    ..define(
-      'the host downloads and validates the file',
-      (ctx, args) => _pending('the host downloads and validates the file'),
-    )
     ..define(
       'the library holds the book {string} with {int} MB of audio and a linked text of {int} MB',
       (ctx, args) async {
@@ -660,11 +776,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     ..define(
       'the plugin {string} is installed on a new device',
       (ctx, args) => _backup(ctx).installedPlugins.add(args[0]! as String),
-    )
-    ..define(
-      'the plugin {string} is removed during the transfer',
-      (ctx, args) =>
-          _pending('the plugin {string} is removed during the transfer'),
     )
     ..define(
       'the results are in {int} sections named {string} and {string} in plugin management order',
@@ -733,23 +844,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         corrections: 1,
       ));
     })
-    ..define(
-      'the text {string} of {string} is downloading for {string}',
-      (ctx, args) =>
-          _pending('the text {string} of {string} is downloading for {string}'),
-    )
-    ..define(
-      'the transfer is cancelled and the partial files are deleted',
-      (ctx, args) => _pending(
-        'the transfer is cancelled and the partial files are deleted',
-      ),
-    )
-    ..define(
-      'the transfer resumes and the file is validated before {string} is linked',
-      (ctx, args) => _pending(
-        'the transfer resumes and the file is validated before {string} is linked',
-      ),
-    )
     ..define('the user chooses {string}', (ctx, args) async {
       final choice = args[0]! as String;
       final s = _backupIfAny(ctx);
@@ -880,11 +974,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       final fs = MemoryImportFileSystem()..addFile('/in/$name', bytes);
       ctx.state['companion.decoded'] = await decodeTextFile(fs, '/in/$name');
     })
-    ..define(
-      'the user links the text {string} of {string} to {string}',
-      (ctx, args) =>
-          _pending('the user links the text {string} of {string} to {string}'),
-    )
     ..define('the user opens the storage view of {string}', (ctx, args) async {
       final s = _link(ctx);
       final bookId = await s.book(args[0]! as String);
@@ -1184,6 +1273,11 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       final bookId = await s.book(args[0]! as String);
       final state = args[1]! as String;
       final link = await s.w.service.linkOf(bookId);
+      final download = ctx.state[textDownloadWorldKey] as TextDownloadWorld?;
+      if (download != null) {
+        expect(await download.cardState(bookId), state);
+        return;
+      }
       switch (state) {
         case 'unlinked':
           expect(link, isNull);

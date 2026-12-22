@@ -155,6 +155,18 @@ void bookSourceContract(
       expect(await f.source.watchAvailableFiles('nope').first, isEmpty);
     });
 
+    test('watchAvailableFiles of a complete book reports no error', () async {
+      final errors = <Object>[];
+      final seen = <Set<int>>[];
+      final sub = f.source
+          .watchAvailableFiles(f.bookId)
+          .listen(seen.add, onError: errors.add);
+      await pumpEventQueue();
+      await sub.cancel();
+      expect(seen.first, {0, 1});
+      expect(errors, isEmpty);
+    });
+
     group('folder display order', () {
       test('nextBookId follows display order and ends with null', () async {
         expect(await f.source.nextBookId(f.bookId), f.nextId);

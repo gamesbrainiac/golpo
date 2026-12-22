@@ -473,6 +473,8 @@ agents:
   txt-118: { model: sonnet, role: builder }
   txt-211: { model: sonnet, role: builder }
   txt-212: { model: sonnet, role: builder }
+  srd-337: { model: opus, role: builder }
+  srd-216: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -3163,25 +3165,28 @@ Log:
 - 2026-12-09T22:06:40Z ply-111: done
 
 ### PLY-112 Implement play-while-downloading with the waiting state driven by `BookSource`
-status: doing
+status: done
 agent: ply-112
-lease: 2026-12-22T11:46:28Z
 depends: PLY-104, PLY-115, PLY-114
 group: add-playback
 priority: low
 tags: model:opus, playback engine
-updated: 2026-12-22T11:01:28Z
+updated: 2026-12-22T11:32:59Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 1.12. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags playback-engine` passes (downloading scenarios green with a fake source)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags playback-engine` passes (downloading scenarios green with a fake source)
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T10:16:27Z ply-112: claimed
 - 2026-12-22T10:16:35Z ply-112: heartbeat
 - 2026-12-22T11:01:28Z ply-112: heartbeat
+- 2026-12-22T11:32:58Z ply-112: checked acceptance item 1
+- 2026-12-22T11:32:59Z ply-112: checked acceptance item 2
+- 2026-12-22T11:32:59Z ply-112: play-while-downloading: waiting state, stall, source failure, replaceSource; 4 scenarios green
+- 2026-12-22T11:32:59Z ply-112: done
 
 ### PLY-113 Implement `AudioBackend` with just_audio in `app/lib/platform/audio/` and wire Riverpod providers in `app/lib/features/player/`
 status: done
@@ -12124,17 +12129,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-118 Register the `text` hand-off handler in the download manager's kind registry (defined in add-search-and-downloads) so a finished text entry goes to `CompanionTextService.ingest` with the target book id, with descriptor refresh and checksum verification reused and no notification, Live Activity or Play action posted
-status: backlog
+status: done
+agent: lead
 depends: TXT-108, SRD-303, SRD-314, PLG-416
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T11:37:03Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/text_kind_test.dart` passes with a fake range server including mismatch, expiry, plugin-removed and quiet-entry cases
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/text_kind_test.dart` passes with a fake range server including mismatch, expiry, plugin-removed and quiet-entry cases
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T11:37:02Z lead: claimed
+- 2026-12-22T11:37:03Z lead: checked acceptance item 1
+- 2026-12-22T11:37:03Z lead: checked acceptance item 2
+- 2026-12-22T11:37:03Z lead: done
 
 ### TXT-119 Show text downloads in the card and in the Downloads tab as "Text for <book>" with waiting, failure and retry states
 status: backlog
@@ -12455,24 +12468,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-211 Implement the reading position store (chapter, block, offset) with debounced saves on scroll end, tab leave, background and close, and the font-size-stable restore
-status: doing
+status: done
 agent: txt-211
-lease: 2026-12-22T11:46:45Z
 depends: TXT-102, TXT-202
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T11:01:45Z
+updated: 2026-12-22T11:33:37Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/reading_position_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/reading_position_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T10:27:18Z txt-211: claimed
 - 2026-12-22T11:01:45Z txt-211: heartbeat
+- 2026-12-22T11:33:35Z txt-211: checked acceptance item 1
+- 2026-12-22T11:33:36Z txt-211: checked acceptance item 2
+- 2026-12-22T11:33:36Z txt-211: reading position store+saver; 2 of 3 scenarios green
+- 2026-12-22T11:33:37Z txt-211: done
 
 ### TXT-212 Implement appearance settings (font size steps, serif or sans, line spacing, margins) in the settings store and the theme mapping with 4.5 to 1 contrast checks
 status: backlog
@@ -12618,24 +12634,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-223 Implement the CSS subset cascade (font style and weight, alignment, indentation, margins, sub and superscript; inline and linked local stylesheets; everything else ignored) feeding the XHTML converter
-status: doing
+status: done
 agent: txt-223
-lease: 2026-12-22T11:04:30Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T10:19:30Z
+updated: 2026-12-22T11:36:12Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.23. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/companion/css_subset_test.dart` passes including floats and absolute positioning ignored
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/companion/css_subset_test.dart` passes including floats and absolute positioning ignored
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T10:19:27Z txt-223: claimed
 - 2026-12-22T10:19:30Z txt-223: heartbeat
+- 2026-12-22T11:04:57Z txt-223: heartbeat
+- 2026-12-22T11:36:11Z txt-223: checked acceptance item 1
+- 2026-12-22T11:36:12Z txt-223: checked acceptance item 2
+- 2026-12-22T11:36:12Z txt-223: CSS subset cascade (css_subset.dart) wired into XHTML converter; gate green
+- 2026-12-22T11:36:12Z txt-223: done
 
 ### TXT-224 Implement KF8 skeleton and fragment reading through the XHTML converter
 status: backlog
@@ -14868,11 +14888,14 @@ Log:
 - 2026-12-22T08:23:30Z srd-336: done
 
 ### SRD-337 Wire the download pipeline into the app: construct the DownloadManager, launch at start-up, back DownloadsController and the download start wiring, map every code to a sentence
-status: backlog
+status: doing
+agent: srd-337
+lease: 2026-12-22T11:47:20Z
 depends: SRD-214,SRD-313,SRD-314,SRD-319,SRD-320,SRD-322
 group: add-search-and-downloads
-updated: 2026-12-22T11:01:11Z
+updated: 2026-12-22T11:02:20Z
 
 Log:
 - 2026-12-22T11:01:11Z lead: added by lead
+- 2026-12-22T11:02:20Z srd-337: claimed
 

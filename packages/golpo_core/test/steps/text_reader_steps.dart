@@ -6,6 +6,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../support/companion_link_world.dart';
@@ -101,6 +102,55 @@ Future<MobiContentConverted> _convertMobi(Uint8List bytes) async {
   } finally {
     await container.close();
   }
+}
+
+const _chapter6Paragraph40 = TextLocation(chapterIndex: 5, blockIndex: 39);
+
+final _positionManifest = TextManifest(
+  converterVersion: 1,
+  chapters: [
+    for (var i = 0; i < 10; i++)
+      TextChapterRef(id: 'c$i', title: 'Chapter $i', blockCount: 100),
+  ],
+);
+
+final class _PositionBook {
+  _PositionBook(this.id, this.textId);
+
+  final String id;
+  final String textId;
+}
+
+/// Reading positions through the real link service (TXT-211).
+final class _PositionWorld {
+  final world = CompanionLinkWorld.create();
+  final clock = FakeClock();
+  late final store = ReadingPositionStore(database: world.db, clock: clock);
+  final books = <String, _PositionBook>{};
+  final restored = <String, TextLocation>{};
+
+  Future<_PositionBook> book(String title) async {
+    final id = await world.addBook(title);
+    world.converter.title = title;
+    final source = await world.pick(
+      'b.epub',
+      world.fixture('sample-book.epub'),
+    );
+    final outcome = await world.service.link(source, bookId: id).outcome;
+    expect(outcome, isA<CompanionLinked>(), reason: '$outcome');
+    return books[title] = _PositionBook(
+      id,
+      (outcome as CompanionLinked).link.id,
+    );
+  }
+}
+
+_PositionWorld _positions(ScenarioContext ctx) {
+  final existing = ctx.state['textReader.positions'] as _PositionWorld?;
+  if (existing != null) return existing;
+  final w = _PositionWorld();
+  addTearDown(w.world.dispose);
+  return ctx.state['textReader.positions'] = w;
 }
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -223,14 +273,33 @@ void registerTextReaderSteps(StepRegistry registry) {
     })
     ..define(
       'an EPUB whose style sheet uses CSS floats and absolute positioning',
-      (ctx, args) => _pending(
-        'an EPUB whose style sheet uses CSS floats and absolute positioning',
-      ),
+      (ctx, args) {
+        ctx.state[_epubBytesKey] = epubWithChapters(
+          {
+            'c1':
+                '<html xmlns="http://www.w3.org/1999/xhtml"><head>'
+                '<link rel="stylesheet" type="text/css" href="style.css"/>'
+                '</head><body><p class="side">First paragraph.</p>'
+                '<p class="pinned">Second paragraph.</p>'
+                '<p>Third paragraph.</p></body></html>',
+          },
+          stylesheets: {
+            'style.css':
+                '.side { float: left; width: 40%; } '
+                '.pinned { position: absolute; top: 0; left: 0; }',
+          },
+        );
+      },
     )
-    ..define(
-      'its text is a single column of ordinary blocks',
-      (ctx, args) => _pending('its text is a single column of ordinary blocks'),
-    )
+    ..define('its text is a single column of ordinary blocks', (ctx, args) {
+      final blocks = _chapters(ctx).single.blocks;
+      expect(blocks.every((b) => b is ParagraphBlock), isTrue);
+      expect(blocks.map((b) => b.plainText).toList(), [
+        'First paragraph.',
+        'Second paragraph.',
+        'Third paragraph.',
+      ]);
+    })
     ..define(
       'an EPUB whose chapter has an inline illustration with alternative text {string}',
       (ctx, args) {
@@ -410,32 +479,66 @@ void registerTextReaderSteps(StepRegistry registry) {
     })
     ..define(
       'the user read to paragraph 40 of chapter 6 and force-quit the app',
-      (ctx, args) => _pending(
-        'the user read to paragraph 40 of chapter 6 and force-quit the app',
-      ),
+      (ctx, args) async {
+        final w = _positions(ctx);
+        final book = await w.book('Dracula');
+        final saver = ReadingPositionSaver(
+          store: w.store,
+          clock: w.clock,
+          bookId: book.id,
+          textId: book.textId,
+        );
+        saver.update(_chapter6Paragraph40);
+        // The app is killed after the scroll came to rest: no dispose.
+        await saver.flush(ReadingSaveTrigger.scrollEnd);
+      },
     )
-    ..define(
-      'the Text tab is reopened',
-      (ctx, args) => _pending('the Text tab is reopened'),
-    )
-    ..define(
-      'the reader shows paragraph 40 of chapter 6 at the top',
-      (ctx, args) =>
-          _pending('the reader shows paragraph 40 of chapter 6 at the top'),
-    )
-    ..define(
-      'two books that each have a saved reading position',
-      (ctx, args) =>
-          _pending('two books that each have a saved reading position'),
-    )
-    ..define(
-      'each book\'s reading position is restored',
-      (ctx, args) => _pending('each book\'s reading position is restored'),
-    )
-    ..define(
-      'each restores its own',
-      (ctx, args) => _pending('each restores its own'),
-    )
+    ..define('the Text tab is reopened', (ctx, args) async {
+      final w = _positions(ctx);
+      final book = w.books.values.single;
+      // A new process: a new store over the same database.
+      w.restored[book.id] = await ReadingPositionStore(database: w.world.db)
+          .restore(book.id, book.textId, manifest: _positionManifest);
+    })
+    ..define('the reader shows paragraph 40 of chapter 6 at the top', (
+      ctx,
+      args,
+    ) {
+      final w = _positions(ctx);
+      expect(w.restored[w.books.values.single.id], _chapter6Paragraph40);
+    })
+    ..define('two books that each have a saved reading position', (
+      ctx,
+      args,
+    ) async {
+      final w = _positions(ctx);
+      final one = await w.book('Dracula');
+      final two = await w.book('Carmilla');
+      await w.store.write(one.id, one.textId, _chapter6Paragraph40);
+      await w.store.write(
+        two.id,
+        two.textId,
+        const TextLocation(chapterIndex: 1, blockIndex: 3, charOffset: 7),
+      );
+    })
+    ..define('each book\'s reading position is restored', (ctx, args) async {
+      final w = _positions(ctx);
+      for (final book in w.books.values) {
+        w.restored[book.id] = await w.store.restore(
+          book.id,
+          book.textId,
+          manifest: _positionManifest,
+        );
+      }
+    })
+    ..define('each restores its own', (ctx, args) {
+      final w = _positions(ctx);
+      expect(w.restored[w.books['Dracula']!.id], _chapter6Paragraph40);
+      expect(
+        w.restored[w.books['Carmilla']!.id],
+        const TextLocation(chapterIndex: 1, blockIndex: 3, charOffset: 7),
+      );
+    })
     ..define(
       'a book whose link is replaced by another text',
       (ctx, args) => _pending('a book whose link is replaced by another text'),

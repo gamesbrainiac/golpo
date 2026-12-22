@@ -12,6 +12,8 @@ import 'package:test/test.dart';
 
 import '../support/fake_plugin_port.dart';
 import '../support/search_fakes.dart';
+import '../support/text_download_world.dart'
+    show TextDownloadWorld, textDownloadWorldKey;
 import 'library_storage_steps.dart' show deviceOfflineKey;
 import 'registry.dart';
 
@@ -488,6 +490,12 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
     )
     ..define('connectivity returns', (ctx, args) async {
       ctx.state[deviceOfflineKey] = false;
+      final download = ctx.state[textDownloadWorldKey];
+      if (download is TextDownloadWorld) {
+        download.rig.connectivity.kind = NetworkKind.wifi;
+        await download.rig.settle();
+        return;
+      }
       _world(ctx).connectivity.announceOnline();
       await settle();
     })

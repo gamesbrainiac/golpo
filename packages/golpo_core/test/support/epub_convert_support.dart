@@ -137,6 +137,7 @@ List<TextChapter> convertedChapters(ConvertedEpub epub) {
 Uint8List epubWithChapters(
   Map<String, String> chapters, {
   Map<String, List<int>> images = const {},
+  Map<String, String> stylesheets = const {},
 }) => buildZip([
   ZipFixtureEntry('mimetype', ascii.encode('application/epub+zip'), method: 0),
   ZipFixtureEntry('META-INF/container.xml', utf8.encode(_container)),
@@ -151,6 +152,7 @@ Uint8List epubWithChapters(
       '</metadata><manifest>'
       '${[for (final id in chapters.keys) '<item id="$id" href="$id.xhtml" media-type="application/xhtml+xml"/>'].join()}'
       '${[for (final name in images.keys) '<item id="${name.replaceAll('.', '_')}" href="$name" media-type="image/png"/>'].join()}'
+      '${[for (final name in stylesheets.keys) '<item id="css_${name.replaceAll('.', '_')}" href="$name" media-type="text/css"/>'].join()}'
       '</manifest><spine>'
       '${[for (final id in chapters.keys) '<itemref idref="$id"/>'].join()}'
       '</spine></package>',
@@ -160,6 +162,8 @@ Uint8List epubWithChapters(
     ZipFixtureEntry('OEBPS/$id.xhtml', utf8.encode(source)),
   for (final MapEntry(key: name, value: bytes) in images.entries)
     ZipFixtureEntry('OEBPS/$name', bytes, method: 0),
+  for (final MapEntry(key: name, value: css) in stylesheets.entries)
+    ZipFixtureEntry('OEBPS/$name', utf8.encode(css)),
 ]);
 
 const _container =

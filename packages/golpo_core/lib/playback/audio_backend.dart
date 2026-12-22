@@ -253,3 +253,29 @@ abstract interface class AudioBackend {
   /// other call afterwards throws [StateError].
   Future<void> dispose();
 }
+
+/// An [AudioBackend] whose loaded list can change while it plays, so a book
+/// still downloading grows without a gap and a book whose files moved (a
+/// finished download handed to the library) switches location without a
+/// restart. Optional: the engine checks for it and otherwise reloads the
+/// list (a short gap) when nothing is playing, at the end of the loaded
+/// files, or at once for a move.
+///
+/// The shared contract suite is `updatableAudioBackendContract` in
+/// `package:golpo_core/playback/contract_testing.dart`.
+abstract interface class UpdatableAudioBackend implements AudioBackend {
+  /// Replaces the loaded list with [sources], which is at least as long
+  /// ([ArgumentError] otherwise), without interrupting playback:
+  ///
+  /// - Entries after the old end are appended; playing on from the old last
+  ///   file hands over to them without a gap, as within one list.
+  /// - Other entries take their new location. The current file keeps
+  ///   playing from where it was opened; its new location is used the next
+  ///   time it is opened (a seek into it or a hand-over).
+  /// - Index, position, status and the play intent do not change; in
+  ///   `completed` the backend stays completed (seek to continue).
+  ///   [durations] emits the files whose decoded length is new or changed.
+  ///
+  /// Throws [StateError] before [load].
+  Future<void> updateSources(List<BackendSource> sources);
+}

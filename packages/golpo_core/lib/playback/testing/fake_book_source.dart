@@ -7,12 +7,15 @@ import '../book_source.dart';
 import '../playback_state.dart';
 
 /// Serves books added with [add]. Lets a test change which files are
-/// available (simulating a download) with [setAvailable].
+/// available (simulating a download) with [setAvailable], report download
+/// progress with [reportProgress] and stop a download with [failDownload].
 final class FakeBookSource implements BookSource {
   final Map<String, PlayableBook> _books = {};
   final Map<String, Set<int>> _available = {};
   final Map<String, Set<int>> _missing = {};
-  final _changes = StreamController<(String, Set<int>)>.broadcast(sync: true);
+  final Map<String, Object> _failed = {};
+  final Map<String, int> _watchers = {};
+  final _changes = StreamController<_Change>.broadcast(sync: true);
 
   /// Book ids of the top-level folder in display order; drives [nextBookId].
   final List<String> order = [];
@@ -41,8 +44,27 @@ final class FakeBookSource implements BookSource {
   /// Changes the available files of [bookId] and notifies watchers.
   void setAvailable(String bookId, Set<int> indexes) {
     _available[bookId] = Set.of(indexes);
-    _changes.add((bookId, Set.of(indexes)));
+    _changes.add(_Change(bookId, Set.of(indexes)));
   }
+
+  /// Re-emits the unchanged available files of [bookId]: the download made
+  /// progress without completing a file.
+  void reportProgress(String bookId) =>
+      _changes.add(_Change(bookId, Set.of(_available[bookId] ?? const {})));
+
+  /// Stops the download of [bookId]: every watcher gets [error] and closes,
+  /// and later watchers get it after the current set until [clearFailure].
+  void failDownload(String bookId, Object error) {
+    _failed[bookId] = error;
+    _changes.add(_Change(bookId, null, error));
+  }
+
+  /// Lets new watchers of [bookId] run normally again (a restarted
+  /// download).
+  void clearFailure(String bookId) => _failed.remove(bookId);
+
+  /// How many [watchAvailableFiles] streams of [bookId] are listened to.
+  int watchers(String bookId) => _watchers[bookId] ?? 0;
 
   @override
   Future<PlayableBook> open(String bookId) async {
@@ -70,9 +92,45 @@ final class FakeBookSource implements BookSource {
   }
 
   @override
-  Stream<Set<int>> watchAvailableFiles(String bookId) async* {
-    yield Set.of(_available[bookId] ?? const {});
-    yield* _changes.stream.where((c) => c.$1 == bookId).map((c) => c.$2);
+  Stream<Set<int>> watchAvailableFiles(String bookId) {
+    StreamSubscription<_Change>? changes;
+    var listening = false;
+    late final StreamController<Set<int>> out;
+    void stop() {
+      if (listening) {
+        listening = false;
+        _watchers[bookId] = watchers(bookId) - 1;
+      }
+      unawaited(changes?.cancel());
+      changes = null;
+    }
+
+    out = StreamController<Set<int>>(
+      onListen: () {
+        listening = true;
+        _watchers[bookId] = watchers(bookId) + 1;
+        out.add(Set.of(_available[bookId] ?? const {}));
+        final failed = _failed[bookId];
+        if (failed != null) {
+          out.addError(failed);
+          stop();
+          unawaited(out.close());
+          return;
+        }
+        changes = _changes.stream.where((c) => c.bookId == bookId).listen((c) {
+          final error = c.error;
+          if (error == null) {
+            out.add(c.files!);
+            return;
+          }
+          out.addError(error);
+          stop();
+          unawaited(out.close());
+        });
+      },
+      onCancel: stop,
+    );
+    return out.stream;
   }
 
   @override
@@ -83,4 +141,12 @@ final class FakeBookSource implements BookSource {
     }
     return null;
   }
+}
+
+final class _Change {
+  _Change(this.bookId, this.files, [this.error]);
+
+  final String bookId;
+  final Set<int>? files;
+  final Object? error;
 }

@@ -217,8 +217,10 @@ Future<void> _pauseNow(PlaybackEngine engine) => engine.pause();
 /// jump forward; that counts as elapsed).
 ///
 /// Judgement calls: a timer started while playback is paused begins counting
-/// when playback plays; only status `playing` counts (not `buffering`);
-/// starting a timer replaces a running one.
+/// when playback plays; status `playing` counts, and so does `waiting` (for
+/// a download) in duration mode, but not `buffering`; the end-of-chapter
+/// mode follows the audio position, so only `playing` moves it; starting a
+/// timer replaces a running one.
 final class SleepTimer {
   /// Creates a timer driven by [engine]'s play state and [clock].
   SleepTimer({
@@ -231,8 +233,8 @@ final class SleepTimer {
     this.autoWindow,
     ShakeSource? shakes,
   }) : _engine = engine {
-    _playing = engine.state.status == PlaybackStatus.playing;
-    _session = _playing;
+    _playing = _counts(engine.state.status);
+    _session = engine.state.status == PlaybackStatus.playing;
     _subscription = engine.states.listen(_onEngineState);
     _shakeSubscription = shakes?.shakes.listen((_) => _onShake());
   }
@@ -518,12 +520,19 @@ final class SleepTimer {
       _onChapterState(s);
       return;
     }
-    final playing = s.status == PlaybackStatus.playing;
+    final playing = _counts(s.status);
     if (playing == _playing) return;
     _playing = playing;
     _syncCounting();
     if (!_disposed && _state.isRunning) _emit();
   }
+
+  /// Whether the duration countdown runs in [status]: while playing, and
+  /// while waiting for a download (the listener asked for sound and may be
+  /// asleep; the design does not say, so the timer keeps counting and its
+  /// pause cancels the wait). Not while buffering.
+  static bool _counts(PlaybackStatus status) =>
+      status == PlaybackStatus.playing || status == PlaybackStatus.waiting;
 
   /// Starts the auto-activate timer when playback starts a new session.
   void _trackSession(PlaybackState s) {
@@ -540,7 +549,7 @@ final class SleepTimer {
         }
         _playing = true;
         _start(window.duration, chosen: window.duration);
-      case PlaybackStatus.buffering:
+      case PlaybackStatus.buffering || PlaybackStatus.waiting:
         break;
       case PlaybackStatus.idle ||
           PlaybackStatus.loading ||

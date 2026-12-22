@@ -13,6 +13,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library/testing.dart';
 import 'package:test/test.dart';
 
+import '../support/epub_convert_support.dart' show ConvertedEpub;
 import 'downloads_steps.dart' show hasDownloadManager, relaunchDownloads;
 import 'library_import_pipeline_steps.dart';
 import 'registry.dart';
@@ -228,6 +229,15 @@ void registerLibraryImportWatchSteps(StepRegistry registry) {
       expect(w.watcher!.status, WatchedFolderStatus.noFolder);
     })
     ..define('no error is reported', (ctx, args) async {
+      // Shared with the EPUB conversion scenarios (task 2.23): when an EPUB
+      // was converted, no error means no failed chapter.
+      final epub = ctx.state['textReader.epubConverted'];
+      if (epub != null) {
+        final result = (epub as ConvertedEpub).result;
+        expect(result, isA<EpubContentConverted>());
+        expect((result as EpubContentConverted).failures, isEmpty);
+        return;
+      }
       final w = WatchWorld.of(ctx);
       expect(w.summaries, isEmpty);
       expect(w.statuses, isNot(contains(WatchedFolderStatus.unavailable)));

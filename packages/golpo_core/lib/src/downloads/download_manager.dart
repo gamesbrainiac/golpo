@@ -449,7 +449,11 @@ final class DownloadManager {
   /// paused or needing attention) is merged into it.
   Future<EnqueueOutcome> enqueue(DownloadRequest request) {
     if (_closed) throw StateError('DownloadManager is disposed');
-    final violation = checkDownloadDescriptor(request.descriptor);
+    final violation =
+        request.kind == DownloadKind.text &&
+            request.descriptor.files.length != 1
+        ? DownloadLimitViolation.textNeedsOneFile
+        : checkDownloadDescriptor(request.descriptor);
     if (violation != null) return Future.value(EnqueueRejected(violation));
     return _serial(() async {
       final open = await _store.findOpenByTitle(

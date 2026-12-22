@@ -3,13 +3,11 @@ Feature: Reading position is saved per book
   The reading position (chapter, paragraph, offset) is stored per audiobook and
   survives restarts.
 
-  @wip @TXT-211
   Scenario: Restore after restart
     Given the user read to paragraph 40 of chapter 6 and force-quit the app
     When the Text tab is reopened
     Then the reader shows paragraph 40 of chapter 6 at the top
 
-  @wip @TXT-211
   Scenario: Positions are per book
     Given two books that each have a saved reading position
     When each book's reading position is restored
