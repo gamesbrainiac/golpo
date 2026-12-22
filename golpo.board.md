@@ -507,6 +507,8 @@ agents:
   srd-323: { model: sonnet, role: builder }
   txt-310: { model: sonnet, role: builder }
   txt-216: { model: sonnet, role: builder }
+  txt-120: { model: sonnet, role: builder }
+  txt-220: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -9198,25 +9200,28 @@ Log:
 - 2026-12-22T10:51:31Z srd-322: done
 
 ### SRD-323 Accessibility pass on the Downloads tab: row sentences, 25% announcements, 44 pt targets, 200% text scale and icon-plus-text attention markers
-status: doing
+status: done
 agent: srd-323
-lease: 2026-12-22T21:56:22Z
 depends: SRD-320, SRD-321, SRD-322
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T21:11:22Z
+updated: 2026-12-22T21:31:24Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.23. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/a11y_test.dart` and goldens pass
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/a11y_test.dart` and goldens pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T20:24:14Z srd-323: claimed
 - 2026-12-22T20:24:15Z srd-323: heartbeat
 - 2026-12-22T21:11:22Z srd-323: heartbeat
+- 2026-12-22T21:31:22Z srd-323: checked acceptance item 1
+- 2026-12-22T21:31:23Z srd-323: checked acceptance item 2
+- 2026-12-22T21:31:24Z srd-323: a11y pass done: reading order fix, spoken units, coalesced announcements, focus after removal, goldens
+- 2026-12-22T21:31:24Z srd-323: done
 
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
 status: backlog
@@ -12290,17 +12295,23 @@ Log:
 - 2026-12-22T19:58:38Z txt-119: done
 
 ### TXT-120 Open the Choose an audiobook sheet from text results of the Search tab (sections and "Free text" badge come from add-search-and-downloads 1.15), with the sheet ranking library books by title and author similarity, with the empty-library and already-linked cases
-status: backlog
+status: doing
+agent: txt-120
+lease: 2026-12-22T22:02:15Z
 depends: TXT-116, TXT-118, SRD-110, SRD-111, SRD-115
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T21:17:15Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.20. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/search/text_results_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T21:17:15Z txt-120: claimed
 
 ### TXT-121 Build the replace confirmation and the Unlink dialog (Keep file, Delete file, Cancel) and return the player to Cover when the link disappears
 status: done
@@ -12805,17 +12816,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-220 Add reader security tests: script and handler never run, no network request for remote images or stylesheets, external links need confirmation, file and custom-scheme links ignored
-status: backlog
+status: doing
+agent: txt-220
+lease: 2026-12-22T22:02:19Z
 depends: TXT-213
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
+updated: 2026-12-22T21:17:19Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.20. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/player/text/security_test.dart passes with a recording network stub reporting zero requests
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T21:17:19Z txt-220: claimed
 
 ### TXT-221 Add a nightly fuzz job for the EPUB, MOBI and TXT parsers failing on any uncaught exception, timeout or memory-limit breach
 status: backlog
@@ -13049,12 +13066,12 @@ Log:
 ### TXT-308 Add the match summary ("N of M audio chapters matched", to check, matched by order, no-chapters message) to the card
 status: doing
 agent: txt-308
-lease: 2026-12-22T21:09:13Z
+lease: 2026-12-22T22:06:20Z
 depends: TXT-307, TXT-114
 group: add-companion-texts
 priority: low
 tags: model:haiku, chapter matching
-updated: 2026-12-22T20:24:13Z
+updated: 2026-12-22T21:21:20Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.8. Model tier: haiku.
 
@@ -13065,6 +13082,8 @@ Acceptance:
 Log:
 - 2026-12-22T20:24:10Z txt-308: claimed
 - 2026-12-22T20:24:13Z txt-308: heartbeat
+- 2026-12-22T21:18:02Z txt-308: heartbeat
+- 2026-12-22T21:21:20Z txt-308: heartbeat
 
 ### TXT-309 Build the Review chapter matches screen: per-row chapter picker, No match, uncertain highlighting, Reset to automatic with confirmation, drag-free operation
 status: backlog
