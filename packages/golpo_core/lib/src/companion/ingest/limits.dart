@@ -52,12 +52,21 @@ abstract final class CompanionTextLimits {
   /// decoding").
   static const maxReplacementPercent = 1;
 
-  /// Free space an ingest asks for beyond the file itself, as a multiple of
-  /// the file size: 3. Not a design number (the spec asks for "the file size
-  /// plus cache estimate", scenario "Not enough space"): it covers the
-  /// converted cache and, for an EPUB, the entries extracted into staging
-  /// while converting. Task 1.10 may refine the estimate.
-  static const ingestSpaceFactor = 3;
+  /// Converted cache size as a percentage of the original file, per format
+  /// (task 1.10 space estimate). Not design numbers: the cache is a JSON
+  /// block list per chapter, with images extracted and downscaled for an
+  /// EPUB or MOBI, so it is about the size of the source; a TXT file gains
+  /// JSON structure around every paragraph, so it gets the most room.
+  static const epubConvertedPercent = 100;
+  static const mobiConvertedPercent = 100;
+  static const txtConvertedPercent = 200;
+
+  /// The factor used before the format is known (the largest of the above).
+  static const unknownConvertedPercent = txtConvertedPercent;
+
+  /// Free space kept beyond the estimate, so a full device is not left
+  /// full by a link: 16 MiB. Not a design number.
+  static const spaceMarginBytes = 16 * 1024 * 1024;
 
   /// Most text rows a `companionTexts` backup section may list. Not a design
   /// number: far above any library, low enough to bound a hostile file.
@@ -73,10 +82,50 @@ abstract final class CompanionTextLimits {
   /// Longest string (title, authors, ids) accepted from a backup section.
   static const maxBackupStringLength = 2048;
 
-  /// The free bytes an ingest of a file of [fileBytes] needs: the staged
-  /// copy plus [ingestSpaceFactor] times its size.
+  /// The free bytes an ingest of a file of [fileBytes] needs when the format
+  /// is not yet known (see `textSpaceNeededBytes`).
   static int ingestSpaceEstimateBytes(int fileBytes) =>
-      fileBytes * (1 + ingestSpaceFactor);
+      fileBytes +
+      (fileBytes * unknownConvertedPercent + 99) ~/ 100 +
+      spaceMarginBytes;
+
+  /// Most chapters a converted text may have. Not a design number: a book
+  /// with more is hostile or mis-split.
+  static const maxTextChapters = 5000;
+
+  /// Most top-level blocks (and list items, table rows) in one cached
+  /// chapter. Not a design number.
+  static const maxBlocksPerChapter = 100000;
+
+  /// Most blocks, spans and cells in one cached chapter file. Not a design
+  /// number.
+  static const maxNodesPerChapter = 1000000;
+
+  /// Longest string (a text run, preformatted block, title or URL) in the
+  /// cache, in characters. Not a design number.
+  static const maxTextStringChars = 1000000;
+
+  /// Largest cache file (manifest or chapter) read or written: 16 MiB. Not a
+  /// design number.
+  static const maxChapterFileBytes = 16 * 1024 * 1024;
+
+  /// Deepest block nesting (quotes, lists) in the cache. Not a design number.
+  static const maxBlockNesting = 16;
+
+  /// Deepest inline span nesting in the cache. Not a design number.
+  static const maxSpanNesting = 32;
+
+  /// Most anchor ids on one block. Not a design number.
+  static const maxAnchorsPerBlock = 64;
+
+  /// Most spans in one span list. Not a design number.
+  static const maxSpansPerList = 100000;
+
+  /// Most rows of one table. Not a design number.
+  static const maxTableRows = 10000;
+
+  /// Most cells in one table row. Not a design number.
+  static const maxTableColumns = 100;
 
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep

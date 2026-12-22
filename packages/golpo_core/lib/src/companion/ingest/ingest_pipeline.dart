@@ -30,6 +30,7 @@ import '../../plugins/contracts/text_item.dart' show TextFormat;
 import 'ingest_prepare.dart';
 import 'limits.dart';
 import 'sniff.dart' show TextRefusal;
+import 'space_estimate.dart';
 
 /// Where texts and their staging live under the storage root.
 abstract final class TextIngestLayout {
@@ -370,12 +371,15 @@ class TextIngestPipeline {
       }
       if (size <= 0) return TextIngestRefused(stage, TextRefusal.empty);
       final required = spaceEstimate(size);
-      final free = await _freeSpace();
-      if (free != null && free < required) {
+      final check = checkFreeSpace(
+        neededBytes: required,
+        availableBytes: await _freeSpace(),
+      );
+      if (check case FreeSpaceShort(:final availableBytes)) {
         return TextIngestNoSpace(
           stage: stage,
           requiredBytes: required,
-          freeBytes: free,
+          freeBytes: availableBytes,
         );
       }
       if (token.isCancelled) return TextIngestCancelled(stage);

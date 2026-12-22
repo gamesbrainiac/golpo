@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart'
     show IoImportFileSystem, createIoZipInflater;
@@ -25,6 +26,20 @@ import 'downloads_steps.dart' show expectNoDownloadStored, hasDownloadManager;
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
+
+const _megabyte = 1024 * 1024;
+
+/// A TXT of [megabytes] MB with a line break every 80 bytes.
+List<int> _txtOfMegabytes(int megabytes) {
+  final bytes = List<int>.filled(megabytes * _megabyte, 0x61);
+  for (var i = 79; i < bytes.length; i += 80) {
+    bytes[i] = 0x0A;
+  }
+  return bytes;
+}
+
+/// The storage view of a book, read by "the user opens the storage view".
+const _storageViewKey = 'companion.storageView';
 
 /// Per-scenario state of the sniffing steps: the file system the file was
 /// "picked" from and what the sniffer decided. The linking flow is a later
@@ -410,17 +425,42 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     )
     ..define(
       'it shows an audio line of {int} MB and a {string} line of {int} MB separately',
-      (ctx, args) => _pending(
-        'it shows an audio line of {int} MB and a {string} line of {int} MB separately',
-      ),
+      (ctx, args) {
+        final book = ctx.state[_storageViewKey] as BookStorage?;
+        expect(book, isNotNull, reason: 'the storage view was not opened');
+        // The "Companion text" line is the text's original plus its cache.
+        expect(args[1], 'Companion text');
+        expect(book!.ownedBytes, (args[0]! as int) * _megabyte);
+        expect(
+          book.companionTextBytes,
+          greaterThanOrEqualTo((args[2]! as int) * _megabyte),
+        );
+        expect(
+          book.companionTextBytes,
+          lessThan(((args[2]! as int) + 1) * _megabyte),
+          reason: 'the cache is a fraction of the original text',
+        );
+      },
     )
-    ..define(
-      'linking is refused with the amount needed',
-      (ctx, args) => _pending('linking is refused with the amount needed'),
-    )
-    ..define('nothing is stored', (ctx, args) {
+    ..define('linking is refused with the amount needed', (ctx, args) {
+      final outcome = _link(ctx).outcome;
+      expect(outcome, isA<CompanionLinkNotStored>(), reason: '$outcome');
+      final ingest = (outcome! as CompanionLinkNotStored).ingest;
+      expect(ingest, isA<TextIngestNoSpace>(), reason: '$ingest');
+      final noSpace = ingest as TextIngestNoSpace;
+      expect(noSpace.freeBytes, _link(ctx).w.freeSpace.bytes);
+      expect(noSpace.missingBytes, greaterThan(0));
+      expect(noSpace.message, contains('more space is needed'));
+    })
+    ..define('nothing is stored', (ctx, args) async {
       // Shared with the downloads "Descriptor limits" scenario.
       if (hasDownloadManager(ctx)) return expectNoDownloadStored(ctx);
+      final link = _linkIfAny(ctx);
+      if (link != null) {
+        expect(await link.w.db.select(link.w.db.companionTexts).get(), isEmpty);
+        expect(link.w.storedTextBytes(), 0);
+        return;
+      }
       final w = _sniffWorld(ctx);
       expect(
         w.result,
@@ -568,19 +608,38 @@ void registerCompanionTextsSteps(StepRegistry registry) {
         'the enabled texts plugins {string} and {string} in that order',
       ),
     )
-    ..define(
-      'the free space is {int} MB',
-      (ctx, args) => _pending('the free space is {int} MB'),
-    )
+    ..define('the free space is {int} MB', (ctx, args) {
+      _link(ctx).w.freeSpace.bytes = (args[0]! as int) * _megabyte;
+    })
     ..define(
       'the host downloads and validates the file',
       (ctx, args) => _pending('the host downloads and validates the file'),
     )
     ..define(
       'the library holds the book {string} with {int} MB of audio and a linked text of {int} MB',
-      (ctx, args) => _pending(
-        'the library holds the book {string} with {int} MB of audio and a linked text of {int} MB',
-      ),
+      (ctx, args) async {
+        final s = _link(ctx);
+        final title = args[0]! as String;
+        final bookId = await s.book(title, chapters: 2);
+        // The audio is only counted by its stored size: no file is written.
+        await s.w.db
+            .into(s.w.db.bookParts)
+            .insert(
+              BookPartsCompanion.insert(
+                id: 'part-$bookId',
+                bookId: bookId,
+                partIndex: 0,
+                relativePath: 'Books/$bookId/01.mp3',
+                sizeBytes: Value((args[1]! as int) * _megabyte),
+              ),
+            );
+        await _givenLinked(
+          ctx,
+          title,
+          bytes: _txtOfMegabytes(args[2]! as int),
+          name: 'big.txt',
+        );
+      },
     )
     ..define('the obfuscated fonts are ignored', (ctx, args) {
       final s = _link(ctx);
@@ -751,11 +810,17 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       );
       await _sniffPath(ctx, '/picked/big.epub');
     })
-    ..define(
-      'the user links a valid text of {int} MB to {string}',
-      (ctx, args) =>
-          _pending('the user links a valid text of {int} MB to {string}'),
-    )
+    ..define('the user links a valid text of {int} MB to {string}', (
+      ctx,
+      args,
+    ) async {
+      await _linkFile(
+        ctx,
+        args[1]! as String,
+        'big.txt',
+        _txtOfMegabytes(args[0]! as int),
+      );
+    })
     ..define(
       'the user links an EPUB that contains an entry named {string} to {string}',
       (ctx, args) => _guardArchive(ctx, epubWithEntryNamed(args[0]! as String)),
@@ -820,10 +885,16 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the user links the text {string} of {string} to {string}'),
     )
-    ..define(
-      'the user opens the storage view of {string}',
-      (ctx, args) => _pending('the user opens the storage view of {string}'),
-    )
+    ..define('the user opens the storage view of {string}', (ctx, args) async {
+      final s = _link(ctx);
+      final bookId = await s.book(args[0]! as String);
+      final usage = LibraryStorageUsage(
+        database: s.w.db,
+        fileSystem: const IoImportFileSystem(),
+        resolver: StorageResolver(FixedStorageRoot(s.w.storage)),
+      );
+      ctx.state[_storageViewKey] = await usage.bookUsage(bookId);
+    })
     ..define(
       'the user selects the format filter {string}',
       (ctx, args) => _pending('the user selects the format filter {string}'),
