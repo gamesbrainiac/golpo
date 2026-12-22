@@ -8473,20 +8473,19 @@ Log:
 - 2026-12-22T00:35:13Z srd-211: done
 
 ### SRD-212 Add the acquisition history list to the plugin detail screen with accessible record sentences
-status: doing
+status: done
 agent: srd-212
-lease: 2026-12-22T04:20:42Z
 depends: SRD-202, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
-updated: 2026-12-22T03:35:42Z
+updated: 2026-12-22T03:43:27Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.12. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/plugins/acquisition_history_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/plugins/acquisition_history_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T01:58:14Z srd-212: claimed
@@ -8495,6 +8494,10 @@ Log:
 - 2026-12-22T02:53:35Z srd-212: heartbeat
 - 2026-12-22T03:09:05Z srd-212: heartbeat
 - 2026-12-22T03:35:42Z srd-212: heartbeat
+- 2026-12-22T03:43:26Z srd-212: checked acceptance item 1
+- 2026-12-22T03:43:26Z srd-212: checked acceptance item 2
+- 2026-12-22T03:43:26Z srd-212: acquisition history on plugin detail (2.12); gates green
+- 2026-12-22T03:43:27Z srd-212: done
 
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
 status: done
