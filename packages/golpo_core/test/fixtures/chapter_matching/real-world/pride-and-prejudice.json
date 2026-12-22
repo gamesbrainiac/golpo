@@ -1,0 +1,917 @@
+{
+  "scenarios": [
+    "Matching by title"
+  ],
+  "description": "Numbered-only novel: 61 audio chapters \"Chapter 01\" to \"Chapter 61\" plus opening and end credits, against a Gutenberg text with header, contents, 61 Roman-numeral chapters and a licence section.",
+  "source": "Written from the author's memory of the public-domain book's table of contents; nothing was fetched or copied from LibriVox or Project Gutenberg. Certain: 61 chapters, numbered only. Less sure: the exact casing and punctuation of the Gutenberg headings (\"Chapter I\" versus \"CHAPTER I.\"), whether a LibriVox recording has separate credit files, and the Gutenberg header and contents titles.",
+  "knownLimitation": false,
+  "audio": [
+    {
+      "index": 0,
+      "title": "Opening credits",
+      "kind": "credits"
+    },
+    {
+      "index": 1,
+      "title": "Chapter 01"
+    },
+    {
+      "index": 2,
+      "title": "Chapter 02"
+    },
+    {
+      "index": 3,
+      "title": "Chapter 03"
+    },
+    {
+      "index": 4,
+      "title": "Chapter 04"
+    },
+    {
+      "index": 5,
+      "title": "Chapter 05"
+    },
+    {
+      "index": 6,
+      "title": "Chapter 06"
+    },
+    {
+      "index": 7,
+      "title": "Chapter 07"
+    },
+    {
+      "index": 8,
+      "title": "Chapter 08"
+    },
+    {
+      "index": 9,
+      "title": "Chapter 09"
+    },
+    {
+      "index": 10,
+      "title": "Chapter 10"
+    },
+    {
+      "index": 11,
+      "title": "Chapter 11"
+    },
+    {
+      "index": 12,
+      "title": "Chapter 12"
+    },
+    {
+      "index": 13,
+      "title": "Chapter 13"
+    },
+    {
+      "index": 14,
+      "title": "Chapter 14"
+    },
+    {
+      "index": 15,
+      "title": "Chapter 15"
+    },
+    {
+      "index": 16,
+      "title": "Chapter 16"
+    },
+    {
+      "index": 17,
+      "title": "Chapter 17"
+    },
+    {
+      "index": 18,
+      "title": "Chapter 18"
+    },
+    {
+      "index": 19,
+      "title": "Chapter 19"
+    },
+    {
+      "index": 20,
+      "title": "Chapter 20"
+    },
+    {
+      "index": 21,
+      "title": "Chapter 21"
+    },
+    {
+      "index": 22,
+      "title": "Chapter 22"
+    },
+    {
+      "index": 23,
+      "title": "Chapter 23"
+    },
+    {
+      "index": 24,
+      "title": "Chapter 24"
+    },
+    {
+      "index": 25,
+      "title": "Chapter 25"
+    },
+    {
+      "index": 26,
+      "title": "Chapter 26"
+    },
+    {
+      "index": 27,
+      "title": "Chapter 27"
+    },
+    {
+      "index": 28,
+      "title": "Chapter 28"
+    },
+    {
+      "index": 29,
+      "title": "Chapter 29"
+    },
+    {
+      "index": 30,
+      "title": "Chapter 30"
+    },
+    {
+      "index": 31,
+      "title": "Chapter 31"
+    },
+    {
+      "index": 32,
+      "title": "Chapter 32"
+    },
+    {
+      "index": 33,
+      "title": "Chapter 33"
+    },
+    {
+      "index": 34,
+      "title": "Chapter 34"
+    },
+    {
+      "index": 35,
+      "title": "Chapter 35"
+    },
+    {
+      "index": 36,
+      "title": "Chapter 36"
+    },
+    {
+      "index": 37,
+      "title": "Chapter 37"
+    },
+    {
+      "index": 38,
+      "title": "Chapter 38"
+    },
+    {
+      "index": 39,
+      "title": "Chapter 39"
+    },
+    {
+      "index": 40,
+      "title": "Chapter 40"
+    },
+    {
+      "index": 41,
+      "title": "Chapter 41"
+    },
+    {
+      "index": 42,
+      "title": "Chapter 42"
+    },
+    {
+      "index": 43,
+      "title": "Chapter 43"
+    },
+    {
+      "index": 44,
+      "title": "Chapter 44"
+    },
+    {
+      "index": 45,
+      "title": "Chapter 45"
+    },
+    {
+      "index": 46,
+      "title": "Chapter 46"
+    },
+    {
+      "index": 47,
+      "title": "Chapter 47"
+    },
+    {
+      "index": 48,
+      "title": "Chapter 48"
+    },
+    {
+      "index": 49,
+      "title": "Chapter 49"
+    },
+    {
+      "index": 50,
+      "title": "Chapter 50"
+    },
+    {
+      "index": 51,
+      "title": "Chapter 51"
+    },
+    {
+      "index": 52,
+      "title": "Chapter 52"
+    },
+    {
+      "index": 53,
+      "title": "Chapter 53"
+    },
+    {
+      "index": 54,
+      "title": "Chapter 54"
+    },
+    {
+      "index": 55,
+      "title": "Chapter 55"
+    },
+    {
+      "index": 56,
+      "title": "Chapter 56"
+    },
+    {
+      "index": 57,
+      "title": "Chapter 57"
+    },
+    {
+      "index": 58,
+      "title": "Chapter 58"
+    },
+    {
+      "index": 59,
+      "title": "Chapter 59"
+    },
+    {
+      "index": 60,
+      "title": "Chapter 60"
+    },
+    {
+      "index": 61,
+      "title": "Chapter 61"
+    },
+    {
+      "index": 62,
+      "title": "End credits",
+      "kind": "credits"
+    }
+  ],
+  "text": [
+    {
+      "index": 0,
+      "title": "The Project Gutenberg eBook of Pride and Prejudice",
+      "kind": "front"
+    },
+    {
+      "index": 1,
+      "title": "Contents",
+      "kind": "front"
+    },
+    {
+      "index": 2,
+      "title": "Chapter I",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "Chapter II",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "Chapter III",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "Chapter IV",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "Chapter V",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "Chapter VI",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "Chapter VII",
+      "kind": "chapter"
+    },
+    {
+      "index": 9,
+      "title": "Chapter VIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "Chapter IX",
+      "kind": "chapter"
+    },
+    {
+      "index": 11,
+      "title": "Chapter X",
+      "kind": "chapter"
+    },
+    {
+      "index": 12,
+      "title": "Chapter XI",
+      "kind": "chapter"
+    },
+    {
+      "index": 13,
+      "title": "Chapter XII",
+      "kind": "chapter"
+    },
+    {
+      "index": 14,
+      "title": "Chapter XIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 15,
+      "title": "Chapter XIV",
+      "kind": "chapter"
+    },
+    {
+      "index": 16,
+      "title": "Chapter XV",
+      "kind": "chapter"
+    },
+    {
+      "index": 17,
+      "title": "Chapter XVI",
+      "kind": "chapter"
+    },
+    {
+      "index": 18,
+      "title": "Chapter XVII",
+      "kind": "chapter"
+    },
+    {
+      "index": 19,
+      "title": "Chapter XVIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 20,
+      "title": "Chapter XIX",
+      "kind": "chapter"
+    },
+    {
+      "index": 21,
+      "title": "Chapter XX",
+      "kind": "chapter"
+    },
+    {
+      "index": 22,
+      "title": "Chapter XXI",
+      "kind": "chapter"
+    },
+    {
+      "index": 23,
+      "title": "Chapter XXII",
+      "kind": "chapter"
+    },
+    {
+      "index": 24,
+      "title": "Chapter XXIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 25,
+      "title": "Chapter XXIV",
+      "kind": "chapter"
+    },
+    {
+      "index": 26,
+      "title": "Chapter XXV",
+      "kind": "chapter"
+    },
+    {
+      "index": 27,
+      "title": "Chapter XXVI",
+      "kind": "chapter"
+    },
+    {
+      "index": 28,
+      "title": "Chapter XXVII",
+      "kind": "chapter"
+    },
+    {
+      "index": 29,
+      "title": "Chapter XXVIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 30,
+      "title": "Chapter XXIX",
+      "kind": "chapter"
+    },
+    {
+      "index": 31,
+      "title": "Chapter XXX",
+      "kind": "chapter"
+    },
+    {
+      "index": 32,
+      "title": "Chapter XXXI",
+      "kind": "chapter"
+    },
+    {
+      "index": 33,
+      "title": "Chapter XXXII",
+      "kind": "chapter"
+    },
+    {
+      "index": 34,
+      "title": "Chapter XXXIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 35,
+      "title": "Chapter XXXIV",
+      "kind": "chapter"
+    },
+    {
+      "index": 36,
+      "title": "Chapter XXXV",
+      "kind": "chapter"
+    },
+    {
+      "index": 37,
+      "title": "Chapter XXXVI",
+      "kind": "chapter"
+    },
+    {
+      "index": 38,
+      "title": "Chapter XXXVII",
+      "kind": "chapter"
+    },
+    {
+      "index": 39,
+      "title": "Chapter XXXVIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 40,
+      "title": "Chapter XXXIX",
+      "kind": "chapter"
+    },
+    {
+      "index": 41,
+      "title": "Chapter XL",
+      "kind": "chapter"
+    },
+    {
+      "index": 42,
+      "title": "Chapter XLI",
+      "kind": "chapter"
+    },
+    {
+      "index": 43,
+      "title": "Chapter XLII",
+      "kind": "chapter"
+    },
+    {
+      "index": 44,
+      "title": "Chapter XLIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 45,
+      "title": "Chapter XLIV",
+      "kind": "chapter"
+    },
+    {
+      "index": 46,
+      "title": "Chapter XLV",
+      "kind": "chapter"
+    },
+    {
+      "index": 47,
+      "title": "Chapter XLVI",
+      "kind": "chapter"
+    },
+    {
+      "index": 48,
+      "title": "Chapter XLVII",
+      "kind": "chapter"
+    },
+    {
+      "index": 49,
+      "title": "Chapter XLVIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 50,
+      "title": "Chapter XLIX",
+      "kind": "chapter"
+    },
+    {
+      "index": 51,
+      "title": "Chapter L",
+      "kind": "chapter"
+    },
+    {
+      "index": 52,
+      "title": "Chapter LI",
+      "kind": "chapter"
+    },
+    {
+      "index": 53,
+      "title": "Chapter LII",
+      "kind": "chapter"
+    },
+    {
+      "index": 54,
+      "title": "Chapter LIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 55,
+      "title": "Chapter LIV",
+      "kind": "chapter"
+    },
+    {
+      "index": 56,
+      "title": "Chapter LV",
+      "kind": "chapter"
+    },
+    {
+      "index": 57,
+      "title": "Chapter LVI",
+      "kind": "chapter"
+    },
+    {
+      "index": 58,
+      "title": "Chapter LVII",
+      "kind": "chapter"
+    },
+    {
+      "index": 59,
+      "title": "Chapter LVIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 60,
+      "title": "Chapter LIX",
+      "kind": "chapter"
+    },
+    {
+      "index": 61,
+      "title": "Chapter LX",
+      "kind": "chapter"
+    },
+    {
+      "index": 62,
+      "title": "Chapter LXI",
+      "kind": "chapter"
+    },
+    {
+      "index": 63,
+      "title": "Project Gutenberg License",
+      "kind": "back"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 0,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 1,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 12,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 13,
+        "confidence": "confident"
+      },
+      {
+        "audio": 13,
+        "text": 14,
+        "confidence": "confident"
+      },
+      {
+        "audio": 14,
+        "text": 15,
+        "confidence": "confident"
+      },
+      {
+        "audio": 15,
+        "text": 16,
+        "confidence": "confident"
+      },
+      {
+        "audio": 16,
+        "text": 17,
+        "confidence": "confident"
+      },
+      {
+        "audio": 17,
+        "text": 18,
+        "confidence": "confident"
+      },
+      {
+        "audio": 18,
+        "text": 19,
+        "confidence": "confident"
+      },
+      {
+        "audio": 19,
+        "text": 20,
+        "confidence": "confident"
+      },
+      {
+        "audio": 20,
+        "text": 21,
+        "confidence": "confident"
+      },
+      {
+        "audio": 21,
+        "text": 22,
+        "confidence": "confident"
+      },
+      {
+        "audio": 22,
+        "text": 23,
+        "confidence": "confident"
+      },
+      {
+        "audio": 23,
+        "text": 24,
+        "confidence": "confident"
+      },
+      {
+        "audio": 24,
+        "text": 25,
+        "confidence": "confident"
+      },
+      {
+        "audio": 25,
+        "text": 26,
+        "confidence": "confident"
+      },
+      {
+        "audio": 26,
+        "text": 27,
+        "confidence": "confident"
+      },
+      {
+        "audio": 27,
+        "text": 28,
+        "confidence": "confident"
+      },
+      {
+        "audio": 28,
+        "text": 29,
+        "confidence": "confident"
+      },
+      {
+        "audio": 29,
+        "text": 30,
+        "confidence": "confident"
+      },
+      {
+        "audio": 30,
+        "text": 31,
+        "confidence": "confident"
+      },
+      {
+        "audio": 31,
+        "text": 32,
+        "confidence": "confident"
+      },
+      {
+        "audio": 32,
+        "text": 33,
+        "confidence": "confident"
+      },
+      {
+        "audio": 33,
+        "text": 34,
+        "confidence": "confident"
+      },
+      {
+        "audio": 34,
+        "text": 35,
+        "confidence": "confident"
+      },
+      {
+        "audio": 35,
+        "text": 36,
+        "confidence": "confident"
+      },
+      {
+        "audio": 36,
+        "text": 37,
+        "confidence": "confident"
+      },
+      {
+        "audio": 37,
+        "text": 38,
+        "confidence": "confident"
+      },
+      {
+        "audio": 38,
+        "text": 39,
+        "confidence": "confident"
+      },
+      {
+        "audio": 39,
+        "text": 40,
+        "confidence": "confident"
+      },
+      {
+        "audio": 40,
+        "text": 41,
+        "confidence": "confident"
+      },
+      {
+        "audio": 41,
+        "text": 42,
+        "confidence": "confident"
+      },
+      {
+        "audio": 42,
+        "text": 43,
+        "confidence": "confident"
+      },
+      {
+        "audio": 43,
+        "text": 44,
+        "confidence": "confident"
+      },
+      {
+        "audio": 44,
+        "text": 45,
+        "confidence": "confident"
+      },
+      {
+        "audio": 45,
+        "text": 46,
+        "confidence": "confident"
+      },
+      {
+        "audio": 46,
+        "text": 47,
+        "confidence": "confident"
+      },
+      {
+        "audio": 47,
+        "text": 48,
+        "confidence": "confident"
+      },
+      {
+        "audio": 48,
+        "text": 49,
+        "confidence": "confident"
+      },
+      {
+        "audio": 49,
+        "text": 50,
+        "confidence": "confident"
+      },
+      {
+        "audio": 50,
+        "text": 51,
+        "confidence": "confident"
+      },
+      {
+        "audio": 51,
+        "text": 52,
+        "confidence": "confident"
+      },
+      {
+        "audio": 52,
+        "text": 53,
+        "confidence": "confident"
+      },
+      {
+        "audio": 53,
+        "text": 54,
+        "confidence": "confident"
+      },
+      {
+        "audio": 54,
+        "text": 55,
+        "confidence": "confident"
+      },
+      {
+        "audio": 55,
+        "text": 56,
+        "confidence": "confident"
+      },
+      {
+        "audio": 56,
+        "text": 57,
+        "confidence": "confident"
+      },
+      {
+        "audio": 57,
+        "text": 58,
+        "confidence": "confident"
+      },
+      {
+        "audio": 58,
+        "text": 59,
+        "confidence": "confident"
+      },
+      {
+        "audio": 59,
+        "text": 60,
+        "confidence": "confident"
+      },
+      {
+        "audio": 60,
+        "text": 61,
+        "confidence": "confident"
+      },
+      {
+        "audio": 61,
+        "text": 62,
+        "confidence": "confident"
+      },
+      {
+        "audio": 62,
+        "text": null,
+        "confidence": null
+      }
+    ],
+    "unmatchedText": [
+      0,
+      1,
+      63
+    ],
+    "summary": {
+      "text": "61 of 63 audio chapters matched",
+      "matched": 61,
+      "total": 63,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

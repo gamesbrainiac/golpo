@@ -1,0 +1,125 @@
+{
+  "scenarios": [
+    "Matching by title"
+  ],
+  "description": "A recording that reads several text chapters in one section (\"Chapters 1-3\"). Matching is one-to-one, so only the first chapter of each group can be matched; the rest stay unmatched and the match is flagged to check.",
+  "source": "The grouping is an illustration of a common LibriVox section style, not a real recording's list; the text side is the first ten chapters of Pride and Prejudice written from memory. Nothing was fetched. Expected result is what the one-to-one aligner should do: match the first chapter of each group, flagged, leave the others unmatched.",
+  "knownLimitation": true,
+  "audio": [
+    {
+      "index": 0,
+      "title": "Opening credits",
+      "kind": "credits"
+    },
+    {
+      "index": 1,
+      "title": "Chapters 1-3"
+    },
+    {
+      "index": 2,
+      "title": "Chapters 4-5"
+    },
+    {
+      "index": 3,
+      "title": "Chapters 6-10"
+    }
+  ],
+  "text": [
+    {
+      "index": 0,
+      "title": "The Project Gutenberg eBook of Pride and Prejudice",
+      "kind": "front"
+    },
+    {
+      "index": 1,
+      "title": "Chapter I",
+      "kind": "chapter"
+    },
+    {
+      "index": 2,
+      "title": "Chapter II",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "Chapter III",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "Chapter IV",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "Chapter V",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "Chapter VI",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "Chapter VII",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "Chapter VIII",
+      "kind": "chapter"
+    },
+    {
+      "index": 9,
+      "title": "Chapter IX",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "Chapter X",
+      "kind": "chapter"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 0,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 1,
+        "text": 1,
+        "confidence": "uncertain"
+      },
+      {
+        "audio": 2,
+        "text": 4,
+        "confidence": "uncertain"
+      },
+      {
+        "audio": 3,
+        "text": 6,
+        "confidence": "uncertain"
+      }
+    ],
+    "unmatchedText": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      8,
+      9,
+      10
+    ],
+    "summary": {
+      "text": "3 of 4 audio chapters matched, 3 to check",
+      "matched": 3,
+      "total": 4,
+      "toCheck": 3,
+      "orderOnly": false
+    }
+  }
+}

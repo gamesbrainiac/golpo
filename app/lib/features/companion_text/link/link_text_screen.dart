@@ -156,6 +156,8 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
           break;
         case CardActionResult.notAvailable:
           _say(CompanionCardText.notAvailable);
+        case CardActionResult.sourceGone:
+          _say(CompanionCardText.sourceGone);
         case CardActionResult.failed:
           _say(CompanionCardText.actionFailed);
       }

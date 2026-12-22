@@ -76,7 +76,7 @@ const int justAudioAbortCode = 10000000;
 /// not repeated. Durations are reported per file from the player's events
 /// (the current file; just_audio prepares later files lazily) and again
 /// when the player corrects them.
-final class JustAudioBackend implements AudioBackend {
+final class JustAudioBackend implements UpdatableAudioBackend {
   /// Creates the backend. Nothing is created on the platform until the
   /// first [load].
   ///
@@ -309,6 +309,59 @@ final class JustAudioBackend implements AudioBackend {
 
   void _finishLoad(int gen) {
     if (gen == _generation) _pendingLoad = null;
+  }
+
+  /// Grows or relocates the loaded list while it plays (a book still
+  /// downloading, then handed to the library).
+  ///
+  /// What the listener hears: files after the old end are appended with
+  /// just_audio's `addAudioSources`, so playing on from the old last file
+  /// hands over to them like inside one playlist. A file that is not the
+  /// current one and has a new location is swapped (removed and inserted at
+  /// the same index); the current file keeps playing from the location it
+  /// was opened from (its decoder holds the file), and the new location is
+  /// used the next time it is opened. Nothing seeks, pauses or restarts.
+  /// While a swap runs the position and the play intent are the player's own.
+  @override
+  Future<void> updateSources(List<BackendSource> sources) async {
+    _checkLive();
+    _checkLoaded();
+    if (sources.length < _sources.length) {
+      throw ArgumentError.value(sources, 'sources', 'shorter than the list');
+    }
+    final pending = _pendingLoad;
+    if (pending != null) {
+      final gen = _generation;
+      await pending;
+      if (gen != _generation || _disposed) return;
+    }
+    final gen = _generation;
+    final player = _player!;
+    final paths = [for (final s in sources) s.location];
+    final old = _sources;
+    try {
+      for (var i = 0; i < old.length; i++) {
+        if (i == _index || old[i] == paths[i]) continue;
+        await player.replaceSourceAt(i, paths[i]);
+        if (gen != _generation || _disposed) return;
+      }
+      if (paths.length > old.length) {
+        await player.addSources(paths.sublist(old.length));
+        if (gen != _generation || _disposed) return;
+      }
+    } on Object catch (e) {
+      if (gen != _generation || _disposed) return;
+      _sources = paths;
+      _fail(
+        BackendError(
+          BackendErrorKind.unknown,
+          fileIndex: _index,
+          message: e.toString(),
+        ),
+      );
+      return;
+    }
+    _sources = paths;
   }
 
   @override

@@ -17,7 +17,6 @@ Feature: Automatic matching on link
     When matching runs
     Then they are matched
 
-  @wip @TXT-305
   Scenario: Matching is deterministic
     When matching runs twice on the same inputs
     Then the results are identical

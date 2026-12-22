@@ -1,0 +1,123 @@
+{
+  "scenarios": [
+    "Matching by title"
+  ],
+  "description": "Five \"staves\" instead of chapters: digits in the audio, number words in the text, with opening credits on the audio side.",
+  "source": "Written from the author's memory of the public-domain book's table of contents; nothing was fetched or copied from LibriVox or Project Gutenberg. Certain: five staves and their titles. Less sure: the exact heading form (\"STAVE ONE: MARLEY'S GHOST\" with a colon or a line break).",
+  "knownLimitation": false,
+  "audio": [
+    {
+      "index": 0,
+      "title": "Opening credits",
+      "kind": "credits"
+    },
+    {
+      "index": 1,
+      "title": "Stave 1 - Marley's Ghost"
+    },
+    {
+      "index": 2,
+      "title": "Stave 2 - The First of the Three Spirits"
+    },
+    {
+      "index": 3,
+      "title": "Stave 3 - The Second of the Three Spirits"
+    },
+    {
+      "index": 4,
+      "title": "Stave 4 - The Last of the Spirits"
+    },
+    {
+      "index": 5,
+      "title": "Stave 5 - The End of It"
+    }
+  ],
+  "text": [
+    {
+      "index": 0,
+      "title": "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
+      "kind": "front"
+    },
+    {
+      "index": 1,
+      "title": "Contents",
+      "kind": "front"
+    },
+    {
+      "index": 2,
+      "title": "STAVE ONE: MARLEY'S GHOST",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "STAVE TWO: THE FIRST OF THE THREE SPIRITS",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "STAVE THREE: THE SECOND OF THE THREE SPIRITS",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "STAVE FOUR: THE LAST OF THE SPIRITS",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "STAVE FIVE: THE END OF IT",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "Project Gutenberg License",
+      "kind": "back"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 0,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 1,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 6,
+        "confidence": "confident"
+      }
+    ],
+    "unmatchedText": [
+      0,
+      1,
+      7
+    ],
+    "summary": {
+      "text": "5 of 6 audio chapters matched",
+      "matched": 5,
+      "total": 6,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

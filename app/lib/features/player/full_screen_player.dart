@@ -12,6 +12,8 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/bookmark_sheet.dart';
 import 'package:golpo/features/player/chapter_list_sheet.dart';
+import 'package:golpo/features/player/download_handover_providers.dart';
+import 'package:golpo/features/player/download_wait_notice.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_announcer.dart';
@@ -385,9 +387,16 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             widget.onOpenOutput ?? () => unawaited(showPlayOnPicker(context)),
       ),
     );
-    final error = state.error == null
-        ? null
-        : _ErrorPanel(error: state.error!, engine: engine, title: title);
+    final switchFailure = ref.watch(downloadSwitchFailureProvider).value;
+    final error = state.error != null
+        ? _ErrorPanel(error: state.error!, engine: engine, title: title)
+        : hasDownloadNotice(state, switchFailure: switchFailure)
+        ? DownloadWaitNotice(
+            state: state,
+            engine: engine,
+            switchFailure: switchFailure,
+          )
+        : null;
 
     if (landscape) {
       return _LandscapeArrangement(

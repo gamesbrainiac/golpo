@@ -9,6 +9,7 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/book_detail/plugin_book_ports.dart';
@@ -18,12 +19,16 @@ import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
+import 'package:golpo/features/library/book_launcher_provider.dart';
+import 'package:golpo/features/player/playback_error_text.dart';
+import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo_core/acquisition/testing.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
 import '../../support/downloads_wiring_rig.dart';
+import '../../support/player_harness.dart';
 
 void main() {
   late WiringRig rig;
@@ -367,6 +372,108 @@ void main() {
       await rig.entryIn('Underground', DownloadEntryState.finished);
     },
   );
+
+  group('a book plays while it downloads', () {
+    final second = Uint8List.fromList(
+      File('../packages/golpo_core/test/fixtures/audio/untagged.mp3')
+          .readAsBytesSync(),
+    );
+
+    /// Starts a two-file book, holds the second file, and plays the first
+    /// through the app's launcher on the fake backend.
+    Future<(DownloadItem, PlaybackEngine)> playFirstFile() async {
+      await rig.launch(extraOverrides: playerOverrides());
+      rig.offerMany('two', {'one.mp3': wiringAudio, 'two.mp3': second});
+      rig.server.files['two.mp3']!.holdAfter = second.length ~/ 2;
+      expect(await rig.acquire('two', 'Two Files'), isA<DownloadStarted>());
+      final ready = await rig.itemsWhere(
+        (items) => items.any((i) => i.canPlayWhileDownloading),
+      );
+      final item = ready.single;
+      expect(item.entry.state, DownloadEntryState.active);
+      final launched = await rig.container
+          .read(bookLauncherProvider)
+          .open(item.entry.bookId);
+      expect(launched, BookLaunchResult.opened);
+      final engine = await rig.container.read(playbackEngineProvider.future);
+      return (item, engine);
+    }
+
+    test('the first complete file plays from staging, and when the download '
+        'completes the player moves to the library copy at the same '
+        'position, with no restart', () async {
+      final (item, engine) = await playFirstFile();
+      final backend = testPlayer.backend;
+      final staged = '${rig.root}/Downloads/${item.id}/staged/0.mp3';
+      expect(backend.callsNamed('load').single.args.first, [
+        BackendSource(staged),
+      ]);
+      expect(File(staged).existsSync(), isTrue);
+
+      testPlayer.clock.advance(const Duration(seconds: 20));
+      await pumpEventQueue();
+      expect(engine.state.status, PlaybackStatus.playing);
+      expect(engine.state.position, const Duration(seconds: 20));
+
+      rig.server.files['two.mp3']!.release();
+      await rig.entryIn('Two Files', DownloadEntryState.finished);
+      await pumpEventQueue();
+
+      final book = await bookFrom('two');
+      expect(book.id, item.entry.bookId);
+      expect(rig.stagedFilesLeft(), isEmpty);
+      expect(engine.state.bookId, book.id);
+      expect(engine.state.status, PlaybackStatus.playing);
+      expect(engine.state.error, isNull);
+      expect(
+        engine.state.position,
+        greaterThanOrEqualTo(const Duration(seconds: 20)),
+      );
+      expect(
+        engine.state.position,
+        lessThan(const Duration(seconds: 25)),
+        reason: 'no jump',
+      );
+      expect(backend.callsNamed('load'), hasLength(1), reason: 'no restart');
+      final moved =
+          backend.callsNamed('updateSources').last.args.first
+              as List<BackendSource>;
+      expect(moved, hasLength(2));
+      expect(
+        moved.every((s) => s.location.startsWith('${rig.root}/Books/')),
+        isTrue,
+        reason: 'the library copy',
+      );
+      expect(backend.status.isSounding, isTrue);
+    });
+
+    test('cancelled while playing: the staged files are deleted, the first '
+        'file plays to its end, then the player stops with "Download '
+        'cancelled"', () async {
+      final (item, engine) = await playFirstFile();
+      final staged = Directory('${rig.root}/Downloads/${item.id}');
+      expect(staged.existsSync(), isTrue);
+
+      await rig.controller.cancel(item.id);
+      await rig.itemsWhere((items) => items.isEmpty);
+      await pumpEventQueue();
+      expect(staged.existsSync(), isFalse, reason: 'the partial data is gone');
+      expect(await rig.libraryBooks(), isEmpty);
+      // Nothing stops the file the listener is in.
+      expect(engine.state.status, PlaybackStatus.playing);
+      expect(engine.state.error, isNull);
+
+      testPlayer.clock.advance(const Duration(hours: 1));
+      await pumpEventQueue();
+      expect(engine.state.status, PlaybackStatus.error);
+      expect(engine.state.error?.downloadStop, DownloadStop.cancelled);
+      expect(
+        playbackErrorText(engine.state.error!),
+        DownloadPlaybackStrings.cancelled,
+      );
+      expect(testPlayer.backend.status.isSounding, isFalse);
+    });
+  });
 
   test('the Downloads tab runs on the real manager, empty at first', () async {
     await rig.launch();

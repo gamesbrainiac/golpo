@@ -426,6 +426,9 @@ void main() {
           () => find.byKey(companionAddFileKey).evaluate().isNotEmpty,
         );
         expect(find.byKey(companionAddFileKey), findsOneWidget);
+        // The service commits the unlink, then deletes the folder: the card
+        // can be ahead of the disk for a moment.
+        await settleReal(tester, () => rig.textFolders().isEmpty);
         expect(rig.textFolders(), isEmpty);
         expect(
           await tester.runAsync(() => rig.composition.service.unlinkedTexts()),

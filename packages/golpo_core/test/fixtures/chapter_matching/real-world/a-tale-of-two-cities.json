@@ -1,0 +1,685 @@
+{
+  "scenarios": [
+    "Matching by title"
+  ],
+  "description": "Three books of 6, 24 and 15 chapters in Roman numerals that restart in each book; audio titles say \"Book N, Chapter M - Title\". Book headings stay unmatched.",
+  "source": "Written from the author's memory of the public-domain book's table of contents; nothing was fetched or copied from LibriVox or Project Gutenberg. Certain: three books and 45 chapters, their titles to the best of memory. Less sure: a few chapter titles (e.g. \"The Fellow of Delicacy\", \"Drawn to the Loadstone Rock\") and how LibriVox words the section titles: \"Book N, Chapter M - Title\" is a typical shape, not a quotation.",
+  "knownLimitation": false,
+  "audio": [
+    {
+      "index": 0,
+      "title": "Book 1, Chapter 1 - The Period"
+    },
+    {
+      "index": 1,
+      "title": "Book 1, Chapter 2 - The Mail"
+    },
+    {
+      "index": 2,
+      "title": "Book 1, Chapter 3 - The Night Shadows"
+    },
+    {
+      "index": 3,
+      "title": "Book 1, Chapter 4 - The Preparation"
+    },
+    {
+      "index": 4,
+      "title": "Book 1, Chapter 5 - The Wine-shop"
+    },
+    {
+      "index": 5,
+      "title": "Book 1, Chapter 6 - The Shoemaker"
+    },
+    {
+      "index": 6,
+      "title": "Book 2, Chapter 1 - Five Years Later"
+    },
+    {
+      "index": 7,
+      "title": "Book 2, Chapter 2 - A Sight"
+    },
+    {
+      "index": 8,
+      "title": "Book 2, Chapter 3 - A Disappointment"
+    },
+    {
+      "index": 9,
+      "title": "Book 2, Chapter 4 - Congratulatory"
+    },
+    {
+      "index": 10,
+      "title": "Book 2, Chapter 5 - The Jackal"
+    },
+    {
+      "index": 11,
+      "title": "Book 2, Chapter 6 - Hundreds of People"
+    },
+    {
+      "index": 12,
+      "title": "Book 2, Chapter 7 - Monseigneur in Town"
+    },
+    {
+      "index": 13,
+      "title": "Book 2, Chapter 8 - Monseigneur in the Country"
+    },
+    {
+      "index": 14,
+      "title": "Book 2, Chapter 9 - The Gorgon's Head"
+    },
+    {
+      "index": 15,
+      "title": "Book 2, Chapter 10 - Two Promises"
+    },
+    {
+      "index": 16,
+      "title": "Book 2, Chapter 11 - A Companion Picture"
+    },
+    {
+      "index": 17,
+      "title": "Book 2, Chapter 12 - The Fellow of Delicacy"
+    },
+    {
+      "index": 18,
+      "title": "Book 2, Chapter 13 - The Fellow of No Delicacy"
+    },
+    {
+      "index": 19,
+      "title": "Book 2, Chapter 14 - The Honest Tradesman"
+    },
+    {
+      "index": 20,
+      "title": "Book 2, Chapter 15 - Knitting"
+    },
+    {
+      "index": 21,
+      "title": "Book 2, Chapter 16 - Still Knitting"
+    },
+    {
+      "index": 22,
+      "title": "Book 2, Chapter 17 - One Night"
+    },
+    {
+      "index": 23,
+      "title": "Book 2, Chapter 18 - Nine Days"
+    },
+    {
+      "index": 24,
+      "title": "Book 2, Chapter 19 - An Opinion"
+    },
+    {
+      "index": 25,
+      "title": "Book 2, Chapter 20 - A Plea"
+    },
+    {
+      "index": 26,
+      "title": "Book 2, Chapter 21 - Echoing Footsteps"
+    },
+    {
+      "index": 27,
+      "title": "Book 2, Chapter 22 - The Sea Still Rises"
+    },
+    {
+      "index": 28,
+      "title": "Book 2, Chapter 23 - Fire Rises"
+    },
+    {
+      "index": 29,
+      "title": "Book 2, Chapter 24 - Drawn to the Loadstone Rock"
+    },
+    {
+      "index": 30,
+      "title": "Book 3, Chapter 1 - In Secret"
+    },
+    {
+      "index": 31,
+      "title": "Book 3, Chapter 2 - The Grindstone"
+    },
+    {
+      "index": 32,
+      "title": "Book 3, Chapter 3 - The Shadow"
+    },
+    {
+      "index": 33,
+      "title": "Book 3, Chapter 4 - Calm in Storm"
+    },
+    {
+      "index": 34,
+      "title": "Book 3, Chapter 5 - The Wood-Sawyer"
+    },
+    {
+      "index": 35,
+      "title": "Book 3, Chapter 6 - Triumph"
+    },
+    {
+      "index": 36,
+      "title": "Book 3, Chapter 7 - A Knock at the Door"
+    },
+    {
+      "index": 37,
+      "title": "Book 3, Chapter 8 - A Hand at Cards"
+    },
+    {
+      "index": 38,
+      "title": "Book 3, Chapter 9 - The Game Made"
+    },
+    {
+      "index": 39,
+      "title": "Book 3, Chapter 10 - The Substance of the Shadow"
+    },
+    {
+      "index": 40,
+      "title": "Book 3, Chapter 11 - Dusk"
+    },
+    {
+      "index": 41,
+      "title": "Book 3, Chapter 12 - Darkness"
+    },
+    {
+      "index": 42,
+      "title": "Book 3, Chapter 13 - Fifty-two"
+    },
+    {
+      "index": 43,
+      "title": "Book 3, Chapter 14 - The Knitting Done"
+    },
+    {
+      "index": 44,
+      "title": "Book 3, Chapter 15 - The Footsteps Die Out For Ever"
+    }
+  ],
+  "text": [
+    {
+      "index": 0,
+      "title": "A Tale of Two Cities",
+      "kind": "front"
+    },
+    {
+      "index": 1,
+      "title": "Book the First—Recalled to Life",
+      "kind": "part"
+    },
+    {
+      "index": 2,
+      "title": "I. The Period",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "II. The Mail",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "III. The Night Shadows",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "IV. The Preparation",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "V. The Wine-shop",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "VI. The Shoemaker",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "Book the Second—The Golden Thread",
+      "kind": "part"
+    },
+    {
+      "index": 9,
+      "title": "I. Five Years Later",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "II. A Sight",
+      "kind": "chapter"
+    },
+    {
+      "index": 11,
+      "title": "III. A Disappointment",
+      "kind": "chapter"
+    },
+    {
+      "index": 12,
+      "title": "IV. Congratulatory",
+      "kind": "chapter"
+    },
+    {
+      "index": 13,
+      "title": "V. The Jackal",
+      "kind": "chapter"
+    },
+    {
+      "index": 14,
+      "title": "VI. Hundreds of People",
+      "kind": "chapter"
+    },
+    {
+      "index": 15,
+      "title": "VII. Monseigneur in Town",
+      "kind": "chapter"
+    },
+    {
+      "index": 16,
+      "title": "VIII. Monseigneur in the Country",
+      "kind": "chapter"
+    },
+    {
+      "index": 17,
+      "title": "IX. The Gorgon's Head",
+      "kind": "chapter"
+    },
+    {
+      "index": 18,
+      "title": "X. Two Promises",
+      "kind": "chapter"
+    },
+    {
+      "index": 19,
+      "title": "XI. A Companion Picture",
+      "kind": "chapter"
+    },
+    {
+      "index": 20,
+      "title": "XII. The Fellow of Delicacy",
+      "kind": "chapter"
+    },
+    {
+      "index": 21,
+      "title": "XIII. The Fellow of No Delicacy",
+      "kind": "chapter"
+    },
+    {
+      "index": 22,
+      "title": "XIV. The Honest Tradesman",
+      "kind": "chapter"
+    },
+    {
+      "index": 23,
+      "title": "XV. Knitting",
+      "kind": "chapter"
+    },
+    {
+      "index": 24,
+      "title": "XVI. Still Knitting",
+      "kind": "chapter"
+    },
+    {
+      "index": 25,
+      "title": "XVII. One Night",
+      "kind": "chapter"
+    },
+    {
+      "index": 26,
+      "title": "XVIII. Nine Days",
+      "kind": "chapter"
+    },
+    {
+      "index": 27,
+      "title": "XIX. An Opinion",
+      "kind": "chapter"
+    },
+    {
+      "index": 28,
+      "title": "XX. A Plea",
+      "kind": "chapter"
+    },
+    {
+      "index": 29,
+      "title": "XXI. Echoing Footsteps",
+      "kind": "chapter"
+    },
+    {
+      "index": 30,
+      "title": "XXII. The Sea Still Rises",
+      "kind": "chapter"
+    },
+    {
+      "index": 31,
+      "title": "XXIII. Fire Rises",
+      "kind": "chapter"
+    },
+    {
+      "index": 32,
+      "title": "XXIV. Drawn to the Loadstone Rock",
+      "kind": "chapter"
+    },
+    {
+      "index": 33,
+      "title": "Book the Third—The Track of a Storm",
+      "kind": "part"
+    },
+    {
+      "index": 34,
+      "title": "I. In Secret",
+      "kind": "chapter"
+    },
+    {
+      "index": 35,
+      "title": "II. The Grindstone",
+      "kind": "chapter"
+    },
+    {
+      "index": 36,
+      "title": "III. The Shadow",
+      "kind": "chapter"
+    },
+    {
+      "index": 37,
+      "title": "IV. Calm in Storm",
+      "kind": "chapter"
+    },
+    {
+      "index": 38,
+      "title": "V. The Wood-Sawyer",
+      "kind": "chapter"
+    },
+    {
+      "index": 39,
+      "title": "VI. Triumph",
+      "kind": "chapter"
+    },
+    {
+      "index": 40,
+      "title": "VII. A Knock at the Door",
+      "kind": "chapter"
+    },
+    {
+      "index": 41,
+      "title": "VIII. A Hand at Cards",
+      "kind": "chapter"
+    },
+    {
+      "index": 42,
+      "title": "IX. The Game Made",
+      "kind": "chapter"
+    },
+    {
+      "index": 43,
+      "title": "X. The Substance of the Shadow",
+      "kind": "chapter"
+    },
+    {
+      "index": 44,
+      "title": "XI. Dusk",
+      "kind": "chapter"
+    },
+    {
+      "index": 45,
+      "title": "XII. Darkness",
+      "kind": "chapter"
+    },
+    {
+      "index": 46,
+      "title": "XIII. Fifty-two",
+      "kind": "chapter"
+    },
+    {
+      "index": 47,
+      "title": "XIV. The Knitting Done",
+      "kind": "chapter"
+    },
+    {
+      "index": 48,
+      "title": "XV. The Footsteps Die Out For Ever",
+      "kind": "chapter"
+    },
+    {
+      "index": 49,
+      "title": "Project Gutenberg License",
+      "kind": "back"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 0,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 1,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 12,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 13,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 14,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 15,
+        "confidence": "confident"
+      },
+      {
+        "audio": 13,
+        "text": 16,
+        "confidence": "confident"
+      },
+      {
+        "audio": 14,
+        "text": 17,
+        "confidence": "confident"
+      },
+      {
+        "audio": 15,
+        "text": 18,
+        "confidence": "confident"
+      },
+      {
+        "audio": 16,
+        "text": 19,
+        "confidence": "confident"
+      },
+      {
+        "audio": 17,
+        "text": 20,
+        "confidence": "confident"
+      },
+      {
+        "audio": 18,
+        "text": 21,
+        "confidence": "confident"
+      },
+      {
+        "audio": 19,
+        "text": 22,
+        "confidence": "confident"
+      },
+      {
+        "audio": 20,
+        "text": 23,
+        "confidence": "confident"
+      },
+      {
+        "audio": 21,
+        "text": 24,
+        "confidence": "confident"
+      },
+      {
+        "audio": 22,
+        "text": 25,
+        "confidence": "confident"
+      },
+      {
+        "audio": 23,
+        "text": 26,
+        "confidence": "confident"
+      },
+      {
+        "audio": 24,
+        "text": 27,
+        "confidence": "confident"
+      },
+      {
+        "audio": 25,
+        "text": 28,
+        "confidence": "confident"
+      },
+      {
+        "audio": 26,
+        "text": 29,
+        "confidence": "confident"
+      },
+      {
+        "audio": 27,
+        "text": 30,
+        "confidence": "confident"
+      },
+      {
+        "audio": 28,
+        "text": 31,
+        "confidence": "confident"
+      },
+      {
+        "audio": 29,
+        "text": 32,
+        "confidence": "confident"
+      },
+      {
+        "audio": 30,
+        "text": 34,
+        "confidence": "confident"
+      },
+      {
+        "audio": 31,
+        "text": 35,
+        "confidence": "confident"
+      },
+      {
+        "audio": 32,
+        "text": 36,
+        "confidence": "confident"
+      },
+      {
+        "audio": 33,
+        "text": 37,
+        "confidence": "confident"
+      },
+      {
+        "audio": 34,
+        "text": 38,
+        "confidence": "confident"
+      },
+      {
+        "audio": 35,
+        "text": 39,
+        "confidence": "confident"
+      },
+      {
+        "audio": 36,
+        "text": 40,
+        "confidence": "confident"
+      },
+      {
+        "audio": 37,
+        "text": 41,
+        "confidence": "confident"
+      },
+      {
+        "audio": 38,
+        "text": 42,
+        "confidence": "confident"
+      },
+      {
+        "audio": 39,
+        "text": 43,
+        "confidence": "confident"
+      },
+      {
+        "audio": 40,
+        "text": 44,
+        "confidence": "confident"
+      },
+      {
+        "audio": 41,
+        "text": 45,
+        "confidence": "confident"
+      },
+      {
+        "audio": 42,
+        "text": 46,
+        "confidence": "confident"
+      },
+      {
+        "audio": 43,
+        "text": 47,
+        "confidence": "confident"
+      },
+      {
+        "audio": 44,
+        "text": 48,
+        "confidence": "confident"
+      }
+    ],
+    "unmatchedText": [
+      0,
+      1,
+      8,
+      33,
+      49
+    ],
+    "summary": {
+      "text": "45 of 45 audio chapters matched",
+      "matched": 45,
+      "total": 45,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

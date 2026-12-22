@@ -1,0 +1,211 @@
+{
+  "scenarios": [
+    "Matching by title"
+  ],
+  "description": "Story collection: 12 stories, no chapter numbers in the audio titles (LibriVox style: the \"Adventure of\" dropped), Roman-numeral upper-case story headings in the text.",
+  "source": "Written from the author's memory of the public-domain book's table of contents; nothing was fetched or copied from LibriVox or Project Gutenberg. Certain: the 12 stories and their order. Less sure: whether the audio keeps or drops \"Adventure of\", and one-file-per-story (real recordings often split each story into several sections: see grouped-sections).",
+  "knownLimitation": false,
+  "audio": [
+    {
+      "index": 0,
+      "title": "A Scandal in Bohemia"
+    },
+    {
+      "index": 1,
+      "title": "The Red-Headed League"
+    },
+    {
+      "index": 2,
+      "title": "A Case of Identity"
+    },
+    {
+      "index": 3,
+      "title": "The Boscombe Valley Mystery"
+    },
+    {
+      "index": 4,
+      "title": "The Five Orange Pips"
+    },
+    {
+      "index": 5,
+      "title": "The Man with the Twisted Lip"
+    },
+    {
+      "index": 6,
+      "title": "The the Blue Carbuncle"
+    },
+    {
+      "index": 7,
+      "title": "The the Speckled Band"
+    },
+    {
+      "index": 8,
+      "title": "The the Engineer's Thumb"
+    },
+    {
+      "index": 9,
+      "title": "The the Noble Bachelor"
+    },
+    {
+      "index": 10,
+      "title": "The the Beryl Coronet"
+    },
+    {
+      "index": 11,
+      "title": "The the Copper Beeches"
+    }
+  ],
+  "text": [
+    {
+      "index": 0,
+      "title": "The Adventures of Sherlock Holmes",
+      "kind": "front"
+    },
+    {
+      "index": 1,
+      "title": "Contents",
+      "kind": "front"
+    },
+    {
+      "index": 2,
+      "title": "I. A SCANDAL IN BOHEMIA",
+      "kind": "story"
+    },
+    {
+      "index": 3,
+      "title": "II. THE RED-HEADED LEAGUE",
+      "kind": "story"
+    },
+    {
+      "index": 4,
+      "title": "III. A CASE OF IDENTITY",
+      "kind": "story"
+    },
+    {
+      "index": 5,
+      "title": "IV. THE BOSCOMBE VALLEY MYSTERY",
+      "kind": "story"
+    },
+    {
+      "index": 6,
+      "title": "V. THE FIVE ORANGE PIPS",
+      "kind": "story"
+    },
+    {
+      "index": 7,
+      "title": "VI. THE MAN WITH THE TWISTED LIP",
+      "kind": "story"
+    },
+    {
+      "index": 8,
+      "title": "VII. THE ADVENTURE OF THE BLUE CARBUNCLE",
+      "kind": "story"
+    },
+    {
+      "index": 9,
+      "title": "VIII. THE ADVENTURE OF THE SPECKLED BAND",
+      "kind": "story"
+    },
+    {
+      "index": 10,
+      "title": "IX. THE ADVENTURE OF THE ENGINEER'S THUMB",
+      "kind": "story"
+    },
+    {
+      "index": 11,
+      "title": "X. THE ADVENTURE OF THE NOBLE BACHELOR",
+      "kind": "story"
+    },
+    {
+      "index": 12,
+      "title": "XI. THE ADVENTURE OF THE BERYL CORONET",
+      "kind": "story"
+    },
+    {
+      "index": 13,
+      "title": "XII. THE ADVENTURE OF THE COPPER BEECHES",
+      "kind": "story"
+    },
+    {
+      "index": 14,
+      "title": "Project Gutenberg License",
+      "kind": "back"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 0,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 1,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 12,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 13,
+        "confidence": "confident"
+      }
+    ],
+    "unmatchedText": [
+      0,
+      1,
+      14
+    ],
+    "summary": {
+      "text": "12 of 12 audio chapters matched",
+      "matched": 12,
+      "total": 12,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

@@ -501,6 +501,7 @@ agents:
   txt-119: { model: sonnet, role: builder }
   txt-307: { model: sonnet, role: builder }
   txt-305: { model: sonnet, role: builder }
+  txt-215: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -9144,20 +9145,19 @@ Log:
 - 2026-12-22T09:01:54Z srd-320: done
 
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
-status: doing
+status: done
 agent: srd-321
-lease: 2026-12-22T19:20:28Z
 depends: SRD-315, SRD-319, PLY-113
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T18:35:28Z
+updated: 2026-12-22T19:57:23Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.21. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/play_while_downloading_test.dart` passes with a fake player
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/play_while_downloading_test.dart` passes with a fake player
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T15:49:58Z srd-321: claimed
@@ -9165,6 +9165,12 @@ Log:
 - 2026-12-22T17:28:47Z srd-321: heartbeat
 - 2026-12-22T18:18:08Z srd-321: heartbeat
 - 2026-12-22T18:35:28Z srd-321: heartbeat
+- 2026-12-22T19:32:39Z srd-321: heartbeat
+- 2026-12-22T19:57:23Z srd-321: claimed
+- 2026-12-22T19:57:23Z srd-321: checked acceptance item 1
+- 2026-12-22T19:57:23Z srd-321: checked acceptance item 2
+- 2026-12-22T19:57:23Z srd-321: play while downloading wired: row Play, player wait/stall/cancel, hand-over
+- 2026-12-22T19:57:23Z srd-321: done
 
 ### SRD-322 Add the storage summary footer, delete of partial entries and the link to the library storage view
 status: done
@@ -12245,25 +12251,30 @@ Log:
 - 2026-12-22T11:37:03Z lead: done
 
 ### TXT-119 Show text downloads in the card and in the Downloads tab as "Text for <book>" with waiting, failure and retry states
-status: doing
+status: done
 agent: txt-119
-lease: 2026-12-22T19:54:31Z
 depends: TXT-118, TXT-114, SRD-319
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T19:09:31Z
+updated: 2026-12-22T19:58:38Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.19. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/text_download_ui_test.dart test/features/downloads/text_row_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/text_download_ui_test.dart test/features/downloads/text_row_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T18:34:32Z txt-119: claimed
 - 2026-12-22T18:34:49Z txt-119: heartbeat
 - 2026-12-22T19:09:31Z txt-119: heartbeat
+- 2026-12-22T19:33:11Z txt-119: heartbeat
+- 2026-12-22T19:58:37Z txt-119: claimed
+- 2026-12-22T19:58:37Z txt-119: checked acceptance item 1
+- 2026-12-22T19:58:37Z txt-119: checked acceptance item 2
+- 2026-12-22T19:58:38Z txt-119: text downloads in card and Downloads tab, Download again; gate green
+- 2026-12-22T19:58:38Z txt-119: done
 
 ### TXT-120 Open the Choose an audiobook sheet from text results of the Search tab (sections and "Free text" badge come from add-search-and-downloads 1.15), with the sheet ranking library books by title and author similarity, with the empty-library and already-linked cases
 status: backlog
@@ -12703,17 +12714,24 @@ Log:
 - 2026-12-22T19:19:45Z txt-214: done
 
 ### TXT-215 Add the Cover / Text switch to the player header, the text slot in the cover area, per-book remembered tab, dismissal gestures bound to the header only
-status: backlog
+status: doing
+agent: txt-215
+lease: 2026-12-22T20:11:20Z
 depends: TXT-213, PLY-302
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T19:26:20Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/player/text/switch_test.dart passes and the existing player-ui tests remain green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T19:26:15Z txt-215: claimed
+- 2026-12-22T19:26:20Z txt-215: heartbeat
 
 ### TXT-216 Implement reader states (loading, converting, ready, file missing with fix action, failure with Retry and Unlink) behind an error boundary that cannot reach the audio handler
 status: backlog
@@ -12940,17 +12958,24 @@ Log:
 - 2026-12-22T19:04:15Z txt-304: done
 
 ### TXT-305 Add golden fixtures from real-world chapter lists (numbered, titled, Roman numeral, parts and chapters, story collections, credits) with determinism and 500 by 500 performance tests
-status: backlog
+status: done
 depends: TXT-304
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-22T19:55:02Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/matching/golden_test.dart passes and the 500 by 500 case finishes within 1 second
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/matching/golden_test.dart passes and the 500 by 500 case finishes within 1 second
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T19:55:02Z txt-305: checked acceptance item 1
+- 2026-12-22T19:55:02Z txt-305: checked acceptance item 2
+- 2026-12-22T19:55:02Z txt-305: Real-world golden fixtures, determinism/offline/perf tests; 3 scenarios green
+- 2026-12-22T19:55:02Z txt-305: done
 
 ### TXT-306 Implement the audio chapter source: chapter metadata, files as chapters when absent, single whole-book chapter otherwise
 status: done
@@ -12979,12 +13004,12 @@ Log:
 ### TXT-307 Implement match persistence and re-matching on text, chapter or metadata change that keeps manual rows where both chapters exist and reports dropped ones
 status: doing
 agent: txt-307
-lease: 2026-12-22T19:52:06Z
+lease: 2026-12-22T20:41:51Z
 depends: TXT-304, TXT-306, TXT-108
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-22T19:07:06Z
+updated: 2026-12-22T19:56:51Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.7. Model tier: sonnet.
 
@@ -12995,6 +13020,8 @@ Acceptance:
 Log:
 - 2026-12-22T19:07:01Z txt-307: claimed
 - 2026-12-22T19:07:06Z txt-307: heartbeat
+- 2026-12-22T19:34:18Z txt-307: heartbeat
+- 2026-12-22T19:56:51Z txt-307: heartbeat
 
 ### TXT-308 Add the match summary ("N of M audio chapters matched", to check, matched by order, no-chapters message) to the card
 status: backlog
@@ -15219,4 +15246,13 @@ Log:
 - 2026-12-22T18:23:13Z txt-226: heartbeat
 - 2026-12-22T18:37:19Z txt-226: url_launcher behind ExternalLinkLauncher; http/https only; external app mode
 - 2026-12-22T18:37:19Z txt-226: done
+
+### TXT-327 Fix the three aligner findings from the real-world goldens: stave keyword, name containment, range start
+status: backlog
+depends: TXT-305
+group: add-companion-texts
+updated: 2026-12-22T19:56:12Z
+
+Log:
+- 2026-12-22T19:56:12Z lead: added by lead
 

@@ -1,0 +1,549 @@
+{
+  "scenarios": [
+    "Matching by title"
+  ],
+  "description": "Six parts, 34 chapters. The audio files carry only a number and the chapter name; the text has Part headings and Roman-numeral chapters. Part headings stay unmatched.",
+  "source": "Written from the author's memory of the public-domain book's table of contents; nothing was fetched or copied from LibriVox or Project Gutenberg. Certain: six parts and 34 chapters in this split (6, 6, 3, 6, 6, 7). Less sure: several long chapter titles (the \"Narrative Continued by the Doctor\" ones, the two \"Treasure-hunt\" ones) and the part heading punctuation. LibriVox files are assumed to be one per chapter, titled \"NN - title\".",
+  "knownLimitation": false,
+  "audio": [
+    {
+      "index": 0,
+      "title": "01 - The Old Sea-dog at the Admiral Benbow"
+    },
+    {
+      "index": 1,
+      "title": "02 - Black Dog Appears and Disappears"
+    },
+    {
+      "index": 2,
+      "title": "03 - The Black Spot"
+    },
+    {
+      "index": 3,
+      "title": "04 - The Sea-chest"
+    },
+    {
+      "index": 4,
+      "title": "05 - The Last of the Blind Man"
+    },
+    {
+      "index": 5,
+      "title": "06 - The Captain's Papers"
+    },
+    {
+      "index": 6,
+      "title": "07 - I Go to Bristol"
+    },
+    {
+      "index": 7,
+      "title": "08 - At the Sign of the Spy-glass"
+    },
+    {
+      "index": 8,
+      "title": "09 - Powder and Arms"
+    },
+    {
+      "index": 9,
+      "title": "10 - The Voyage"
+    },
+    {
+      "index": 10,
+      "title": "11 - What I Heard in the Apple Barrel"
+    },
+    {
+      "index": 11,
+      "title": "12 - Council of War"
+    },
+    {
+      "index": 12,
+      "title": "13 - How My Shore Adventure Began"
+    },
+    {
+      "index": 13,
+      "title": "14 - The First Blow"
+    },
+    {
+      "index": 14,
+      "title": "15 - The Man of the Island"
+    },
+    {
+      "index": 15,
+      "title": "16 - Narrative Continued by the Doctor: How the Ship Was Abandoned"
+    },
+    {
+      "index": 16,
+      "title": "17 - Narrative Continued by the Doctor: The Jolly-boat's Last Trip"
+    },
+    {
+      "index": 17,
+      "title": "18 - Narrative Continued by the Doctor: End of the First Day's Fighting"
+    },
+    {
+      "index": 18,
+      "title": "19 - Narrative Resumed by Jim Hawkins: The Garrison in the Stockade"
+    },
+    {
+      "index": 19,
+      "title": "20 - Silver's Embassy"
+    },
+    {
+      "index": 20,
+      "title": "21 - The Attack"
+    },
+    {
+      "index": 21,
+      "title": "22 - How My Sea Adventure Began"
+    },
+    {
+      "index": 22,
+      "title": "23 - The Ebb-tide Runs"
+    },
+    {
+      "index": 23,
+      "title": "24 - The Cruise of the Coracle"
+    },
+    {
+      "index": 24,
+      "title": "25 - I Strike the Jolly Roger"
+    },
+    {
+      "index": 25,
+      "title": "26 - Israel Hands"
+    },
+    {
+      "index": 26,
+      "title": "27 - \"Pieces of Eight\""
+    },
+    {
+      "index": 27,
+      "title": "28 - In the Enemy's Camp"
+    },
+    {
+      "index": 28,
+      "title": "29 - The Black Spot Again"
+    },
+    {
+      "index": 29,
+      "title": "30 - On Parole"
+    },
+    {
+      "index": 30,
+      "title": "31 - The Treasure-hunt—Flint's Pointer"
+    },
+    {
+      "index": 31,
+      "title": "32 - The Treasure-hunt—The Voice Among the Trees"
+    },
+    {
+      "index": 32,
+      "title": "33 - The Fall of a Chieftain"
+    },
+    {
+      "index": 33,
+      "title": "34 - And Last"
+    }
+  ],
+  "text": [
+    {
+      "index": 0,
+      "title": "Treasure Island",
+      "kind": "front"
+    },
+    {
+      "index": 1,
+      "title": "PART I—The Old Buccaneer",
+      "kind": "part"
+    },
+    {
+      "index": 2,
+      "title": "I. The Old Sea-dog at the Admiral Benbow",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "II. Black Dog Appears and Disappears",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "III. The Black Spot",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "IV. The Sea-chest",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "V. The Last of the Blind Man",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "VI. The Captain's Papers",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "PART II—The Sea-cook",
+      "kind": "part"
+    },
+    {
+      "index": 9,
+      "title": "VII. I Go to Bristol",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "VIII. At the Sign of the Spy-glass",
+      "kind": "chapter"
+    },
+    {
+      "index": 11,
+      "title": "IX. Powder and Arms",
+      "kind": "chapter"
+    },
+    {
+      "index": 12,
+      "title": "X. The Voyage",
+      "kind": "chapter"
+    },
+    {
+      "index": 13,
+      "title": "XI. What I Heard in the Apple Barrel",
+      "kind": "chapter"
+    },
+    {
+      "index": 14,
+      "title": "XII. Council of War",
+      "kind": "chapter"
+    },
+    {
+      "index": 15,
+      "title": "PART III—My Shore Adventure",
+      "kind": "part"
+    },
+    {
+      "index": 16,
+      "title": "XIII. How My Shore Adventure Began",
+      "kind": "chapter"
+    },
+    {
+      "index": 17,
+      "title": "XIV. The First Blow",
+      "kind": "chapter"
+    },
+    {
+      "index": 18,
+      "title": "XV. The Man of the Island",
+      "kind": "chapter"
+    },
+    {
+      "index": 19,
+      "title": "PART IV—The Stockade",
+      "kind": "part"
+    },
+    {
+      "index": 20,
+      "title": "XVI. Narrative Continued by the Doctor: How the Ship Was Abandoned",
+      "kind": "chapter"
+    },
+    {
+      "index": 21,
+      "title": "XVII. Narrative Continued by the Doctor: The Jolly-boat's Last Trip",
+      "kind": "chapter"
+    },
+    {
+      "index": 22,
+      "title": "XVIII. Narrative Continued by the Doctor: End of the First Day's Fighting",
+      "kind": "chapter"
+    },
+    {
+      "index": 23,
+      "title": "XIX. Narrative Resumed by Jim Hawkins: The Garrison in the Stockade",
+      "kind": "chapter"
+    },
+    {
+      "index": 24,
+      "title": "XX. Silver's Embassy",
+      "kind": "chapter"
+    },
+    {
+      "index": 25,
+      "title": "XXI. The Attack",
+      "kind": "chapter"
+    },
+    {
+      "index": 26,
+      "title": "PART V—My Sea Adventure",
+      "kind": "part"
+    },
+    {
+      "index": 27,
+      "title": "XXII. How My Sea Adventure Began",
+      "kind": "chapter"
+    },
+    {
+      "index": 28,
+      "title": "XXIII. The Ebb-tide Runs",
+      "kind": "chapter"
+    },
+    {
+      "index": 29,
+      "title": "XXIV. The Cruise of the Coracle",
+      "kind": "chapter"
+    },
+    {
+      "index": 30,
+      "title": "XXV. I Strike the Jolly Roger",
+      "kind": "chapter"
+    },
+    {
+      "index": 31,
+      "title": "XXVI. Israel Hands",
+      "kind": "chapter"
+    },
+    {
+      "index": 32,
+      "title": "XXVII. \"Pieces of Eight\"",
+      "kind": "chapter"
+    },
+    {
+      "index": 33,
+      "title": "PART VI—Captain Silver",
+      "kind": "part"
+    },
+    {
+      "index": 34,
+      "title": "XXVIII. In the Enemy's Camp",
+      "kind": "chapter"
+    },
+    {
+      "index": 35,
+      "title": "XXIX. The Black Spot Again",
+      "kind": "chapter"
+    },
+    {
+      "index": 36,
+      "title": "XXX. On Parole",
+      "kind": "chapter"
+    },
+    {
+      "index": 37,
+      "title": "XXXI. The Treasure-hunt—Flint's Pointer",
+      "kind": "chapter"
+    },
+    {
+      "index": 38,
+      "title": "XXXII. The Treasure-hunt—The Voice Among the Trees",
+      "kind": "chapter"
+    },
+    {
+      "index": 39,
+      "title": "XXXIII. The Fall of a Chieftain",
+      "kind": "chapter"
+    },
+    {
+      "index": 40,
+      "title": "XXXIV. And Last",
+      "kind": "chapter"
+    },
+    {
+      "index": 41,
+      "title": "Project Gutenberg License",
+      "kind": "back"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 0,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 1,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 12,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 13,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 14,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 16,
+        "confidence": "confident"
+      },
+      {
+        "audio": 13,
+        "text": 17,
+        "confidence": "confident"
+      },
+      {
+        "audio": 14,
+        "text": 18,
+        "confidence": "confident"
+      },
+      {
+        "audio": 15,
+        "text": 20,
+        "confidence": "confident"
+      },
+      {
+        "audio": 16,
+        "text": 21,
+        "confidence": "confident"
+      },
+      {
+        "audio": 17,
+        "text": 22,
+        "confidence": "confident"
+      },
+      {
+        "audio": 18,
+        "text": 23,
+        "confidence": "confident"
+      },
+      {
+        "audio": 19,
+        "text": 24,
+        "confidence": "confident"
+      },
+      {
+        "audio": 20,
+        "text": 25,
+        "confidence": "confident"
+      },
+      {
+        "audio": 21,
+        "text": 27,
+        "confidence": "confident"
+      },
+      {
+        "audio": 22,
+        "text": 28,
+        "confidence": "confident"
+      },
+      {
+        "audio": 23,
+        "text": 29,
+        "confidence": "confident"
+      },
+      {
+        "audio": 24,
+        "text": 30,
+        "confidence": "confident"
+      },
+      {
+        "audio": 25,
+        "text": 31,
+        "confidence": "confident"
+      },
+      {
+        "audio": 26,
+        "text": 32,
+        "confidence": "confident"
+      },
+      {
+        "audio": 27,
+        "text": 34,
+        "confidence": "confident"
+      },
+      {
+        "audio": 28,
+        "text": 35,
+        "confidence": "confident"
+      },
+      {
+        "audio": 29,
+        "text": 36,
+        "confidence": "confident"
+      },
+      {
+        "audio": 30,
+        "text": 37,
+        "confidence": "confident"
+      },
+      {
+        "audio": 31,
+        "text": 38,
+        "confidence": "confident"
+      },
+      {
+        "audio": 32,
+        "text": 39,
+        "confidence": "confident"
+      },
+      {
+        "audio": 33,
+        "text": 40,
+        "confidence": "confident"
+      }
+    ],
+    "unmatchedText": [
+      0,
+      1,
+      8,
+      15,
+      19,
+      26,
+      33,
+      41
+    ],
+    "summary": {
+      "text": "34 of 34 audio chapters matched",
+      "matched": 34,
+      "total": 34,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

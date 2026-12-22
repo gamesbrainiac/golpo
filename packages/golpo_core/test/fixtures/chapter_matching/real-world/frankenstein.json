@@ -1,0 +1,443 @@
+{
+  "scenarios": [
+    "Matching by title"
+  ],
+  "description": "Epistolary opening: preface, four letters, then 24 chapters whose numbers restart after the letters. Same words on both sides.",
+  "source": "Written from the author's memory of the public-domain book's table of contents; nothing was fetched or copied from LibriVox or Project Gutenberg. Certain: 4 letters and 24 chapters (1818/1831 editions differ: 1831 has 3 volumes and 24 chapters in this layout). Less sure: whether the Gutenberg text numbers the letters as \"Letter 1\" and the preface title.",
+  "knownLimitation": false,
+  "audio": [
+    {
+      "index": 0,
+      "title": "Preface"
+    },
+    {
+      "index": 1,
+      "title": "Letter 1"
+    },
+    {
+      "index": 2,
+      "title": "Letter 2"
+    },
+    {
+      "index": 3,
+      "title": "Letter 3"
+    },
+    {
+      "index": 4,
+      "title": "Letter 4"
+    },
+    {
+      "index": 5,
+      "title": "Chapter 1"
+    },
+    {
+      "index": 6,
+      "title": "Chapter 2"
+    },
+    {
+      "index": 7,
+      "title": "Chapter 3"
+    },
+    {
+      "index": 8,
+      "title": "Chapter 4"
+    },
+    {
+      "index": 9,
+      "title": "Chapter 5"
+    },
+    {
+      "index": 10,
+      "title": "Chapter 6"
+    },
+    {
+      "index": 11,
+      "title": "Chapter 7"
+    },
+    {
+      "index": 12,
+      "title": "Chapter 8"
+    },
+    {
+      "index": 13,
+      "title": "Chapter 9"
+    },
+    {
+      "index": 14,
+      "title": "Chapter 10"
+    },
+    {
+      "index": 15,
+      "title": "Chapter 11"
+    },
+    {
+      "index": 16,
+      "title": "Chapter 12"
+    },
+    {
+      "index": 17,
+      "title": "Chapter 13"
+    },
+    {
+      "index": 18,
+      "title": "Chapter 14"
+    },
+    {
+      "index": 19,
+      "title": "Chapter 15"
+    },
+    {
+      "index": 20,
+      "title": "Chapter 16"
+    },
+    {
+      "index": 21,
+      "title": "Chapter 17"
+    },
+    {
+      "index": 22,
+      "title": "Chapter 18"
+    },
+    {
+      "index": 23,
+      "title": "Chapter 19"
+    },
+    {
+      "index": 24,
+      "title": "Chapter 20"
+    },
+    {
+      "index": 25,
+      "title": "Chapter 21"
+    },
+    {
+      "index": 26,
+      "title": "Chapter 22"
+    },
+    {
+      "index": 27,
+      "title": "Chapter 23"
+    },
+    {
+      "index": 28,
+      "title": "Chapter 24"
+    }
+  ],
+  "text": [
+    {
+      "index": 0,
+      "title": "Frankenstein; Or, The Modern Prometheus",
+      "kind": "front"
+    },
+    {
+      "index": 1,
+      "title": "Preface",
+      "kind": "front"
+    },
+    {
+      "index": 2,
+      "title": "Letter 1",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "Letter 2",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "Letter 3",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "Letter 4",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "Chapter 1",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "Chapter 2",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "Chapter 3",
+      "kind": "chapter"
+    },
+    {
+      "index": 9,
+      "title": "Chapter 4",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "Chapter 5",
+      "kind": "chapter"
+    },
+    {
+      "index": 11,
+      "title": "Chapter 6",
+      "kind": "chapter"
+    },
+    {
+      "index": 12,
+      "title": "Chapter 7",
+      "kind": "chapter"
+    },
+    {
+      "index": 13,
+      "title": "Chapter 8",
+      "kind": "chapter"
+    },
+    {
+      "index": 14,
+      "title": "Chapter 9",
+      "kind": "chapter"
+    },
+    {
+      "index": 15,
+      "title": "Chapter 10",
+      "kind": "chapter"
+    },
+    {
+      "index": 16,
+      "title": "Chapter 11",
+      "kind": "chapter"
+    },
+    {
+      "index": 17,
+      "title": "Chapter 12",
+      "kind": "chapter"
+    },
+    {
+      "index": 18,
+      "title": "Chapter 13",
+      "kind": "chapter"
+    },
+    {
+      "index": 19,
+      "title": "Chapter 14",
+      "kind": "chapter"
+    },
+    {
+      "index": 20,
+      "title": "Chapter 15",
+      "kind": "chapter"
+    },
+    {
+      "index": 21,
+      "title": "Chapter 16",
+      "kind": "chapter"
+    },
+    {
+      "index": 22,
+      "title": "Chapter 17",
+      "kind": "chapter"
+    },
+    {
+      "index": 23,
+      "title": "Chapter 18",
+      "kind": "chapter"
+    },
+    {
+      "index": 24,
+      "title": "Chapter 19",
+      "kind": "chapter"
+    },
+    {
+      "index": 25,
+      "title": "Chapter 20",
+      "kind": "chapter"
+    },
+    {
+      "index": 26,
+      "title": "Chapter 21",
+      "kind": "chapter"
+    },
+    {
+      "index": 27,
+      "title": "Chapter 22",
+      "kind": "chapter"
+    },
+    {
+      "index": 28,
+      "title": "Chapter 23",
+      "kind": "chapter"
+    },
+    {
+      "index": 29,
+      "title": "Chapter 24",
+      "kind": "chapter"
+    },
+    {
+      "index": 30,
+      "title": "Project Gutenberg License",
+      "kind": "back"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 0,
+        "text": 1,
+        "confidence": "confident"
+      },
+      {
+        "audio": 1,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 12,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 13,
+        "confidence": "confident"
+      },
+      {
+        "audio": 13,
+        "text": 14,
+        "confidence": "confident"
+      },
+      {
+        "audio": 14,
+        "text": 15,
+        "confidence": "confident"
+      },
+      {
+        "audio": 15,
+        "text": 16,
+        "confidence": "confident"
+      },
+      {
+        "audio": 16,
+        "text": 17,
+        "confidence": "confident"
+      },
+      {
+        "audio": 17,
+        "text": 18,
+        "confidence": "confident"
+      },
+      {
+        "audio": 18,
+        "text": 19,
+        "confidence": "confident"
+      },
+      {
+        "audio": 19,
+        "text": 20,
+        "confidence": "confident"
+      },
+      {
+        "audio": 20,
+        "text": 21,
+        "confidence": "confident"
+      },
+      {
+        "audio": 21,
+        "text": 22,
+        "confidence": "confident"
+      },
+      {
+        "audio": 22,
+        "text": 23,
+        "confidence": "confident"
+      },
+      {
+        "audio": 23,
+        "text": 24,
+        "confidence": "confident"
+      },
+      {
+        "audio": 24,
+        "text": 25,
+        "confidence": "confident"
+      },
+      {
+        "audio": 25,
+        "text": 26,
+        "confidence": "confident"
+      },
+      {
+        "audio": 26,
+        "text": 27,
+        "confidence": "confident"
+      },
+      {
+        "audio": 27,
+        "text": 28,
+        "confidence": "confident"
+      },
+      {
+        "audio": 28,
+        "text": 29,
+        "confidence": "confident"
+      }
+    ],
+    "unmatchedText": [
+      0,
+      30
+    ],
+    "summary": {
+      "text": "29 of 29 audio chapters matched",
+      "matched": 29,
+      "total": 29,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

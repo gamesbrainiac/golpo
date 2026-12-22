@@ -32,7 +32,13 @@ void main() {
     existing = {_a, _b, _c};
     player = FakePlayerPort(
       clock,
-      durations: {_a: _s(10), _b: _s(20), _c: _s(30)},
+      durations: {
+        _a: _s(10),
+        _b: _s(20),
+        _c: _s(30),
+        '/books/y/a.mp3': _s(10),
+        '/books/y/b.mp3': _s(20),
+      },
       broken: {...broken},
       supportsBoost: boost,
     );
@@ -49,6 +55,21 @@ void main() {
     'JustAudioBackend over a fake just_audio player',
     make,
     sources: const [BackendSource(_a), BackendSource(_b)],
+    elapse: (d) async {
+      await _settle();
+      clock.advance(d);
+      await _settle();
+    },
+  );
+
+  updatableAudioBackendContract(
+    'JustAudioBackend over a fake just_audio player',
+    make,
+    sources: const [BackendSource(_a), BackendSource(_b)],
+    moved: const [
+      BackendSource('/books/y/a.mp3'),
+      BackendSource('/books/y/b.mp3'),
+    ],
     elapse: (d) async {
       await _settle();
       clock.advance(d);
@@ -86,6 +107,24 @@ void main() {
       backend.positions.listen(positions.add);
       addTearDown(backend.dispose);
     }
+
+    test('updateSources appends the new files and swaps only the files that '
+        'are not playing', () async {
+      start();
+      await backend.load(_sources, index: 1);
+      player.calls.clear();
+      await backend.updateSources(const [
+        BackendSource('/lib/a.mp3'),
+        BackendSource('/lib/b.mp3'),
+        BackendSource(_c),
+        BackendSource('/lib/d.mp3'),
+      ]);
+      expect(player.calls, [
+        'replaceSourceAt(0, /lib/a.mp3)',
+        'addSources([/lib/d.mp3])',
+      ], reason: 'file 1 plays on from where it was opened; c is unchanged');
+      expect(backend.currentIndex, 1);
+    });
 
     test(
       'creates no player and no audio session before the first load',

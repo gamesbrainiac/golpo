@@ -23,17 +23,17 @@ import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
+import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/features/downloads/pending_downloads_providers.dart';
-import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/download_handover_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/platform/connectivity/connectivity_providers.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
 import 'package:golpo/platform/storage/free_space.dart';
-import 'package:golpo/platform/storage/free_space_provider.dart';
 import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -42,9 +42,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// The downloads directory inside the storage root, beside `Books/` and
-/// `Covers/` (so it is private and excluded from platform backups).
-const downloadsDirectoryName = 'Downloads';
+export 'package:golpo/features/downloads/downloads_options.dart';
 
 /// Writes a downloads problem to the app log (fixed text; no URL, header or
 /// key ever reaches it).
@@ -201,50 +199,6 @@ final downloadsPluginSideProvider = FutureProvider<DownloadsPluginSide>((
       : UnavailableDownloadsPluginSide();
 });
 
-// ----------------------------------------------------------------- options
-
-/// What tests replace; production uses the defaults.
-final class DownloadsOptions {
-  const DownloadsOptions({
-    this.transferPolicy = const SecureTransferPolicy(),
-    this.clock = const SystemClock(),
-    this.freeSpace,
-    this.freeSpaceProbe,
-    this.progressBytes = DownloadLimits.transferProgressBytes,
-    this.metadataReader = const IsolateMetadataReader(TagMetadataReader()),
-    this.interceptHandoff,
-  });
-
-  /// Decides every connection (allowlist, HTTPS, private addresses).
-  final TransferConnectionPolicy transferPolicy;
-
-  /// The manager's, the engine's and the refresher's clock.
-  final Clock clock;
-
-  /// Free space on the device; null: unknown (storage never blocks). Wins
-  /// over [freeSpaceProbe] (tests).
-  final DownloadFreeSpaceProbe? freeSpace;
-
-  /// The platform probe, measured at the storage root (task 3.39).
-  final DeviceFreeSpace? freeSpaceProbe;
-
-  /// The engine's progress step.
-  final int progressBytes;
-
-  /// Reads the tags of a handed-off book.
-  final MetadataReader metadataReader;
-
-  /// TEST ONLY: wraps the library's `addCompletedDownload` (to hold a
-  /// hand-off open). Null in production.
-  final AddCompletedDownload Function(AddCompletedDownload library)?
-  interceptHandoff;
-}
-
-/// The options of this scope. Tests override it.
-final downloadsOptionsProvider = Provider<DownloadsOptions>(
-  (ref) => DownloadsOptions(freeSpaceProbe: ref.watch(freeSpaceProbeProvider)),
-);
-
 /// Adapts the platform [DeviceFreeSpace] to the download manager's probe,
 /// measuring [path]. An unknown figure throws, which the manager and the
 /// footer both read as "unknown".
@@ -292,6 +246,8 @@ final class DownloadsComposition {
     required NetworkConnectivity connectivity,
     required void Function(String bookId) openBook,
     DownloadsOptions options = const DownloadsOptions(),
+    ObservedDownloadStore? observedStore,
+    LibraryCommitted? onLibraryCommitted,
     HandoffHandler? textHandoff,
   }) {
     const fs = IoImportFileSystem();
@@ -299,7 +255,9 @@ final class DownloadsComposition {
     final paths = DownloadPaths(
       p.join(storageRoot.path, downloadsDirectoryName),
     );
-    final store = DriftDownloadStore(database, clock: clock);
+    final store =
+        observedStore ??
+        ObservedDownloadStore(DriftDownloadStore(database, clock: clock));
     final cleanup = DownloadCleanup(fs, paths);
     final allowlists = <String, DomainAllowlist>{};
     late final DownloadManager manager;
@@ -332,6 +290,7 @@ final class DownloadsComposition {
         AudiobookHandoffHandler(
           addCompletedDownload:
               options.interceptHandoff?.call(addToLibrary) ?? addToLibrary,
+          onLibraryCommitted: onLibraryCommitted,
         ),
       );
     // Companion texts (add-companion-texts 1.18, wired by 1.28).
@@ -606,6 +565,7 @@ final downloadsCompositionProvider = FutureProvider<DownloadsComposition>((
   ref,
 ) async {
   final database = await ref.watch(libraryDatabaseProvider.future);
+  final observedStore = await ref.watch(downloadsObservedStoreProvider.future);
   final storageRoot = await ref.watch(storageRootProvider.future);
   final repository = await ref.watch(libraryRepositoryProvider.future);
   final settings = await ref.watch(downloadNetworkSettingsProvider.future);
@@ -626,6 +586,8 @@ final downloadsCompositionProvider = FutureProvider<DownloadsComposition>((
     connectivity: ref.watch(platformConnectivityProvider),
     openBook: ref.watch(downloadsOpenBookProvider),
     options: ref.watch(downloadsOptionsProvider),
+    observedStore: observedStore,
+    onLibraryCommitted: ref.read(downloadLibraryCommittedProvider),
     textHandoff: textHandoff,
   );
   final signIns = resumeDownloadsOnSignIn(

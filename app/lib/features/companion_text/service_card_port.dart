@@ -183,7 +183,8 @@ final class ServiceCompanionTextCardPort implements CompanionTextCardPort {
     if (link == null || !await service.isFileMissing(link)) {
       return CardActionResult.done;
     }
-    // "Download again" needs the text download flow (task 1.19).
+    // "Download again" for a plugin text is handled before this port (it
+    // needs the download pipeline: `DeferredCompanionTextCardPort`).
     if (link.sourceKind == TextSourceKind.plugin) {
       return CardActionResult.notAvailable;
     }

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/downloads/download_rate_tracker.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_policy.dart';
+import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -79,8 +80,21 @@ final downloadRowsProvider = StreamProvider.autoDispose<List<DownloadListRow>>((
 String _signature(List<DownloadItem> items) => [
   for (final i in items)
     '${i.id}|${i.entry.state.name}|${i.entry.stateReason}|${i.errorCode}|'
-        '${i.entry.title}|${i.sourceName}|${i.entry.kind.name}',
+        '${i.entry.title}|${i.sourceName}|${i.entry.kind.name}|'
+        '${i.firstFileComplete}|${i.phase.name}',
 ].join('\n');
+
+/// What the row's Play does: opens the downloading book in the player and
+/// starts it (the mini player shows it; the Downloads tab stays). True when
+/// the player has the book. Tests override it.
+final downloadsPlayProvider = Provider<Future<bool> Function(String bookId)>((
+  ref,
+) {
+  return (bookId) async {
+    final result = await ref.read(bookLauncherProvider).open(bookId);
+    return result == BookLaunchResult.opened;
+  };
+});
 
 /// The footer's figures, straight from the controller's stream.
 final downloadStorageProvider =

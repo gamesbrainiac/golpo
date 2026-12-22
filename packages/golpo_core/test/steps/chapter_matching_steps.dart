@@ -7,7 +7,7 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart'
-    show equals, expect, hasLength, isFalse, isNull, isTrue;
+    show equals, expect, hasLength, isFalse, isNull, isTrue, lessThan;
 
 import 'registry.dart';
 
@@ -307,14 +307,32 @@ void registerChapterMatchingSteps(StepRegistry registry) {
       expect(result.pairs.length, 1);
       expect(result.textFor(0), 0);
     })
-    ..define(
-      'matching runs twice on the same inputs',
-      (ctx, args) => _pending('matching runs twice on the same inputs'),
-    )
-    ..define(
-      'the results are identical',
-      (ctx, args) => _pending('the results are identical'),
-    )
+    ..define('matching runs twice on the same inputs', (ctx, args) {
+      final audio = [
+        'Opening credits',
+        for (var n = 1; n <= 20; n++) 'Chapter $n',
+        'End credits',
+      ];
+      final text = [
+        'Title page',
+        for (var n = 1; n <= 20; n++) 'CHAPTER ${_toRoman(n)}.',
+        'Project Gutenberg License',
+      ];
+      // Fresh list objects the second time: identity must not matter.
+      ctx.state['matching.first'] = alignChapters(audio, text);
+      ctx.state['matching.second'] = alignChapters(
+        List.of(audio),
+        List.of(text),
+      );
+    })
+    ..define('the results are identical', (ctx, args) {
+      final a = ctx.state['matching.first'] as ChapterAlignment?;
+      final b = ctx.state['matching.second'] as ChapterAlignment?;
+      if (a == null || b == null) _pending('the results are identical');
+      expect(b, equals(a));
+      expect(b.hashCode, a.hashCode);
+      expect(b.summary.text, a.summary.text);
+    })
     ..define(
       'a Gutenberg text with a header, {int} chapters and a licence section, and an audiobook with {int} chapters plus {string}',
       (ctx, args) {
@@ -410,27 +428,55 @@ void registerChapterMatchingSteps(StepRegistry registry) {
         'its row is cleared and a notice states how many manual matches were dropped',
       ),
     )
-    ..define('airplane mode', (ctx, args) => _pending('airplane mode'))
-    ..define(
-      'a text is linked from the device',
-      (ctx, args) => _pending('a text is linked from the device'),
-    )
-    ..define(
-      'matching completes and the summary is shown',
-      (ctx, args) => _pending('matching completes and the summary is shown'),
-    )
-    ..define(
-      '{int} audio chapters are matched against {int} text chapters',
-      (ctx, args) => _pending(
-        '{int} audio chapters are matched against {int} text chapters',
-      ),
-    )
-    ..define(
-      'matching completes within {int} second in the performance test',
-      (ctx, args) => _pending(
-        'matching completes within {int} second in the performance test',
-      ),
-    )
+    // Matching is a pure function of two title lists: nothing is passed in
+    // that could reach a network or a plugin. golden_test.dart also scans the
+    // matching library's imports. "Airplane mode" therefore means: no service
+    // is registered at all.
+    ..define('airplane mode', (ctx, args) {
+      ctx.state['matching.offline'] = true;
+    })
+    ..define('a text is linked from the device', (ctx, args) {
+      expect(ctx.state['matching.offline'], isTrue);
+      ctx.state[_alignmentKey] = alignChapters(
+        ['Opening credits', for (var n = 1; n <= 12; n++) 'Chapter $n'],
+        ['Title page', for (var n = 1; n <= 12; n++) 'CHAPTER ${_toRoman(n)}.'],
+      );
+    })
+    ..define('matching completes and the summary is shown', (ctx, args) {
+      final result = _aligned(
+        ctx,
+        'matching completes and the summary is shown',
+      );
+      expect(result.summary.text, '12 of 13 audio chapters matched');
+    })
+    ..define('{int} audio chapters are matched against {int} text chapters', (
+      ctx,
+      args,
+    ) {
+      final audio = [for (var n = 1; n <= (args[0]! as int); n++) 'Chapter $n'];
+      final text = [
+        for (var n = 1; n <= (args[1]! as int); n++) 'CHAPTER ${_toRoman(n)}.',
+      ];
+      final watch = Stopwatch()..start();
+      final result = alignChapters(audio, text);
+      watch.stop();
+      ctx.state[_alignmentKey] = result;
+      ctx.state['matching.elapsed'] = watch.elapsed;
+    })
+    ..define('matching completes within {int} second in the performance test', (
+      ctx,
+      args,
+    ) {
+      // The timing is asserted in test/companion/matching/golden_test.dart
+      // (warm-up, median of five, strict when run alone). Here: the run
+      // finished with every chapter matched, within a loose bound.
+      final result = _aligned(ctx, 'matching completes within {int} second');
+      expect(result.summary.matched, 500);
+      expect(
+        ctx.state['matching.elapsed'] as Duration,
+        lessThan(Duration(seconds: 10 * (args[0]! as int))),
+      );
+    })
     ..define(
       'playback is in chapter {int} and the reader is following',
       (ctx, args) =>
