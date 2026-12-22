@@ -158,6 +158,13 @@ abstract final class CompanionTextLimits {
   /// Not a design number.
   static const maxExternalUrlChars = 2048;
 
+  /// Most blocks of a note body shown in place. Not a design number.
+  static const maxNoteBodyBlocks = 8;
+
+  /// Most characters of a note body shown in place; a longer note is
+  /// followed as a jump instead. Not a design number.
+  static const maxNoteBodyChars = 4000;
+
   /// Most warnings an EPUB package reader reports. Not a design number.
   static const maxEpubWarnings = 50;
 
