@@ -459,6 +459,7 @@ agents:
   ref-711: { model: sonnet, role: builder }
   srd-335: { model: sonnet, role: builder }
   txt-114: { model: sonnet, role: builder }
+  txt-205: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8564,12 +8565,12 @@ Log:
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
 status: doing
 agent: srd-214
-lease: 2026-12-22T07:23:53Z
+lease: 2026-12-22T08:14:36Z
 depends: SRD-208, SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-22T06:38:53Z
+updated: 2026-12-22T07:29:36Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.14. Model tier: sonnet.
 
@@ -8582,6 +8583,7 @@ Log:
 - 2026-12-22T05:52:13Z srd-214: heartbeat
 - 2026-12-22T06:37:51Z srd-214: heartbeat
 - 2026-12-22T06:38:53Z srd-214: heartbeat
+- 2026-12-22T07:29:36Z srd-214: heartbeat
 
 ### SRD-215 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md`
 status: backlog
@@ -8836,12 +8838,12 @@ Log:
 ### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
 status: doing
 agent: srd-310
-lease: 2026-12-22T07:21:25Z
+lease: 2026-12-22T07:51:30Z
 depends: SRD-306, PLG-404
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T06:36:25Z
+updated: 2026-12-22T07:06:30Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.10. Model tier: opus.
 
@@ -8852,6 +8854,7 @@ Acceptance:
 Log:
 - 2026-12-22T05:52:15Z srd-310: claimed
 - 2026-12-22T06:36:25Z srd-310: heartbeat
+- 2026-12-22T07:06:30Z srd-310: heartbeat
 
 ### SRD-311 Implement `NetworkPolicy` and `StoragePolicy`, global and per-plugin Wi-Fi settings, one-off cellular override, waiting reasons and re-scheduling on change events
 status: done
@@ -8901,12 +8904,12 @@ Log:
 ### SRD-313 Implement `DownloadReconciler` for restart, process death and reboot, including missing part files and natively finished files processed exactly once
 status: doing
 agent: srd-313
-lease: 2026-12-22T07:25:37Z
+lease: 2026-12-22T07:56:06Z
 depends: SRD-308, SRD-312
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T06:40:37Z
+updated: 2026-12-22T07:11:06Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.13. Model tier: opus.
 
@@ -8918,6 +8921,7 @@ Log:
 - 2026-12-22T05:52:15Z srd-313: claimed
 - 2026-12-22T06:37:52Z srd-313: heartbeat
 - 2026-12-22T06:40:37Z srd-313: heartbeat
+- 2026-12-22T07:11:06Z srd-313: heartbeat
 
 ### SRD-314 Implement the `audiobook` hand-off handler: call `addCompletedDownload` with the `bookId` assigned at enqueue and an idempotency key (entry id), record source id and source URL, and handle failure and retry
 status: backlog
@@ -11270,17 +11274,24 @@ Log:
 - 2026-12-19T00:36:46Z ref-710: done
 
 ### REF-711 Write the combined-capabilities guide for a store-style plugin (search, account and source together) including the mock-store plugin's source by path, with a fixture-only walkthrough
-status: backlog
+status: done
 depends: REF-706, REF-707, REF-514
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
+updated: 2026-12-22T07:29:05Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm run test:docs -- guides/combined passes using recorded fixtures with no network
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm run test:docs -- guides/combined passes using recorded fixtures with no network
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T07:29:04Z ref-711: checked acceptance item 1
+- 2026-12-22T07:29:05Z ref-711: checked acceptance item 2
+- 2026-12-22T07:29:05Z ref-711: combined guide written; test:docs, style, a11y pass; make check 5 PASS
+- 2026-12-22T07:29:05Z ref-711: done
 
 ### REF-712 Implement the manifest reference generator from the manifest JSON schema, with the drift check against committed output
 status: done
@@ -12219,17 +12230,24 @@ Log:
 - 2026-12-22T06:58:58Z txt-204: done
 
 ### TXT-205 Implement image extraction for chapters: bounded decode (40 megapixels), downscaling, alternative text carry-over and omission of remote images
-status: backlog
+status: doing
+agent: txt-205
+lease: 2026-12-22T07:47:08Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T07:02:08Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/images_test.dart passes with an oversized and a remote image
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T07:02:04Z txt-205: claimed
+- 2026-12-22T07:02:08Z txt-205: heartbeat
 
 ### TXT-206 Implement internal link and footnote resolution to model anchors, broken-link tolerance and external link classification
 status: backlog
