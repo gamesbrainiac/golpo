@@ -46,8 +46,9 @@ String _chaptersJson(TextDocument d) {
 void _golden(String name, TextDocument d) {
   final file = File('$_dir/golden/$name.chapters.json');
   final json = _chaptersJson(d);
-  if (Platform.environment['GOLDEN_UPDATE'] == '1')
+  if (Platform.environment['GOLDEN_UPDATE'] == '1') {
     file.writeAsStringSync(json);
+  }
   expect(json, file.readAsStringSync());
 }
 
