@@ -1286,10 +1286,6 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       );
       await settle();
     })
-    ..define('the user turns off {string}', (ctx, args) async {
-      expect(args[0], 'Save search history');
-      await _world(ctx).history.setEnabled(false);
-    })
     ..define('the user types the query {string}', (ctx, args) {
       ctx[_typedKey] = args[0]! as String;
       _world(ctx)

@@ -227,7 +227,7 @@ Each plugin section SHALL load further pages on demand with a "Show more" contro
 - **THEN** it reads "Show more results from Mock Store" and the target is at least 44 pt
 
 ### Requirement: Recent searches
-The tab SHALL list up to 10 most recent distinct queries when the field is empty or shorter than the minimum, SHALL record a query only when it was submitted or produced results the user opened, and SHALL let the user remove one entry, clear all, or turn history off. History SHALL stay on the device, SHALL NOT be sent to any plugin except as a query the user runs, and SHALL be included in no backup.
+The tab SHALL list up to 10 most recent distinct queries when the field is empty or shorter than the minimum, SHALL record a query only when it was submitted or produced results the user opened, and SHALL let the user remove one entry or clear all; Settings SHALL offer a "Clear search history" button (with confirmation) and SHALL NOT offer a switch for saving history. History SHALL stay on the device, SHALL NOT be sent to any plugin except as a query the user runs, and SHALL be included in no backup.
 
 #### Scenario: Recent query reruns
 - **WHEN** the user taps "dracula" in recent searches
@@ -241,9 +241,9 @@ The tab SHALL list up to 10 most recent distinct queries when the field is empty
 - **WHEN** the user taps "Clear all" and confirms
 - **THEN** the list is empty and survives an app restart as empty
 
-#### Scenario: History off
-- **WHEN** the user turns off "Save search history"
-- **THEN** new queries are not recorded and existing entries are removed
+#### Scenario: History is cleared from Settings
+- **WHEN** the user taps "Clear search history" in Settings and confirms
+- **THEN** the recent searches list is empty and stays empty after an app restart
 
 #### Scenario: Recent entries are accessible
 - **WHEN** a screen reader focuses an entry
