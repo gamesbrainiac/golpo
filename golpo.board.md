@@ -502,6 +502,10 @@ agents:
   txt-307: { model: sonnet, role: builder }
   txt-305: { model: sonnet, role: builder }
   txt-215: { model: sonnet, role: builder }
+  txt-308: { model: haiku, role: builder }
+  txt-327: { model: sonnet, role: builder }
+  srd-323: { model: sonnet, role: builder }
+  txt-310: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -9193,17 +9197,24 @@ Log:
 - 2026-12-22T10:51:31Z srd-322: done
 
 ### SRD-323 Accessibility pass on the Downloads tab: row sentences, 25% announcements, 44 pt targets, 200% text scale and icon-plus-text attention markers
-status: backlog
+status: doing
+agent: srd-323
+lease: 2026-12-22T21:09:15Z
 depends: SRD-320, SRD-321, SRD-322
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T20:24:15Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.23. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/a11y_test.dart` and goldens pass
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T20:24:14Z srd-323: claimed
+- 2026-12-22T20:24:15Z srd-323: heartbeat
 
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
 status: backlog
@@ -12714,26 +12725,30 @@ Log:
 - 2026-12-22T19:19:45Z txt-214: done
 
 ### TXT-215 Add the Cover / Text switch to the player header, the text slot in the cover area, per-book remembered tab, dismissal gestures bound to the header only
-status: doing
+status: done
 agent: txt-215
-lease: 2026-12-22T21:03:40Z
 depends: TXT-213, PLY-302
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T20:18:40Z
+updated: 2026-12-22T20:39:56Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/switch_test.dart passes and the existing player-ui tests remain green
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/switch_test.dart passes and the existing player-ui tests remain green
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T19:26:15Z txt-215: claimed
 - 2026-12-22T19:26:20Z txt-215: heartbeat
 - 2026-12-22T20:17:47Z txt-215: heartbeat
 - 2026-12-22T20:18:40Z txt-215: heartbeat
+- 2026-12-22T20:39:54Z txt-215: claimed
+- 2026-12-22T20:39:55Z txt-215: checked acceptance item 1
+- 2026-12-22T20:39:55Z txt-215: checked acceptance item 2
+- 2026-12-22T20:39:56Z txt-215: Cover/Text switch, text slot, header-only dismissal, Read opens Text tab; gate green
+- 2026-12-22T20:39:56Z txt-215: done
 
 ### TXT-216 Implement reader states (loading, converting, ready, file missing with fix action, failure with Retry and Unlink) behind an error boundary that cannot reach the audio handler
 status: backlog
@@ -13030,17 +13045,24 @@ Log:
 - 2026-12-22T20:09:42Z txt-307: done
 
 ### TXT-308 Add the match summary ("N of M audio chapters matched", to check, matched by order, no-chapters message) to the card
-status: backlog
+status: doing
+agent: txt-308
+lease: 2026-12-22T21:09:13Z
 depends: TXT-307, TXT-114
 group: add-companion-texts
 priority: low
 tags: model:haiku, chapter matching
+updated: 2026-12-22T20:24:13Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.8. Model tier: haiku.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/companion_text/match_summary_test.dart passes with semantics
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T20:24:10Z txt-308: claimed
+- 2026-12-22T20:24:13Z txt-308: heartbeat
 
 ### TXT-309 Build the Review chapter matches screen: per-row chapter picker, No match, uncertain highlighting, Reset to automatic with confirmation, drag-free operation
 status: backlog
@@ -15254,11 +15276,15 @@ Log:
 - 2026-12-22T18:37:19Z txt-226: done
 
 ### TXT-327 Fix the three aligner findings from the real-world goldens: stave keyword, name containment, range start
-status: backlog
+status: doing
+agent: txt-327
+lease: 2026-12-22T21:09:16Z
 depends: TXT-305
 group: add-companion-texts
-updated: 2026-12-22T19:56:12Z
+updated: 2026-12-22T20:24:16Z
 
 Log:
 - 2026-12-22T19:56:12Z lead: added by lead
+- 2026-12-22T20:24:12Z txt-327: claimed
+- 2026-12-22T20:24:16Z txt-327: heartbeat
 
