@@ -123,7 +123,13 @@ class ExternalLinkSheet extends StatelessWidget {
             ),
             if (info.host != null) ...[
               const SizedBox(height: 8),
-              Text('Site: ${info.host}', style: theme.textTheme.bodyMedium),
+              // The host may still hold an invisible or direction mark the
+              // classifier lets through (U+061C, U+2060, U+FEFF); show it
+              // escaped like the address above (TXT-220).
+              Text(
+                'Site: ${neutralizeForDisplay(info.host!)}',
+                style: theme.textTheme.bodyMedium,
+              ),
             ],
             if (info.mixedScriptHost)
               _Warning(
