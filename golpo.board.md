@@ -472,6 +472,7 @@ agents:
   txt-223: { model: sonnet, role: builder }
   txt-118: { model: sonnet, role: builder }
   txt-211: { model: sonnet, role: builder }
+  txt-212: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8582,20 +8583,19 @@ Log:
 - 2026-12-22T02:26:08Z srd-213: done
 
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
-status: doing
+status: done
 agent: srd-214
-lease: 2026-12-22T11:04:31Z
 depends: SRD-208, SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-22T10:19:31Z
+updated: 2026-12-22T10:57:27Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/acquisition/enqueue_test.dart` passes against a fake manager
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/acquisition/enqueue_test.dart` passes against a fake manager
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T05:52:08Z srd-214: claimed
@@ -8606,6 +8606,10 @@ Log:
 - 2026-12-22T08:17:54Z srd-214: heartbeat
 - 2026-12-22T09:18:17Z srd-214: heartbeat
 - 2026-12-22T10:19:31Z srd-214: heartbeat
+- 2026-12-22T10:57:26Z srd-214: checked acceptance item 1
+- 2026-12-22T10:57:26Z srd-214: checked acceptance item 2
+- 2026-12-22T10:57:27Z srd-214: enqueuer, retry without respend, descriptor rejection; 5 scenarios green; gate green
+- 2026-12-22T10:57:27Z srd-214: done
 
 ### SRD-215 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md`
 status: backlog
