@@ -22,6 +22,12 @@ abstract final class CompanionCardText {
   static const deleteFile = 'Delete file';
   static const converting = 'Preparing the text';
   static const downloading = 'Downloading the text';
+  static const retry = 'Retry';
+  static const downloadNowOnCellular = 'Download now on cellular';
+  static const sourceGone =
+      'This text is no longer offered by its source. Add the file again '
+      'instead.';
+  static const textDownloadFailed = 'The text could not be downloaded.';
   static const waitingForNetwork = 'Waiting for network';
   static const fileMissing = 'Text file missing';
   static const notAvailable = 'This is not available yet.';
@@ -182,10 +188,42 @@ final class CardConverting extends CompanionCardState {
 }
 
 /// A text is downloading; [waiting] is true while the network is away.
+/// From the download manager (task 1.19) it also names the manager's
+/// [entryId], the words of the step ([statusText], e.g. "Waiting for
+/// Wi-Fi") and whether "Download now on cellular" applies.
 final class CardDownloading extends CompanionCardState {
-  const CardDownloading({this.fraction, this.waiting = false});
+  const CardDownloading({
+    this.fraction,
+    this.waiting = false,
+    this.entryId,
+    this.statusText,
+    this.canUseCellular = false,
+  });
   final double? fraction;
   final bool waiting;
+  final String? entryId;
+  final String? statusText;
+  final bool canUseCellular;
+
+  /// The line above the bar.
+  String get label =>
+      statusText ??
+      (waiting
+          ? CompanionCardText.waitingForNetwork
+          : CompanionCardText.downloading);
+}
+
+/// A text download needs attention: [sentence] says why in plain words;
+/// [canRetry] when trying again can work. Cancel always removes the entry.
+final class CardDownloadFailed extends CompanionCardState {
+  const CardDownloadFailed({
+    required this.entryId,
+    required this.sentence,
+    required this.canRetry,
+  });
+  final String entryId;
+  final String sentence;
+  final bool canRetry;
 }
 
 /// A text is linked and its file is there.
@@ -218,6 +256,9 @@ enum CardActionResult {
 
   /// Not wired yet.
   notAvailable,
+
+  /// "Download again": the plugin or the text is no longer there.
+  sourceGone,
 
   /// It failed in a way the state does not show.
   failed,

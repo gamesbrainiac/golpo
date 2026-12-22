@@ -212,6 +212,10 @@ class DownloadsScenario {
     String? message,
     StorageShortfall? shortfall,
     String pluginId = 'librivox',
+    String? targetBookId,
+    String? metadataJson,
+    int? totalBytes,
+    DownloadPhase phase = DownloadPhase.transferring,
   }) {
     final n = _n++;
     final total = totalMb * 1000000;
@@ -220,6 +224,8 @@ class DownloadsScenario {
         id: 'e$n',
         kind: kind,
         bookId: 'b$n',
+        targetBookId: targetBookId,
+        metadataJson: metadataJson,
         pluginId: pluginId,
         itemId: 'i$n',
         title: title,
@@ -235,7 +241,8 @@ class DownloadsScenario {
             : null,
       ),
       bytesDone: bytesDone ?? total * percent ~/ 100,
-      totalBytes: total,
+      totalBytes: totalBytes ?? total,
+      phase: phase,
       sampledAt: clock.now(),
       sourceName: source,
       errorCode: errorCode,

@@ -71,7 +71,10 @@ final class CompanionLinkWatcher {
   bool? consume(CompanionCardState state) => _linked = switch (state) {
     CardLinked() || CardFileMissing() => true,
     CardUnlinked() => false,
-    CardConverting() || CardDownloading() || CardError() => _linked,
+    CardConverting() ||
+    CardDownloading() ||
+    CardDownloadFailed() ||
+    CardError() => _linked,
   };
 }
 

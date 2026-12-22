@@ -168,7 +168,11 @@ final class CompanionTextComposition {
         ready: ready,
       ),
       textHandoff: _AfterLaunchHandoff(
-        TextHandoffHandler(service: service, fileSystem: fileSystem),
+        _RestoreMissingFileHandoff(
+          TextHandoffHandler(service: service, fileSystem: fileSystem),
+          service,
+          fileSystem,
+        ),
         ready,
       ),
       changes: changes,
@@ -212,6 +216,68 @@ final class CompanionTextComposition {
     await _launch;
     await addFile.dispose();
     await cardPort.dispose();
+  }
+}
+
+/// "Download again": a finished download of the SAME plugin text whose link
+/// has lost its file gives the file back to that link (the corrections stay).
+/// Every other hand-off is the core handler's. (The core handler treats a
+/// link that already holds the entry's item as done, which is right after a
+/// crash and wrong for a missing file.)
+final class _RestoreMissingFileHandoff implements HandoffHandler {
+  const _RestoreMissingFileHandoff(this._inner, this._service, this._fs);
+
+  final HandoffHandler _inner;
+  final CompanionTextService _service;
+  final ImportFileSystem _fs;
+
+  @override
+  Future<void> handOff(HandoffRequest request) async {
+    final entry = request.entry;
+    final bookId = entry.targetBookId;
+    if (bookId == null || request.files.length != 1) {
+      return _inner.handOff(request);
+    }
+    final link = await _service.linkOf(bookId);
+    if (link == null ||
+        link.sourceKind != TextSourceKind.plugin ||
+        link.pluginId != entry.pluginId ||
+        link.pluginItemId != entry.itemId ||
+        !await _service.isFileMissing(link)) {
+      return _inner.handOff(request);
+    }
+    final path = request.files.single.path;
+    final source = await TextFileSource.stat(_fs, path);
+    if (source == null) {
+      throw const HandoffRefused(DownloadManager.handoffFailed);
+    }
+    final outcome = await _service.reattachFile(
+      bookId,
+      source,
+      acceptDifferent: true,
+    );
+    switch (outcome) {
+      case CompanionReattached() || CompanionNothingToReattach():
+        try {
+          await _fs.delete(path);
+        } on Object {
+          // Left for the launch sweep.
+        }
+      case CompanionReattachNotStored(:final ingest):
+        throw switch (ingest) {
+          TextIngestRefused() => const HandoffRefused(
+            textUnreadableCode,
+            fix: textRemoveFix,
+          ),
+          TextIngestNoSpace() => const HandoffRefused(
+            handoffStorageFullCode,
+            fix: handoffStorageFullFix,
+          ),
+          _ => const HandoffRefused(DownloadManager.handoffFailed),
+        };
+      case CompanionReattachNeedsConfirmation():
+        throw const HandoffRefused(DownloadManager.handoffFailed);
+    }
   }
 }
 
@@ -275,12 +341,16 @@ final companionTextOpenerProvider = FutureProvider<CompanionTextOpener>(
 /// failed build shows the unlinked card, and every action answers "not
 /// available yet".
 final class DeferredCompanionTextCardPort implements CompanionTextCardPort {
-  DeferredCompanionTextCardPort(this._composition) {
+  DeferredCompanionTextCardPort(this._composition, [this._downloadAgain]) {
     // A failed build is reported by each call, not here.
     unawaited(_composition.then<void>((_) {}, onError: (Object _) {}));
   }
 
   final Future<CompanionTextComposition> _composition;
+
+  /// Starts a plugin text's download again; null: not available.
+  final Future<CardActionResult> Function(CompanionTextLink link)?
+  _downloadAgain;
 
   Future<CardActionResult> _call(
     Future<CardActionResult> Function(CompanionTextCardPort port) action,
@@ -321,8 +391,25 @@ final class DeferredCompanionTextCardPort implements CompanionTextCardPort {
       _call((p) => p.change(bookId));
 
   @override
-  Future<CardActionResult> fixMissingFile(String bookId) =>
-      _call((p) => p.fixMissingFile(bookId));
+  Future<CardActionResult> fixMissingFile(String bookId) => _call((p) async {
+    // "Download again" for a plugin text runs through the download pipeline,
+    // which is built from this composition: it is reached from here, not
+    // from inside it.
+    final again = _downloadAgain;
+    final composition = await _composition;
+    final link = await composition.service.linkOf(bookId);
+    if (again != null &&
+        link != null &&
+        link.sourceKind == TextSourceKind.plugin &&
+        await composition.service.isFileMissing(link)) {
+      try {
+        return await again(link);
+      } on Object {
+        return CardActionResult.failed;
+      }
+    }
+    return p.fixMissingFile(bookId);
+  });
 
   @override
   Future<CardActionResult> unlink(String bookId, UnlinkChoice choice) =>

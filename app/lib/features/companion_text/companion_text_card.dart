@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
+import 'package:golpo/features/companion_text/text_download_card.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +36,8 @@ const companionFixKey = ValueKey('companion-fix');
 const companionCancelKey = ValueKey('companion-cancel');
 const companionDismissKey = ValueKey('companion-dismiss');
 const companionProgressKey = ValueKey('companion-progress');
+const companionRetryKey = ValueKey('companion-retry');
+const companionCellularKey = ValueKey('companion-cellular');
 
 const double _minTarget = 48;
 
@@ -77,6 +80,8 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
           break;
         case CardActionResult.notAvailable:
           _say(CompanionCardText.notAvailable);
+        case CardActionResult.sourceGone:
+          _say(CompanionCardText.sourceGone);
         case CardActionResult.failed:
           _say(CompanionCardText.actionFailed);
       }
@@ -131,6 +136,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
     return switch (now) {
       CardConverting() => CompanionCardText.converting,
       CardDownloading() => CompanionCardText.downloading,
+      CardDownloadFailed(:final sentence) => sentence,
       CardLinked(:final text) => 'Text linked: ${text.title}',
       CardError(:final failure) => failure.message,
       _ => null,
@@ -173,115 +179,142 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
     );
   }
 
-  Widget _body(BuildContext context, CompanionCardState state) =>
-      switch (state) {
-        CardUnlinked() => _column([
-          const Text(CompanionCardText.unlinkedExplanation),
-          _actions([
-            _Action(
-              key: companionFindKey,
-              label: CompanionCardText.findText,
-              onPressed: () => _run(() => _port.findText(widget.bookId)),
-            ),
-            _Action(
-              key: companionAddFileKey,
-              label: CompanionCardText.addFile,
-              filled: false,
-              onPressed: () => _run(() => _port.addFile(widget.bookId)),
-            ),
-          ]),
-        ]),
-        CardConverting(:final fraction) => _progress(
-          CompanionCardText.converting,
-          fraction,
+  Widget _body(
+    BuildContext context,
+    CompanionCardState state,
+  ) => switch (state) {
+    CardUnlinked() => _column([
+      const Text(CompanionCardText.unlinkedExplanation),
+      _actions([
+        _Action(
+          key: companionFindKey,
+          label: CompanionCardText.findText,
+          onPressed: () => _run(() => _port.findText(widget.bookId)),
         ),
-        CardDownloading(:final fraction, :final waiting) => _progress(
-          waiting
-              ? CompanionCardText.waitingForNetwork
-              : CompanionCardText.downloading,
-          fraction,
+        _Action(
+          key: companionAddFileKey,
+          label: CompanionCardText.addFile,
+          filled: false,
+          onPressed: () => _run(() => _port.addFile(widget.bookId)),
         ),
-        CardLinked(:final text) => _column([
-          _Summary(text),
-          _actions([
+      ]),
+    ]),
+    CardConverting(:final fraction) => _progress(
+      CompanionCardText.converting,
+      fraction,
+    ),
+    CardDownloading() => _progress(
+      state.label,
+      state.fraction,
+      download: state,
+    ),
+    CardDownloadFailed(:final entryId, :final sentence, :final canRetry) =>
+      _column([
+        Semantics(container: true, liveRegion: true, child: Text(sentence)),
+        _actions([
+          if (canRetry)
             _Action(
-              key: companionReadKey,
-              label: CompanionCardText.read,
-              spoken: CompanionCardText.spoken(
-                CompanionCardText.read,
-                CompanionCardText.clip(text.title),
-              ),
-              onPressed: _read,
+              key: companionRetryKey,
+              label: CompanionCardText.retry,
+              spoken: 'Retry the text download',
+              onPressed: () =>
+                  unawaited(ref.read(cardTextDownloadsProvider).retry(entryId)),
             ),
-            _Action(
-              key: companionChangeKey,
-              label: CompanionCardText.change,
-              spoken: 'Change the text ${CompanionCardText.clip(text.title)}',
-              filled: false,
-              focusNode: _changeFocus,
-              onPressed: () => _run(() async {
-                final result = await _port.change(widget.bookId);
-                if (mounted) _changeFocus.requestFocus();
-                return result;
-              }),
-            ),
-            _Action(
-              key: companionUnlinkKey,
-              label: CompanionCardText.unlink,
-              spoken: CompanionCardText.spoken(
-                CompanionCardText.unlink,
-                CompanionCardText.clip(text.title),
-              ),
-              filled: false,
-              focusNode: _unlinkFocus,
-              onPressed: () => _unlink(text),
-            ),
-          ]),
+          _Action(
+            key: companionCancelKey,
+            label: CompanionCardText.cancel,
+            spoken: 'Cancel the text download',
+            filled: false,
+            onPressed: () =>
+                unawaited(ref.read(cardTextDownloadsProvider).cancel(entryId)),
+          ),
         ]),
-        CardFileMissing(:final text, :final actionLabel) => _column([
-          Text(
+      ]),
+    CardLinked(:final text) => _column([
+      _Summary(text),
+      _actions([
+        _Action(
+          key: companionReadKey,
+          label: CompanionCardText.read,
+          spoken: CompanionCardText.spoken(
+            CompanionCardText.read,
             CompanionCardText.clip(text.title),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
           ),
-          const Text(CompanionCardText.fileMissing),
-          _actions([
-            _Action(
-              key: companionFixKey,
-              label: actionLabel,
-              spoken: '$actionLabel, ${CompanionCardText.clip(text.title)}',
-              onPressed: () => _run(() => _port.fixMissingFile(widget.bookId)),
-            ),
-            _Action(
-              key: companionUnlinkKey,
-              label: CompanionCardText.unlink,
-              spoken: CompanionCardText.spoken(
-                CompanionCardText.unlink,
-                CompanionCardText.clip(text.title),
-              ),
-              filled: false,
-              focusNode: _unlinkFocus,
-              onPressed: () => _unlink(text),
-            ),
-          ]),
-        ]),
-        CardError(:final failure) => _column([
-          Semantics(
-            container: true,
-            liveRegion: true,
-            child: Text(failure.message),
+          onPressed: _read,
+        ),
+        _Action(
+          key: companionChangeKey,
+          label: CompanionCardText.change,
+          spoken: 'Change the text ${CompanionCardText.clip(text.title)}',
+          filled: false,
+          focusNode: _changeFocus,
+          onPressed: () => _run(() async {
+            final result = await _port.change(widget.bookId);
+            if (mounted) _changeFocus.requestFocus();
+            return result;
+          }),
+        ),
+        _Action(
+          key: companionUnlinkKey,
+          label: CompanionCardText.unlink,
+          spoken: CompanionCardText.spoken(
+            CompanionCardText.unlink,
+            CompanionCardText.clip(text.title),
           ),
-          _actions([
-            _Action(
-              key: companionDismissKey,
-              label: CompanionCardText.dismiss,
-              onPressed: () => unawaited(_port.dismissError(widget.bookId)),
-            ),
-          ]),
-        ]),
-      };
+          filled: false,
+          focusNode: _unlinkFocus,
+          onPressed: () => _unlink(text),
+        ),
+      ]),
+    ]),
+    CardFileMissing(:final text, :final actionLabel) => _column([
+      Text(
+        CompanionCardText.clip(text.title),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      const Text(CompanionCardText.fileMissing),
+      _actions([
+        _Action(
+          key: companionFixKey,
+          label: actionLabel,
+          spoken: '$actionLabel, ${CompanionCardText.clip(text.title)}',
+          onPressed: () => _run(() => _port.fixMissingFile(widget.bookId)),
+        ),
+        _Action(
+          key: companionUnlinkKey,
+          label: CompanionCardText.unlink,
+          spoken: CompanionCardText.spoken(
+            CompanionCardText.unlink,
+            CompanionCardText.clip(text.title),
+          ),
+          filled: false,
+          focusNode: _unlinkFocus,
+          onPressed: () => _unlink(text),
+        ),
+      ]),
+    ]),
+    CardError(:final failure) => _column([
+      Semantics(
+        container: true,
+        liveRegion: true,
+        child: Text(failure.message),
+      ),
+      _actions([
+        _Action(
+          key: companionDismissKey,
+          label: CompanionCardText.dismiss,
+          onPressed: () => unawaited(_port.dismissError(widget.bookId)),
+        ),
+      ]),
+    ]),
+  };
 
-  Widget _progress(String label, double? fraction) => _column([
+  Widget _progress(
+    String label,
+    double? fraction, {
+    CardDownloading? download,
+  }) => _column([
     Semantics(
       container: true,
       label: label,
@@ -298,12 +331,29 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       ),
     ),
     _actions([
+      if (download?.canUseCellular ?? false)
+        _Action(
+          key: companionCellularKey,
+          label: CompanionCardText.downloadNowOnCellular,
+          onPressed: () => unawaited(
+            ref
+                .read(cardTextDownloadsProvider)
+                .downloadNowOnCellular(download!.entryId!),
+          ),
+        ),
       _Action(
         key: companionCancelKey,
         label: CompanionCardText.cancel,
         spoken: 'Cancel: $label',
         filled: false,
-        onPressed: () => unawaited(_port.cancel(widget.bookId)),
+        onPressed: () {
+          final entryId = download?.entryId;
+          unawaited(
+            entryId == null
+                ? _port.cancel(widget.bookId)
+                : ref.read(cardTextDownloadsProvider).cancel(entryId),
+          );
+        },
       ),
     ]),
   ]);

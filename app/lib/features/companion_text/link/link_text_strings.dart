@@ -28,6 +28,9 @@ abstract final class LinkTextStrings {
       'The text source could not be reached. Try again.';
   static const otherBook =
       'This text is already downloading for another audiobook.';
+  static const anotherDownloading =
+      'Another text is already downloading for this audiobook. Cancel it in '
+      'Downloads first.';
   static const noBook = 'This audiobook is no longer in your library.';
 
   static String filterValue(String name) => '$name selected';

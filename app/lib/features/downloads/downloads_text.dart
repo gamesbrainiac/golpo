@@ -126,6 +126,20 @@ abstract final class DownloadsText {
   static const alreadyFinished =
       'This download had already finished. The book stays in your library.';
 
+  // Companion texts ("Text for <book>").
+  static const checkingText = 'Checking the text';
+  static const addingText = 'Adding the text to your book';
+  static const textLinked = 'Text linked to your book';
+  static const openBook = 'Open book';
+  static const sizeUnknown = 'size unknown';
+
+  /// "EPUB, size unknown" / "EPUB, 1.1 MB": the line under a text's title.
+  static String textDetail(String? format, int totalBytes) =>
+      [?format, totalBytes > 0 ? size(totalBytes) : sizeUnknown].join(', ');
+
+  /// "120 KB so far" for a transfer whose size is not known.
+  static String soFar(int bytes) => '${size(bytes)} so far';
+
   /// "Pause Dracula".
   static String label(String action, String title) => '$action $title';
 

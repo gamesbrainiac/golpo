@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/add_file/add_text_file.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
-import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
+import 'package:golpo/features/companion_text/text_download_card.dart';
+import 'package:golpo/features/downloads/downloads_composition.dart';
+import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo_core/golpo_core.dart';
 
 /// The card's port: the app's `ServiceCompanionTextCardPort` over the
 /// companion text composition of this scope (each call waits for it; task
@@ -10,6 +13,7 @@ import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
 final companionTextCardPortProvider = Provider<CompanionTextCardPort>(
   (ref) => DeferredCompanionTextCardPort(
     ref.watch(companionTextCompositionProvider.future),
+    (link) => downloadTextAgain(ref, link),
   ),
 );
 
@@ -21,10 +25,14 @@ final addTextFileProvider = Provider<AddTextFile>(
       DeferredAddTextFile(ref.watch(companionTextCompositionProvider.future)),
 );
 
-/// The card's live state for a book.
+/// The card's live state for a book: the service's state merged with the
+/// book's unfinished text download (one source of truth, task 1.19).
 final companionCardStateProvider = StreamProvider.autoDispose
     .family<CompanionCardState, String>(
-      (ref, bookId) => ref.watch(companionTextCardPortProvider).watch(bookId),
+      (ref, bookId) => mergeCardStreams(
+        ref.watch(companionTextCardPortProvider).watch(bookId),
+        ref.watch(cardTextDownloadsProvider).watch(bookId),
+      ),
     );
 
 /// Where Read goes: opens the player on the Text tab (tasks 2.15 and later).
@@ -69,3 +77,52 @@ final class UnwiredCompanionTextCardPort implements CompanionTextCardPort {
   @override
   Future<void> dismissError(String bookId) async {}
 }
+
+/// "Download again" for [link]: the same plugin item and format, through the
+/// one text starter. A plugin that is gone or no longer offers the item
+/// answers [CardActionResult.sourceGone].
+Future<CardActionResult> downloadTextAgain(
+  Ref ref,
+  CompanionTextLink link,
+) async {
+  final bookId = link.bookId;
+  final pluginId = link.pluginId;
+  final itemId = link.pluginItemId;
+  if (bookId == null || pluginId == null || itemId == null) {
+    return CardActionResult.failed;
+  }
+  final repository = await ref.read(libraryRepositoryProvider.future);
+  final details = await repository.getBook(bookId);
+  if (details == null) return CardActionResult.failed;
+  final downloads = await ref.read(downloadsCompositionProvider.future);
+  final started = await downloads.textStarter.start(
+    TextDownloadChoice(
+      pluginId: pluginId,
+      itemId: itemId,
+      format: link.format,
+      bookId: bookId,
+      bookTitle: details.book.title,
+    ),
+  );
+  return switch (started) {
+    TextDownloadQueued() => CardActionResult.done,
+    TextDownloadWillRetry(:final code) =>
+      _sourceGoneCodes.contains(code)
+          ? CardActionResult.sourceGone
+          : CardActionResult.failed,
+    TextDownloadRefused() ||
+    TextDownloadForOtherBook() => CardActionResult.failed,
+  };
+}
+
+/// Answers of `getTextDownload` that mean the text cannot be fetched from
+/// its source any more (the plugin was removed, disabled or suspended, does
+/// not offer texts now, or no longer lists the item).
+const _sourceGoneCodes = {
+  'not-installed',
+  'disabled',
+  'suspended',
+  'unsupported',
+  'not-entitled',
+  'damaged',
+};

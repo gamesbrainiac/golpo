@@ -69,6 +69,8 @@ final class DownloadAnnouncementPolicy {
         '$title, ${_lower(DownloadsText.waiting(entry))}',
       DownloadEntryState.needsAttention =>
         '$title needs attention. ${DownloadsText.attention(item)}',
+      // Text entries are quiet: the card announces its own "linked".
+      DownloadEntryState.finished when !entry.kind.postsSurfaces => null,
       DownloadEntryState.finished =>
         '$title, ${_lower(DownloadsText.addedToLibrary)}',
     };
