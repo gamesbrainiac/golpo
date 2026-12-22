@@ -12,12 +12,15 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/platform/connectivity/connectivity_providers.dart';
+import 'package:golpo/platform/connectivity/platform_connectivity.dart';
 import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo/platform/storage_root.dart';
 import 'package:golpo_core/downloads_io.dart';
@@ -25,6 +28,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
+import 'fake_connectivity_source.dart';
 import 'range_file_server.dart';
 
 /// The plugin of every title.
@@ -68,30 +72,24 @@ final class SteppingClock implements Clock {
       throw UnsupportedError('no repeating timers in the downloads');
 }
 
-/// Connectivity the test sets.
-final class TestConnectivity implements NetworkConnectivity {
-  TestConnectivity(this._kind);
+/// The network the test sets, as the platform would report it: the app's
+/// real [PlatformConnectivity] runs on top of a fake source (no debounce wait).
+final class TestConnectivity {
+  TestConnectivity(NetworkKind kind)
+    : source = FakeConnectivitySource(_transports(kind));
 
-  NetworkKind _kind;
-  final _changes = StreamController<NetworkKind>.broadcast(sync: true);
+  final FakeConnectivitySource source;
 
-  set kind(NetworkKind value) {
-    _kind = value;
-    _changes.add(value);
-  }
+  /// What the platform reports now; setting it emits the change.
+  set kind(NetworkKind value) => source.set(_transports(value));
 
-  @override
-  NetworkKind get kind => _kind;
-
-  @override
-  bool get isOnline => _kind != NetworkKind.offline;
-
-  @override
-  Stream<bool> get changes =>
-      _changes.stream.map((k) => k != NetworkKind.offline);
-
-  @override
-  Stream<NetworkKind> get kindChanges => _changes.stream;
+  static List<ConnectivityResult> _transports(NetworkKind kind) =>
+      switch (kind) {
+        NetworkKind.wifi || NetworkKind.metered => [ConnectivityResult.wifi],
+        NetworkKind.ethernet => [ConnectivityResult.ethernet],
+        NetworkKind.cellular => [ConnectivityResult.mobile],
+        NetworkKind.offline => [ConnectivityResult.none],
+      };
 }
 
 /// The mock gateway: a scripted `getDownload` per item, real content keys.
@@ -195,13 +193,22 @@ final class WiringRig {
         downloadsOptionsProvider.overrideWithValue(
           DownloadsOptions(
             transferPolicy: const LoopbackTransferPolicy(),
-            connectivity: connectivity,
             clock: clock,
             freeSpaceProbe: freeSpace,
             progressBytes: 512,
             interceptHandoff: interceptHandoff,
           ),
         ),
+        platformConnectivityProvider.overrideWith((ref) {
+          final platform = PlatformConnectivity(
+            source: connectivity.source,
+            clock: clock,
+            debounce: Duration.zero,
+          );
+          unawaited(platform.start());
+          ref.onDispose(() => unawaited(platform.dispose()));
+          return platform;
+        }),
         downloadsOpenBookProvider.overrideWithValue(opened.add),
       ],
     );

@@ -27,6 +27,7 @@ import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/platform/connectivity/connectivity_providers.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
 import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo/platform/storage/free_space_provider.dart';
@@ -174,36 +175,12 @@ final downloadsPluginSideProvider = FutureProvider<DownloadsPluginSide>((
       : UnavailableDownloadsPluginSide();
 });
 
-// ------------------------------------------------------------ connectivity
-
-/// The connectivity the manager gets until a platform probe exists (a later
-/// task): online, with the kind of network unknown. Unknown is treated as
-/// metered, the design's safe side (D11: metered counts as cellular), so
-/// with "Download over Wi-Fi only" on (the default) titles wait for Wi-Fi
-/// and offer "Download now on cellular"; with it off they download.
-final class UnknownNetworkConnectivity implements NetworkConnectivity {
-  const UnknownNetworkConnectivity();
-
-  @override
-  bool get isOnline => true;
-
-  @override
-  Stream<bool> get changes => const Stream<bool>.empty();
-
-  @override
-  NetworkKind get kind => NetworkKind.metered;
-
-  @override
-  Stream<NetworkKind> get kindChanges => const Stream<NetworkKind>.empty();
-}
-
 // ----------------------------------------------------------------- options
 
 /// What tests replace; production uses the defaults.
 final class DownloadsOptions {
   const DownloadsOptions({
     this.transferPolicy = const SecureTransferPolicy(),
-    this.connectivity = const UnknownNetworkConnectivity(),
     this.clock = const SystemClock(),
     this.freeSpace,
     this.freeSpaceProbe,
@@ -214,8 +191,6 @@ final class DownloadsOptions {
 
   /// Decides every connection (allowlist, HTTPS, private addresses).
   final TransferConnectionPolicy transferPolicy;
-
-  final NetworkConnectivity connectivity;
 
   /// The manager's, the engine's and the refresher's clock.
   final Clock clock;
@@ -287,6 +262,7 @@ final class DownloadsComposition {
     required LibraryRepository repository,
     required DownloadNetworkSettings networkSettings,
     required DownloadsPluginSide plugins,
+    required NetworkConnectivity connectivity,
     required void Function(String bookId) openBook,
     DownloadsOptions options = const DownloadsOptions(),
   }) {
@@ -367,7 +343,7 @@ final class DownloadsComposition {
       cleanup: cleanup,
       keyVault: vault,
       descriptorRefresher: DescriptorRefresher(source, clock: clock),
-      connectivity: options.connectivity,
+      connectivity: connectivity,
       networkSettings: networkSettings,
       freeSpace: freeSpace,
     );
@@ -595,6 +571,7 @@ final downloadsCompositionProvider = FutureProvider<DownloadsComposition>((
     repository: repository,
     networkSettings: settings,
     plugins: plugins,
+    connectivity: ref.watch(platformConnectivityProvider),
     openBook: ref.watch(downloadsOpenBookProvider),
     options: ref.watch(downloadsOptionsProvider),
   );

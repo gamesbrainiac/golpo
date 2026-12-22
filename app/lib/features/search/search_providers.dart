@@ -18,31 +18,17 @@ import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/platform/connectivity/connectivity_providers.dart';
 import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart' show GlobalKey, NavigatorState;
 
-/// The connectivity the search reads.
-///
-/// Nothing supplies real connectivity yet (no package and no platform
-/// channel in this task), so the default is always online and the offline
-/// states are reachable only through an override (tests use
-/// `FakeSearchConnectivity`). A later task replaces this provider.
+/// The connectivity the search reads: the app's one platform connectivity
+/// ([platformConnectivityProvider]). Tests override this or that.
 final searchConnectivityProvider = Provider<SearchConnectivity>(
-  (ref) => const AlwaysOnlineConnectivity(),
+  (ref) => ref.watch(platformConnectivityProvider),
 );
-
-/// A connectivity that never reports a loss.
-final class AlwaysOnlineConnectivity implements SearchConnectivity {
-  const AlwaysOnlineConnectivity();
-
-  @override
-  bool get isOnline => true;
-
-  @override
-  Stream<bool> get changes => const Stream<bool>.empty();
-}
 
 /// The clock of the debounce, the deadlines and the rate-limit countdown.
 final searchClockProvider = Provider<Clock>(

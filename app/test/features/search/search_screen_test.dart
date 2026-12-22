@@ -1,14 +1,19 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/search/search_recents.dart';
 import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo/features/search/search_screen.dart';
+import 'package:golpo/platform/connectivity/platform_connectivity.dart';
+import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/fake_connectivity_source.dart';
 import '../../support/library_harness.dart';
 import '../../support/plugin_ui_harness.dart';
 import '../../support/search_harness.dart';
+import '../../support/shell_harness.dart';
 
 void main() {
   Future<void> openWithStore(WidgetTester tester) async {
@@ -138,6 +143,33 @@ void main() {
     expect(find.byKey(searchOfflineBannerKey), findsNothing);
     expect(searchScenario.port.calls.single.query, 'dracula');
     expect(find.text('Mock Store, 5 results'), findsOneWidget);
+  });
+
+  testWidgets('the platform reporting no network shows the offline banner, '
+      'and the query re-runs when it returns', (tester) async {
+    final source = FakeConnectivitySource([ConnectivityResult.none]);
+    final platform = PlatformConnectivity(
+      source: source,
+      clock: searchScenario.clock,
+      debounce: Duration.zero,
+    );
+    addTearDown(platform.dispose);
+    await platform.start();
+    pluginScenario.plugin('Mock Store');
+    await pumpGolpoApp(
+      tester,
+      location: AppRoutes.search,
+      overrides: searchScenario.overrides(connectivityOverride: platform),
+    );
+    await typeQuery(tester, 'dracula');
+    expect(find.byKey(searchOfflineBannerKey), findsOneWidget);
+    expect(searchScenario.port.calls, isEmpty);
+
+    source.set([ConnectivityResult.wifi]);
+    searchScenario.clock.advance(Duration.zero);
+    await settleSearch(tester);
+    expect(find.byKey(searchOfflineBannerKey), findsNothing);
+    expect(searchScenario.port.calls.single.query, 'dracula');
   });
 
   testWidgets('Show more appends the next page with the same token', (
