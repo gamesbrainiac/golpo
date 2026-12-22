@@ -2,6 +2,7 @@
 library;
 
 export 'content_decryption.dart';
+export 'descriptor_refresher.dart';
 export 'download_cleanup.dart';
 export 'download_file_remover.dart';
 export 'download_keys.dart';

@@ -989,6 +989,47 @@ void main() {
       expect((await rig.entryOf('A')).state, DownloadEntryState.active);
       expect(mem.lengthOf(part('A', 0)), 700, reason: 'the sweep kept it');
     });
+
+    test('after a restart a looked-up descriptor must match the stored '
+        'files, or the entry needs attention', () async {
+      await rig.enqueue('A', files: 2);
+      await rig.enqueue('B');
+      await rig.manager.dispose();
+      DownloadManager relaunched(DownloadDescriptor Function(String) give) {
+        final m = DownloadManager(
+          store: rig.store,
+          engine: rig.engine,
+          clock: rig.clock,
+          paths: _paths,
+          finisher: StubFileFinisher(),
+          handoff: HandoffRegistry(),
+          allowlistFor: (_) => DomainAllowlist.parse([rigFileHost]),
+          descriptorLookup: (entry) async => give(entry.title),
+          cleanup: DownloadCleanup(mem, _paths),
+        );
+        addTearDown(m.dispose);
+        return m;
+      }
+
+      for (final t in ['A', 'B']) {
+        await rig.engine.pause(rig.transferOf(t, 0));
+      }
+      final started = rig.engine.started.length;
+      // "A" comes back with a different size for file 1; "B" as enqueued.
+      final second = relaunched(
+        (title) => title == 'A'
+            ? DownloadManagerRig.descriptor(slug: 'A', sizes: [1000, 999])
+            : DownloadManagerRig.descriptor(slug: 'B'),
+      );
+      await second.launch(reconciler);
+      await second.idle;
+      final a = await rig.entryOf('A');
+      expect(a.state, DownloadEntryState.needsAttention);
+      expect(a.stateReason, DownloadManager.descriptorMismatch);
+      expect(rig.engine.started.skip(started).map((r) => r.entryId), [
+        rig.idOf('B'),
+      ]);
+    });
   });
 }
 

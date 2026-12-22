@@ -56,13 +56,11 @@ Feature: Capability guides
     When a reader looks up what to do when a requested format is not offered
     Then the guide names the host error code to throw
 
-  @wip @REF-711
   Scenario: Based on the reference plugin
     Given the combined-capabilities guide
     When the structure check reads the combined guide
     Then its code is included from `plugins/org.golpo.mockstore` and not copied
 
-  @wip @REF-711
   Scenario: Fixture-only walkthrough
     Given the combined-capabilities guide
     When the guide's commands are run against recorded fixtures

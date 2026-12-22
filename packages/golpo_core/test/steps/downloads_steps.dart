@@ -67,7 +67,11 @@ Future<void> _titleAtBytes(
   final rig = _rig(ctx);
   await rig.enqueue(
     title,
-    descriptor: DownloadManagerRig.descriptor(slug: title, sizes: [size]),
+    descriptor: DownloadManagerRig.descriptor(
+      slug: title,
+      sizes: [size],
+      expiresAt: rig.clock.now().add(const Duration(hours: 1)),
+    ),
   );
   rig.engine.progress(rig.transferOf(title, 0), done);
   await rig.settle();
@@ -524,7 +528,40 @@ const _attentionReasons = {
   'Blocked an unsafe link': 'unsafe-link',
   'File failed verification': 'verify-failed',
   'Could not unlock this file': 'decrypt-failed',
+  'The store changed this download': 'descriptor-changed',
+  'Not available on this account': 'not-entitled',
 };
+
+// ------------------------------------------- descriptor refresh scenarios
+
+const _refreshTitle = 'Dracula';
+const _refreshBytes = 1000;
+const _refreshDone = 400;
+const _startsAtRefreshKey = 'downloads.starts-at-refresh';
+
+/// The fresh descriptor of [_refreshTitle] the fake `getDownload` answers.
+DownloadDescriptor _freshDescriptor(DownloadManagerRig rig, List<int> sizes) =>
+    DownloadManagerRig.descriptor(
+      slug: '$_refreshTitle-fresh',
+      sizes: sizes,
+      expiresAt: rig.clock.now().add(const Duration(hours: 1)),
+    );
+
+/// [_refreshTitle] transferring with [_refreshDone] bytes, its descriptor
+/// valid for an hour; `getDownload` answers a fresh one of the same files.
+Future<DownloadManagerRig> _refreshing(ScenarioContext ctx) async {
+  final rig = _rig(ctx);
+  await _titleAtBytes(ctx, _refreshTitle, _refreshBytes, _refreshDone);
+  rig.refreshSource.answer(_freshDescriptor(rig, [_refreshBytes]));
+  return rig;
+}
+
+/// The engine refuses the running transfer of [_refreshTitle] (401, 403 or
+/// 410 all reach the manager as `linkRejected`).
+void _refuseLink(DownloadManagerRig rig) => rig.engine.fail(
+  rig.transferOf(_refreshTitle, 0),
+  TransferFailureKind.linkRejected,
+);
 
 // --------------------------------------------------- decryption scenarios
 
@@ -1075,10 +1112,19 @@ void registerDownloadsSteps(StepRegistry registry) {
             '${second.file('book.bin', {'size': _SecurityScenario.size})}',
       });
     })
-    ..define(
-      'a request returns {int} before expiresAt',
-      (ctx, args) => _pending('a request returns {int} before expiresAt'),
-    )
+    ..define('a request returns {int} before expiresAt', (ctx, args) async {
+      // 401, 403 and 410 all reach the manager as a refused link (the
+      // range engine's mapping is covered by range_engine_test).
+      expect(args[0], anyOf(401, 403, 410));
+      final rig = await _refreshing(ctx);
+      // The fresh link is refused too, so the refresh "also fails".
+      rig.engine.beforeStart = (request) {
+        if (request.url.path.contains('-fresh')) {
+          rig.engine.fail(request.id, TransferFailureKind.linkRejected);
+        }
+      };
+      _refuseLink(rig);
+    })
     ..define(
       'a screen reader user focuses the island',
       (ctx, args) => _pending('a screen reader user focuses the island'),
@@ -1317,14 +1363,23 @@ void registerDownloadsSteps(StepRegistry registry) {
       }
       expect(await rig.titlesIn(DownloadEntryState.finished), ['Book']);
     })
-    ..define(
-      'getDownload is called first',
-      (ctx, args) => _pending('getDownload is called first'),
-    )
-    ..define(
-      'getDownload rejects with {string}',
-      (ctx, args) => _pending('getDownload rejects with {string}'),
-    )
+    ..define('getDownload is called first', (ctx, args) {
+      final rig = _rig(ctx);
+      expect(rig.refreshSource.calls, hasLength(1));
+      expect(
+        ctx.state[_startsAtRefreshKey],
+        _controls(ctx).startedBefore,
+        reason: 'no transfer started before getDownload',
+      );
+    })
+    ..define('getDownload rejects with {string}', (ctx, args) async {
+      final rig = await _refreshing(ctx);
+      rig.refreshSource.failWith(switch (args[0]) {
+        'auth-required' => DescriptorFetchError.authRequired,
+        'not-entitled' => DescriptorFetchError.notEntitled,
+        final other => throw UnimplementedError('getDownload error $other'),
+      });
+    })
     ..define(
       'hand-off is re-run once',
       (ctx, args) => _pending('hand-off is re-run once'),
@@ -1566,14 +1621,19 @@ void registerDownloadsSteps(StepRegistry registry) {
       final name = args[0]! as String;
       _security(ctx).headers[name] = _SecurityScenario.secretFor(name);
     })
-    ..define(
-      'the descriptor expired',
-      (ctx, args) => _pending('the descriptor expired'),
-    )
-    ..define(
-      'the descriptor is refreshed',
-      (ctx, args) => _pending('the descriptor is refreshed'),
-    )
+    ..define('the descriptor expired', (ctx, args) {
+      final rig = _rig(ctx);
+      rig.clock.advance(const Duration(hours: 2));
+      rig.refreshSource
+        ..answer(_freshDescriptor(rig, [100 * _bytesPerMb]))
+        ..onCall = (_) =>
+            ctx.state[_startsAtRefreshKey] = rig.engine.started.length;
+    })
+    ..define('the descriptor is refreshed', (ctx, args) async {
+      final rig = _rig(ctx);
+      _refuseLink(rig);
+      await rig.settle();
+    })
     ..define('the device has {int} GB free', (ctx, args) async {
       await _storageRig(ctx, freeBytes: (args[0]! as int) * _gigabyte);
     })
@@ -1670,10 +1730,19 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(file.errorCode, isNull);
       expect(file.attempts, 1, reason: 'a restart is not an attempt');
     })
-    ..define(
-      'the entry does not retry on its own',
-      (ctx, args) => _pending('the entry does not retry on its own'),
-    )
+    ..define('the entry does not retry on its own', (ctx, args) async {
+      final rig = _rig(ctx);
+      final calls = rig.refreshSource.calls.length;
+      final starts = rig.engine.started.length;
+      rig.clock.advance(const Duration(hours: 1));
+      await rig.settle();
+      expect(rig.refreshSource.calls, hasLength(calls));
+      expect(rig.engine.started, hasLength(starts));
+      expect(
+        (await rig.entryOf(_refreshTitle)).state,
+        DownloadEntryState.needsAttention,
+      );
+    })
     ..define('the entry is removed', (ctx, args) async {
       final rig = _rig(ctx);
       expect(
@@ -1696,11 +1765,19 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the entry moves to Finished',
       (ctx, args) => _pending('the entry moves to Finished'),
     )
-    ..define(
-      'the entry moves to {string} with the action {string}',
-      (ctx, args) =>
-          _pending('the entry moves to {string} with the action {string}'),
-    )
+    ..define('the entry moves to {string} with the action {string}', (
+      ctx,
+      args,
+    ) async {
+      final entry = await _rig(ctx).entryOf(_refreshTitle);
+      expect(args[0], 'Needs attention');
+      expect(entry.state, DownloadEntryState.needsAttention);
+      expect(entry.attentionFix, switch (args[1]) {
+        'Sign in' => DownloadManager.signInFix,
+        'Retry' => DownloadManager.retryFix,
+        final other => throw UnimplementedError('action $other'),
+      });
+    })
     ..define('the entry pauses with the storage message', (ctx, args) async {
       final rig = _rig(ctx);
       final entry = await rig.entryOf('Dracula');
@@ -1741,11 +1818,16 @@ void registerDownloadsSteps(StepRegistry registry) {
         expect(entryTransition(record.entry.state, action), isA<EntryMoved>());
       },
     )
-    ..define(
-      'the entry shows {string} if the refresh also fails',
-      (ctx, args) =>
-          _pending('the entry shows {string} if the refresh also fails'),
-    )
+    ..define('the entry shows {string} if the refresh also fails', (
+      ctx,
+      args,
+    ) async {
+      expect(args[0], 'Needs attention');
+      final entry = await _rig(ctx).entryOf(_refreshTitle);
+      expect(entry.state, DownloadEntryState.needsAttention);
+      expect(entry.stateReason, 'link-rejected');
+      expect(entry.attentionFix, DownloadManager.retryFix);
+    })
     ..define('the entry shows {string} with the action {string}', (
       ctx,
       args,
@@ -1981,10 +2063,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       final file = (await rig.store.files(id)).single;
       expect(file.bytesDone, ctx[_partBytesKey]);
     })
-    ..define(
-      'the manager refreshes once and retries',
-      (ctx, args) => _pending('the manager refreshes once and retries'),
-    )
+    ..define('the manager refreshes once and retries', (ctx, args) {
+      final rig = _rig(ctx);
+      expect(rig.refreshSource.calls, hasLength(1));
+      expect(rig.engine.started, hasLength(2));
+      final retried = rig.engine.started.last;
+      expect(retried.url.path, '/$_refreshTitle-fresh/0.mp3');
+      expect(retried.offset, _refreshDone);
+    })
     ..define('the manager retries {int} times with exponential backoff', (
       ctx,
       args,
@@ -2111,15 +2197,17 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(await s.servers.single.requestsFor('book.bin'), hasLength(1));
       expect((s.last! as TransferFailed).kind, TransferFailureKind.unsafeLink);
     })
-    ..define(
-      'the refreshed descriptor is rejected',
-      (ctx, args) => _pending('the refreshed descriptor is rejected'),
-    )
+    ..define('the refreshed descriptor is rejected', (ctx, args) {
+      final rig = _rig(ctx);
+      expect(rig.refreshSource.calls, hasLength(1));
+      expect(rig.engine.started, hasLength(1), reason: 'nothing restarted');
+    })
     ..define(
       'the refreshed descriptor lists different sizes or a different file count',
-      (ctx, args) => _pending(
-        'the refreshed descriptor lists different sizes or a different file count',
-      ),
+      (ctx, args) async {
+        final rig = await _refreshing(ctx);
+        rig.refreshSource.answer(_freshDescriptor(rig, [_refreshBytes + 1]));
+      },
     )
     ..define(
       'the same information is shown with no buttons',
@@ -2186,12 +2274,14 @@ void registerDownloadsSteps(StepRegistry registry) {
         await rig.enqueue(t);
       }
     })
-    ..define(
-      'the transfer continues from the saved offset with the new URL',
-      (ctx, args) => _pending(
-        'the transfer continues from the saved offset with the new URL',
-      ),
-    )
+    ..define('the transfer continues from the saved offset with the new URL', (
+      ctx,
+      args,
+    ) {
+      final last = _rig(ctx).engine.started.last;
+      expect(last.offset, 40 * _bytesPerMb);
+      expect(last.url.path, '/Dracula-fresh/0.mp3');
+    })
     ..define('the transfer continues from there', (ctx, args) async {
       final rig = _rig(ctx);
       final request = rig.engine.started.single;
