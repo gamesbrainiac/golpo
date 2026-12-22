@@ -458,6 +458,25 @@ void main() {
       },
     );
 
+    test('download network settings in a backup are ignored; the device keeps '
+        'its own and the other settings still come back', () async {
+      await seed(a);
+      await a.settings.setString('downloads.wifiOnly', 'false');
+      await a.settings.setString('downloads.network.org.golpo.x', 'wifi');
+      final backup = await a.export();
+      await b.settings.setString('downloads.wifiOnly', 'true');
+      await b.settings.setString('downloads.network.org.golpo.x', 'any');
+
+      await b.import(backup, BackupImportMode.replace);
+
+      expect(await b.settings.getString('downloads.wifiOnly'), 'true');
+      expect(
+        await b.settings.getString('downloads.network.org.golpo.x'),
+        'any',
+      );
+      expect(await b.settings.getString('theme_mode'), 'dark');
+    });
+
     test('replace removes what the backup does not hold, but no file and no '
         'setting the backup lacks', () async {
       await a.copiedBook('kept', 'Kept');

@@ -682,11 +682,18 @@ class _FrameState extends ConsumerState<_Frame> {
     // At large text the cover sits above the text, so the title gets the
     // whole width instead of a narrow column beside the cover.
     final stacked = MediaQuery.textScalerOf(context).scale(10) >= 15;
-    Widget cover(Uint8List? bytes) => BookCover(
-      key: pluginBookCoverKey,
-      title: title,
-      imageBytes: bytes,
-      size: stacked ? _coverSizeStacked : _coverSize,
+    // The cover is labelled with the title (spec: detail screen, reading
+    // order). Its own pieces are excluded so the label is the one node.
+    Widget cover(Uint8List? bytes) => Semantics(
+      label: PluginBookText.coverLabel(title),
+      image: true,
+      excludeSemantics: true,
+      child: BookCover(
+        key: pluginBookCoverKey,
+        title: title,
+        imageBytes: bytes,
+        size: stacked ? _coverSizeStacked : _coverSize,
+      ),
     );
     return Column(
       children: [
