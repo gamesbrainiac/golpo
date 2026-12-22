@@ -14640,3 +14640,21 @@ Log:
 - 2026-12-22T01:19:55Z srd-117: Settings Search history section: Clear search history button with confirmation; no save switch; spec and feature scenario reworded (SRD-117)
 - 2026-12-22T01:19:56Z srd-117: done
 
+### SRD-335 Validate the download descriptor before the gateway saves its content key; un-skip the contract-abuse test (tasks.md 3.35)
+status: backlog
+depends: SRD-309,PLG-412
+group: add-search-and-downloads
+updated: 2026-12-22T05:50:03Z
+
+Log:
+- 2026-12-22T05:50:03Z lead: added by lead
+
+### SRD-336 Apply owner decisions of 2026-12-22: exclude download network settings from backups, label the plugin book cover, AES-CTR note in plugin docs (tasks.md 3.36)
+status: backlog
+depends: SRD-311,SRD-213
+group: add-search-and-downloads
+updated: 2026-12-22T05:50:03Z
+
+Log:
+- 2026-12-22T05:50:03Z lead: added by lead
+
