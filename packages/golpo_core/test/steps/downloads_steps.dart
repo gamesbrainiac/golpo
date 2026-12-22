@@ -16,6 +16,7 @@ import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import '../support/decrypt_fixtures.dart';
 import '../support/download_manager_rig.dart';
 import '../support/fake_range_server.dart';
 import '../support/range_engine_rig.dart';
@@ -355,7 +356,140 @@ Future<FakeRangeServer> _securityServer(_SecurityScenario s) async {
 const _attentionReasons = {
   'Blocked an unsafe link': 'unsafe-link',
   'File failed verification': 'verify-failed',
+  'Could not unlock this file': 'decrypt-failed',
 };
+
+// --------------------------------------------------- decryption scenarios
+
+const _decryptKey = 'downloads.decrypt';
+
+/// A manager over the real [VerifyingFileFinisher] and decryptor, a
+/// [FakeDownloadKeyVault] standing in for secure storage and a temporary
+/// downloads directory (task 3.9). The fake engine "downloads" a file by
+/// the scenario writing its served bytes to the part file.
+final class _DecryptScenario {
+  _DecryptScenario(this.rig, this.paths, this.vault, this.decryptor);
+
+  final DownloadManagerRig rig;
+  final DownloadPaths paths;
+  final FakeDownloadKeyVault vault;
+  final _CountingDecryptor decryptor;
+
+  /// The bytes each transfer id serves.
+  final Map<String, List<int>> served = {};
+
+  /// Everything produced for the downloads that could show a secret:
+  /// captured prints, `toString`s, error codes and database rows.
+  final List<String> texts = [];
+
+  /// Enqueues [title]: one file serving [bytes]; with [scheme], encrypted
+  /// with the fixture key (its material put in the vault).
+  Future<String> add(
+    String title,
+    List<int> bytes, {
+    ContentKeyScheme? scheme,
+  }) async {
+    final key = scheme == null
+        ? null
+        : ContentKey(
+            scheme: scheme,
+            key: recognisableKey,
+            iv: scheme.isAuthenticated ? recognisableGcmIv : recognisableCtrIv,
+          );
+    final descriptor = DownloadDescriptor(
+      files: [
+        DownloadFile(
+          url: Uri.https(rigFileHost, '/$title/0'),
+          sizeBytes: bytes.length,
+          sha256: sha256.convert(bytes).toString(),
+          mimeType: 'audio/mpeg',
+        ),
+      ],
+      contentKey: key,
+    );
+    texts
+      ..add('$descriptor')
+      ..add('${descriptor.files.single}')
+      ..add('$key')
+      ..add('${await rig.enqueue(title, descriptor: descriptor)}');
+    final id = rig.idOf(title);
+    if (key != null) {
+      final material = FileKeyMaterial.fromContentKey(key)!;
+      texts.add('$material');
+      vault.put(id, 0, material);
+    }
+    served[rig.transferOf(title, 0)] = bytes;
+    return id;
+  }
+
+  /// Writes the part file of transfer [transferId], if it serves bytes.
+  Future<void> write(String transferId) async {
+    final bytes = served[transferId];
+    if (bytes == null) return;
+    final slash = transferId.lastIndexOf('/');
+    final part = File(
+      paths.partFile(
+        transferId.substring(0, slash),
+        int.parse(transferId.substring(slash + 1)),
+      ),
+    );
+    await part.parent.create(recursive: true);
+    await part.writeAsBytes(bytes);
+  }
+
+  /// Every row of the downloads tables as text.
+  Future<List<String>> rows() async => [
+    for (final table in ['downloads', 'download_files'])
+      for (final row in await rig.db.customSelect('SELECT * FROM $table').get())
+        row.data.values.join('|'),
+  ];
+}
+
+/// A [FileDecryptor] that counts its calls and runs the real one.
+final class _CountingDecryptor implements FileDecryptor {
+  int calls = 0;
+
+  @override
+  Future<DecryptOutcome> decrypt(DecryptJob job, {Future<void>? stop}) {
+    calls++;
+    return const IsolateFileDecryptor().decrypt(job, stop: stop);
+  }
+}
+
+_DecryptScenario _decrypt(ScenarioContext ctx) =>
+    ctx[_decryptKey] as _DecryptScenario? ??
+    (throw StateError('No decryption scenario'));
+
+/// Replaces the scenario's manager with a [_DecryptScenario]'s. The
+/// replaced rig is still closed by its own tear-down.
+Future<_DecryptScenario> _decryptRig(ScenarioContext ctx) async {
+  final dir = await Directory.systemTemp.createTemp('golpo-decrypt-bdd');
+  final paths = DownloadPaths(dir.path);
+  final vault = FakeDownloadKeyVault();
+  final decryptor = _CountingDecryptor();
+  final rig = DownloadManagerRig(
+    finisher: VerifyingFileFinisher(
+      paths: paths,
+      keys: vault,
+      decryptor: decryptor,
+    ),
+    downloadsRoot: dir.path,
+    keyVault: vault,
+    fileRemover: const IoDownloadFileRemover(),
+  );
+  addTearDown(() async {
+    await rig.close();
+    await dir.delete(recursive: true);
+  });
+  final s = _DecryptScenario(rig, paths, vault, decryptor);
+  ctx[downloadsRigKey] = rig;
+  ctx[_decryptKey] = s;
+  return s;
+}
+
+ContentKeyScheme _scheme(String wireName) =>
+    ContentKeyScheme.fromWireName(wireName) ??
+    (throw ArgumentError('not a content-key scheme: $wireName'));
 
 // ------------------------------------------------ verification scenarios
 
@@ -458,7 +592,9 @@ Future<void> _downloadAll(ScenarioContext ctx) async {
   final rig = _rig(ctx);
   await rig.settle();
   expect(rig.engine.running, isNotEmpty, reason: 'nothing is transferring');
+  final decrypt = ctx[_decryptKey] as _DecryptScenario?;
   while (rig.engine.running.isNotEmpty) {
+    await decrypt?.write(rig.engine.running.first);
     rig.engine.complete(rig.engine.running.first);
     await rig.settle();
   }
@@ -523,10 +659,14 @@ void registerDownloadsSteps(StepRegistry registry) {
         ),
       );
     })
-    ..define(
-      'a descriptor with a content key',
-      (ctx, args) => _pending('a descriptor with a content key'),
-    )
+    ..define('a descriptor with a content key', (ctx, args) async {
+      final s = await _decryptRig(ctx);
+      await s.add(
+        'Keyed',
+        await encryptCtr(fixturePlaintext, recognisableKey, recognisableCtrIv),
+        scheme: ContentKeyScheme.aes256Ctr,
+      );
+    })
     ..define('a descriptor with a file of {int} bytes is enqueued', (
       ctx,
       args,
@@ -573,14 +713,26 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'a descriptor with {string}, a valid key and IV and the fixture ciphertext',
-      (ctx, args) => _pending(
-        'a descriptor with {string}, a valid key and IV and the fixture ciphertext',
-      ),
+      (ctx, args) async {
+        final scheme = _scheme(args[0] as String);
+        final s = await _decryptRig(ctx);
+        await s.add(
+          'Encrypted',
+          scheme.isAuthenticated
+              ? encryptGcm(fixturePlaintext, recognisableKey, recognisableGcmIv)
+              : await encryptCtr(
+                  fixturePlaintext,
+                  recognisableKey,
+                  recognisableCtrIv,
+                ),
+          scheme: scheme,
+        );
+      },
     )
-    ..define(
-      'a descriptor without a content key',
-      (ctx, args) => _pending('a descriptor without a content key'),
-    )
+    ..define('a descriptor without a content key', (ctx, args) async {
+      final s = await _decryptRig(ctx);
+      await s.add('Plain', fixturePlaintext);
+    })
     ..define(
       'a descriptor without chapters',
       (ctx, args) => _pending('a descriptor without chapters'),
@@ -824,20 +976,66 @@ void registerDownloadsSteps(StepRegistry registry) {
       'an iPhone without a Dynamic Island',
       (ctx, args) => _pending('an iPhone without a Dynamic Island'),
     )
-    ..define(
-      'an {string} file that fails tag verification',
-      (ctx, args) => _pending('an {string} file that fails tag verification'),
-    )
+    ..define('an {string} file that fails tag verification', (ctx, args) async {
+      final scheme = _scheme(args[0] as String);
+      expect(scheme.isAuthenticated, isTrue);
+      final s = await _decryptRig(ctx);
+      final good = encryptGcm(
+        fixturePlaintext,
+        recognisableKey,
+        recognisableGcmIv,
+      );
+      // The served bytes are the declared ones (they verify); a flipped bit
+      // in the ciphertext makes the tag fail.
+      await s.add('Tampered', flipBit(good, 42), scheme: scheme);
+    })
     ..define(
       'another app also has a live activity',
       (ctx, args) => _pending('another app also has a live activity'),
     )
-    ..define(
-      'any entry, notification or log is produced for the download',
-      (ctx, args) => _pending(
-        'any entry, notification or log is produced for the download',
-      ),
-    )
+    ..define('any entry, notification or log is produced for the download', (
+      ctx,
+      args,
+    ) async {
+      final s = _decrypt(ctx);
+      final prints = <String>[];
+      await runZoned(
+        () async {
+          // The keyed download completes; a second one fails its tag,
+          // so the failure path is in the scan as well.
+          await _downloadAll(ctx);
+          final bad = flipBit(
+            encryptGcm(fixturePlaintext, recognisableKey, recognisableGcmIv),
+            9,
+          );
+          await s.add(
+            'Keyed tampered',
+            bad,
+            scheme: ContentKeyScheme.aes256Gcm,
+          );
+          await _downloadAll(ctx);
+        },
+        zoneSpecification: ZoneSpecification(
+          print: (self, parent, zone, line) => prints.add(line),
+        ),
+      );
+      final rig = s.rig;
+      s.texts
+        ..addAll(prints)
+        ..addAll(await s.rows())
+        ..addAll([
+          for (final e in await rig.store.queue())
+            '${e.title} ${e.state} ${e.stateReason} ${e.attentionFix}',
+          for (final r in rig.audiobooks.requests)
+            for (final f in r.files) '${f.path} ${f.mimeType}',
+          '${rig.finisher}',
+          '${s.vault}',
+        ]);
+      expect(
+        (await rig.store.queue()).map((e) => e.stateReason),
+        contains('decrypt-failed'),
+      );
+    })
     ..define('both are active', (ctx, args) => _pending('both are active'))
     ..define('cleanup runs', (ctx, args) => _pending('cleanup runs'))
     ..define('data is deleted only after the user confirms', (ctx, args) async {
@@ -971,10 +1169,13 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(last, isA<TransferFailed>());
       expect((last! as TransferFailed).kind, TransferFailureKind.unsafeLink);
     })
-    ..define(
-      'no decryption step runs',
-      (ctx, args) => _pending('no decryption step runs'),
-    )
+    ..define('no decryption step runs', (ctx, args) async {
+      final s = _decrypt(ctx);
+      expect(s.decryptor.calls, 0);
+      expect(s.vault.reads, isEmpty);
+      final id = s.rig.idOf('Plain');
+      expect(File(s.paths.decryptTempFile(id, 0)).existsSync(), isFalse);
+    })
     ..define(
       'no file under the library storage root is removed',
       (ctx, args) =>
@@ -996,10 +1197,20 @@ void registerDownloadsSteps(StepRegistry registry) {
     ..define('no transfer starts', (ctx, args) {
       expect(_rig(ctx).engine.started, isEmpty);
     })
-    ..define(
-      'none contains key or IV bytes',
-      (ctx, args) => _pending('none contains key or IV bytes'),
-    )
+    ..define('none contains key or IV bytes', (ctx, args) {
+      final s = _decrypt(ctx);
+      expect(s.texts, isNotEmpty);
+      final all = s.texts.join('\n');
+      for (final secret in [
+        recognisableKey,
+        recognisableCtrIv,
+        recognisableGcmIv,
+      ]) {
+        for (final form in secretForms(secret)) {
+          expect(all.contains(form), isFalse, reason: 'a key or IV form');
+        }
+      }
+    })
     ..define(
       'nothing is cancelled before the user confirms',
       (ctx, args) => _pending('nothing is cancelled before the user confirms'),
@@ -1139,10 +1350,25 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the download completes during playback',
       (ctx, args) => _pending('the download completes during playback'),
     )
-    ..define(
-      'the download completes or is cancelled',
-      (ctx, args) => _pending('the download completes or is cancelled'),
-    )
+    ..define('the download completes or is cancelled', (ctx, args) async {
+      // Both: the keyed download completes, and a second keyed one is
+      // cancelled before its transfer ends.
+      final s = _decrypt(ctx);
+      await _downloadAll(ctx);
+      final rig = s.rig;
+      expect(
+        (await rig.store.find(rig.idOf('Keyed')))!.entry.state,
+        DownloadEntryState.finished,
+      );
+      final id = await s.add(
+        'Keyed cancelled',
+        await encryptCtr(fixturePlaintext, recognisableKey, recognisableCtrIv),
+        scheme: ContentKeyScheme.aes256Ctr,
+      );
+      expect(s.vault.holdsKeysOf(id), isTrue);
+      expect(await rig.manager.cancel(id), isA<ControlDone>());
+      await rig.settle();
+    })
     ..define(
       'the download finishes while the activity is shown',
       (ctx, args) =>
@@ -1433,10 +1659,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('the island shows the Golpo mark on the leading side'),
     )
-    ..define(
-      'the key is no longer in secure storage',
-      (ctx, args) => _pending('the key is no longer in secure storage'),
-    )
+    ..define('the key is no longer in secure storage', (ctx, args) {
+      final s = _decrypt(ctx);
+      expect(s.vault.isEmpty, isTrue);
+      expect(
+        s.vault.deletedEntries,
+        containsAll([s.rig.idOf('Keyed'), s.rig.idOf('Keyed cancelled')]),
+      );
+    })
     ..define(
       'the last file of a book is verified',
       (ctx, args) => _pending('the last file of a book is verified'),
@@ -1456,9 +1686,12 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the library receives plain audio that matches the fixture plaintext',
-      (ctx, args) => _pending(
-        'the library receives plain audio that matches the fixture plaintext',
-      ),
+      (ctx, args) {
+        final s = _decrypt(ctx);
+        final handed = s.rig.audiobooks.requests.single.files.single;
+        expect(File(handed.path).readAsBytesSync(), fixturePlaintext);
+        expect(s.decryptor.calls, 1);
+      },
     )
     ..define(
       'the library storage root holds files',
@@ -1519,10 +1752,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the oldest queued title starts',
       (ctx, args) => _expectNextStarted(ctx),
     )
-    ..define(
-      'the output is deleted',
-      (ctx, args) => _pending('the output is deleted'),
-    )
+    ..define('the output is deleted', (ctx, args) {
+      final s = _decrypt(ctx);
+      final id = s.rig.idOf('Tampered');
+      expect(s.decryptor.calls, 1);
+      expect(File(s.paths.stagedFile(id, 0)).existsSync(), isFalse);
+      expect(File(s.paths.decryptTempFile(id, 0)).existsSync(), isFalse);
+      expect(s.rig.audiobooks.requests, isEmpty);
+    })
     ..define(
       'the part file is deleted',
       (ctx, args) => _pending('the part file is deleted'),
@@ -1764,10 +2001,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the user touches and holds the island',
       (ctx, args) => _pending('the user touches and holds the island'),
     )
-    ..define(
-      'the verified file is moved into place',
-      (ctx, args) => _pending('the verified file is moved into place'),
-    )
+    ..define('the verified file is moved into place', (ctx, args) {
+      final s = _decrypt(ctx);
+      final id = s.rig.idOf('Plain');
+      final staged = s.paths.stagedFile(id, 0);
+      expect(File(staged).readAsBytesSync(), fixturePlaintext);
+      expect(File(s.paths.partFile(id, 0)).existsSync(), isFalse);
+      expect(s.rig.audiobooks.requests.single.files.single.path, staged);
+    })
     ..define('they start in the order they were added as slots free', (
       ctx,
       args,

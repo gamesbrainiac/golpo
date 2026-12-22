@@ -16,8 +16,10 @@ dev_dependencies:
 dependencies:
   audio_metadata_reader: ^1.8.1
   crypto: ^3.0.6
+  cryptography: ^2.9.0
   drift: ^2.35.4
   image: ^4.13.1
   matcher: ^0.12.20
+  pointycastle: ^4.0.0
   sqlite3: ^3.9.3
   test_api: ^0.7.14
