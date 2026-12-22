@@ -120,7 +120,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
     if (onRead == null) {
       _say(CompanionCardText.notAvailable);
     } else {
-      onRead(widget.bookId);
+      unawaited(onRead(context, widget.bookId));
     }
   }
 

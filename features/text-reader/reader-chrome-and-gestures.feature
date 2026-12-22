@@ -3,7 +3,6 @@ Feature: Reader chrome and gestures
   The reader scrolls by touch, shows the chapter title and the contents and appearance
   buttons, and never lets scrolling dismiss the player.
 
-  @wip @TXT-215
   Scenario: Scroll without dismissing
     Given the Text tab is open and scrolled below the top
     When the user swipes down inside the text area

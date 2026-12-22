@@ -37,7 +37,9 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         companionTextCardPortProvider.overrideWithValue(port),
-        companionTextReadProvider.overrideWithValue(onRead),
+        companionTextReadProvider.overrideWithValue(
+          onRead == null ? null : (context, id) async => onRead(id),
+        ),
       ],
       child: MaterialApp(
         theme: dark ? GolpoTheme.dark() : GolpoTheme.light(),

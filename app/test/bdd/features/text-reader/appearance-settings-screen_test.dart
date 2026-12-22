@@ -27,6 +27,6 @@ void main() {
       await theAppSwitchesFromDarkToLight(tester);
       await theReaderBackgroundAndTextColoursSwitch(tester);
       await theirContrastIsAtLeastTo(tester, 4.5, 1);
-    }, tags: ['wip']);
+    });
   });
 }
