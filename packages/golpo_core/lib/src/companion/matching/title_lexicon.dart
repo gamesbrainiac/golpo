@@ -125,13 +125,21 @@ class TitleLexicon {
     kindWords: {
       'chapter': OrdinalKind.chapter,
       'chap': OrdinalKind.chapter,
+      'chapters': OrdinalKind.chapter,
+      // Dickens' "Stave One" and Dante's "Canto I" number the chapters of
+      // a book exactly as "Chapter" does.
+      'stave': OrdinalKind.chapter,
+      'canto': OrdinalKind.chapter,
       'ch': OrdinalKind.chapter,
       'part': OrdinalKind.part,
       'pt': OrdinalKind.part,
+      'parts': OrdinalKind.part,
       'book': OrdinalKind.book,
       'bk': OrdinalKind.book,
+      'books': OrdinalKind.book,
       'section': OrdinalKind.section,
       'sec': OrdinalKind.section,
+      'sections': OrdinalKind.section,
       'volume': OrdinalKind.volume,
       'vol': OrdinalKind.volume,
       'act': OrdinalKind.episode,

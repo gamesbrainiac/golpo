@@ -32,7 +32,7 @@ enum NumeralForm {
 /// One numeral found in a title.
 class TitleOrdinal {
   /// Creates an ordinal.
-  const TitleOrdinal(this.kind, this.value, this.form);
+  const TitleOrdinal(this.kind, this.value, this.form, {this.rangeEnd});
 
   /// What is numbered.
   final OrdinalKind kind;
@@ -43,18 +43,25 @@ class TitleOrdinal {
   /// How it was written.
   final NumeralForm form;
 
+  /// The last number of a range ("Chapters 4-5" is [value] 4, [rangeEnd]
+  /// 5): the title is read as starting at [value]. Null for a single number.
+  final int? rangeEnd;
+
   @override
   bool operator ==(Object other) =>
       other is TitleOrdinal &&
       other.kind == kind &&
       other.value == value &&
-      other.form == form;
+      other.form == form &&
+      other.rangeEnd == rangeEnd;
 
   @override
-  int get hashCode => Object.hash(kind, value, form);
+  int get hashCode => Object.hash(kind, value, form, rangeEnd);
 
   @override
-  String toString() => '${kind.name} $value (${form.name})';
+  String toString() =>
+      '${kind.name} $value${rangeEnd == null ? '' : '-$rangeEnd'} '
+      '(${form.name})';
 }
 
 /// A normalised chapter title.
@@ -78,9 +85,9 @@ class NormalisedTitle {
   String get text => [
     for (final o in ordinals)
       if (o.kind == OrdinalKind.bare)
-        '${o.value}'
+        '${o.value}${o.rangeEnd == null ? '' : ' to ${o.rangeEnd}'}'
       else
-        '${o.kind.name} ${o.value}',
+        '${o.kind.name} ${o.value}${o.rangeEnd == null ? '' : ' to ${o.rangeEnd}'}',
     ...nameTokens,
   ].join(' ');
 
@@ -263,8 +270,9 @@ NormalisedTitle _normalise(
       }
       final n = k < tokens.length ? _parseNumeral(tokens, k, lexicon) : null;
       if (n != null) {
-        ordinals.add(TitleOrdinal(kind, n.value, n.form));
-        i = k + n.consumed;
+        final end = _parseRangeEnd(tokens, k, n, lexicon);
+        ordinals.add(TitleOrdinal(kind, n.value, n.form, rangeEnd: end?.value));
+        i = k + n.consumed + (end?.consumed ?? 0);
         continue;
       }
     } else if (ordinals.length < maxOrdinals && i + 1 < tokens.length) {
@@ -289,6 +297,46 @@ NormalisedTitle _normalise(
     List.unmodifiable(names),
     candidate < 0 ? null : candidate,
   );
+}
+
+/// The end of a range after the numeral [first] that starts at token [k]:
+/// "4-5" (a hyphen or dash), "4 to 5", "4 through 5", "4 & 5" ("4 and 5" is not: "Chapter one and two").
+/// The end must be written like the start (digits with digits, Roman with
+/// Roman, words with words), be larger than the start, and close the range:
+/// the title ends there or punctuation follows ("Chapters 4-5: The Storm"),
+/// so "Chapter 4 - 5 Ways" and "Part 1 - Chapter 2" are no ranges. Returns
+/// the end numeral with the tokens it takes, joiner included.
+_Numeral? _parseRangeEnd(
+  List<TitleToken> tokens,
+  int k,
+  _Numeral first,
+  TitleLexicon lexicon,
+) {
+  final last = k + first.consumed - 1;
+  var j = last + 1;
+  if (j >= tokens.length) return null;
+  var joiner = 0;
+  final sep = tokens[last].sepAfter;
+  if (sep & TitleSep.dash != 0 || sep & TitleSep.ampersand != 0) {
+    // The punctuation is the joiner.
+  } else if (sep == TitleSep.none &&
+      const {'to', 'through', 'thru'}.contains(tokens[j].text)) {
+    joiner = 1;
+    j++;
+  } else {
+    return null;
+  }
+  if (j >= tokens.length) return null;
+  final end = _parseNumeral(tokens, j, lexicon);
+  if (end == null || end.form != first.form || end.value <= first.value) {
+    return null;
+  }
+  final endLast = j + end.consumed - 1;
+  if (endLast + 1 < tokens.length &&
+      tokens[endLast].sepAfter == TitleSep.none) {
+    return null;
+  }
+  return _Numeral(end.value, end.form, joiner + end.consumed);
 }
 
 /// A numeral after a keyword: digits, number words or Roman numerals.

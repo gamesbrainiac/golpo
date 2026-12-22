@@ -27,39 +27,7 @@ Duration get _budget => _underGate ? _looseBudget : _strictBudget;
 /// fixture. A fixture listed here asserts exactly these differences (so the
 /// test fails, and the entry must go, once the aligner is fixed). Empty when
 /// the aligner agrees everywhere. See the report of TXT-305.
-const Map<String, List<String>> _knownDisagreements = {
-  // "Stave" is not in the title lexicon, so "Stave 1 - Marley's Ghost" against
-  // "STAVE ONE: MARLEY'S GHOST" is not read as an equal ordinal: right pairs,
-  // but all five are flagged to check.
-  'a-christmas-carol': [
-    'audio 1: uncertain, expected confident',
-    'audio 2: uncertain, expected confident',
-    'audio 3: uncertain, expected confident',
-    'audio 4: uncertain, expected confident',
-    'audio 5: uncertain, expected confident',
-    'summary "5 of 6 audio chapters matched, 5 to check", expected "5 of 6 audio chapters matched"',
-  ],
-  // Audio drops "The Adventure of" ("The Blue Carbuncle" against "VII. THE
-  // ADVENTURE OF THE BLUE CARBUNCLE"): partial name overlap scores below the
-  // uncertain threshold, so the six right pairs are flagged to check.
-  'adventures-of-sherlock-holmes': [
-    'audio 6: uncertain, expected confident',
-    'audio 7: uncertain, expected confident',
-    'audio 8: uncertain, expected confident',
-    'audio 9: uncertain, expected confident',
-    'audio 10: uncertain, expected confident',
-    'audio 11: uncertain, expected confident',
-    'summary "12 of 12 audio chapters matched, 6 to check", expected "12 of 12 audio chapters matched"',
-  ],
-  // Known limitation (many-to-one): "Chapters 4-5" and "Chapters 6-10" are not
-  // read as starting at 4 and 6; with no usable number the pairs fall to
-  // order, so audio 2 and 3 land on chapters 2 and 3 (all flagged to check).
-  'grouped-sections': [
-    'audio 2: text 2, expected 4',
-    'audio 3: text 3, expected 6',
-    'unmatched text [0, 4, 5, 6, 7, 8, 9, 10], expected [0, 2, 3, 5, 7, 8, 9, 10]',
-  ],
-};
+const Map<String, List<String>> _knownDisagreements = {};
 
 List<String> _titles(Object? list) => [
   for (final e in (list! as List).cast<Map<String, Object?>>())

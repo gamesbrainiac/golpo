@@ -17,6 +17,13 @@ abstract final class TitleSep {
 
   /// Any other punctuation (comma, slash, brackets, symbols).
   static const other = 2;
+
+  /// Set together with [numbering] when the separator included a hyphen or
+  /// dash ("4-5"; a full stop or colon does not set it).
+  static const dash = 4;
+
+  /// Set together with [other] when the separator included an ampersand.
+  static const ampersand = 8;
 }
 
 /// A folded word or number of a title.
@@ -253,11 +260,13 @@ void _feed(
     return;
   }
   if (_isNumberingPunct(r)) {
-    addSep(TitleSep.numbering);
+    addSep(
+      _isDash(r) ? TitleSep.numbering | TitleSep.dash : TitleSep.numbering,
+    );
     return;
   }
   if (_isOtherSeparator(r)) {
-    addSep(TitleSep.other);
+    addSep(r == 0x26 ? TitleSep.other | TitleSep.ampersand : TitleSep.other);
     return;
   }
   word.writeCharCode(r);

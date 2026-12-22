@@ -150,6 +150,107 @@ void main() {
     });
   });
 
+  group('stave, canto and name containment (TXT-327)', () {
+    test('stave and canto number chapters like "chapter"', () {
+      expect(score('Stave 1 - Marley', 'STAVE ONE: MARLEY'), kExactTitleScore);
+      expect(score('Stave 2', 'Chapter 2'), kExactTitleScore);
+      expect(score('Canto IV', 'Canto 4: Limbo'), kOrdinalAgreeScore);
+      expect(score('Stave 2', 'Stave 3'), 0);
+      expect(score('Stave', 'Stave Rack'), isNot(kExactTitleScore));
+    });
+
+    test('a shorter name inside a longer one is confident', () {
+      final s = score(
+        'The Blue Carbuncle',
+        'VII. THE ADVENTURE OF THE BLUE CARBUNCLE',
+      );
+      expect(s, kNameContainedScore);
+      expect(s, greaterThanOrEqualTo(kUncertainBelow));
+      expect(s, lessThan(kOrdinalAgreeScore));
+    });
+
+    test('containment never beats equal titles or contradicts numbers', () {
+      expect(
+        score('The Blue Carbuncle', 'The Blue Carbuncle'),
+        kExactTitleScore,
+      );
+      expect(score('Chapter 3: The Garden', 'Chapter 5: The Garden Party'), 0);
+      expect(
+        score(
+          'Chapter 3: Blue Carbuncle',
+          'Chapter 3: Adventure of Blue Carbuncle',
+        ),
+        kOrdinalAgreeScore,
+      );
+    });
+
+    test('one shared word, partial overlap and reordering stay uncertain', () {
+      final one = score('The Garden', 'The Garden Party at Night');
+      expect(one, kNameContainedOneWordScore);
+      expect(one, lessThan(kUncertainBelow));
+      expect(
+        score('The Blue Door', 'The Blue Carbuncle Affair'),
+        lessThan(kUncertainBelow),
+      );
+      expect(score('Snow in April', 'April Snow'), lessThan(kUncertainBelow));
+      expect(score('The Of', 'The Garden'), 0);
+    });
+  });
+
+  group('chapter ranges start at their first number (TXT-327)', () {
+    test('forms that are ranges', () {
+      for (final t in [
+        'Chapters 4-5',
+        'Chapters 4 to 5',
+        'Chapters 4 & 5',
+        'Chapter 4-5',
+        'Chapters IV-V',
+        'Chapters 4 \u2013 5: The Storm',
+      ]) {
+        final o = normaliseChapterTitle(t).ordinals;
+        expect(o, hasLength(1), reason: t);
+        expect(o.single.value, 4, reason: t);
+        expect(o.single.rangeEnd, 5, reason: t);
+        expect(score(t, 'Chapter IV'), kRangeStartScore, reason: t);
+        expect(score(t, 'Chapter 5'), 0, reason: t);
+      }
+    });
+
+    test('forms that are not ranges', () {
+      for (final t in [
+        'Part 1 - Chapter 2',
+        'Chapter 4 - 5 Ways to Fail',
+        'Chapter one and two',
+        'Chapter 5-4',
+        'Chapter 5-5',
+        '1914-1918',
+        'Chapter 4: 1914-1918',
+        'Chapter 4, 5',
+      ]) {
+        final o = normaliseChapterTitle(t).ordinals;
+        expect(o.where((x) => x.rangeEnd != null), isEmpty, reason: t);
+      }
+      expect(
+        normaliseChapterTitle('Part 1 - Chapter 2').ordinals,
+        hasLength(2),
+      );
+    });
+
+    test('a range title never equals a single chapter title', () {
+      expect(score('Chapters 4-5', 'Chapter 4'), lessThan(kUncertainBelow));
+      expect(score('Chapters 4-5', 'Chapters 4-5'), kExactTitleScore);
+    });
+
+    test('grouped audio matches the first chapter of each group', () {
+      final r = alignChapters(
+        ['Chapters 1-3', 'Chapters 4-5'],
+        [for (var i = 1; i <= 6; i++) 'Chapter $i'],
+      );
+      expect(mapping(r), [0, 3]);
+      expect(r.pairs.every((p) => p.uncertain), isTrue);
+    });
+  });
+
   group('scoring terms', () {
     test('exact normalised title scores 1.0', () {
       expect(score('Chapter 3', 'CHAPTER III.'), kExactTitleScore);

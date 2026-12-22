@@ -44,6 +44,30 @@ const double kMatterPrefixScore = 0.6;
 /// Score given to a pair chosen purely by order (confident). Chosen.
 const double kOrderOnlyScore = 0.75;
 
+/// One title is a range ("Chapters 4-5") read as starting at its first number
+/// and the other title has that number: the one-to-one match is right for the
+/// first chapter only, so it is always flagged. Chosen; below
+/// [kUncertainBelow].
+const double kRangeStartScore = 0.65;
+
+/// Every significant word of the shorter name (at least two of them) is in
+/// the longer name ("The Blue Carbuncle" against "The Adventure of the Blue
+/// Carbuncle"). Chosen: above [kUncertainBelow] so the pair is confident,
+/// below [kOrdinalAgreeScore] and [kExactTitleScore] so equal numbers and
+/// equal titles still win.
+const double kNameContainedScore = 0.75;
+
+/// As [kNameContainedScore] but the shorter name has a single significant
+/// word ("The Garden" in "The Garden Party at Night"): one shared word is too
+/// weak to be confident. Chosen; uncertain.
+const double kNameContainedOneWordScore = 0.6;
+
+/// Words ignored when testing name containment (English).
+const Set<String> kContainmentStopWords = {
+  'of', 'in', 'on', 'at', 'to', 'for', 'with', 'by', 'from', 'and', 'or', //
+  'his', 'her', 'its', 'my', 'our', 'their', 'is', 'as',
+};
+
 /// A match scoring below this is uncertain (design: 0.7).
 const double kUncertainBelow = 0.7;
 
@@ -95,6 +119,10 @@ class ScoredTitle {
   /// Creates a prepared title.
   ScoredTitle(this.title, this.matter)
     : names = title.nameTokens.toSet(),
+      significant = {
+        for (final x in title.nameTokens)
+          if (!kContainmentStopWords.contains(x)) x,
+      },
       ordinals = [
         for (final o in title.ordinals)
           if (o.kind != OrdinalKind.track) o,
@@ -108,6 +136,9 @@ class ScoredTitle {
 
   /// The set of name tokens.
   final Set<String> names;
+
+  /// The name tokens without [kContainmentStopWords].
+  final Set<String> significant;
 
   /// The ordinals that say something about the chapter number (not the
   /// "track" or "file" number of an audio file).
@@ -156,6 +187,9 @@ PairScore scorePair(ScoredTitle audio, ScoredTitle text) {
         audio.names.isNotEmpty &&
         text.names.isNotEmpty &&
         !audio.names.any(text.names.contains);
+    if (a.rangeEnd != null || t.rangeEnd != null) {
+      return const PairScore(kRangeStartScore, PairEvidence.ordinal);
+    }
     return PairScore(
       disjoint ? kOrdinalAgreeScore - kNameDisagreePenalty : kOrdinalAgreeScore,
       PairEvidence.ordinal,
@@ -167,7 +201,23 @@ PairScore scorePair(ScoredTitle audio, ScoredTitle text) {
   }
   final j = _jaccard(audio.names, text.names);
   if (j == 0) return _none;
-  return PairScore(kNameJaccardWeight * j, PairEvidence.name);
+  final jaccardScore = kNameJaccardWeight * j;
+  final contained = _containedScore(audio.significant, text.significant);
+  return PairScore(
+    contained > jaccardScore ? contained : jaccardScore,
+    PairEvidence.name,
+  );
+}
+
+/// [kNameContainedScore] (or the one-word score) when every significant word
+/// of the shorter of the two names is in the longer one, else 0.
+double _containedScore(Set<String> sa, Set<String> sb) {
+  final short = sa.length <= sb.length ? sa : sb;
+  final long = identical(short, sa) ? sb : sa;
+  // Equal word sets in another order are not containment (a proper subset).
+  if (short.isEmpty || short.length == long.length) return 0;
+  if (!short.every(long.contains)) return 0;
+  return short.length >= 2 ? kNameContainedScore : kNameContainedOneWordScore;
 }
 
 bool _ordinalsAgree(ScoredTitle audio, ScoredTitle text) {
