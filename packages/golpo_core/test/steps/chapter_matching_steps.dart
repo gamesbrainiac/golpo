@@ -21,6 +21,7 @@ import 'package:test/test.dart'
 
 import '../support/chapter_matching_fixtures.dart';
 import '../support/companion_link_world.dart';
+import '../support/follow_rig.dart';
 import 'registry.dart';
 
 final class _FactsLibrary implements AudioChapterLibrary {
@@ -392,28 +393,41 @@ void registerChapterMatchingSteps(StepRegistry registry) {
     })
     ..define(
       'the user scrolls within text chapter {int} while audio is in chapter {int}',
-      (ctx, args) => _pending(
-        'the user scrolls within text chapter {int} while audio is in chapter {int}',
-      ),
+      (ctx, args) {
+        final rig = FollowRig.of(ctx)..openAt(args[1]! as int);
+        rig.markNow();
+        rig.controller.readerScrolled(args[0]! as int, byUser: true);
+        ctx.state['follow.scrolledTo'] = args[0];
+      },
     )
     ..define(
       'following stops, the text stays where the user scrolled and the indicator is shown as off',
-      (ctx, args) => _pending(
-        'following stops, the text stays where the user scrolled and the indicator is shown as off',
-      ),
+      (ctx, args) {
+        final rig = FollowRig.of(ctx);
+        final state = rig.controller.state;
+        expect(state.mode, FollowMode.free);
+        expect(rig.fresh, isEmpty);
+        expect(state.readerChapter, ctx.state['follow.scrolledTo']);
+        expect(state.indicator.on, isFalse);
+        expect(state.indicator.enabled, isTrue);
+        expect(state.indicator.label, kEstimatedPositionLabel);
+      },
     )
-    ..define(
-      'the reader is not following',
-      (ctx, args) => _pending('the reader is not following'),
-    )
-    ..define(
-      'audio enters chapter {int}',
-      (ctx, args) => _pending('audio enters chapter {int}'),
-    )
-    ..define(
-      'the reader does not move',
-      (ctx, args) => _pending('the reader does not move'),
-    )
+    ..define('the reader is not following', (ctx, args) {
+      final rig = FollowRig.of(ctx)..openAt(4);
+      rig.controller.readerScrolled(4, byUser: true);
+      expect(rig.controller.state.mode, FollowMode.free);
+    })
+    ..define('audio enters chapter {int}', (ctx, args) {
+      final rig = FollowRig.of(ctx);
+      if (rig.controller.state.audioChapter == null) rig.openAt(4);
+      rig.markNow();
+      rig.controller.audioChapterChanged(args[0]! as int);
+    })
+    ..define('the reader does not move', (ctx, args) {
+      final rig = FollowRig.of(ctx);
+      expect(rig.fresh, isEmpty);
+    })
     ..define('the user corrected chapter {int}', (ctx, args) async {
       final rig = await _MatchRig.start(ctx);
       final chapter = args[0]! as int;
@@ -517,49 +531,97 @@ void registerChapterMatchingSteps(StepRegistry registry) {
         lessThan(Duration(seconds: 10 * (args[0]! as int))),
       );
     })
-    ..define(
-      'playback is in chapter {int} and the reader is following',
-      (ctx, args) =>
-          _pending('playback is in chapter {int} and the reader is following'),
-    )
+    ..define('playback is in chapter {int} and the reader is following', (
+      ctx,
+      args,
+    ) {
+      final rig = FollowRig.of(ctx);
+      rig.controller.audioChapterChanged(args[0]! as int);
+      expect(rig.controller.state.following, isTrue);
+      expect(rig.controller.state.textOpen, isFalse);
+    })
     ..define(
       'it shows the estimated paragraph of text chapter {int} (its start when no estimate exists), unless a reading position was saved while the user was last reading in that same chapter and following was not active',
-      (ctx, args) => _pending(
-        'it shows the estimated paragraph of text chapter {int} (its start when no estimate exists), unless a reading position was saved while the user was last reading in that same chapter and following was not active',
-      ),
+      (ctx, args) {
+        final chapter = args[0]! as int;
+        final rig = FollowRig.of(ctx);
+        expect(rig.fresh, hasLength(1));
+        final jump = rig.fresh.single;
+        expect(jump.textChapter, chapter);
+        expect(jump.toEstimate, isTrue);
+        expect(jump.reason, FollowJumpReason.openEstimate);
+        expect(rig.controller.state.following, isTrue);
+        // The exception: a place saved in that chapter while reading by hand
+        // wins; saved while following, or in another chapter, does not.
+        FollowJump opened(TextFollowLocation saved, {required bool free}) {
+          final other = FollowRig()..controller.audioChapterChanged(chapter);
+          other.controller.textOpened(saved: saved, savedWhileFree: free);
+          return other.jumps.single;
+        }
+
+        final here = TextFollowLocation(chapterIndex: chapter, blockIndex: 6);
+        final wins = opened(here, free: true);
+        expect(wins.reason, FollowJumpReason.openSaved);
+        expect(wins.savedLocation, here);
+        expect(opened(here, free: false).toEstimate, isTrue);
+        final elsewhere = TextFollowLocation(chapterIndex: chapter + 1);
+        expect(opened(elsewhere, free: true).toEstimate, isTrue);
+      },
     )
-    ..define(
-      'the user seeks to another audio chapter',
-      (ctx, args) => _pending('the user seeks to another audio chapter'),
-    )
-    ..define(
-      'the reader follows to the matched chapter',
-      (ctx, args) => _pending('the reader follows to the matched chapter'),
-    )
-    ..define(
-      'the user switches to Cover and then back to Text',
-      (ctx, args) =>
-          _pending('the user switches to Cover and then back to Text'),
-    )
-    ..define(
-      'the reader shows the estimated paragraph and following is on',
-      (ctx, args) => _pending(
-        'the reader shows the estimated paragraph and following is on',
-      ),
-    )
-    ..define(
-      'the reader is following in chapter {int}',
-      (ctx, args) => _pending('the reader is following in chapter {int}'),
-    )
-    ..define(
-      'playback enters an unmatched audio chapter',
-      (ctx, args) => _pending('playback enters an unmatched audio chapter'),
-    )
-    ..define(
-      'the reader keeps showing chapter {int} and shows the note',
-      (ctx, args) =>
-          _pending('the reader keeps showing chapter {int} and shows the note'),
-    );
+    ..define('the user seeks to another audio chapter', (ctx, args) {
+      // Pause is the audio engine's business: the controller only ever sees
+      // the chapter index, so a paused seek is the same input.
+      final rig = FollowRig.of(ctx);
+      if (rig.controller.state.audioChapter == null) rig.openAt(4);
+      rig.markNow();
+      rig.controller.audioChapterChanged(8);
+    })
+    ..define('the reader follows to the matched chapter', (ctx, args) {
+      final rig = FollowRig.of(ctx);
+      expect(rig.fresh, hasLength(1));
+      expect(rig.fresh.single.textChapter, 8);
+      expect(rig.controller.state.following, isTrue);
+    })
+    ..define('the user switches to Cover and then back to Text', (ctx, args) {
+      final rig = FollowRig.of(ctx);
+      rig.markNow();
+      rig.controller.textClosed();
+      rig.controller.textOpened();
+    })
+    ..define('the reader shows the estimated paragraph and following is on', (
+      ctx,
+      args,
+    ) {
+      final rig = FollowRig.of(ctx);
+      final state = rig.controller.state;
+      expect(state.following, isTrue);
+      expect(state.indicator.on, isTrue);
+      expect(rig.fresh, hasLength(1));
+      final jump = rig.fresh.single;
+      expect(jump.toEstimate, isTrue);
+      expect(jump.reason, FollowJumpReason.tabReturn);
+      expect(jump.textChapter, state.targetTextChapter);
+    })
+    ..define('the reader is following in chapter {int}', (ctx, args) {
+      final rig = FollowRig.of(ctx)..openAt(args[0]! as int);
+      expect(rig.controller.state.following, isTrue);
+      expect(rig.controller.state.readerChapter, args[0]);
+    })
+    ..define('playback enters an unmatched audio chapter', (ctx, args) {
+      final rig = FollowRig.of(ctx)..markNow();
+      rig.controller.audioChapterChanged(unmatchedAudio);
+    })
+    ..define('the reader keeps showing chapter {int} and shows the note', (
+      ctx,
+      args,
+    ) {
+      final rig = FollowRig.of(ctx);
+      final state = rig.controller.state;
+      expect(rig.fresh, isEmpty);
+      expect(state.following, isTrue);
+      expect(state.readerChapter, args[0]);
+      expect(state.note, kFollowNoMatchNote);
+    });
 }
 
 final class _RigAudio implements AudioChapterLibrary {

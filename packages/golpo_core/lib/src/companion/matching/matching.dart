@@ -9,5 +9,6 @@ export 'matter.dart';
 export 'normalise.dart';
 export 'rematch.dart';
 export 'score.dart';
+export 'text_follow_controller.dart';
 export 'title_fold.dart' show TitleSep, TitleToken, tokeniseTitle;
 export 'title_lexicon.dart';

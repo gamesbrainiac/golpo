@@ -15,6 +15,7 @@ import 'package:test/test.dart';
 
 import '../support/companion_link_world.dart';
 import '../support/epub_convert_support.dart';
+import '../support/follow_rig.dart';
 import '../support/mobi_fixtures.dart' show buildMobi;
 import '../support/model_walk.dart';
 import '../support/text_reader_fixtures.dart';
@@ -483,6 +484,13 @@ void registerTextReaderSteps(StepRegistry registry) {
       (ctx, args) => _pending('a 5 MB EPUB with 120 chapters already linked'),
     )
     ..define('the Text tab opens', (ctx, args) async {
+      // The follow scenarios (TXT-310) open the Text tab on the follow rig.
+      final follow = FollowRig.maybeOf(ctx);
+      if (follow != null) {
+        follow.markNow();
+        follow.controller.textOpened();
+        return;
+      }
       final r = ctx.state[_rebuildKey] as _Rebuild?;
       if (r == null) _pending('the Text tab opens');
       r.opened = await r.opener.open(
