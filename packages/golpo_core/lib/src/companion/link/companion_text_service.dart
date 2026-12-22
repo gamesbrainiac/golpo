@@ -357,6 +357,18 @@ class CompanionTextService {
     return row == null ? null : _toLink(row);
   }
 
+  /// Every text that is linked to an audiobook, by the book's id (one query;
+  /// the "Choose an audiobook" sheet reads it for the whole library).
+  Future<Map<String, CompanionTextLink>> linkedTexts() async {
+    final rows = await (_db.select(
+      _db.companionTexts,
+    )..where((t) => t.bookId.isNotNull())).get();
+    return {
+      for (final row in rows)
+        if (row.bookId != null) row.bookId!: _toLink(row),
+    };
+  }
+
   /// A stored text by id (linked or not), or null.
   Future<CompanionTextLink?> textById(String textId) async {
     final row = await (_db.select(

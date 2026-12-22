@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/plugin_book_route.dart';
+import 'package:golpo/features/companion_text/choose/choose_audiobook_sheet.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
@@ -325,13 +326,12 @@ final pluginResultOpenerProvider = Provider<PluginResultOpener>(
   (ref) => openPluginResultOnRouter(ref.watch(rootNavigatorKeyProvider)),
 );
 
-/// What choosing a TEXT result does. The Link a text flow (the audiobook
-/// chooser of add-companion-texts) is not built yet, so this does nothing
-/// today; that change replaces the provider. A text result never opens the
-/// audiobook detail screen.
+/// What choosing a TEXT result does: opens the "Choose an audiobook" sheet
+/// (add-companion-texts task 1.20). A text result never opens the audiobook
+/// detail screen.
 typedef TextResultOpener = void Function(SearchResultVm result);
 
-/// The navigation hook for text results: nothing yet.
+/// The navigation hook for text results: the Choose an audiobook sheet.
 final textResultOpenerProvider = Provider<TextResultOpener>(
-  (ref) => (result) {},
+  (ref) => openChooseAudiobookOn(ref.watch(rootNavigatorKeyProvider)),
 );

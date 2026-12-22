@@ -30,7 +30,7 @@ void main() {
       await theUserTapsTheTextResult(tester, 'Dracula');
       await aSheetListsTheLibraryAudiobooksWithFirst(tester, 'Dracula');
       await eachRowHasTheAction(tester, 'Link to this book');
-    }, tags: ['wip']);
+    });
     testWidgets('''Empty library''', (tester) async {
       await theSearchTabShowsTheTextResultFromAndTheLibraryHasNoAudiobooks(
         tester,
@@ -40,7 +40,7 @@ void main() {
       await theUserTapsTheTextResult(tester, 'Dracula');
       await theSheetExplainsThatATextNeedsAnAudiobookToLinkTo(tester);
       await theSheetOffersNoDownload(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Book already has a text''', (tester) async {
       await theSearchTabShowsTheTextResultFromAndTheLibraryHoldsLinkedToAText(
         tester,
@@ -51,6 +51,6 @@ void main() {
       await theUserTapsTheTextResultAndLinksItTo(tester, 'Dracula', 'Dracula');
       await theReplaceConfirmationIsShown(tester);
       await nothingIsDownloadedBeforeTheUserConfirms(tester);
-    }, tags: ['wip']);
+    });
   });
 }

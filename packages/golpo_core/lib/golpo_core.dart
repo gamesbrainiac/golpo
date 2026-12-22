@@ -75,6 +75,7 @@ export 'library/storage/book_size_format.dart';
 export 'library/storage/library_storage_usage.dart';
 export 'library/storage_root.dart';
 export 'library/tag_metadata_reader.dart';
+export 'library/text_book_ranking.dart';
 export 'library/watch/document_tree_watched_folder.dart';
 export 'library/watch/folder_watcher.dart';
 export 'library/watch/watched_folder.dart';
