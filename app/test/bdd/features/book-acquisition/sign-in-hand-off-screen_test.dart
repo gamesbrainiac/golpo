@@ -23,6 +23,6 @@ void main() {
       await aScreenReaderFocusesTheSigninAction(tester);
       await itReads(tester, 'Sign in to Mock Store');
       await theSigninActionHasATargetOfAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

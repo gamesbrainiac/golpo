@@ -33,7 +33,7 @@ void main() {
       await itReadsTitleAuthorsNarratorLengthSizeBalanceActionsAndDescriptionInThatOrder(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''State change announced''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theBookDetailScreenOfFromIsOpenWithABalanceOfCredits(
@@ -45,7 +45,7 @@ void main() {
       await aDownloadOfIsEnqueuedFromTheScreen(tester, 'Dracula');
       await aPoliteAnnouncementReads(tester, 'Added to downloads');
       await focusDoesNotMove(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Sticky action reachable''', (tester) async {
       await theSystemTextScaleIs(tester, 200);
       await theBookDetailScreenOfFromIsOpenWithADescriptionOfCharacters(
@@ -58,6 +58,6 @@ void main() {
         tester,
         'Use 1 credit',
       );
-    }, tags: ['wip']);
+    });
   });
 }

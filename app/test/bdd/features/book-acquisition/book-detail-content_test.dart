@@ -73,6 +73,6 @@ void main() {
       );
       await allContentReflowsWithoutClipping(tester);
       await everyActionIsReachableByScrolling(tester);
-    }, tags: ['wip']);
+    });
   });
 }
