@@ -36,6 +36,14 @@ void main() {
     elapse: (d) async => clock.advance(d),
   );
 
+  updatableAudioBackendContract(
+    'FakeAudioBackend',
+    () => make(durations: {'/moved/a.mp3': _s(10), '/moved/b.mp3': _s(20)}),
+    sources: const [_a, _b],
+    moved: const [BackendSource('/moved/a.mp3'), BackendSource('/moved/b.mp3')],
+    elapse: (d) async => clock.advance(d),
+  );
+
   group('FakeAudioBackend simulation', () {
     late List<BackendStatus> statuses;
     late List<int> indexes;

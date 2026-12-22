@@ -10,6 +10,10 @@ import 'book_timeline.dart';
 /// idle -> loading -> ready | error
 /// ready | paused -> playing (play)          playing | buffering -> paused (pause)
 /// playing <-> buffering (backend waits for data, play intent kept)
+/// playing -> waiting (end of the downloaded files, or a move into audio
+///   that is not downloaded yet; play intent kept)
+/// waiting -> playing (the file completes)   waiting -> paused (pause)
+/// ready | paused -> waiting (play while the position is not downloaded)
 /// playing -> completed (end of the last file)
 /// completed -> paused (seek)                any -> loading (load of a book)
 /// any loaded state -> error (backend failure); error -> paused (seek retries)
@@ -32,6 +36,13 @@ enum PlaybackStatus {
 
   /// Play was requested but the backend waits for data.
   buffering,
+
+  /// Play was requested but the audio at the position is not downloaded
+  /// yet (a book still downloading; see [PlaybackState.availability]). The
+  /// position is held and playback resumes by itself when the file is
+  /// complete; a pause cancels the wait. Distinct from [buffering] (the
+  /// player waits for data of a file it has) and from [paused].
+  waiting,
 
   /// The end of the book was reached.
   completed,
@@ -73,6 +84,62 @@ enum PlaybackErrorAction {
   /// Continue with the next file, past the broken one:
   /// `PlaybackEngine.skipFile`.
   skipFile,
+}
+
+/// What the listener can do while [PlaybackState.stalled].
+enum WaitingAction {
+  /// Keep waiting for the file: `PlaybackEngine.keepWaiting`.
+  keepWaiting,
+
+  /// Stop waiting, keeping the position: `PlaybackEngine.pause`.
+  stop,
+}
+
+/// Which files of the loaded book are complete and playable, as the
+/// `BookSource` last reported them.
+///
+/// The engine plays only the [playableFiles] leading files: a file that
+/// completed out of order waits for the ones before it (downloads complete
+/// in play order, so this is rare).
+final class FileAvailability {
+  /// Creates the availability of a book with [fileCount] files of which
+  /// [files] are complete; indexes outside the book are dropped.
+  FileAvailability(this.fileCount, Iterable<int> files)
+    : files = Set.unmodifiable({
+        for (final i in files)
+          if (i >= 0 && i < fileCount) i,
+      });
+
+  /// How many files the book has.
+  final int fileCount;
+
+  /// Indexes of the complete files.
+  final Set<int> files;
+
+  /// How many leading files are complete: the files the engine can play.
+  int get playableFiles {
+    var n = 0;
+    while (n < fileCount && files.contains(n)) {
+      n++;
+    }
+    return n;
+  }
+
+  /// Whether every file is complete.
+  bool get isComplete => files.length == fileCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FileAvailability &&
+      other.fileCount == fileCount &&
+      other.files.length == files.length &&
+      other.files.containsAll(files);
+
+  @override
+  int get hashCode => Object.hash(fileCount, Object.hashAllUnordered(files));
+
+  @override
+  String toString() => 'FileAvailability($playableFiles/$fileCount, $files)';
 }
 
 /// A typed, immutable playback failure: everything the player needs to show
@@ -201,6 +268,8 @@ final class PlaybackState {
     this.fileIndex = 0,
     this.speed = 1.0,
     this.error,
+    this.availability,
+    this.stalled = false,
   });
 
   /// The state before anything is loaded.
@@ -230,6 +299,47 @@ final class PlaybackState {
 
   /// Set only in [PlaybackStatus.error].
   final PlaybackError? error;
+
+  /// Which files are complete; null while idle, loading or when opening
+  /// failed. Complete for a local book.
+  final FileAvailability? availability;
+
+  /// Whether a wait ([PlaybackStatus.waiting]) has seen no download
+  /// progress for `PlaybackLimits.waitingStallTimeout`; see
+  /// [waitingActions]. Always false outside `waiting`.
+  final bool stalled;
+
+  /// Whether the book is still downloading (some file is not complete).
+  bool get downloading => !(availability?.isComplete ?? true);
+
+  /// Whether play can start: a book is open and its first file is complete
+  /// (a downloading book with no complete file cannot play yet).
+  bool get canPlay =>
+      book != null &&
+      status != PlaybackStatus.loading &&
+      status != PlaybackStatus.error &&
+      (availability?.playableFiles ?? 1) > 0;
+
+  /// Whether [total] (and the remaining times and fallback chapters derived
+  /// from it) misses files whose length is not known yet: a file that is
+  /// not downloaded and has no stored duration counts as zero.
+  bool get totalIsPartial {
+    final a = availability;
+    final t = timeline;
+    if (a == null || t == null || a.isComplete) return false;
+    for (var i = 0; i < t.fileCount; i++) {
+      if (!a.files.contains(i) && t.fileDuration(i) == Duration.zero) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// The actions to offer while [stalled], in display order; empty
+  /// otherwise.
+  List<WaitingAction> get waitingActions => stalled
+      ? const [WaitingAction.keepWaiting, WaitingAction.stop]
+      : const [];
 
   /// Length of the book; zero until the timeline is known.
   Duration get total => timeline?.total ?? Duration.zero;
@@ -279,28 +389,36 @@ final class PlaybackState {
   Duration get audioRemainingInBook =>
       timeline?.remainingInBook(position) ?? Duration.zero;
 
-  /// Whether sound is wanted (playing or buffering).
+  /// Whether sound is wanted (playing, buffering or waiting for a
+  /// download), so the player offers pause.
   bool get isPlaying =>
-      status == PlaybackStatus.playing || status == PlaybackStatus.buffering;
+      status == PlaybackStatus.playing ||
+      status == PlaybackStatus.buffering ||
+      status == PlaybackStatus.waiting;
 
   /// A copy with the given fields replaced. [error] is always replaced (pass
-  /// it again to keep it).
+  /// it again to keep it); [stalled] is kept unless given.
   PlaybackState copyWith({
     PlaybackStatus? status,
     Duration? position,
     int? fileIndex,
     double? speed,
+    PlayableBook? book,
     BookTimeline? timeline,
     PlaybackError? error,
+    FileAvailability? availability,
+    bool? stalled,
   }) => PlaybackState(
     status: status ?? this.status,
     bookId: bookId,
-    book: book,
+    book: book ?? this.book,
     timeline: timeline ?? this.timeline,
     position: position ?? this.position,
     fileIndex: fileIndex ?? this.fileIndex,
     speed: speed ?? this.speed,
     error: error,
+    availability: availability ?? this.availability,
+    stalled: stalled ?? this.stalled,
   );
 
   @override
@@ -313,7 +431,9 @@ final class PlaybackState {
       other.position == position &&
       other.fileIndex == fileIndex &&
       other.speed == speed &&
-      other.error == error;
+      other.error == error &&
+      other.availability == availability &&
+      other.stalled == stalled;
 
   @override
   int get hashCode => Object.hash(
@@ -325,10 +445,13 @@ final class PlaybackState {
     fileIndex,
     speed,
     error,
+    availability,
+    stalled,
   );
 
   @override
   String toString() =>
       'PlaybackState(${status.name}, $bookId, $position / $total, '
-      'file $fileIndex, ${speed}x${error == null ? '' : ', $error'})';
+      'file $fileIndex, ${speed}x${error == null ? '' : ', $error'}'
+      '${downloading ? ', $availability' : ''}${stalled ? ', stalled' : ''})';
 }

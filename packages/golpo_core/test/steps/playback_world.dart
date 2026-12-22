@@ -106,6 +106,7 @@ final class PlaybackWorld {
     Map<int, Duration> decoded = const {},
     List<PlayableChapter> chapters = const [],
     List<String> ids = const [bookId],
+    Set<int>? available,
   }) {
     final durations = <String, Duration>{};
     for (final id in ids) {
@@ -125,6 +126,7 @@ final class PlaybackWorld {
           files: files,
           chapters: chapters,
         ),
+        available: available,
       );
       for (final f in files) {
         durations[f.location] = decoded[f.index] ?? f.duration;

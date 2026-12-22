@@ -42,7 +42,7 @@ final class BackendCall {
 /// as soon as `FakeClock.advance` returns. Test controls:
 /// [simulateBuffering], [reportDuration], [injectError], [missingLocations],
 /// and [gate] with [callsInFlight] and [maxCallsInFlight] for ordering races.
-final class FakeAudioBackend implements AudioBackend {
+final class FakeAudioBackend implements UpdatableAudioBackend {
   /// Creates a backend on [clock].
   ///
   /// [durations] gives the decoded length per source location; any other file
@@ -367,6 +367,35 @@ final class FakeAudioBackend implements AudioBackend {
       if (_index != wasIndex) _indexes.add(_index);
       _positions.add(_pos);
       _refreshTimers();
+    });
+  }
+
+  @override
+  Future<void> updateSources(List<BackendSource> sources) async {
+    _checkLoaded();
+    final call = BackendCall('updateSources', [List.of(sources)]);
+    calls.add(call);
+    if (sources.length < _sources.length) {
+      throw ArgumentError.value(sources, 'sources', 'shorter than the list');
+    }
+    await _apply(call, () {
+      // A gated update may find the list replaced or unloaded meanwhile.
+      if (_sources.isEmpty || sources.length < _sources.length) return;
+      _advance();
+      final old = _fileDurations;
+      _sources = List.of(sources);
+      _fileDurations = [
+        for (var i = 0; i < sources.length; i++)
+          i == _index
+              ? old[i]
+              : _durationByLocation[sources[i].location] ?? defaultDuration,
+      ];
+      for (var i = 0; i < sources.length; i++) {
+        if (i >= old.length || old[i] != _fileDurations[i]) {
+          _durations.add(FileDuration(i, _fileDurations[i]));
+        }
+      }
+      _scheduleEnd();
     });
   }
 

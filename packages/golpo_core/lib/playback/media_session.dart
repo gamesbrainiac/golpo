@@ -587,6 +587,8 @@ List<int> compactIndicesFor(
       PlaybackStatus.playing => (MediaSessionProcessing.ready, true),
       PlaybackStatus.paused => (MediaSessionProcessing.ready, false),
       PlaybackStatus.buffering => (MediaSessionProcessing.buffering, true),
+      // Waiting for a download looks like buffering: play is still wanted.
+      PlaybackStatus.waiting => (MediaSessionProcessing.buffering, true),
       PlaybackStatus.completed => (MediaSessionProcessing.completed, false),
       PlaybackStatus.error => (MediaSessionProcessing.error, false),
     };
@@ -707,6 +709,7 @@ MediaSessionResumeItem? mediaSessionResumeItem(
     case PlaybackStatus.ready:
     case PlaybackStatus.playing:
     case PlaybackStatus.buffering:
+    case PlaybackStatus.waiting:
     case PlaybackStatus.paused:
       break;
     case PlaybackStatus.idle:

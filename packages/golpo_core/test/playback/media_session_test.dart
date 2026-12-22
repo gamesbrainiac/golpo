@@ -159,6 +159,7 @@ void main() {
           PlaybackStatus.playing: (MediaSessionProcessing.ready, true),
           PlaybackStatus.paused: (MediaSessionProcessing.ready, false),
           PlaybackStatus.buffering: (MediaSessionProcessing.buffering, true),
+          PlaybackStatus.waiting: (MediaSessionProcessing.buffering, true),
           PlaybackStatus.completed: (MediaSessionProcessing.completed, false),
           PlaybackStatus.error: (MediaSessionProcessing.error, false),
         },

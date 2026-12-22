@@ -188,3 +188,93 @@ void audioBackendContract(
     );
   });
 }
+
+/// Registers the contract tests of [UpdatableAudioBackend] under a group
+/// named [name]; arguments as for [audioBackendContract].
+///
+/// [sources] are at least two playable files, each at least 10 seconds long;
+/// [moved] are the same files at other locations (same order and length).
+void updatableAudioBackendContract(
+  String name,
+  UpdatableAudioBackend Function() create, {
+  required List<BackendSource> sources,
+  required List<BackendSource> moved,
+  required Future<void> Function(Duration) elapse,
+}) {
+  group('UpdatableAudioBackend contract: $name', () {
+    late UpdatableAudioBackend backend;
+    late List<BackendStatus> statuses;
+    late List<FileDuration> durations;
+
+    setUp(() {
+      backend = create();
+      statuses = [];
+      durations = [];
+      backend.statuses.listen(statuses.add);
+      backend.durations.listen(durations.add);
+    });
+    tearDown(() => backend.dispose());
+
+    Duration lengthOf(int index) =>
+        durations.lastWhere((d) => d.index == index).duration;
+
+    test('updateSources before load throws StateError', () async {
+      await expectLater(backend.updateSources(sources), throwsStateError);
+    });
+
+    test('a shorter list is refused', () async {
+      await backend.load(sources);
+      await expectLater(
+        backend.updateSources(sources.sublist(0, 1)),
+        throwsArgumentError,
+      );
+    });
+
+    test('appended files play on from the last one without a gap', () async {
+      await backend.load(sources.sublist(0, 1));
+      await backend.seek(0, lengthOf(0) - const Duration(seconds: 1));
+      await backend.play();
+      statuses.clear();
+      await backend.updateSources(sources);
+      expect(statuses, isEmpty);
+      expect(durations.map((d) => d.index), contains(1));
+      await elapse(const Duration(seconds: 3));
+      expect(backend.currentIndex, 1);
+      expect(backend.status.isSounding, isTrue);
+      expect(
+        statuses.map((s) => s.phase),
+        isNot(contains(BackendPhase.completed)),
+      );
+    });
+
+    test('in completed it stays completed until a seek', () async {
+      await backend.load(sources.sublist(0, 1));
+      await backend.seek(0, lengthOf(0) - const Duration(seconds: 1));
+      await backend.play();
+      await elapse(const Duration(seconds: 2));
+      expect(backend.status.phase, BackendPhase.completed);
+      await backend.updateSources(sources);
+      expect(backend.status.phase, BackendPhase.completed);
+      await backend.seek(1, Duration.zero);
+      await backend.play();
+      expect(backend.status.isSounding, isTrue);
+      expect(backend.currentIndex, 1);
+    });
+
+    test('moved locations keep the current file playing', () async {
+      await backend.load(sources);
+      await backend.play();
+      await elapse(const Duration(seconds: 2));
+      final before = backend.position;
+      statuses.clear();
+      await backend.updateSources(moved);
+      expect(statuses, isEmpty);
+      expect(backend.currentIndex, 0);
+      expect(backend.position, greaterThanOrEqualTo(before));
+      await elapse(const Duration(seconds: 1));
+      expect(backend.status.isSounding, isTrue);
+      await backend.seek(1, Duration.zero);
+      expect(backend.status.phase, isNot(BackendPhase.failed));
+    });
+  });
+}
