@@ -11,7 +11,14 @@ import '../../support/shell_harness.dart';
 /// is showing.
 Future<void> _openDialog(WidgetTester tester) async {
   await pumpGolpoApp(tester, location: AppRoutes.settings);
+  // The list builds its sections lazily and this one is below the fold.
+  await tester.scrollUntilVisible(
+    find.byKey(searchHistoryClearKey),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tester.ensureVisible(find.byKey(searchHistoryClearKey));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(searchHistoryClearKey));
   await tester.pumpAndSettle();
   expect(find.text(searchHistoryConfirmTitle), findsOneWidget);

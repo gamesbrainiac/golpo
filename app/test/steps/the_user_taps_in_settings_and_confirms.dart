@@ -13,7 +13,14 @@ Future<void> theUserTapsInSettingsAndConfirms(
 ) async {
   expect(param1, searchHistoryClearAction);
   await pumpGolpoApp(tester, location: AppRoutes.settings);
+  // The list builds its sections lazily and this one is below the fold.
+  await tester.scrollUntilVisible(
+    find.byKey(searchHistoryClearKey),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tester.ensureVisible(find.byKey(searchHistoryClearKey));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(searchHistoryClearKey));
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(TextButton, searchHistoryConfirm));
