@@ -123,6 +123,7 @@ export 'playback/store/progress_playback_store.dart';
 export 'src/companion/ingest/ingest.dart';
 export 'src/companion/link/link.dart';
 export 'src/companion/model/model.dart';
+export 'src/companion/txt/txt.dart';
 export 'src/downloads/downloads.dart';
 export 'src/plugins/plugins.dart';
 export 'src/search/search.dart';

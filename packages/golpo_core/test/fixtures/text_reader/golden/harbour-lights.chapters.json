@@ -1,0 +1,19 @@
+{
+  "title": "Harbour Lights (a Golpo test text)",
+  "chapters": [
+    {
+      "id": "c1",
+      "title": "CHAPTER I.",
+      "blocks": 2,
+      "words": 24,
+      "first": "The boats came in at dusk, one behind th"
+    },
+    {
+      "id": "c2",
+      "title": "CHAPTER II.",
+      "blocks": 2,
+      "words": 23,
+      "first": "The letter arrived by the morning boat. "
+    }
+  ]
+}

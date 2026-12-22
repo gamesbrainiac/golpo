@@ -3,6 +3,10 @@
 /// implements it. The fixtures are in `../support/text_reader_fixtures.dart`.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
+import '../support/text_reader_fixtures.dart';
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -272,36 +276,50 @@ void registerTextReaderSteps(StepRegistry registry) {
       'it is the beginning when there is no estimate',
       (ctx, args) => _pending('it is the beginning when there is no estimate'),
     )
-    ..define(
-      'a TXT containing {string} through {string}',
-      (ctx, args) => _pending('a TXT containing {string} through {string}'),
-    )
-    ..define(
-      'the TXT is converted',
-      (ctx, args) => _pending('the TXT is converted'),
-    )
-    ..define(
-      '27 text chapters are detected with those titles',
-      (ctx, args) =>
-          _pending('27 text chapters are detected with those titles'),
-    )
-    ..define(
-      'a TXT with lines wrapped at 72 columns',
-      (ctx, args) => _pending('a TXT with lines wrapped at 72 columns'),
-    )
-    ..define(
-      'each paragraph is one block without line breaks at column 72',
-      (ctx, args) => _pending(
-        'each paragraph is one block without line breaks at column 72',
-      ),
-    )
-    ..define(
-      'a TXT with no recognisable headings titled {string}',
-      (ctx, args) =>
-          _pending('a TXT with no recognisable headings titled {string}'),
-    )
-    ..define(
-      'the whole text is one chapter titled {string}',
-      (ctx, args) => _pending('the whole text is one chapter titled {string}'),
-    );
+    ..define('a TXT containing {string} through {string}', (ctx, args) {
+      ctx.state['txtText'] = chapterHeadingsTxt();
+      ctx.state['txtTitles'] = [args[0]! as String, args[1]! as String];
+    })
+    ..define('the TXT is converted', (ctx, args) {
+      ctx.state['txtDoc'] = convertTxt(
+        ctx.state['txtText']! as String,
+        title: ctx.state['txtTitle'] as String?,
+      );
+    })
+    ..define('27 text chapters are detected with those titles', (ctx, args) {
+      final doc = ctx.state['txtDoc']! as TextDocument;
+      final titles = ctx.state['txtTitles']! as List<String>;
+      expect(doc.chapters, hasLength(27));
+      expect(doc.chapters.first.title, titles.first);
+      expect(doc.chapters.last.title, titles.last);
+    })
+    ..define('a TXT with lines wrapped at 72 columns', (ctx, args) {
+      ctx.state['txtText'] = hardWrappedTxt();
+    })
+    ..define('each paragraph is one block without line breaks at column 72', (
+      ctx,
+      args,
+    ) {
+      final doc = ctx.state['txtDoc']! as TextDocument;
+      final blocks = doc.chapters.expand((c) => c.blocks).toList();
+      expect(blocks, hasLength(2));
+      for (final b in blocks) {
+        expect(b, isA<ParagraphBlock>());
+        expect(b.plainText, isNot(contains('\n')));
+        expect(b.plainText.length, greaterThan(72));
+      }
+    })
+    ..define('a TXT with no recognisable headings titled {string}', (
+      ctx,
+      args,
+    ) {
+      ctx.state['txtText'] = noHeadingsTxt();
+      ctx.state['txtTitle'] = args[0]! as String;
+    })
+    ..define('the whole text is one chapter titled {string}', (ctx, args) {
+      final doc = ctx.state['txtDoc']! as TextDocument;
+      expect(doc.chapters, hasLength(1));
+      expect(doc.chapters.single.title, args[0]! as String);
+      expect(doc.chapters.single.blocks, hasLength(3));
+    });
 }

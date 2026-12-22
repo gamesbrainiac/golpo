@@ -1,0 +1,40 @@
+{
+  "title": "Harbour Times",
+  "chapters": [
+    {
+      "id": "c1",
+      "title": "CHAPTER I. The Boats",
+      "blocks": 6,
+      "words": 121,
+      "first": "Chapter one of this affair was the longe"
+    },
+    {
+      "id": "c2",
+      "title": "CHAPTER II. The Letter",
+      "blocks": 5,
+      "words": 120,
+      "first": "Chapter one of this affair was the longe"
+    },
+    {
+      "id": "c3",
+      "title": "CHAPTER III. The Storm",
+      "blocks": 6,
+      "words": 121,
+      "first": "Chapter one of this affair was the longe"
+    },
+    {
+      "id": "c4",
+      "title": "CHAPTER IV. The Return",
+      "blocks": 5,
+      "words": 120,
+      "first": "Chapter one of this affair was the longe"
+    },
+    {
+      "id": "c5",
+      "title": "EPILOGUE",
+      "blocks": 2,
+      "words": 67,
+      "first": "The keeper walked along the quay in the "
+    }
+  ]
+}
