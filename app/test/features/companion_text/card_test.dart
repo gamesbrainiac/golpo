@@ -18,7 +18,6 @@ import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../support/library_harness.dart';
 import '../../theme/font_loader.dart';
 import '../book_detail/library_book_harness.dart';
 import 'fake_card_port.dart';

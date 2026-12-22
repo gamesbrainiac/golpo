@@ -1,6 +1,7 @@
 // Shared state of the Companion text card scenarios (task TXT-114): which
 // library book is on screen and the fake port that holds the card's state.
 import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart' show Key, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
