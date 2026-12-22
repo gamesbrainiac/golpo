@@ -48,6 +48,6 @@ void main() {
       await theDownloadsTabFooterIsShown(tester);
       await aScreenReaderReadsTheFooter(tester);
       await itReadsOneSentenceWithUnitsSpelledOut(tester);
-    }, tags: ['wip']);
+    });
   });
 }

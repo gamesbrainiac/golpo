@@ -18,7 +18,6 @@ Feature: Storage summary and deleting downloads
     When the user taps "Manage downloaded books"
     Then the library storage view opens
 
-  @wip
   Scenario: Summary is readable
     Given a screen reader is on
     And the Downloads tab footer is shown

@@ -20,6 +20,6 @@ void main() {
         tester,
         'Needs 1.2 gigabytes more',
       );
-    }, tags: ['wip']);
+    });
   });
 }

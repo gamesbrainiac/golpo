@@ -3,7 +3,6 @@
 Feature: Storage checks screen
   The storage shortfall is read in plain words.
 
-  @wip
   Scenario: Storage message is accessible
     Given a screen reader is on
     And the Downloads tab shows an entry that needs 1.2 GB more

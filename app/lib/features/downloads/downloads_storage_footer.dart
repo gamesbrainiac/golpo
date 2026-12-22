@@ -29,9 +29,15 @@ class DownloadsStorageFooter extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            DownloadsText.storageSummary(summary),
-            style: Theme.of(context).textTheme.bodySmall,
+          // One sentence with the units spelled out for speech.
+          Semantics(
+            container: true,
+            label: DownloadsText.spoken(DownloadsText.storageSummary(summary)),
+            excludeSemantics: true,
+            child: Text(
+              DownloadsText.storageSummary(summary),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
           TextButton(
             key: downloadsManageLinkKey,

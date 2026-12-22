@@ -22,6 +22,6 @@ void main() {
         'Pause Dracula',
       );
       await eachControlHasATargetOfAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

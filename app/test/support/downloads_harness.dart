@@ -4,6 +4,7 @@
 // helper that pumps the real app on the Downloads tab.
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -180,6 +181,9 @@ class DownloadsScenario {
 
   /// The title the scenario is about.
   String? titleOnScreen;
+
+  /// The semantics nodes of the controls a screen reader focused.
+  List<SemanticsNode> controlNodes = const [];
 
   /// What the player opens books from, when the scenario plays one (the
   /// app's own source otherwise).

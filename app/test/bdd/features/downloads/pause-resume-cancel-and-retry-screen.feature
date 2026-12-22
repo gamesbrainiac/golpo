@@ -3,7 +3,6 @@
 Feature: Pause, resume, cancel and retry screen
   The controls of an entry are labelled and large enough.
 
-  @wip
   Scenario: Controls are accessible
     Given a screen reader is on
     And the Downloads tab shows "Dracula" downloading

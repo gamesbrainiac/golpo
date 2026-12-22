@@ -453,11 +453,12 @@ void main() {
         s.item('C', state: finished),
       ]);
       await twice(tester);
+      // Several titles that change in one update are read as one
+      // announcement, in list order.
       expect(searchA11y.said.map((e) => e.$1), [
-        'A, waiting for Wi-Fi',
-        'B needs attention. The file did not match what the source promised, '
-            'so it was not kept.',
-        'C, added to library',
+        'A, waiting for Wi-Fi. B needs attention. The file did not match '
+            'what the source promised, so it was not kept. '
+            'C, added to library',
       ]);
       expect(searchA11y.said.every((e) => e.$2), isTrue, reason: 'polite');
     });

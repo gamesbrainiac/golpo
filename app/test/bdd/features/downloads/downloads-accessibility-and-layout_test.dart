@@ -35,24 +35,24 @@ void main() {
         tester,
         'Dracula, downloading, 42 percent, 12 minutes left',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Progress is not noisy''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theDownloadsTabShowsAtPercent(tester, 'Dracula', 24);
       await progressPassesFromPercentToPercent(tester, 24, 26);
       await exactlyOneAnnouncementIsMade(tester, 'Dracula, 25 percent');
-    }, tags: ['wip']);
+    });
     testWidgets('''Large text''', (tester) async {
       await theTextScaleIsPercent(tester, 200);
       await theDownloadsTabShowsDownloading(tester, 'Dracula');
       await theDownloadsTabIsDisplayed(tester);
       await rowsWrapWithoutClipping(tester);
       await thePauseControlStaysReachable(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Progress not colour only''', (tester) async {
       await theDownloadsTabShowsNeedingAttention(tester, 'Dracula');
       await theDownloadsTabIsDisplayed(tester);
       await theEntryIsMarkedWithAnIconAndTextNotColourAlone(tester);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/downloads/download_control.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
@@ -17,9 +19,20 @@ import 'package:material_ui/material_ui.dart';
 /// (every one named with the title). The info block is one semantics node
 /// ("Dracula, waiting for confirmation", value the sentence).
 class PendingDownloadTile extends ConsumerWidget {
-  const PendingDownloadTile({required this.item, super.key});
+  const PendingDownloadTile({
+    required this.item,
+    this.focusNode,
+    this.onRowGone,
+    super.key,
+  });
 
   final DownloadItem item;
+
+  /// Where focus can be put on this row.
+  final FocusNode? focusNode;
+
+  /// Called with the row's id after Dismiss took it away.
+  final ValueChanged<String>? onRowGone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -54,6 +67,7 @@ class PendingDownloadTile extends ConsumerWidget {
       final say = announcerFor(context);
       await actions.dismiss(pending.attemptId);
       say(DownloadsText.dismissed(title));
+      onRowGone?.call(id);
     }
 
     final controls = [
@@ -82,37 +96,55 @@ class PendingDownloadTile extends ConsumerWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  container: true,
-                  label:
-                      '$title, ${DownloadsText.pendingHeading.toLowerCase()}',
-                  value: sentence,
-                  excludeSemantics: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge,
+            // One group per row, so the reading order inside it (title,
+            // state, then the actions) does not depend on where the
+            // controls happen to sit next to the text.
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Focus(
+                    focusNode: focusNode,
+                    includeSemantics: false,
+                    child: Semantics(
+                      container: true,
+                      focusable: focusNode != null,
+                      label:
+                          '$title, ${DownloadsText.pendingHeading.toLowerCase()}',
+                      value: sentence,
+                      excludeSemantics: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                          Text(
+                            plugin,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(sentence, style: theme.textTheme.bodySmall),
+                        ],
                       ),
-                      Text(
-                        plugin,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(sentence, style: theme.textTheme.bodySmall),
-                    ],
+                    ),
                   ),
-                ),
-                if (controls.isNotEmpty) Wrap(spacing: 4, children: controls),
-              ],
+                  if (controls.isNotEmpty)
+                    Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      sortKey: const OrdinalSortKey(1),
+                      child: Wrap(spacing: 4, children: controls),
+                    ),
+                ],
+              ),
             ),
           ),
         ],

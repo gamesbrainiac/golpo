@@ -145,6 +145,29 @@ abstract final class DownloadsText {
   /// "120 KB so far" for a transfer whose size is not known.
   static String soFar(int bytes) => '${size(bytes)} so far';
 
+  static final _unit = RegExp(r'(\d(?:[\d.,]*\d)?) (B|KB|MB|GB)\b');
+
+  /// [text] with its sizes spelled out for speech: "12 GB free" reads "12
+  /// gigabytes free", "1 B" reads "1 byte" (a screen reader says "GB" as
+  /// letters). The visible text keeps the short units.
+  static String spoken(String text) => text.replaceAllMapped(_unit, (m) {
+    final n = m[1]!;
+    final word = switch (m[2]!) {
+      'GB' => 'gigabyte',
+      'MB' => 'megabyte',
+      'KB' => 'kilobyte',
+      _ => 'byte',
+    };
+    return '$n $word${n == '1' ? '' : 's'}';
+  });
+
+  /// [parts] as sentences read one after the other: each but the last ends
+  /// with a full stop (not doubled when it has one already).
+  static String sentences(List<String> parts) => [
+    for (final (i, p) in parts.indexed)
+      i == parts.length - 1 || p.endsWith('.') ? p : '$p.',
+  ].join(' ');
+
   /// "Pause Dracula".
   static String label(String action, String title) => '$action $title';
 

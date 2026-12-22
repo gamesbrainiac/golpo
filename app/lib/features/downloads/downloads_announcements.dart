@@ -7,9 +7,9 @@ import 'package:golpo_core/golpo_core.dart';
 /// "Downloads accessibility and layout"): a state change of a title once and
 /// politely (started, paused, waiting with its reason, finished, needs
 /// attention), and progress only when it passes a step of
-/// [DownloadsPolicy.announceStepPercent]. The first snapshot is taken in
-/// silently, so opening the tab never reads out the queue; nothing is
-/// repeated when the same snapshot arrives again.
+/// [DownloadsPolicy.announceStepPercent] (never for a text, which is quiet).
+/// The first snapshot is taken in silently, so opening the tab never reads
+/// out the queue; nothing is repeated when the same snapshot arrives again.
 final class DownloadAnnouncementPolicy {
   bool _seeded = false;
   final _said = <String, String>{};
@@ -44,6 +44,7 @@ final class DownloadAnnouncementPolicy {
         final line = _stateLine(item, title);
         if (line != null) lines.add(line);
       } else if (item.entry.state == DownloadEntryState.active &&
+          item.entry.kind.postsSurfaces &&
           stepBefore != null &&
           step > stepBefore) {
         lines.add('$title, $step percent');
@@ -53,6 +54,14 @@ final class DownloadAnnouncementPolicy {
     _step.removeWhere((id, _) => !seen.contains(id));
     _seeded = true;
     return lines;
+  }
+
+  /// [lines] as one announcement, so several titles that change in the same
+  /// update are read in one go, in list order, instead of as a burst that
+  /// cuts each other off. Null when there is nothing to say.
+  static String? coalesce(List<String> lines) {
+    if (lines.isEmpty) return null;
+    return DownloadsText.sentences(lines);
   }
 
   int _stepOf(DownloadItem item) {

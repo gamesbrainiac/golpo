@@ -61,17 +61,78 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   @override
   void dispose() {
     unawaited(_notices?.cancel());
-    for (final n in _headingFocus.values) {
+    for (final n in [..._headingFocus.values, ..._rowFocus.values]) {
       n.dispose();
     }
     super.dispose();
   }
 
-  /// After a row left Needs attention: focus its heading, or the first
-  /// heading still on screen.
-  void _focusAfterRowGone() {
+  /// One focus target per row, so focus can move to the row after the one an
+  /// action took away.
+  final _rowFocus = <String, FocusNode>{};
+
+  FocusNode _focusFor(String id) =>
+      _rowFocus.putIfAbsent(id, () => FocusNode(skipTraversal: true));
+
+  /// The rows as last drawn: id, and the heading of its section, in order.
+  var _order = <(String id, String heading)>[];
+
+  /// The row an action is taking away; focus moves once it is gone.
+  String? _leaving;
+
+  /// A row left the list (cancelled, removed, finished and cleared, fixed):
+  /// focus goes to the next row of its section, else its heading, else the
+  /// first heading on screen. Waits for the queue to drop the row.
+  void _focusAfterRowGone(String id) {
+    _leaving = id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final rows = ref.read(downloadRowsProvider).value;
+      if (mounted && rows != null) _moveFocusIfRowLeft(rows);
+    });
+  }
+
+  void _moveFocusIfRowLeft(List<DownloadListRow> rows) {
+    final gone = [
+      for (final id in _rowFocus.keys)
+        if (!rows.any((r) => r.item.id == id)) id,
+    ];
+    if (gone.isNotEmpty) {
+      // Dropped once their tiles are unmounted.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final id in gone) {
+          if (rows.any((r) => r.item.id == id)) continue;
+          _rowFocus.remove(id)?.dispose();
+        }
+      });
+    }
+    final id = _leaving;
+    if (id == null || rows.any((r) => r.item.id == id)) return;
+    _leaving = null;
+    final index = _order.indexWhere((e) => e.$1 == id);
+    final heading = index < 0 ? null : _order[index].$2;
+    final stillThere = {for (final r in rows) r.item.id};
+    String? next;
+    if (index >= 0) {
+      for (final e in _order.skip(index + 1)) {
+        if (e.$2 != heading) break;
+        if (stillThere.contains(e.$1)) {
+          next = e.$1;
+          break;
+        }
+      }
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final row = next == null ? null : _rowFocus[next];
+      if (row != null && row.context != null) {
+        row.requestFocus();
+        return;
+      }
+      final own = heading == null ? null : _headingFocus[heading];
+      if (own != null && own.context != null) {
+        own.requestFocus();
+        return;
+      }
       for (final h in DownloadsText.sectionHeadings) {
         final node = _headingFocus[h]!;
         if (node.context != null) {
@@ -88,11 +149,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     ref.listen(downloadRowsProvider, (previous, next) {
       final rows = next.value;
       if (rows == null) return;
-      for (final line in _announcements.update([
-        for (final r in rows) r.item,
-      ])) {
-        announceToScreenReader(context, line);
-      }
+      final said = DownloadAnnouncementPolicy.coalesce(
+        _announcements.update([for (final r in rows) r.item]),
+      );
+      if (said != null) announceToScreenReader(context, said);
+      _moveFocusIfRowLeft(rows);
     });
     _listenToNotices(ref.watch(downloadsNoticesProvider));
     final rows = ref.watch(downloadRowsProvider).value;
@@ -115,6 +176,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   rows: rows,
                   controller: controller,
                   headingFocus: _headingFocus,
+                  rowFocus: _focusFor,
+                  onOrder: (order) => _order = order,
                   onRowGone: _focusAfterRowGone,
                 ),
         ),
@@ -129,13 +192,17 @@ class _Sections extends StatelessWidget {
     required this.rows,
     required this.controller,
     required this.headingFocus,
+    required this.rowFocus,
+    required this.onOrder,
     required this.onRowGone,
   });
 
   final List<DownloadListRow> rows;
   final DownloadsController controller;
   final Map<String, FocusNode> headingFocus;
-  final VoidCallback onRowGone;
+  final FocusNode Function(String id) rowFocus;
+  final void Function(List<(String, String)> order) onOrder;
+  final ValueChanged<String> onRowGone;
 
   static List<DownloadListRow> _in(
     List<DownloadListRow> rows,
@@ -175,6 +242,10 @@ class _Sections extends StatelessWidget {
       ),
       (DownloadsText.finishedHeading, finished),
     ];
+    onOrder([
+      for (final (heading, members) in sections)
+        for (final r in members) (r.item.id, heading),
+    ]);
     return ListView(
       children: [
         for (final (heading, members) in sections)
@@ -199,12 +270,15 @@ class _Sections extends StatelessWidget {
                 PendingDownloadTile(
                   key: ValueKey('tile:${r.item.id}'),
                   item: r.item,
+                  focusNode: rowFocus(r.item.id),
+                  onRowGone: onRowGone,
                 )
               else
                 DownloadRowTile(
                   key: ValueKey('tile:${r.item.id}'),
                   row: r,
                   controller: controller,
+                  focusNode: rowFocus(r.item.id),
                   onRowGone: onRowGone,
                 ),
           ],

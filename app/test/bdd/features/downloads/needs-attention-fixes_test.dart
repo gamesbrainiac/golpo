@@ -47,6 +47,6 @@ void main() {
       await aScreenReaderFocusesTheFixAction(tester);
       await itReads(tester, 'Sign in to continue Dracula');
       await theFixActionHasATargetOfAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

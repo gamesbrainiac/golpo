@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/downloads/download_control.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
@@ -8,6 +10,7 @@ import 'package:golpo/features/downloads/downloads_providers.dart';
 import 'package:golpo/features/downloads/downloads_row_keys.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,6 +31,7 @@ class DownloadRowTile extends StatelessWidget {
   const DownloadRowTile({
     required this.row,
     required this.controller,
+    this.focusNode,
     this.onRowGone,
     super.key,
   });
@@ -35,9 +39,13 @@ class DownloadRowTile extends StatelessWidget {
   final DownloadListRow row;
   final DownloadsController controller;
 
-  /// Called after a fix that takes rows out of Needs attention, so the
-  /// screen can move focus somewhere sensible.
-  final VoidCallback? onRowGone;
+  /// Where focus can be put on this row (after the row above it went away).
+  final FocusNode? focusNode;
+
+  /// Called with this row's id after an action that takes it out of its
+  /// section (cancel, remove, clear, a fix), so the screen can move focus
+  /// somewhere sensible.
+  final ValueChanged<String>? onRowGone;
 
   @override
   Widget build(BuildContext context) {
@@ -62,40 +70,57 @@ class DownloadRowTile extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  container: true,
-                  label: info.label,
-                  value: info.value,
-                  excludeSemantics: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge,
+            // One group per row, so the reading order inside it (title,
+            // state, then the actions) does not depend on where the
+            // controls happen to sit next to the text.
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Focus(
+                    focusNode: focusNode,
+                    includeSemantics: false,
+                    child: Semantics(
+                      container: true,
+                      focusable: focusNode != null,
+                      label: info.label,
+                      value: info.value,
+                      excludeSemantics: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                          Text(
+                            source,
+                            maxLines: item.isText ? 3 : 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          ...info.lines(context),
+                        ],
                       ),
-                      Text(
-                        source,
-                        maxLines: item.isText ? 3 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      ...info.lines(context),
-                    ],
+                    ),
                   ),
-                ),
-                _Controls(
-                  row: row,
-                  title: title,
-                  controller: controller,
-                  onRowGone: onRowGone,
-                ),
-              ],
+                  Semantics(
+                    container: true,
+                    explicitChildNodes: true,
+                    sortKey: const OrdinalSortKey(1),
+                    child: _Controls(
+                      row: row,
+                      title: title,
+                      controller: controller,
+                      onRowGone: onRowGone,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -116,6 +141,13 @@ class _Info {
 
   bool get _showsProgress =>
       state == DownloadEntryState.active || state == DownloadEntryState.paused;
+
+  /// A time left only while bytes are still moving: not once a text is
+  /// being checked or added, and not when the size is unknown.
+  bool get _showsTimeLeft =>
+      state == DownloadEntryState.active &&
+      !item.sizeUnknown &&
+      (!item.isText || item.phase == DownloadPhase.transferring);
 
   String get stateWord => switch (state) {
     DownloadEntryState.active when item.isText => switch (item.phase) {
@@ -143,15 +175,19 @@ class _Info {
 
   String? get value {
     if (state == DownloadEntryState.needsAttention) {
-      return [DownloadsText.attention(item), ?_shortfall, ?_message].join('. ');
+      return DownloadsText.sentences([
+        DownloadsText.attention(item),
+        if (_shortfall != null) DownloadsText.spoken(_shortfall!),
+        ?_message,
+      ]);
     }
     if (!_showsProgress) return null;
     final parts = [
       item.sizeUnknown
-          ? DownloadsText.soFar(item.bytesDone)
+          ? DownloadsText.spoken(DownloadsText.soFar(item.bytesDone))
           : '${item.percent} percent',
     ];
-    if (state == DownloadEntryState.active && !item.sizeUnknown) {
+    if (_showsTimeLeft) {
       final left = row.remaining;
       parts.add(
         left == null
@@ -199,8 +235,12 @@ class _Info {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: LinearProgressIndicator(
             key: downloadProgressKey(item.id),
-            // No fraction while the size is unknown: an indeterminate bar.
-            value: item.sizeUnknown ? null : item.percent / 100,
+            // No fraction while the size is unknown: an indeterminate bar,
+            // which stands still (an empty track, the bytes in words below)
+            // when the system asks for reduced motion.
+            value: item.sizeUnknown
+                ? (MediaQuery.disableAnimationsOf(context) ? 0 : null)
+                : item.percent / 100,
             minHeight: 6,
           ),
         ),
@@ -216,7 +256,7 @@ class _Info {
                 style: small,
               ),
             ],
-            if (state == DownloadEntryState.active && !item.sizeUnknown)
+            if (_showsTimeLeft)
               Text(
                 row.remaining == null
                     ? DownloadsText.calculating
@@ -243,7 +283,7 @@ class _Controls extends ConsumerWidget {
   final DownloadListRow row;
   final String title;
   final DownloadsController controller;
-  final VoidCallback? onRowGone;
+  final ValueChanged<String>? onRowGone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -255,7 +295,7 @@ class _Controls extends ConsumerWidget {
         item: item,
         title: title,
         controller: controller,
-        onRowGone: onRowGone,
+        onRowGone: onRowGone == null ? null : () => onRowGone!(id),
       );
     }
     Widget control(String action, String text, Future<void> Function() run) =>
@@ -265,9 +305,17 @@ class _Controls extends ConsumerWidget {
           label: DownloadsText.label(text, title),
           onPressed: run,
         );
+    // Taking a row away says so, and focus moves on (see the screen).
+    Future<void> gone(Future<void> Function() act) async {
+      final say = announcerFor(context);
+      await act();
+      say(DownloadsText.removed(title));
+      onRowGone?.call(id);
+    }
+
     Widget cancel() => control('cancel', DownloadsText.cancel, () async {
       if (await _confirmCancel(context, title)) {
-        await controller.cancel(id);
+        await gone(() => controller.cancel(id));
       }
     });
     // Play comes first: the book can be heard while it transfers. Quiet
@@ -330,7 +378,7 @@ class _Controls extends ConsumerWidget {
         control(
           'clear',
           DownloadsText.removeFromList,
-          () => controller.clearFinished(id),
+          () => gone(() => controller.clearFinished(id)),
         ),
       ],
     };

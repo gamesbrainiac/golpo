@@ -19,7 +19,6 @@ Feature: Needs attention fixes
     When the user completes one sign-in
     Then all 3 entries resume
 
-  @wip
   Scenario: Fix actions are accessible
     Given a screen reader is on
     And the Downloads tab shows "Dracula" needing sign-in

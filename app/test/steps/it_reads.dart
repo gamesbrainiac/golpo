@@ -13,7 +13,12 @@ import '../support/player_ui_harness.dart';
 Future<void> itReads(WidgetTester tester, String param1) async {
   final node = playerScenario.focusedNode;
   if (node == null) throw UnimplementedError('it reads "$param1"');
-  expect(spokenText(node), param1);
+  // A node with a value (a download row's progress) reads "label, value".
+  final value = node.getSemanticsData().value;
+  expect(
+    value.isEmpty ? spokenText(node) : '${spokenText(node)}, $value',
+    param1,
+  );
   final data = node.getSemanticsData();
   // A control (switch, button) must be tappable; a plain sentence, such as an
   // acquisition record, is one node with no action.
