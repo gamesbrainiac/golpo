@@ -770,7 +770,7 @@ void main() {
         ),
         (
           'https://\u0430pple.com/',
-          'Site: \u0430pple.com',
+          'Site: xn--pple-43d.com',
           'The site name mixes letters',
         ),
         ('https://evil.example\\@good.example/', 'Site: evil.example', null),
@@ -845,7 +845,7 @@ void main() {
 
     testWidgets(
       'a host with a look-alike slash is shown in the form the browser '
-      'opens (skipped: FINDING TXT-220-3)',
+      'opens, or the link is refused (TXT-220-3)',
       (tester) async {
         // FINDING TXT-220-3 (low, spoofing): the sheet shows a host written
         // in other characters as those characters, with the "international
@@ -871,11 +871,14 @@ void main() {
         );
         await rig.pump(tester);
         await rig.tapText(tester, '[slash]');
-        final line = tester.widget<Text>(find.textContaining('Site: ')).data!;
-        expect(line, isNot(contains('\u2215')));
-        expect(line, startsWith('Site: xn--'));
+        // Task 2.28: the encoder cannot say what a browser makes of U+2215
+        // in a host, so the link is refused (the finding allows "or refuse"):
+        // no sheet, so no host line that could mislead, and nothing launched.
+        expect(find.byType(ExternalLinkSheet), findsNothing);
+        expect(find.textContaining('Site: '), findsNothing);
+        expect(find.textContaining('\u2215'), findsNothing);
+        expect(rig.launches, isEmpty);
       },
-      skip: true,
     );
 
     testWidgets('the longest allowed address is shown in full', (tester) async {
