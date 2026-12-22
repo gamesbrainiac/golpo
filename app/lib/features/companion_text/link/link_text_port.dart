@@ -164,6 +164,17 @@ final class DeferredLinkTextPort implements LinkTextPort {
   Future<LinkTextResult> download(TextDownloadChoice choice) async {
     try {
       final composition = await downloads;
+      // One text download per audiobook at a time; the same text again is
+      // the starter's "already downloading".
+      for (final i in await composition.controller.snapshot()) {
+        final e = i.entry;
+        if (e.kind == DownloadKind.text &&
+            e.targetBookId == choice.bookId &&
+            e.state != DownloadEntryState.finished &&
+            (e.pluginId != choice.pluginId || e.itemId != choice.itemId)) {
+          return const LinkTextFailed(LinkTextStrings.anotherDownloading);
+        }
+      }
       return switch (await composition.textStarter.start(choice)) {
         TextDownloadQueued(:final alreadyQueued) => LinkTextDone(
           alreadyQueued

@@ -6,9 +6,14 @@
 @Timeout(Duration(seconds: 30))
 library;
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/companion_text/card_providers.dart';
+import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/companion_text/link/link_text_port.dart';
+import 'package:golpo/features/companion_text/text_download_card.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -90,5 +95,166 @@ void main() {
     );
     expect(result, isA<LinkTextFailed>());
     expect(await rig.controller.items.first, isEmpty);
+  });
+
+  // Task 1.19: the card follows the download on the real compositions.
+  group('the card follows a text download', () {
+    Future<String> bookOf(String title) async {
+      final repository = await rig.container.read(
+        libraryRepositoryProvider.future,
+      );
+      return (await repository.createBook(NewBook(title: title))).id;
+    }
+
+    TextDownloadChoice choice(String bookId, {String item = 'g345'}) =>
+        TextDownloadChoice(
+          pluginId: wiringPluginId,
+          itemId: item,
+          format: TextFormat.epub,
+          bookId: bookId,
+          bookTitle: 'Dracula',
+        );
+
+    /// Every card state of [bookId] from now on, as types.
+    List<CompanionCardState> watchCard(String bookId) {
+      final seen = <CompanionCardState>[];
+      rig.container.listen(companionCardStateProvider(bookId), (_, next) {
+        final v = next.value;
+        if (v != null) seen.add(v);
+      }, fireImmediately: true);
+      return seen;
+    }
+
+    Future<void> until(
+      List<CompanionCardState> seen,
+      bool Function(CompanionCardState) test,
+    ) async {
+      for (var i = 0; i < 400 && !seen.any(test); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+      expect(
+        seen.any(test),
+        isTrue,
+        reason: '${seen.map((e) => e.runtimeType)}',
+      );
+    }
+
+    test('unknown size: progress, then linked with no state between', () async {
+      await rig.launch();
+      final bookId = await bookOf('Dracula');
+      final bytes = wiringEpub();
+      rig.server.files['dracula.epub'] = ServedFile(bytes);
+      rig.plugins.textAnswers['g345'] = StartDescriptorFetched(
+        textDescriptorToDownload(_sizeless(rig.server.url('dracula.epub'))),
+      );
+      final seen = watchCard(bookId);
+      await until(seen, (s) => s is CardUnlinked);
+      final result = await rig.container
+          .read(linkTextPortProvider)
+          .download(choice(bookId));
+      expect(result, isA<LinkTextDone>());
+      await until(seen, (s) => s is CardLinked);
+      final downloading = seen.whereType<CardDownloading>();
+      expect(downloading, isNotEmpty, reason: 'the card showed the download');
+      expect(downloading.first.entryId, isNotNull);
+      // Unlinked, downloading..., linked: never back to unlinked between.
+      final firstDownload = seen.indexWhere((s) => s is CardDownloading);
+      expect(
+        seen.skip(firstDownload).whereType<CardUnlinked>(),
+        isEmpty,
+        reason: 'no flicker between the download and the link',
+      );
+    });
+
+    test('a failure shows Retry, and Retry ends linked', () async {
+      await rig.launch();
+      final bookId = await bookOf('Dracula');
+      // The file is not there yet: the transfer fails.
+      rig.plugins.textAnswers['g345'] = StartDescriptorFetched(
+        textDescriptorToDownload(_sizeless(rig.server.url('late.epub'))),
+      );
+      final seen = watchCard(bookId);
+      await rig.container.read(linkTextPortProvider).download(choice(bookId));
+      await until(seen, (s) => s is CardDownloadFailed);
+      final failed = seen.whereType<CardDownloadFailed>().first;
+      expect(failed.canRetry, isTrue);
+      expect(failed.sentence, isNotEmpty);
+      rig.server.files['late.epub'] = ServedFile(wiringEpub());
+      await rig.container.read(cardTextDownloadsProvider).retry(failed.entryId);
+      await until(seen, (s) => s is CardLinked);
+    });
+
+    test('a missing file: Download again restores it', () async {
+      await rig.launch();
+      final bookId = await bookOf('Dracula');
+      final bytes = wiringEpub();
+      rig.server.files['dracula.epub'] = ServedFile(bytes);
+      rig.plugins.textAnswers['g345'] = StartDescriptorFetched(
+        textDescriptorToDownload(_sizeless(rig.server.url('dracula.epub'))),
+      );
+      final port = rig.container.read(linkTextPortProvider);
+      await port.download(choice(bookId));
+      await rig.entryIn('Text for Dracula', DownloadEntryState.finished);
+      final companion = await rig.container.read(
+        companionTextCompositionProvider.future,
+      );
+      final link = (await companion.service.linkOf(bookId))!;
+      // A restored backup: the row is there, the file is not.
+      final folder = Directory('${rig.root}/Texts/${link.id}');
+      expect(folder.existsSync(), isTrue);
+      folder.deleteSync(recursive: true);
+      final seen = watchCard(bookId);
+      await until(seen, (s) => s is CardFileMissing);
+      expect(
+        (seen.whereType<CardFileMissing>().first).actionLabel,
+        'Download again',
+      );
+      final cardPort = rig.container.read(companionTextCardPortProvider);
+      expect(await cardPort.fixMissingFile(bookId), CardActionResult.done);
+      await until(seen, (s) => s is CardDownloading);
+      await until(seen, (s) => s is CardLinked);
+      final again = (await companion.service.linkOf(bookId))!;
+      expect(await companion.service.isFileMissing(again), isFalse);
+      expect(again.pluginItemId, 'g345');
+    });
+
+    test('Download again when the item is no longer offered', () async {
+      await rig.launch();
+      final bookId = await bookOf('Dracula');
+      rig.server.files['dracula.epub'] = ServedFile(wiringEpub());
+      rig.plugins.textAnswers['g345'] = StartDescriptorFetched(
+        textDescriptorToDownload(_sizeless(rig.server.url('dracula.epub'))),
+      );
+      await rig.container.read(linkTextPortProvider).download(choice(bookId));
+      await rig.entryIn('Text for Dracula', DownloadEntryState.finished);
+      final companion = await rig.container.read(
+        companionTextCompositionProvider.future,
+      );
+      final link = (await companion.service.linkOf(bookId))!;
+      Directory('${rig.root}/Texts/${link.id}').deleteSync(recursive: true);
+      rig.plugins.textAnswers.remove('g345');
+      final cardPort = rig.container.read(companionTextCardPortProvider);
+      expect(
+        await cardPort.fixMissingFile(bookId),
+        CardActionResult.sourceGone,
+      );
+    });
+
+    test('a second, different text for the same book is refused', () async {
+      await rig.launch();
+      final bookId = await bookOf('Dracula');
+      rig.plugins.textAnswers['g345'] = StartDescriptorFetched(
+        textDescriptorToDownload(_sizeless(rig.server.url('slow.epub'))),
+      );
+      rig.plugins.textAnswers['g999'] = StartDescriptorFetched(
+        textDescriptorToDownload(_sizeless(rig.server.url('slow.epub'))),
+      );
+      final port = rig.container.read(linkTextPortProvider);
+      await port.download(choice(bookId));
+      final second = await port.download(choice(bookId, item: 'g999'));
+      expect(second, isA<LinkTextFailed>());
+      final same = await port.download(choice(bookId));
+      expect(same, isA<LinkTextDone>(), reason: 'already downloading');
+    });
   });
 }

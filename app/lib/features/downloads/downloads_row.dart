@@ -45,7 +45,11 @@ class DownloadRowTile extends StatelessWidget {
     final entry = item.entry;
     final theme = Theme.of(context);
     final title = DownloadsText.clip(entry.title);
-    final source = DownloadsText.clip(item.sourceName ?? entry.pluginId);
+    final sourceName = DownloadsText.clip(item.sourceName ?? entry.pluginId);
+    // A text names its format and size (or that the size is unknown).
+    final source = item.isText
+        ? '$sourceName, ${DownloadsText.textDetail(item.textFormatLabel, item.totalBytes)}'
+        : sourceName;
     final info = _Info(row: row, title: title);
     return Padding(
       key: downloadRowKey(entry.id),
@@ -77,7 +81,7 @@ class DownloadRowTile extends StatelessWidget {
                       ),
                       Text(
                         source,
-                        maxLines: 1,
+                        maxLines: item.isText ? 3 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall,
                       ),
@@ -114,11 +118,17 @@ class _Info {
       state == DownloadEntryState.active || state == DownloadEntryState.paused;
 
   String get stateWord => switch (state) {
+    DownloadEntryState.active when item.isText => switch (item.phase) {
+      DownloadPhase.transferring => DownloadsText.downloading,
+      DownloadPhase.verifying => DownloadsText.checkingText,
+      DownloadPhase.adding => DownloadsText.addingText,
+    },
     DownloadEntryState.active => DownloadsText.downloading,
     DownloadEntryState.paused => DownloadsText.paused,
     DownloadEntryState.queued ||
     DownloadEntryState.waiting => DownloadsText.waiting(item.entry),
     DownloadEntryState.needsAttention => DownloadsText.needsAttention,
+    DownloadEntryState.finished when item.isText => DownloadsText.textLinked,
     DownloadEntryState.finished => DownloadsText.addedToLibrary,
   };
 
@@ -136,8 +146,12 @@ class _Info {
       return [DownloadsText.attention(item), ?_shortfall, ?_message].join('. ');
     }
     if (!_showsProgress) return null;
-    final parts = ['${item.percent} percent'];
-    if (state == DownloadEntryState.active) {
+    final parts = [
+      item.sizeUnknown
+          ? DownloadsText.soFar(item.bytesDone)
+          : '${item.percent} percent',
+    ];
+    if (state == DownloadEntryState.active && !item.sizeUnknown) {
       final left = row.remaining;
       parts.add(
         left == null
@@ -185,19 +199,24 @@ class _Info {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: LinearProgressIndicator(
             key: downloadProgressKey(item.id),
-            value: item.percent / 100,
+            // No fraction while the size is unknown: an indeterminate bar.
+            value: item.sizeUnknown ? null : item.percent / 100,
             minHeight: 6,
           ),
         ),
         Wrap(
           spacing: 12,
           children: [
-            Text('${item.percent}%', style: small),
-            Text(
-              DownloadsText.bytesOf(item.bytesDone, item.totalBytes),
-              style: small,
-            ),
-            if (state == DownloadEntryState.active)
+            if (item.sizeUnknown)
+              Text(DownloadsText.soFar(item.bytesDone), style: small)
+            else ...[
+              Text('${item.percent}%', style: small),
+              Text(
+                DownloadsText.bytesOf(item.bytesDone, item.totalBytes),
+                style: small,
+              ),
+            ],
+            if (state == DownloadEntryState.active && !item.sizeUnknown)
               Text(
                 row.remaining == null
                     ? DownloadsText.calculating
@@ -294,6 +313,14 @@ class _Controls extends ConsumerWidget {
       ],
       DownloadEntryState.needsAttention => const <Widget>[],
       DownloadEntryState.finished => [
+        // A text opens its BOOK (the Companion text card is there); it never
+        // plays.
+        if (entry.kind == DownloadKind.text && entry.targetBookId != null)
+          control(
+            'open',
+            DownloadsText.openBook,
+            () => controller.openInLibrary(entry.targetBookId!),
+          ),
         if (entry.kind == DownloadKind.audiobook)
           control(
             'open',

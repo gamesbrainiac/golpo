@@ -14,6 +14,10 @@ import 'package:golpo_core/golpo_core.dart';
 /// The id prefix of a pending acquisition's list item.
 const pendingItemIdPrefix = 'pending:';
 
+/// Where an active entry is in its life: the transfer, the check of the
+/// files, or the hand-off that adds them to the library or the book.
+enum DownloadPhase { transferring, verifying, adding }
+
 /// One title of the queue at one moment: the persisted entry plus the byte
 /// counts of its files and when they were read.
 final class DownloadItem {
@@ -28,6 +32,7 @@ final class DownloadItem {
     this.shortfall,
     this.firstFileComplete = false,
     this.pending,
+    this.phase = DownloadPhase.transferring,
   });
 
   /// A pending acquisition as a list item ("Waiting for confirmation"). Its
@@ -61,6 +66,23 @@ final class DownloadItem {
 
   /// Set for a pending acquisition; null for a queue entry.
   final PendingDownloadItem? pending;
+
+  /// Which step an active entry is in (only read for text entries).
+  final DownloadPhase phase;
+
+  /// Whether this is a companion text (quiet: see `postsSurfaces`).
+  bool get isText => entry.kind == DownloadKind.text;
+
+  /// The size is unknown (a text whose descriptor gave none): the bar has no
+  /// fraction and no percent is shown.
+  bool get sizeUnknown => totalBytes <= 0;
+
+  /// The format of a text entry ("EPUB"), from the entry's own metadata.
+  String? get textFormatLabel {
+    if (!isText) return null;
+    return TextDownloadMetadata.decode(entry.metadataJson)?.format.wireName
+        .toUpperCase();
+  }
 
   /// The persisted entry (state, reason, title, kind, book id).
   final DownloadEntry entry;

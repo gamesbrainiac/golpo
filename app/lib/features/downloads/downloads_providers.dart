@@ -81,7 +81,7 @@ String _signature(List<DownloadItem> items) => [
   for (final i in items)
     '${i.id}|${i.entry.state.name}|${i.entry.stateReason}|${i.errorCode}|'
         '${i.entry.title}|${i.sourceName}|${i.entry.kind.name}|'
-        '${i.firstFileComplete}',
+        '${i.firstFileComplete}|${i.phase.name}',
 ].join('\n');
 
 /// What the row's Play does: opens the downloading book in the player and
