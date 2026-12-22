@@ -89,6 +89,49 @@ abstract final class CompanionTextLimits {
   /// number.
   static const epubTitleProbeBytes = 16 * 1024;
 
+  /// Largest content (XHTML) document the converter parses: 8 MiB. Not a
+  /// design number: a 100,000-word chapter is under 1 MiB of XHTML. A larger
+  /// document fails its chapter.
+  static const maxXhtmlDocumentBytes = 8 * 1024 * 1024;
+
+  /// Deepest element nesting of a content document. Not a design number.
+  static const maxXhtmlDepth = 256;
+
+  /// Most elements one content document may hold. Not a design number.
+  static const maxXhtmlElements = 250000;
+
+  /// Most lexical errors and repairs the tolerant parse of a content
+  /// document makes before it gives up. Not a design number; it also bounds
+  /// the parse time, since each lexical error can cost a scan of the rest of
+  /// the document.
+  static const maxXmlRecoveryErrors = 100;
+
+  /// Largest content document the tolerant parse is tried on: 2 MiB. Not a
+  /// design number.
+  static const maxXmlRecoveryChars = 2 * 1024 * 1024;
+
+  /// Most characters of text one converted chapter takes; the rest of the
+  /// chapter is cut (and reported). Not a design number: about 700,000
+  /// words.
+  static const maxXhtmlChapterChars = 4000000;
+
+  /// Most blocks, spans and cells one converted chapter builds; the rest of
+  /// the chapter is cut. Equals [maxNodesPerChapter], the cache's bound.
+  static const maxXhtmlNodesPerChapter = maxNodesPerChapter;
+
+  /// Deepest inline style and link nesting the converter builds; deeper
+  /// markup keeps its text without more wrappers. Not a design number; half
+  /// of [maxSpanNesting].
+  static const maxXhtmlSpanNesting = 16;
+
+  /// Longest image alternative text kept, in characters. Not a design
+  /// number.
+  static const maxImageAltChars = 1000;
+
+  /// Longest external link address kept; a longer one becomes plain text.
+  /// Not a design number.
+  static const maxExternalUrlChars = 2048;
+
   /// Most warnings an EPUB package reader reports. Not a design number.
   static const maxEpubWarnings = 50;
 

@@ -470,7 +470,8 @@ final class PluginGateway {
   /// assigns it at enqueue). With it, an accepted descriptor's content key
   /// is stored in [contentKeys] under `golpo.book.<bookId>.key`, replacing
   /// the book's previous key, before the result is returned; an accepted
-  /// plain descriptor deletes a stale key of the book; a refused descriptor
+  /// plain descriptor deletes a stale key of the book; a refused descriptor (contract bounds, or
+  /// `checkDownloadDescriptor`: `plugin-fault` reason `invalid-descriptor`)
   /// changes nothing. When the key cannot be stored (keystore locked or
   /// unavailable, or no [contentKeys]) the result is
   /// [GatewayErrorCode.unavailable] with reason `secure-storage-locked` or
@@ -504,6 +505,29 @@ final class PluginGateway {
     if (bookId == null || result is! GatewaySuccess<DownloadDescriptor>) {
       return result;
     }
+    // Every check that can refuse the descriptor runs before the first byte
+    // of key material is written: the contract bounds ran in `_run`, the
+    // download limits and encryption field rules (the one core function)
+    // run here.
+    final violation = checkDownloadDescriptor(result.value);
+    if (violation != null) {
+      _log?.add(
+        PluginLogEntry(
+          pluginId: pluginId,
+          time: _now(),
+          level: PluginLogLevel.error,
+          message: 'getDownload result refused: ${violation.name}',
+          entryPoint: 'getDownload',
+          fromHost: true,
+        ),
+      );
+      return _fail(
+        pluginId,
+        'getDownload',
+        GatewayErrorCode.pluginFault,
+        reason: invalidDescriptorReason,
+      );
+    }
     final key = result.value.contentKey;
     final store = contentKeys;
     if (store == null) {
@@ -520,6 +544,9 @@ final class PluginGateway {
       if (key == null) {
         await store.delete(bookId);
       } else {
+        // The save is the last step and atomic (a failed write changes
+        // nothing: `ContentKeyStore.save`), so there is nothing to roll
+        // back and an earlier key of the book is never touched on failure.
         await store.save(bookId, key, pluginId: pluginId);
       }
     } on SecureStoreException catch (e) {

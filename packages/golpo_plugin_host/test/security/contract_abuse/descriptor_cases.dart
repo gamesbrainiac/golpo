@@ -442,30 +442,155 @@ void descriptorCases(AbuseRig Function() rig) {
         expect(checkDownloadDescriptor(fits.valueOrNull!), isNull);
       });
 
-      test(
-        'writes no content key to the vault for the book',
-        () async {
+      test('writes no content key to the vault for the book', () async {
+        final r = rig();
+        final id = await r.install('D["v"] = function () { return $js; };');
+        final before = r.vault.journal.length;
+        final result = await r.gateway.getDownload(
+          id,
+          'v',
+          bookId: abuseBookId,
+        );
+        expect(result, isA<GatewayFailure<DownloadDescriptor>>());
+        expect(r.vault.journal.sublist(before), isEmpty);
+        await r.keys.delete(abuseBookId);
+      });
+
+      group('a descriptor that checkDownloadDescriptor refuses', () {
+        final gcmKey = {'scheme': 'aes-256-gcm', 'key': _k32, 'iv': _iv12};
+        final ctrKey = {'scheme': 'aes-128-ctr', 'key': _k16, 'iv': _iv16};
+        String many(int n, int size, Map<String, Object?> key) =>
+            '{ files: Array.apply(null, Array($n)).map(function () { '
+            'return file({ sizeBytes: $size }); }), '
+            'contentKey: ${_js(key)} }';
+        final refused = <String, String>{
+          'a gcm file over the gcm limit': _key(
+            gcmKey,
+            fileExtra: '{ sizeBytes: ${DownloadLimits.maxGcmFileBytes + 1} }',
+          ),
+          'a file over the file limit': _key(
+            ctrKey,
+            fileExtra: '{ sizeBytes: ${DownloadLimits.maxFileBytes + 1} }',
+          ),
+          'too many files': many(DownloadLimits.maxFiles + 1, 100, ctrKey),
+          'a total over the total limit': many(
+            6,
+            DownloadLimits.maxFileBytes,
+            ctrKey,
+          ),
+          'a file no longer than its tag': _key(
+            gcmKey,
+            fileExtra: '{ sizeBytes: 16 }',
+          ),
+        };
+        for (final MapEntry(:key, :value) in refused.entries) {
+          test('$key leaves the vault empty', () async {
+            final r = rig();
+            final id = await r.install(
+              'D["v"] = function () { return $value; };',
+            );
+            final before = r.vault.journal.length;
+            final result = await r.gateway.getDownload(
+              id,
+              'v',
+              bookId: abuseBookId,
+            );
+            final error = failureOf(result);
+            // Refused by the contract parser or by the download limits:
+            // either way a plugin fault, and no key is stored.
+            expect(error.code, GatewayErrorCode.pluginFault);
+            expect(r.vault.journal.sublist(before), isEmpty);
+            expect(
+              r.vault.items,
+              isNot(contains(contentKeyItemName(abuseBookId))),
+            );
+          });
+        }
+
+        test(
+          'the limit refusal is invalid-descriptor and never suspends',
+          () async {
+            final r = rig();
+            final id = await r.install('D["v"] = function () { return $js; };');
+            final error = failureOf(
+              await r.gateway.getDownload(id, 'v', bookId: abuseBookId),
+            );
+            expect(error.code, GatewayErrorCode.pluginFault);
+            expect(error.reason, 'invalid-descriptor');
+            expect(error.pluginSuspended, isFalse);
+            expect(
+              r.vault.items,
+              isNot(contains(contentKeyItemName(abuseBookId))),
+            );
+          },
+        );
+
+        test('keeps the key an earlier accepted call stored', () async {
           final r = rig();
-          final id = await r.install('D["v"] = function () { return $js; };');
-          final before = r.vault.journal.length;
-          final result = await r.gateway.getDownload(
-            id,
-            'v',
-            bookId: abuseBookId,
+          final okId = await r.install(
+            'D["v"] = function () { return ${_key(gcmKey, fileExtra: '{ sizeBytes: 1000 }')}; };',
           );
-          expect(result, isA<GatewayFailure<DownloadDescriptor>>());
+          expect(
+            (await r.gateway.getDownload(
+              okId,
+              'v',
+              bookId: abuseBookId,
+            )).valueOrNull,
+            isNotNull,
+          );
+          final stored = await r.keys.read(abuseBookId);
+          expect(stored, isNotNull);
+          expect(r.vault.items, contains(contentKeyItemName(abuseBookId)));
+          final badId = await r.install(
+            'D["v"] = function () { return $js; };',
+          );
+          final before = r.vault.journal.length;
+          await r.gateway.getDownload(badId, 'v', bookId: abuseBookId);
           expect(r.vault.journal.sublist(before), isEmpty);
+          expect(await r.keys.read(abuseBookId), stored);
           await r.keys.delete(abuseBookId);
-        },
-        skip:
-            'HOLE (follow-up for the download wiring task): the gateway '
-            'checks the contract bound (ContractLimits.maxDownloadBytes) '
-            'only, so getDownload(bookId:) stores the key of a descriptor '
-            'that checkDownloadDescriptor then refuses as '
-            'encryptedFileTooLarge; the key stays in the vault until the '
-            'book is deleted. Run checkDownloadDescriptor before the key '
-            'is stored.',
-      );
+        });
+      });
+
+      group('a failed key write', () {
+        test('leaves no key for a new book', () async {
+          final r = rig();
+          final id = await r.install(
+            'D["v"] = function () { return ${_key({'scheme': 'aes-256-gcm', 'key': _k32, 'iv': _iv12}, fileExtra: '{ sizeBytes: 1000 }')}; };',
+          );
+          r.vault.failNext(
+            SecureStoreOperation.write,
+            SecureStoreFailure.unavailable,
+          );
+          final error = failureOf(
+            await r.gateway.getDownload(id, 'v', bookId: abuseBookId),
+          );
+          expect(error.code, GatewayErrorCode.unavailable);
+          expect(
+            r.vault.items,
+            isNot(contains(contentKeyItemName(abuseBookId))),
+          );
+        });
+
+        test('keeps the earlier key of the book', () async {
+          final r = rig();
+          final id = await r.install(
+            'D["v"] = function () { return ${_key({'scheme': 'aes-256-gcm', 'key': _k32, 'iv': _iv12}, fileExtra: '{ sizeBytes: 1000 }')}; };',
+          );
+          final earlier = ContentKey(
+            scheme: ContentKeyScheme.aes128Ctr,
+            key: List.filled(16, 3),
+            iv: List.filled(16, 4),
+          );
+          await r.keys.save(abuseBookId, earlier, pluginId: id);
+          r.vault.failNext(
+            SecureStoreOperation.write,
+            SecureStoreFailure.unavailable,
+          );
+          await r.gateway.getDownload(id, 'v', bookId: abuseBookId);
+          expect(await r.keys.read(abuseBookId), earlier);
+        });
+      });
     });
   });
 }

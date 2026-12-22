@@ -3,7 +3,6 @@ Feature: EPUB rendering
   An EPUB is converted from its spine in reading order to the internal text model;
   unsupported styling is ignored without error.
 
-  @wip @TXT-204
   Scenario: Basic book
     Given the sample Gutenberg-style EPUB
     When the EPUB is converted

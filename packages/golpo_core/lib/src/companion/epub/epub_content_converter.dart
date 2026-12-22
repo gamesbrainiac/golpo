@@ -1,0 +1,288 @@
+/// Conversion of an EPUB's content documents to the text model
+/// (add-companion-texts task 2.4; design D4, D7): every linear spine
+/// document of an [EpubPackage] becomes one [TextChapter] through
+/// [convertXhtml], with links resolved through the spine and images
+/// referenced by their model paths.
+///
+/// It reads only the staged files the package names, through the given file
+/// system, and never throws for file content. It registers no converter and
+/// writes no cache (task 2.10) and extracts no image bytes (task 2.5): the
+/// [EpubImageReference]s say which archive file each `img/<name>` is.
+library;
+
+import '../../../library/import/import_file_system.dart';
+import '../ingest/epub_archive_guard.dart';
+import '../ingest/limits.dart';
+import '../ingest/sniff.dart' show TextRefusal;
+import '../model/text_model.dart';
+import 'epub_package.dart';
+import 'epub_package_reader.dart' show readStagedEpubFile;
+import 'xhtml_converter.dart';
+import 'xml_reader.dart';
+
+/// The version of the EPUB converter (column `converted_version`, design
+/// D7): raise it when the output for the same book changes.
+const epubConverterVersion = 1;
+
+/// One image the chapters reference: the model [path] (`img/<name>`) and
+/// the staged [archivePath] it comes from.
+final class EpubImageReference {
+  const EpubImageReference({
+    required this.path,
+    required this.archivePath,
+    required this.mediaType,
+    required this.manifestId,
+  });
+
+  final String path;
+  final String archivePath;
+  final String mediaType;
+  final String manifestId;
+
+  @override
+  String toString() => 'EpubImageReference($path <- $archivePath)';
+}
+
+/// Why one chapter could not be converted.
+enum EpubChapterProblem {
+  /// Over [CompanionTextLimits.maxXhtmlDocumentBytes] or the element limit.
+  tooLarge,
+
+  /// Nested deeper than [CompanionTextLimits.maxXhtmlDepth].
+  tooDeep,
+
+  /// Not even the tolerant parse could read it.
+  malformed,
+
+  /// The file could not be read.
+  unreadable,
+}
+
+/// A chapter left empty because its document could not be converted; the
+/// rest of the book still converts.
+final class EpubChapterFailure {
+  const EpubChapterFailure({
+    required this.chapterId,
+    required this.path,
+    required this.problem,
+    required this.detail,
+  });
+
+  final String chapterId;
+  final String path;
+  final EpubChapterProblem problem;
+
+  /// English, for logs.
+  final String detail;
+
+  @override
+  String toString() => 'EpubChapterFailure($chapterId: ${problem.name})';
+}
+
+/// What content conversion decided.
+sealed class EpubContentResult {
+  const EpubContentResult();
+}
+
+/// The chapters were converted (some may have failed on their own).
+final class EpubContentConverted extends EpubContentResult {
+  const EpubContentConverted({
+    required this.chapters,
+    required this.failures,
+    required this.truncatedChapterIds,
+    required this.images,
+    required this.warnings,
+  });
+
+  /// One chapter per linear spine document, in reading order, with the ids
+  /// and titles of [EpubPackage.chapters]. A failed chapter has no blocks.
+  final List<TextChapter> chapters;
+
+  final List<EpubChapterFailure> failures;
+
+  /// Chapters a limit cut short.
+  final List<String> truncatedChapterIds;
+
+  /// The images the chapters reference, in first-use order.
+  final List<EpubImageReference> images;
+
+  /// Non-fatal findings, English, for logs.
+  final List<String> warnings;
+
+  /// The chapter list with each chapter's block count.
+  List<TextChapterRef> get chapterRefs => [
+    for (final c in chapters)
+      TextChapterRef(id: c.id, title: c.title, blockCount: c.blocks.length),
+  ];
+
+  /// The converted text of [package].
+  TextDocument document(EpubPackage package) => TextDocument(
+    converterVersion: epubConverterVersion,
+    title: package.title,
+    language: package.language,
+    chapters: chapters,
+  );
+}
+
+/// The book was refused: a content document declares a DOCTYPE with an
+/// internal subset, as the package reader refuses one in the package.
+final class EpubContentRefused extends EpubContentResult {
+  const EpubContentRefused(this.problem, this.detail);
+
+  final EpubPackageProblem problem;
+
+  /// English, for logs.
+  final String detail;
+
+  TextRefusal get reason => problem.refusal;
+
+  @override
+  String toString() => 'EpubContentRefused(${problem.name}: $detail)';
+}
+
+/// The model image path of each image manifest item of [package] that the
+/// converter may reference: `img/` plus the manifest id made safe, an
+/// extension for the media type, unique in the book. Deterministic: it
+/// depends only on the manifest order.
+Map<String, EpubImageReference> epubImagePaths(EpubPackage package) {
+  final out = <String, EpubImageReference>{};
+  final used = <String>{};
+  for (final item in package.manifest) {
+    final path = item.path;
+    if (path == null || out.containsKey(path)) continue;
+    if (!isConvertibleEpubImageType(item.mediaType)) continue;
+    final ext = switch (item.mediaType.toLowerCase()) {
+      'image/jpeg' => 'jpg',
+      'image/png' => 'png',
+      'image/gif' => 'gif',
+      _ => 'webp',
+    };
+    var base = item.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    if (base.length > 48) base = base.substring(0, 48);
+    if (!RegExp('^[A-Za-z0-9]').hasMatch(base)) base = 'i$base';
+    var name = '$base.$ext';
+    for (var n = 2; !used.add(name); n++) {
+      name = '$base-$n.$ext';
+    }
+    out[path] = EpubImageReference(
+      path: 'img/$name',
+      archivePath: path,
+      mediaType: item.mediaType.toLowerCase(),
+      manifestId: item.id,
+    );
+  }
+  return out;
+}
+
+/// Converts every linear spine document of [package]. Never throws for file
+/// content.
+Future<EpubContentResult> convertEpubContent({
+  required ImportFileSystem fileSystem,
+  required EpubArchiveStaged staged,
+  required EpubPackage package,
+}) async {
+  final files = {for (final f in staged.files) f.name: f};
+  final images = epubImagePaths(package);
+  final context = (
+    chapterIdOfPath: <String, String>{
+      for (final d in package.spine)
+        if (d.linear) d.path: d.chapterId,
+    },
+    imageOfPath: {for (final e in images.entries) e.key: e.value.path},
+  );
+  final chapters = <TextChapter>[];
+  final failures = <EpubChapterFailure>[];
+  final truncated = <String>[];
+  final usedImages = <String>[];
+  final warnings = <String>[];
+  void warn(String message) {
+    if (warnings.length < CompanionTextLimits.maxEpubWarnings) {
+      warnings.add(message);
+    }
+  }
+
+  for (final doc in package.spine) {
+    if (!doc.linear) continue;
+    void fail(EpubChapterProblem problem, String detail) {
+      failures.add(
+        EpubChapterFailure(
+          chapterId: doc.chapterId,
+          path: doc.path,
+          problem: problem,
+          detail: detail,
+        ),
+      );
+      warn('${doc.path}: chapter not converted (${problem.name}): $detail');
+      chapters.add(
+        TextChapter(id: doc.chapterId, title: doc.title, blocks: const []),
+      );
+    }
+
+    final file = files[doc.path];
+    if (file == null) {
+      fail(EpubChapterProblem.unreadable, 'not in the archive');
+      continue;
+    }
+    final String source;
+    try {
+      final bytes = await readStagedEpubFile(
+        fileSystem,
+        file,
+        CompanionTextLimits.maxXhtmlDocumentBytes,
+      );
+      if (bytes == null) {
+        fail(EpubChapterProblem.tooLarge, 'over the document size limit');
+        continue;
+      }
+      final decoded = decodeXmlBytes(bytes);
+      if (decoded.warning != null) warn('${doc.path}: ${decoded.warning}');
+      source = decoded.text;
+    } on ImportIoException catch (e) {
+      fail(EpubChapterProblem.unreadable, e.message);
+      continue;
+    } on Object catch (e) {
+      fail(EpubChapterProblem.unreadable, '$e');
+      continue;
+    }
+    try {
+      final result = convertXhtml(
+        source,
+        XhtmlDocumentContext(
+          path: doc.path,
+          chapterId: doc.chapterId,
+          chapterIdOfPath: context.chapterIdOfPath,
+          imageOfPath: context.imageOfPath,
+        ),
+      );
+      result.warnings.forEach(warn);
+      if (result.truncated) truncated.add(doc.chapterId);
+      for (final p in result.imagePaths) {
+        if (!usedImages.contains(p)) usedImages.add(p);
+      }
+      chapters.add(
+        TextChapter(id: doc.chapterId, title: doc.title, blocks: result.blocks),
+      );
+    } on XmlException catch (e) {
+      switch (e.problem) {
+        case XmlProblem.dtd:
+          return EpubContentRefused(
+            EpubPackageProblem.xmlDeclarations,
+            '${doc.path}: ${e.message}',
+          );
+        case XmlProblem.tooLarge:
+          fail(EpubChapterProblem.tooLarge, e.message);
+        case XmlProblem.tooDeep:
+          fail(EpubChapterProblem.tooDeep, e.message);
+        case XmlProblem.malformed:
+          fail(EpubChapterProblem.malformed, e.message);
+      }
+    }
+  }
+  return EpubContentConverted(
+    chapters: List.unmodifiable(chapters),
+    failures: List.unmodifiable(failures),
+    truncatedChapterIds: List.unmodifiable(truncated),
+    images: List.unmodifiable([for (final p in usedImages) images[p]!]),
+    warnings: List.unmodifiable(warnings),
+  );
+}
