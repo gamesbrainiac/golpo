@@ -17,14 +17,14 @@ void main() {
     testWidgets('''Export''', (tester) async {
       await theUserChooses(tester, 'Export library data');
       await aBackupFileIsProducedAndOfferedThroughTheShareSheet(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Merge or replace''', (tester) async {
       await theLibraryIsNotEmpty(tester);
       await theUserChoosesMergeOrReplaceAndReplaceRequiresConfirmation(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Backup export is accessible''', (tester) async {
       await aScreenReaderFocusesTheExportAndImportControls(tester);
       await eachHasADescriptiveLabelAndATapTargetOfAtLeast44pt(tester);
-    }, tags: ['wip']);
+    });
   });
 }
