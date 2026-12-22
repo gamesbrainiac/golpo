@@ -1,6 +1,8 @@
 /// What the engine plays: a book resolved into absolute files and chapters.
 library;
 
+import 'playback_state.dart' show fileDisplayName;
+
 /// One playable file with its absolute location.
 final class PlayableFile {
   /// Creates a file.
@@ -8,6 +10,7 @@ final class PlayableFile {
     required this.index,
     required this.location,
     required this.duration,
+    this.name,
   });
 
   /// Zero-based play order.
@@ -20,15 +23,24 @@ final class PlayableFile {
   /// backend wins over this.
   final Duration duration;
 
+  /// Display name (no directories) when [location] does not carry one, such
+  /// as a staged download file named by its ordinal; null otherwise.
+  final String? name;
+
+  /// The name to show for this file: [name], else the last segment of
+  /// [location].
+  String get displayName => name ?? fileDisplayName(location);
+
   @override
   bool operator ==(Object other) =>
       other is PlayableFile &&
       other.index == index &&
       other.location == location &&
-      other.duration == duration;
+      other.duration == duration &&
+      other.name == name;
 
   @override
-  int get hashCode => Object.hash(index, location, duration);
+  int get hashCode => Object.hash(index, location, duration, name);
 
   @override
   String toString() => 'PlayableFile($index, $location, $duration)';
@@ -145,6 +157,17 @@ enum BookSourceFailure {
   missingFiles,
 }
 
+/// Why a download that a book source plays from stopped delivering files
+/// (carried by the [BookSourceException] of
+/// [BookSource.watchAvailableFiles]).
+enum DownloadStop {
+  /// The user cancelled the download (its entry and staged files are gone).
+  cancelled,
+
+  /// The download failed and needs attention; a retry may restart it.
+  failed,
+}
+
 /// Thrown by [BookSource.open] when a book cannot be played.
 final class BookSourceException implements Exception {
   /// Creates the exception.
@@ -154,6 +177,7 @@ final class BookSourceException implements Exception {
     this.missingIndexes = const [],
     this.missingNames = const [],
     this.fileCount,
+    this.downloadStop,
   });
 
   /// Why it failed.
@@ -172,6 +196,10 @@ final class BookSourceException implements Exception {
   /// For [BookSourceFailure.missingFiles]: how many files the book has; null
   /// when the source does not say.
   final int? fileCount;
+
+  /// For an error of [BookSource.watchAvailableFiles] about a download:
+  /// why the download stopped; null otherwise.
+  final DownloadStop? downloadStop;
 
   /// Whether every file of the book is missing (known only when the source
   /// gives [fileCount]).

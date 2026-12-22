@@ -398,7 +398,9 @@ List<TextBlock> _settle(
             ),
           );
         } else if (b.anchorIds.isNotEmpty) {
-          out.add(ParagraphBlock(const [], anchorIds: b.anchorIds));
+          out.add(
+            ParagraphBlock(const [], anchorIds: b.anchorIds, layout: b.layout),
+          );
         }
       case BlockQuoteBlock():
         out.add(

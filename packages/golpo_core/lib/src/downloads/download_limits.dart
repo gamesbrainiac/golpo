@@ -33,6 +33,21 @@ abstract final class DownloadLimits {
   /// crash loses at most this much advisory progress, never bytes.
   static const progressFlushInterval = Duration(seconds: 1);
 
+  // Play while downloading (task 3.15, `DownloadBookSource`,
+  // `DownloadPlaybackHandover`); the design names neither value.
+
+  /// Shortest time between two reports of an unchanged set of complete
+  /// files as download progress. Far below the player's 30 s stall timeout
+  /// (`PlaybackLimits.waitingStallTimeout`), so only a download that really
+  /// stops looks stalled, and far above [progressFlushInterval], so the
+  /// player is not woken for every progress write.
+  static const playbackProgressInterval = Duration(seconds: 5);
+
+  /// Longest the hand-off waits for the player to move onto the library
+  /// copy before the library deletes the staged files. When it runs out the
+  /// player is paused instead.
+  static const playbackHandoverTimeout = Duration(seconds: 10);
+
   // Range transfers (task 3.6, `HttpRangeEngine`, `transferRetryDelay`).
   // The design names only "up to 5 retries with exponential backoff"; the
   // rest are this task's choices.

@@ -559,6 +559,57 @@ void main() {
       );
     });
 
+    test('KF8 tables that overlap, go backwards or leave the text', () async {
+      // Task 2.24: the skeleton, fragment and FDST tables of a KF8 book,
+      // converted over a staged file, end in a typed refusal.
+      final content = buildKf8Content(
+        files: [
+          '<html><body><h1>One</h1>{{frag}}<p>Alpha</p></body></html>',
+          '<html><body><h1>Two</h1>{{frag}}<p>Beta</p></body></html>',
+        ],
+        flows: const ['p { }'],
+      );
+      final fdst = ByteData(28)
+        ..setUint32(0, 0x46445354) // FDST
+        ..setUint32(4, 12)
+        ..setUint32(8, 2)
+        ..setUint32(12, 0)
+        ..setUint32(16, 20)
+        ..setUint32(20, 10) // starts inside flow 0
+        ..setUint32(24, content.text.length);
+      for (final hostile in [
+        content.copyWith(
+          skeleton: buildKf8SkeletonIndex([
+            ('SKEL0000000000', 1, 0, 20),
+            ('SKEL0000000001', 1, 10, 20),
+          ]),
+        ),
+        content.copyWith(
+          fragments: buildKf8FragmentIndex([
+            (1 << 24, 'P', 0, 0, 0, 5),
+            (60, 'P', 1, 1, 0, 5),
+          ]),
+        ),
+        content.copyWith(fdst: fdst.buffer.asUint8List()),
+      ]) {
+        final path = '${_w.tmp.path}/hostile.azw3';
+        File(path).writeAsBytesSync(buildMobi(kf8: hostile, kf8Only: true));
+        final opened = await openMobiContainer(
+          const IoImportFileSystem(),
+          path,
+        );
+        final c = (opened as MobiOk<MobiContainer>).value;
+        final r = await convertMobiContent(c);
+        await c.close();
+        File(path).deleteSync();
+        expect(r, isA<MobiContentRefused>(), reason: '$r');
+        final refused = r as MobiContentRefused;
+        expect(refused.problem, MobiProblem.corrupt, reason: '$refused');
+        expect(refused.reason, TextRefusal.corrupt);
+        expect(refused.detail, isNot(startsWith('unexpected')));
+      }
+    });
+
     test('a declared record size and text length past the ceilings', () async {
       final file = buildMobi();
       final r0 = recordOffset(file, 0);

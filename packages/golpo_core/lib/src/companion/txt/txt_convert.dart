@@ -373,8 +373,13 @@ void _emit(
 TextBlock _withStartAnchor(TextBlock b) {
   const a = ['start'];
   return switch (b) {
-    HeadingBlock() => HeadingBlock(b.level, b.spans, anchorIds: a),
-    ParagraphBlock() => ParagraphBlock(b.spans, anchorIds: a),
+    HeadingBlock() => HeadingBlock(
+      b.level,
+      b.spans,
+      anchorIds: a,
+      layout: b.layout,
+    ),
+    ParagraphBlock() => ParagraphBlock(b.spans, anchorIds: a, layout: b.layout),
     _ => b,
   };
 }

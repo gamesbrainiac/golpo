@@ -95,14 +95,51 @@ int _bits(int v) {
   return (data: _u32(main, 24), labels: _u32(main, 52));
 }
 
-/// Reads the NCX index of [part]: an empty list when the header names
-/// none. Never throws.
-Future<MobiResult<List<MobiTocEntry>>> readMobiNcx(
+/// One entry of an INDX index: its [name] (the entry key, read as Latin-1)
+/// and the values of each of its tags.
+final class MobiIndexEntry {
+  const MobiIndexEntry(this.name, this.tags);
+
+  final String name;
+  final Map<int, List<int>> tags;
+
+  @override
+  String toString() => 'MobiIndexEntry($name, $tags)';
+}
+
+/// A whole INDX index: its entries in index order and its CNCX labels.
+final class MobiIndex {
+  const MobiIndex(this.entries, this._labels, this.encoding);
+
+  /// No index.
+  static const empty = MobiIndex([], [], MobiTextEncoding.utf8);
+
+  final List<MobiIndexEntry> entries;
+  final List<Uint8List> _labels;
+  final MobiTextEncoding encoding;
+
+  /// The CNCX label at [offset] as plain, bounded text; '' when there is
+  /// none or it is broken. Never throws.
+  String label(int offset) {
+    try {
+      return _label(_labels, offset, encoding);
+    } on MobiError {
+      return '';
+    }
+  }
+}
+
+/// Reads the INDX index whose main record is [record] (an absolute index
+/// from one of [part]'s getters): [MobiIndex.empty] when it is null. Never
+/// throws.
+Future<MobiResult<MobiIndex>> readMobiIndex(
   MobiContainer container,
   MobiPart part,
-) async {
-  final index = part.ncxRecord;
-  if (index == null) return const MobiOk([]);
+  int? record, {
+  int maxEntries = CompanionTextLimits.maxMobiTocEntries,
+}) async {
+  final index = record;
+  if (index == null) return const MobiOk(MobiIndex.empty);
   final main = await container.readRecord(index);
   if (main is! MobiOk<Uint8List>) {
     return (main as MobiFailure<Uint8List>).retyped();
@@ -134,12 +171,50 @@ Future<MobiResult<List<MobiTocEntry>>> readMobiNcx(
     }
     records.add(r.value);
   }
-  return parseMobiNcx(
+  return parseMobiIndex(
     main: main.value,
     dataRecords: records.sublist(0, counts.data),
     labelRecords: records.sublist(counts.data),
     encoding: part.encoding,
+    maxEntries: maxEntries,
   );
+}
+
+/// Parses an INDX index from its records (pure; for the readers and the
+/// fuzz tests): at most [maxEntries] entries. Never throws.
+MobiResult<MobiIndex> parseMobiIndex({
+  required Uint8List main,
+  required List<Uint8List> dataRecords,
+  required List<Uint8List> labelRecords,
+  required MobiTextEncoding encoding,
+  int maxEntries = CompanionTextLimits.maxMobiTocEntries,
+}) {
+  try {
+    return MobiOk(
+      MobiIndex(
+        _entries(main, dataRecords, maxEntries),
+        List.unmodifiable(labelRecords),
+        encoding,
+      ),
+    );
+  } on MobiError catch (e) {
+    return MobiFailure(e.problem, e.detail);
+  } on Object catch (e) {
+    return MobiFailure(MobiProblem.corrupt, 'unexpected: $e');
+  }
+}
+
+/// Reads the NCX index of [part]: an empty list when the header names
+/// none. Never throws.
+Future<MobiResult<List<MobiTocEntry>>> readMobiNcx(
+  MobiContainer container,
+  MobiPart part,
+) async {
+  final read = await readMobiIndex(container, part, part.ncxRecord);
+  return switch (read) {
+    MobiOk(:final value) => _protectNcx(() => _ncx(value)),
+    MobiFailure() => read.retyped(),
+  };
 }
 
 /// Parses an NCX index from its records (pure; for the reader and the
@@ -151,8 +226,21 @@ MobiResult<List<MobiTocEntry>> parseMobiNcx({
   required List<Uint8List> labelRecords,
   required MobiTextEncoding encoding,
 }) {
+  final parsed = parseMobiIndex(
+    main: main,
+    dataRecords: dataRecords,
+    labelRecords: labelRecords,
+    encoding: encoding,
+  );
+  return switch (parsed) {
+    MobiOk(:final value) => _protectNcx(() => _ncx(value)),
+    MobiFailure() => parsed.retyped(),
+  };
+}
+
+MobiResult<List<MobiTocEntry>> _protectNcx(List<MobiTocEntry> Function() f) {
   try {
-    return MobiOk(_parse(main, dataRecords, labelRecords, encoding));
+    return MobiOk(f());
   } on MobiError catch (e) {
     return MobiFailure(e.problem, e.detail);
   } on Object catch (e) {
@@ -160,11 +248,25 @@ MobiResult<List<MobiTocEntry>> parseMobiNcx({
   }
 }
 
-List<MobiTocEntry> _parse(
+/// The MOBI 6 NCX entries of [index]: tag 1 the offset, 3 the label, 4 the
+/// depth. A broken label refuses the index, as it always has.
+List<MobiTocEntry> _ncx(MobiIndex index) => [
+  for (final e in index.entries)
+    if (e.tags[1]?.firstOrNull case final offset?)
+      MobiTocEntry(
+        offset: offset,
+        title: switch (e.tags[3]?.firstOrNull) {
+          null => '',
+          final label => _label(index._labels, label, index.encoding),
+        },
+        depth: e.tags[4]?.firstOrNull ?? 0,
+      ),
+];
+
+List<MobiIndexEntry> _entries(
   Uint8List main,
   List<Uint8List> data,
-  List<Uint8List> labels,
-  MobiTextEncoding encoding,
+  int maxEntries,
 ) {
   _counts(main);
   final headerLength = _u32(main, 4);
@@ -195,14 +297,14 @@ List<MobiTocEntry> _parse(
   }
   if (ends > controlBytes) _bad('TAGX names more control bytes than it has');
 
-  final out = <MobiTocEntry>[];
+  final out = <MobiIndexEntry>[];
   var total = 0;
   for (final rec in data) {
     if (!_magic(rec, 0, 'INDX')) _bad('not an INDX data record');
     final idxt = _u32(rec, 20);
     final count = _u32(rec, 24);
     total += count;
-    if (total > CompanionTextLimits.maxMobiTocEntries) {
+    if (total > maxEntries) {
       throw const MobiError(MobiProblem.overLimit, 'too many INDX entries');
     }
     if (!_magic(rec, idxt, 'IDXT') || idxt + 4 + 2 * count > rec.length) {
@@ -219,15 +321,10 @@ List<MobiTocEntry> _parse(
       final nameLength = rec[start];
       final p = start + 1 + nameLength;
       if (p + controlBytes > end) _bad('INDX entry cut off');
-      final map = _tagMap(rec, p, end, controlBytes, tags);
-      final offset = map[1]?.firstOrNull;
-      if (offset == null) continue;
-      final label = map[3]?.firstOrNull;
       out.add(
-        MobiTocEntry(
-          offset: offset,
-          title: label == null ? '' : _label(labels, label, encoding),
-          depth: map[4]?.firstOrNull ?? 0,
+        MobiIndexEntry(
+          String.fromCharCodes(rec, start + 1, p),
+          _tagMap(rec, p, end, controlBytes, tags),
         ),
       );
     }

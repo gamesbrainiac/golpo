@@ -91,7 +91,7 @@ void bookSourceContract(
 
       test('files come in play order, not name order', () async {
         final book = await f.source.open(f.bookId);
-        expect(book.files.map((x) => fileDisplayName(x.location)), [
+        expect(book.files.map((x) => x.displayName), [
           'z-part.mp3',
           'a-part.mp3',
         ]);

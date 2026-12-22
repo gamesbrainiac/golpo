@@ -88,15 +88,22 @@ final class _Pass {
   var backlinks = 0;
 
   TextBlock block(TextBlock b) => switch (b) {
-    ParagraphBlock() => ParagraphBlock(spans(b.spans), anchorIds: b.anchorIds),
+    ParagraphBlock() => ParagraphBlock(
+      spans(b.spans),
+      anchorIds: b.anchorIds,
+      layout: b.layout,
+    ),
     HeadingBlock() => HeadingBlock(
       b.level,
       spans(b.spans),
       anchorIds: b.anchorIds,
+      layout: b.layout,
     ),
-    BlockQuoteBlock() => BlockQuoteBlock([
-      for (final c in b.blocks) block(c),
-    ], anchorIds: b.anchorIds),
+    BlockQuoteBlock() => BlockQuoteBlock(
+      [for (final c in b.blocks) block(c)],
+      anchorIds: b.anchorIds,
+      layout: b.layout,
+    ),
     ListBlock() => ListBlock(
       ordered: b.ordered,
       start: b.start,
@@ -105,11 +112,16 @@ final class _Pass {
           TextListItem([for (final c in i.blocks) block(c)]),
       ],
       anchorIds: b.anchorIds,
+      layout: b.layout,
     ),
-    TableBlock() => TableBlock([
-      for (final r in b.rows)
-        [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
-    ], anchorIds: b.anchorIds),
+    TableBlock() => TableBlock(
+      [
+        for (final r in b.rows)
+          [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
+      ],
+      anchorIds: b.anchorIds,
+      layout: b.layout,
+    ),
     _ => b,
   };
 
@@ -258,15 +270,22 @@ TextBlock _plainBlock(TextBlock b) => _Flatten.block(b);
 
 abstract final class _Flatten {
   static TextBlock block(TextBlock b) => switch (b) {
-    ParagraphBlock() => ParagraphBlock(spans(b.spans), anchorIds: b.anchorIds),
+    ParagraphBlock() => ParagraphBlock(
+      spans(b.spans),
+      anchorIds: b.anchorIds,
+      layout: b.layout,
+    ),
     HeadingBlock() => HeadingBlock(
       b.level,
       spans(b.spans),
       anchorIds: b.anchorIds,
+      layout: b.layout,
     ),
-    BlockQuoteBlock() => BlockQuoteBlock([
-      for (final c in b.blocks) block(c),
-    ], anchorIds: b.anchorIds),
+    BlockQuoteBlock() => BlockQuoteBlock(
+      [for (final c in b.blocks) block(c)],
+      anchorIds: b.anchorIds,
+      layout: b.layout,
+    ),
     ListBlock() => ListBlock(
       ordered: b.ordered,
       start: b.start,
@@ -275,11 +294,16 @@ abstract final class _Flatten {
           TextListItem([for (final c in i.blocks) block(c)]),
       ],
       anchorIds: b.anchorIds,
+      layout: b.layout,
     ),
-    TableBlock() => TableBlock([
-      for (final r in b.rows)
-        [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
-    ], anchorIds: b.anchorIds),
+    TableBlock() => TableBlock(
+      [
+        for (final r in b.rows)
+          [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
+      ],
+      anchorIds: b.anchorIds,
+      layout: b.layout,
+    ),
     _ => b,
   };
 

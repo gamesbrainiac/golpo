@@ -164,6 +164,7 @@ final class PlaybackError {
     this.canRetry = false,
     this.canSkip = false,
     this.message,
+    this.downloadStop,
   });
 
   /// What went wrong.
@@ -201,6 +202,11 @@ final class PlaybackError {
   /// Detail for logs, never shown to the user.
   final String? message;
 
+  /// For an error because the download the book played from stopped: why
+  /// (cancelled or failed); null otherwise. The text to show is
+  /// `DownloadPlaybackStrings.forStop`.
+  final DownloadStop? downloadStop;
+
   @override
   bool operator ==(Object other) =>
       other is PlaybackError &&
@@ -212,7 +218,8 @@ final class PlaybackError {
       other.position == position &&
       other.canRetry == canRetry &&
       other.canSkip == canSkip &&
-      other.message == message;
+      other.message == message &&
+      other.downloadStop == downloadStop;
 
   @override
   int get hashCode => Object.hash(
@@ -225,6 +232,7 @@ final class PlaybackError {
     canRetry,
     canSkip,
     message,
+    downloadStop,
   );
 
   @override

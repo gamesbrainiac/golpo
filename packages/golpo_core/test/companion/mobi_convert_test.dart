@@ -579,12 +579,19 @@ void main() {
   });
 
   group('variants', () {
-    test('a KF8-only file is an unsupported MOBI variant', () async {
-      final r = await _result(buildMobi(html: '<p>x</p>', kf8Only: true));
+    test('a KF8-only file has no MOBI 6 part; the KF8 path converts it '
+        '(task 2.24)', () async {
+      final file = buildMobi(html: '<p>x</p>', kf8Only: true);
+      final r = await _result(file);
       expect(r, isA<MobiContentRefused>());
       final refused = r as MobiContentRefused;
       expect(refused.problem, MobiProblem.unsupportedVariant);
       expect(refused.reason, TextRefusal.mobiUnsupported);
+      final c = (await MobiContainer.openBytes(file)) as MobiOk<MobiContainer>;
+      final kf8 = await convertMobiContent(c.value);
+      await c.value.close();
+      expect(kf8, isA<MobiContentConverted>(), reason: '$kf8');
+      expect(_all(kf8 as MobiContentConverted).single.plainText, 'x');
     });
 
     test('a combined file converts its MOBI 6 part', () async {

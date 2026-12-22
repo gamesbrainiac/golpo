@@ -167,6 +167,46 @@ void main() {
       expect(details.files, hasLength(2));
     });
 
+    test('onCommitted runs after the commit, before staged files go', () async {
+      final f = env.stage('a.mp3', tagTitle: 'A');
+      final seen = <String>[];
+      final d = CompletedDownload(
+        bookId: 'book-1',
+        idempotencyKey: 'key-1',
+        files: [f],
+        sourceId: 'librivox',
+        sourceUrl: 'golpo://plugin/librivox/book/42',
+        onCommitted: () async {
+          final committed = await env.repo.getBook('book-1') != null;
+          seen.add('committed=$committed staged=${File(f).existsSync()}');
+        },
+      );
+      await env.importer.addCompletedDownload(d);
+      expect(seen, ['committed=true staged=true']);
+      expect(File(f).existsSync(), isFalse);
+      // A repeat that finishes an earlier move runs it again first.
+      File(f).writeAsBytesSync([1]);
+      await env.importer.addCompletedDownload(d);
+      expect(seen, hasLength(2));
+      expect(seen.last, 'committed=true staged=true');
+      expect(File(f).existsSync(), isFalse);
+    });
+
+    test('a failing onCommitted does not stop the move', () async {
+      final f = env.stage('a.mp3', tagTitle: 'A');
+      final d = CompletedDownload(
+        bookId: 'book-1',
+        idempotencyKey: 'key-1',
+        files: [f],
+        sourceId: 'librivox',
+        sourceUrl: 'golpo://plugin/librivox/book/42',
+        onCommitted: () async => throw StateError('player gone'),
+      );
+      final r = await env.importer.addCompletedDownload(d);
+      expect(r, isA<CompletedDownloadAdded>());
+      expect(File(f).existsSync(), isFalse);
+    });
+
     test('the same key twice adds one book and returns the first', () async {
       final f = env.stage('a.mp3', tagTitle: 'A');
       final d = env.download([f]);

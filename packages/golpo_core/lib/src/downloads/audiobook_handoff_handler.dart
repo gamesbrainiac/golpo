@@ -20,7 +20,11 @@
 ///
 /// The library copies the staged files, commits, then deletes them, so a
 /// refused or failed call leaves them in staging and a confirmed one leaves
-/// them only in the library.
+/// them only in the library. [AudiobookHandoffHandler.new]'s
+/// `onLibraryCommitted` runs between the commit and the deletion (task
+/// 3.15): the player moves from the staged files to the library copy there
+/// (`DownloadPlaybackHandover.libraryCommitted`), so it never points at a
+/// deleted staged file.
 library;
 
 import 'dart:async';
@@ -37,6 +41,10 @@ import 'transfer_retry.dart';
 typedef AddCompletedDownload = Future<CompletedDownloadResult> Function(
   CompletedDownload download,
 );
+
+/// Told the book id once the library committed the book, before the staged
+/// files are deleted.
+typedef LibraryCommitted = Future<void> Function(String bookId);
 
 /// Waits [duration] (a test passes an instant one).
 typedef HandoffDelay = Future<void> Function(Duration duration);
@@ -58,11 +66,14 @@ final class AudiobookHandoffHandler implements HandoffHandler {
   AudiobookHandoffHandler({
     required AddCompletedDownload addCompletedDownload,
     HandoffDelay? delay,
+    LibraryCommitted? onLibraryCommitted,
   }) : _add = addCompletedDownload,
-       _delay = delay ?? Future<void>.delayed;
+       _delay = delay ?? Future<void>.delayed,
+       _committed = onLibraryCommitted;
 
   final AddCompletedDownload _add;
   final HandoffDelay _delay;
+  final LibraryCommitted? _committed;
   final Map<String, Future<void>> _running = {};
 
   @override
@@ -77,8 +88,12 @@ final class AudiobookHandoffHandler implements HandoffHandler {
   }
 
   /// The library request for [request]: the entry's book id and key, the
-  /// staged files in descriptor order, and the source recorded on the book.
-  static CompletedDownload build(HandoffRequest request) {
+  /// staged files in descriptor order, and the source recorded on the book;
+  /// [onCommitted] is told the book id between commit and staged deletion.
+  static CompletedDownload build(
+    HandoffRequest request, {
+    LibraryCommitted? onCommitted,
+  }) {
     final entry = request.entry;
     final files = [...request.files]
       ..sort((a, b) => a.ordinal.compareTo(b.ordinal));
@@ -90,11 +105,12 @@ final class AudiobookHandoffHandler implements HandoffHandler {
       sourceUrl: pluginBookSourceUrl(entry.pluginId, entry.itemId),
       title: entry.title,
       author: entry.author,
+      onCommitted: onCommitted == null ? null : () => onCommitted(entry.bookId),
     );
   }
 
   Future<void> _run(HandoffRequest request) async {
-    final download = build(request);
+    final download = build(request, onCommitted: _committed);
     var retry = 0;
     while (true) {
       try {
