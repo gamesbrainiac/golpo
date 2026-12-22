@@ -115,9 +115,9 @@ void main() {
     test('anchors dropped by a failed chapter break links to it', () {
       final r = resolveBookLinks([
         _chapter('c1', [
-          ParagraphBlock([
-            const LinkSpan(InternalLinkTarget('c2', 'a'), [TextRun('x')]),
-            const LinkSpan(InternalLinkTarget('c2'), [TextRun('y')]),
+          const ParagraphBlock([
+            LinkSpan(InternalLinkTarget('c2', 'a'), [TextRun('x')]),
+            LinkSpan(InternalLinkTarget('c2'), [TextRun('y')]),
           ]),
         ]),
         _chapter('c2', const []),
@@ -151,7 +151,9 @@ void main() {
               ]),
               // Every tenth link is dangling.
               if (i % 10 == 0)
-                LinkSpan(InternalLinkTarget('c', 'gone$i'), [TextRun('g')]),
+                LinkSpan(InternalLinkTarget('c', 'gone$i'), const [
+                  TextRun('g'),
+                ]),
             ],
             anchorIds: ['a$i'],
           ),
@@ -196,12 +198,12 @@ void main() {
       const self = InternalLinkTarget('c', 'n');
       final chapters = [
         _chapter('c', [
-          ParagraphBlock(
-            const [
+          const ParagraphBlock(
+            [
               NoteReferenceSpan(self, [TextRun('1')]),
               TextRun(' loop'),
             ],
-            anchorIds: const ['n'],
+            anchorIds: ['n'],
           ),
         ]),
       ];
