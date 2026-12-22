@@ -71,6 +71,8 @@ A content key tells the host how to decrypt the files. Set it only when the stor
 | `aes-256-ctr` | 32 bytes | 16 bytes | none |
 | `aes-256-gcm` | 32 bytes | 12 bytes | 16 bytes |
 
+Use `aes-256-ctr` for protected files. It is the recommended scheme. Use `aes-256-gcm` only for small files. The host refuses any `aes-256-gcm` file over 512 MiB (536870912 bytes), and it checks each file on its own. The host decrypts GCM slowly on the device, at roughly a megabyte per second or less, so a 300 MB file can take several minutes. The 512 MiB limit does not apply to CTR files.
+
 The content key is an object:
 
 | Field | Type | Rule |
