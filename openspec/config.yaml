@@ -336,6 +336,10 @@ context: |
   - Shake to extend the sleep timer has no sensor for now: tap only. No sensor package and no
     accelerometer channel is added; the "Shake to extend" option is hidden until the owner
     decides otherwise, and the shake scenarios stay deferred.
+  - XML and XHTML from companion text files (EPUB) is parsed with the pure-Dart `xml` package in
+    `golpo_core`, not a hand-written parser. add-companion-texts 2.4 adds it and moves the EPUB
+    package reader of 2.3 onto it, keeping every refusal 2.3 tests (no DTD subset, no entity
+    resolution, no external fetch).
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
