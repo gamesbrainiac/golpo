@@ -506,6 +506,7 @@ agents:
   txt-327: { model: sonnet, role: builder }
   srd-323: { model: sonnet, role: builder }
   txt-310: { model: sonnet, role: builder }
+  txt-216: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -9199,12 +9200,12 @@ Log:
 ### SRD-323 Accessibility pass on the Downloads tab: row sentences, 25% announcements, 44 pt targets, 200% text scale and icon-plus-text attention markers
 status: doing
 agent: srd-323
-lease: 2026-12-22T21:09:15Z
+lease: 2026-12-22T21:56:22Z
 depends: SRD-320, SRD-321, SRD-322
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T20:24:15Z
+updated: 2026-12-22T21:11:22Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.23. Model tier: sonnet.
 
@@ -9215,6 +9216,7 @@ Acceptance:
 Log:
 - 2026-12-22T20:24:14Z srd-323: claimed
 - 2026-12-22T20:24:15Z srd-323: heartbeat
+- 2026-12-22T21:11:22Z srd-323: heartbeat
 
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
 status: backlog
@@ -13078,17 +13080,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-310 Implement `TextFollowController` as a pure state machine over audio chapter changes, reader scroll and user actions, including the open-tab rule, the rule that any manual scroll sets free and that free never moves on audio chapter changes, and re-engaging on Cover-to-Text switch
-status: backlog
+status: done
+agent: txt-310
 depends: TXT-307, TXT-211
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-22T21:14:14Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/matching/follow_test.dart passes with fake streams
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/matching/follow_test.dart passes with fake streams
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T20:53:00Z txt-310: claimed
+- 2026-12-22T21:14:13Z txt-310: checked acceptance item 1
+- 2026-12-22T21:14:13Z txt-310: checked acceptance item 2
+- 2026-12-22T21:14:14Z txt-310: TextFollowController + 6 follow scenarios green; make check 5 PASS
+- 2026-12-22T21:14:14Z txt-310: done
 
 ### TXT-311 Wire follow into the Text tab: the Following the audio chapter and Not following indicators with text labels, automatic chapter moves and polite announcements
 status: backlog
@@ -15276,15 +15287,17 @@ Log:
 - 2026-12-22T18:37:19Z txt-226: done
 
 ### TXT-327 Fix the three aligner findings from the real-world goldens: stave keyword, name containment, range start
-status: doing
+status: done
 agent: txt-327
-lease: 2026-12-22T21:09:16Z
 depends: TXT-305
 group: add-companion-texts
-updated: 2026-12-22T20:24:16Z
+updated: 2026-12-22T21:14:27Z
 
 Log:
 - 2026-12-22T19:56:12Z lead: added by lead
 - 2026-12-22T20:24:12Z txt-327: claimed
 - 2026-12-22T20:24:16Z txt-327: heartbeat
+- 2026-12-22T20:53:32Z txt-327: heartbeat
+- 2026-12-22T21:14:26Z txt-327: aligner: stave/canto, range start, name containment; known disagreements empty; algo v2
+- 2026-12-22T21:14:27Z txt-327: done
 
