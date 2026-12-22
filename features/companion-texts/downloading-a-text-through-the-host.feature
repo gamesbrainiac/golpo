@@ -3,7 +3,6 @@ Feature: Downloading a text through the host
   A text chosen from a plugin is fetched by the host download pipeline from the
   plugin's descriptor; the plugin never writes files.
 
-  @wip @TXT-118
   Scenario: Successful download and link
     Given the library contains the book "Dracula"
     And the enabled texts plugin "Project Gutenberg" offers the EPUB "g345" of 1153434 bytes
@@ -12,7 +11,6 @@ Feature: Downloading a text through the host
     And the book "Dracula" has exactly 1 linked text
     And the companion card state of "Dracula" is "linked"
 
-  @wip @TXT-118
   Scenario: Network drops mid-download
     Given the library contains the book "Dracula"
     And the enabled texts plugin "Project Gutenberg" offers the EPUB "g345" of 1153434 bytes
@@ -23,7 +21,6 @@ Feature: Downloading a text through the host
     When connectivity returns
     Then the transfer resumes and the file is validated before "Dracula" is linked
 
-  @wip @TXT-118
   Scenario: Checksum mismatch
     Given the library contains the book "Dracula"
     And the enabled texts plugin "Project Gutenberg" offers the EPUB "g345" with a wrong SHA-256
@@ -32,7 +29,6 @@ Feature: Downloading a text through the host
     And the book "Dracula" has no linked text
     And the companion card state of "Dracula" is "The download was damaged. Try again."
 
-  @wip @TXT-118
   Scenario: Plugin removed mid-download
     Given the library contains the book "Dracula"
     And the enabled texts plugin "Project Gutenberg" offers the EPUB "g345" of 1153434 bytes
