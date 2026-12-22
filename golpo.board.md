@@ -8031,25 +8031,28 @@ Log:
 - 2026-12-21T22:13:47Z srd-113: done
 
 ### SRD-114 Turn every @unified-search step definition green and document the search architecture in `docs/search.md`
-status: doing
+status: done
 agent: srd-114
-lease: 2026-12-22T03:16:14Z
 depends: SRD-113
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, unified search
-updated: 2026-12-22T02:31:14Z
+updated: 2026-12-22T02:52:19Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.14. Model tier: haiku.
 
 Acceptance:
-- [ ] `make bdd` shows all @unified-search scenarios green and the docs link check in `make check` passes
-- [ ] `make check` passes
+- [x] `make bdd` shows all @unified-search scenarios green and the docs link check in `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T01:57:42Z srd-114: claimed
 - 2026-12-22T01:58:18Z srd-114: heartbeat
 - 2026-12-22T02:31:14Z srd-114: heartbeat
+- 2026-12-22T02:52:19Z srd-114: checked acceptance item 1
+- 2026-12-22T02:52:19Z srd-114: checked acceptance item 2
+- 2026-12-22T02:52:19Z srd-114: docs/search.md added (d8a2ddf1); no unified-search scenario deferred; make check green after merge
+- 2026-12-22T02:52:19Z srd-114: done
 
 ### SRD-115 Include `texts`-capability plugins as search sources: eligibility, a per-plugin text section with the "Free text" badge and formats rendered from a fake texts source, default-on queries, and the sources-sheet entries with the privacy note
 status: done
@@ -8460,12 +8463,12 @@ Log:
 ### SRD-212 Add the acquisition history list to the plugin detail screen with accessible record sentences
 status: doing
 agent: srd-212
-lease: 2026-12-22T03:19:17Z
+lease: 2026-12-22T03:38:35Z
 depends: SRD-202, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
-updated: 2026-12-22T02:34:17Z
+updated: 2026-12-22T02:53:35Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.12. Model tier: haiku.
 
@@ -8477,6 +8480,7 @@ Log:
 - 2026-12-22T01:58:14Z srd-212: claimed
 - 2026-12-22T01:58:14Z srd-212: heartbeat
 - 2026-12-22T02:34:17Z srd-212: heartbeat
+- 2026-12-22T02:53:35Z srd-212: heartbeat
 
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
 status: done
@@ -8743,12 +8747,12 @@ Log:
 ### SRD-309 Implement host-side decryption for `aes-128-ctr`, `aes-256-ctr` and `aes-256-gcm` (per-file key and IV, tag check, atomic output) with key lifecycle in secure storage and no key in logs
 status: doing
 agent: srd-309
-lease: 2026-12-22T03:25:47Z
+lease: 2026-12-22T03:39:15Z
 depends: SRD-308, PLG-405, PLG-307
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T02:40:47Z
+updated: 2026-12-22T02:54:15Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.9. Model tier: opus.
 
@@ -8760,6 +8764,7 @@ Log:
 - 2026-12-22T02:07:11Z srd-309: claimed
 - 2026-12-22T02:38:06Z srd-309: blocked after green baseline: no streaming AES-GCM in deps (cryptography 2.9.0 GCM buffers whole file); options sent to lead, no code written
 - 2026-12-22T02:40:47Z srd-309: heartbeat
+- 2026-12-22T02:54:15Z srd-309: heartbeat
 
 ### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
 status: backlog
@@ -8775,17 +8780,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-311 Implement `NetworkPolicy` and `StoragePolicy`, global and per-plugin Wi-Fi settings, one-off cellular override, waiting reasons and re-scheduling on change events
-status: backlog
+status: done
 depends: SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T03:04:44Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/policy_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/policy_test.dart` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T03:04:43Z srd-311: checked acceptance item 1
+- 2026-12-22T03:04:43Z srd-311: checked acceptance item 2
+- 2026-12-22T03:04:43Z srd-311: policy and rescheduling done; gate green
+- 2026-12-22T03:04:44Z srd-311: done
 
 ### SRD-312 Implement storage handling: start check with 10% margin, per-file re-check, disk-full pause with partial data kept, automatic resume, orphan sweep at launch and cleanup on cancel
 status: backlog
