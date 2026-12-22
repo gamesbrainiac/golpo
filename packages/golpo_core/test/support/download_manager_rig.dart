@@ -66,14 +66,9 @@ final class RecordingHandoffHandler implements HandoffHandler {
   final List<HandoffRequest> requests = [];
   Object? error;
 
-  /// While set, a hand-off waits for it (to hold the hand-off window open).
-  Completer<void>? hold;
-
   @override
   Future<void> handOff(HandoffRequest request) async {
     requests.add(request);
-    final held = hold;
-    if (held != null) await held.future;
     final e = error;
     if (e != null) throw e;
   }

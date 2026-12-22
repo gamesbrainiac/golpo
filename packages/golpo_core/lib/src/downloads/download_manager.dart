@@ -327,19 +327,6 @@ final class ControlBusy extends ControlOutcome {
   const ControlBusy();
 }
 
-/// Cancel only: the finished book is being handed to the library right now
-/// (or was a moment ago), so nothing is undone: the book stays and the user
-/// is told it had already finished (owner decision 2026-12-22; task SRD-214).
-final class ControlAlreadyFinished extends ControlOutcome {
-  const ControlAlreadyFinished();
-
-  /// The text the user is shown.
-  static const message =
-      'This download had already finished. The book stays in your library.';
-
-  String get userMessage => message;
-}
-
 /// Owns the download queue: stores entries and runs them.
 final class DownloadManager {
   /// Starts listening to [engine]. [allowlistFor] gives a plugin's network
@@ -1368,7 +1355,6 @@ final class DownloadManager {
       if (first == null) return const ControlNotFound();
       final probe = entryTransition(first.entry.state, EntryEvent.cancel);
       if (probe is! EntryRemoved) return _refused(first.entry.state, probe);
-      if (_work[entryId] is _HandingOff) return const ControlAlreadyFinished();
       var confirmed = false;
       try {
         confirmed = await (_confirmCancel?.call(first.entry) ?? false);
@@ -1386,8 +1372,6 @@ final class DownloadManager {
         final t = entryTransition(record.entry.state, EntryEvent.cancel);
         if (t is! EntryRemoved) return _refused(record.entry.state, t);
         final work = _work[entryId];
-        // The hand-off may have started while the user was asked.
-        if (work is _HandingOff) return const ControlAlreadyFinished();
         await _store.delete(entryId);
         _endOverride(entryId);
         _diskFull.remove(entryId);

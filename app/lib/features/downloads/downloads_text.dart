@@ -81,9 +81,10 @@ abstract final class DownloadsText {
   static const cancelBody = 'The part already downloaded will be deleted.';
 
   /// A cancel that came while the finished book was being added to the
-  /// library: nothing is undone (owner decision 2026-12-22). The same words
-  /// as core's `ControlAlreadyFinished.message`.
-  static const alreadyFinished = ControlAlreadyFinished.message;
+  /// library: nothing is undone (owner decision 2026-12-22). Shown for the
+  /// manager's `ControlAlreadyFinished` outcome.
+  static const alreadyFinished =
+      'This download had already finished. The book stays in your library.';
 
   /// "Pause Dracula".
   static String label(String action, String title) => '$action $title';
