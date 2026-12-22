@@ -199,7 +199,9 @@ final class _DyingFs implements ImportFileSystem {
 
   MemoryImportFileSystem get _mem => _disk.mem;
 
-  static final _stagedName = RegExp(r'^/downloads/([^/]+)/staged/([0-9]+)$');
+  static final _stagedName = RegExp(
+    r'^/downloads/([^/]+)/staged/([0-9]+)(?:\.mp3)?$',
+  );
 
   @override
   Future<ImportEntryInfo?> stat(String path) async {
@@ -407,7 +409,7 @@ final class _DiskFinisher implements FileFinisher {
     DownloadFileEntry file,
   ) async {
     final part = _paths.partFile(entry.id, file.ordinal);
-    final staged = _paths.stagedFile(entry.id, file.ordinal);
+    final staged = _paths.stagedFile(entry.id, file.ordinal, 'mp3');
     if (await _alreadyStaged(part, staged)) return const FileStepPassed();
     final length = (await _fs.stat(part))?.sizeBytes;
     if (length != file.sizeBytes) {
@@ -431,8 +433,10 @@ final class _DiskFinisher implements FileFinisher {
     DownloadFileEntry file,
   ) async {
     final part = _paths.partFile(entry.id, file.ordinal);
-    final staged = _paths.stagedFile(entry.id, file.ordinal);
-    final temp = _paths.decryptTempFile(entry.id, file.ordinal);
+    final staged = _paths.stagedFile(entry.id, file.ordinal, 'mp3');
+    final temp = _paths.decryptTempFile(
+      _paths.stagedFile(entry.id, file.ordinal, 'mp3'),
+    );
     if (await _alreadyStaged(part, staged)) {
       await _vault.deleteFile(entry, file.ordinal);
       return const FileStepPassed();

@@ -4,7 +4,7 @@
 ///
 /// [DownloadBookSource] serves an `audiobook` entry that is not finished
 /// from its staging directory: every file of the entry in descriptor order,
-/// at `DownloadPaths.stagedFile`, and as available only the files in state
+/// at `DownloadPaths.stagedFileOf`, and as available only the files in state
 /// `complete` (verified, decrypted when encrypted, and moved into staging;
 /// never a `.part` file or an undecrypted one). Anything else (a book the
 /// library holds, an unknown id, folder order) goes to the [library] source
@@ -54,6 +54,9 @@ import '../../library/db/tables.dart'
 import '../../library/import/import_file_system.dart';
 import '../../playback/book_source.dart';
 import '../../playback/clock.dart';
+import '../plugins/contracts/contract_limits.dart';
+import '../plugins/contracts/contract_text.dart' show readDisplayText;
+import '../plugins/contracts/download_descriptor.dart';
 import 'download_limits.dart';
 import 'download_manager.dart' show DownloadPaths;
 import 'download_models.dart';
@@ -119,6 +122,56 @@ Map<String, Object?> downloadPlaybackMetadata({
         },
     ],
   };
+}
+
+/// The `playback` object for a book that is being enqueued, from what the
+/// plugin's descriptor carries, or null when it carries nothing usable.
+///
+/// The contract has no per-file title or duration (a file is a URL, a size,
+/// a type and a hash), only the optional chapter list `[{title,
+/// durationSeconds?}]`. So:
+/// * chapters are written when EVERY chapter has a positive duration (they
+///   then tile the book's timeline from zero; a list with a gap would be
+///   dropped by the reader anyway): at most [ContractLimits.maxChapters],
+///   titles re-sanitised to [ContractLimits.chapterTitleMaxLength], each
+///   duration at most [ContractLimits.maxDurationSeconds];
+/// * a single-file book also gets that file's duration, the chapters' sum;
+/// * file names and the durations of several files stay absent (nothing
+///   says which chapter ends which file). No audio file is probed.
+Map<String, Object?>? downloadPlaybackFromDescriptor(
+  DownloadDescriptor descriptor,
+) {
+  final source = descriptor.chapters;
+  if (source.isEmpty || source.length > ContractLimits.maxChapters) return null;
+  final chapters = <PlayableChapter>[];
+  var at = Duration.zero;
+  for (final c in source) {
+    final seconds = c.durationSeconds;
+    if (seconds == null ||
+        seconds <= 0 ||
+        seconds > ContractLimits.maxDurationSeconds) {
+      return null;
+    }
+    final title = readDisplayText(
+      c.title,
+      maxLength: ContractLimits.chapterTitleMaxLength,
+    ).text;
+    if (title == null) return null;
+    final end = at + Duration(seconds: seconds);
+    chapters.add(
+      PlayableChapter(
+        index: chapters.length,
+        title: title,
+        start: at,
+        end: end,
+      ),
+    );
+    at = end;
+  }
+  return downloadPlaybackMetadata(
+    fileDurations: descriptor.files.length == 1 ? [at] : const [],
+    chapters: chapters,
+  );
 }
 
 /// What the `playback` object says; lenient: anything malformed is unknown.
@@ -256,7 +309,11 @@ final class DownloadBookSource implements BookSource {
         for (final f in files)
           PlayableFile(
             index: f.ordinal,
-            location: _paths.stagedFile(entry.id, f.ordinal),
+            // A file of an unknown type never completes (the finisher
+            // refuses it), so the ordinal-only path is never read.
+            location:
+                _paths.stagedFileOf(entry, f) ??
+                _paths.legacyStagedFile(entry.id, f.ordinal),
             duration: meta.durations[f.ordinal] ?? Duration.zero,
             name: meta.names[f.ordinal],
           ),
@@ -288,8 +345,8 @@ final class DownloadBookSource implements BookSource {
     final missing = <int>[];
     for (final f in record.files) {
       if (f.state != DownloadFileState.complete) continue;
-      final path = _paths.stagedFile(record.entry.id, f.ordinal);
-      if (!await _staged(path)) missing.add(f.ordinal);
+      final path = _paths.stagedFileOf(record.entry, f);
+      if (path == null || !await _staged(path)) missing.add(f.ordinal);
     }
     if (missing.isNotEmpty) {
       missing.sort();

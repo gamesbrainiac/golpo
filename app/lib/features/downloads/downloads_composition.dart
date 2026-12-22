@@ -15,18 +15,19 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/library_book_route.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
+import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/platform/connectivity/connectivity_providers.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
 import 'package:golpo/platform/storage/free_space.dart';
@@ -301,11 +302,9 @@ final class DownloadsComposition {
     final handoff = HandoffRegistry()
       ..register(
         DownloadKind.audiobook,
-        NamedStagedFilesHandoff(
-          AudiobookHandoffHandler(
-            addCompletedDownload:
-                options.interceptHandoff?.call(addToLibrary) ?? addToLibrary,
-          ),
+        AudiobookHandoffHandler(
+          addCompletedDownload:
+              options.interceptHandoff?.call(addToLibrary) ?? addToLibrary,
         ),
       );
     final engine = HttpRangeEngine(
@@ -489,56 +488,6 @@ final class _ContentKeyWriter implements DownloadKeyWriter {
   }
 }
 
-// --------------------------------------------------------------- hand-off
-
-/// The import pipeline knows a file's format by its extension, and staged
-/// files are named by ordinal only (`staged/<n>`). This hand-off gives each
-/// staged file a named link (`staged/<n>.<ext>`, extension from its MIME
-/// type) and hands those to [_inner]. The library copies the files and
-/// removes the links; the staged files themselves stay until the next
-/// launch's sweep removes the finished entry's folder (so a crash before
-/// `finished` is written only repeats the idempotent hand-off).
-final class NamedStagedFilesHandoff implements HandoffHandler {
-  NamedStagedFilesHandoff(this._inner);
-
-  final HandoffHandler _inner;
-
-  @override
-  Future<void> handOff(HandoffRequest request) async {
-    final named = <HandoffFile>[];
-    for (final f in request.files) {
-      final extension = audioExtensionForMime(f.mimeType);
-      if (extension == null) {
-        named.add(f);
-        continue;
-      }
-      final path = '${f.path}.$extension';
-      final link = Link(path);
-      if (await link.exists()) await link.delete();
-      await link.create(f.path);
-      named.add(
-        HandoffFile(ordinal: f.ordinal, path: path, mimeType: f.mimeType),
-      );
-    }
-    await _inner.handOff(HandoffRequest(entry: request.entry, files: named));
-  }
-}
-
-/// The file extension the library imports for [mimeType], or null.
-String? audioExtensionForMime(String mimeType) {
-  final type = mimeType.split(';').first.trim().toLowerCase();
-  return switch (type) {
-    'audio/mpeg' || 'audio/mp3' || 'audio/mpeg3' => 'mp3',
-    'audio/mp4' || 'audio/m4a' || 'audio/x-m4a' => 'm4a',
-    'audio/x-m4b' || 'audio/m4b' => 'm4b',
-    'audio/aac' || 'audio/aacp' => 'aac',
-    'audio/flac' || 'audio/x-flac' => 'flac',
-    'audio/ogg' || 'audio/opus' => 'opus',
-    'audio/wav' || 'audio/x-wav' || 'audio/wave' => 'wav',
-    _ => null,
-  };
-}
-
 // --------------------------------------------------------------- providers
 
 /// Opens a library book on the root navigator (`/library/book/:id`).
@@ -552,6 +501,46 @@ final downloadsOpenBookProvider = Provider<void Function(String bookId)>((ref) {
           .pushNamed(libraryBookRouteName, pathParameters: {'id': bookId}),
     );
   };
+});
+
+/// Every change of any plugin's account: the one place the app learns that a
+/// sign-in happened, whichever screen started it (the plugin detail screen,
+/// Search, a book's page, the acquisition flow or the Downloads tab all end
+/// in the account service of the host, which this is the stream of). Tests
+/// override it.
+final downloadsAccountChangesProvider = Provider<Stream<PluginAccountChange>>(
+  (ref) => ref.read(pluginHostPortProvider).accountChanges,
+);
+
+/// Resumes the entries of a plugin that wait for sign-in whenever its
+/// account becomes signed in: [PluginAccountState.signedIn], or
+/// [PluginAccountState.unknown] (signed in, not yet confirmed, which is what
+/// a sign-in whose `getAccount` read failed leaves). A sign-out or a lost
+/// session changes nothing here: downloads are never cancelled by it, and an
+/// entry whose next request is refused waits for sign-in as before.
+/// A plugin in [handledElsewhere] is skipped. Returns the subscription.
+StreamSubscription<PluginAccountChange> resumeDownloadsOnSignIn(
+  Stream<PluginAccountChange> changes,
+  DownloadManager manager, {
+  Set<String> handledElsewhere = const {},
+}) => changes.listen((change) {
+  if (handledElsewhere.contains(change.pluginId)) return;
+  final state = change.snapshot.state;
+  if (state != PluginAccountState.signedIn &&
+      state != PluginAccountState.unknown) {
+    return;
+  }
+  unawaited(
+    manager
+        .resumeAfterSignIn(change.pluginId)
+        .then<void>(
+          (_) {},
+          onError: (Object e) => logDownloadsProblem(
+            'Downloads could not resume after sign-in',
+            e,
+          ),
+        ),
+  );
 });
 
 /// The pipeline of this scope, built and launched once its inputs are
@@ -575,7 +564,15 @@ final downloadsCompositionProvider = FutureProvider<DownloadsComposition>((
     openBook: ref.watch(downloadsOpenBookProvider),
     options: ref.watch(downloadsOptionsProvider),
   );
-  ref.onDispose(() => unawaited(composition.dispose()));
+  final signIns = resumeDownloadsOnSignIn(
+    ref.read(downloadsAccountChangesProvider),
+    composition.manager,
+    handledElsewhere: ref.read(downloadsTabSignInsProvider),
+  );
+  ref.onDispose(() {
+    unawaited(signIns.cancel());
+    unawaited(composition.dispose());
+  });
   unawaited(composition.launch());
   return composition;
 });

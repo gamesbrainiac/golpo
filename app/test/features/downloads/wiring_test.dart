@@ -17,6 +17,7 @@ import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
 import '../../support/downloads_wiring_rig.dart';
 
@@ -64,6 +65,12 @@ void main() {
 
     final done = await rig.entryIn('Dracula', DownloadEntryState.finished);
     expect(done.bytesDone, wiringAudio.length);
+    // No link was ever made, and nothing is left of the entry's folder: the
+    // library moved the staged file, the manager removed the rest at once
+    // (not at the next launch's sweep).
+    expect(rig.linksUnderRoot(), isEmpty);
+    expect(Directory('${rig.root}/Downloads/${done.id}').existsSync(), isFalse);
+    expect(rig.stagedFilesLeft(), isEmpty);
 
     final book = await bookFrom('dracula');
     expect(book.id, done.entry.bookId, reason: 'the book id from enqueue');
@@ -147,6 +154,77 @@ void main() {
       expect(await bookFrom('vault'), isNotNull);
     },
   );
+
+  group('a sign-in anywhere resumes waiting downloads of that plugin', () {
+    PluginAccountChange change(String pluginId, PluginAccountState state) =>
+        PluginAccountChange(
+          pluginId,
+          PluginAccountSnapshot(state: state, updatedAt: DateTime.utc(2026)),
+        );
+
+    Future<void> waitForSignIn(String itemId, String title) async {
+      rig.offer(itemId, '$itemId.mp3', wiringAudio);
+      rig.server.files['$itemId.mp3']!
+        ..refuseWith = HttpStatus.unauthorized
+        ..refusals = 1;
+      rig.plugins.refreshAnswers[itemId] = const DescriptorFetchFailed(
+        DescriptorFetchError.authRequired,
+      );
+      expect(await rig.acquire(itemId, title), isA<DownloadStarted>());
+      await rig.entryIn(title, DownloadEntryState.needsAttention);
+      rig.plugins.refreshAnswers.remove(itemId);
+    }
+
+    test(
+      'the account becoming signed in, with no call from any screen',
+      () async {
+        await rig.launch();
+        await waitForSignIn('vault', 'Vault');
+        // Another plugin's sign-in, and a sign-out, change nothing.
+        rig.accountChanges
+          ..add(change('other-plugin', PluginAccountState.signedIn))
+          ..add(change(wiringPluginId, PluginAccountState.signedOut))
+          ..add(change(wiringPluginId, PluginAccountState.authRequired));
+        await pumpEventQueue();
+        expect(
+          (await rig.entryIn(
+            'Vault',
+            DownloadEntryState.needsAttention,
+          )).entry.attentionFix,
+          DownloadManager.signInFix,
+        );
+
+        rig.accountChanges.add(
+          change(wiringPluginId, PluginAccountState.signedIn),
+        );
+        await rig.entryIn('Vault', DownloadEntryState.finished);
+        expect(await bookFrom('vault'), isNotNull);
+      },
+    );
+
+    test('a sign-in whose account read failed counts as signed in', () async {
+      await rig.launch();
+      await waitForSignIn('late', 'Late');
+      rig.accountChanges.add(
+        change(wiringPluginId, PluginAccountState.unknown),
+      );
+      await rig.entryIn('Late', DownloadEntryState.finished);
+    });
+
+    test('a sign-out cancels nothing', () async {
+      await rig.launch();
+      rig.offer('held', 'held.mp3', wiringAudio);
+      rig.server.files['held.mp3']!.holdAfter = 3000;
+      expect(await rig.acquire('held', 'Held'), isA<DownloadStarted>());
+      await rig.itemsWhere((items) => items.any((i) => i.bytesDone >= 3000));
+      rig.accountChanges.add(
+        change(wiringPluginId, PluginAccountState.signedOut),
+      );
+      await pumpEventQueue();
+      rig.server.files['held.mp3']!.release();
+      await rig.entryIn('Held', DownloadEntryState.finished);
+    });
+  });
 
   test('a download killed half way resumes from its part file at the next '
       'launch', () async {

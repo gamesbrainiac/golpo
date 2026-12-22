@@ -164,7 +164,7 @@ void main() {
       final id = rig.idOf('A');
       expect(rig.remover.files, [
         '/downloads/$id/0.part',
-        '/downloads/$id/staged/0',
+        '/downloads/$id/staged/0.mp3',
       ]);
       expect(rig.engine.started.last.ordinal, 0);
       expect(rig.engine.started.last.offset, 0);

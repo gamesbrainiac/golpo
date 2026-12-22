@@ -167,6 +167,11 @@ final class WiringRig {
   /// The free-space probe; null: none (storage never blocks).
   FakeFreeSpaceProbe? freeSpace;
 
+  /// What the host's account service reports (a sign-in anywhere in the
+  /// app ends as a change here).
+  final StreamController<PluginAccountChange> accountChanges =
+      StreamController.broadcast(sync: true);
+
   /// Books "Open in library" opened.
   final List<String> opened = [];
 
@@ -210,6 +215,9 @@ final class WiringRig {
           return platform;
         }),
         downloadsOpenBookProvider.overrideWithValue(opened.add),
+        downloadsAccountChangesProvider.overrideWithValue(
+          accountChanges.stream,
+        ),
       ],
     );
     final composition = await container.read(
@@ -245,6 +253,7 @@ final class WiringRig {
 
   Future<void> close() async {
     await _shutDown();
+    await accountChanges.close();
     await server.close();
     await dir.delete(recursive: true);
   }
@@ -333,6 +342,21 @@ final class WiringRig {
     );
     return items.firstWhere((i) => i.entry.title == title);
   }
+
+  /// Symbolic links anywhere under the storage root (there must be none).
+  List<String> linksUnderRoot() => [
+    for (final e in dir.listSync(recursive: true, followLinks: false))
+      if (e is Link) e.path,
+  ];
+
+  /// Staged download files that still exist.
+  List<String> stagedFilesLeft() => [
+    for (final e in dir.listSync(recursive: true, followLinks: false))
+      if (e is File &&
+          e.path.contains('/Downloads/') &&
+          e.path.contains('/staged/'))
+        e.path,
+  ];
 
   /// Library books, from the app's repository provider.
   Future<List<LibraryBook>> libraryBooks() async =>

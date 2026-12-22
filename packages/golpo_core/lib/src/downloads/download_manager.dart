@@ -84,6 +84,8 @@ import 'download_reconciler.dart';
 import 'download_state_machine.dart';
 import 'download_store.dart';
 import 'handoff_registry.dart';
+import 'staged_extension.dart';
+import 'text_handoff_handler.dart' show textRemoveFix;
 import 'transfer_engine.dart';
 
 part 'download_manager_refresh.dart';
@@ -250,14 +252,30 @@ final class DownloadPaths {
   String partFile(String entryId, int ordinal) =>
       '${entryDirectory(entryId)}/$ordinal.part';
 
-  /// The verified, plain file handed off.
-  String stagedFile(String entryId, int ordinal) =>
+  /// The verified, plain file handed off, named `<ordinal>.<extension>` so
+  /// the library knows its format (see [stagedExtensionForMime]).
+  String stagedFile(String entryId, int ordinal, String extension) =>
+      '${entryDirectory(entryId)}/staged/$ordinal.$extension';
+
+  /// [stagedFile] of [file] of [entry], the extension derived from the
+  /// file's MIME type; null when the type names no importable format (the
+  /// finisher fails such a file with [unsupportedFormatCode]). The ONE way
+  /// to name a staged file.
+  String? stagedFileOf(DownloadEntry entry, DownloadFileEntry file) {
+    final extension = stagedExtensionForMime(entry.kind, file.mimeType);
+    return extension == null
+        ? null
+        : stagedFile(entry.id, file.ordinal, extension);
+  }
+
+  /// Where an app version before SRD-340 staged file [ordinal]: named by its
+  /// ordinal only. Only the reconciler reads it, to rename such a file.
+  String legacyStagedFile(String entryId, int ordinal) =>
       '${entryDirectory(entryId)}/staged/$ordinal';
 
-  /// The temporary plain output of decrypting file [ordinal], next to its
-  /// [stagedFile] (same directory, so the rename is atomic).
-  String decryptTempFile(String entryId, int ordinal) =>
-      '${stagedFile(entryId, ordinal)}.decrypting';
+  /// The temporary plain output of decrypting a file, next to its
+  /// [stagedPath] (same directory, so the rename is atomic).
+  String decryptTempFile(String stagedPath) => '$stagedPath.decrypting';
 }
 
 /// The stable `error_code` / `state_reason` for a failed transfer.
@@ -1173,6 +1191,8 @@ final class DownloadManager {
           work.entryId,
           record.entry.state,
           errorCode,
+          // Another try cannot change a file's type.
+          fix: errorCode == unsupportedFormatCode ? textRemoveFix : retryFix,
           files: [
             DownloadFilePatch(
               work.ordinal,
@@ -1189,20 +1209,25 @@ final class DownloadManager {
     final entry = record.entry;
     final work = _HandingOff(entry.id);
     _work[entry.id] = work;
-    final request = HandoffRequest(
-      entry: entry,
-      files: [
-        for (final f in record.files)
-          HandoffFile(
-            ordinal: f.ordinal,
-            path: _paths.stagedFile(entry.id, f.ordinal),
-            mimeType: f.mimeType,
-          ),
-      ],
-    );
+    final files = <HandoffFile>[];
+    var unsupported = false;
+    for (final f in record.files) {
+      final path = _paths.stagedFileOf(entry, f);
+      if (path == null) {
+        unsupported = true;
+        break;
+      }
+      files.add(
+        HandoffFile(ordinal: f.ordinal, path: path, mimeType: f.mimeType),
+      );
+    }
+    final request = HandoffRequest(entry: entry, files: files);
     _launch(() async {
       HandoffRefused? failure;
       try {
+        // A file of an unknown type never gets here (the finisher refuses
+        // it); an entry that did is refused rather than handed over unnamed.
+        if (unsupported) throw const HandoffRefused(unsupportedFormatCode);
         await _handoff.handOff(request);
       } on HandoffRefused catch (e) {
         failure = e;
@@ -1233,7 +1258,7 @@ final class DownloadManager {
       // Keys go BEFORE `finished` is written: the destination holds the
       // files now, and a death in between only repeats the idempotent
       // hand-off at the next launch (task 3.13), so no key outlives a
-      // finished entry. Its folder goes at the next launch's sweep.
+      // finished entry.
       await _deleteKeys(record.entry);
       await _store.update(
         work.entryId,
@@ -1248,6 +1273,12 @@ final class DownloadManager {
       _descriptors.remove(work.entryId);
       _refresher?.forget(work.entryId);
       _endOverride(work.entryId);
+      // The order of the hand-off is: the library commits, the commit
+      // callback runs (the player switches sources), the library deletes the
+      // staged files, THEN `finished` is written, then the folder goes. A
+      // death between any two steps repeats the idempotent hand-off at the
+      // next launch; one after `finished` leaves the folder to the sweep.
+      await _removeEntryFolder(work.entryId);
     } else {
       await _needAttention(
         work.entryId,
@@ -1257,6 +1288,16 @@ final class DownloadManager {
       );
     }
     await _fill();
+  }
+
+  /// Deletes the folder of a finished entry (staged files, leftovers).
+  /// Best effort: the launch sweep removes what stays.
+  Future<void> _removeEntryFolder(String entryId) async {
+    try {
+      await _files.deleteDirectory(_paths.entryDirectory(entryId));
+    } on Object {
+      // Left for the next launch's sweep (`SweepEntry.isFinished`).
+    }
   }
 
   // ------------------------------------------------------------- controls
@@ -1353,7 +1394,9 @@ final class DownloadManager {
     await _store.update(entryId, entry: _entryPatch(moved), files: patches);
     for (final ordinal in restarted) {
       await _files.deleteFile(_paths.partFile(entryId, ordinal));
-      await _files.deleteFile(_paths.stagedFile(entryId, ordinal));
+      final file = record.files.firstWhere((f) => f.ordinal == ordinal);
+      final staged = _paths.stagedFileOf(record.entry, file);
+      if (staged != null) await _files.deleteFile(staged);
     }
     await _fill();
     return const ControlDone();

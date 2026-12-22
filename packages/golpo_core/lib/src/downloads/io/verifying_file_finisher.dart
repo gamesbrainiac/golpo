@@ -11,6 +11,7 @@ import '../download_limits.dart';
 import '../download_manager.dart';
 import '../download_models.dart';
 import '../file_verification.dart';
+import '../staged_extension.dart';
 import 'file_decryptor.dart';
 
 /// A [FileVerifier] that checks each file in its own short-lived isolate.
@@ -128,7 +129,7 @@ Stream<List<int>> _chunks(RandomAccessFile file, int chunkBytes) async* {
 /// descriptor gave one.
 ///
 /// * match: plain files are renamed (atomic, same volume) from the part file
-///   to `DownloadPaths.stagedFile`; encrypted ones stay for decryption.
+///   to `DownloadPaths.stagedFileOf`; encrypted ones stay for decryption.
 /// * short, long or wrong hash: the part file is deleted and the file is
 ///   transferred again, up to [DownloadLimits.maxVerificationRetries] times
 ///   (counted in the file's `error_code`, see [verifyMismatchCode]); then it
@@ -143,7 +144,7 @@ Stream<List<int>> _chunks(RandomAccessFile file, int chunkBytes) async* {
 ///
 /// [decrypt] reads the file's key from the [DownloadKeyVault], decrypts the part file in
 /// a worker isolate into `DownloadPaths.decryptTempFile`, flushes it, and
-/// only then renames it to `DownloadPaths.stagedFile`; the part file is
+/// only then renames it to `DownloadPaths.stagedFileOf`; the part file is
 /// deleted after the rename, and the file's key after that
 /// ([DownloadKeyVault.deleteFile]). Any failure deletes the temporary
 /// output, so no plain byte is left outside the staged file; the part file
@@ -195,7 +196,10 @@ final class VerifyingFileFinisher implements FileFinisher {
   ) async {
     final key = '${entry.id}/${file.ordinal}';
     final part = _paths.partFile(entry.id, file.ordinal);
-    final staged = _paths.stagedFile(entry.id, file.ordinal);
+    final staged = _paths.stagedFileOf(entry, file);
+    // A file whose type names no importable format is refused before any
+    // work is spent on it.
+    if (staged == null) return const FileStepFailed(unsupportedFormatCode);
     // Registered before the first await, so an [abandon] that arrives while
     // the staged-file probe is still running is not lost.
     final stop = _stops[key] = Completer<void>();
@@ -261,8 +265,9 @@ final class VerifyingFileFinisher implements FileFinisher {
   ) async {
     final ordinal = file.ordinal;
     final part = _paths.partFile(entry.id, ordinal);
-    final staged = _paths.stagedFile(entry.id, ordinal);
-    final temp = _paths.decryptTempFile(entry.id, ordinal);
+    final staged = _paths.stagedFileOf(entry, file);
+    if (staged == null) return const FileStepFailed(unsupportedFormatCode);
+    final temp = _paths.decryptTempFile(staged);
     if (await _alreadyStaged(part, staged)) {
       await _forgetKey(entry, ordinal);
       return const FileStepPassed();

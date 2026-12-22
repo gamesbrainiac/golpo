@@ -66,7 +66,7 @@ final class _World {
     );
     final entry = await rig.entryOf(title);
     for (var i = 0; i < files; i++) {
-      mem.addFile(_paths.stagedFile(entry.id, i), [i, i, i]);
+      mem.addFile(_paths.stagedFile(entry.id, i, 'mp3'), [i, i, i]);
       vault.put(
         entry.id,
         i,
@@ -104,7 +104,7 @@ void main() {
       expect(call.bookId, e.bookId);
       expect(call.idempotencyKey, e.id);
       expect(call.files, [
-        for (var i = 0; i < 3; i++) _paths.stagedFile(e.id, i),
+        for (var i = 0; i < 3; i++) _paths.stagedFile(e.id, i, 'mp3'),
       ]);
       expect(call.sourceId, 'mock.store');
       expect(call.sourceUrl, 'golpo://plugin/mock.store/book/item-Dracula');
@@ -163,7 +163,7 @@ void main() {
         for (var i = 0; i < 2; i++)
           HandoffFile(
             ordinal: i,
-            path: _paths.stagedFile(e.id, i),
+            path: _paths.stagedFile(e.id, i, 'mp3'),
             mimeType: 'audio/mpeg',
           ),
       ],
@@ -184,7 +184,7 @@ void main() {
       files: [
         HandoffFile(
           ordinal: 0,
-          path: _paths.stagedFile(e.id, 0),
+          path: _paths.stagedFile(e.id, 0, 'mp3'),
           mimeType: 'audio/mpeg',
         ),
       ],

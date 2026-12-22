@@ -95,6 +95,7 @@ abstract final class DownloadsText {
         'The file did not match what the source promised, so it was not kept.',
     'verify-io-error': 'The file could not be read to check it.',
     'decrypt-failed': 'The file could not be unlocked.',
+    'unsupported-format': 'This book is in an audio format Golpo cannot play.',
     'decrypt-io-error':
         'The file could not be read or written while it was '
         'being unlocked.',

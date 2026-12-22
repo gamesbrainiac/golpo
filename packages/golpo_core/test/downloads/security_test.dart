@@ -453,7 +453,10 @@ void main() {
         () {
           expect(() => paths.entryDirectory(hostile), throwsArgumentError);
           expect(() => paths.partFile(hostile, 0), throwsArgumentError);
-          expect(() => paths.stagedFile(hostile, 0), throwsArgumentError);
+          expect(
+            () => paths.stagedFile(hostile, 0, 'mp3'),
+            throwsArgumentError,
+          );
         },
       );
     }
@@ -483,7 +486,7 @@ void main() {
       expect(started.partFile, '/data/downloads/$id/0.part');
       await rig.finishTitle('../../library.db');
       final staged = rig.audiobooks.requests.single.files.single.path;
-      expect(staged, '/data/downloads/$id/staged/0');
+      expect(staged, '/data/downloads/$id/staged/0.mp3');
       for (final path in [started.partFile, staged]) {
         expect(path, isNot(contains('..')));
         expect(path, isNot(contains('library.db')));

@@ -62,6 +62,11 @@ List<AttentionFix> attentionFixesFor(DownloadItem item) {
   };
 }
 
+/// Plugins whose sign-in the Downloads tab's own "Sign in" button is running
+/// (it resumes their entries itself, to say how many resumed), so the
+/// automatic resume leaves them to it.
+final downloadsTabSignInsProvider = Provider<Set<String>>((ref) => <String>{});
+
 /// Starts the plugin's own sign-in (the account orchestration the plugin
 /// detail screen and the Search tab use) and says whether it ended signed
 /// in. A cancel, a failure or no host answers false and changes nothing.
@@ -127,10 +132,17 @@ class AttentionControls extends ConsumerWidget {
 
     Future<void> doSignIn() async {
       final say = announcerFor(context);
-      if (!await signIn(pluginId)) return;
-      final resumed = await controller.resumeAfterSignIn(pluginId);
-      say(DownloadsText.resumedAfterSignIn(resumed));
-      if (resumed > 0) onRowGone?.call();
+      // The automatic resume on any sign-in leaves this one to the button,
+      // which says how many resumed.
+      final running = ref.read(downloadsTabSignInsProvider)..add(pluginId);
+      try {
+        if (!await signIn(pluginId)) return;
+        final resumed = await controller.resumeAfterSignIn(pluginId);
+        say(DownloadsText.resumedAfterSignIn(resumed));
+        if (resumed > 0) onRowGone?.call();
+      } finally {
+        running.remove(pluginId);
+      }
     }
 
     Future<void> doRemove() async {
