@@ -2,7 +2,9 @@
 /// PalmDB record table, the record 0 headers of the MOBI 6 part and of the
 /// KF8 part of a combined file (EXTH 121), the decompressed text records,
 /// and image records by number. Converting the markup to the internal model
-/// is task 2.8 (MOBI 6) and 2.24 (KF8).
+/// is task 2.8 (MOBI 6) and 2.24 (KF8). Text, index and FDST record numbers
+/// of the KF8 part of a combined file count from its own record 0 (the
+/// record after the boundary).
 ///
 /// Safety:
 /// * the file is read with random access, one bounded record at a time; it
@@ -144,9 +146,13 @@ final class MobiPart {
   int? get skeletonRecord => _absolute(header.skeletonIndex);
   int? get guideRecord => _absolute(header.guideIndex);
 
-  /// The first image (resource) record. In a combined file the images are
-  /// stored once, before the boundary, and both parts' headers count from
-  /// the start of the file.
+  /// The first image (resource) record, as an absolute record index. The
+  /// header counts it from the part's own record 0, which for a KF8-only
+  /// file or a MOBI 6 part is the start of the file. In a combined file the
+  /// images are stored once, before the boundary, and are numbered from the
+  /// MOBI 6 header's first image record ([MobiContainer.readImage] uses the
+  /// primary part's); the KF8 header's own field is not used, as libmobi
+  /// does not use it (task 2.24).
   int? get firstImageRecord {
     final v = header.firstImageIndex;
     if (v == null || v <= 0 || v >= _container.database.recordCount) {

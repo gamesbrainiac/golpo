@@ -394,6 +394,20 @@ abstract final class CompanionTextLimits {
   /// Longest chapter title kept, in UTF-16 code units.
   static const maxMobiTitleChars = 200;
 
+  /// KF8 (task 2.24). None of these are design numbers; they bound a
+  /// hostile skeleton, fragment or FDST table. Most flows in an FDST record.
+  static const maxKf8Flows = 1024;
+
+  /// Most parts (skeleton entries) of a KF8 book.
+  static const maxKf8Parts = 10000;
+
+  /// Most fragment entries of a KF8 book.
+  static const maxKf8Fragments = 65536;
+
+  /// Most fragments one part may take (each insertion moves the part's
+  /// piece list, so this bounds the reassembly cost).
+  static const maxKf8FragmentsPerPart = 4096;
+
   /// A MOBI chapter is split into parts "(2)", "(3)" past these, so each
   /// cached chapter file stays small.
   static const mobiMaxSectionChars = 1000000;

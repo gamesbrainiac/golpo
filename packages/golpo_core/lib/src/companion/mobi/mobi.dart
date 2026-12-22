@@ -1,6 +1,8 @@
 /// The MOBI container reader (add-companion-texts task 2.7).
 library;
 
+export 'kf8_converter.dart';
+export 'kf8_reader.dart';
 export 'mobi6_converter.dart';
 export 'mobi_container.dart';
 export 'mobi_decompress.dart'

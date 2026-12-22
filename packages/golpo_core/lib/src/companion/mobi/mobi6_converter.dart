@@ -25,7 +25,7 @@
 /// 2. the guide's `<reference type="toc" filepos=...>` contents page: each
 ///    link on that page (up to the next page break) is a chapter, titled by
 ///    the link text;
-/// 3. page breaks plus headings (see [_byPageBreaksAndHeadings]);
+/// 3. page breaks plus headings (see [mobiChaptersByPageBreaksAndHeadings]);
 /// 4. the TXT heading heuristics ([detectTxtHeadings]) over the paragraphs;
 /// 5. one chapter.
 /// Content before the first contents entry is a "Front matter" chapter.
@@ -36,9 +36,10 @@
 /// A bare PalmDOC book (`TEXtREAd`, no MOBI header) whose text holds no
 /// markup is plain text and goes through [convertTxt].
 ///
-/// KF8: a KF8-only file is [MobiProblem.unsupportedVariant] here (KF8 goes
-/// through the skeleton and fragment tables, task 2.24); a combined file
-/// converts its MOBI 6 part.
+/// KF8: this converts only the MOBI 6 part. A KF8-only file has none and
+/// is [MobiProblem.unsupportedVariant] here; `convertMobiContent` (task
+/// 2.24) picks the part to convert and reads KF8 through the skeleton and
+/// fragment tables.
 ///
 /// Never throws for file content: every outcome is a [MobiContentResult].
 library;
@@ -52,7 +53,7 @@ import '../ingest/limits.dart';
 import '../ingest/sniff.dart' show TextRefusal;
 import '../model/text_model.dart';
 import '../txt/txt_convert.dart' show convertTxt;
-import '../txt/txt_headings.dart';
+import 'mobi_chapters.dart';
 import 'mobi_container.dart';
 import 'mobi_header.dart';
 import 'mobi_indx.dart';
@@ -61,7 +62,11 @@ import 'mobi_result.dart';
 
 /// The version of the MOBI converter (column `converted_version`, design
 /// D7): raise it when the output for the same book changes.
-const mobiConverterVersion = 2;
+///
+/// 3: KF8 books convert through the skeleton and fragment tables (task
+/// 2.24) instead of being refused, and a combined file converts its KF8
+/// part when that converts cleanly.
+const mobiConverterVersion = 3;
 
 /// Title of the chapter that holds what comes before the first contents
 /// entry (the same words the TXT converter uses).
@@ -327,29 +332,38 @@ Future<MobiContentResult> convertMobi6Content(
     if (!seg.run()) return empty(source);
 
     final starts = switch (source) {
-      MobiTocSource.ncx || MobiTocSource.contentsPage => _byContents(seg, toc),
+      MobiTocSource.ncx ||
+      MobiTocSource.contentsPage => mobiChaptersByContents(seg.units, toc),
       _ => null,
     };
     var chapterStarts = starts;
     if (chapterStarts == null || chapterStarts.isEmpty) {
-      chapterStarts = _byPageBreaksAndHeadings(seg);
+      chapterStarts = mobiChaptersByPageBreaksAndHeadings(
+        seg.blocks,
+        seg.units,
+      );
       source = MobiTocSource.pageBreaksAndHeadings;
       if (chapterStarts == null) {
-        chapterStarts = _byHeuristics(seg.blocks);
+        chapterStarts = mobiChaptersByHeuristics(seg.blocks);
         source = MobiTocSource.headingHeuristics;
       }
       if (chapterStarts == null) {
         chapterStarts = [
-          _Start(0, metadata.title ?? CompanionTextLimits.txtFallbackTitle),
+          MobiChapterStart(
+            0,
+            metadata.title ?? CompanionTextLimits.txtFallbackTitle,
+          ),
         ];
         source = MobiTocSource.singleChapter;
       }
     }
-    final book = _assemble(
-      seg,
+    final book = assembleMobiChapters(
+      seg.blocks,
+      seg.units,
       chapterStarts,
       metadata.title ?? CompanionTextLimits.txtFallbackTitle,
       warn,
+      textCut: seg.tokensCut,
     );
     final used = <String>{};
     final images = <MobiImageReference>[];
@@ -473,28 +487,13 @@ List<MobiTocEntry> _contentsPage(_Scan scan, int at) {
     if (l.at < at || l.at >= end) continue;
     if (l.target >= at && l.target < end) continue;
     if (byTarget.length >= CompanionTextLimits.maxMobiTocEntries) break;
-    byTarget.putIfAbsent(l.target, () => _title(l.title.toString()));
+    byTarget.putIfAbsent(l.target, () => mobiTitle(l.title.toString()));
   }
   final targets = byTarget.keys.toList()..sort();
   return [
     for (final t in targets)
       MobiTocEntry(offset: t, title: byTarget[t]!, depth: 0),
   ];
-}
-
-final RegExp _titleControls = RegExp(r'[\x00-\x1F\x7F]');
-
-/// [raw] as a plain, bounded title ('' when nothing is left).
-String _title(String raw) {
-  var t = collapseWhitespace(raw.replaceAll(_titleControls, ' '));
-  const max = CompanionTextLimits.maxMobiTitleChars;
-  if (t.length > max) {
-    var cut = max;
-    final u = t.codeUnitAt(cut - 1);
-    if (u >= 0xD800 && u <= 0xDBFF) cut--;
-    t = t.substring(0, cut).trimRight();
-  }
-  return t;
 }
 
 // -------------------------------------------------------------- segmenter
@@ -505,18 +504,6 @@ final class _Request {
   _Request(this.offset, this.toc);
   final int offset;
   final int? toc;
-}
-
-/// One converted unit of markup.
-final class _Unit {
-  _Unit(this.offset, this.blockStart);
-  final int offset;
-  final int blockStart;
-  int blockCount = 0;
-  bool pageBreak = false;
-  final List<int> toc = [];
-  bool truncated = false;
-  String? failure;
 }
 
 final class _Open {
@@ -574,7 +561,7 @@ final class _Segmenter {
   final bool Function() isCancelled;
 
   final List<TextBlock> blocks = [];
-  final List<_Unit> units = [];
+  final List<MobiUnit> units = [];
   final List<String> imagePaths = [];
   bool tokensCut = false;
 
@@ -584,7 +571,7 @@ final class _Segmenter {
   final List<_Open> _stack = [];
   int _openBlocks = 0;
   int _elements = 0;
-  late _Unit _unit;
+  late MobiUnit _unit;
   final List<String> _unitAnchors = [];
   final List<String> _carryAnchors = [];
   bool _carryPageBreak = false;
@@ -633,7 +620,7 @@ final class _Segmenter {
   void _begin(int offset) {
     _root = XmlElement('body', {}, 'body');
     _elements = 0;
-    _unit = _Unit(offset, blocks.length);
+    _unit = MobiUnit(offset, blocks.length);
     _unitAnchors.clear();
     if (_carryPageBreak) _unit.pageBreak = true;
     _unit.toc.addAll(_carryToc);
@@ -835,442 +822,3 @@ final class _Segmenter {
 }
 
 const _placeholder = 'mobi';
-
-// --------------------------------------------------------------- chapters
-
-/// A chapter starting at top-level block [block]; [title] null means "from
-/// its first heading or text".
-final class _Start {
-  _Start(this.block, this.title);
-  final int block;
-  String? title;
-}
-
-List<_Start> _byContents(_Segmenter seg, List<MobiTocEntry> toc) {
-  final out = <_Start>[];
-  for (final u in seg.units) {
-    if (u.blockCount == 0 || u.toc.isEmpty) continue;
-    final entries = [for (final i in u.toc) toc[i]];
-    final titles = <String>[];
-    final sameDepth = entries.every((e) => e.depth == entries.first.depth);
-    final ordered = sameDepth
-        ? entries.take(1)
-        : ([...entries]..sort((a, b) => a.depth.compareTo(b.depth)));
-    for (final e in ordered) {
-      if (e.title.isNotEmpty && !titles.contains(e.title)) titles.add(e.title);
-    }
-    out.add(_Start(u.blockStart, titles.isEmpty ? null : titles.join(': ')));
-  }
-  if (out.isEmpty) return out;
-  if (out.first.block > 0) out.insert(0, _Start(0, mobiFrontMatterTitle));
-  return out;
-}
-
-/// Page breaks plus headings. With page breaks: every page break, and every
-/// heading at or above the most frequent level of the headings that open
-/// the page-break sections. Without: every heading at or above the most
-/// frequent level of `h1` to `h3`, when there are at least
-/// [CompanionTextLimits.txtMinHeadings]. Ties go to the higher level. A
-/// boundary heading right after another (not after a page break) joins it
-/// ("Part One: Chapter 1"). Null when neither applies.
-List<_Start>? _byPageBreaksAndHeadings(_Segmenter seg) {
-  final blocks = seg.blocks;
-  final breaks = <int>{
-    for (final u in seg.units)
-      if (u.blockCount > 0 && u.pageBreak && u.blockStart > 0) u.blockStart,
-  };
-  int? level(int i) {
-    final b = blocks[i];
-    return b is HeadingBlock ? b.level : null;
-  }
-
-  final bounds = <int>{...breaks};
-  if (breaks.isNotEmpty) {
-    final lead = [
-      for (final s in {0, ...breaks}) ?level(s),
-    ];
-    if (lead.isNotEmpty) {
-      final top = _mostFrequent(lead);
-      for (var i = 0; i < blocks.length; i++) {
-        final l = level(i);
-        if (l != null && l <= top) bounds.add(i);
-      }
-    }
-  } else {
-    final levels = [
-      for (var i = 0; i < blocks.length; i++)
-        if (level(i) case final l? when l <= 3) l,
-    ];
-    if (levels.isEmpty) return null;
-    final top = _mostFrequent(levels);
-    for (var i = 0; i < blocks.length; i++) {
-      final l = level(i);
-      if (l != null && l <= top) bounds.add(i);
-    }
-    if (bounds.length < CompanionTextLimits.txtMinHeadings) return null;
-  }
-  final sorted = bounds.toList()..sort();
-  final out = <_Start>[];
-  if (sorted.isEmpty || sorted.first != 0) out.add(_Start(0, null));
-  var last = -2;
-  for (final b in sorted) {
-    final heading = blocks[b] is HeadingBlock;
-    if (out.isNotEmpty &&
-        last == b - 1 &&
-        !breaks.contains(b) &&
-        heading &&
-        blocks[b - 1] is HeadingBlock) {
-      final prev = out.last;
-      prev.title =
-          '${prev.title ?? _title(blocks[b - 1].plainText)}: '
-          '${_title(blocks[b].plainText)}';
-      last = b;
-      continue;
-    }
-    out.add(_Start(b, heading ? _title(blocks[b].plainText) : null));
-    last = b;
-  }
-  return out;
-}
-
-/// The value [values] holds most often; ties go to the smallest (the
-/// higher heading level).
-int _mostFrequent(List<int> values) {
-  final counts = <int, int>{};
-  for (final v in values) {
-    counts[v] = (counts[v] ?? 0) + 1;
-  }
-  var best = values.first;
-  for (final e in counts.entries) {
-    final c = counts[best]!;
-    if (e.value > c || (e.value == c && e.key < best)) best = e.key;
-  }
-  return best;
-}
-
-/// A top-level block as the TXT heading detector sees it.
-final class _BlockParagraph implements TxtParagraph {
-  _BlockParagraph(TextBlock b, this.blankBefore)
-    : lines = (b is ParagraphBlock || b is HeadingBlock)
-          ? [
-              for (final l in b.plainText.split('\n'))
-                if (l.trim().isNotEmpty) l.trim(),
-            ]
-          : const [],
-      words = _words(b.plainText);
-
-  @override
-  final List<String> lines;
-  @override
-  final int blankBefore;
-  @override
-  final int words;
-}
-
-int _words(String s) {
-  var n = 0;
-  var inWord = false;
-  for (var i = 0; i < s.length; i++) {
-    final c = s.codeUnitAt(i);
-    final space = c == 0x20 || c == 0x09 || c == 0x0A || c == 0xA0;
-    if (!space && !inWord) n++;
-    inWord = !space;
-  }
-  return n;
-}
-
-/// The TXT heuristics over the paragraphs (a paragraph counts as set off by
-/// one blank line). Null when fewer than
-/// [CompanionTextLimits.txtMinHeadings] headings are found. Text before the
-/// first heading is "Front matter" when long enough, else joins the first
-/// chapter.
-List<_Start>? _byHeuristics(List<TextBlock> blocks) {
-  final paras = [
-    for (var i = 0; i < blocks.length; i++)
-      _BlockParagraph(blocks[i], i == 0 ? 2 : 1),
-  ];
-  final headings = detectTxtHeadings(paras, <int>{});
-  if (headings.length < CompanionTextLimits.txtMinHeadings) return null;
-  final out = [for (final h in headings) _Start(h.paragraph, _title(h.title))];
-  final first = out.first.block;
-  if (first > 0) {
-    var words = 0;
-    for (var i = 0; i < first; i++) {
-      words += paras[i].words;
-    }
-    if (words >= CompanionTextLimits.txtMinChapterWords) {
-      out.insert(0, _Start(0, mobiFrontMatterTitle));
-    } else {
-      out[0] = _Start(0, out.first.title);
-    }
-  }
-  return out;
-}
-
-final class _Book {
-  final List<TextChapter> chapters = [];
-  final List<MobiChapterFailure> failures = [];
-  final List<String> truncated = [];
-}
-
-/// The chapters from [starts]: parts past the section limits, anchors made
-/// unique in each chapter, internal links pointed at the chapter that holds
-/// their anchor (or made plain text when none does).
-_Book _assemble(
-  _Segmenter seg,
-  List<_Start> starts,
-  String bookTitle,
-  void Function(String) warn,
-) {
-  final blocks = seg.blocks;
-  final book = _Book();
-  if (blocks.isEmpty) return book;
-  final sorted = <_Start>[];
-  for (final s in starts..sort((a, b) => a.block.compareTo(b.block))) {
-    if (s.block < 0 || s.block >= blocks.length) continue;
-    if (sorted.isNotEmpty && sorted.last.block == s.block) continue;
-    sorted.add(s);
-  }
-  if (sorted.isEmpty || sorted.first.block != 0) {
-    sorted.insert(0, _Start(0, null));
-  }
-  final fallback = _title(bookTitle).isEmpty
-      ? CompanionTextLimits.txtFallbackTitle
-      : _title(bookTitle);
-  final raw = <(String id, String title, List<TextBlock> blocks, int from)>[];
-  var cut = false;
-  for (var k = 0; k < sorted.length && !cut; k++) {
-    final from = sorted[k].block;
-    final to = k + 1 < sorted.length ? sorted[k + 1].block : blocks.length;
-    final base = _chapterTitle(sorted[k].title, blocks, from, to, fallback);
-    var part = 1;
-    var at = from;
-    while (at < to) {
-      if (raw.length >= CompanionTextLimits.maxTextChapters) {
-        warn('more chapters than the limit; the rest was left out');
-        cut = true;
-        break;
-      }
-      var chars = 0;
-      var nodes = 0;
-      var end = at;
-      while (end < to) {
-        final b = blocks[end];
-        final c = b.plainText.length;
-        final n = _nodes(b);
-        if (end > at &&
-            (chars + c > CompanionTextLimits.mobiMaxSectionChars ||
-                nodes + n > CompanionTextLimits.mobiMaxSectionNodes ||
-                end - at >= CompanionTextLimits.mobiMaxSectionBlocks)) {
-          break;
-        }
-        chars += c;
-        nodes += n;
-        end++;
-      }
-      final title = part == 1
-          ? base
-          : _title(
-              '${base.length > 180 ? base.substring(0, 180) : base} ($part)',
-            );
-      raw.add(('c${raw.length + 1}', title, blocks.sublist(at, end), at));
-      part++;
-      at = end;
-    }
-  }
-
-  // Anchors: unique per chapter; each resolves to its first chapter.
-  final chapterOf = <String, String>{};
-  final cleaned = <List<TextBlock>>[];
-  for (final (id, _, list, _) in raw) {
-    final seen = <String>{};
-    final out = <TextBlock>[];
-    for (final b in list) {
-      final keep = [
-        for (final a in b.anchorIds)
-          if (seen.add(a)) a,
-      ];
-      for (final a in keep) {
-        chapterOf.putIfAbsent(a, () => id);
-      }
-      out.add(
-        keep.length == b.anchorIds.length ? b : textBlockWithAnchors(b, keep),
-      );
-    }
-    cleaned.add(out);
-  }
-  final relink = _Relinker(chapterOf);
-  for (var k = 0; k < raw.length; k++) {
-    final (id, title, _, _) = raw[k];
-    book.chapters.add(
-      TextChapter(id: id, title: title, blocks: relink.blocks(cleaned[k])),
-    );
-  }
-
-  String chapterAt(int block) {
-    var id = raw.isEmpty ? '' : raw.first.$1;
-    for (final (cid, _, _, from) in raw) {
-      if (from > block) break;
-      id = cid;
-    }
-    return id;
-  }
-
-  for (final u in seg.units) {
-    final at = u.blockStart < blocks.length ? u.blockStart : blocks.length - 1;
-    if (u.truncated) {
-      final id = chapterAt(at);
-      if (!book.truncated.contains(id)) book.truncated.add(id);
-    }
-    if (u.failure != null) {
-      book.failures.add(
-        MobiChapterFailure(
-          chapterId: chapterAt(at),
-          offset: u.offset,
-          problem: MobiChapterProblem.unconvertible,
-          detail: u.failure!,
-        ),
-      );
-    }
-  }
-  if ((seg.tokensCut || cut) && raw.isNotEmpty) {
-    final id = raw.last.$1;
-    if (!book.truncated.contains(id)) book.truncated.add(id);
-  }
-  return book;
-}
-
-/// [given], or the first heading or text of the chapter, or [fallback].
-String _chapterTitle(
-  String? given,
-  List<TextBlock> blocks,
-  int from,
-  int to,
-  String fallback,
-) {
-  if (given != null && _title(given).isNotEmpty) return _title(given);
-  for (var i = from; i < to && i < from + 50; i++) {
-    final b = blocks[i];
-    if (b is HeadingBlock && _title(b.plainText).isNotEmpty) {
-      return _title(b.plainText);
-    }
-  }
-  for (var i = from; i < to && i < from + 50; i++) {
-    final t = _title(blocks[i].plainText);
-    if (t.isEmpty) continue;
-    if (t.length <= 60) return t;
-    var cut = t.lastIndexOf(' ', 60);
-    if (cut < 20) cut = 60;
-    final u = t.codeUnitAt(cut - 1);
-    if (u >= 0xD800 && u <= 0xDBFF) cut--;
-    return '${t.substring(0, cut).trimRight()}…';
-  }
-  return fallback;
-}
-
-int _nodes(TextBlock b) =>
-    1 +
-    switch (b) {
-      ParagraphBlock(:final spans) ||
-      HeadingBlock(:final spans) => _spanNodes(spans),
-      BlockQuoteBlock(:final blocks) => blocks.fold(0, (a, c) => a + _nodes(c)),
-      ListBlock(:final items) => items.fold(
-        0,
-        (a, i) => a + i.blocks.fold(0, (x, c) => x + _nodes(c)),
-      ),
-      TableBlock(:final rows) => rows.fold(
-        0,
-        (a, r) => a + r.fold(0, (x, c) => x + 1 + _spanNodes(c.spans)),
-      ),
-      _ => 0,
-    };
-
-int _spanNodes(List<TextSpanNode> spans) {
-  var n = 0;
-  for (final s in spans) {
-    n +=
-        1 +
-        switch (s) {
-          StyledSpan(:final children) ||
-          LinkSpan(:final children) ||
-          NoteReferenceSpan(:final children) => _spanNodes(children),
-          _ => 0,
-        };
-  }
-  return n;
-}
-
-/// Points internal links at the chapter that holds their anchor; a link
-/// whose anchor no chapter holds keeps its text only.
-final class _Relinker {
-  _Relinker(this._chapterOf);
-  final Map<String, String> _chapterOf;
-
-  InternalLinkTarget? _resolve(InternalLinkTarget t) {
-    final anchor = t.anchorId;
-    if (anchor == null) return null;
-    final chapter = _chapterOf[anchor];
-    return chapter == null ? null : InternalLinkTarget(chapter, anchor);
-  }
-
-  List<TextSpanNode> spans(List<TextSpanNode> list) {
-    final out = <TextSpanNode>[];
-    for (final s in list) {
-      switch (s) {
-        case TextRun() || LineBreakSpan():
-          out.add(s);
-        case StyledSpan(:final style, :final children):
-          out.add(StyledSpan(style, spans(children)));
-        case LinkSpan(:final target, :final children):
-          if (target is InternalLinkTarget) {
-            final r = _resolve(target);
-            out.addAll(
-              r == null ? spans(children) : [LinkSpan(r, spans(children))],
-            );
-          } else {
-            out.add(LinkSpan(target, spans(children)));
-          }
-        case NoteReferenceSpan(:final target, :final children):
-          final r = _resolve(target);
-          out.addAll(
-            r == null
-                ? spans(children)
-                : [NoteReferenceSpan(r, spans(children))],
-          );
-      }
-    }
-    return out;
-  }
-
-  TextBlock block(TextBlock b) => switch (b) {
-    ParagraphBlock(:final spans, :final anchorIds) => ParagraphBlock(
-      this.spans(spans),
-      anchorIds: anchorIds,
-    ),
-    HeadingBlock(:final level, :final spans, :final anchorIds) => HeadingBlock(
-      level,
-      this.spans(spans),
-      anchorIds: anchorIds,
-    ),
-    BlockQuoteBlock(:final blocks, :final anchorIds) => BlockQuoteBlock(
-      this.blocks(blocks),
-      anchorIds: anchorIds,
-    ),
-    ListBlock(:final ordered, :final items, :final start, :final anchorIds) =>
-      ListBlock(
-        ordered: ordered,
-        start: start,
-        items: [for (final i in items) TextListItem(blocks(i.blocks))],
-        anchorIds: anchorIds,
-      ),
-    TableBlock(:final rows, :final anchorIds) => TableBlock([
-      for (final r in rows)
-        [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
-    ], anchorIds: anchorIds),
-    PreformattedBlock() || HorizontalRuleBlock() || TextImageBlock() => b,
-  };
-
-  List<TextBlock> blocks(List<TextBlock> list) => [
-    for (final b in list) block(b),
-  ];
-}
