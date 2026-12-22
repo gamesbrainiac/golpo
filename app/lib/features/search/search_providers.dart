@@ -153,30 +153,16 @@ final searchCoordinatorProvider = Provider<SearchCoordinator>((ref) {
     return source;
   }
 
-  // The text section of a plugin that has the `texts` capability. A plugin
-  // with both capabilities has two sections: its text section gets its own
-  // id and name, and both follow the plugin's one "Include in search" choice.
+  // The text section of a plugin that has the `texts` capability.
   SourceSearcher textSectionOf(InstalledPluginView plugin) {
-    final both = plugin.capabilities.contains(PluginCapability.search);
-    final id = both
-        ? SearchSource.textSourceIdOf(plugin.pluginId)
-        : plugin.pluginId;
-    final name = both ? SearchStrings.textSection(plugin.name) : plugin.name;
+    final section = textSectionFor(ref, plugin);
+    final id = section.source.id;
     final cached = cache[id];
-    if (cached != null && cached.name == name) return cached.source;
-    // Text results are not audiobooks: no library duplicate hints for them.
-    final source = TextSearchSource(
-      source: SearchSource.text(
-        id: id,
-        displayName: name,
-        pluginId: plugin.pluginId,
-      ),
-      port: ref.read(searchTextPortProvider),
-      clock: ref.read(searchClockProvider),
-      log: ref.read(searchLogProvider),
-    );
-    cache[id] = (name: name, source: source);
-    return source;
+    if (cached != null && cached.name == section.source.displayName) {
+      return cached.source;
+    }
+    cache[id] = (name: section.source.displayName, source: section);
+    return section;
   }
 
   final coordinator = SearchCoordinator(
@@ -209,6 +195,55 @@ final searchCoordinatorProvider = Provider<SearchCoordinator>((ref) {
         ], prefs),
       ];
     },
+  );
+  ref.onDispose(coordinator.dispose);
+  return coordinator;
+});
+
+/// The text section of a plugin that has the `texts` capability. A plugin
+/// with both capabilities has two sections: its text section gets its own
+/// id and name, and both follow the plugin's one "Include in search" choice.
+/// Text results are not audiobooks: no library duplicate hints for them.
+TextSearchSource textSectionFor(Ref ref, InstalledPluginView plugin) {
+  final both = plugin.capabilities.contains(PluginCapability.search);
+  final id = both
+      ? SearchSource.textSourceIdOf(plugin.pluginId)
+      : plugin.pluginId;
+  final name = both ? SearchStrings.textSection(plugin.name) : plugin.name;
+  return TextSearchSource(
+    source: SearchSource.text(
+      id: id,
+      displayName: name,
+      pluginId: plugin.pluginId,
+    ),
+    port: ref.read(searchTextPortProvider),
+    clock: ref.read(searchClockProvider),
+    log: ref.read(searchLogProvider),
+  );
+}
+
+/// The Link a text screen's own coordinator (add-companion-texts task 1.17):
+/// every enabled texts plugin and nothing else, so the Search tab's query and
+/// results are never touched. The user's "Include in search" choices do not
+/// apply: this screen searches all enabled `texts` plugins.
+final linkTextCoordinatorProvider = Provider.autoDispose<SearchCoordinator>((
+  ref,
+) {
+  ref.listen(installedPluginsProvider, (_, _) {});
+  final coordinator = SearchCoordinator(
+    clock: ref.read(searchClockProvider),
+    connectivity: ref.read(searchConnectivityProvider),
+    candidates: () => [
+      for (final p
+          in ref.read(installedPluginsProvider).value ??
+              const <InstalledPluginView>[])
+        if (p.capabilities.contains(PluginCapability.texts))
+          SearchCandidate.plugin(
+            textSectionFor(ref, p),
+            enabled: p.state.isEnabled && p.suspension == null,
+            capabilities: p.capabilities,
+          ),
+    ],
   );
   ref.onDispose(coordinator.dispose);
   return coordinator;

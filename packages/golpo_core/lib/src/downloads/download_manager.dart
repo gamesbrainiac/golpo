@@ -996,6 +996,13 @@ final class DownloadManager {
           DownloadFileState.transferring,
           FileEvent.transferred,
         );
+        // A file enqueued without a size now has its real length, which
+        // verification checks the staged file against.
+        final stored = await _store.find(transfer.entryId);
+        final declared = stored?.files
+            .where((f) => f.ordinal == transfer.ordinal)
+            .firstOrNull
+            ?.sizeBytes;
         await _store.update(
           transfer.entryId,
           files: [
@@ -1003,6 +1010,9 @@ final class DownloadManager {
               transfer.ordinal,
               state: moved.state,
               bytesDone: event.bytes,
+              sizeBytes: declared == DownloadLimits.unknownFileSize
+                  ? event.bytes
+                  : null,
               etag: Patch.set(transfer.etag),
               lastModified: Patch.set(transfer.lastModified),
             ),

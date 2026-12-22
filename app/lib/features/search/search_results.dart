@@ -67,12 +67,12 @@ class SearchResultsList extends StatelessWidget {
       if (onlySourceId != null && section.source.id != onlySourceId) continue;
       final source = section.source;
       final s = section.state;
-      entries.add(_SectionHeader(source: source, state: s));
+      entries.add(SearchSectionHeader(source: source, state: s));
       switch (s.status) {
         case SourceStatus.idle || SourceStatus.searching:
-          entries.add(const _Message(SearchScreenText.searching));
+          entries.add(const SearchSectionMessage(SearchScreenText.searching));
         case SourceStatus.empty:
-          entries.add(const _Message(SearchScreenText.noMatches));
+          entries.add(const SearchSectionMessage(SearchScreenText.noMatches));
         case SourceStatus.results:
           for (final result in s.results) {
             entries.add(
@@ -83,12 +83,18 @@ class SearchResultsList extends StatelessWidget {
               ),
             );
           }
-          entries.addAll(_footer(context, source, s));
+          entries.addAll(
+            searchSectionFooter(context, source, s, onLoadMore: onLoadMore),
+          );
         case _:
           entries.add(
             s.status == SourceStatus.needsSignIn
-                ? _SignIn(source: source, onSignIn: onSignIn)
-                : _Problem(source: source, state: s, onRetry: onRetry),
+                ? SearchSectionSignIn(source: source, onSignIn: onSignIn)
+                : SearchSectionProblem(
+                    source: source,
+                    state: s,
+                    onRetry: onRetry,
+                  ),
           );
       }
     }
@@ -103,61 +109,77 @@ class SearchResultsList extends StatelessWidget {
       itemBuilder: (context, i) => entries[i],
     );
   }
+}
 
-  List<Widget> _footer(
-    BuildContext context,
-    SearchSource source,
-    SourceState s,
-  ) {
-    final message = sectionFooterMessage(s);
-    final action = sectionFooterAction(s);
-    return [
-      if (message != null) _Message(message),
-      if (action != null)
-        _Cooldown(
-          // A page load that was rate limited waits like a section does.
-          wait: s.pagingFailure == SourceStatus.rateLimited
-              ? s.retryAfterSeconds
-              : null,
-          blocked: !sectionFooterActionEnabled(s),
-          onElapsed: () => announceToScreenReader(
-            context,
-            SearchAnnouncementPolicy.rateLimitLifted(source.displayName),
-          ),
-          builder: (context, enabled) => Align(
-            alignment: Alignment.centerLeft,
-            child: Semantics(
-              button: true,
-              enabled: enabled,
-              label: action == SearchStrings.showMore
-                  ? SearchScreenText.showMoreFrom(source.displayName)
-                  : action,
-              excludeSemantics: true,
-              onTap: enabled ? () => onLoadMore(source.id) : null,
-              child: TextButton(
-                key: searchFooterActionKey(source.id),
-                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                onPressed: enabled ? () => onLoadMore(source.id) : null,
-                child: Text(action),
-              ),
+/// The footer of a section with results: its note and its "Show more" (or
+/// retry) control, shared with the Link a text screen.
+List<Widget> searchSectionFooter(
+  BuildContext context,
+  SearchSource source,
+  SourceState s, {
+  required void Function(String sourceId) onLoadMore,
+}) {
+  final message = sectionFooterMessage(s);
+  final action = sectionFooterAction(s);
+  return [
+    if (message != null) SearchSectionMessage(message),
+    if (action != null)
+      _Cooldown(
+        // A page load that was rate limited waits like a section does.
+        wait: s.pagingFailure == SourceStatus.rateLimited
+            ? s.retryAfterSeconds
+            : null,
+        blocked: !sectionFooterActionEnabled(s),
+        onElapsed: () => announceToScreenReader(
+          context,
+          SearchAnnouncementPolicy.rateLimitLifted(source.displayName),
+        ),
+        builder: (context, enabled) => Align(
+          alignment: Alignment.centerLeft,
+          child: Semantics(
+            button: true,
+            enabled: enabled,
+            label: action == SearchStrings.showMore
+                ? SearchScreenText.showMoreFrom(source.displayName)
+                : action,
+            excludeSemantics: true,
+            onTap: enabled ? () => onLoadMore(source.id) : null,
+            child: TextButton(
+              key: searchFooterActionKey(source.id),
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              onPressed: enabled ? () => onLoadMore(source.id) : null,
+              child: Text(action),
             ),
           ),
         ),
-    ];
-  }
+      ),
+  ];
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.source, required this.state});
+/// A section's heading with its result count, as the Search tab shows it.
+class SearchSectionHeader extends StatelessWidget {
+  const SearchSectionHeader({
+    required this.source,
+    required this.state,
+    this.count,
+    super.key,
+  });
 
   final SearchSource source;
   final SourceState state;
+
+  /// The number of rows shown when it differs from the section's results
+  /// (a filter hides some).
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final note = state.status == SourceStatus.results
-        ? SearchScreenText.sectionNote(source.displayName, state.results.length)
+        ? SearchScreenText.sectionNote(
+            source.displayName,
+            count ?? state.results.length,
+          )
         : null;
     return Semantics(
       header: true,
@@ -178,8 +200,9 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _Message extends StatelessWidget {
-  const _Message(this.text);
+/// A plain line inside a section (searching, no matches, a problem).
+class SearchSectionMessage extends StatelessWidget {
+  const SearchSectionMessage(this.text, {super.key});
 
   final String text;
 
@@ -192,8 +215,13 @@ class _Message extends StatelessWidget {
 
 /// A section that needs an account: its one control is the sign-in action,
 /// worded "Sign in to search" plus the name.
-class _SignIn extends StatelessWidget {
-  const _SignIn({required this.source, required this.onSignIn});
+/// The sign-in control of a section that needs an account.
+class SearchSectionSignIn extends StatelessWidget {
+  const SearchSectionSignIn({
+    required this.source,
+    required this.onSignIn,
+    super.key,
+  });
 
   final SearchSource source;
   final void Function(String sourceId)? onSignIn;
@@ -213,11 +241,13 @@ class _SignIn extends StatelessWidget {
   }
 }
 
-class _Problem extends ConsumerWidget {
-  const _Problem({
+/// A section's problem line and its retry control.
+class SearchSectionProblem extends ConsumerWidget {
+  const SearchSectionProblem({
     required this.source,
     required this.state,
     required this.onRetry,
+    super.key,
   });
 
   final SearchSource source;
@@ -231,7 +261,7 @@ class _Problem extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (message != null) _Message(message),
+        if (message != null) SearchSectionMessage(message),
         if (action != null)
           _Cooldown(
             wait: state.status == SourceStatus.rateLimited

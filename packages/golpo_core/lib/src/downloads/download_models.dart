@@ -206,6 +206,7 @@ final class DownloadFilePatch {
     this.lastModified,
     this.attempts,
     this.errorCode,
+    this.sizeBytes,
   });
 
   /// The file to change.
@@ -217,4 +218,7 @@ final class DownloadFilePatch {
   final Patch<String>? lastModified;
   final int? attempts;
   final Patch<String>? errorCode;
+
+  /// The real length of a file that was enqueued with an unknown size.
+  final int? sizeBytes;
 }

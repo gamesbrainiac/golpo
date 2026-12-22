@@ -70,6 +70,11 @@ abstract interface class DownloadsPluginSide {
     CancelToken cancel,
   );
 
+  /// `getTextDownload` for a text the user chose (add-companion-texts
+  /// task 1.17): fetched and validated by the same gateway the audiobooks
+  /// use, then mapped for the manager.
+  TextDescriptorPort get textDescriptors;
+
   /// Host-owned content keys, `golpo.book.<bookId>.key`.
   ContentKeyStore get contentKeys;
 
@@ -89,6 +94,11 @@ final class HostDownloadsPluginSide implements DownloadsPluginSide {
 
   @override
   final DescriptorSource descriptors;
+
+  @override
+  late final TextDescriptorPort textDescriptors = GatewayTextDescriptorPort(
+    _host.gateway,
+  );
 
   @override
   ContentKeyStore get contentKeys => _host.contentKeys;
@@ -145,6 +155,9 @@ final class UnavailableDownloadsPluginSide implements DownloadsPluginSide {
   DescriptorSource get descriptors => const _NoDescriptors();
 
   @override
+  TextDescriptorPort get textDescriptors => const _NoTextDescriptors();
+
+  @override
   Future<StartDescriptorResult> startDescriptor(
     PluginTitle title,
     CancelToken cancel,
@@ -155,6 +168,16 @@ final class UnavailableDownloadsPluginSide implements DownloadsPluginSide {
 
   @override
   Future<String?> displayNameOf(String pluginId) async => null;
+}
+
+final class _NoTextDescriptors implements TextDescriptorPort {
+  const _NoTextDescriptors();
+
+  @override
+  Future<StartDescriptorResult> fetch(
+    TextDownloadChoice choice,
+    CancelToken cancel,
+  ) async => const StartDescriptorFailed('unavailable');
 }
 
 final class _NoDescriptors implements DescriptorSource {
@@ -252,6 +275,7 @@ final class DownloadsComposition {
     required this.controller,
     required this.plugins,
     required this.networkSettings,
+    required this.textStarter,
     required this._engine,
     required this._reconciler,
     required this._allowlists,
@@ -359,7 +383,12 @@ final class DownloadsComposition {
       sourceName: plugins.displayNameOf,
       freeSpace: freeSpace,
     );
+    final textStarter = TextDownloadStarter(
+      descriptors: _AllowlistedTextDescriptors(plugins, allowlists),
+      manager: DownloadManagerSink(manager),
+    );
     return DownloadsComposition._(
+      textStarter: textStarter,
       store: store,
       manager: manager,
       controller: controller,
@@ -380,6 +409,10 @@ final class DownloadsComposition {
   final DownloadManager manager;
   final ManagerDownloadsController controller;
   final DownloadsPluginSide plugins;
+
+  /// Starts a text download for a book (task 1.17): the descriptor through
+  /// the gateway, then one `text` entry in [manager].
+  final TextDownloadStarter textStarter;
 
   /// The manager's settings: the same object as
   /// `downloadNetworkSettingsProvider`, so a change in Settings re-runs the
@@ -424,6 +457,24 @@ final class DownloadsComposition {
     await manager.dispose();
     await _engine.close();
     controller.dispose();
+  }
+}
+
+/// Loads the plugin's allowlist before its first text descriptor is used, so
+/// the transfer that follows has it.
+final class _AllowlistedTextDescriptors implements TextDescriptorPort {
+  const _AllowlistedTextDescriptors(this._plugins, this._allowlists);
+
+  final DownloadsPluginSide _plugins;
+  final Map<String, DomainAllowlist> _allowlists;
+
+  @override
+  Future<StartDescriptorResult> fetch(
+    TextDownloadChoice choice,
+    CancelToken cancel,
+  ) async {
+    await _loadAllowlist(_plugins, _allowlists, choice.pluginId);
+    return _plugins.textDescriptors.fetch(choice, cancel);
   }
 }
 

@@ -57,6 +57,7 @@ import '../../library/db/tables.dart'
 import '../../library/import/import_file_system.dart';
 import 'download_cleanup.dart';
 import 'download_file_remover.dart';
+import 'download_limits.dart';
 import 'download_manager.dart' show DownloadPaths;
 import 'download_models.dart';
 import 'download_state_machine.dart';
@@ -224,12 +225,17 @@ final class DownloadReconciler {
 
         if (state == DownloadFileState.transferring) {
           final report = finished[id];
-          if (report != null && partLength == file.sizeBytes) {
+          final unknownSize = file.sizeBytes == DownloadLimits.unknownFileSize;
+          if (report != null &&
+              (unknownSize
+                  ? (partLength ?? 0) > 0
+                  : partLength == file.sizeBytes)) {
             patches.add(
               DownloadFilePatch(
                 file.ordinal,
                 state: _move(state, FileEvent.transferred),
-                bytesDone: file.sizeBytes,
+                bytesDone: unknownSize ? partLength : file.sizeBytes,
+                sizeBytes: unknownSize ? partLength : null,
               ),
             );
             adopted.add(id);
@@ -247,7 +253,9 @@ final class DownloadReconciler {
         switch (state) {
           case DownloadFileState.pending:
             var bytes = partLength ?? 0;
-            if (partLength != null && partLength > file.sizeBytes) {
+            if (partLength != null &&
+                file.sizeBytes != DownloadLimits.unknownFileSize &&
+                partLength > file.sizeBytes) {
               await _remover.deleteFile(part);
               bytes = 0;
             }

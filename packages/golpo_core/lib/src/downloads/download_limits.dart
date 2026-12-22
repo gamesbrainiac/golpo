@@ -22,6 +22,16 @@ abstract final class DownloadLimits {
   /// Largest total of all files of one entry: 20 GiB.
   static const maxTotalBytes = 21474836480;
 
+  /// The `sizeBytes` of a file whose size the plugin did not give (a text
+  /// descriptor may leave it out). The transfer then runs up to
+  /// [maxUnknownSizeBytes], ends with the response, and the real length is
+  /// stored before verification.
+  static const unknownFileSize = 0;
+
+  /// Most bytes a file of [unknownFileSize] may transfer: the text limit
+  /// (100 MiB, the same as `ContractLimits.maxTextDownloadBytes`).
+  static const maxUnknownSizeBytes = 104857600;
+
   /// The stable code every limit breach is rejected with.
   static const rejectionCode = 'invalid-descriptor';
 
