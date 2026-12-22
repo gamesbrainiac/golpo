@@ -8,7 +8,6 @@ import 'package:golpo/features/settings/notifications_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 import '../../support/notification_harness.dart';
-import '../../support/player_harness.dart';
 import '../../support/player_ui_harness.dart';
 import '../../support/shell_harness.dart';
 
