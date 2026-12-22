@@ -170,4 +170,12 @@ else
   status=1
 fi
 
+# Dev container definition (FND-303): static checks, no podman needed.
+if sh "$REPO_ROOT/tools/container/test/containerfile_test.sh"; then
+  echo "dev container definition: PASS"
+else
+  echo "dev container definition: FAIL"
+  status=1
+fi
+
 exit "$status"

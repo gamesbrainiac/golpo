@@ -1,0 +1,4 @@
+# Only tools/versions.env and tools/container/ are copied into the image; everything else stays out of the build context.
+*
+!tools/versions.env
+!tools/container
