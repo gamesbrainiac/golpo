@@ -6,6 +6,7 @@
 library;
 
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -224,10 +225,16 @@ void main() {
     expect(mem.filesUnder('/downloads'), [paths.stagedFile(id, 0, 'mp3')]);
   });
 
-  test('no download code makes a symbolic link', () {
+  test('no download code makes a symbolic link', () async {
+    // Found from the package, not the working directory (the gates run the
+    // tests from the repository root and from the package).
+    final lib = await Isolate.resolvePackageUri(
+      Uri.parse('package:golpo_core/golpo_core.dart'),
+    );
+    final core = File.fromUri(lib!).parent.parent.path;
     final roots = [
-      Directory('lib/src/downloads'),
-      Directory('../../app/lib/features/downloads'),
+      Directory('$core/lib/src/downloads'),
+      Directory('$core/../../app/lib/features/downloads'),
     ];
     final offenders = <String>[];
     var scanned = 0;
