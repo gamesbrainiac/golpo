@@ -14856,3 +14856,12 @@ Log:
 - 2026-12-22T08:23:30Z srd-336: backup excludes download network settings; cover labelled; AES-CTR guidance; gate green on merged tree
 - 2026-12-22T08:23:30Z srd-336: done
 
+### SRD-337 Wire the download pipeline into the app: construct the DownloadManager, launch at start-up, back DownloadsController and the download start wiring, map every code to a sentence
+status: backlog
+depends: SRD-214,SRD-313,SRD-314,SRD-319,SRD-320,SRD-322
+group: add-search-and-downloads
+updated: 2026-12-22T11:01:11Z
+
+Log:
+- 2026-12-22T11:01:11Z lead: added by lead
+
