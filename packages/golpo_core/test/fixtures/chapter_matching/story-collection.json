@@ -1,0 +1,133 @@
+{
+  "scenarios": [
+    "Matching by title"
+  ],
+  "description": "A collection of stories with no chapter numbers in the text: titles agree after case, punctuation and the leading track number are normalised.",
+  "audio": [
+    {
+      "index": 1,
+      "title": "01 - The Lamp"
+    },
+    {
+      "index": 2,
+      "title": "02 - A Quiet Wedding"
+    },
+    {
+      "index": 3,
+      "title": "03 - Mr Pettigrew Resigns"
+    },
+    {
+      "index": 4,
+      "title": "04 - The Ferryman’s Daughter"
+    },
+    {
+      "index": 5,
+      "title": "05 - Snow in April"
+    },
+    {
+      "index": 6,
+      "title": "06 - The Last Tram"
+    },
+    {
+      "index": 7,
+      "title": "07 - Letters to a Stranger"
+    },
+    {
+      "index": 8,
+      "title": "08 - Borrowed Time"
+    }
+  ],
+  "text": [
+    {
+      "index": 1,
+      "title": "The Lamp",
+      "kind": "story"
+    },
+    {
+      "index": 2,
+      "title": "A QUIET WEDDING",
+      "kind": "story"
+    },
+    {
+      "index": 3,
+      "title": "Mr Pettigrew Resigns",
+      "kind": "story"
+    },
+    {
+      "index": 4,
+      "title": "THE FERRYMAN’S DAUGHTER",
+      "kind": "story"
+    },
+    {
+      "index": 5,
+      "title": "Snow in April",
+      "kind": "story"
+    },
+    {
+      "index": 6,
+      "title": "THE LAST TRAM",
+      "kind": "story"
+    },
+    {
+      "index": 7,
+      "title": "Letters to a Stranger",
+      "kind": "story"
+    },
+    {
+      "index": 8,
+      "title": "BORROWED TIME",
+      "kind": "story"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 1,
+        "text": 1,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 8,
+        "confidence": "confident"
+      }
+    ],
+    "summary": {
+      "text": "8 of 8 audio chapters matched",
+      "matched": 8,
+      "total": 8,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "scenarios": [
+    "Set no match",
+    "Audio chapter without text",
+    "Entering an unmatched audio chapter"
+  ],
+  "description": "Opening and end credits have no text chapter and stay unmatched, also after a manual \"No match\".",
+  "audio": [
+    {
+      "index": 0,
+      "title": "Opening credits"
+    },
+    {
+      "index": 1,
+      "title": "Chapter 1"
+    },
+    {
+      "index": 2,
+      "title": "Chapter 2"
+    },
+    {
+      "index": 3,
+      "title": "Chapter 3"
+    },
+    {
+      "index": 4,
+      "title": "Chapter 4"
+    },
+    {
+      "index": 5,
+      "title": "Chapter 5"
+    },
+    {
+      "index": 6,
+      "title": "Chapter 6"
+    },
+    {
+      "index": 7,
+      "title": "Chapter 7"
+    },
+    {
+      "index": 8,
+      "title": "Chapter 8"
+    },
+    {
+      "index": 9,
+      "title": "Chapter 9"
+    },
+    {
+      "index": 10,
+      "title": "Chapter 10"
+    },
+    {
+      "index": 11,
+      "title": "End credits"
+    }
+  ],
+  "text": [
+    {
+      "index": 1,
+      "title": "Chapter 1",
+      "kind": "chapter"
+    },
+    {
+      "index": 2,
+      "title": "Chapter 2",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "Chapter 3",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "Chapter 4",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "Chapter 5",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "Chapter 6",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "Chapter 7",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "Chapter 8",
+      "kind": "chapter"
+    },
+    {
+      "index": 9,
+      "title": "Chapter 9",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "Chapter 10",
+      "kind": "chapter"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 0,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 1,
+        "text": 1,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": null,
+        "confidence": null
+      }
+    ],
+    "summary": {
+      "text": "10 of 12 audio chapters matched",
+      "matched": 10,
+      "total": 12,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

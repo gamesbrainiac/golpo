@@ -1,0 +1,62 @@
+{
+  "scenarios": [
+    "Different numbering styles"
+  ],
+  "description": "Single audio/text title pairs written in different numbering styles. \"match\" says whether the pair is matched. Non-English and mismatching rows are negative or optional cases; only English rows are required.",
+  "cases": [
+    {
+      "audio": "Chapter Twelve",
+      "text": "XII. The Storm",
+      "match": true,
+      "required": true
+    },
+    {
+      "audio": "Chapter 7",
+      "text": "Chapter VII",
+      "match": true,
+      "required": true
+    },
+    {
+      "audio": "Part Two",
+      "text": "PART II",
+      "match": true,
+      "required": true
+    },
+    {
+      "audio": "Book III",
+      "text": "Book 3: The Return",
+      "match": true,
+      "required": true
+    },
+    {
+      "audio": "Chapter Twenty-One",
+      "text": "21. The Reckoning",
+      "match": true,
+      "required": true
+    },
+    {
+      "audio": "Kapitel zwölf",
+      "text": "XII. Der Sturm",
+      "match": false,
+      "required": false
+    },
+    {
+      "audio": "Chapitre Premier",
+      "text": "Chapitre I",
+      "match": false,
+      "required": false
+    },
+    {
+      "audio": "Épilogue",
+      "text": "EPILOGUE",
+      "match": true,
+      "required": true
+    },
+    {
+      "audio": "Chapter Eleven",
+      "text": "XII. The Storm",
+      "match": false,
+      "required": true
+    }
+  ]
+}

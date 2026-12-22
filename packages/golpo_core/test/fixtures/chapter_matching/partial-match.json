@@ -1,0 +1,339 @@
+{
+  "scenarios": [
+    "Partial match",
+    "Summary is read by screen readers"
+  ],
+  "description": "Twenty text chapters for 24 audio chapters: audio chapters 7, 13, 14 and 22 have no text chapter, and 5, 6 and 18 match only by order with titles that do not agree (uncertain).",
+  "audio": [
+    {
+      "index": 1,
+      "title": "Chapter 1"
+    },
+    {
+      "index": 2,
+      "title": "Chapter 2"
+    },
+    {
+      "index": 3,
+      "title": "Chapter 3"
+    },
+    {
+      "index": 4,
+      "title": "Chapter 4"
+    },
+    {
+      "index": 5,
+      "title": "Chapter 5"
+    },
+    {
+      "index": 6,
+      "title": "Chapter 6"
+    },
+    {
+      "index": 7,
+      "title": "Chapter 7"
+    },
+    {
+      "index": 8,
+      "title": "Chapter 8"
+    },
+    {
+      "index": 9,
+      "title": "Chapter 9"
+    },
+    {
+      "index": 10,
+      "title": "Chapter 10"
+    },
+    {
+      "index": 11,
+      "title": "Chapter 11"
+    },
+    {
+      "index": 12,
+      "title": "Chapter 12"
+    },
+    {
+      "index": 13,
+      "title": "Chapter 13"
+    },
+    {
+      "index": 14,
+      "title": "Chapter 14"
+    },
+    {
+      "index": 15,
+      "title": "Chapter 15"
+    },
+    {
+      "index": 16,
+      "title": "Chapter 16"
+    },
+    {
+      "index": 17,
+      "title": "Chapter 17"
+    },
+    {
+      "index": 18,
+      "title": "Chapter 18"
+    },
+    {
+      "index": 19,
+      "title": "Chapter 19"
+    },
+    {
+      "index": 20,
+      "title": "Chapter 20"
+    },
+    {
+      "index": 21,
+      "title": "Chapter 21"
+    },
+    {
+      "index": 22,
+      "title": "Chapter 22"
+    },
+    {
+      "index": 23,
+      "title": "Chapter 23"
+    },
+    {
+      "index": 24,
+      "title": "Chapter 24"
+    }
+  ],
+  "text": [
+    {
+      "index": 1,
+      "title": "CHAPTER I.",
+      "kind": "chapter"
+    },
+    {
+      "index": 2,
+      "title": "CHAPTER II.",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "CHAPTER III.",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "CHAPTER IV.",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "The Garden",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "The Letter",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "CHAPTER VIII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "CHAPTER IX.",
+      "kind": "chapter"
+    },
+    {
+      "index": 9,
+      "title": "CHAPTER X.",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "CHAPTER XI.",
+      "kind": "chapter"
+    },
+    {
+      "index": 11,
+      "title": "CHAPTER XII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 12,
+      "title": "CHAPTER XV.",
+      "kind": "chapter"
+    },
+    {
+      "index": 13,
+      "title": "CHAPTER XVI.",
+      "kind": "chapter"
+    },
+    {
+      "index": 14,
+      "title": "CHAPTER XVII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 15,
+      "title": "The Well",
+      "kind": "chapter"
+    },
+    {
+      "index": 16,
+      "title": "CHAPTER XIX.",
+      "kind": "chapter"
+    },
+    {
+      "index": 17,
+      "title": "CHAPTER XX.",
+      "kind": "chapter"
+    },
+    {
+      "index": 18,
+      "title": "CHAPTER XXI.",
+      "kind": "chapter"
+    },
+    {
+      "index": 19,
+      "title": "CHAPTER XXIII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 20,
+      "title": "CHAPTER XXIV.",
+      "kind": "chapter"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 1,
+        "text": 1,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 5,
+        "confidence": "uncertain"
+      },
+      {
+        "audio": 6,
+        "text": 6,
+        "confidence": "uncertain"
+      },
+      {
+        "audio": 7,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 8,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 13,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 14,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 15,
+        "text": 12,
+        "confidence": "confident"
+      },
+      {
+        "audio": 16,
+        "text": 13,
+        "confidence": "confident"
+      },
+      {
+        "audio": 17,
+        "text": 14,
+        "confidence": "confident"
+      },
+      {
+        "audio": 18,
+        "text": 15,
+        "confidence": "uncertain"
+      },
+      {
+        "audio": 19,
+        "text": 16,
+        "confidence": "confident"
+      },
+      {
+        "audio": 20,
+        "text": 17,
+        "confidence": "confident"
+      },
+      {
+        "audio": 21,
+        "text": 18,
+        "confidence": "confident"
+      },
+      {
+        "audio": 22,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 23,
+        "text": 19,
+        "confidence": "confident"
+      },
+      {
+        "audio": 24,
+        "text": 20,
+        "confidence": "confident"
+      }
+    ],
+    "summary": {
+      "text": "20 of 24 audio chapters matched, 3 to check",
+      "matched": 20,
+      "total": 24,
+      "toCheck": 3,
+      "orderOnly": false
+    },
+    "spokenSummary": "20 of 24 audio chapters matched, 3 to check"
+  }
+}
