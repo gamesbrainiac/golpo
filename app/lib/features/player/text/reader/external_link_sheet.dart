@@ -55,7 +55,13 @@ Future<void> confirmExternalLink(
   if (confirmed != true) return;
   final uri = Uri.tryParse(address);
   if (uri == null) return;
-  final opened = await launcher.open(uri);
+  var opened = false;
+  try {
+    opened = await launcher.open(uri);
+    // A launcher that throws is a link that did not open, nothing more.
+  } on Object {
+    opened = false;
+  }
   if (!opened && context.mounted) {
     ScaffoldMessenger.maybeOf(
       context,

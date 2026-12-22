@@ -26,7 +26,7 @@ import 'shell_harness.dart';
 /// What the player-text scenario of the running test has said so far.
 class PlayerTextScenario {
   /// The text: 4 chapters of 40 paragraphs, enough to scroll.
-  final source = FakeReaderSource(
+  FakeReaderSource source = FakeReaderSource(
     List.generate(4, (c) => plainChapter(c, 40, title: 'Title $c')),
   );
   final positions = FakeReaderPositions();
@@ -37,8 +37,20 @@ class PlayerTextScenario {
   /// Whether the book starts with a linked text.
   bool linked = true;
 
+  /// Whether the linked text's file is gone (the card says "file missing"
+  /// with [fixLabel]).
+  bool fileMissing = false;
+  String fixLabel = 'Download again';
+
   /// Whether the player is open on the Text tab already (remembered).
   bool rememberedText = false;
+
+  /// What opening the text gives; the source by default. A test sets it to a
+  /// throwing, hanging or garbage opener (task 2.16).
+  Future<ReaderOpenOutcome> Function(void Function(double?) progress)? openWith;
+
+  /// How many times the reader opened the text.
+  int opens = 0;
 
   /// The backend's calls when the step under test started.
   List<Object>? callsBefore;
@@ -80,13 +92,19 @@ List<dynamic> playerTextOverrides({FakeCardPort? port}) {
           .watch(id)
           .map(
             (CompanionCardState state) =>
-                state is CardLinked ? chromeLink : null,
+                state is CardUnlinked ? null : chromeLink,
           ),
     ),
     readerOpenFactoryProvider.overrideWith(
       (ref) async =>
-          (textId) =>
-              (void Function(double?) progress) async => ReaderOpened(s.source),
+          (textId) => (void Function(double?) progress) async {
+            s.opens++;
+            final custom = s.openWith;
+            final ReaderOpenOutcome outcome = custom == null
+                ? ReaderOpened(s.source)
+                : await custom(progress);
+            return outcome;
+          },
     ),
     readerPositionsProvider.overrideWith((ref) async => s.positions),
     readerAppearanceProvider.overrideWith(
@@ -99,14 +117,23 @@ List<dynamic> playerTextOverrides({FakeCardPort? port}) {
 /// Link state of the card, as the player sees it.
 void setLinked(bool linked) {
   playerTextScenario.linked = linked;
-  playerTextScenario.port.emit(linked ? _linkedState : const CardUnlinked());
+  playerTextScenario.port.emit(
+    linked ? _cardStateOfLink() : const CardUnlinked(),
+  );
+}
+
+CompanionCardState _cardStateOfLink() {
+  final s = playerTextScenario;
+  return s.fileMissing
+      ? CardFileMissing(_linkedState.text, s.fixLabel)
+      : _linkedState;
 }
 
 /// Pumps the app with the fakes under it and the player's book loaded, then
 /// opens the full-screen player.
 Future<void> openPlayerWithText(WidgetTester tester) async {
   final s = playerTextScenario;
-  s.port.emit(s.linked ? _linkedState : const CardUnlinked());
+  s.port.emit(s.linked ? _cardStateOfLink() : const CardUnlinked());
   if (!golpoAppPumped) {
     await pumpGolpoApp(tester, overrides: playerTextOverrides().cast());
   }

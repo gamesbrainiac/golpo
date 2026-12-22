@@ -4,6 +4,7 @@ import 'package:golpo/app.dart';
 import 'package:golpo/bootstrap.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
+import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/theme/font_licenses.dart';
@@ -13,6 +14,7 @@ import 'package:golpo/theme/font_licenses.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicenses();
+  installReaderErrorHook();
   final overrides = await bootstrap(store: SharedPreferencesThemeModeStore());
   runApp(
     ProviderScope(

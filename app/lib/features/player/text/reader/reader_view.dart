@@ -705,7 +705,7 @@ class _ReaderViewState extends State<ReaderView> {
       case InternalLinkTarget():
         _followInternal(target);
       case ExternalLinkTarget(:final url):
-        confirmExternalLink(context, url, widget.launcher);
+        unawaited(confirmExternalLink(context, url, widget.launcher));
     }
   }
 

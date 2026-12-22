@@ -44,3 +44,8 @@ const double readerUnknownImageAspect = 4 / 3;
 /// An image never grows taller than this fraction of the column width times
 /// the ratio's inverse; a tall scan is shown scaled down instead.
 const double readerMaxImageHeightFactor = 1.6;
+
+/// How long opening a text may go without an answer or a progress report
+/// before the slot gives up and shows the failure state (Retry stays).
+/// Every progress report restarts the wait.
+const Duration readerOpenStallLimit = Duration(seconds: 90);

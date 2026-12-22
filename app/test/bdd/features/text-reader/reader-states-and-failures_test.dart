@@ -25,7 +25,7 @@ void main() {
         'Add the file again',
       );
       await playbackIsUnaffected(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Reader crash is contained''', (tester) async {
       await aPlayingBookWhoseTextConverterThrowsWhileOpeningAChapter(tester);
       await theTextTabOpens(tester);
@@ -36,6 +36,6 @@ void main() {
         'Unlink',
       );
       await theAudioKeepsPlaying(tester);
-    }, tags: ['wip']);
+    });
   });
 }

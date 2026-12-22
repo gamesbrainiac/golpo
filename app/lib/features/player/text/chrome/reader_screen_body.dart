@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
+import 'package:golpo/features/companion_text/companion_text_composition.dart'
+    show logCompanionTextProblem;
+import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
+import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/player/text/reader/reader_host.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
+import 'package:golpo/features/player/text/reader/reader_states.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
 import 'package:golpo/features/player/text/reader_appearance_sheet.dart';
@@ -50,7 +55,12 @@ class ReaderScreenBody extends ConsumerWidget {
   final String bookId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => ReaderErrorBoundary(
+    onUnlink: () => unawaited(unlinkFromReader(context, ref, bookId)),
+    child: _content(ref),
+  );
+
+  Widget _content(WidgetRef ref) {
     final link = ref.watch(readerLinkProvider(bookId));
     return link.when(
       loading: () => const _Opening(),
@@ -63,6 +73,36 @@ class ReaderScreenBody extends ConsumerWidget {
               link: link,
             ),
     );
+  }
+}
+
+/// Unlinks the text of [bookId] from the reader's failure state: asks Keep
+/// file, Delete file or Cancel with the dialog of the Companion text card,
+/// then unlinks through the card's port. The link watcher then returns the
+/// player to Cover. Never throws; a refusal is logged by type only.
+Future<void> unlinkFromReader(
+  BuildContext context,
+  WidgetRef ref,
+  String bookId,
+) async {
+  try {
+    final port = ref.read(companionTextCardPortProvider);
+    final card = ref.read(companionCardStateProvider(bookId)).value;
+    final text = switch (card) {
+      CardLinked(:final text) || CardFileMissing(:final text) => text,
+      _ => null,
+    };
+    final link = ref.read(readerLinkProvider(bookId)).value;
+    final choice = await showUnlinkDialog(
+      context,
+      title: text?.title ?? link?.title ?? '',
+      format: text?.formatLabel,
+      sizeLabel: text?.sizeLabel,
+    );
+    if (choice == null) return;
+    await port.unlink(bookId, choice);
+  } on Object catch (e) {
+    logCompanionTextProblem('Unlink from the reader failed', e);
   }
 }
 
@@ -141,7 +181,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     WidgetsBinding.instance.removeObserver(this);
     _announce?.cancel();
     // The reader reported its last place when it was deactivated.
-    unawaited(_session?.close());
+    _safely(() => _session?.close());
     _controller.dispose();
     super.dispose();
   }
@@ -149,7 +189,21 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) return;
-    unawaited(_session?.flush(ReadingSaveTrigger.background) ?? Future.value());
+    _safely(() => _session?.flush(ReadingSaveTrigger.background));
+  }
+
+  /// Runs a saver call so that neither a throw nor a failed future leaves
+  /// the reader (the position is a convenience, never worth a crash).
+  void _safely(Future<void>? Function() call) {
+    try {
+      unawaited(
+        call()?.catchError(
+          (Object e) => logCompanionTextProblem('A position was not saved', e),
+        ),
+      );
+    } on Object catch (e) {
+      logCompanionTextProblem('A position was not saved', e);
+    }
   }
 
   Future<ReaderOpenOutcome> _open(
@@ -168,7 +222,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       widget.link.textId,
       source,
     );
-    unawaited(_session?.close());
+    _safely(() => _session?.close());
     _session = positions.session(widget.bookId, widget.link.textId, at);
     if (mounted) {
       setState(() {
@@ -179,7 +233,13 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     return at;
   }
 
-  void _onLocation(TextLocation location) => _session?.update(location);
+  void _onLocation(TextLocation location) {
+    try {
+      _session?.update(location);
+    } on Object catch (e) {
+      logCompanionTextProblem('A position was not saved', e);
+    }
+  }
 
   void _onChapter(int chapter) {
     if (!mounted || chapter == _chapter) return;
@@ -232,18 +292,65 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     );
   }
 
+  /// True from the moment the fix of a missing file was started until the
+  /// card says it ended: the slot then shows the download or the conversion
+  /// the card reports, and opens the text again when it is done.
+  bool _fixing = false;
+
   Future<void> _fixMissing() async {
-    final result = await ref
-        .read(companionTextCardPortProvider)
-        .fixMissingFile(widget.bookId);
-    if (!mounted || result != CardActionResult.done) return;
-    setState(() => _attempt++);
+    _fixing = true;
+    try {
+      final result = await ref
+          .read(companionTextCardPortProvider)
+          .fixMissingFile(widget.bookId);
+      if (!mounted) return;
+      // Done means started. A download or conversion the card already
+      // reports is shown; otherwise the text is opened again at once (the
+      // card's later states are still watched through [_fixing]).
+      final card = ref.read(companionCardStateProvider(widget.bookId)).value;
+      final running = card is CardDownloading || card is CardConverting;
+      setState(() {
+        if (result != CardActionResult.done) {
+          _fixing = false;
+        } else if (!running) {
+          _attempt++;
+        }
+      });
+    } on Object catch (e) {
+      logCompanionTextProblem('Fixing the missing file failed', e);
+      _fixing = false;
+    }
+  }
+
+  void _cardChanged(CompanionCardState? before, CompanionCardState now) {
+    if (!_fixing) return;
+    if (now is CardDownloading || now is CardConverting) return;
+    setState(() {
+      _fixing = false;
+      if (now is CardLinked) _attempt++;
+    });
+  }
+
+  ReaderSlotState? _externalFor(CompanionCardState? card) {
+    if (!_fixing) return null;
+    return switch (card) {
+      CardDownloading(:final fraction, :final label) => ReaderDownloading(
+        fraction: fraction,
+        label: label,
+      ),
+      CardConverting(:final fraction) => ReaderConverting(fraction),
+      _ => null,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final appearance =
         ref.watch(readerAppearanceProvider).value ?? const ReaderAppearance();
+    ref.listen(companionCardStateProvider(widget.bookId), (before, now) {
+      final state = now.value;
+      if (state != null) _cardChanged(before?.value, state);
+    });
     final card = ref.watch(companionCardStateProvider(widget.bookId)).value;
     final fixLabel = card is CardFileMissing
         ? card.actionLabel
@@ -267,6 +374,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
             onChapterChanged: _onChapter,
             missingFileAction: fixLabel,
             onFixMissingFile: () => unawaited(_fixMissing()),
+            onUnlink: () =>
+                unawaited(unlinkFromReader(context, ref, widget.bookId)),
+            external: _externalFor(card),
           ),
         ),
       ],

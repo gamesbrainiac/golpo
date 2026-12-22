@@ -1,32 +1,30 @@
+import 'dart:async';
+
+import 'package:golpo/features/companion_text/companion_text_composition.dart'
+    show logCompanionTextProblem;
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
+import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
+import 'package:golpo/features/player/text/reader/reader_states.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:golpo/features/player/text/reader/reader_states.dart'
+    show
+        readerFileMissingKey,
+        readerFixMissingKey,
+        readerOpenFailedKey,
+        readerProgressKey,
+        readerRetryOpenKey,
+        readerUnlinkKey;
 
 // Opens a text and shows the state it is in (add-companion-texts task 2.13,
 // spec "Reader states and failures"): progress while the cache is rebuilt,
 // "Text file missing" with the fix the caller offers, "This text could not be
 // opened" with Retry and Unlink, and the reader once it is ready. The
 // Cover / Text switch (2.15) puts it in the player.
-
-/// Key of the rebuild progress.
-const readerProgressKey = ValueKey('reader-progress');
-
-/// Key of the file-missing state.
-const readerFileMissingKey = ValueKey('reader-file-missing');
-
-/// Key of the fix action of the file-missing state.
-const readerFixMissingKey = ValueKey('reader-fix-missing');
-
-/// Key of the could-not-open state.
-const readerOpenFailedKey = ValueKey('reader-open-failed');
-
-/// Key of its Retry action.
-const readerRetryOpenKey = ValueKey('reader-retry-open');
-
-/// Key of its Unlink action.
-const readerUnlinkKey = ValueKey('reader-unlink');
 
 /// Opens [open] and shows the reader, or the state that stopped it.
 class ReaderHost extends StatefulWidget {
@@ -44,6 +42,7 @@ class ReaderHost extends StatefulWidget {
     this.missingFileAction,
     this.onFixMissingFile,
     this.onUnlink,
+    this.external,
   });
 
   final ReaderOpen open;
@@ -67,6 +66,11 @@ class ReaderHost extends StatefulWidget {
   /// Unlinks the text from the failure state; without it no Unlink is shown.
   final VoidCallback? onUnlink;
 
+  /// A state the card says the text is in (downloading again): shown in
+  /// place of whatever the opener last answered, and the text is opened
+  /// again when it goes away.
+  final ReaderSlotState? external;
+
   @override
   State<ReaderHost> createState() => _ReaderHostState();
 }
@@ -77,11 +81,29 @@ class _ReaderHostState extends State<ReaderHost> {
   double? _progress;
   bool _rebuilding = false;
   int _attempt = 0;
+  Timer? _stall;
+  Type? _announcedKind;
 
   @override
   void initState() {
     super.initState();
-    _run();
+    unawaited(_run());
+  }
+
+  @override
+  void didUpdateWidget(ReaderHost old) {
+    super.didUpdateWidget(old);
+    if (old.external != null && widget.external == null) unawaited(_run());
+  }
+
+  void _armStall() {
+    _stall?.cancel();
+    _stall = Timer(readerOpenStallLimit, () {
+      if (!mounted || _outcome != null) return;
+      _attempt++;
+      logCompanionTextProblem('The text did not open in time');
+      setState(() => _outcome = const ReaderOpenFailed('stalled'));
+    });
   }
 
   Future<void> _run() async {
@@ -91,10 +113,12 @@ class _ReaderHostState extends State<ReaderHost> {
       _progress = null;
       _rebuilding = false;
     });
+    _armStall();
     ReaderOpenOutcome outcome;
     try {
       outcome = await widget.open((fraction) {
         if (!mounted || attempt != _attempt) return;
+        _armStall();
         setState(() {
           _rebuilding = true;
           _progress = fraction;
@@ -102,7 +126,8 @@ class _ReaderHostState extends State<ReaderHost> {
       });
       // A failing opener is a failure state, never an exception in the tab.
     } on Object catch (e) {
-      outcome = ReaderOpenFailed('$e');
+      logCompanionTextProblem('The text did not open', e);
+      outcome = const ReaderOpenFailed('threw');
     }
     if (!mounted || attempt != _attempt) return;
     if (outcome is ReaderOpened) {
@@ -115,160 +140,67 @@ class _ReaderHostState extends State<ReaderHost> {
       }
       if (!mounted || attempt != _attempt) return;
     }
+    _stall?.cancel();
     setState(() => _outcome = outcome);
   }
 
   @override
   void dispose() {
     _attempt++;
+    _stall?.cancel();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    switch (_outcome) {
-      case null:
-        return _rebuilding
-            ? _Progress(fraction: _progress)
-            : Center(
-                child: Semantics(
-                  label: 'Opening text',
-                  child: const CircularProgressIndicator(),
-                ),
-              );
-      case ReaderOpened(:final source):
-        return ReaderView(
-          source: source,
-          appearance: widget.appearance,
-          launcher: widget.launcher,
-          initialLocation: _start,
-          controller: widget.controller,
-          onLocationChanged: widget.onLocationChanged,
-          onChapterChanged: widget.onChapterChanged,
-          onHearingThis: widget.onHearingThis,
-          onListenFromHere: widget.onListenFromHere,
-        );
-      case ReaderFileMissing():
-        return _State(
-          key: readerFileMissingKey,
-          title: 'Text file missing',
-          detail: 'The file of this text is no longer on the device.',
-          actions: [
-            if (widget.missingFileAction != null &&
-                widget.onFixMissingFile != null)
-              _Action(
-                readerFixMissingKey,
-                widget.missingFileAction!,
-                widget.onFixMissingFile!,
-              ),
-          ],
-        );
-      case ReaderOpenFailed():
-        return _State(
-          key: readerOpenFailedKey,
-          title: 'This text could not be opened',
-          detail: 'Playback is not affected.',
-          actions: [
-            _Action(readerRetryOpenKey, 'Retry', _run),
-            if (widget.onUnlink != null)
-              _Action(readerUnlinkKey, 'Unlink', widget.onUnlink!),
-          ],
-        );
+  ReaderSlotState get _state {
+    final external = widget.external;
+    if (external != null) return external;
+    return switch (_outcome) {
+      null => _rebuilding ? ReaderConverting(_progress) : const ReaderLoading(),
+      ReaderOpened() => const ReaderReady(),
+      ReaderFileMissing() => ReaderMissing(
+        widget.onFixMissingFile == null ? null : widget.missingFileAction,
+      ),
+      ReaderOpenFailed() => const ReaderFailed(),
+    };
+  }
+
+  // Said once when the kind of state changes; "ready" only after a wait the
+  // user was told about.
+  void _announceChange(ReaderSlotState state) {
+    final kind = state.runtimeType;
+    final before = _announcedKind;
+    _announcedKind = kind;
+    if (before == null || before == kind || state is! ReaderReady) return;
+    if (before == ReaderConverting || before == ReaderDownloading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) announceToScreenReader(context, ReaderStateText.ready);
+      });
     }
   }
-}
-
-class _Progress extends StatelessWidget {
-  const _Progress({required this.fraction});
-
-  final double? fraction;
 
   @override
   Widget build(BuildContext context) {
-    final percent = fraction == null ? null : (fraction! * 100).round();
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                percent == null
-                    ? 'Preparing the text'
-                    : 'Preparing the text, $percent percent',
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: 12),
-            LinearProgressIndicator(key: readerProgressKey, value: fraction),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-final class _Action {
-  const _Action(this.key, this.label, this.onTap);
-
-  final Key key;
-  final String label;
-  final VoidCallback onTap;
-}
-
-class _State extends StatelessWidget {
-  const _State({
-    super.key,
-    required this.title,
-    required this.detail,
-    required this.actions,
-  });
-
-  final String title;
-  final String detail;
-  final List<_Action> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: theme.textTheme.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(detail, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final a in actions)
-                  OutlinedButton(
-                    key: a.key,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: a.onTap,
-                    child: Text(a.label),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    final state = _state;
+    _announceChange(state);
+    final outcome = _outcome;
+    if (state is ReaderReady && outcome is ReaderOpened) {
+      return ReaderView(
+        source: outcome.source,
+        appearance: widget.appearance,
+        launcher: widget.launcher,
+        initialLocation: _start,
+        controller: widget.controller,
+        onLocationChanged: widget.onLocationChanged,
+        onChapterChanged: widget.onChapterChanged,
+        onHearingThis: widget.onHearingThis,
+        onListenFromHere: widget.onListenFromHere,
+      );
+    }
+    return ReaderStateView(
+      state: state,
+      onFix: widget.onFixMissingFile,
+      onRetry: () => unawaited(_run()),
+      onUnlink: widget.onUnlink,
     );
   }
 }
